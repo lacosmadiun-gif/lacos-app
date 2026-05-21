@@ -6,7 +6,7 @@
     <div class="hero">
       <div class="hero-top">
         <div>
-          <div class="hero-title">Halo, {{ firstName }} 👋</div>
+          <div class="hero-title">Halo, {{ firstName }}</div>
           <div class="hero-sub">{{ today }}</div>
         </div>
       </div>
