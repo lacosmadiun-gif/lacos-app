@@ -9956,6 +9956,8 @@
           <input type="number" id="oi-dim-p" class="inp spn" placeholder="Panjang" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
           <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
           <input type="number" id="oi-dim-l" class="inp spn" placeholder="Lebar" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
+          <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
+          <input type="number" id="oi-dim-n" class="inp spn" placeholder="Jml" min="1" step="1" value="1" style="width:44px;flex-shrink:0;box-sizing:border-box" oninput="oiCalcDim()">
           <span id="oi-dim-result" style="font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;min-width:60px"></span>
         </div>
       </div>` : ''}
@@ -10283,6 +10285,8 @@
               const res = document.getElementById('oi-dim-result');
               if (dp) dp.value = '';
               if (dl) dl.value = '';
+              const dn = document.getElementById('oi-dim-n');
+              if (dn) dn.value = '1';
               if (res) res.textContent = '';
               // reset qty when switching satuan
               const qtyInp = document.getElementById('oi-qty');
@@ -10292,15 +10296,15 @@
           function oiCalcDim() {
             const p = parseFloat(document.getElementById('oi-dim-p')?.value) || 0;
             const l = parseFloat(document.getElementById('oi-dim-l')?.value) || 0;
-            const area = p * l;
+            const n = parseFloat(document.getElementById('oi-dim-n')?.value) || 1;
+            const total = p * l * n;
             const qtyInp = document.getElementById('oi-qty');
-            if (qtyInp) qtyInp.value = area > 0 ? area : '';
+            if (qtyInp) qtyInp.value = total > 0 ? total : '';
             const res = document.getElementById('oi-dim-result');
             const satSel = document.getElementById('oi-satuan');
-            if (res) res.textContent = area > 0 ? `= ${area} ${satSel?.value || ''}` : '';
-            // Update total harga preview
+            if (res) res.textContent = total > 0 ? `= ${total} ${satSel?.value || ''}` : '';
             const d = document.getElementById('oi-harga-disp');
-            if (d && _oiRef && area > 0) d.textContent = idr(_oiRef.harga);
+            if (d && _oiRef && total > 0) d.textContent = idr(_oiRef.harga);
           }
           async function addOrdItem() {
             if (!_oiRef) {
