@@ -9198,7 +9198,7 @@
             document.getElementById('dt-np').textContent = M.filter(
               (m) => !m.h,
             ).length;
-            const nilaiStok = M.reduce((s, m) => s + (m.sq || 0) * (m.h || 0), 0);
+            const nilaiStok = M.reduce((s, m) => m.j === 'jasa' ? s : s + (m.sq || 0) * (m.h || 0), 0);
             document.getElementById('dt-nilai').textContent = 'Rp ' + Math.round(nilaiStok).toLocaleString('id-ID');
             let list = M.filter((m) => {
               const mj = dbF === 'semua' || m.j === dbF;
@@ -9240,8 +9240,11 @@
                       )
                       .join('')}</td><td colspan="3"></td></tr>`
                     : '';
-                  const stokLow = m.sm > 0 && m.sq < m.sm;
-                  const stokCell = `<td class="tdr" style="font-size:11px;font-weight:600;color:${stokLow ? 'var(--accent2)' : 'var(--text2)'}">${m.sq != null ? m.sq + (m.u ? ' ' + m.u : '') : '—'}${stokLow ? ' ⚠' : ''}</td>`;
+                  const isJasa = m.j === 'jasa';
+                  const stokLow = !isJasa && m.sm > 0 && m.sq < m.sm;
+                  const stokCell = isJasa
+                    ? `<td class="tdr" style="font-size:11px;color:var(--text3)">—</td>`
+                    : `<td class="tdr" style="font-size:11px;font-weight:600;color:${stokLow ? 'var(--accent2)' : 'var(--text2)'}">${m.sq != null ? m.sq + (m.u ? ' ' + m.u : '') : '—'}${stokLow ? ' ⚠' : ''}</td>`;
                   const ageBadge = getStockAgeBadge(m);
                   return `<tr><td style="color:var(--text3)">${i + 1}</td><td class="tdn">${esc(m.n)}</td><td><span class="badge ${getBadge(m.j)}">${m.j || '—'}</span></td><td>${m.s ? esc(m.s) : '<span style="color:var(--text3)">—</span>'}</td><td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--accent2)">?</span>'}</td><td class="tdr" style="color:var(--accent2)">${m.h ? idrN(hj) : '—'}</td><td style="color:var(--accent2);font-weight:600;font-size:11.5px">${m.u || '—'}</td>${stokCell}<td style="text-align:center">${ageBadge}</td><td style="text-align:center">${expandBtn}</td><td style="width:40px;text-align:center"><button class="dot-btn" onclick="openCtx(event,${idx},'mat')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></button></td></tr>${subRow}`;
                 })
@@ -9258,6 +9261,7 @@
 
           // Stock aging badge — pakai updated_at (berubah saat stok_qty diupdate) sebagai last movement proxy
           function getStockAgeBadge(material) {
+            if (material.j === 'jasa') return '';
             if (material.sq === null || material.sq === 0) return '';
             const ref = material.updated_at || material.created_at;
             if (!ref) return '';
@@ -9290,9 +9294,10 @@
             menu.classList.add('on');
             // Item khusus material
             const isMat = type === 'mat';
+            const isJasaMat = isMat && M[ctxIdx]?.j === 'jasa';
             document.getElementById('ctx-hist-item').style.display = isMat ? 'flex' : 'none';
-            document.getElementById('ctx-stok-item').style.display = isMat ? 'flex' : 'none';
-            document.getElementById('ctx-mutasi-item').style.display = isMat ? 'flex' : 'none';
+            document.getElementById('ctx-stok-item').style.display = (isMat && !isJasaMat) ? 'flex' : 'none';
+            document.getElementById('ctx-mutasi-item').style.display = (isMat && !isJasaMat) ? 'flex' : 'none';
             const btn = e.target.closest('.dot-btn');
             if (!btn) return;
             const r = btn.getBoundingClientRect();
