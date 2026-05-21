@@ -1,0 +1,68 @@
+# Project Backlog — Lacos WebApp & Landing
+
+> Item di sini adalah fitur planned yang belum urgent. Tidak perlu dikerjakan sekarang.
+
+---
+
+## Pending LOW Priority (dari audit 2026-05-20)
+
+Belum dikerjakan dari sesi audit:
+- **P8 VERIFY**: `order_type` DB mismatch — CLAUDE.md: `design_prod/file_prod/retail`, code: `produksi/direct` — cek kolom aktual di Supabase sebelum ubah apapun
+- **K6**: Export Excel buku besar (tab Transaksi)
+- **K7**: `deleteAkun` pakai `confirmAction()` bukan `showConfirm()`
+- **K8**: Komparasi YoY Laba Rugi
+- **PO7**: Export Excel list PO / hutang dagang
+- **TL4**: `tlQuickAction` untuk `done` masih N+1 — defer sampai ada aggregate endpoint
+- **PROD1**: Export Excel daftar produk
+- **PROD2**: Duplicate produk
+- **PROD3**: shop_enabled indicator di product card
+- **PROD4**: Filter by kategori di produk grid
+
+---
+
+## ZKTeco Absensi Integration — Planned (belum dimulai)
+
+Arsitektur: **ZKTeco LAN/WLAN → Local Desktop Agent (Electron/Node) → Cloudflare Worker → Supabase → Webapp laporan**
+
+Key decisions:
+- Agent Windows terpisah di folder `attendance-agent/`, auto-sync tiap 5 menit
+- Worker endpoints: `POST /attendance/agent/sync`, `GET /attendance/logs`, `GET /attendance/report/daily|monthly`, `GET/PUT /attendance/mapping`
+- Auth agent pakai header `Authorization: Bearer <ATTENDANCE_AGENT_TOKEN>` (bukan cookie)
+- Tabel Supabase: `attendance_devices`, `attendance_device_users`, `attendance_logs`, `attendance_sync_runs`
+- Modul webapp `Absensi` khusus role `cs`, tab: Log, Laporan Harian, Bulanan, Mapping, Device
+- Laporan: punch pertama = jam masuk, punch terakhir = jam pulang. Default jam masuk `09:00`
+- Deduplicate di Worker via unique key `device_id + device_user_id + timestamp`
+
+---
+
+## Landing Page — Low Priority / Planning
+
+### Brief PDF → Surat Penawaran Formal
+Polish brief download jadi dokumen resmi untuk segmen B2B/instansi:
+- Inject nama customer + instansi dari lead modal ke PDF
+- Tambah kolom "Diajukan kepada", nomor referensi, footer "Berlaku 14 hari"
+- Prioritaskan kalau ada permintaan dari segmen instansi/korporat
+
+### WA Notifikasi Order
+- Kirim WA otomatis ke customer saat status order berubah (confirmed, done)
+- Via Fonnte / WA Business API
+- Worker sudah aware status change di timeline handler
+- Deferred: perlu setup WA Business account
+
+### Mobile-Friendly Webapp
+- Sidebar → bottom navbar, tabel → card layout, modal → full-screen
+- Breakpoint: mobile <768px, tablet 768–1024px
+- Project besar, single-file 17.000+ baris — bertahap per komponen
+
+### Security Hardening
+- File upload: validasi MIME type + size limit di Worker
+- Article content: sanitize HTML/Markdown sebelum disimpan
+- Rate limiting pada `/public/leads` dan `/public/estimate`
+
+---
+
+## Isometric Configurator — Layer SVG Asset Spec
+- Artboard **flat** (tidak perlu pre-skew isometrik) — kode handle transform
+- Aspect ratio idealnya ≈ rasio w:h produk paling umum (neonbox: 2:1)
+- Upload via webapp Media Library → set di finishing option "Layer SVG"
+- Sudah implemented: affine shear transform `matrix(1, tan30, 0, 1, ox, Dv_y)` di dalam SVG `<image>`

@@ -1,0 +1,12 @@
+{
+  "name": "lacos-mobile",
+  "version": "0.1.0",
+  "description": "Lacos Mobile App — Quasar + Capacitor",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^7.6.5",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}

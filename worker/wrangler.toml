@@ -1,0 +1,12 @@
+name = "db-app-worker"
+main = "index.js"
+compatibility_date = "2024-01-01"
+
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id      = "ea37716123ac4393a8267968fd42c27f"
+
+[[r2_buckets]]
+binding  = "MEDIA_BUCKET"
+bucket_name = "lacos-media"

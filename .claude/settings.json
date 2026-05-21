@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$j = $input | ConvertFrom-Json; $f = $j.tool_input.file_path; if ($f -like '*frontend\\index.html') { Set-Location 'G:\\Cloudflare Worker\\frontend'; wrangler pages deploy . --project-name database-app-csk 2>&1 }",
+            "statusMessage": "Deploying frontend...",
+            "timeout": 60,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}

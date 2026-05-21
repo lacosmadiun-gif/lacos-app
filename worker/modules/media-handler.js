@@ -1,0 +1,81 @@
+import { validateDeps } from './contracts.js';
+
+export function createMediaHandler({ ok, err }) {
+  validateDeps('createMediaHandler', { ok, err }, ['ok', 'err']);
+
+  async function handleMediaUpload(request, env, origin) {
+    if (!env.MEDIA_BUCKET) return err('R2 bucket tidak tersedia', 500, origin);
+    const R2_PUBLIC_URL = (env.R2_PUBLIC_URL || '').replace(/\/$/, '');
+    if (!R2_PUBLIC_URL) return err('R2_PUBLIC_URL belum di-set', 500, origin);
+
+    let formData;
+    try { formData = await request.formData(); }
+    catch { return err('Request harus multipart/form-data', 400, origin); }
+
+    const file = formData.get('file');
+    if (!file || typeof file === 'string') return err('Field "file" wajib ada', 400, origin);
+
+    const ext = (file.name || '').split('.').pop().toLowerCase();
+    const allowedImg   = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
+    const allowedVideo = ['mp4', 'webm', 'mov', 'avi', 'mkv'];
+    const allowed = [...allowedImg, ...allowedVideo];
+    if (!allowed.includes(ext)) return err('Tipe file tidak didukung (jpg/png/webp/gif/svg/mp4/webm/mov)', 400, origin);
+
+    const mimeMap = {
+      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml',
+      mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', avi: 'video/x-msvideo', mkv: 'video/x-matroska',
+    };
+
+    const folder = formData.get('folder') || 'uploads';
+    const baseName = (file.name || 'file')
+      .replace(/\.[^.]+$/, '')                // hapus ekstensi
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')            // spasi & karakter aneh → '-'
+      .replace(/^-+|-+$/g, '')                // trim '-' di awal/akhir
+      .slice(0, 60) || 'file';                // max 60 char
+    const hash = crypto.randomUUID().replace(/-/g, '').slice(0, 6);
+    const key = `${folder}/${baseName}-${hash}.${ext}`;
+    const buffer = await file.arrayBuffer();
+
+    await env.MEDIA_BUCKET.put(key, buffer, {
+      httpMetadata: { contentType: file.type || mimeMap[ext] || 'application/octet-stream' },
+    });
+
+    const url = `${R2_PUBLIC_URL}/${key}`;
+    return ok({ url, key }, origin);
+  }
+
+  async function handleMediaDelete(request, env, origin) {
+    if (!env.MEDIA_BUCKET) return err('R2 bucket tidak tersedia', 500, origin);
+    const R2_PUBLIC_URL = (env.R2_PUBLIC_URL || '').replace(/\/$/, '');
+    let body;
+    try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+    const urls = Array.isArray(body.urls) ? body.urls : (body.url ? [body.url] : []);
+    if (!urls.length) return ok({ deleted: 0 }, origin);
+    let deleted = 0;
+    for (const url of urls) {
+      const key = url.replace(R2_PUBLIC_URL + '/', '');
+      if (!key || key === url) continue;
+      try { await env.MEDIA_BUCKET.delete(key); deleted++; } catch {}
+    }
+    return ok({ deleted }, origin);
+  }
+
+  async function handleMediaList(request, env, origin) {
+    if (!env.MEDIA_BUCKET) return err('R2 bucket tidak tersedia', 500, origin);
+    const R2_PUBLIC_URL = (env.R2_PUBLIC_URL || '').replace(/\/$/, '');
+    const url = new URL(request.url);
+    const cursor = url.searchParams.get('cursor') || undefined;
+    const prefix = url.searchParams.get('folder') || undefined;
+    const listed = await env.MEDIA_BUCKET.list({ limit: 100, cursor, prefix });
+    const files = listed.objects.map(o => ({
+      key:      o.key,
+      url:      `${R2_PUBLIC_URL}/${o.key}`,
+      size:     o.size,
+      uploaded: o.uploaded,
+    }));
+    return ok({ files, truncated: listed.truncated, cursor: listed.cursor || null }, origin);
+  }
+
+  return { handleMediaUpload, handleMediaDelete, handleMediaList };
+}

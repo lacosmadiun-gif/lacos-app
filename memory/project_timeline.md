@@ -1,0 +1,39 @@
+# Modul Timeline — Audit & Implementasi (2026-05-20)
+
+## Arsitektur
+
+- **Page HTML**: `id="page-timeline"` — minimalis: tabs + list container
+- **Data**: `TIMELINE_ORDERS` array, diisi `loadTimelineOrders()` dari `GET /timeline-orders`
+- **Key functions**: `loadTimelineOrders()`, `rTimeline()`, `tlQuickAction()`, `refreshTimelineNowGuarded()`
+- **Role tabs**: `TL_TABS` object — cs / design / production masing-masing dapat set tab berbeda
+- **Modal**: shared `mo-ord`, dibuka via `openOrdFromTimeline(id)` → mode snapshot
+
+## Koneksi ke Penjualan
+
+| Titik | Cara |
+|---|---|
+| Data | `TIMELINE_ORDERS` & `ORDERS` array terpisah, endpoint berbeda |
+| Modal | Shared `mo-ord`, dibedakan via `_ordModalSource` flag |
+| Status update | Sync ke dua array sekaligus |
+| Quick action | `tlQuickAction()` advance status tanpa buka modal |
+| Role key | `cs_direct` untuk direct orders (skip design/production tabs) |
+
+## Gap Yang Sudah Difix ✅
+
+| ID | Prioritas | Deskripsi | Status |
+|---|---|---|---|
+| TL1 | MEDIUM | Kartu terlalu minimalis — tambah order_type badge, catatan preview, deadline display | ✅ DONE |
+| TL2 | MEDIUM | Sorting by deadline (terdekat ke atas), fallback updated_at | ✅ DONE |
+| TL3 | LOW | Design role lihat tab in_production & production_done (confusing) — removed | ✅ DONE |
+
+## Gap Yang Belum Dikerjakan
+
+| ID | Prioritas | Deskripsi |
+|---|---|---|
+| TL4 | LOW | `tlQuickAction` untuk `done` masih N+1 (fetch items+payments) — defer sampai ada aggregate endpoint |
+
+## Batasan Yang Tidak Boleh Diubah
+
+- **`ORDER_STATUS_META` & `ORDER_NEXT_MAP`** di `order-workflow.js` — shared dengan Penjualan
+- **`openOrdFromTimeline(id)`** — dipanggil dari kartu timeline, signature tidak boleh berubah
+- **`_ordModalSource` flag** — dipakai modal `mo-ord` untuk bedakan context

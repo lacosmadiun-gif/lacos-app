@@ -1,0 +1,129 @@
+export function composeProtectedRoutes({ path, request, env, origin, user, ctx, handlers }) {
+  const {
+    handleMaterialHistory,
+    handleMaterials,
+    handleSuppliers,
+    handleDataDump,
+    handleSettings,
+    handleTemplates,
+    handleProducts,
+    handleCustomers,
+    handleOrderTimeline,
+    handleOrderAttachments,
+    handleOrderTrelloCard,
+    handleOrderPayments,
+    handleOrderItems,
+    handleOrders,
+    handleTimelineOrders,
+    handleAppUsers,
+    handleRoles,
+    handleStokMutasi,
+    handlePembukuan,
+    handlePurchases,
+    handleHutang,
+    handleFinance,
+    handleAttendance,
+    handleFinishingOptions,
+    handleProductVariants,
+    handlePortfolio,
+    handleArticles,
+    handlePdfTemplates,
+    handleLeads,
+  } = handlers;
+
+  const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
+  if (matHistMatch) return handleMaterialHistory(request, env, origin, matHistMatch[1]);
+
+  const matMatch = path.match(/^\/materials(?:\/([^/]+))?$/);
+  if (matMatch) return handleMaterials(request, env, origin, matMatch[1]);
+
+  const supMatch = path.match(/^\/suppliers(?:\/([^/]+))?$/);
+  if (supMatch) return handleSuppliers(request, env, origin, supMatch[1]);
+
+  const ddMatch = path.match(/^\/data-dump(?:\/([^/]+))?$/);
+  if (ddMatch) return handleDataDump(request, env, origin, ddMatch[1]);
+
+  if (path === '/settings') return handleSettings(request, env, origin);
+
+  const tmplMatch = path.match(/^\/templates(?:\/([^/]+))?$/);
+  if (tmplMatch) return handleTemplates(request, env, origin, tmplMatch[1]);
+
+  const prodMatch = path.match(/^\/products(?:\/([^/]+))?$/);
+  if (prodMatch) return handleProducts(request, env, origin, prodMatch[1]);
+
+  const custMatch = path.match(/^\/customers(?:\/([^/]+))?$/);
+  if (custMatch) return handleCustomers(request, env, origin, custMatch[1]);
+
+  const timelineMatch = path.match(/^\/orders\/([^/]+)\/timeline$/);
+  if (timelineMatch) return handleOrderTimeline(request, env, origin, timelineMatch[1]);
+
+  const attMatch = path.match(/^\/orders\/([^/]+)\/attachments(?:\/([^/]+))?$/);
+  if (attMatch) return handleOrderAttachments(request, env, origin, attMatch[1], attMatch[2], user);
+
+  const trelloCardMatch = path.match(/^\/orders\/([^/]+)\/trello-card$/);
+  if (trelloCardMatch) return handleOrderTrelloCard(request, env, origin, trelloCardMatch[1]);
+
+  const payMatch = path.match(/^\/orders\/([^/]+)\/payments$/);
+  if (payMatch) return handleOrderPayments(request, env, origin, payMatch[1], ctx);
+
+  const itemMatch = path.match(/^\/orders\/([^/]+)\/items(?:\/([^/]+))?$/);
+  if (itemMatch) return handleOrderItems(request, env, origin, itemMatch[1], itemMatch[2]);
+
+  const orderMatch = path.match(/^\/orders(?:\/([^/]+))?$/);
+  if (orderMatch) return handleOrders(request, env, origin, orderMatch[1], user, ctx);
+
+  if (path === '/timeline-orders') return handleTimelineOrders(request, env, origin, user);
+
+  const appUserMatch = path.match(/^\/users(?:\/([^/]+))?$/);
+  if (appUserMatch) return handleAppUsers(request, env, origin, appUserMatch[1], user);
+
+  const rolesMatch = path.match(/^\/roles(?:\/([^/]+))?$/);
+  if (rolesMatch) return handleRoles(request, env, origin, rolesMatch[1] || null, user);
+
+  if (path === '/stok-mutasi') return handleStokMutasi(request, env, origin);
+
+  const pbMatch = path.match(/^\/pembukuan(?:\/([^/]+))?$/);
+  if (pbMatch) return handlePembukuan(request, env, origin, pbMatch[1]);
+
+  const purchaseMatch = path.match(/^\/purchases(?:\/([^/]+)(?:\/(items|receipts)(?:\/([^/]+))?)?)?$/);
+  if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null));
+
+  const hutangPayMatch = path.match(/^\/hutang\/([^/]+)\/payments$/);
+  if (hutangPayMatch) return handleHutang(request, env, origin, hutangPayMatch[1], 'payments');
+
+  const hutangMatch = path.match(/^\/hutang(?:\/([^/]+))?$/);
+  if (hutangMatch) return handleHutang(request, env, origin, hutangMatch[1] || null, null);
+
+  const financeMatch = path.match(/^\/finance\/(.+)$/);
+  if (financeMatch) return handleFinance(request, env, origin, financeMatch[1]);
+
+  const attendanceMatch = path.match(/^\/attendance\/(.+)$/);
+  if (attendanceMatch) return handleAttendance(request, env, origin, attendanceMatch[1], user);
+
+  const finishingMatch = path.match(/^\/finishing-options(?:\/([^/]+))?$/);
+  if (finishingMatch) return handleFinishingOptions(request, env, origin, finishingMatch[1] || null);
+
+  const variantMatch = path.match(/^\/product-variants(?:\/([^/]+))?$/);
+  if (variantMatch) return handleProductVariants(request, env, origin, variantMatch[1] || null);
+
+  const portfolioMatch = path.match(/^\/portfolio(?:\/([^/]+))?$/);
+  if (portfolioMatch) return handlePortfolio(request, env, origin, portfolioMatch[1] || null);
+
+  const articlesMatch = path.match(/^\/articles(?:\/([^/]+))?$/);
+  if (articlesMatch) return handleArticles(request, env, origin, articlesMatch[1] || null);
+
+  // /pdf-templates/active/:type must be before /pdf-templates/:id
+  const pdfTplActivateMatch = path.match(/^\/pdf-templates\/([^/]+)\/activate$/);
+  if (pdfTplActivateMatch) return handlePdfTemplates(request, env, origin, `${pdfTplActivateMatch[1]}/activate`);
+
+  const pdfTplActiveMatch = path.match(/^\/pdf-templates\/active\/(.+)$/);
+  if (pdfTplActiveMatch) return handlePdfTemplates(request, env, origin, `active/${pdfTplActiveMatch[1]}`);
+
+  const pdfTplMatch = path.match(/^\/pdf-templates(?:\/([^/]+))?$/);
+  if (pdfTplMatch) return handlePdfTemplates(request, env, origin, pdfTplMatch[1] || null);
+
+  const leadsMatch = path.match(/^\/leads(?:\/([^/]+))?$/);
+  if (leadsMatch) return handleLeads(request, env, origin, leadsMatch[1] || null);
+
+  return null;
+}

@@ -1,0 +1,188 @@
+import type {
+  Period,
+  InflowEntry,
+  OutflowEntry,
+  TaggedInflow,
+  TaggedOutflow,
+  PLAggregate,
+  PLOrder,
+  PLPerOrderReport,
+  OrderItemRow,
+  CashFlowMonth,
+  CashFlowReport,
+  NeracaReport,
+  AkunSaldo,
+} from './types.js';
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function n(v: unknown): number {
+  return Number(v) || 0;
+}
+
+function sumNominal(entries: Array<{ nominal: number | string }>): number {
+  return entries.reduce((s, e) => s + n(e.nominal), 0);
+}
+
+const MONTHS_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+
+// ── P&L Aggregate ─────────────────────────────────────────────────────────────
+
+export function buildPLAggregate(
+  period: Period,
+  inflows: InflowEntry[],
+  outflows: OutflowEntry[],
+): PLAggregate {
+  const pendapatan = sumNominal(inflows);
+
+  let bebanHPP  = 0;
+  let bebanLain = 0;
+
+  for (const e of outflows) {
+    const nom = n(e.nominal);
+    const kat = e.kategori ?? '';
+    if (kat === 'hpp_penjualan')
+      bebanHPP += nom;
+    else if (kat === 'pembelian_bahan_baku' || kat === 'bayar_hutang')
+      continue; // bukan beban — asset purchase & liability payment
+    else if (!kat)
+      bebanLain += nom;
+  }
+
+  const totalBeban = bebanHPP + bebanLain;
+
+  return {
+    period,
+    pendapatan,
+    bebanHPP,
+    bebanLain,
+    totalBeban,
+    labaBersih: pendapatan - totalBeban,
+    entries: {
+      inflow:  inflows.map(e  => ({ ...e, tipe: 'inflow'  as const })) as TaggedInflow[],
+      outflow: outflows.map(e => ({ ...e, tipe: 'outflow' as const })) as TaggedOutflow[],
+    },
+  };
+}
+
+// ── P&L Per Order ─────────────────────────────────────────────────────────────
+
+export function buildOrderPL(
+  order: { id: string; nomor_order: string; customer_nama: string; updated_at: string | null },
+  allItems: OrderItemRow[],
+  payments: Array<{ order_id: string; nominal: number | string }>,
+): PLOrder {
+  const pendapatan = payments
+    .filter(p => p.order_id === order.id)
+    .reduce((s, p) => s + n(p.nominal), 0);
+
+  const hpp = allItems
+    .filter(it => it.order_id === order.id)
+    .reduce((s, it) => {
+      const qty  = n(it.qty);
+      const cost = n(it.hpp ?? it.h);
+      return s + qty * cost;
+    }, 0);
+
+  const labaKotor = pendapatan - hpp;
+  const marginPct = pendapatan > 0 ? (labaKotor / pendapatan) * 100 : 0;
+
+  return {
+    orderId:        order.id,
+    nomorOrder:     order.nomor_order,
+    customerNama:   order.customer_nama || 'Walk-in',
+    tanggalSelesai: order.updated_at ? order.updated_at.slice(0, 10) : null,
+    pendapatan,
+    hpp,
+    labaKotor,
+    marginPct,
+  };
+}
+
+export function buildPLPerOrderReport(period: Period, orders: PLOrder[]): PLPerOrderReport {
+  const totalPendapatan = orders.reduce((s, o) => s + o.pendapatan, 0);
+  const totalHpp        = orders.reduce((s, o) => s + o.hpp,        0);
+  const totalLabaKotor  = orders.reduce((s, o) => s + o.labaKotor,  0);
+  const avgMarginPct    = totalPendapatan > 0 ? (totalLabaKotor / totalPendapatan) * 100 : 0;
+  return { period, orders, totalPendapatan, totalHpp, totalLabaKotor, avgMarginPct };
+}
+
+// ── Cash Flow ─────────────────────────────────────────────────────────────────
+
+export function buildCashFlow(
+  from: string,
+  to: string,
+  inflows: InflowEntry[],
+  outflows: OutflowEntry[],
+): CashFlowReport {
+  const monthMap = new Map<string, { inflow: number; outflow: number }>();
+
+  // Seed every month in range so months with zero activity still appear
+  const cur = new Date(from + 'T00:00:00');
+  const end = new Date(to   + 'T00:00:00');
+  cur.setDate(1);
+  while (cur <= end) {
+    const key = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}`;
+    if (!monthMap.has(key)) monthMap.set(key, { inflow: 0, outflow: 0 });
+    cur.setMonth(cur.getMonth() + 1);
+  }
+
+  for (const e of inflows) {
+    const key = e.tanggal.slice(0, 7);
+    const m   = monthMap.get(key);
+    if (m) m.inflow += n(e.nominal);
+  }
+  for (const e of outflows) {
+    const key = e.tanggal.slice(0, 7);
+    const m   = monthMap.get(key);
+    if (m) m.outflow += n(e.nominal);
+  }
+
+  let running = 0;
+  let totalInflow  = 0;
+  let totalOutflow = 0;
+  const months: CashFlowMonth[] = [];
+
+  for (const [period, { inflow, outflow }] of monthMap) {
+    const net = inflow - outflow;
+    running      += net;
+    totalInflow  += inflow;
+    totalOutflow += outflow;
+    const [y, m] = period.split('-');
+    months.push({
+      period,
+      label: `${MONTHS_ID[parseInt(m) - 1]} ${y}`,
+      inflow,
+      outflow,
+      net,
+      runningBalance: running,
+    });
+  }
+
+  return { from, to, months, totalInflow, totalOutflow, totalNet: totalInflow - totalOutflow };
+}
+
+// ── Neraca ────────────────────────────────────────────────────────────────────
+
+export function buildNeraca(
+  tanggal: string,
+  kas: number,
+  piutangUsaha: number,
+  persediaan: number,
+  hutangDagang: number,
+  akunKas: AkunSaldo[] = [],
+): NeracaReport {
+  const totalAset       = kas + piutangUsaha + persediaan;
+  const totalLiabilitas = hutangDagang;
+  const modal           = totalAset - totalLiabilitas;
+
+  return {
+    tanggal,
+    aset:       { kas, akunKas, piutangUsaha, persediaan, totalAset },
+    liabilitas: { hutangDagang, totalLiabilitas },
+    ekuitas:    { modal, totalEkuitas: modal },
+  };
+}

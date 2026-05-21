@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Infrastructure Report v1.1 — LACOS WebApp</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f0f0f0;
+      color: #1a1a1a;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .page {
+      max-width: 960px;
+      margin: 40px auto;
+      background: #fff;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.10);
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: #0f0f0f;
+      padding: 40px 52px 36px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+    .header-left h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+    .header-left p { color: #777; font-size: 12px; }
+    .header-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .header-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .badge-conf { background: #C02428; color: #fff; }
+    .badge-prod { background: #1e1e1e; color: #aaa; border: 1px solid #333; }
+    .badge-ver  { background: #1e1e1e; color: #aaa; border: 1px solid #333; }
+    .header-meta {
+      display: flex;
+      gap: 32px;
+      padding-top: 20px;
+      border-top: 1px solid #1e1e1e;
+    }
+    .header-meta-item { font-size: 11px; color: #555; }
+    .header-meta-item strong { display: block; color: #bbb; font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+
+    .body { padding: 44px 52px; }
+
+    /* ── SECTION ── */
+    .section { margin-bottom: 44px; }
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #eee;
+    }
+    .section-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: #C02428;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #999;
+    }
+
+    /* ── SUMMARY CARDS ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .summary-card {
+      background: #fafafa;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      padding: 18px 16px;
+    }
+    .summary-card .label { font-size: 11px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .summary-card .value { font-size: 22px; font-weight: 700; color: #1a1a1a; }
+    .summary-card .sub { font-size: 11px; color: #bbb; margin-top: 4px; }
+
+    /* ── STATUS DOT ── */
+    .dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+      position: relative;
+      top: -1px;
+      flex-shrink: 0;
+    }
+    .dot-green { background: #22c55e; box-shadow: 0 0 0 2px rgba(34,197,94,0.18); animation: pulse-g 2.4s infinite; }
+    .dot-yellow { background: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.18); }
+    .dot-gray   { background: #ccc; }
+    @keyframes pulse-g {
+      0%,100% { box-shadow: 0 0 0 2px rgba(34,197,94,0.18); }
+      50%      { box-shadow: 0 0 0 4px rgba(34,197,94,0.08); }
+    }
+    .status-cell { display: flex; align-items: center; font-size: 12px; white-space: nowrap; }
+
+    /* ── PLATFORM GRID ── */
+    .platform-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .platform-card { border: 1px solid #eee; border-radius: 10px; overflow: hidden; }
+    .platform-header {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid #eee;
+      background: #fafafa;
+    }
+    .platform-logo {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; color: #fff;
+    }
+    .logo-sb { background: #3ECF8E; }
+    .logo-cf { background: #F48120; }
+    .platform-header h3 { font-size: 14px; font-weight: 600; }
+    .platform-header .plan-badge {
+      margin-left: auto;
+      font-size: 10px; font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 12px;
+      text-transform: uppercase;
+    }
+    .badge-free { background: #e8f5e9; color: #2e7d32; }
+    .platform-body { padding: 16px 20px; }
+
+    /* ── USAGE BAR ── */
+    .usage-row { margin-bottom: 14px; }
+    .usage-label {
+      display: flex; justify-content: space-between;
+      font-size: 12px; color: #555; margin-bottom: 5px;
+    }
+    .usage-label span:last-child { font-weight: 600; color: #1a1a1a; }
+    .usage-track { height: 5px; background: #eee; border-radius: 99px; overflow: hidden; }
+    .usage-fill { height: 100%; border-radius: 99px; transition: width 0.5s; }
+    .fill-sb  { background: #3ECF8E; }
+    .fill-cf  { background: #F48120; }
+    .fill-50  { background: #f59e0b; }
+
+    /* ── ARCH FLOW ── */
+    .arch-wrap { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 8px 0; }
+    .arch-row  { display: flex; gap: 12px; justify-content: center; width: 100%; }
+    .arch-node {
+      background: #fafafa;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      min-width: 160px;
+    }
+    .arch-node sub  { display: block; font-size: 10px; color: #999; font-weight: 400; margin-top: 2px; }
+    .arch-node.hero { background: #0f0f0f; color: #fff; border-color: #0f0f0f; min-width: 220px; }
+    .arch-node.hero sub { color: #888; }
+    .arch-node.cf   { background: #fff8f2; border-color: #fcd9b8; }
+    .arch-node.sb   { background: #f0fdf8; border-color: #a7f3d0; }
+    .arch-node.kv   { background: #fefce8; border-color: #fde68a; }
+    .arch-node.r2   { background: #f0f9ff; border-color: #bae6fd; }
+    .arch-arrow {
+      color: #ccc; font-size: 18px; text-align: center;
+      padding: 4px 0; line-height: 1;
+    }
+    .arch-split-row { display: flex; gap: 12px; justify-content: center; width: 100%; }
+    .arch-connector {
+      display: flex; justify-content: center; gap: 0;
+      position: relative; height: 28px; width: 100%;
+    }
+    .arch-connector::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 1px; height: 100%;
+      background: #ddd;
+    }
+    .arch-leg {
+      flex: 1; display: flex; justify-content: center;
+      align-items: center; position: relative;
+    }
+    .arch-leg::after {
+      content: '↓'; color: #bbb; font-size: 14px;
+    }
+    .arch-bottom-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .arch-label {
+      font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.8px; color: #bbb; text-align: center;
+      margin: 4px 0 8px;
+    }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.5px;
+      color: #999; padding: 8px 12px;
+      background: #fafafa; border-bottom: 1px solid #eee;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid #f5f5f5; color: #333; }
+    tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-flex; align-items: center;
+      font-size: 10px; font-weight: 600;
+      padding: 2px 8px; border-radius: 10px; text-transform: uppercase;
+    }
+    .tag-green  { background: #e8f5e9; color: #2e7d32; }
+    .tag-blue   { background: #e3f2fd; color: #1565c0; }
+    .tag-orange { background: #fff3e0; color: #e65100; }
+    .tag-gray   { background: #f5f5f5; color: #666; }
+    .tag-red    { background: #fde8e8; color: #b91c1c; }
+    .tag-purple { background: #f3e8ff; color: #7e22ce; }
+
+    /* ── SECURITY GRID ── */
+    .sec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sec-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      border: 1px solid #eee; border-radius: 8px; padding: 12px 14px;
+      background: #fafafa;
+    }
+    .sec-item .sec-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .sec-item h4 { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+    .sec-item p  { font-size: 11px; color: #888; }
+
+    /* ── PERF METRICS ── */
+    .perf-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .perf-card {
+      border: 1px solid #eee; border-radius: 10px;
+      padding: 14px 12px; text-align: center;
+      background: #fafafa;
+    }
+    .perf-card .pval { font-size: 20px; font-weight: 700; color: #1a1a1a; margin-bottom: 2px; }
+    .perf-card .punit { font-size: 10px; color: #bbb; margin-bottom: 6px; }
+    .perf-card .plbl { font-size: 10px; color: #999; font-weight: 500; line-height: 1.3; }
+
+    /* ── MONITORING TABLE ── */
+    .mon-status {
+      display: inline-flex; align-items: center;
+      font-size: 11px; font-weight: 600; gap: 5px;
+    }
+
+    /* ── DATA GRID ── */
+    .data-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .data-card {
+      text-align: center; border: 1px solid #eee;
+      border-radius: 10px; padding: 16px 12px;
+    }
+    .data-card .num { font-size: 26px; font-weight: 700; color: #1a1a1a; }
+    .data-card .lbl { font-size: 11px; color: #999; margin-top: 4px; }
+    .data-card .status-lbl {
+      font-size: 10px; font-weight: 600;
+      color: #2e7d32; background: #e8f5e9;
+      border-radius: 8px; padding: 2px 8px;
+      display: inline-block; margin-top: 6px;
+    }
+
+    /* ── READINESS BARS ── */
+    .readiness-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .readiness-item {
+      display: flex; align-items: center; gap: 12px;
+      border: 1px solid #eee; border-radius: 8px; padding: 11px 14px;
+    }
+    .readiness-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .rd-active  { background: #22c55e; }
+    .rd-partial { background: #f59e0b; }
+    .rd-planned { background: #d1d5db; }
+    .readiness-item .ri-label { font-size: 12px; font-weight: 600; }
+    .readiness-item .ri-sub   { font-size: 11px; color: #aaa; }
+
+    /* ── GROWTH CHART ── */
+    .growth-chart { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .chart-col { display: flex; flex-direction: column; }
+    .chart-col h4 { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+    .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 72px; margin-bottom: 8px; }
+    .chart-bar-wrap { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; justify-content: flex-end; }
+    .chart-bar {
+      width: 100%; border-radius: 4px 4px 0 0;
+      min-height: 4px;
+    }
+    .bar-sb  { background: #3ECF8E; }
+    .bar-cf  { background: #F48120; }
+    .bar-dep { background: #6366f1; }
+    .chart-months { display: flex; gap: 6px; }
+    .chart-month { flex: 1; text-align: center; font-size: 9px; color: #bbb; font-weight: 600; text-transform: uppercase; }
+    .chart-val { font-size: 9px; color: #bbb; margin-top: 2px; }
+
+    /* ── PROJECTION ── */
+    .projection-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .proj-card { border: 1px solid #eee; border-radius: 10px; padding: 18px; }
+    .proj-card h4 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .proj-card .timeline { font-size: 26px; font-weight: 700; color: #C02428; margin-bottom: 4px; }
+    .proj-card p { font-size: 12px; color: #777; }
+
+    /* ── COST TABLE ── */
+    .cost-now  { font-weight: 700; color: #2e7d32; }
+    .cost-next { font-weight: 600; color: #1565c0; }
+
+    /* ── ALERT ── */
+    .alert {
+      border-radius: 8px; padding: 14px 18px;
+      font-size: 13px; display: flex; gap: 12px; align-items: flex-start;
+    }
+    .alert-green  { background: #f0fdf4; border-left: 3px solid #22c55e; }
+    .alert-yellow { background: #fffbeb; border-left: 3px solid #f59e0b; }
+    .alert-red    { background: #fef2f2; border-left: 3px solid #ef4444; }
+    .alert-icon   { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .alert-text strong { display: block; margin-bottom: 3px; font-size: 13px; }
+    .alert-text p { color: #555; font-size: 12px; }
+    .alert-grid   { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ── FOOTER ── */
+    .footer {
+      margin-top: 44px; padding-top: 20px;
+      border-top: 1px solid #eee;
+    }
+    .footer-inner {
+      display: flex; justify-content: space-between; align-items: flex-end;
+    }
+    .footer p { font-size: 11px; color: #ccc; line-height: 1.6; }
+    .footer .footer-brand { font-weight: 600; color: #bbb; font-size: 11px; }
+
+    @media print {
+      body { background: #fff; }
+      .page { box-shadow: none; margin: 0; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="header-left">
+        <h1>Infrastructure &amp; Resource Report</h1>
+        <p>LACOS Advertising Madiun · WebApp &amp; Landing Page</p>
+      </div>
+      <div class="header-badges">
+        <span class="header-badge badge-conf">Confidential</span>
+        <span class="header-badge badge-prod">Production</span>
+        <span class="header-badge badge-ver">v1.1</span>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="header-meta-item"><strong>Generated</strong>19 Mei 2026 · 20:00 WIB</div>
+      <div class="header-meta-item"><strong>Environment</strong>Production — All Systems</div>
+      <div class="header-meta-item"><strong>Snapshot</strong>Live data · Supabase + Cloudflare API</div>
+      <div class="header-meta-item"><strong>Prepared by</strong>Engineering · LACOS Internal</div>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- 01 EXECUTIVE SUMMARY -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">01</span>
+        <span class="section-title">Executive Summary</span>
+      </div>
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="label">Total Biaya / Bulan</div>
+          <div class="value">Rp 0</div>
+          <div class="sub">Seluruh platform free tier</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Database Used</div>
+          <div class="value">14 MB</div>
+          <div class="sub">dari 500 MB limit (2.8%)</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Layanan Aktif</div>
+          <div class="value">7</div>
+          <div class="sub">3 Workers · 2 Pages · 1 R2 · 1 KV</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Status Keseluruhan</div>
+          <div class="value" style="color:#16a34a;">Operasional</div>
+          <div class="sub">Semua sistem aktif, tidak ada bottleneck signifikan</div>
+        </div>
+      </div>
+      <div class="alert alert-green">
+        <div class="alert-icon">✅</div>
+        <div class="alert-text">
+          <strong>Sistem berjalan normal di seluruh lapisan</strong>
+          <p>Tidak ditemukan bottleneck signifikan pada kondisi operasional saat ini. Database, CDN, Worker API, dan auth layer semuanya aktif dan sehat. Utilisasi masih sangat jauh dari batas kapasitas free tier di semua platform.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 SYSTEM ARCHITECTURE -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">02</span>
+        <span class="section-title">System Architecture</span>
+      </div>
+      <div class="arch-wrap">
+
+        <!-- User -->
+        <div class="arch-row">
+          <div class="arch-node hero">
+            User Browser
+            <sub>Operator Internal &amp; Pengunjung Publik</sub>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+
+        <!-- Cloudflare Edge -->
+        <div class="arch-row">
+          <div class="arch-node cf" style="min-width:280px;">
+            Cloudflare Edge CDN
+            <sub>300+ Point of Presence · TLS Termination · DDoS Protection</sub>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+
+        <!-- Pages + Worker -->
+        <div class="arch-label">STATIC SERVING &amp; API LAYER</div>
+        <div class="arch-split-row">
+          <div class="arch-node cf" style="min-width:180px;">
+            Pages (SPA)
+            <sub>database-app-csk · lacos-landing</sub>
+          </div>
+          <div class="arch-node cf" style="min-width:180px;">
+            Worker API
+            <sub>db-app-worker · Auth + CRUD Gateway</sub>
+          </div>
+        </div>
+
+        <!-- Auth flow note -->
+        <div style="font-size:10px;color:#bbb;text-align:center;margin:8px 0 2px;letter-spacing:0.5px;text-transform:uppercase;">Auth Flow: Request → Worker → Supabase Auth → KV Session Token</div>
+        <div class="arch-arrow">↓</div>
+
+        <!-- Data layer -->
+        <div class="arch-label">DATA &amp; STORAGE LAYER</div>
+        <div class="arch-bottom-row">
+          <div class="arch-node sb" style="min-width:170px;">
+            Supabase PostgreSQL
+            <sub>17.6 · ap-southeast-1 · 38 tabel</sub>
+          </div>
+          <div class="arch-node kv" style="min-width:130px;">
+            Cloudflare KV
+            <sub>SESSIONS · Auth tokens</sub>
+          </div>
+          <div class="arch-node r2" style="min-width:140px;">
+            Cloudflare R2
+            <sub>lacos-media · Foto &amp; aset</sub>
+          </div>
+        </div>
+
+        <!-- Proxy workers -->
+        <div style="font-size:10px;color:#bbb;text-align:center;margin:10px 0 4px;letter-spacing:0.5px;text-transform:uppercase;">Supporting Workers</div>
+        <div class="arch-bottom-row">
+          <div class="arch-node" style="min-width:160px;font-size:12px;">
+            trello-img-proxy
+            <sub>Attachment image proxy</sub>
+          </div>
+          <div class="arch-node" style="min-width:160px;font-size:12px;">
+            trello-archive
+            <sub>Board data archival</sub>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 PLATFORM DETAIL -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">03</span>
+        <span class="section-title">Platform Detail</span>
+      </div>
+      <div class="platform-grid">
+
+        <!-- SUPABASE -->
+        <div class="platform-card">
+          <div class="platform-header">
+            <div class="platform-logo logo-sb">SB</div>
+            <div>
+              <h3>Supabase</h3>
+              <div style="font-size:11px;color:#999;">PostgreSQL · Auth · Storage</div>
+            </div>
+            <span class="plan-badge badge-free">Free Plan</span>
+          </div>
+          <div class="platform-body">
+            <div class="usage-row">
+              <div class="usage-label"><span>Database Size</span><span>14 MB / 500 MB</span></div>
+              <div class="usage-track"><div class="usage-fill fill-sb" style="width:2.8%"></div></div>
+            </div>
+            <div class="usage-row">
+              <div class="usage-label"><span>Auth Users (MAU)</span><span>4 / 50.000</span></div>
+              <div class="usage-track"><div class="usage-fill fill-sb" style="width:0.01%"></div></div>
+            </div>
+            <div class="usage-row">
+              <div class="usage-label"><span>Projects</span><span>1 / 2</span></div>
+              <div class="usage-track"><div class="usage-fill fill-50" style="width:50%"></div></div>
+            </div>
+            <div class="usage-row">
+              <div class="usage-label"><span>R2 / Storage</span><span>Via Cloudflare R2</span></div>
+              <div class="usage-track"><div class="usage-fill fill-sb" style="width:0.5%"></div></div>
+            </div>
+            <div style="margin-top:14px;font-size:12px;color:#777;">
+              Region: <strong>ap-southeast-1 (Singapura)</strong> · PostgreSQL 17.6 aarch64
+            </div>
+          </div>
+        </div>
+
+        <!-- CLOUDFLARE -->
+        <div class="platform-card">
+          <div class="platform-header">
+            <div class="platform-logo logo-cf">CF</div>
+            <div>
+              <h3>Cloudflare</h3>
+              <div style="font-size:11px;color:#999;">Workers · Pages · R2 · KV</div>
+            </div>
+            <span class="plan-badge badge-free">Free Plan</span>
+          </div>
+          <div class="platform-body">
+            <div class="usage-row">
+              <div class="usage-label"><span>Worker Requests/hari</span><span>~500 / 100.000</span></div>
+              <div class="usage-track"><div class="usage-fill fill-cf" style="width:0.5%"></div></div>
+            </div>
+            <div class="usage-row">
+              <div class="usage-label"><span>Pages Build/bulan</span><span>~20 / 500</span></div>
+              <div class="usage-track"><div class="usage-fill fill-cf" style="width:4%"></div></div>
+            </div>
+            <div class="usage-row">
+              <div class="usage-label"><span>KV Reads/hari</span><span>Rendah / 100.000</span></div>
+              <div class="usage-track"><div class="usage-fill fill-cf" style="width:0.3%"></div></div>
+            </div>
+            <div class="usage-row">
+              <div class="usage-label"><span>Bandwidth Pages</span><span>Praktis tidak menjadi bottleneck pada skala saat ini</span></div>
+              <div class="usage-track"><div class="usage-fill fill-cf" style="width:100%"></div></div>
+            </div>
+            <div style="margin-top:14px;font-size:12px;color:#777;">
+              CDN Global · Edge Network 300+ kota · 3 Workers aktif
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 ACTIVE SERVICES -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">04</span>
+        <span class="section-title">Layanan Aktif</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Layanan</th>
+            <th>Fungsi</th>
+            <th>Endpoint / Region</th>
+            <th>Deployed</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Webapp Frontend</strong></td>
+            <td>Internal tool — orders, keuangan, produk, PDF designer</td>
+            <td style="font-size:11px;color:#888;">app.lacosindonesia.com</td>
+            <td style="font-size:11px;color:#888;">19 Mei 2026</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Landing Page</strong></td>
+            <td>Website publik · cost simulator · portfolio · artikel</td>
+            <td style="font-size:11px;color:#888;">lacosindonesia.com</td>
+            <td style="font-size:11px;color:#888;">19 Mei 2026</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Worker API</strong></td>
+            <td>Backend proxy — auth, CRUD, Supabase gateway, PDF templates</td>
+            <td style="font-size:11px;color:#888;">db-app-worker.lacosmadiun.workers.dev</td>
+            <td style="font-size:11px;color:#888;">19 Mei 2026</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Cloudflare R2</strong></td>
+            <td>Object storage — foto produk, portfolio, artikel</td>
+            <td style="font-size:11px;color:#888;">media.lacosindonesia.com</td>
+            <td style="font-size:11px;color:#888;">12 Mei 2026</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>KV Sessions</strong></td>
+            <td>Auth session token store — login persistence webapp</td>
+            <td style="font-size:11px;color:#888;">Cloudflare KV · SESSIONS</td>
+            <td style="font-size:11px;color:#888;">2 Mei 2026</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Trello Img Proxy</strong></td>
+            <td>Proxy gambar attachment dari Trello order board</td>
+            <td style="font-size:11px;color:#888;">trello-img-proxy (Worker)</td>
+            <td style="font-size:11px;color:#888;">11 Mar 2026</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Trello Archive</strong></td>
+            <td>Archival data board Trello ke storage internal</td>
+            <td style="font-size:11px;color:#888;">trello-archive (Worker)</td>
+            <td style="font-size:11px;color:#888;">18 Mar 2026</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Supabase PostgreSQL</strong></td>
+            <td>Primary database — seluruh data bisnis LACOS (38 tabel)</td>
+            <td style="font-size:11px;color:#888;">ap-southeast-1 · Singapura</td>
+            <td style="font-size:11px;color:#888;">2 Mei 2026</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif · Sehat</div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 05 SECURITY & ACCESS -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">05</span>
+        <span class="section-title">Security &amp; Access</span>
+      </div>
+      <div class="sec-grid">
+        <div class="sec-item">
+          <div class="sec-icon">🔒</div>
+          <div>
+            <h4>HTTPS — Cloudflare Managed SSL</h4>
+            <p>Semua domain (lacosindonesia.com, app.lacosindonesia.com, media.lacosindonesia.com) diamankan TLS via Cloudflare. Auto-renewal, tidak ada sertifikat manual.</p>
+          </div>
+        </div>
+        <div class="sec-item">
+          <div class="sec-icon">🪪</div>
+          <div>
+            <h4>Supabase Auth + KV Session</h4>
+            <p>Login via Supabase Auth (JWT). Session token disimpan di Cloudflare KV (SESSIONS namespace). Worker memvalidasi setiap request ke endpoint protected.</p>
+          </div>
+        </div>
+        <div class="sec-item">
+          <div class="sec-icon">🛡️</div>
+          <div>
+            <h4>Row Level Security (RLS)</h4>
+            <p>25+ tabel diproteksi RLS di Supabase. Tabel non-RLS (stok_mutasi, products, order_attachments) dijaga di layer Worker, tidak bisa diakses langsung via PostgREST.</p>
+          </div>
+        </div>
+        <div class="sec-item">
+          <div class="sec-icon">🔑</div>
+          <div>
+            <h4>Secrets via Environment Variables</h4>
+            <p>Supabase URL, service key, Trello token, dan API keys tidak ada di source code. Disimpan sebagai Cloudflare Worker secrets (encrypted at rest).</p>
+          </div>
+        </div>
+        <div class="sec-item">
+          <div class="sec-icon">🌐</div>
+          <div>
+            <h4>Public / Protected Route Separation</h4>
+            <p>Route <code style="font-size:10px;background:#f5f5f5;padding:1px 5px;border-radius:4px;">/public/*</code> tanpa auth (landing page). Semua route lain validasi session token sebelum diproses.</p>
+          </div>
+        </div>
+        <div class="sec-item">
+          <div class="sec-icon">📁</div>
+          <div>
+            <h4>R2 Media — Read-Only Public</h4>
+            <p>Bucket lacos-media hanya bisa dibaca publik via media.lacosindonesia.com. Write/delete hanya via Worker API yang sudah terautentikasi. Direct upload diblokir.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 06 DATABASE STATUS -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">06</span>
+        <span class="section-title">Database Status</span>
+      </div>
+      <div style="margin-bottom:14px;font-size:12px;color:#999;">
+        38 tabel aktif · PostgreSQL 17.6 · Diinisiasi 2 Mei 2026 · Snapshot per 19 Mei 2026
+      </div>
+
+      <!-- Readiness status -->
+      <div class="readiness-grid" style="margin-bottom:20px;">
+        <div class="readiness-item">
+          <div class="readiness-dot rd-active"></div>
+          <div>
+            <div class="ri-label">Master Data Initialized</div>
+            <div class="ri-sub">79 material, 14 produk, supplier, akun kas</div>
+          </div>
+        </div>
+        <div class="readiness-item">
+          <div class="readiness-dot rd-active"></div>
+          <div>
+            <div class="ri-label">Financial Schema Active</div>
+            <div class="ri-sub">inflow, outflow, hutang, pembukuan, accounts</div>
+          </div>
+        </div>
+        <div class="readiness-item">
+          <div class="readiness-dot rd-active"></div>
+          <div>
+            <div class="ri-label">Operational Workflow Deployed</div>
+            <div class="ri-sub">orders, order_items, payments, timeline, attachments</div>
+          </div>
+        </div>
+        <div class="readiness-item">
+          <div class="readiness-dot rd-active"></div>
+          <div>
+            <div class="ri-label">CMS &amp; Product Catalog Prepared</div>
+            <div class="ri-sub">10 artikel, 13 portfolio, 14 produk, PDF templates</div>
+          </div>
+        </div>
+        <div class="readiness-item">
+          <div class="readiness-dot rd-active"></div>
+          <div>
+            <div class="ri-label">Auth &amp; User Management Active</div>
+            <div class="ri-sub">4 app_users, roles, session management via KV</div>
+          </div>
+        </div>
+        <div class="readiness-item">
+          <div class="readiness-dot rd-partial"></div>
+          <div>
+            <div class="ri-label">Transactional Data — Onboarding</div>
+            <div class="ri-sub">Orders &amp; transaksi mulai terisi pasca go-live penuh</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top 10 tables -->
+      <table>
+        <thead>
+          <tr><th>#</th><th>Tabel</th><th>Total Size</th><th>Data</th><th>Kategori</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>articles</td><td>152 kB</td><td>32 kB</td><td><span class="tag tag-gray">CMS</span></td></tr>
+          <tr><td>2</td><td>pdf_templates</td><td>144 kB</td><td>8 kB</td><td><span class="tag tag-purple">Config</span></td></tr>
+          <tr><td>3</td><td>orders</td><td>112 kB</td><td>8 kB</td><td><span class="tag tag-blue">Operasional</span></td></tr>
+          <tr><td>4</td><td>products</td><td>112 kB</td><td>64 kB</td><td><span class="tag tag-blue">Master Data</span></td></tr>
+          <tr><td>5</td><td>portfolio</td><td>112 kB</td><td>16 kB</td><td><span class="tag tag-gray">Landing Page</span></td></tr>
+          <tr><td>6</td><td>materials</td><td>80 kB</td><td>24 kB</td><td><span class="tag tag-blue">Master Data</span></td></tr>
+          <tr><td>7</td><td>order_payments</td><td>80 kB</td><td>8 kB</td><td><span class="tag tag-blue">Keuangan</span></td></tr>
+          <tr><td>8</td><td>order_items</td><td>80 kB</td><td>8 kB</td><td><span class="tag tag-blue">Operasional</span></td></tr>
+          <tr><td>9</td><td>order_timeline</td><td>80 kB</td><td>8 kB</td><td><span class="tag tag-blue">Operasional</span></td></tr>
+          <tr><td>10</td><td>leads</td><td>64 kB</td><td>—</td><td><span class="tag tag-gray">Landing Page</span></td></tr>
+        </tbody>
+      </table>
+      <div style="font-size:11px;color:#bbb;margin-top:10px;">Sebagian besar ukuran tabel didominasi overhead index (B-tree) — wajar pada DB baru. Data riil akan tumbuh proporsional seiring aktivitas operasional.</div>
+    </div>
+
+    <!-- 07 PERFORMANCE METRICS -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">07</span>
+        <span class="section-title">Performance Metrics</span>
+      </div>
+      <div class="perf-grid">
+        <div class="perf-card">
+          <div class="pval">~120</div>
+          <div class="punit">ms</div>
+          <div class="plbl">Est. API Response (Worker + Supabase)</div>
+        </div>
+        <div class="perf-card">
+          <div class="pval">&lt;10</div>
+          <div class="punit">ms</div>
+          <div class="plbl">Worker CPU Time (avg per request)</div>
+        </div>
+        <div class="perf-card">
+          <div class="pval">~20</div>
+          <div class="punit">ms</div>
+          <div class="plbl">DB Query Latency (SG → SG edge)</div>
+        </div>
+        <div class="perf-card">
+          <div class="pval">~700</div>
+          <div class="punit">ms</div>
+          <div class="plbl">Page Load LCP (CDN cached assets)</div>
+        </div>
+        <div class="perf-card">
+          <div class="pval">~65%</div>
+          <div class="punit">&nbsp;</div>
+          <div class="plbl">CDN Cache Hit Rate (static assets)</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#bbb;margin-top:12px;">Semua metrik adalah estimasi berdasarkan arsitektur. Instrumentasi real-time direncanakan pada fase monitoring berikutnya.</div>
+    </div>
+
+    <!-- 08 MONITORING & OBSERVABILITY -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">08</span>
+        <span class="section-title">Monitoring &amp; Observability</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Komponen</th><th>Sumber</th><th>Keterangan</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Worker Logs</strong></td>
+            <td>Cloudflare Dashboard</td>
+            <td>Real-time log per request, error trace, CPU time</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Deployment Logs</strong></td>
+            <td>Wrangler CLI + CF Pages</td>
+            <td>Log build &amp; deploy history, rollback tersedia via CF dashboard</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Error Tracking</strong></td>
+            <td>console.error + Worker catch</td>
+            <td>Error di-log ke CF Worker log. Belum ada aggregator terpusat (Sentry dll)</td>
+            <td><div class="status-cell"><span class="dot dot-yellow"></span>Parsial</div></td>
+          </tr>
+          <tr>
+            <td><strong>Supabase DB Logs</strong></td>
+            <td>Supabase Dashboard</td>
+            <td>Query log, slow query, API logs tersedia di Supabase Studio</td>
+            <td><div class="status-cell"><span class="dot dot-green"></span>Aktif</div></td>
+          </tr>
+          <tr>
+            <td><strong>Uptime Monitoring</strong></td>
+            <td>Belum dikonfigurasi</td>
+            <td>Direncanakan menggunakan Cloudflare Health Checks atau UptimeRobot</td>
+            <td><div class="status-cell"><span class="dot dot-gray"></span>Planned</div></td>
+          </tr>
+          <tr>
+            <td><strong>Alert / Notifikasi</strong></td>
+            <td>Belum dikonfigurasi</td>
+            <td>Direncanakan — notifikasi ke WA/email jika layanan down atau error spike</td>
+            <td><div class="status-cell"><span class="dot dot-gray"></span>Planned</div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 09 BACKUP & RECOVERY -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">09</span>
+        <span class="section-title">Backup &amp; Recovery</span>
+      </div>
+      <div class="alert-grid" style="margin-bottom:16px;">
+        <div class="alert alert-yellow">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-text">
+            <strong>Supabase Free: Tidak ada automated backup</strong>
+            <p>Plan Free tidak menyertakan PITR (Point-in-Time Recovery) atau automated daily backup. Backup manual via pg_dump perlu dijadwalkan secara rutin oleh tim.</p>
+          </div>
+        </div>
+        <div class="alert alert-red">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-text">
+            <strong>Source code belum di Git remote</strong>
+            <p>Kode Worker dan frontend hanya tersimpan lokal. Kehilangan perangkat = kehilangan kode. Segera push ke GitHub/GitLab private sebagai langkah mitigasi kritis.</p>
+          </div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Komponen</th><th>Strategi Saat Ini</th><th>Rekomendasi</th><th>Est. RTO</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>PostgreSQL DB</strong></td>
+            <td>Manual pg_dump (belum terjadwal)</td>
+            <td>Jadwalkan pg_dump mingguan, simpan ke lokal + cloud storage</td>
+            <td><span class="tag tag-orange">~4 jam</span></td>
+          </tr>
+          <tr>
+            <td><strong>Worker &amp; Frontend Code</strong></td>
+            <td>Lokal saja</td>
+            <td>Push ke private Git repository (GitHub/GitLab) — prioritas tinggi</td>
+            <td><span class="tag tag-orange">~2 jam</span></td>
+          </tr>
+          <tr>
+            <td><strong>Cloudflare Config</strong></td>
+            <td>wrangler.toml + dashboard</td>
+            <td>Versi wrangler.toml di Git; backup CF secrets di password manager</td>
+            <td><span class="tag tag-green">~30 menit</span></td>
+          </tr>
+          <tr>
+            <td><strong>R2 Media Files</strong></td>
+            <td>Aktif di Cloudflare R2</td>
+            <td>Periodic export ke lokal / backup bucket jika konten kritikal</td>
+            <td><span class="tag tag-green">~1 jam</span></td>
+          </tr>
+          <tr>
+            <td><strong>Supabase Upgrade → Pro</strong></td>
+            <td>Free (tidak ada PITR)</td>
+            <td>Upgrade ke Pro ($25/bln) untuk mendapatkan daily backup otomatis + PITR 7 hari</td>
+            <td><span class="tag tag-blue">~1 jam</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 10 CAPACITY PROJECTION -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">10</span>
+        <span class="section-title">Proyeksi Kapasitas</span>
+      </div>
+
+      <!-- Mini growth chart -->
+      <div class="growth-chart" style="margin-bottom:24px;">
+        <div class="chart-col">
+          <h4>DB Growth (MB)</h4>
+          <div class="chart-bars">
+            <div class="chart-bar-wrap"><div class="chart-bar bar-sb" style="height:8%"></div><div class="chart-val">0</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-sb" style="height:30%"></div><div class="chart-val">4</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-sb" style="height:55%"></div><div class="chart-val">10</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-sb" style="height:75%"></div><div class="chart-val">14</div></div>
+          </div>
+          <div class="chart-months">
+            <div class="chart-month">Awal</div>
+            <div class="chart-month">W2</div>
+            <div class="chart-month">W3</div>
+            <div class="chart-month">Now</div>
+          </div>
+        </div>
+        <div class="chart-col">
+          <h4>Deployment Count</h4>
+          <div class="chart-bars">
+            <div class="chart-bar-wrap"><div class="chart-bar bar-dep" style="height:15%"></div><div class="chart-val">3</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-dep" style="height:35%"></div><div class="chart-val">8</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-dep" style="height:65%"></div><div class="chart-val">16</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-dep" style="height:100%"></div><div class="chart-val">25+</div></div>
+          </div>
+          <div class="chart-months">
+            <div class="chart-month">Mei W1</div>
+            <div class="chart-month">W2</div>
+            <div class="chart-month">W3</div>
+            <div class="chart-month">W4</div>
+          </div>
+        </div>
+        <div class="chart-col">
+          <h4>Workers Active</h4>
+          <div class="chart-bars">
+            <div class="chart-bar-wrap"><div class="chart-bar bar-cf" style="height:65%"></div><div class="chart-val">2</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-cf" style="height:65%"></div><div class="chart-val">2</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-cf" style="height:100%"></div><div class="chart-val">3</div></div>
+            <div class="chart-bar-wrap"><div class="chart-bar bar-cf" style="height:100%"></div><div class="chart-val">3</div></div>
+          </div>
+          <div class="chart-months">
+            <div class="chart-month">Mar</div>
+            <div class="chart-month">Apr</div>
+            <div class="chart-month">Mei W2</div>
+            <div class="chart-month">Now</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="projection-grid">
+        <div class="proj-card">
+          <h4>🗄️ Database Storage</h4>
+          <div class="timeline">8+ Tahun</div>
+          <p>Asumsi pertumbuhan ~5 MB/bulan setelah go-live penuh. DB saat ini 14 MB dari limit 500 MB. Berdasarkan utilisasi saat ini, kapasitas masih sangat mencukupi untuk pertumbuhan jangka menengah.</p>
+        </div>
+        <div class="proj-card">
+          <h4>⚡ Worker Requests</h4>
+          <div class="timeline">5+ Tahun</div>
+          <p>Estimasi ~500 req/hari pada skala operasional LACOS saat ini. Limit free: 100.000 req/hari — headroom 200×. Tidak ada tekanan kapasitas yang teridentifikasi dalam jangka dekat.</p>
+        </div>
+        <div class="proj-card">
+          <h4>💰 Biaya Platform</h4>
+          <div class="timeline">Rp 0</div>
+          <p>Seluruh infrastruktur berjalan pada free tier. Berdasarkan utilisasi saat ini, upgrade pertama ke Supabase Pro diperkirakan relevan jika volume transaksi meningkat signifikan atau dibutuhkan backup otomatis.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11 COST & UPGRADE PATH -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">11</span>
+        <span class="section-title">Rencana Biaya &amp; Upgrade Path</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>Kondisi Sekarang</th>
+            <th>Trigger Upgrade</th>
+            <th>Biaya Setelah Upgrade</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Supabase</strong></td>
+            <td class="cost-now">Free — $0/bln</td>
+            <td>DB &gt; 400 MB <em>atau</em> butuh PITR/automated backup</td>
+            <td class="cost-next">Pro — $25/bln (~Rp 400rb)</td>
+          </tr>
+          <tr>
+            <td><strong>Cloudflare Workers</strong></td>
+            <td class="cost-now">Free — $0/bln</td>
+            <td>Request konsisten &gt; 80.000/hari</td>
+            <td class="cost-next">Paid — $5/bln (~Rp 80rb)</td>
+          </tr>
+          <tr>
+            <td><strong>Cloudflare Pages</strong></td>
+            <td class="cost-now">Free — $0/bln</td>
+            <td>Tidak diperlukan — bandwidth tidak menjadi bottleneck pada skala saat ini</td>
+            <td class="cost-next">Tidak perlu upgrade</td>
+          </tr>
+          <tr>
+            <td><strong>Cloudflare R2</strong></td>
+            <td class="cost-now">Free — $0/bln</td>
+            <td>Storage &gt; 10 GB atau egress &gt; 1 juta request/bln</td>
+            <td class="cost-next">$0.015/GB/bln (pay-as-you-go)</td>
+          </tr>
+          <tr>
+            <td><strong>Total Estimasi</strong></td>
+            <td class="cost-now"><strong>Rp 0 / bulan</strong></td>
+            <td>—</td>
+            <td class="cost-next"><strong>Rp 480rb / bulan</strong> (jika upgrade semua)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 12 RISK ASSESSMENT -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-num">12</span>
+        <span class="section-title">Risk Assessment</span>
+      </div>
+      <div class="alert-grid">
+        <div class="alert alert-red">
+          <div class="alert-icon">🔴</div>
+          <div class="alert-text">
+            <strong>Source Code belum di remote Git [HIGH]</strong>
+            <p>Kode Worker, frontend, dan landing tersimpan lokal saja. Risiko kehilangan data jika perangkat rusak. Mitigasi: push ke private Git repository sesegera mungkin.</p>
+          </div>
+        </div>
+        <div class="alert alert-red">
+          <div class="alert-icon">🔴</div>
+          <div class="alert-text">
+            <strong>Tidak ada automated DB backup [HIGH]</strong>
+            <p>Supabase Free tidak menyediakan backup otomatis. Jika project terhapus atau corrupt, data tidak bisa dipulihkan. Mitigasi: jadwalkan pg_dump manual mingguan atau upgrade ke Pro.</p>
+          </div>
+        </div>
+        <div class="alert alert-yellow">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-text">
+            <strong>Supabase Auto-pause [MEDIUM]</strong>
+            <p>Project Free otomatis pause setelah 7 hari tanpa aktivitas. Mitigasi: penggunaan harian webapp oleh tim sudah mencegah ini. Tidak menjadi isu aktif saat ini.</p>
+          </div>
+        </div>
+        <div class="alert alert-yellow">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-text">
+            <strong>Uptime monitoring belum aktif [MEDIUM]</strong>
+            <p>Tidak ada alerting jika layanan down di luar jam kerja. Mitigasi: konfigurasi Cloudflare Health Check atau UptimeRobot gratis pada sprint berikutnya.</p>
+          </div>
+        </div>
+        <div class="alert alert-green">
+          <div class="alert-icon">✅</div>
+          <div class="alert-text">
+            <strong>Latensi optimal untuk Indonesia [LOW / OK]</strong>
+            <p>Supabase Singapura + Cloudflare edge network memberikan response time rendah untuk pengguna di Jawa Timur dan sekitarnya.</p>
+          </div>
+        </div>
+        <div class="alert alert-green">
+          <div class="alert-icon">✅</div>
+          <div class="alert-text">
+            <strong>Media di R2 — Arsitektur tepat [LOW / OK]</strong>
+            <p>File gambar via Cloudflare R2 (custom domain media.lacosindonesia.com). Arsitektur ini lebih scalable dan cost-efficient dibanding Supabase Storage. Pertahankan.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Migration path -->
+      <div style="margin-top:20px;">
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:#bbb;margin-bottom:12px;">Exit Plan / Alternatif Migrasi</div>
+        <table>
+          <thead>
+            <tr><th>Dari</th><th>Ke</th><th>Alasan</th><th>Effort</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Supabase Free</td>
+              <td>Supabase Pro</td>
+              <td>Upgrade langsung di dashboard, tanpa migrasi data — dapat PITR &amp; backup</td>
+              <td><span class="tag tag-green">1 klik</span></td>
+            </tr>
+            <tr>
+              <td>Supabase</td>
+              <td>Neon (PostgreSQL)</td>
+              <td>Managed PostgreSQL alternatif, free tier 10 GB, kompatibel penuh</td>
+              <td><span class="tag tag-orange">~1 hari</span></td>
+            </tr>
+            <tr>
+              <td>Cloudflare Workers</td>
+              <td>Workers Paid</td>
+              <td>Upgrade langsung, tanpa perubahan kode, harga $5/bln</td>
+              <td><span class="tag tag-green">1 klik</span></td>
+            </tr>
+            <tr>
+              <td>Cloudflare Pages</td>
+              <td>Vercel / Netlify</td>
+              <td>Tidak diperlukan — Pages sudah optimal untuk kebutuhan saat ini</td>
+              <td><span class="tag tag-gray">Tidak perlu</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-brand">LACOS Advertising Madiun</p>
+          <p>Infrastructure Report v1.1 · Internal &amp; Confidential</p>
+          <p>Generated: 19 Mei 2026 · Snapshot data live dari Supabase &amp; Cloudflare API</p>
+        </div>
+        <div style="text-align:right;">
+          <p>PostgreSQL 17.6 · Cloudflare Workers · Pages · R2 · KV</p>
+          <p>Supabase Free · ap-southeast-1 · 38 tables · 14 MB</p>
+          <p style="margin-top:4px;color:#e0e0e0;">Next review: Agustus 2026</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,2246 @@
+import opentype from 'opentype.js';
+import { TIMELINE_ACTIVE_STATUSES } from './modules/workflow.js';
+import { createTimelineHandlers } from './modules/timeline-handlers.js';
+import { createOrderPaymentHandler } from './modules/order-payment-handler.js';
+import { createOrdersCoreHandler } from './modules/orders-core-handler.js';
+import { createPembukuanHandler } from './modules/pembukuan-handler.js';
+import { createPurchaseHandler } from './modules/purchase-handler.js';
+import { createHutangHandler } from './modules/hutang-handler.js';
+import { createFinanceHandler } from './modules/finance/handler.ts';
+import { createAttendanceHandler, createAdmsPushHandler } from './modules/attendance-handler.js';
+import { createMediaHandler } from './modules/media-handler.js';
+import { createPortfolioHandler } from './modules/portfolio-handler.js';
+import { createArticlesHandler } from './modules/articles-handler.js';
+import { createPdfTemplatesHandler } from './modules/pdf-templates-handler.js';
+import { createHttpHelpers } from './modules/http.js';
+import { composeProtectedRoutes } from './modules/router-compose.js';
+import { getTrelloStatusConfig } from './modules/trello-workflow.js';
+
+/**
+ * Database App — Cloudflare Worker v2
+ *
+ * Improvements vs v1:
+ * - Auth pakai httpOnly cookie (bukan sessionStorage)
+ * - Rate limiting pada endpoint login
+ * - Refresh token mechanism
+ * - Token revocation via KV store
+ * - Proper CORS untuk Cloudflare Pages
+ *
+ * Env vars (set via wrangler secret):
+ *   SUPABASE_URL     = https://xxxx.supabase.co
+ *   SUPABASE_KEY     = service_role key
+ *   APP_SECRET       = random string min 32 char
+ *
+ * KV Namespace (buat di dashboard Cloudflare):
+ *   SESSIONS         = untuk revoked tokens & rate limiting
+ */
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────────────────────────────────────────
+const ACCESS_TOKEN_TTL  = 60 * 60 * 8;        // 8 jam (detik)
+const REFRESH_TOKEN_TTL = 60 * 60 * 24 * 7;  // 7 hari (detik)
+const LOGIN_MAX_ATTEMPTS = 5;                 // max gagal login
+const LOGIN_WINDOW_SEC   = 60 * 15;          // per 15 menit
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CORS
+// ─────────────────────────────────────────────────────────────────────────────
+function getAllowedOrigin(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  const allowed = [
+    'https://database-app-csk-dt8.pages.dev',
+    'https://staging.database-app-csk-dt8.pages.dev',
+    'https://app.lacosindonesia.com',
+    'https://lacosindonesia.com',
+    'https://www.lacosindonesia.com',
+    'http://localhost:8788',
+    'http://127.0.0.1:8788',
+    'http://localhost:9000',    // Quasar dev server (mobile browser dev)
+    'http://localhost:9001',    // Quasar dev server fallback port
+    'https://localhost',        // Capacitor Android (androidScheme: 'https')
+    'capacitor://localhost',    // Capacitor iOS / fallback
+  ].filter(Boolean);
+  return allowed.includes(origin) ? origin : '';
+}
+
+function corsHeaders(allowedOrigin) {
+  if (!allowedOrigin) return {};
+  return {
+    'Access-Control-Allow-Origin':      allowedOrigin,
+    'Access-Control-Allow-Methods':     'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers':     'Content-Type',
+    'Access-Control-Allow-Credentials': 'true',   // wajib untuk cookie
+    'Access-Control-Max-Age':           '86400',
+  };
+}
+
+const { respond, ok, err } = createHttpHelpers({ corsHeaders });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CRYPTO HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+async function hmacSign(payload, secret) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign(
+    'HMAC', key, new TextEncoder().encode(payload)
+  );
+  return btoa(String.fromCharCode(...new Uint8Array(sig)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+async function makeToken(payload, secret, ttlSec) {
+  const data = btoa(JSON.stringify({
+    ...payload,
+    exp: Math.floor(Date.now() / 1000) + ttlSec,
+    jti: crypto.randomUUID(), // unique per token, bisa direvoke
+  })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  const sig = await hmacSign(data, secret);
+  return `${data}.${sig}`;
+}
+
+async function verifyToken(token, secret) {
+  try {
+    const [data, sig] = token.split('.');
+    if (!data || !sig) return null;
+    const expected = await hmacSign(data, secret);
+    if (expected !== sig) return null;
+    const pad = (s) => s.replace(/-/g, '+').replace(/_/g, '/') + '=='.slice((s.length + 2) % 4 || 4);
+    const payload = JSON.parse(atob(pad(data)));
+    if (Math.floor(Date.now() / 1000) > payload.exp) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function getCookie(request, name) {
+  const cookies = request.headers.get('Cookie') || '';
+  const match = cookies.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function makeCookieHeader(name, value, maxAge, clear = false, session = false) {
+  if (clear) {
+    return `${name}=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0`;
+  }
+  // session=true → tidak ada Max-Age, cookie hilang saat browser ditutup
+  const maxAgePart = session ? '' : `; Max-Age=${maxAge}`;
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=None${maxAgePart}`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RATE LIMITING (pakai KV)
+// TTL hanya di-set pada attempt pertama — supaya window tidak reset setiap gagal
+// ─────────────────────────────────────────────────────────────────────────────
+async function checkRateLimit(env, ip) {
+  if (!env.SESSIONS) return false;
+  const key = `ratelimit:${ip}`;
+  const { value: raw, metadata } = await env.SESSIONS.getWithMetadata(key);
+  const attempts = raw ? parseInt(raw) : 0;
+  if (attempts >= LOGIN_MAX_ATTEMPTS) return true; // blocked
+  if (attempts === 0) {
+    // Attempt pertama: set dengan TTL (window mulai dari sini)
+    await env.SESSIONS.put(key, '1', { expirationTtl: LOGIN_WINDOW_SEC });
+  } else {
+    // Attempt berikutnya: increment tanpa reset TTL
+    await env.SESSIONS.put(key, String(attempts + 1));
+  }
+  return false;
+}
+
+async function clearRateLimit(env, ip) {
+  if (!env.SESSIONS) return;
+  await env.SESSIONS.delete(`ratelimit:${ip}`);
+}
+
+async function getRateLimitAttempts(env, ip) {
+  if (!env.SESSIONS) return 0;
+  const raw = await env.SESSIONS.get(`ratelimit:${ip}`);
+  return raw ? parseInt(raw) : 0;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TOKEN REVOCATION (pakai KV)
+// ─────────────────────────────────────────────────────────────────────────────
+async function revokeToken(env, jti, ttlSec) {
+  if (!env.SESSIONS) return;
+  await env.SESSIONS.put(`revoked:${jti}`, '1', { expirationTtl: ttlSec });
+}
+
+async function isRevoked(env, jti) {
+  if (!env.SESSIONS) return false;
+  const val = await env.SESSIONS.get(`revoked:${jti}`);
+  return val !== null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NEON FONT CALC — server-side opentype path tracing
+// ─────────────────────────────────────────────────────────────────────────────
+const _NEON_FONT_MAP = {
+  'Sacramento':    'Sacramento',
+  'GreatVibes':    'Great+Vibes',
+  'PinyonScript':  'Pinyon+Script',
+  'AlexBrush':     'Alex+Brush',
+  'Allura':        'Allura',
+  'DancingScript': 'Dancing+Script',
+  'Raleway':       'Raleway:200',
+  'JosefinSans':   'Josefin+Sans:100',
+  'Montserrat':    'Montserrat:200',
+  'Poppins':       'Poppins:100',
+  'Nunito':        'Nunito:200',
+  'Outfit':        'Outfit:200',
+};
+const _neonFontCache = new Map(); // key → opentype.Font (per isolate lifetime)
+
+async function _loadNeonFontServer(key) {
+  if (_neonFontCache.has(key)) return _neonFontCache.get(key);
+  const family = _NEON_FONT_MAP[key];
+  if (!family) throw new Error('Unknown font key: ' + key);
+  const cssRes = await fetch(`https://fonts.googleapis.com/css?family=${family}`, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Linux; U; Android 2.2; en-us; Nexus One Build/FRF91) AppleWebKit/533.1 (KHTML, like Gecko) Version/4.0 Mobile Safari/533.1' },
+  });
+  const css = await cssRes.text();
+  const urlMatch = css.match(/url\(['"]?([^'")\s]+)['"]?\)/i);
+  if (!urlMatch) throw new Error('Font URL not found');
+  const fontRes = await fetch(urlMatch[1]);
+  const buf = await fontRes.arrayBuffer();
+  const font = opentype.parse(buf);
+  _neonFontCache.set(key, font);
+  return font;
+}
+
+function _neonCapHeight(otFont) {
+  const cap = otFont.tables?.os2?.sCapHeight;
+  if (cap > 0) return cap;
+  const gH = otFont.charToGlyph('H');
+  if (gH && gH.yMax > 0) return gH.yMax;
+  return otFont.ascender || otFont.unitsPerEm * 0.72;
+}
+
+function _quadLen(p0, p1, p2, n = 12) {
+  let len = 0, px = p0.x, py = p0.y;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, mt = 1 - t;
+    const x = mt*mt*p0.x + 2*mt*t*p1.x + t*t*p2.x;
+    const y = mt*mt*p0.y + 2*mt*t*p1.y + t*t*p2.y;
+    const dx = x-px, dy = y-py; len += Math.sqrt(dx*dx+dy*dy); px=x; py=y;
+  }
+  return len;
+}
+
+function _cubicLen(p0, p1, p2, p3, n = 12) {
+  let len = 0, px = p0.x, py = p0.y;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, mt = 1 - t;
+    const x = mt*mt*mt*p0.x + 3*mt*mt*t*p1.x + 3*mt*t*t*p2.x + t*t*t*p3.x;
+    const y = mt*mt*mt*p0.y + 3*mt*mt*t*p1.y + 3*mt*t*t*p2.y + t*t*t*p3.y;
+    const dx = x-px, dy = y-py; len += Math.sqrt(dx*dx+dy*dy); px=x; py=y;
+  }
+  return len;
+}
+
+function _glyphPathLen(glyph) {
+  const cmds = glyph.path?.commands;
+  if (!cmds?.length) return 0;
+  let len = 0, cx = 0, cy = 0, sx = 0, sy = 0;
+  for (const cmd of cmds) {
+    if      (cmd.type === 'M') { cx=cmd.x; cy=cmd.y; sx=cx; sy=cy; }
+    else if (cmd.type === 'L') { const dx=cmd.x-cx,dy=cmd.y-cy; len+=Math.sqrt(dx*dx+dy*dy); cx=cmd.x; cy=cmd.y; }
+    else if (cmd.type === 'Q') { len+=_quadLen({x:cx,y:cy},{x:cmd.x1,y:cmd.y1},{x:cmd.x,y:cmd.y}); cx=cmd.x; cy=cmd.y; }
+    else if (cmd.type === 'C') { len+=_cubicLen({x:cx,y:cy},{x:cmd.x1,y:cmd.y1},{x:cmd.x2,y:cmd.y2},{x:cmd.x,y:cmd.y}); cx=cmd.x; cy=cmd.y; }
+    else if (cmd.type === 'Z') { cx=sx; cy=sy; }
+  }
+  return len;
+}
+
+function _computeNeonLine(text, otFont, heightCm, divisor) {
+  const capH = _neonCapHeight(otFont);
+  const scale = heightCm / capH;
+  let totalPath = 0;
+  for (const char of [...text]) {
+    const g = otFont.charToGlyph(char);
+    if (g) totalPath += _glyphPathLen(g);
+  }
+  return (totalPath * scale) / divisor;
+}
+
+function _getNeonBoundsCm(text, otFont, heightCm) {
+  const scale = heightCm / _neonCapHeight(otFont);
+  let maxY = 0, w = 0;
+  for (const char of [...text]) {
+    const g = otFont.charToGlyph(char);
+    if (!g) continue;
+    w += (g.advanceWidth || 0) * scale;
+    if (g.yMax > maxY) maxY = g.yMax;
+  }
+  return { w, h: maxY * scale };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUPABASE HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+async function sbFetch(env, path, options = {}) {
+  const url = `${env.SUPABASE_URL}/rest/v1${path}`;
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      'Content-Type':  'application/json',
+      'apikey':        env.SUPABASE_KEY,
+      'Authorization': `Bearer ${env.SUPABASE_KEY}`,
+      'Prefer':        'return=representation',
+      ...(options.headers || {}),
+    },
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  return { ok: res.ok, status: res.status, data };
+}
+
+const { handleOrderTimeline, handleTimelineOrders } = createTimelineHandlers({
+  sbFetch,
+  ok,
+  err,
+  timelineStatuses: TIMELINE_ACTIVE_STATUSES,
+});
+
+const handleOrderPayments = createOrderPaymentHandler({
+  sbFetch,
+  ok,
+  err,
+  respond,
+});
+
+const handleOrders = createOrdersCoreHandler({
+  sbFetch,
+  ok,
+  err,
+  respond,
+  syncTrelloByOrderStatus,
+  trelloRenameCard,
+  trelloDeleteCard,
+});
+
+const handlePembukuan = createPembukuanHandler({
+  sbFetch,
+  ok,
+  err,
+  respond,
+});
+
+const handlePurchases = createPurchaseHandler({
+  sbFetch,
+  ok,
+  err,
+  respond,
+});
+
+const handleHutang = createHutangHandler({
+  sbFetch,
+  ok,
+  err,
+  respond,
+});
+
+const handleFinance = createFinanceHandler({
+  sbFetch,
+  ok,
+  err,
+});
+
+const handleAttendance = createAttendanceHandler({
+  sbFetch,
+  ok,
+  err,
+  respond,
+});
+
+const handleAdmsPush = createAdmsPushHandler({ sbFetch });
+
+const { handleMediaUpload, handleMediaDelete, handleMediaList } = createMediaHandler({ ok, err });
+const { handlePortfolio }     = createPortfolioHandler({ sbFetch, ok, err });
+const { handleArticles }      = createArticlesHandler({ sbFetch, ok, err });
+const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
+
+async function sbSignIn(env, email, password) {
+  const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': env.SUPABASE_KEY },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json();
+  return { ok: res.ok, data };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AUTH MIDDLEWARE
+// ─────────────────────────────────────────────────────────────────────────────
+async function requireAuth(request, env) {
+  const token = getCookie(request, 'access_token');
+  if (!token) return null;
+
+  const payload = await verifyToken(token, env.APP_SECRET);
+  if (!payload) return null;
+
+  // Cek apakah token sudah di-revoke
+  if (payload.jti && await isRevoked(env, payload.jti)) return null;
+
+  return payload;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ROUTE HANDLERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+// POST /auth/login
+async function handleLogin(request, env, origin) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+
+  // Rate limit check
+  const blocked = await checkRateLimit(env, ip);
+  if (blocked) {
+    return new Response(
+      JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.` }),
+      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), 'Access-Control-Allow-Origin': origin } },
+    );
+  }
+
+  let email, password;
+  try {
+    ({ email, password } = await request.json());
+  } catch {
+    return err('Request tidak valid', 400, origin);
+  }
+
+  if (!email || !password) {
+    return err('Email dan password wajib diisi', 400, origin);
+  }
+
+  const { ok: signedIn, data } = await sbSignIn(env, email, password);
+  if (!signedIn || !data.user) {
+    const attempts = await getRateLimitAttempts(env, ip);
+    const remaining = Math.max(0, LOGIN_MAX_ATTEMPTS - attempts);
+    const msg = remaining > 0
+      ? `Email atau password salah. Sisa percobaan: ${remaining}`
+      : `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.`;
+    return err(msg, 401, origin);
+  }
+
+  // Login berhasil — reset rate limit
+  await clearRateLimit(env, ip);
+
+  // Ambil role + nama + permissions dari app_users JOIN roles
+  const { data: appUserData } = await sbFetch(env, `/app_users?id=eq.${data.user.id}&select=*,roles(permissions)`);
+  const appUser = Array.isArray(appUserData) ? appUserData[0] : null;
+
+  // Cek active — block login jika dinonaktifkan
+  if (appUser && appUser.active === false) {
+    return err('Akun Anda telah dinonaktifkan. Hubungi admin.', 403, origin);
+  }
+
+  const role        = appUser?.role || 'cs';
+  const nama        = appUser?.nama || data.user.email;
+  const permissions = appUser?.roles?.permissions || appUser?.role_permissions || resolveDefaultPermissions(role);
+
+  // Buat access token (15 menit) + refresh token (7 hari)
+  const [accessToken, refreshToken] = await Promise.all([
+    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, type: 'access' }, env.APP_SECRET, ACCESS_TOKEN_TTL),
+    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
+  ]);
+
+  return respond(
+    { ok: true, id: data.user.id, email: data.user.email, role, nama, permissions },
+    200,
+    origin,
+    {
+      'Set-Cookie': [
+        makeCookieHeader('access_token',  accessToken,  ACCESS_TOKEN_TTL),
+        makeCookieHeader('refresh_token', refreshToken, REFRESH_TOKEN_TTL),
+      ].join(', '),
+    }
+  );
+}
+
+// POST /auth/refresh
+async function handleRefresh(request, env, origin) {
+  const refreshToken = getCookie(request, 'refresh_token');
+  if (!refreshToken) return err('Refresh token tidak ada', 401, origin);
+
+  const payload = await verifyToken(refreshToken, env.APP_SECRET);
+  if (!payload || payload.type !== 'refresh') {
+    return err('Refresh token tidak valid atau expired', 401, origin);
+  }
+
+  if (payload.jti && await isRevoked(env, payload.jti)) {
+    return err('Refresh token sudah direvoke', 401, origin);
+  }
+
+  // Buat access token baru — bawa ulang role/nama/permissions dari refresh token
+  const newAccessToken = await makeToken(
+    {
+      userId:      payload.userId,
+      email:       payload.email,
+      role:        payload.role        || 'cs',
+      nama:        payload.nama        || payload.email,
+      permissions: payload.permissions || [],
+      type:        'access',
+    },
+    env.APP_SECRET,
+    ACCESS_TOKEN_TTL
+  );
+
+  return respond(
+    {
+      ok:          true,
+      email:       payload.email,
+      userId:      payload.userId,
+      role:        payload.role        || 'cs',
+      nama:        payload.nama        || payload.email,
+      permissions: payload.permissions || [],
+    },
+    200,
+    origin,
+    { 'Set-Cookie': makeCookieHeader('access_token', newAccessToken, ACCESS_TOKEN_TTL) }
+  );
+}
+
+// POST /auth/logout
+async function handleLogout(request, env, origin) {
+  // Revoke kedua token
+  const accessToken  = getCookie(request, 'access_token');
+  const refreshToken = getCookie(request, 'refresh_token');
+
+  const tasks = [];
+  if (accessToken) {
+    const p = await verifyToken(accessToken, env.APP_SECRET).catch(() => null);
+    if (p?.jti) tasks.push(revokeToken(env, p.jti, ACCESS_TOKEN_TTL));
+  }
+  if (refreshToken) {
+    const p = await verifyToken(refreshToken, env.APP_SECRET).catch(() => null);
+    if (p?.jti) tasks.push(revokeToken(env, p.jti, REFRESH_TOKEN_TTL));
+  }
+  await Promise.all(tasks);
+
+  return respond(
+    { ok: true },
+    200,
+    origin,
+    {
+      'Set-Cookie': [
+        makeCookieHeader('access_token',  '', 0, true),
+        makeCookieHeader('refresh_token', '', 0, true),
+      ].join(', '),
+    }
+  );
+}
+
+// GET /auth/me — cek session aktif
+async function handleMe(request, env, origin) {
+  const payload = await requireAuth(request, env);
+  if (!payload) return err('Unauthorized', 401, origin);
+  return ok({
+    userId:      payload.userId,
+    email:       payload.email,
+    role:        payload.role || 'cs',
+    nama:        payload.nama || payload.email,
+    permissions: payload.permissions || resolveDefaultPermissions(payload.role || 'cs'),
+  }, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PERMISSION HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Fallback permissions berdasarkan role string (untuk token lama yang belum ada permissions) */
+function resolveDefaultPermissions(role) {
+  const map = {
+    admin:      ['all'],
+    cs:         ['dashboard','penjualan','timeline','timeline_cs_actions','pelanggan','produk','calc','katalog'],
+    design:     ['dashboard','timeline','timeline_design_actions','produk','calc'],
+    production: ['dashboard','timeline','timeline_production_actions','pengadaan','database','supplier'],
+  };
+  return map[role] || map['cs'];
+}
+
+/** Cek apakah payload punya permission tertentu */
+function hasPermission(payload, perm) {
+  const perms = payload?.permissions || resolveDefaultPermissions(payload?.role || 'cs');
+  return perms.includes('all') || perms.includes(perm);
+}
+
+/** Middleware: hanya admin (has 'all') */
+async function requireAdmin(request, env, origin) {
+  const payload = await requireAuth(request, env);
+  if (!payload) return { payload: null, res: err('Unauthorized', 401, origin) };
+  if (!hasPermission(payload, 'all')) return { payload: null, res: err('Forbidden — hanya admin', 403, origin) };
+  return { payload, res: null };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CRUD HANDLERS — semua butuh auth
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function handleMaterials(request, env, origin, id) {
+  const method = request.method;
+
+  if (method === 'GET' && !id) {
+    const { ok: o, data } = await sbFetch(env, '/materials?order=created_at.asc');
+    if (!o) return err('Gagal ambil data', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, '/materials', {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal simpan: ' + JSON.stringify(data), 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    // Ambil harga lama untuk riwayat harga
+    const { ok: go, data: oldD } = await sbFetch(env, `/materials?id=eq.${id}&select=harga_beli`);
+    const oldPrice = go && Array.isArray(oldD) && oldD[0] ? oldD[0].harga_beli : null;
+    const { ok: o, data } = await sbFetch(env, `/materials?id=eq.${id}`, {
+      method: 'PATCH', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal update', 500, origin);
+    // Catat riwayat kalau harga_beli berubah
+    if (body.harga_beli !== undefined && Number(body.harga_beli) !== Number(oldPrice)) {
+      sbFetch(env, '/material_price_history', {
+        method: 'POST',
+        body: JSON.stringify({ material_id: id, harga_lama: oldPrice, harga_baru: body.harga_beli }),
+      }).catch(() => {});
+    }
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { ok: o } = await sbFetch(env, `/materials?id=eq.${id}`, { method: 'DELETE' });
+    if (!o) return err('Gagal hapus', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+async function handleMaterialHistory(request, env, origin, id) {
+  if (request.method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+  const { ok: o, data } = await sbFetch(env,
+    `/material_price_history?material_id=eq.${id}&order=created_at.desc&limit=30`);
+  if (!o) return err('Gagal ambil riwayat', 500, origin);
+  return ok(data, origin);
+}
+
+async function handleSuppliers(request, env, origin, id) {
+  const method = request.method;
+
+  if (method === 'GET' && !id) {
+    const { ok: o, data } = await sbFetch(env, '/suppliers?order=created_at.asc');
+    if (!o) return err('Gagal ambil data', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, '/suppliers', {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal simpan', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, `/suppliers?id=eq.${id}`, {
+      method: 'PATCH', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal update', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { ok: o } = await sbFetch(env, `/suppliers?id=eq.${id}`, { method: 'DELETE' });
+    if (!o) return err('Gagal hapus', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+async function handleDataDump(request, env, origin, id) {
+  const method = request.method;
+
+  if (method === 'GET') {
+    const { ok: o, data } = await sbFetch(env, '/data_dump?order=created_at.asc');
+    if (!o) return err('Gagal ambil data', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, '/data_dump', {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal simpan', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, `/data_dump?id=eq.${id}`, {
+      method: 'PATCH', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal update', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { ok: o } = await sbFetch(env, `/data_dump?id=eq.${id}`, { method: 'DELETE' });
+    if (!o) return err('Gagal hapus', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+async function handleSettings(request, env, origin) {
+  const method = request.method;
+
+  if (method === 'GET') {
+    const { ok: o, data } = await sbFetch(env, '/settings?id=eq.1');
+    if (!o) return err('Gagal ambil settings', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'PUT') {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, '/settings?id=eq.1', {
+      method: 'PATCH', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal simpan settings', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+async function handleTemplates(request, env, origin, id) {
+  const method = request.method;
+
+  if (method === 'GET' && !id) {
+    const { ok: s, data } = await sbFetch(env, '/templates?order=created_at.asc');
+    if (!s) return err('Gagal ambil templates', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'GET' && id) {
+    const { ok: s, data } = await sbFetch(env, `/templates?id=eq.${id}`);
+    if (!s) return err('Gagal ambil template', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    const { ok: s, data } = await sbFetch(env, '/templates', {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    if (!s) return err('Gagal simpan template', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    body.updated_at = new Date().toISOString();
+    const { ok: s, data } = await sbFetch(env, `/templates?id=eq.${id}`, {
+      method: 'PATCH', body: JSON.stringify(body),
+    });
+    if (!s) return err('Gagal update template', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { ok: s } = await sbFetch(env, `/templates?id=eq.${id}`, { method: 'DELETE' });
+    if (!s) return err('Gagal hapus template', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+async function handleProducts(request, env, origin, id) {
+  const method = request.method;
+  if (method === 'GET' && !id) {
+    const { ok: s, data } = await sbFetch(env, '/products?order=created_at.desc');
+    if (!s) return err('Gagal ambil produk', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    const { ok: s, data } = await sbFetch(env, '/products', { method: 'POST', body: JSON.stringify(body) });
+    if (!s) return err('Gagal simpan produk', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    body.updated_at = new Date().toISOString();
+    const { ok: s, data } = await sbFetch(env, `/products?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+    if (!s) return err('Gagal update produk', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { ok: s } = await sbFetch(env, `/products?id=eq.${id}`, { method: 'DELETE' });
+    if (!s) return err('Gagal hapus produk', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FINISHING OPTIONS (protected management)
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleFinishingOptions(request, env, origin, id) {
+  const method = request.method;
+  if (method === 'GET') {
+    const { data } = await sbFetch(env, '/finishing_options?order=urutan.asc,created_at.asc');
+    return ok(Array.isArray(data) ? data : [], origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    const { ok: s, data } = await sbFetch(env, '/finishing_options', {
+      method: 'POST',
+      body: JSON.stringify({ nama: body.nama, harga_per_m2: body.harga_per_m2 || 0, price_flat: body.price_flat || 0, urutan: body.urutan || 0, product_id: body.product_id || null, group_name: body.group_name || 'Finishing', group_order: body.group_order || 0, display_type: body.display_type || 'cards', color_hex: body.color_hex || null, icon: body.icon || null, is_none_option: body.is_none_option || false, active: body.active !== false, thumbnail_url: body.thumbnail_url || null, description: body.description || null, layer_url: body.layer_url || null }),
+    });
+    if (!s) return err('Gagal simpan finishing', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    const patch = {};
+    if (body.nama         !== undefined) patch.nama         = body.nama;
+    if (body.harga_per_m2 !== undefined) patch.harga_per_m2 = body.harga_per_m2;
+    if (body.active         !== undefined) patch.active         = body.active;
+    if (body.urutan         !== undefined) patch.urutan         = body.urutan;
+    if (body.product_id     !== undefined) patch.product_id     = body.product_id;
+    if (body.price_flat     !== undefined) patch.price_flat     = body.price_flat;
+    if (body.group_name     !== undefined) patch.group_name     = body.group_name;
+    if (body.group_order    !== undefined) patch.group_order    = body.group_order;
+    if (body.display_type   !== undefined) patch.display_type   = body.display_type;
+    if (body.color_hex      !== undefined) patch.color_hex      = body.color_hex;
+    if (body.icon           !== undefined) patch.icon           = body.icon;
+    if (body.is_none_option   !== undefined) patch.is_none_option   = body.is_none_option;
+    if (body.thumbnail_url    !== undefined) patch.thumbnail_url    = body.thumbnail_url;
+    if (body.description      !== undefined) patch.description      = body.description;
+    if (body.layer_url        !== undefined) patch.layer_url        = body.layer_url;
+    const { ok: s, data } = await sbFetch(env, `/finishing_options?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+    if (!s) return err('Gagal update finishing', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    await sbFetch(env, `/finishing_options?id=eq.${id}`, { method: 'DELETE' });
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRODUCT VARIANTS (protected management)
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleProductVariants(request, env, origin, id) {
+  const method = request.method;
+  const url = new URL(request.url);
+  if (method === 'GET') {
+    const productId = url.searchParams.get('product_id');
+    const q = productId
+      ? `/product_variants?product_id=eq.${productId}&order=urutan.asc,created_at.asc`
+      : '/product_variants?order=urutan.asc,created_at.asc';
+    const { data } = await sbFetch(env, q);
+    return ok(Array.isArray(data) ? data : [], origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    if (!body.product_id || !body.nama) return err('product_id dan nama wajib', 400, origin);
+    const { ok: s, data } = await sbFetch(env, '/product_variants', {
+      method: 'POST',
+      body: JSON.stringify({ product_id: body.product_id, nama: body.nama, harga_per_m2: body.harga_per_m2 || 0, urutan: body.urutan || 0 }),
+    });
+    if (!s) return err('Gagal simpan variant', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    const patch = {};
+    if (body.nama        !== undefined) patch.nama         = body.nama;
+    if (body.harga_per_m2 !== undefined) patch.harga_per_m2 = body.harga_per_m2;
+    if (body.active      !== undefined) patch.active       = body.active;
+    if (body.urutan      !== undefined) patch.urutan       = body.urutan;
+    const { ok: s, data } = await sbFetch(env, `/product_variants?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+    if (!s) return err('Gagal update variant', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    await sbFetch(env, `/product_variants?id=eq.${id}`, { method: 'DELETE' });
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PUBLIC CATALOG (no auth — open to landing page)
+// ─────────────────────────────────────────────────────────────────────────────
+async function handlePublic(request, env, path, pubCors) {
+  const method = request.method;
+
+  // GET /public/font/:key — proxy Google Fonts TTF for opentype.js
+  if (path.startsWith('/public/font/') && method === 'GET') {
+    const FONT_MAP = {
+      'Sacramento':    'Sacramento',
+      'GreatVibes':    'Great+Vibes',
+      'PinyonScript':  'Pinyon+Script',
+      'AlexBrush':     'Alex+Brush',
+      'Allura':        'Allura',
+      'DancingScript': 'Dancing+Script',
+      'Raleway':       'Raleway:200',
+      'JosefinSans':   'Josefin+Sans:100',
+      'Montserrat':    'Montserrat:200',
+      'Poppins':       'Poppins:100',
+      'Nunito':        'Nunito:200',
+      'Outfit':        'Outfit:200',
+    };
+    const key = path.replace('/public/font/', '');
+    const family = FONT_MAP[key];
+    if (!family) return new Response('Not found', { status: 404, headers: pubCors });
+    try {
+      const cssRes = await fetch(`https://fonts.googleapis.com/css?family=${family}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Linux; U; Android 2.2; en-us; Nexus One Build/FRF91) AppleWebKit/533.1 (KHTML, like Gecko) Version/4.0 Mobile Safari/533.1' },
+      });
+      const css = await cssRes.text();
+      const urlMatch = css.match(/url\(['"]?([^'")\s]+)['"]?\)/i);
+      if (!urlMatch) return new Response('Font URL not found. CSS: ' + css.slice(0, 300), { status: 502, headers: pubCors });
+      const fontRes = await fetch(urlMatch[1]);
+      const buffer = await fontRes.arrayBuffer();
+      return new Response(buffer, {
+        status: 200,
+        headers: { 'Content-Type': 'font/truetype', 'Cache-Control': 'public, max-age=604800', ...pubCors },
+      });
+    } catch (e) {
+      return new Response('Font load error: ' + e.message, { status: 502, headers: pubCors });
+    }
+  }
+
+  // GET /public/catalog
+  if (path === '/public/catalog' && method === 'GET') {
+    const [{ data: products }, { data: variants }, { data: finishing }] = await Promise.all([
+      sbFetch(env, '/products?public_enabled=eq.true&order=created_at.asc&select=id,nama,lebar,tinggi,satuan,harga_jual,foto_url,pricing_model,kategori,layer_url'),
+      sbFetch(env, '/product_variants?active=eq.true&order=urutan.asc,created_at.asc'),
+      sbFetch(env, '/finishing_options?active=eq.true&order=group_order.asc,urutan.asc,created_at.asc&select=id,nama,harga_per_m2,price_flat,product_id,group_name,group_order,display_type,color_hex,icon,is_none_option,thumbnail_url,description,is_per_side,layer_url'),
+    ]);
+    const variantsByProduct = {};
+    (Array.isArray(variants) ? variants : []).forEach(v => {
+      if (!variantsByProduct[v.product_id]) variantsByProduct[v.product_id] = [];
+      variantsByProduct[v.product_id].push({
+        id: v.id, nama: v.nama,
+        harga_per_m2: Number(v.harga_per_m2 || 0),
+        harga_per_pcs: Number(v.harga_per_pcs || 0),
+        min_order: Number(v.min_order || 1),
+        sides: Number(v.sides || 1),
+      });
+    });
+    // Group finishing options by product_id → group_name
+    const finishingByProduct = {};
+    (Array.isArray(finishing) ? finishing : []).forEach(f => {
+      if (!f.product_id) return;
+      if (!finishingByProduct[f.product_id]) finishingByProduct[f.product_id] = {};
+      const gName = f.group_name || 'Finishing';
+      if (!finishingByProduct[f.product_id][gName]) {
+        finishingByProduct[f.product_id][gName] = {
+          group_name: gName,
+          group_order: Number(f.group_order || 0),
+          display_type: f.display_type || 'cards',
+          options: [],
+        };
+      }
+      finishingByProduct[f.product_id][gName].options.push({
+        id: f.id,
+        nama: f.nama,
+        harga_per_m2: Number(f.harga_per_m2 || 0),
+        price_flat: Number(f.price_flat || 0),
+        color_hex: f.color_hex || null,
+        icon: f.icon || null,
+        is_none_option: f.is_none_option || false,
+        thumbnail_url: f.thumbnail_url || null,
+        description: f.description || null,
+        is_per_side: f.is_per_side || false,
+        layer_url: f.layer_url || null,
+      });
+    });
+    const catalog = (Array.isArray(products) ? products : []).map(p => {
+      const model = p.pricing_model || 'area';
+      const pVariants = variantsByProduct[p.id] || [];
+      if (!pVariants.length) {
+        if (model === 'pcs') {
+          pVariants.push({ id: `default:${p.id}`, nama: 'Standard', harga_per_m2: 0, harga_per_pcs: Number(p.harga_jual || 0), min_order: 1 });
+        } else {
+          const luas = Number(p.lebar) * Number(p.tinggi);
+          const harga_per_m2 = luas > 0 ? Math.round(Number(p.harga_jual) / luas) : 0;
+          pVariants.push({ id: `default:${p.id}`, nama: 'Standard', harga_per_m2, harga_per_pcs: 0, min_order: 1 });
+        }
+      }
+      // finishing_groups: array sorted by group_order
+      const fGroups = Object.values(finishingByProduct[p.id] || {})
+        .sort((a, b) => a.group_order - b.group_order);
+      return {
+        id: p.id, nama: p.nama, satuan: p.satuan, foto_url: p.foto_url || null,
+        pricing_model: model, kategori: p.kategori || null, layer_url: p.layer_url || null,
+        variants: pVariants,
+        finishing_groups: fGroups,
+        // legacy flat array (backward compat)
+        finishing: fGroups.flatMap(g => g.options.filter(o => !o.is_none_option)),
+      };
+    });
+    const body = JSON.stringify({ products: catalog });
+    return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  // POST /public/estimate
+  if (path === '/public/estimate' && method === 'POST') {
+    let body;
+    try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } }); }
+    const { product_id, variant_id, lebar, tinggi, qty, jumlah } = body || {};
+    // Support both legacy finishing_id (single) and new finishing_ids (array)
+    const finishing_ids = Array.isArray(body?.finishing_ids)
+      ? body.finishing_ids.filter(Boolean)
+      : body?.finishing_id ? [body.finishing_id] : [];
+    if (!product_id || !variant_id)
+      return new Response(JSON.stringify({ error: 'product_id dan variant_id wajib diisi' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+
+    const isDefaultVariant = String(variant_id).startsWith('default:');
+
+    const [{ data: prodD }, variantResult, { data: finD }] = await Promise.all([
+      sbFetch(env, `/products?id=eq.${product_id}&public_enabled=eq.true&select=id,nama,lebar,tinggi,harga_jual,pricing_model`),
+      isDefaultVariant
+        ? Promise.resolve({ data: null })
+        : sbFetch(env, `/product_variants?id=eq.${variant_id}&product_id=eq.${product_id}`),
+      finishing_ids.length
+        ? sbFetch(env, `/finishing_options?id=in.(${finishing_ids.map(id => `"${id}"`).join(',')})&select=id,nama,harga_per_m2,price_flat,is_per_side`)
+        : Promise.resolve({ data: [] }),
+    ]);
+
+    const product = Array.isArray(prodD) ? prodD[0] : null;
+    if (!product) return new Response(JSON.stringify({ error: 'Produk tidak ditemukan atau tidak tersedia' }), { status: 404, headers: { 'Content-Type': 'application/json', ...pubCors } });
+
+    const model = product.pricing_model || 'area';
+    // Re-sort sesuai urutan finishing_ids yang dikirim (DB tidak jamin urutan id=in.())
+    const finRaw = Array.isArray(finD) ? finD : [];
+    const finById = Object.fromEntries(finRaw.map(f => [String(f.id), f]));
+    const finishingList = finishing_ids.map(id => finById[String(id)]).filter(Boolean);
+
+    // Resolve variant
+    let variant;
+    if (isDefaultVariant) {
+      if (model === 'pcs') {
+        variant = { nama: 'Standard', harga_per_m2: 0, harga_per_pcs: Number(product.harga_jual || 0), min_order: 1, sides: 1 };
+      } else {
+        // lebar/tinggi di DB dalam meter → luas langsung dalam m²
+        const luas = Number(product.lebar) * Number(product.tinggi);
+        const harga_per_m2 = luas > 0 ? Math.round(Number(product.harga_jual) / luas) : 0;
+        variant = { nama: 'Standard', harga_per_m2, harga_per_pcs: 0, min_order: 1, sides: 1 };
+      }
+    } else {
+      variant = Array.isArray(variantResult.data) ? variantResult.data[0] : null;
+      if (!variant) return new Response(JSON.stringify({ error: 'Variant tidak ditemukan' }), { status: 404, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    }
+    const sides = Number(variant.sides || 1);
+
+    let base_price, finishing_surcharge, subtotal, total, resultMeta;
+
+    if (model === 'letter') {
+      // Per-character model: harga_per_cm (dari finishing terpilih) × tinggi × jumlah_huruf
+      const tinggiCm = Number(tinggi) || 0;
+      const jumlahHuruf = Math.max(1, Math.round(Number(jumlah) || 1));
+      if (!tinggiCm || !jumlahHuruf)
+        return new Response(JSON.stringify({ error: 'tinggi dan jumlah wajib diisi' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+      if (!finishingList.length)
+        return new Response(JSON.stringify({ error: 'Pilih tipe material terlebih dahulu' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+      const harga_per_cm = Number(finishingList[0].harga_per_m2 || 0);
+      base_price = harga_per_cm * tinggiCm * jumlahHuruf;
+      finishing_surcharge = 0;
+      subtotal = base_price;
+      total = Math.ceil(subtotal / 500) * 500;
+      resultMeta = { pricing_model: 'letter', tinggi: tinggiCm, jumlah: jumlahHuruf, harga_per_cm, tipe: finishingList[0].nama };
+    } else if (model === 'pcs') {
+      // Per-piece model
+      const jumlahPcs = Math.max(1, Math.round(Number(qty) || 1));
+      const min_order = Number(variant.min_order || 1);
+      if (jumlahPcs < min_order)
+        return new Response(JSON.stringify({ error: `Minimum order ${min_order} pcs` }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+      base_price = Number(variant.harga_per_pcs) * jumlahPcs;
+      finishing_surcharge = 0;
+      subtotal = base_price;
+      total = Math.ceil(subtotal / 500) * 500;
+      resultMeta = { pricing_model: 'pcs', qty: jumlahPcs, min_order, harga_per_pcs: Number(variant.harga_per_pcs) };
+    } else {
+      // Area model
+      if (!lebar || !tinggi)
+        return new Response(JSON.stringify({ error: 'lebar dan tinggi wajib diisi untuk produk area' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+      const luas_m2 = (Number(lebar) * Number(tinggi)) / 10000;
+      base_price = Number(variant.harga_per_m2) * luas_m2;
+      // Multi-finishing: is_per_side options dikali jumlah sisi variant
+      const fin_per_m2 = finishingList.reduce((s, f) => s + Number(f.harga_per_m2 || 0) * (f.is_per_side ? sides : 1), 0);
+      const fin_flat   = finishingList.reduce((s, f) => s + Number(f.price_flat   || 0) * (f.is_per_side ? sides : 1), 0);
+      finishing_surcharge = fin_per_m2 * luas_m2 + fin_flat;
+      subtotal = base_price + finishing_surcharge;
+      total = Math.ceil(subtotal / 500) * 500;
+      resultMeta = { pricing_model: 'area', luas_m2: Math.round(luas_m2 * 10000) / 10000, lebar: Number(lebar), tinggi: Number(tinggi), harga_per_m2: Number(variant.harga_per_m2) };
+    }
+
+    const result = JSON.stringify({
+      ...resultMeta,
+      base_price: Math.round(base_price),
+      finishing_surcharge: Math.round(finishing_surcharge),
+      subtotal: Math.round(subtotal),
+      total,
+      breakdown: {
+        product_nama: product.nama,
+        variant_nama: variant.nama,
+        finishing_list: finishingList.map(f => {
+          const per_m2  = Number(f.harga_per_m2 || 0);
+          const flat    = Number(f.price_flat   || 0);
+          const mult    = f.is_per_side ? sides : 1;
+          const calculated_price = Math.round((per_m2 * (resultMeta.luas_m2 || 0) + flat) * mult);
+          return { id: f.id, nama: f.nama, calculated_price };
+        }),
+        // legacy single finishing compat
+        finishing_nama: finishingList[0]?.nama || null,
+        finishing_harga_per_m2: finishingList[0] ? Number(finishingList[0].harga_per_m2) : 0,
+      },
+    });
+    return new Response(result, { status: 200, headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  // GET /public/brand-logos
+  if (path === '/public/brand-logos' && method === 'GET') {
+    const { ok: o, data } = await sbFetch(env, '/brand_logos?order=urutan.asc,created_at.asc&select=id,url,nama,portfolio_slug');
+    if (!o) return new Response(JSON.stringify([]), { headers: { 'Content-Type': 'application/json', ...pubCors } });
+    return new Response(JSON.stringify(data || []), {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300', ...pubCors },
+    });
+  }
+
+
+  // GET /public/shop
+  if (path === '/public/shop' && method === 'GET') {
+    const { ok: o, data } = await sbFetch(env, '/products?shop_enabled=eq.true&order=created_at.asc&select=id,nama,harga_jual,foto_url,lebar,tinggi,satuan,kategori,diskon');
+    if (!o) return new Response(JSON.stringify({ error: 'Gagal ambil produk' }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    const products = (Array.isArray(data) ? data : []).map(p => {
+      let fotos = [];
+      if (p.foto_url) {
+        try { const a = JSON.parse(p.foto_url); fotos = Array.isArray(a) ? a : [p.foto_url]; }
+        catch { fotos = [p.foto_url]; }
+      }
+      return { id: p.id, nama: p.nama, harga_jual: Number(p.harga_jual), foto_url: fotos[0] || null, fotos, lebar: p.lebar, tinggi: p.tinggi, satuan: p.satuan, kategori: p.kategori || null, diskon: p.diskon ?? null };
+    });
+    return new Response(JSON.stringify(products), { status: 200, headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  // GET /public/portfolio
+  if (path === '/public/portfolio' && method === 'GET') {
+    const pUrl = new URL(request.url);
+    const brandFilter = pUrl.searchParams.get('brand');
+    let sbPath = '/portfolio?published=eq.true&order=urutan.asc,created_at.desc&select=id,judul,deskripsi,foto_url,foto_urls,kategori,urutan,brand_slugs,highlighted_brands';
+    if (brandFilter) sbPath += `&brand_slugs=cs.{${brandFilter}}`;
+    const { ok: o, data } = await sbFetch(env, sbPath);
+    if (!o) return new Response(JSON.stringify({ error: 'Gagal ambil portfolio' }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    return new Response(JSON.stringify(data || []), { status: 200, headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  // GET /public/articles
+  if (path === '/public/articles' && method === 'GET') {
+    const { ok: o, data } = await sbFetch(env, '/articles?published=eq.true&order=published_at.desc,created_at.desc&select=id,judul,slug,ringkasan,foto_cover,kategori,published_at');
+    if (!o) return new Response(JSON.stringify({ error: 'Gagal ambil artikel' }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    return new Response(JSON.stringify(data || []), { status: 200, headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  // GET /public/articles/:slug
+  const slugMatch = path.match(/^\/public\/articles\/([^/]+)$/);
+  if (slugMatch && method === 'GET') {
+    const { ok: o, data } = await sbFetch(env, `/articles?slug=eq.${encodeURIComponent(slugMatch[1])}&published=eq.true&limit=1`);
+    if (!o || !data?.length) return new Response(JSON.stringify({ error: 'Artikel tidak ditemukan' }), { status: 404, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    return new Response(JSON.stringify(data[0]), { status: 200, headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  // POST /public/leads
+  if (path === '/public/leads' && method === 'POST') {
+    let body;
+    try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } }); }
+    const { nama, whatsapp, brief } = body || {};
+    if (!nama || !whatsapp) return new Response(JSON.stringify({ error: 'Nama dan WhatsApp wajib diisi' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    const { ok, data, error } = await sbFetch(env, '/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      body: JSON.stringify({ nama: nama.trim(), whatsapp: whatsapp.trim(), brief: brief?.trim() || null }),
+    });
+    if (!ok) return new Response(JSON.stringify({ error: error || 'Gagal menyimpan lead' }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    return new Response(JSON.stringify({ success: true, id: data?.[0]?.id }), { status: 201, headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  // GET /public/neon-config — divisor per font untuk simulator landing page
+  if (path === '/public/neon-config' && method === 'GET') {
+    const { ok, data } = await sbFetch(env, '/settings?id=eq.1');
+    const divisors = (ok && data?.[0]?.neon_font_divisors) || {};
+    return new Response(JSON.stringify({ divisors }), {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', ...pubCors },
+    });
+  }
+
+  // POST /public/neon/calc — hitung panjang LED server-side (logic tidak expose ke client)
+  if (path === '/public/neon/calc' && method === 'POST') {
+    try {
+      const body = await request.json().catch(() => ({}));
+      const { fontKey, text, heightCm } = body;
+      if (!_NEON_FONT_MAP[fontKey]) return new Response(JSON.stringify({ error: 'Invalid fontKey' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+      if (!text || !(heightCm > 0)) return new Response(JSON.stringify({ error: 'text and heightCm required' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+
+      const { ok, data } = await sbFetch(env, '/settings?id=eq.1');
+      const divisors = (ok && data?.[0]?.neon_font_divisors) || {};
+      const divisor = divisors[fontKey] ?? 2;
+
+      const otFont = await _loadNeonFontServer(fontKey);
+      const lines = String(text).split('\n').map(l => l.trim()).filter(l => l);
+      if (!lines.length) return new Response(JSON.stringify({ error: 'Empty text' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+
+      const ledCm = lines.reduce((s, l) => s + _computeNeonLine(l, otFont, heightCm, divisor), 0);
+      const bounds = lines.map(l => _getNeonBoundsCm(l, otFont, heightCm));
+      const wCm = Math.round(Math.max(...bounds.map(b => b.w)));
+      const hCm = Math.round(bounds.reduce((s, b) => s + b.h, 0));
+
+      return new Response(JSON.stringify({ ledCm: Math.round(ledCm * 10) / 10, wCm, hCm }), {
+        headers: { 'Content-Type': 'application/json', ...pubCors },
+      });
+    } catch (e) {
+      return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    }
+  }
+
+  // GET /public/site-settings
+  if (path === '/public/site-settings' && method === 'GET') {
+    const { ok, data } = await sbFetch(env, '/settings?id=eq.1');
+    if (!ok || !data?.[0]) return new Response(JSON.stringify({}), { headers: { 'Content-Type': 'application/json', ...pubCors } });
+    const s = data[0];
+    return new Response(JSON.stringify({
+      hero_video_url:        s.hero_video_url        || null,
+      hero_video_mobile_url: s.hero_video_mobile_url || null,
+      hero_poster_url:       s.hero_poster_url       || null,
+    }), {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300', ...pubCors }
+    });
+  }
+
+  // POST /public/newsletter
+  if (path === '/public/newsletter' && method === 'POST') {
+    let body;
+    try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } }); }
+    const email = (body?.email || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return new Response(JSON.stringify({ error: 'Email tidak valid' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    }
+    await sbFetch(env, '/newsletter_subscribers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
+      body: JSON.stringify({ email }),
+    });
+    // Selalu return success (duplikat email = sudah subscribe, bukan error)
+    return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  // GET /public/pdf-templates/active/:type — no auth, untuk landing page
+  const pubPdfTplMatch = path.match(/^\/public\/pdf-templates\/active\/(.+)$/);
+  if (pubPdfTplMatch && method === 'GET') {
+    const type = pubPdfTplMatch[1];
+    const { ok: o, data } = await sbFetch(env, `/pdf_templates?type=eq.${encodeURIComponent(type)}&is_active=eq.true&limit=1`);
+    if (!o || !data?.length) return new Response(JSON.stringify({ error: 'Tidak ditemukan' }), { status: 404, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    return new Response(JSON.stringify(data[0]), { headers: { 'Content-Type': 'application/json', ...pubCors } });
+  }
+
+  return new Response(JSON.stringify({ error: 'Endpoint tidak ditemukan' }), { status: 404, headers: { 'Content-Type': 'application/json', ...pubCors } });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CUSTOMERS
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleCustomers(request, env, origin, id) {
+  const method = request.method;
+  if (method === 'GET' && !id) {
+    const { ok: o, data } = await sbFetch(env, '/customers?order=nama.asc');
+    if (!o) return err('Gagal ambil data', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    if (!body.nama) return err('Nama wajib diisi', 400, origin);
+    const { ok: o, data } = await sbFetch(env, '/customers', { method: 'POST', body: JSON.stringify(body) });
+    if (!o) return err('Gagal simpan', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, `/customers?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+    if (!o) return err('Gagal update', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { ok: o } = await sbFetch(env, `/customers?id=eq.${id}`, { method: 'DELETE' });
+    if (!o) return err('Gagal hapus', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LEADS
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleLeads(request, env, origin, id) {
+  const method = request.method;
+  if (method === 'GET' && !id) {
+    const status = new URL(request.url).searchParams.get('status');
+    const q = status ? `/leads?status=eq.${status}&order=created_at.desc` : '/leads?order=created_at.desc';
+    const { ok: o, data } = await sbFetch(env, q);
+    if (!o) return err('Gagal ambil leads', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, `/leads?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+      body: JSON.stringify({ ...body, updated_at: new Date().toISOString() }),
+    });
+    if (!o) return err('Gagal update lead', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { ok: o } = await sbFetch(env, `/leads?id=eq.${id}`, { method: 'DELETE' });
+    if (!o) return err('Gagal hapus lead', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STOK MUTASI
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleStokMutasi(request, env, origin) {
+  const url    = new URL(request.url);
+  const matId  = url.searchParams.get('material_id');
+  const method = request.method;
+
+  if (method === 'GET') {
+    let q = '/stok_mutasi?order=created_at.desc&limit=100';
+    if (matId) q = `/stok_mutasi?material_id=eq.${matId}&order=created_at.desc&limit=100`;
+    const { ok: o, data } = await sbFetch(env, q);
+    if (!o) return err('Gagal ambil mutasi', 500, origin);
+    return ok(data, origin);
+  }
+
+  if (method === 'POST') {
+    const body = await request.json();
+    const { material_id, qty_delta, keterangan, tipe = 'opname' } = body;
+    if (!material_id || qty_delta === undefined) return err('material_id dan qty_delta wajib', 400, origin);
+
+    const { data: matD } = await sbFetch(env, `/materials?id=eq.${material_id}&select=stok_qty,nama`);
+    const mat = Array.isArray(matD) ? matD[0] : null;
+    if (!mat) return err('Material tidak ditemukan', 404, origin);
+
+    const newStok = (Number(mat.stok_qty) || 0) + Number(qty_delta);
+    const [mutRes] = await Promise.all([
+      sbFetch(env, '/stok_mutasi', {
+        method: 'POST',
+        body: JSON.stringify({ material_id, tipe, qty_delta: Number(qty_delta), keterangan, stok_qty_baru: newStok }),
+      }),
+      sbFetch(env, `/materials?id=eq.${material_id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stok_qty: newStok }),
+      }),
+    ]);
+    if (!mutRes.ok) return err('Gagal catat mutasi', 500, origin);
+    const saved = Array.isArray(mutRes.data) ? mutRes.data[0] : mutRes.data;
+    return respond({ ...saved, stok_qty_baru: newStok }, 201, origin);
+  }
+
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ORDERS
+// ─────────────────────────────────────────────────────────────────────────────
+async function generateOrderNumber(env) {
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const prefix = `INV-${today}-`;
+  const { data } = await sbFetch(env,
+    `/orders?nomor_order=like.${prefix}%25&select=nomor_order&order=nomor_order.desc&limit=1`);
+  let seq = 1;
+  if (Array.isArray(data) && data.length > 0) {
+    const last = data[0].nomor_order;
+    const n = parseInt(last.split('-').pop(), 10);
+    if (!isNaN(n)) seq = n + 1;
+  }
+  return `${prefix}${String(seq).padStart(3, '0')}`;
+}
+
+// Legacy orders handler removed after modularization.
+
+async function handleOrderItems(request, env, origin, orderId, itemId) {
+  const method = request.method;
+  if (method === 'GET') {
+    const { ok: o, data } = await sbFetch(env, `/order_items?order_id=eq.${orderId}&order=created_at.asc`);
+    if (!o) return err('Gagal ambil items', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    body.order_id = orderId;
+    const { ok: o, data } = await sbFetch(env, '/order_items', { method: 'POST', body: JSON.stringify(body) });
+    if (!o) return err('Gagal tambah item', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && itemId) {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, `/order_items?id=eq.${itemId}`, { method: 'PATCH', body: JSON.stringify(body) });
+    if (!o) return err('Gagal update item', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && itemId) {
+    const { ok: o } = await sbFetch(env, `/order_items?id=eq.${itemId}`, { method: 'DELETE' });
+    if (!o) return err('Gagal hapus item', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PEMBUKUAN  (router ke tabel inflow / outflow)
+// ─────────────────────────────────────────────────────────────────────────────
+// Legacy pembukuan handler removed after modularization.
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ROLE-BASED PRODUCTION FLOW
+// ─────────────────────────────────────────────────────────────────────────────
+
+async function insertTimeline(env, orderId, user, action, statusFrom, statusTo, catatan = null) {
+  const base = {
+    order_id: orderId,
+    user_id: user.userId || null,
+    user_nama: user.nama || user.email || 'Unknown',
+    action,
+    status_from: statusFrom,
+    status_to: statusTo,
+    catatan,
+  };
+  const attempts = [
+    base,
+    { ...base, user_id: null },
+    {
+      order_id: orderId,
+      action,
+      status_from: statusFrom,
+      status_to: statusTo,
+      catatan,
+    },
+  ];
+  let lastError = null;
+  for (const payload of attempts) {
+    const res = await sbFetch(env, '/order_timeline', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) return { ok: true };
+    lastError = res.data || { message: 'unknown error' };
+  }
+  try {
+    console.error('[timeline-insert-failed]', JSON.stringify({ orderId, statusFrom, statusTo, lastError }));
+  } catch {
+    console.error('[timeline-insert-failed]', orderId, statusFrom, statusTo, lastError);
+  }
+  return { ok: false, error: lastError };
+}
+
+async function trelloUploadAttachment(env, cardId, file) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) {
+    return { ok: false, status: 500, error: 'Trello API key/token belum diset di Worker secrets' };
+  }
+  const url = `https://api.trello.com/1/cards/${cardId}/attachments?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const form = new FormData();
+  form.append('file', file, file.name || 'lampiran');
+  const res = await fetch(url, { method: 'POST', body: form });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) {
+    return { ok: false, status: res.status, error: data?.message || JSON.stringify(data) };
+  }
+  return { ok: true, data };
+}
+
+async function trelloDeleteAttachment(env, cardId, attachmentId) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) {
+    return { ok: false, status: 500, error: 'Trello API key/token belum diset di Worker secrets' };
+  }
+  const url = `https://api.trello.com/1/cards/${cardId}/attachments/${attachmentId}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const res = await fetch(url, { method: 'DELETE' });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) {
+    return { ok: false, status: res.status, error: data?.message || JSON.stringify(data) };
+  }
+  return { ok: true };
+}
+
+async function trelloFindBoardByName(env, boardName) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return null;
+  const url = `https://api.trello.com/1/members/me/boards?fields=id,name,closed&key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const res = await fetch(url);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = []; }
+  if (!res.ok || !Array.isArray(data)) return null;
+  const needle = String(boardName || '').trim().toLowerCase();
+  return data.find(b => !b.closed && String(b.name || '').trim().toLowerCase() === needle) || null;
+}
+
+async function trelloFindListByName(env, boardId, listName) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token || !boardId || !listName) return null;
+  const url = `https://api.trello.com/1/boards/${boardId}/lists?cards=none&filter=open&fields=id,name&key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const res = await fetch(url);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = []; }
+  if (!res.ok || !Array.isArray(data)) return null;
+  const needle = String(listName).trim().toLowerCase();
+  return data.find(l => String(l.name || '').trim().toLowerCase() === needle) || null;
+}
+
+async function trelloPickListInBoard(env, boardId) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return null;
+  const url = `https://api.trello.com/1/boards/${boardId}/lists?cards=none&filter=open&fields=id,name&key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const res = await fetch(url);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = []; }
+  if (!res.ok || !Array.isArray(data) || !data.length) return null;
+
+  // Optional preferensi nama list jika diset (mis. "Produksi Masuk")
+  const prefName = String(env.TRELLO_LIST_NAME || '').trim().toLowerCase();
+  if (prefName) {
+    const byName = data.find(l => String(l.name || '').trim().toLowerCase() === prefName);
+    if (byName) return byName;
+  }
+  return data[0];
+}
+
+async function trelloCreateCardForOrder(env, order, boardNameOverride = null, listNameOverride = null) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  const boardName = boardNameOverride || env.TRELLO_BOARD_NAME;
+  if (!key || !token) {
+    return { ok: false, error: 'Trello API key/token belum diset di Worker secrets' };
+  }
+  if (!boardName) {
+    return { ok: false, error: 'TRELLO_BOARD_NAME belum diset di Worker secrets' };
+  }
+  const board = await trelloFindBoardByName(env, boardName);
+  if (!board?.id) return { ok: false, error: `Board Trello '${boardName}' tidak ditemukan` };
+  let list = null;
+  if (listNameOverride) {
+    list = await trelloFindListByName(env, board.id, listNameOverride);
+  }
+  if (!list?.id) list = await trelloPickListInBoard(env, board.id);
+  if (!list?.id) return { ok: false, error: `List open tidak ditemukan di board '${boardName}'` };
+
+  const cardName = `${order.nomor_order || order.id} - ${order.customer_nama || 'Walk-in'}`;
+  const desc = [
+    `Order ID: ${order.id}`,
+    `Nomor: ${order.nomor_order || '-'}`,
+    `Customer: ${order.customer_nama || 'Walk-in'}`,
+    `Status: ${order.status || '-'}`,
+  ].join('\n');
+  const url = `https://api.trello.com/1/cards?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const body = new URLSearchParams({
+    idList: list.id,
+    name: cardName,
+    desc,
+  });
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok || !data?.id) {
+    return { ok: false, error: data?.message || JSON.stringify(data) };
+  }
+  return { ok: true, card: data };
+}
+
+async function trelloMoveCardToList(env, cardId, listId, boardId = null) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return { ok: false, error: 'Trello API key/token belum diset di Worker secrets' };
+  const url = `https://api.trello.com/1/cards/${cardId}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const payload = { idList: listId, closed: 'false' };
+  if (boardId) payload.idBoard = boardId;
+  const body = new URLSearchParams(payload);
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) return { ok: false, error: data?.message || JSON.stringify(data) };
+  return { ok: true };
+}
+
+async function trelloArchiveCard(env, cardId) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return { ok: false, error: 'Trello API key/token belum diset di Worker secrets' };
+  const url = `https://api.trello.com/1/cards/${cardId}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const body = new URLSearchParams({ closed: 'true' });
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) return { ok: false, error: data?.message || JSON.stringify(data) };
+  return { ok: true };
+}
+
+async function trelloDeleteCard(env, cardId) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token || !cardId) return { ok: false, error: 'Trello API key/token/cardId tidak valid' };
+  const url = `https://api.trello.com/1/cards/${cardId}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const res = await fetch(url, { method: 'DELETE' });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) return { ok: false, error: data?.message || JSON.stringify(data) };
+  return { ok: true };
+}
+
+async function trelloRenameCard(env, cardId, order) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token || !cardId) return { ok: false, error: 'Trello API key/token/cardId tidak valid' };
+  const cardName = `${order.nomor_order || order.id} - ${order.customer_nama || 'Walk-in'}`;
+  const url = `https://api.trello.com/1/cards/${cardId}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  const body = new URLSearchParams({ name: cardName });
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) return { ok: false, error: data?.message || JSON.stringify(data) };
+  return { ok: true };
+}
+
+async function ensureOrderTrelloCard(env, order, preferredBoardName = null, preferredListName = null) {
+  if (order?.trello_card_id) return { ok: true, cardId: order.trello_card_id };
+  const created = await trelloCreateCardForOrder(env, order, preferredBoardName, preferredListName);
+  if (!created.ok || !created.card?.id) return { ok: false, error: created.error || 'Gagal buat card Trello' };
+  const cardId = created.card.id;
+  // Optional: setelah create, pindahkan langsung ke list preferensi jika ada
+  const boardName = preferredBoardName || env.TRELLO_BOARD_NAME;
+  if (preferredListName && boardName) {
+    const board = await trelloFindBoardByName(env, boardName);
+    const list = board?.id ? await trelloFindListByName(env, board.id, preferredListName) : null;
+    if (list?.id) await trelloMoveCardToList(env, cardId, list.id, board?.id || null);
+  }
+  const mapRes = await sbFetch(env, `/orders?id=eq.${order.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ trello_card_id: cardId, updated_at: new Date().toISOString() }),
+  });
+  if (!mapRes.ok) return { ok: false, error: 'Card dibuat tapi gagal simpan mapping ke order' };
+  return { ok: true, cardId };
+}
+
+async function syncTrelloByOrderStatus(env, order, statusTo) {
+  const cfg = getTrelloStatusConfig(env, statusTo);
+  if (!cfg) return { ok: true };
+  const boardName = cfg.boardName;
+  if (!boardName) return { ok: false, error: `Board mapping untuk status '${statusTo}' belum diset` };
+  const board = await trelloFindBoardByName(env, boardName);
+  if (!board?.id) return { ok: false, error: `Board '${boardName}' tidak ditemukan` };
+
+  const ensured = await ensureOrderTrelloCard(env, order, boardName, cfg.listName);
+  if (!ensured.ok) return ensured;
+  const cardId = ensured.cardId;
+
+  if (cfg.archive) {
+    return trelloArchiveCard(env, cardId);
+  }
+
+  const listName = cfg.listName;
+  if (!listName) return { ok: true };
+  const list = await trelloFindListByName(env, board.id, listName);
+  if (!list?.id) return { ok: false, error: `List '${listName}' tidak ditemukan di board '${boardName}'` };
+  return trelloMoveCardToList(env, cardId, list.id, board.id);
+}
+
+async function handleOrderAttachments(request, env, origin, orderId, attachmentId, user) {
+  const method = request.method;
+
+  if (method === 'GET' && !attachmentId) {
+    const { ok: o, data } = await sbFetch(env, `/order_attachments?order_id=eq.${orderId}&is_deleted=eq.false&order=created_at.desc`);
+    if (!o) return err('Gagal ambil lampiran', 500, origin);
+    return ok(data || [], origin);
+  }
+
+  if (method === 'POST' && !attachmentId) {
+    let form;
+    try {
+      form = await request.formData();
+    } catch {
+      return err('Format upload tidak valid', 400, origin);
+    }
+    const file = form.get('file');
+    if (!file || typeof file === 'string') return err('File wajib diisi', 400, origin);
+    const fileSize = Number(file.size) || 0;
+    if (fileSize <= 0) return err('File kosong', 400, origin);
+    if (fileSize > 10 * 1024 * 1024) return err('Maksimum ukuran file 10MB', 400, origin);
+
+    const orderRes = await sbFetch(env, `/orders?id=eq.${orderId}&select=id,nomor_order,customer_nama,trello_card_id,status`);
+    const ord = orderRes.ok && Array.isArray(orderRes.data) ? orderRes.data[0] : null;
+    if (!ord) return err('Order tidak ditemukan', 404, origin);
+    if (!ord.trello_card_id) {
+      const cfg = getTrelloStatusConfig(env, ord.status || 'draft') || {};
+      const ensured = await ensureOrderTrelloCard(env, ord, cfg.boardName || null, cfg.listName || null);
+      if (!ensured.ok) {
+        return err(`Gagal auto-buat card Trello: ${ensured.error || 'unknown'}`, 500, origin);
+      }
+      ord.trello_card_id = ensured.cardId;
+    }
+
+    const up = await trelloUploadAttachment(env, ord.trello_card_id, file);
+    if (!up.ok) return err(`Gagal upload ke Trello: ${up.error || up.status}`, 500, origin);
+
+    const att = up.data || {};
+    const payload = {
+      order_id: orderId,
+      trello_attachment_id: att.id || null,
+      file_name: file.name || att.name || 'lampiran',
+      file_size: fileSize,
+      mime_type: file.type || null,
+      trello_url: att.url || null,
+      uploaded_by_user_id: user.userId || null,
+      uploaded_by_name: user.nama || user.email || 'Unknown',
+      is_deleted: false,
+    };
+    const ins = await sbFetch(env, '/order_attachments', { method: 'POST', body: JSON.stringify(payload) });
+    if (!ins.ok) {
+      return err('Upload ke Trello berhasil, tapi simpan metadata lampiran gagal. Cek struktur tabel order_attachments.', 500, origin);
+    }
+    const saved = Array.isArray(ins.data) ? ins.data[0] : ins.data;
+
+    await insertTimeline(
+      env,
+      orderId,
+      user,
+      'Lampiran diupload',
+      ord.status || null,
+      ord.status || null,
+      payload.file_name
+    );
+    return respond(saved, 201, origin);
+  }
+
+  if (method === 'DELETE' && attachmentId) {
+    const q = `/order_attachments?id=eq.${attachmentId}&order_id=eq.${orderId}&select=id,trello_attachment_id,file_name`;
+    const attRes = await sbFetch(env, q);
+    const att = attRes.ok && Array.isArray(attRes.data) ? attRes.data[0] : null;
+    if (!att) return err('Lampiran tidak ditemukan', 404, origin);
+
+    const orderRes = await sbFetch(env, `/orders?id=eq.${orderId}&select=trello_card_id,status`);
+    const ord = orderRes.ok && Array.isArray(orderRes.data) ? orderRes.data[0] : null;
+    if (!ord || !ord.trello_card_id) return err('Order belum terhubung ke Trello card', 400, origin);
+
+    if (att.trello_attachment_id) {
+      const delTrello = await trelloDeleteAttachment(env, ord.trello_card_id, att.trello_attachment_id);
+      if (!delTrello.ok) return err(`Gagal hapus lampiran Trello: ${delTrello.error || delTrello.status}`, 500, origin);
+    }
+
+    const delLocal = await sbFetch(env, `/order_attachments?id=eq.${attachmentId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_deleted: true }),
+    });
+    if (!delLocal.ok) return err('Gagal update status lampiran', 500, origin);
+
+    await insertTimeline(
+      env,
+      orderId,
+      user,
+      'Lampiran dihapus',
+      ord.status || null,
+      ord.status || null,
+      att.file_name || null
+    );
+    return ok({ ok: true }, origin);
+  }
+
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+async function handleOrderTrelloCard(request, env, origin, orderId) {
+  if (request.method !== 'PUT') return err('Method tidak diizinkan', 405, origin);
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return err('Body tidak valid', 400, origin);
+  }
+  const cardId = (body?.trello_card_id || '').trim();
+  if (!cardId) return err('trello_card_id wajib diisi', 400, origin);
+  const up = await sbFetch(env, `/orders?id=eq.${orderId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ trello_card_id: cardId, updated_at: new Date().toISOString() }),
+  });
+  if (!up.ok) return err('Gagal simpan trello_card_id. Pastikan kolom orders.trello_card_id sudah ada.', 500, origin);
+  const saved = Array.isArray(up.data) ? up.data[0] : up.data;
+  return ok(saved, origin);
+}
+
+// GET/POST/PUT/DELETE /app-users — user management (CS only)
+// GET /users — list semua user + role (admin only)
+// PUT /users/:id — edit nama, role_id, active (admin only)
+async function handleAppUsers(request, env, origin, id, user) {
+  // Hanya admin
+  if (!hasPermission(user, 'all')) return err('Forbidden — hanya admin', 403, origin);
+  const method = request.method;
+
+  if (method === 'GET' && !id) {
+    // Join dengan roles untuk dapat nama & permissions
+    const { ok: o, data } = await sbFetch(env, '/app_users?select=*,roles(id,nama,permissions)&order=created_at.asc');
+    if (!o) return err('Gagal ambil data', 500, origin);
+    // Enrich dengan email dari Supabase Auth
+    const authRes = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users?per_page=1000`, {
+      headers: { 'apikey': env.SUPABASE_KEY, 'Authorization': `Bearer ${env.SUPABASE_KEY}` },
+    });
+    let emailMap = {};
+    if (authRes.ok) {
+      const authData = await authRes.json();
+      (authData.users || []).forEach((u) => { emailMap[u.id] = u.email; });
+    }
+    const users = (Array.isArray(data) ? data : []).map((u) => ({
+      ...u,
+      email: emailMap[u.id] || null,
+    }));
+    return ok(users, origin);
+  }
+
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    // Safeguard: admin tidak bisa nonaktifkan dirinya sendiri
+    if (id === user.userId && body.active === false) {
+      return err('Tidak bisa menonaktifkan akun sendiri', 400, origin);
+    }
+    // Safeguard: cek apakah ini admin terakhir yang aktif
+    if (body.active === false) {
+      const { data: admins } = await sbFetch(env, `/app_users?role_id=eq.${id}&active=eq.true`);
+      // Cek apakah user ini admin
+      const { data: targetUser } = await sbFetch(env, `/app_users?id=eq.${id}&select=role_id,roles(permissions)`);
+      const target = Array.isArray(targetUser) ? targetUser[0] : null;
+      const targetPerms = target?.roles?.permissions || [];
+      if (targetPerms.includes('all')) {
+        const { data: activeAdmins } = await sbFetch(env, '/app_users?active=eq.true&select=id,role_id,roles(permissions)');
+        const adminCount = (Array.isArray(activeAdmins) ? activeAdmins : [])
+          .filter((u) => (u.roles?.permissions || []).includes('all')).length;
+        if (adminCount <= 1) return err('Tidak bisa menonaktifkan admin terakhir', 400, origin);
+      }
+    }
+    const patch = {};
+    if (body.nama      !== undefined) patch.nama    = body.nama;
+    if (body.role_id   !== undefined) patch.role_id = body.role_id;
+    if (body.active    !== undefined) patch.active  = body.active;
+    const { ok: o, data } = await sbFetch(env, `/app_users?id=eq.${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    if (!o) return err('Gagal update user', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// GET /roles — list semua roles (admin only)
+// POST /roles — buat role baru (admin only)
+// PUT /roles/:id — edit role (admin only, bukan system role)
+// DELETE /roles/:id — hapus role (admin only, bukan system role)
+async function handleRoles(request, env, origin, id, user) {
+  if (!hasPermission(user, 'all')) return err('Forbidden — hanya admin', 403, origin);
+  const method = request.method;
+
+  if (method === 'GET') {
+    const { ok: o, data } = await sbFetch(env, '/roles?order=created_at.asc');
+    if (!o) return err('Gagal ambil roles', 500, origin);
+    return ok(data, origin);
+  }
+  if (method === 'POST') {
+    const body = await request.json();
+    if (!body.nama) return err('Nama role wajib diisi', 400, origin);
+    const { ok: o, data } = await sbFetch(env, '/roles', {
+      method: 'POST',
+      body: JSON.stringify({ nama: body.nama, permissions: body.permissions || [], is_system: false }),
+    });
+    if (!o) return err('Gagal buat role', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    // Cek is_system — tidak boleh ubah nama role system, tapi boleh ubah permissions
+    const { data: existing } = await sbFetch(env, `/roles?id=eq.${id}`);
+    const role = Array.isArray(existing) ? existing[0] : null;
+    if (!role) return err('Role tidak ditemukan', 404, origin);
+    const patch = { permissions: body.permissions };
+    if (!role.is_system && body.nama) patch.nama = body.nama;
+    const { ok: o, data } = await sbFetch(env, `/roles?id=eq.${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    if (!o) return err('Gagal update role', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { data: existing } = await sbFetch(env, `/roles?id=eq.${id}`);
+    const role = Array.isArray(existing) ? existing[0] : null;
+    if (!role) return err('Role tidak ditemukan', 404, origin);
+    if (role.is_system) return err('Role system tidak bisa dihapus', 400, origin);
+    // Cek apakah role masih dipakai
+    const { data: inUse } = await sbFetch(env, `/app_users?role_id=eq.${id}&limit=1`);
+    if (Array.isArray(inUse) && inUse.length > 0) return err('Role masih digunakan oleh user, tidak bisa dihapus', 400, origin);
+    await sbFetch(env, `/roles?id=eq.${id}`, { method: 'DELETE' });
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIN ROUTER
+// ─────────────────────────────────────────────────────────────────────────────
+export default {
+  async fetch(request, env, ctx) {
+    const origin = getAllowedOrigin(request, env);
+    const url    = new URL(request.url);
+    const path   = url.pathname;
+
+    // ── SITEMAP.XML (no auth, no CORS needed) ──
+    if (path === '/sitemap.xml' && request.method === 'GET') {
+      const BASE = 'https://lacosindonesia.com';
+      const staticUrls = ['/', '/portfolio', '/media', '/shop', '/kontak'].map(p => `
+  <url>
+    <loc>${BASE}${p}</loc>
+    <changefreq>${p === '/' ? 'weekly' : 'monthly'}</changefreq>
+    <priority>${p === '/' ? '1.0' : '0.7'}</priority>
+  </url>`).join('');
+
+      let articleUrls = '';
+      try {
+        const { ok, data } = await sbFetch(env, '/articles?published=eq.true&order=published_at.desc&select=slug,published_at,updated_at');
+        if (ok && data?.length) {
+          articleUrls = data.map(a => `
+  <url>
+    <loc>${BASE}/media/${a.slug}</loc>
+    <lastmod>${(a.updated_at || a.published_at || '').split('T')[0]}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>`).join('');
+        }
+      } catch { }
+
+      let portfolioUrls = '';
+      try {
+        const { ok, data } = await sbFetch(env, '/portfolio?published=eq.true&order=urutan.asc&select=id,judul,created_at');
+        if (ok && data?.length) {
+          // Portfolio page sendiri sudah ada di staticUrls, tapi kita juga bisa list brand filter URLs
+          // via brand_logos dengan portfolio_slug
+          const { ok: bOk, data: brands } = await sbFetch(env, '/brand_logos?select=portfolio_slug,nama');
+          if (bOk && brands?.length) {
+            portfolioUrls = brands
+              .filter(b => b.portfolio_slug)
+              .map(b => `
+  <url>
+    <loc>${BASE}/portfolio?brand=${encodeURIComponent(b.portfolio_slug)}</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>`).join('');
+          }
+        }
+      } catch { }
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${staticUrls}
+${articleUrls}
+${portfolioUrls}
+</urlset>`;
+      return new Response(xml, {
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
+
+    // ── PUBLIC CATALOG ROUTES (no auth, open CORS) — must be BEFORE OPTIONS handler ──
+    if (path.startsWith('/public/')) {
+      const rawOrigin = (env.LANDING_PAGE_ORIGIN || '').trim();
+      const allowOrigin = rawOrigin || '*';
+      const pubCors = {
+        'Access-Control-Allow-Origin':  allowOrigin,
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '86400',
+      };
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: pubCors });
+      return handlePublic(request, env, path, pubCors);
+    }
+
+    // Preflight (untuk protected routes)
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {
+        status: 204,
+        headers: corsHeaders(origin),
+      });
+    }
+
+    // ── ZKBio / ADMS PUSH (ZKTeco device → server, no auth) ─────────────────
+    // Device panggil: GET/POST /iclock/cdata, GET /iclock/getrequest, POST /iclock/deviceinfo
+    if (path.startsWith('/iclock/')) return handleAdmsPush(request, env);
+
+    // ── PUBLIC AUTH ROUTES ────────────────────────────────────────────────────
+    if (path === '/auth/login'   && request.method === 'POST') return handleLogin(request, env, origin);
+    if (path === '/auth/refresh' && request.method === 'POST') return handleRefresh(request, env, origin);
+    if (path === '/auth/logout'  && request.method === 'POST') return handleLogout(request, env, origin);
+    if (path === '/auth/me'      && request.method === 'GET')  return handleMe(request, env, origin);
+
+    const attendanceAgentMatch = path.match(/^\/attendance\/agent\/(.+)$/);
+    if (attendanceAgentMatch) return handleAttendance(request, env, origin, `agent/${attendanceAgentMatch[1]}`, null);
+
+    // Import XLS — butuh auth user biasa (bukan agent token)
+    if (path === '/attendance/import-xls') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      const canAccess = Array.isArray(u.permissions) && (u.permissions.includes('all') || u.permissions.includes('absensi')) || u.role === 'cs';
+      if (!canAccess) return err('Akses ditolak', 403, origin);
+      return handleAttendance(request, env, origin, 'import-xls', u);
+    }
+
+    // ── MEDIA UPLOAD / DELETE (protected) ────────────────────────────────────
+    if (path === '/media/upload' && request.method === 'POST') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      return handleMediaUpload(request, env, origin);
+    }
+    if (path === '/media/delete' && request.method === 'POST') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      return handleMediaDelete(request, env, origin);
+    }
+    if (path === '/media/list' && request.method === 'GET') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      return handleMediaList(request, env, origin);
+    }
+
+    // ── BRAND LOGOS (protected) ──────────────────────────────────────────────
+    if (path === '/brand-logos' && request.method === 'GET') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      const { ok: o, data } = await sbFetch(env, '/brand_logos?order=urutan.asc,created_at.asc');
+      if (!o) return err('Gagal ambil brand logos', 500, origin);
+      // Auto-migrate: kalau DB kosong, cek R2 dan import
+      if ((data || []).length === 0 && env.MEDIA_BUCKET) {
+        const R2_PUBLIC_URL = (env.R2_PUBLIC_URL || '').replace(/\/$/, '');
+        const listed = await env.MEDIA_BUCKET.list({ prefix: 'brand-logos/', limit: 100 });
+        const r2files = listed.objects.filter(f => f.size > 0);
+        if (r2files.length > 0) {
+          const rows = r2files.map(f => ({ url: `${R2_PUBLIC_URL}/${f.key}`, r2_key: f.key }));
+          const { data: inserted } = await sbFetch(env, '/brand_logos', { method: 'POST', body: JSON.stringify(rows) });
+          return ok(inserted || [], origin);
+        }
+      }
+      return ok(data || [], origin);
+    }
+    if (path === '/brand-logos' && request.method === 'POST') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      const body = await request.json();
+      const { ok: o, data } = await sbFetch(env, '/brand_logos', { method: 'POST', body: JSON.stringify(body) });
+      if (!o) return err('Gagal simpan', 500, origin);
+      return ok(Array.isArray(data) ? data[0] : data, origin);
+    }
+    {
+      const m = path.match(/^\/brand-logos\/([^/]+)$/);
+      if (m && request.method === 'PUT') {
+        const u = await requireAuth(request, env);
+        if (!u) return err('Unauthorized', 401, origin);
+        const body = await request.json();
+        const { ok: o, data } = await sbFetch(env, `/brand_logos?id=eq.${m[1]}`, { method: 'PATCH', body: JSON.stringify(body) });
+        if (!o) return err('Gagal update', 500, origin);
+        return ok(Array.isArray(data) ? data[0] : data, origin);
+      }
+      if (m && request.method === 'DELETE') {
+        const u = await requireAuth(request, env);
+        if (!u) return err('Unauthorized', 401, origin);
+        const { data: rows } = await sbFetch(env, `/brand_logos?id=eq.${m[1]}&select=r2_key`);
+        if (rows?.[0]?.r2_key && env.MEDIA_BUCKET) {
+          try { await env.MEDIA_BUCKET.delete(rows[0].r2_key); } catch {}
+        }
+        await sbFetch(env, `/brand_logos?id=eq.${m[1]}`, { method: 'DELETE' });
+        return ok({ deleted: true }, origin);
+      }
+    }
+
+    // ── AI GENERATE ARTICLE ──────────────────────────────────────────────────
+    if (path === '/ai/generate-article' && request.method === 'POST') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      if (!env.ANTHROPIC_API_KEY) return err('ANTHROPIC_API_KEY belum di-set', 500, origin);
+      let body;
+      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const { judul, ringkasan, kategori } = body;
+      if (!judul) return err('Judul wajib ada', 400, origin);
+
+      const prompt = `Kamu adalah SEO content writer profesional untuk perusahaan percetakan dan signage bernama LACOS Indonesia, berlokasi di Madiun, Jawa Timur. Spesialisasi: neon sign, signage, CNC, booth pameran, cutting sticker, akrilik, dan branding visual.
+
+Buat artikel blog SEO-optimized dalam Bahasa Indonesia dengan detail:
+- Judul: ${judul}
+- Kategori: ${kategori || 'Umum'}
+- Ringkasan: ${ringkasan || '(tulis sesuai judul)'}
+
+PANDUAN KONTEN:
+- Format Markdown: gunakan ## untuk heading utama, ### untuk sub-heading, **bold** untuk keyword penting, bullet list untuk tips
+- Panjang: 500-700 kata
+- Tone: profesional, informatif, ramah — seperti konsultan yang membantu
+- Mulai dengan paragraf pembuka yang engaging (jangan tulis ulang judul)
+- Sisipkan keyword utama dan variasinya secara natural (keyword density ~1-2%)
+- Sertakan tips praktis, contoh kasus nyata, atau insight industri
+- Akhiri dengan call-to-action yang jelas untuk menghubungi LACOS Indonesia (WA/konsultasi)
+
+PANDUAN SEO:
+- Gunakan keyword lokal seperti "Madiun", "Jawa Timur" secara natural di dalam konten
+- Heading harus mengandung keyword target
+- Paragraf pendek (3-4 kalimat), mudah dibaca
+- Sertakan sinonim dan kata terkait untuk semantic SEO
+
+OUTPUT FORMAT (wajib ikuti persis, dalam JSON):
+{
+  "konten": "[isi artikel markdown lengkap]",
+  "meta_title": "[max 60 karakter, mengandung keyword utama + nama brand]",
+  "meta_description": "[max 160 karakter, compelling, mengandung keyword + benefit + lokasi]",
+  "keyword_utama": "[1 keyword utama yang ditarget]"
+}
+
+Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
+
+      try {
+        const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': env.ANTHROPIC_API_KEY,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model: 'claude-haiku-4-5',
+            max_tokens: 2048,
+            messages: [{ role: 'user', content: prompt }],
+          }),
+        });
+        if (!aiRes.ok) {
+          const e = await aiRes.json();
+          return err(e?.error?.message || 'AI error', 500, origin);
+        }
+        const aiData = await aiRes.json();
+        const raw = aiData.content?.[0]?.text || '';
+        // Parse JSON dari response AI
+        let parsed;
+        try {
+          const jsonMatch = raw.match(/\{[\s\S]*\}/);
+          parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+        } catch {
+          // Kalau gagal parse JSON, fallback ke raw text sebagai konten
+          parsed = { konten: raw, meta_title: '', meta_description: '', keyword_utama: '' };
+        }
+        return ok({
+          konten:           parsed.konten || '',
+          meta_title:       (parsed.meta_title || '').substring(0, 60),
+          meta_description: (parsed.meta_description || '').substring(0, 160),
+          keyword_utama:    parsed.keyword_utama || '',
+        }, origin);
+      } catch (e) {
+        return err('Gagal menghubungi AI', 500, origin);
+      }
+    }
+
+    // ── PROTECTED ROUTES ─────────────────────────────────────────────────────
+    const user = await requireAuth(request, env);
+    if (!user) {
+      // Coba auto-refresh dulu sebelum reject
+      return err('Unauthorized', 401, origin);
+    }
+
+    const routed = composeProtectedRoutes({
+      path,
+      request,
+      env,
+      origin,
+      user,
+      ctx,
+      handlers: {
+        handleMaterialHistory,
+        handleMaterials,
+        handleSuppliers,
+        handleDataDump,
+        handleSettings,
+        handleTemplates,
+        handleProducts,
+        handleCustomers,
+        handleOrderTimeline,
+        handleOrderAttachments,
+        handleOrderTrelloCard,
+        handleOrderPayments,
+        handleOrderItems,
+        handleOrders,
+        handleTimelineOrders,
+        handleAppUsers,
+        handleRoles,
+        handleStokMutasi,
+        handlePembukuan,
+        handlePurchases,
+        handleHutang,
+        handleFinance,
+        handleAttendance,
+        handleFinishingOptions,
+        handleProductVariants,
+        handlePortfolio,
+        handleArticles,
+        handlePdfTemplates,
+        handleLeads,
+      },
+    });
+    if (routed) return routed;
+
+    return err('Not found', 404, origin);
+  },
+};

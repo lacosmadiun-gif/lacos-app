@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+.quasar/
+mobile/dist/
+mobile/.quasar/
+
+# Capacitor generated (keep android/ tapi exclude build artifacts)
+mobile/src-capacitor/android/.gradle/
+mobile/src-capacitor/android/app/build/
+mobile/src-capacitor/android/build/
+mobile/src-capacitor/android/local.properties
+
+# Environment & secrets
+.env
+.env.local
+.dev.vars
+wrangler.toml.local
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Logs
+*.log
+npm-debug.log*
+
+# Wrangler cache
+.wrangler/

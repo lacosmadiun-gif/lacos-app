@@ -1,0 +1,23 @@
+# Artikel — jangan di-cache, selalu fresh
+/media/*
+  Cache-Control: no-store
+  X-Robots-Tag: index, follow
+
+# Portfolio
+/portfolio
+  Cache-Control: no-store
+  X-Robots-Tag: index, follow
+
+# Static assets — cache permanen (hash di filename)
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.css
+  Cache-Control: public, max-age=31536000, immutable
+
+# Security headers untuk semua halaman
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

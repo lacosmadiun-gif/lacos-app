@@ -1,0 +1,13 @@
+// Shared workflow constants for worker routes and filters.
+// Keeping this in a standalone module is the first step toward per-domain modules.
+export const TIMELINE_ACTIVE_STATUSES = [
+  'confirmed',
+  'design_in_progress',
+  'design_review',
+  'revision_requested',
+  'design_approved',
+  'ready_for_production',
+  'in_production',
+  'production_done',
+];
+

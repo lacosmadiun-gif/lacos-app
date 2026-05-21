@@ -1,0 +1,102 @@
+# Lacos WebApp — CLAUDE.md
+
+> Baca `PROJECT_CONTEXT.md` sebelum mulai task apapun.
+> Memory ada di `memory/` (dalam repo ini) — baca `memory/MEMORY.md` untuk index lengkap.
+> Untuk task mobile (folder `mobile/`) — baca `memory/project_mobile.md` terlebih dahulu.
+
+## Rule: Mobile Dev — Tool Check
+
+Setiap sesi di device baru yang menyentuh folder `mobile/` dan butuh menjalankan build/dev, Claude WAJIB tanya user terlebih dahulu:
+"Sudah ada Node.js, Quasar CLI (`npm i -g @quasar/cli`), dan Java JDK 17 di device ini?"
+
+- Jika semua sudah ada → langsung lanjut, skip instruksi install
+- Jika ada yang kurang → flag hanya yang kurang, sebutkan cara install-nya saja
+
+Catatan: Claude tidak bisa detect tools di mesin user — harus tanya langsung.
+
+---
+
+## Rule: Mobile Debugging — Chrome Remote DevTools (bukan simulasi)
+
+Untuk debug mobile app di HP fisik, workflow yang benar adalah:
+
+1. Sambung HP ke PC via USB, aktifkan USB Debugging di HP
+2. Jalankan dev server dengan hot reload:
+   ```powershell
+   cd mobile
+   quasar dev -m capacitor -T android
+   ```
+3. Buka `chrome://inspect/#devices` di Chrome desktop → klik **inspect** di bawah nama app
+4. DevTools lengkap tersedia: Console, Network, Elements, Breakpoints
+
+Catatan penting:
+- Claude TIDAK bisa akses ADB langsung (Bash berjalan di sandbox Claude, bukan di Windows user)
+- Workflow debug: user copy-paste error/log dari Chrome DevTools → Claude analisa → fix kode → hot reload langsung kelihatan di HP
+- Tidak perlu rebuild APK untuk setiap perubahan saat mode dev
+
+---
+
+## Rule: Worker Changes → Mobile Impact Check
+
+Setiap kali ada task yang **mengubah `worker/`** (endpoint baru, perubahan response format, path berubah, auth diubah, CORS diubah), Claude WAJIB:
+1. Cek `memory/project_mobile.md` section 12 (daftar endpoint yang dipakai mobile)
+2. Jika ada endpoint yang terpengaruh → **flagging eksplisit** ke user sebelum atau sesudah implementasi: "⚠️ Perubahan ini mempengaruhi mobile app di endpoint X — perlu update `OrderDetailPage.vue` / `useApi.js` / dll"
+3. Jika tidak ada endpoint mobile yang terpengaruh → cukup konfirmasi singkat "Mobile tidak terpengaruh"
+
+Ini berlaku otomatis — user tidak perlu mengingatkan setiap saat.
+
+## Deploy
+
+```powershell
+# Worker (wajib npm install dulu jika baru clone)
+cd worker ; npm install ; wrangler deploy
+
+# Webapp Frontend
+cd frontend ; wrangler pages deploy . --project-name database-app-csk
+
+# Landing Page
+cd landing ; wrangler pages deploy . --project-name lacos-landing
+```
+
+## URLs
+| | URL |
+|---|---|
+| Webapp | https://database-app-csk-dt8.pages.dev |
+| Landing | https://lacosindonesia.com |
+| Worker | https://db-app-worker.lacosmadiun.workers.dev |
+| Supabase | https://bliujbwzqyhiedqmcdnl.supabase.co |
+
+## Supabase Tables & RLS
+
+| Tabel | RLS | Catatan |
+|---|---|---|
+| `materials` | ✅ | |
+| `suppliers` | ✅ | |
+| `data_dump` | ✅ | |
+| `settings` | ✅ | `neon_font_divisors` JSONB untuk kalibrasi neon per font |
+| `templates` | ✅ | |
+| `products` | ❌ | guard di Worker |
+| `material_price_history` | ✅ | |
+| `customers` | ✅ | |
+| `orders` | ✅ | `order_type`: design_prod / file_prod / retail; kolom `deadline` DATE, `customer_telp` TEXT |
+| `order_items` | ✅ | kolom `hpp` snapshot |
+| `order_payments` | ✅ | |
+| `pembukuan` | ✅ | `ref_id` links ke source, protected dari delete |
+| `stok_mutasi` | ❌ | guard di Worker — by design |
+| `order_attachments` | ❌ | guard di Worker + Trello |
+| `purchases` | ✅ | tipe: cash/credit, status: draft/confirmed/partial/closed |
+| `purchase_items` | ✅ | |
+| `goods_receipts` | ✅ | |
+| `goods_receipt_items` | ✅ | |
+| `hutang` | ✅ | status: unpaid/partial/paid |
+| `hutang_payments` | ✅ | creates outflow ref_id entry |
+| `accounts` | ✅ | kas/bank: id, nama, tipe, saldo_awal |
+| `account_transfers` | ✅ | from_account_id, to_account_id; CRUD via `PUT/DELETE /finance/accounts/transfers/:id` |
+| `inflow` | ✅ | account_id nullable; kolom opsional: qty, satuan, harga_per_unit |
+| `outflow` | ✅ | account_id nullable; kategori: pembelian_bahan_baku/bayar_hutang/hpp_penjualan/null |
+| `portfolio` | ✅ | foto_urls JSONB array |
+| `articles` | ✅ | slug, published_at, meta SEO |
+
+## CDN (frontend/index.html)
+- SheetJS v0.18.5 — export/import Excel
+- jsPDF v2.5.1 + jspdf-autotable v3.5.31 — export PDF
