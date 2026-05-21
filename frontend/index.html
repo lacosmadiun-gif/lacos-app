@@ -9872,7 +9872,7 @@
                 const margin = it.harga_satuan && it.hpp ? Math.round((1 - it.hpp / it.harga_satuan) * 100) : null;
                 return `<div class="od-item-row" style="grid-template-columns:minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px">
       <span>${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
-      <span style="text-align:center">${it.qty}</span>
+      <span style="text-align:center">${it.qty}${it.satuan ? `<span style="font-size:9px;color:var(--text3);margin-left:2px">${esc(it.satuan)}</span>` : ''}</span>
       ${isCS ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
       ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(it.qty * it.hpp) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:#34d399">${margin}%</span>` : ''}</span>` : ''}
       <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdEdits ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
@@ -9936,14 +9936,21 @@
           <button class="btn btn-sm btn-ghost" id="oi-tp-material" onclick="setOiTipe('material')">Material</button>
         </div>` : ''}
       </div>
-      ${!lockOrdEdits ? `<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
-        <div style="flex:1;min-width:0;position:relative">
-          <input class="inp" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off" style="width:100%;box-sizing:border-box">
-          <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:200px;overflow-y:auto"></div>
+      ${!lockOrdEdits ? `<div>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+          <div style="flex:1;min-width:0;position:relative">
+            <input class="inp" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off" style="width:100%;box-sizing:border-box">
+            <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:200px;overflow-y:auto"></div>
+          </div>
+          <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
+          <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
+          <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
         </div>
-        <input class="inp spn" id="oi-qty" type="number" min="1" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
-        <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
-        <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
+          <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
+          <select id="oi-satuan" class="inp" style="font-size:12px;padding:5px 8px;flex:1;cursor:pointer" onchange="oiSatuanChange(this)"></select>
+          <span id="oi-harga-per-sat" style="font-size:10px;color:var(--text3);white-space:nowrap"></span>
+        </div>
       </div>` : ''}
       ${_ojItems.length ? `<div class="od-item-row" style="grid-template-columns:1fr 70px ${hasPermission('keuangan') ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span><span style="text-align:center">Qty</span>${hasPermission('keuangan') ? '<span style="text-align:right">Subtotal</span>' : ''}${hasPermission('keuangan') && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}` : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
     </div>
@@ -10100,6 +10107,8 @@
             }
             const d = document.getElementById('oi-harga-disp');
             if (d) d.textContent = '—';
+            const satWrap = document.getElementById('oi-satuan-wrap');
+            if (satWrap) satWrap.style.display = 'none';
             oiHideList();
           }
           function oiSearch(q) {
@@ -10226,6 +10235,35 @@
             const d = document.getElementById('oi-harga-disp');
             if (d) d.textContent = idr(_oiRef.harga);
             oiHideList();
+            // Satuan selector untuk material dengan konversi
+            const satWrap = document.getElementById('oi-satuan-wrap');
+            const satSel = document.getElementById('oi-satuan');
+            if (satWrap && satSel && _oiTipe === 'material') {
+              const mat = M.find(m => String(m.id) === String(_oiRef.id));
+              const hj = getHargaJual(mat || { h: _oiRef.harga });
+              const opts = [{ val: mat?.u || 'unit', hj }];
+              if (mat?.v1 && mat?.u1) opts.push({ val: mat.u1, hj: hj / mat.v1 });
+              if (mat?.v2 && mat?.u2) opts.push({ val: mat.u2, hj: hj / mat.v2 });
+              if (opts.length > 1) {
+                satSel.innerHTML = opts.map(o => `<option value="${esc(o.val)}" data-hj="${o.hj}">${o.val}</option>`).join('');
+                satWrap.style.display = 'flex';
+                oiSatuanChange(satSel);
+              } else {
+                satWrap.style.display = 'none';
+              }
+            } else if (satWrap) {
+              satWrap.style.display = 'none';
+            }
+          }
+          function oiSatuanChange(sel) {
+            if (!sel || !_oiRef) return;
+            const opt = sel.options[sel.selectedIndex];
+            const hj = parseFloat(opt?.dataset?.hj) || _oiRef.harga;
+            _oiRef.harga = hj;
+            const d = document.getElementById('oi-harga-disp');
+            if (d) d.textContent = idr(hj);
+            const perSat = document.getElementById('oi-harga-per-sat');
+            if (perSat) perSat.textContent = `${idr(hj)} / ${sel.value}`;
           }
           async function addOrdItem() {
             if (!_oiRef) {
@@ -10233,12 +10271,17 @@
               return;
             }
             const qty = parseFloat(document.getElementById('oi-qty')?.value) || 1;
+            const satSel = document.getElementById('oi-satuan');
+            const satWrap = document.getElementById('oi-satuan-wrap');
+            const satuan = (_oiTipe === 'material' && satWrap?.style.display !== 'none' && satSel?.value)
+              ? satSel.value : null;
             try {
               const saved = await api('POST', `/orders/${_oj.id}/items`, {
                 tipe: _oiTipe,
                 ref_id: _oiRef.id,
                 nama: _oiRef.nama,
                 qty,
+                satuan,
                 harga_satuan: _oiRef.harga,
                 hpp: _oiRef.hpp,
               });

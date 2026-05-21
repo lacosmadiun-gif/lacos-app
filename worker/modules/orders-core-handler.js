@@ -136,53 +136,45 @@ export function createOrdersCoreHandler({
         if (!tl.ok) warnings.push('Riwayat status gagal dicatat');
       }
 
+      // Helper: deduct material stock, converting satuan → base units if needed
+      async function deductMaterialItems(items) {
+        if (!Array.isArray(items)) return;
+        for (const item of items) {
+          const matId = item.ref_id;
+          const qtyDisplay = Number(item.qty) || 0;
+          if (!matId || qtyDisplay <= 0) continue;
+          const { data: matD } = await sbFetch(env, `/materials?id=eq.${matId}&select=id,unit,stok_qty,vol_1,unit_1,vol_2,unit_2`);
+          const mat = Array.isArray(matD) ? matD[0] : null;
+          if (!mat) continue;
+          // Convert to base units based on stored satuan
+          let qtyBase = qtyDisplay;
+          if (item.satuan && mat.unit_1 && item.satuan === mat.unit_1 && mat.vol_1) {
+            qtyBase = qtyDisplay / Number(mat.vol_1);
+          } else if (item.satuan && mat.unit_2 && item.satuan === mat.unit_2 && mat.vol_2) {
+            qtyBase = qtyDisplay / Number(mat.vol_2);
+          }
+          const stokLama = Number(mat.stok_qty) || 0;
+          const stokBaru = stokLama - qtyBase;
+          await Promise.all([
+            sbFetch(env, `/materials?id=eq.${matId}`, { method: 'PATCH', body: JSON.stringify({ stok_qty: stokBaru }) }),
+            sbFetch(env, '/stok_mutasi', {
+              method: 'POST',
+              body: JSON.stringify({ material_id: matId, tipe: 'penjualan', qty_delta: -qtyBase, keterangan: `Order ${updated?.nomor_order || id}`, ref_id: id, stok_qty_baru: stokBaru }),
+            }),
+          ]);
+          if (stokBaru < 0) warnings.push(`Stok material kurang: butuh ${qtyBase.toFixed(3)} ${mat.unit || ''}, sisa ${stokLama}`);
+        }
+      }
+
       if (newStatus === 'in_production' && oldStatus && oldStatus !== 'in_production') {
         const { data: items } = await sbFetch(env, `/order_items?order_id=eq.${id}&tipe=eq.material`);
-        if (Array.isArray(items)) {
-          for (const item of items) {
-            const matId = item.ref_id;
-            const qty = Number(item.qty) || 0;
-            if (!matId || qty <= 0) continue;
-            const { data: matD } = await sbFetch(env, `/materials?id=eq.${matId}&select=id,stok_qty`);
-            const mat = Array.isArray(matD) ? matD[0] : null;
-            if (!mat) continue;
-            const stokLama = Number(mat.stok_qty) || 0;
-            const stokBaru = stokLama - qty;
-            await Promise.all([
-              sbFetch(env, `/materials?id=eq.${matId}`, { method: 'PATCH', body: JSON.stringify({ stok_qty: stokBaru }) }),
-              sbFetch(env, '/stok_mutasi', {
-                method: 'POST',
-                body: JSON.stringify({ material_id: matId, tipe: 'penjualan', qty_delta: -qty, keterangan: `Order ${updated?.nomor_order || id}`, ref_id: id, stok_qty_baru: stokBaru }),
-              }),
-            ]);
-            if (stokBaru < 0) warnings.push(`Stok material kurang: butuh ${qty}, sisa ${stokLama}`);
-          }
-        }
+        await deductMaterialItems(items);
       }
 
       // Direct orders skip in_production → deduct material stock at done
       if (newStatus === 'done' && oldStatus !== 'done' && updated?.order_type === 'direct') {
         const { data: ditems } = await sbFetch(env, `/order_items?order_id=eq.${id}&tipe=eq.material`);
-        if (Array.isArray(ditems)) {
-          for (const item of ditems) {
-            const matId = item.ref_id;
-            const qty = Number(item.qty) || 0;
-            if (!matId || qty <= 0) continue;
-            const { data: matD } = await sbFetch(env, `/materials?id=eq.${matId}&select=id,stok_qty`);
-            const mat = Array.isArray(matD) ? matD[0] : null;
-            if (!mat) continue;
-            const stokLama = Number(mat.stok_qty) || 0;
-            const stokBaru = stokLama - qty;
-            await Promise.all([
-              sbFetch(env, `/materials?id=eq.${matId}`, { method: 'PATCH', body: JSON.stringify({ stok_qty: stokBaru }) }),
-              sbFetch(env, '/stok_mutasi', {
-                method: 'POST',
-                body: JSON.stringify({ material_id: matId, tipe: 'penjualan', qty_delta: -qty, keterangan: `Order ${updated?.nomor_order || id}`, ref_id: id, stok_qty_baru: stokBaru }),
-              }),
-            ]);
-            if (stokBaru < 0) warnings.push(`Stok material kurang: butuh ${qty}, sisa ${stokLama}`);
-          }
-        }
+        await deductMaterialItems(ditems);
       }
 
       if (newStatus === 'done' && oldStatus !== 'done') {
