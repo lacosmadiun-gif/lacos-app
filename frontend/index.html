@@ -9856,12 +9856,18 @@
             const totalHpp = _ojItems.reduce((a, it) => a + it.qty * (it.hpp || 0), 0);
             // Check if there's any DP payment for conditional Pelunasan option
             const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
+            const _hasDim = _ojItems.some(it => it.panjang && it.lebar);
+            const isCS = hasPermission('keuangan');
+            const _dimGrid   = `minmax(0,1fr) 52px 52px 68px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
+            const _plainGrid = `minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
             const itemRows = _ojItems
               .map((it) => {
-                const isCS = hasPermission('keuangan');
+                const itDim = !!(it.panjang && it.lebar);
+                const grid = _hasDim ? _dimGrid : _plainGrid;
                 if (it.id === _editItemId && !lockOrdEdits) {
-                  return `<div class="od-item-row" style="grid-template-columns:minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px">
+                  return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? `minmax(0,1fr) 52px 52px 68px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px` : `minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px`}">
         <span style="font-size:12px">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
+        ${_hasDim ? `<span style="font-size:11px;color:var(--text3);text-align:center">${it.panjang || '—'}</span><span style="font-size:11px;color:var(--text3);text-align:center">${it.lebar || '—'}</span>` : ''}
         <input type="number" id="ei-qty-${it.id}" value="${it.qty}" min="0.01" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
         ${isCS ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
         ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(it.qty * it.hpp) : '—'}</span>` : ''}
@@ -9870,9 +9876,13 @@
       </div>`;
                 }
                 const margin = it.harga_satuan && it.hpp ? Math.round((1 - it.hpp / it.harga_satuan) * 100) : null;
-                return `<div class="od-item-row" style="grid-template-columns:minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px">
+                const qtyLabel = it.jumlah > 1
+                  ? `${it.panjang}×${it.lebar}×${it.jumlah}`
+                  : `${it.qty}${it.satuan ? `<span style="font-size:9px;color:var(--text3);margin-left:2px">${esc(it.satuan)}</span>` : ''}`;
+                return `<div class="od-item-row" style="grid-template-columns:${grid}">
       <span>${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
-      <span style="text-align:center">${it.qty}${it.satuan ? `<span style="font-size:9px;color:var(--text3);margin-left:2px">${esc(it.satuan)}</span>` : ''}</span>
+      ${_hasDim ? `<span style="text-align:center;font-size:11px">${itDim ? it.panjang : '—'}</span><span style="text-align:center;font-size:11px">${itDim ? it.lebar : '—'}</span>` : ''}
+      <span style="text-align:center">${qtyLabel}</span>
       ${isCS ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
       ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(it.qty * it.hpp) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:#34d399">${margin}%</span>` : ''}</span>` : ''}
       <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdEdits ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
@@ -9961,7 +9971,7 @@
           <span id="oi-dim-result" style="font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;min-width:60px"></span>
         </div>
       </div>` : ''}
-      ${_ojItems.length ? `<div class="od-item-row" style="grid-template-columns:1fr 70px ${hasPermission('keuangan') ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span><span style="text-align:center">Qty</span>${hasPermission('keuangan') ? '<span style="text-align:right">Subtotal</span>' : ''}${hasPermission('keuangan') && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}` : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
+      ${_ojItems.length ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span>${isCS ? '<span style="text-align:right">Subtotal</span>' : ''}${isCS && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}` : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
     </div>
     ${hasPermission('keuangan') ? `<div class="od-section">
       <div class="od-section-title">Ringkasan</div>
@@ -10320,6 +10330,11 @@
             const satWrap = document.getElementById('oi-satuan-wrap');
             const satuan = (_oiTipe === 'material' && satWrap?.style.display !== 'none' && satSel?.value)
               ? satSel.value : null;
+            const dimWrap = document.getElementById('oi-dimension-wrap');
+            const isDim = dimWrap?.style.display !== 'none';
+            const panjang = isDim ? (parseFloat(document.getElementById('oi-dim-p')?.value) || null) : null;
+            const lebar   = isDim ? (parseFloat(document.getElementById('oi-dim-l')?.value) || null) : null;
+            const jumlah  = isDim ? (parseFloat(document.getElementById('oi-dim-n')?.value) || 1) : null;
             try {
               const saved = await api('POST', `/orders/${_oj.id}/items`, {
                 tipe: _oiTipe,
@@ -10327,6 +10342,9 @@
                 nama: _oiRef.nama,
                 qty,
                 satuan,
+                panjang,
+                lebar,
+                jumlah,
                 harga_satuan: _oiRef.harga,
                 hpp: _oiRef.hpp,
               });
