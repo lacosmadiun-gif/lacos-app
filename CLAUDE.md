@@ -79,6 +79,16 @@ cd frontend ; wrangler pages deploy . --project-name database-app-csk --branch p
 cd landing ; wrangler pages deploy . --project-name lacos-landing
 ```
 
+### Catatan: "0 files uploaded (N already uploaded)"
+
+Pesan ini dari Cloudflare Pages **normal dan bisa diabaikan**. CF pakai content-addressed storage — file diidentifikasi by hash, bukan nama. Kalau hash sudah ada di CF (dari deploy sebelumnya), tidak perlu upload ulang tapi deployment tetap dibuat dan valid.
+
+Deploy berhasil selama ada:
+- `✨ Deployment complete!` dengan URL baru (misal `abc123.database-app-csk-dt8.pages.dev`)
+- Environment: **Production**, Branch: **production** di deployment list
+
+Jangan investigate atau retry hanya karena pesan ini.
+
 ## URLs
 | | URL |
 |---|---|
