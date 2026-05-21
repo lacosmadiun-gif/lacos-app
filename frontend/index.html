@@ -5877,20 +5877,23 @@
             justify-content: space-between;
           ">
               <button class="btn btn-ghost" id="mo-ord-left-btn" style="display: none; color: var(--accent2)"></button>
-              <div style="display: flex; gap: 8px">
-                <button class="btn btn-ghost" id="mo-ord-nota-btn" onclick="printNota()" title="Cetak nota PDF"
-                  style="display:flex;align-items:center;gap:5px">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="6 9 6 2 18 2 18 9" />
-                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                    <rect x="6" y="14" width="12" height="8" />
-                  </svg>
-                  Nota
-                </button>
-                <button class="btn btn-ghost" onclick="cModal('mo-ord')">Tutup</button>
-                <button class="btn btn-ghost" id="mo-ord-act2" style="display:none;color:var(--accent2)">Minta
-                  Revisi</button>
-                <button class="btn btn-acc" id="mo-ord-act" style="display: none"></button>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <div style="display: flex; gap: 8px">
+                  <button class="btn btn-ghost" id="mo-ord-nota-btn" onclick="printNota()" title="Cetak nota PDF"
+                    style="display:flex;align-items:center;gap:5px">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="6 9 6 2 18 2 18 9" />
+                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                      <rect x="6" y="14" width="12" height="8" />
+                    </svg>
+                    Nota
+                  </button>
+                  <button class="btn btn-ghost" onclick="cModal('mo-ord')">Tutup</button>
+                  <button class="btn btn-ghost" id="mo-ord-act2" style="display:none;color:var(--accent2)">Minta
+                    Revisi</button>
+                  <button class="btn btn-acc" id="mo-ord-act" style="display: none"></button>
+                </div>
+                <div id="mo-ord-hint" style="display:none;font-size:10px;color:var(--warn, #f59e0b)"></div>
               </div>
             </div>
           </div>
@@ -9657,6 +9660,7 @@
                 customer_id: null,
                 customer_nama: null,
                 catatan: null,
+                deadline: new Date().toISOString().slice(0, 10),
               });
               ORDERS.unshift(saved);
               rOrd();
@@ -9786,6 +9790,7 @@
                 ab.textContent = nxt.label;
                 ab.style.display = '';
                 // Validasi khusus: customer + items wajib sebelum confirm
+                const hint = document.getElementById('mo-ord-hint');
                 if (nxt.next === 'confirmed') {
                   const hasCust = o.customer_nama && o.customer_nama.trim();
                   const hasItems = _ojItems.length > 0;
@@ -9793,15 +9798,18 @@
                     ab.disabled = true;
                     ab.style.opacity = '0.5';
                     ab.style.cursor = 'not-allowed';
-                    ab.title = !hasCust ? 'Wajib isi nama pelanggan' : 'Minimal ada 1 item di order';
+                    ab.title = '';
                     ab.onclick = null;
+                    if (hint) { hint.textContent = !hasCust ? 'Isi nama pelanggan dulu' : 'Tambah minimal 1 item dulu'; hint.style.display = ''; }
                   } else {
                     ab.disabled = false; ab.style.opacity = '1'; ab.style.cursor = 'pointer'; ab.title = '';
                     ab.onclick = () => advOrdStatus(nxt.next);
+                    if (hint) hint.style.display = 'none';
                   }
                 } else {
                   ab.disabled = false; ab.style.opacity = '1'; ab.style.cursor = 'pointer'; ab.title = '';
                   ab.onclick = () => advOrdStatus(nxt.next);
+                  if (hint) hint.style.display = 'none';
                 }
               } else ab.style.display = 'none';
 
@@ -9896,10 +9904,6 @@
       </div>
     </div>
     <div class="od-section">
-      <div class="od-section-title">Catatan</div>
-      <textarea class="inp" id="ord-cat-inp" rows="2" style="width:100%;box-sizing:border-box;resize:vertical" ${lockOrdEdits ? 'disabled' : `onblur="saveOrdCatatan(this.value)"`}>${esc(o.catatan || '')}</textarea>
-    </div>
-    <div class="od-section">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
         <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
         ${!lockOrdEdits ? `<div style="display:flex;gap:4px">
@@ -9936,7 +9940,7 @@
       </div>
       <div style="display:${lockOrdEdits || sisa <= 0 ? 'none' : 'grid'};gap:6px;margin-top:8px">
         <div style="display:flex;gap:6px;align-items:center">
-          ${_cselHtml('pay-tipe-sel', [...(!hasDPPayment ? [{val:'dp',label:'DP'},{val:'lunas',label:'Lunas'}] : []), ...(hasDPPayment ? [{val:'pelunasan',label:'Pelunasan'}] : []), {val:'custom',label:'Custom'}], !hasDPPayment ? 'dp' : 'pelunasan', 'width:110px;flex-shrink:0')}
+          ${_cselHtml('pay-tipe-sel', [...(!hasDPPayment ? [{val:'dp',label:'DP'},{val:'lunas',label:'Lunas'}] : []), ...(hasDPPayment ? [{val:'pelunasan',label:'Pelunasan'}] : [])], !hasDPPayment ? 'dp' : 'pelunasan', 'width:110px;flex-shrink:0')}
           <input class="inp spn" id="pay-nom" type="number" min="0" placeholder="Nominal..." style="flex:1;box-sizing:border-box">
           <button class="btn-icon" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--text2);border:1px solid var(--border2);border-radius:4px;cursor:pointer" title="Isi sisa"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 4h-2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h2M8 9h8M8 13h8M4 20h16"/></svg></button>
           <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
@@ -9944,6 +9948,10 @@
         ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun tujuan —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
       </div>
     </div>` : ''}
+    <div class="od-section">
+      <div class="od-section-title">Catatan</div>
+      <textarea class="inp" id="ord-cat-inp" rows="2" style="width:100%;box-sizing:border-box;resize:vertical" ${lockOrdEdits ? 'disabled' : `onblur="saveOrdCatatan(this.value)"`}>${esc(o.catatan || '')}</textarea>
+    </div>
     <div class="od-section">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
         <span class="od-section-title" style="margin:0">Lampiran (${_ojAttachments.length})</span>
@@ -9991,6 +9999,8 @@
               _payTipe = 'pelunasan'; // DP sudah ada, default ke Pelunasan
             } else if (!hasDPPayment && _payTipe === 'pelunasan') {
               _payTipe = 'dp'; // Belum ada DP, reset ke DP
+            } else if (_payTipe !== 'dp' && _payTipe !== 'lunas' && _payTipe !== 'pelunasan') {
+              _payTipe = !hasDPPayment ? 'dp' : 'pelunasan'; // reset nilai invalid (misal 'custom' lama)
             }
             // Wire csel onchange for pay-tipe-sel
             CSEL_ONCHANGE['pay-tipe-sel'] = setPayTipe;

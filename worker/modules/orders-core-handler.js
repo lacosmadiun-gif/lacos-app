@@ -101,7 +101,7 @@ export function createOrdersCoreHandler({
       let oldStatus = null;
       let oldCustomerNama = null;
       let oldTrelloCardId = null;
-      const needOldSnapshot = !!newStatus || typeof body.customer_nama !== 'undefined';
+      const needOldSnapshot = !!newStatus || typeof body.customer_nama !== 'undefined' || typeof body.catatan !== 'undefined';
       if (needOldSnapshot) {
         const oldStatusRes = await sbFetch(env, `/orders?id=eq.${id}&select=status,nomor_order,customer_nama,trello_card_id`);
         const oldOrder = oldStatusRes.ok && Array.isArray(oldStatusRes.data) ? oldStatusRes.data[0] : null;
@@ -200,6 +200,24 @@ export function createOrdersCoreHandler({
         if (cardId && nowName !== beforeName) {
           const renameTask = trelloRenameCard(env, cardId, updated).catch(() => {});
           if (ctx?.waitUntil) ctx.waitUntil(renameTask);
+        }
+      }
+
+      if (typeof body.catatan !== 'undefined') {
+        const cardId = updated?.trello_card_id || oldTrelloCardId || null;
+        if (cardId) {
+          const descTask = (async () => {
+            const key = env.TRELLO_API_KEY;
+            const token = env.TRELLO_API_TOKEN;
+            if (!key || !token) return;
+            const url = `https://api.trello.com/1/cards/${cardId}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+            await fetch(url, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({ desc: body.catatan || '' }),
+            });
+          })().catch(() => {});
+          if (ctx?.waitUntil) ctx.waitUntil(descTask);
         }
       }
 
