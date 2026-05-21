@@ -9876,8 +9876,8 @@
       </div>`;
                 }
                 const margin = it.harga_satuan && it.hpp ? Math.round((1 - it.hpp / it.harga_satuan) * 100) : null;
-                const qtyLabel = it.jumlah > 1
-                  ? `${it.panjang}×${it.lebar}×${it.jumlah}`
+                const qtyLabel = itDim
+                  ? `${it.jumlah || 1} pcs`
                   : `${it.qty}${it.satuan ? `<span style="font-size:9px;color:var(--text3);margin-left:2px">${esc(it.satuan)}</span>` : ''}`;
                 return `<div class="od-item-row" style="grid-template-columns:${grid}">
       <span>${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
