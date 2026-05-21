@@ -166,7 +166,7 @@ export function createOrdersCoreHandler({
         }
       }
 
-      if (newStatus === 'in_production' && oldStatus && oldStatus !== 'in_production') {
+      if (newStatus === 'production_done' && oldStatus && oldStatus !== 'production_done') {
         const { data: items } = await sbFetch(env, `/order_items?order_id=eq.${id}&tipe=eq.material`);
         await deductMaterialItems(items);
       }
