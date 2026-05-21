@@ -160,6 +160,31 @@ export function createOrdersCoreHandler({
         }
       }
 
+      // Direct orders skip in_production → deduct material stock at done
+      if (newStatus === 'done' && oldStatus !== 'done' && updated?.order_type === 'direct') {
+        const { data: ditems } = await sbFetch(env, `/order_items?order_id=eq.${id}&tipe=eq.material`);
+        if (Array.isArray(ditems)) {
+          for (const item of ditems) {
+            const matId = item.ref_id;
+            const qty = Number(item.qty) || 0;
+            if (!matId || qty <= 0) continue;
+            const { data: matD } = await sbFetch(env, `/materials?id=eq.${matId}&select=id,stok_qty`);
+            const mat = Array.isArray(matD) ? matD[0] : null;
+            if (!mat) continue;
+            const stokLama = Number(mat.stok_qty) || 0;
+            const stokBaru = stokLama - qty;
+            await Promise.all([
+              sbFetch(env, `/materials?id=eq.${matId}`, { method: 'PATCH', body: JSON.stringify({ stok_qty: stokBaru }) }),
+              sbFetch(env, '/stok_mutasi', {
+                method: 'POST',
+                body: JSON.stringify({ material_id: matId, tipe: 'penjualan', qty_delta: -qty, keterangan: `Order ${updated?.nomor_order || id}`, ref_id: id, stok_qty_baru: stokBaru }),
+              }),
+            ]);
+            if (stokBaru < 0) warnings.push(`Stok material kurang: butuh ${qty}, sisa ${stokLama}`);
+          }
+        }
+      }
+
       if (newStatus === 'done' && oldStatus !== 'done') {
         const hppTask = (async () => {
           try {

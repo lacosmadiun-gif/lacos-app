@@ -5478,6 +5478,10 @@
                   <div class="rp-wrap"><span class="rp-prefix">Rp</span><input type="number" class="inp" id="mh" placeholder="0" min="0" /></div>
                 </div>
                 <div class="fld">
+                  <label>Harga Jual (Rp) <span style="font-size:9px;color:var(--text3);font-weight:400">opsional — override margin</span></label>
+                  <div class="rp-wrap"><span class="rp-prefix">Rp</span><input type="number" class="inp" id="mhj" placeholder="auto" min="0" /></div>
+                </div>
+                <div class="fld">
                   <label>Unit *</label>
                   <div class="csel">
                     <input type="hidden" id="mu" value="">
@@ -7547,6 +7551,7 @@
               s: r.supplier,
               j: r.jenis,
               h: r.harga_beli,
+              hj: r.harga_jual || 0,
               u: r.unit,
               v1: r.vol_1,
               u1: r.unit_1,
@@ -8615,7 +8620,9 @@
           }
 
           function getHargaJual(mat) {
-            if (!mat || !mat.h) return 0;
+            if (!mat) return 0;
+            if (mat.hj) return mat.hj;
+            if (!mat.h) return 0;
             const raw = mat.h / (1 - cfg.mg / 100);
             if (raw < 10000) return Math.ceil(raw / 500) * 500;
             return cfg.pb <= 1 ? Math.ceil(raw) : Math.ceil(raw / cfg.pb) * cfg.pb;
@@ -15040,7 +15047,7 @@
           function openAddMat() {
             document.getElementById('mi').value = '';
             document.getElementById('mo-mt').textContent = 'Tambah Material';
-            ['mn', 'mh', 'mv1', 'mv2'].forEach(
+            ['mn', 'mh', 'mhj', 'mv1', 'mv2'].forEach(
               (id) => (document.getElementById(id).value = ''),
             );
             popJ(document.getElementById('mj'), '');
@@ -15057,6 +15064,7 @@
             document.getElementById('mo-mt').textContent = 'Edit Material';
             document.getElementById('mn').value = m.n;
             document.getElementById('mh').value = m.h || '';
+            document.getElementById('mhj').value = m.hj || '';
             document.getElementById('mv1').value = m.v1 || '';
             document.getElementById('mv2').value = m.v2 || '';
             popJ(document.getElementById('mj'), m.j);
@@ -15081,6 +15089,7 @@
               supplier: csVal('ms') || null,
               jenis: j,
               harga_beli: parseFloat(document.getElementById('mh').value) || null,
+              harga_jual: parseFloat(document.getElementById('mhj').value) || null,
               unit: u,
               vol_1: parseFloat(document.getElementById('mv1').value) || null,
               unit_1: csVal('mu1') || null,
@@ -15101,6 +15110,7 @@
                   s: saved.supplier,
                   j: saved.jenis,
                   h: saved.harga_beli,
+                  hj: saved.harga_jual || 0,
                   u: saved.unit,
                   v1: saved.vol_1,
                   u1: saved.unit_1,
@@ -15116,6 +15126,7 @@
                   s: saved.supplier,
                   j: saved.jenis,
                   h: saved.harga_beli,
+                  hj: saved.harga_jual || 0,
                   u: saved.unit,
                   v1: saved.vol_1,
                   u1: saved.unit_1,
