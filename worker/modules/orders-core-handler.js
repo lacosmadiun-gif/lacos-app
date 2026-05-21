@@ -61,6 +61,7 @@ export function createOrdersCoreHandler({
   syncTrelloByOrderStatus,
   trelloRenameCard,
   trelloDeleteCard,
+  ensureTrelloCard,
 }) {
   validateDeps(
     'createOrdersCoreHandler',
@@ -189,6 +190,11 @@ export function createOrdersCoreHandler({
       }
 
       if (newStatus && oldStatus !== newStatus) {
+        // Saat pertama kali confirmed: auto-create Trello card jika belum ada
+        if (newStatus === 'confirmed' && !oldTrelloCardId && ensureTrelloCard) {
+          const cardTask = ensureTrelloCard(env, { ...updated, id }).catch(() => {});
+          if (ctx?.waitUntil) ctx.waitUntil(cardTask);
+        }
         const syncTask = syncTrelloByOrderStatus(env, updated, newStatus).catch(() => {});
         if (ctx?.waitUntil) ctx.waitUntil(syncTask);
       }

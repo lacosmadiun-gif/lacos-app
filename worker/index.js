@@ -326,6 +326,7 @@ const handleOrders = createOrdersCoreHandler({
   syncTrelloByOrderStatus,
   trelloRenameCard,
   trelloDeleteCard,
+  ensureTrelloCard: ensureOrderTrelloCard,
 });
 
 const handlePembukuan = createPembukuanHandler({

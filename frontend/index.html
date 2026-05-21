@@ -6574,7 +6574,8 @@
             }
 
             listEl.innerHTML = list.map(o => {
-              const _tlRoleKey = (_userRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _userRole;
+              const _tlEffRole = (_userRole === 'admin') ? 'cs' : _userRole;
+              const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
               const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[o.status];
               const updDate = new Date(o.updated_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
               const tlTypeBadge = o.order_type === 'direct' ? `<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(79,163,224,.15);color:#4fa3e0;font-weight:700;margin-left:4px">DIRECT</span>` : '';
@@ -9783,7 +9784,8 @@
               ab.style.display = 'none';
               if (ab2) ab2.style.display = 'none';
             } else {
-              const _ordRoleKey = (_userRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _userRole;
+              const _effRole = (_userRole === 'admin') ? 'cs' : _userRole;
+              const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
               const roleMap = ORD_NEXT_MAP[_ordRoleKey] || {};
               const nxt = roleMap[o.status];
               if (nxt) {
@@ -9801,6 +9803,22 @@
                     ab.title = '';
                     ab.onclick = null;
                     if (hint) { hint.textContent = !hasCust ? 'Isi nama pelanggan dulu' : 'Tambah minimal 1 item dulu'; hint.style.display = ''; }
+                  } else {
+                    ab.disabled = false; ab.style.opacity = '1'; ab.style.cursor = 'pointer'; ab.title = '';
+                    ab.onclick = () => advOrdStatus(nxt.next);
+                    if (hint) hint.style.display = 'none';
+                  }
+                } else if (nxt.next === 'done') {
+                  const _sub2 = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
+                  const _tot2 = _sub2 * (1 - (_oj.diskon || 0) / 100);
+                  const _paid2 = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
+                  if (_paid2 < _tot2) {
+                    ab.disabled = true;
+                    ab.style.opacity = '0.5';
+                    ab.style.cursor = 'not-allowed';
+                    ab.title = '';
+                    ab.onclick = null;
+                    if (hint) { hint.textContent = 'Lunasi pembayaran dulu untuk menyelesaikan'; hint.style.display = ''; }
                   } else {
                     ab.disabled = false; ab.style.opacity = '1'; ab.style.cursor = 'pointer'; ab.title = '';
                     ab.onclick = () => advOrdStatus(nxt.next);

@@ -73,7 +73,7 @@ cd lacos-app/mobile && npm install
 cd worker ; npm install ; wrangler deploy
 
 # Webapp Frontend
-cd frontend ; wrangler pages deploy . --project-name database-app-csk
+cd frontend ; wrangler pages deploy . --project-name database-app-csk --branch production
 
 # Landing Page
 cd landing ; wrangler pages deploy . --project-name lacos-landing
