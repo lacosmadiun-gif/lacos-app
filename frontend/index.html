@@ -10034,7 +10034,11 @@
         </div>`;
             }).join('') : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada riwayat</div>`}
     </div>`;
-            setOiTipe(_oiTipe);
+            // Sync pill buttons only — jangan reset satuan/dimension state
+            ['produk', 'material'].forEach((x) => {
+              const b = document.getElementById(`oi-tp-${x}`);
+              if (b) b.className = 'btn btn-sm' + (_oiTipe === x ? ' btn-acc' : ' btn-ghost');
+            });
             // Sync _payTipe dengan opsi yang tersedia
             if (hasDPPayment && _payTipe === 'dp') {
               _payTipe = 'pelunasan'; // DP sudah ada, default ke Pelunasan
@@ -10328,6 +10332,11 @@
               });
               _ojItems.push(saved);
               _oiRef = null;
+              // Reset form item setelah add
+              const _si = document.getElementById('oi-search'); if (_si) _si.value = '';
+              const _hd = document.getElementById('oi-harga-disp'); if (_hd) _hd.textContent = '—';
+              const _sw = document.getElementById('oi-satuan-wrap'); if (_sw) _sw.style.display = 'none';
+              const _dw = document.getElementById('oi-dimension-wrap'); if (_dw) _dw.style.display = 'none';
               _updOrdTotal();
               renderOrdModal();
               toast('Item ditambahkan');
