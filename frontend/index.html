@@ -9951,6 +9951,13 @@
           <select id="oi-satuan" class="inp" style="font-size:12px;padding:5px 8px;flex:1;cursor:pointer" onchange="oiSatuanChange(this)"></select>
           <span id="oi-harga-per-sat" style="font-size:10px;color:var(--text3);white-space:nowrap"></span>
         </div>
+        <div id="oi-dimension-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
+          <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">P × L:</span>
+          <input type="number" id="oi-dim-p" class="inp spn" placeholder="Panjang" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
+          <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
+          <input type="number" id="oi-dim-l" class="inp spn" placeholder="Lebar" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
+          <span id="oi-dim-result" style="font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;min-width:60px"></span>
+        </div>
       </div>` : ''}
       ${_ojItems.length ? `<div class="od-item-row" style="grid-template-columns:1fr 70px ${hasPermission('keuangan') ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span><span style="text-align:center">Qty</span>${hasPermission('keuangan') ? '<span style="text-align:right">Subtotal</span>' : ''}${hasPermission('keuangan') && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}` : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
     </div>
@@ -10109,6 +10116,8 @@
             if (d) d.textContent = '—';
             const satWrap = document.getElementById('oi-satuan-wrap');
             if (satWrap) satWrap.style.display = 'none';
+            const dimWrap = document.getElementById('oi-dimension-wrap');
+            if (dimWrap) dimWrap.style.display = 'none';
             oiHideList();
           }
           function oiSearch(q) {
@@ -10264,6 +10273,34 @@
             if (d) d.textContent = idr(hj);
             const perSat = document.getElementById('oi-harga-per-sat');
             if (perSat) perSat.textContent = `${idr(hj)} / ${sel.value}`;
+            // Tampilkan P×L jika satuan area (cm², m², mm², dsb)
+            const isArea = /[²2]$/.test(sel.value.trim());
+            const dimWrap = document.getElementById('oi-dimension-wrap');
+            if (dimWrap) {
+              dimWrap.style.display = isArea ? 'flex' : 'none';
+              const dp = document.getElementById('oi-dim-p');
+              const dl = document.getElementById('oi-dim-l');
+              const res = document.getElementById('oi-dim-result');
+              if (dp) dp.value = '';
+              if (dl) dl.value = '';
+              if (res) res.textContent = '';
+              // reset qty when switching satuan
+              const qtyInp = document.getElementById('oi-qty');
+              if (isArea && qtyInp) qtyInp.value = '';
+            }
+          }
+          function oiCalcDim() {
+            const p = parseFloat(document.getElementById('oi-dim-p')?.value) || 0;
+            const l = parseFloat(document.getElementById('oi-dim-l')?.value) || 0;
+            const area = p * l;
+            const qtyInp = document.getElementById('oi-qty');
+            if (qtyInp) qtyInp.value = area > 0 ? area : '';
+            const res = document.getElementById('oi-dim-result');
+            const satSel = document.getElementById('oi-satuan');
+            if (res) res.textContent = area > 0 ? `= ${area} ${satSel?.value || ''}` : '';
+            // Update total harga preview
+            const d = document.getElementById('oi-harga-disp');
+            if (d && _oiRef && area > 0) d.textContent = idr(_oiRef.harga);
           }
           async function addOrdItem() {
             if (!_oiRef) {
