@@ -5519,11 +5519,7 @@
                   ">
                       Konversi #1
                     </div>
-                    <div style="
-                    display: grid;
-                    grid-template-columns: 1fr 80px;
-                    gap: 7px;
-                  ">
+                    <div style="display:grid;grid-template-columns:1fr 80px;gap:7px">
                       <div class="fld" style="margin: 0">
                         <label>Volume</label>
                         <input type="number" class="inp" id="mv1" placeholder="28320" min="0" />
@@ -5540,20 +5536,14 @@
                         </div>
                       </div>
                     </div>
+                    <div class="fld" style="margin-top:6px">
+                      <label style="font-size:10px">Harga Jual <span style="color:var(--text3);font-weight:400">opsional</span></label>
+                      <div class="rp-wrap"><span class="rp-prefix">Rp</span><input type="number" class="inp" id="mhj1" placeholder="auto" min="0" /></div>
+                    </div>
                   </div>
                   <div>
-                    <div style="
-                    font-size: 11px;
-                    color: var(--text3);
-                    margin-bottom: 7px;
-                  ">
-                      Konversi #2
-                    </div>
-                    <div style="
-                    display: grid;
-                    grid-template-columns: 1fr 80px;
-                    gap: 7px;
-                  ">
+                    <div style="font-size:11px;color:var(--text3);margin-bottom:7px">Konversi #2</div>
+                    <div style="display:grid;grid-template-columns:1fr 80px;gap:7px">
                       <div class="fld" style="margin: 0">
                         <label>Volume</label>
                         <input type="number" class="inp" id="mv2" placeholder="opsional" min="0" />
@@ -5569,6 +5559,10 @@
                           <div class="csel-dd"></div>
                         </div>
                       </div>
+                    </div>
+                    <div class="fld" style="margin-top:6px">
+                      <label style="font-size:10px">Harga Jual <span style="color:var(--text3);font-weight:400">opsional</span></label>
+                      <div class="rp-wrap"><span class="rp-prefix">Rp</span><input type="number" class="inp" id="mhj2" placeholder="auto" min="0" /></div>
                     </div>
                   </div>
                 </div>
@@ -7552,6 +7546,8 @@
               j: r.jenis,
               h: r.harga_beli,
               hj: r.harga_jual || 0,
+              hj1: r.harga_jual_1 || 0,
+              hj2: r.harga_jual_2 || 0,
               u: r.unit,
               v1: r.vol_1,
               u1: r.unit_1,
@@ -10268,8 +10264,8 @@
               const mat = M.find(m => String(m.id) === String(_oiRef.id));
               const hj = getHargaJual(mat || { h: _oiRef.harga });
               const opts = [{ val: mat?.u || 'unit', hj }];
-              if (mat?.v1 && mat?.u1) opts.push({ val: mat.u1, hj: hj / mat.v1 });
-              if (mat?.v2 && mat?.u2) opts.push({ val: mat.u2, hj: hj / mat.v2 });
+              if (mat?.v1 && mat?.u1) opts.push({ val: mat.u1, hj: mat.hj1 || (hj / mat.v1) });
+              if (mat?.v2 && mat?.u2) opts.push({ val: mat.u2, hj: mat.hj2 || (hj / mat.v2) });
               if (opts.length > 1) {
                 satSel.innerHTML = opts.map(o => `<option value="${esc(o.val)}" data-hj="${o.hj}">${o.val}</option>`).join('');
                 satWrap.style.display = 'flex';
@@ -15159,7 +15155,7 @@
           function openAddMat() {
             document.getElementById('mi').value = '';
             document.getElementById('mo-mt').textContent = 'Tambah Material';
-            ['mn', 'mh', 'mhj', 'mv1', 'mv2'].forEach(
+            ['mn', 'mh', 'mhj', 'mhj1', 'mhj2', 'mv1', 'mv2'].forEach(
               (id) => (document.getElementById(id).value = ''),
             );
             popJ(document.getElementById('mj'), '');
@@ -15177,6 +15173,8 @@
             document.getElementById('mn').value = m.n;
             document.getElementById('mh').value = m.h || '';
             document.getElementById('mhj').value = m.hj || '';
+            document.getElementById('mhj1').value = m.hj1 || '';
+            document.getElementById('mhj2').value = m.hj2 || '';
             document.getElementById('mv1').value = m.v1 || '';
             document.getElementById('mv2').value = m.v2 || '';
             popJ(document.getElementById('mj'), m.j);
@@ -15202,6 +15200,8 @@
               jenis: j,
               harga_beli: parseFloat(document.getElementById('mh').value) || null,
               harga_jual: parseFloat(document.getElementById('mhj').value) || null,
+              harga_jual_1: parseFloat(document.getElementById('mhj1').value) || null,
+              harga_jual_2: parseFloat(document.getElementById('mhj2').value) || null,
               unit: u,
               vol_1: parseFloat(document.getElementById('mv1').value) || null,
               unit_1: csVal('mu1') || null,
@@ -15223,6 +15223,8 @@
                   j: saved.jenis,
                   h: saved.harga_beli,
                   hj: saved.harga_jual || 0,
+                  hj1: saved.harga_jual_1 || 0,
+                  hj2: saved.harga_jual_2 || 0,
                   u: saved.unit,
                   v1: saved.vol_1,
                   u1: saved.unit_1,
@@ -15239,6 +15241,8 @@
                   j: saved.jenis,
                   h: saved.harga_beli,
                   hj: saved.harga_jual || 0,
+                  hj1: saved.harga_jual_1 || 0,
+                  hj2: saved.harga_jual_2 || 0,
                   u: saved.unit,
                   v1: saved.vol_1,
                   u1: saved.unit_1,
