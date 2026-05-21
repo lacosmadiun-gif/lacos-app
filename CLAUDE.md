@@ -45,6 +45,27 @@ Setiap kali ada task yang **mengubah `worker/`** (endpoint baru, perubahan respo
 
 Ini berlaku otomatis — user tidak perlu mengingatkan setiap saat.
 
+## GitHub Repository
+
+```
+Repo  : https://github.com/lacosmadiun-gif/lacos-app (Private)
+Branch: main
+```
+
+Git config yang benar (jalankan sekali di device baru setelah clone):
+```powershell
+git config user.name "lacosmadiun-gif"
+git config user.email "lacosmadiun@gmail.com"
+```
+
+Clone di device baru:
+```powershell
+git clone https://github.com/lacosmadiun-gif/lacos-app.git
+cd lacos-app/mobile && npm install
+```
+
+---
+
 ## Deploy
 
 ```powershell
