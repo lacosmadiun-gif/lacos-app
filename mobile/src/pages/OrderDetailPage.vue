@@ -166,6 +166,22 @@
         </div>
       </div>
 
+      <!-- Banner upload foto produksi — muncul hanya saat in_production -->
+      <div
+        v-if="order?.status === 'in_production'"
+        class="prod-foto-banner"
+        @click="attachEditMode = true; $nextTick(() => attachFileRef?.click())"
+      >
+        <q-icon name="photo_camera" size="22px" style="color:#f97316" />
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:13px;color:#f97316">Upload Foto Dokumentasi</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">
+            {{ attachments.length ? attachments.length + ' foto terupload — tap untuk tambah' : 'Wajib upload sebelum selesaikan produksi' }}
+          </div>
+        </div>
+        <q-icon name="chevron_right" size="18px" style="color:var(--text3)" />
+      </div>
+
       <!-- Lampiran -->
       <div class="section-block">
         <div class="section-title-row">
@@ -593,6 +609,13 @@ function openPaySheet() {
 // ── API actions ───────────────────────────────────────────────────────────────
 async function doUpdateStatus() {
   if (!selectedStatus.value || saving.value) return;
+  // Validasi: wajib foto sebelum production_done
+  if (selectedStatus.value === 'production_done' && attachments.value.length === 0) {
+    statusSheet.value = false;
+    $q.notify({ type: 'negative', message: '📷 Upload minimal 1 foto dokumentasi produksi dulu!', position: 'top', timeout: 3500 });
+    attachEditMode.value = true;
+    return;
+  }
   saving.value = true;
   try {
     const updated = await api('PUT', `/orders/${orderId}`, {
@@ -793,6 +816,20 @@ onMounted(load);
   font-size: 10px; font-weight: 700;
   background: var(--surface); color: var(--text2);
   border-radius: 6px; padding: 3px 8px; flex-shrink: 0;
+}
+
+// ── Prod foto banner ──────────────────────────────────────────────────────────
+.prod-foto-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 16px 0;
+  padding: 12px 14px;
+  background: rgba(249, 115, 22, 0.08);
+  border: 1.5px solid rgba(249, 115, 22, 0.35);
+  border-radius: 10px;
+  cursor: pointer;
+  active-opacity: 0.7;
 }
 
 // ── Section block ─────────────────────────────────────────────────────────────

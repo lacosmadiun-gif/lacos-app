@@ -40,3 +40,4 @@ npm-debug.log*
 
 # Wrangler cache
 .wrangler/
+mobile/src-capacitor/www/

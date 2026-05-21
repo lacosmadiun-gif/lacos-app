@@ -6123,12 +6123,16 @@
         <!-- CONFIRM DIALOG -->
         <!-- DEV PANEL — hapus sebelum production -->
         <div id="dev-panel"
-          style="position:fixed;bottom:16px;right:16px;z-index:9999;background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 20px rgba(0,0,0,.3);display:none">
-          <div
-            style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);text-align:center">
-            DEV MODE</div>
-          <div id="dev-btn-row" style="display:flex;gap:4px;flex-wrap:wrap;max-width:220px"></div>
-          <div id="dev-role-label" style="font-size:10px;color:var(--accent);text-align:center;font-weight:600"></div>
+          style="position:fixed;bottom:16px;right:16px;z-index:9999;background:var(--card);border:1px solid var(--border2);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.3);display:none;overflow:hidden">
+          <div onclick="(function(){var b=document.getElementById('dev-body');var c=document.getElementById('dev-chevron');var collapsed=b.style.display==='none';b.style.display=collapsed?'flex':'none';c.style.transform=collapsed?'rotate(180deg)':'rotate(0deg)';})()"
+            style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px;cursor:pointer;user-select:none">
+            <span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">DEV MODE</span>
+            <svg id="dev-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" style="transition:transform .2s;transform:rotate(180deg)"><polyline points="18 15 12 9 6 15"/></svg>
+          </div>
+          <div id="dev-body" style="display:flex;flex-direction:column;gap:6px;padding:0 10px 8px">
+            <div id="dev-btn-row" style="display:flex;gap:4px;flex-wrap:wrap;max-width:220px"></div>
+            <div id="dev-role-label" style="font-size:10px;color:var(--accent);text-align:center;font-weight:600"></div>
+          </div>
         </div>
 
         <!-- MODAL PROMPT (input text) -->
@@ -6317,6 +6321,36 @@
             <div class="mft">
               <button class="btn btn-ghost" onclick="cModal('mo-stok-opname')">Batal</button>
               <button class="btn btn-acc" id="mo-stok-btn" onclick="doStokOpname()">Simpan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL FOTO DOKUMENTASI PRODUKSI -->
+        <div class="overlay" id="mo-prod-foto">
+          <div class="modal" style="width:480px;max-height:85vh;overflow:hidden;display:flex;flex-direction:column">
+            <div class="mhd">
+              <div>
+                <span class="mtitle">📷 Foto Dokumentasi Produksi</span>
+                <div style="font-size:11px;color:var(--text3);margin-top:2px">Wajib upload minimal 1 foto sebelum menyelesaikan produksi</div>
+              </div>
+              <button class="btn-icon" onclick="cModal('mo-prod-foto')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div class="mbd" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px">
+              <!-- Upload area -->
+              <div onclick="document.getElementById('prod-foto-file').click()"
+                style="border:2px dashed var(--border2);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s"
+                onmouseover="this.style.borderColor='var(--accent1)'" onmouseout="this.style.borderColor='var(--border2)'">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" style="margin-bottom:8px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <div style="font-size:13px;font-weight:600;color:var(--text2)">Klik untuk pilih foto</div>
+                <div style="font-size:11px;color:var(--text3);margin-top:4px">JPG, PNG, atau video pendek</div>
+                <input type="file" id="prod-foto-file" accept="image/*,video/*" style="display:none" onchange="onProdFotoPicked(event)">
+              </div>
+              <!-- Uploaded photos list -->
+              <div id="prod-foto-list"></div>
+            </div>
+            <div class="mft" style="gap:8px">
+              <button class="btn btn-ghost" onclick="cModal('mo-prod-foto')">Batal</button>
+              <button class="btn btn-acc" id="prod-foto-confirm" onclick="confirmProdSelesai()" disabled style="opacity:.5;cursor:not-allowed">Konfirmasi Selesai</button>
             </div>
           </div>
         </div>
@@ -6608,6 +6642,13 @@
             _oj = setState('_oj', ORDERS.find(o => o.id === orderId) || TIMELINE_ORDERS.find(o => o.id === orderId));
             if (!_oj) { toast('Order tidak ditemukan', 'error'); return; }
             try {
+              if (nextStatus === 'production_done') {
+                const attachments = await api('GET', `/orders/${orderId}/attachments`).catch(() => []);
+                if (!attachments || !attachments.length) {
+                  toast('Upload minimal 1 foto dokumentasi produksi dulu!', 'error');
+                  return;
+                }
+              }
               if (nextStatus === 'done') {
                 const [items, pays] = await Promise.all([
                   api('GET', `/orders/${orderId}/items`),
@@ -9244,7 +9285,7 @@
                   const stokLow = !isJasa && m.sm > 0 && m.sq < m.sm;
                   const stokCell = isJasa
                     ? `<td class="tdr" style="font-size:11px;color:var(--text3)">—</td>`
-                    : `<td class="tdr" style="font-size:11px;font-weight:600;color:${stokLow ? 'var(--accent2)' : 'var(--text2)'}">${m.sq != null ? m.sq + (m.u ? ' ' + m.u : '') : '—'}${stokLow ? ' ⚠' : ''}</td>`;
+                    : `<td class="tdr" style="font-size:11px;font-weight:600;color:${stokLow ? 'var(--accent2)' : 'var(--text2)'}">${m.sq != null ? (Number.isInteger(m.sq) ? m.sq : parseFloat(m.sq.toFixed(2))) + (m.u ? ' ' + m.u : '') : '—'}${stokLow ? ' ⚠' : ''}</td>`;
                   const ageBadge = getStockAgeBadge(m);
                   return `<tr><td style="color:var(--text3)">${i + 1}</td><td class="tdn">${esc(m.n)}</td><td><span class="badge ${getBadge(m.j)}">${m.j || '—'}</span></td><td>${m.s ? esc(m.s) : '<span style="color:var(--text3)">—</span>'}</td><td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--accent2)">?</span>'}</td><td class="tdr" style="color:var(--accent2)">${m.h ? idrN(hj) : '—'}</td><td style="color:var(--accent2);font-weight:600;font-size:11.5px">${m.u || '—'}</td>${stokCell}<td style="text-align:center">${ageBadge}</td><td style="text-align:center">${expandBtn}</td><td style="width:40px;text-align:center"><button class="dot-btn" onclick="openCtx(event,${idx},'mat')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></button></td></tr>${subRow}`;
                 })
@@ -10568,6 +10609,57 @@
             if (ev?.target) ev.target.value = '';
           }
 
+          function renderProdFotoList() {
+            const list = document.getElementById('prod-foto-list');
+            const btn = document.getElementById('prod-foto-confirm');
+            if (!list) return;
+            if (!_ojAttachments.length) {
+              list.innerHTML = '<div style="font-size:11px;color:var(--text3);text-align:center;padding:8px 0">Belum ada foto</div>';
+              btn.disabled = true; btn.style.opacity = '.5'; btn.style.cursor = 'not-allowed';
+              return;
+            }
+            btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
+            list.innerHTML = `<div style="display:grid;gap:6px">${_ojAttachments.map(a => `
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card2)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.file_name || a.name || 'Foto')}</span>
+                <a href="${a.url || a.file_url || '#'}" target="_blank" style="font-size:11px;color:var(--accent1)">Lihat</a>
+              </div>`).join('')}
+            </div>`;
+          }
+
+          function showProdFotoDialog() {
+            renderProdFotoList();
+            oModal('mo-prod-foto');
+          }
+
+          async function onProdFotoPicked(ev) {
+            const file = ev?.target?.files?.[0];
+            if (!file || !_oj?.id) return;
+            const fd = new FormData();
+            fd.append('file', file);
+            const listEl = document.getElementById('prod-foto-list');
+            if (listEl) listEl.innerHTML = '<div style="text-align:center;padding:12px;color:var(--text3)"><span class="spinner" style="display:inline-block;margin-right:6px"></span>Mengupload...</div>';
+            try {
+              await apiForm('POST', `/orders/${_oj.id}/attachments`, fd);
+              await refreshOrdAttachments();
+              renderProdFotoList();
+              renderOrdModal();
+              toast('Foto berhasil diupload');
+            } catch { toast('Gagal upload foto', 'error'); }
+            if (ev?.target) ev.target.value = '';
+          }
+
+          async function confirmProdSelesai() {
+            const btn = document.getElementById('prod-foto-confirm');
+            if (!_ojAttachments.length) { toast('Upload foto dulu!', 'error'); return; }
+            btn.disabled = true; btn.textContent = 'Memproses...';
+            try {
+              cModal('mo-prod-foto');
+              await advOrdStatus('production_done');
+            } catch { btn.disabled = false; btn.textContent = 'Konfirmasi Selesai'; }
+          }
+
           async function delOrdAttachment(attId) {
             if (!_oj?.id || !attId) return;
             showConfirm(
@@ -10649,6 +10741,13 @@
               }
               if (!_ojItems.length) {
                 toast('Minimal ada 1 item di order!', 'error');
+                return;
+              }
+            }
+            // Validasi: wajib foto sebelum production_done
+            if (next === 'production_done') {
+              if (!_ojAttachments.length) {
+                showProdFotoDialog();
                 return;
               }
             }
@@ -15756,22 +15855,68 @@
               '<div style="text-align:center;padding:24px;color:var(--text3)"><span class="spinner" style="display:inline-block;margin-right:8px"></span>Memuat...</div>';
             oModal('mo-stok-mutasi');
             try {
-              const data = await api('GET', `/stok-mutasi?material_id=${matId}`);
+              const data = await api('GET', `/stok-mutasi?material_id=${matId}&order=created_at.desc`);
               if (!data || !data.length) {
                 document.getElementById('mo-mutasi-body').innerHTML =
                   '<div style="text-align:center;padding:24px;color:var(--text3)">Belum ada mutasi stok.</div>';
                 return;
               }
               const tipeLabel = { opname: 'Opname', penjualan: 'Penjualan', pembelian: 'Pembelian', koreksi: 'Koreksi' };
-              document.getElementById('mo-mutasi-body').innerHTML =
-                `<div class="tw"><table><thead><tr>
-            <th>Tanggal</th><th>Tipe</th><th class="tdr">Delta</th><th class="tdr">Stok Setelah</th><th>Keterangan</th>
+              const tipeColor = { penjualan: '#f97316', pembelian: '#22c55e', opname: '#6b7280', koreksi: '#3b82f6' };
+
+              // Get material unit from M[]
+              const mat = M.find(m => m.id === matId);
+              const baseUnit = mat?.unit || '—';
+
+              // Calculate summary stats
+              let totalMasuk = 0, totalKeluar = 0;
+              data.forEach(r => {
+                if (r.qty_delta > 0) totalMasuk += r.qty_delta;
+                else totalKeluar += Math.abs(r.qty_delta);
+              });
+
+              const summaryHtml = `<div style="padding:12px 16px;background:var(--bg2);border-radius:4px;margin-bottom:12px;font-size:12px">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                  <div><span style="color:var(--text3)">Total Masuk:</span> <span style="color:#22c55e;font-weight:600">${totalMasuk.toFixed(2)} ${baseUnit}</span></div>
+                  <div><span style="color:var(--text3)">Total Keluar:</span> <span style="color:var(--accent2);font-weight:600">${totalKeluar.toFixed(2)} ${baseUnit}</span></div>
+                </div>
+              </div>`;
+
+              const tableHtml = `<div class="tw"><table><thead><tr>
+            <th>Tanggal</th><th>Tipe</th><th class="tdr">Stok</th><th>Keterangan</th>
           </tr></thead><tbody>${data.map(r => {
                   const tgl = new Date(r.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-                  const delta = r.qty_delta > 0 ? `<span style="color:#22c55e">+${r.qty_delta}</span>` : `<span style="color:var(--accent2)">${r.qty_delta}</span>`;
-                  const stokSetelah = r.stok_qty_baru != null ? r.stok_qty_baru : '—';
-                  return `<tr><td style="white-space:nowrap;color:var(--text3)">${tgl}</td><td><span class="badge">${tipeLabel[r.tipe] || r.tipe}</span></td><td class="tdr">${delta}</td><td class="tdr" style="font-size:11px;color:var(--text2)">${stokSetelah}</td><td style="font-size:12px">${esc(r.keterangan || '—')}</td></tr>`;
+                  const badgeColor = tipeColor[r.tipe] || '#6b7280';
+
+                  // Calculate before and after stock
+                  const stokSetelah = r.stok_qty_baru != null ? r.stok_qty_baru : null;
+                  const stokSebelum = stokSetelah != null ? stokSetelah + Math.abs(r.qty_delta) : null;
+
+                  let stokDisplay = '—';
+                  if (stokSebelum != null && stokSetelah != null) {
+                    const sbFmt = stokSebelum.toFixed(2);
+                    const seFmt = stokSetelah.toFixed(2);
+                    stokDisplay = `<span style="color:var(--text3)">${sbFmt}</span> <span style="font-size:10px;color:var(--text2)">→</span> <span style="font-weight:600">${seFmt}</span> ${baseUnit}`;
+                  } else if (stokSetelah != null) {
+                    const seFmt = stokSetelah.toFixed(2);
+                    stokDisplay = `${seFmt} ${baseUnit}`;
+                  }
+
+                  // Format keterangan with order link for penjualan
+                  let ketHTML = esc(r.keterangan || '—');
+                  if (r.tipe === 'penjualan' && r.ref_id) {
+                    ketHTML = `<a href="javascript:void(0)" onclick="openOrdModal('${r.ref_id}')" style="color:var(--accent1);cursor:pointer;text-decoration:underline">${esc(r.keterangan || 'Lihat Order')}</a>`;
+                  }
+
+                  return `<tr>
+                    <td style="white-space:nowrap;color:var(--text3);font-size:11px">${tgl}</td>
+                    <td><span class="badge" style="background:${badgeColor}20;color:${badgeColor};font-weight:600">${tipeLabel[r.tipe] || r.tipe}</span></td>
+                    <td class="tdr" style="font-size:11px;color:var(--text2)">${stokDisplay}</td>
+                    <td style="font-size:12px">${ketHTML}</td>
+                  </tr>`;
                 }).join('')}</tbody></table></div>`;
+
+              document.getElementById('mo-mutasi-body').innerHTML = summaryHtml + tableHtml;
             } catch {
               document.getElementById('mo-mutasi-body').innerHTML =
                 '<div style="text-align:center;padding:24px;color:var(--accent2)">Gagal memuat data.</div>';

@@ -115,6 +115,15 @@ export function createOrdersCoreHandler({
           const revOrder = revRes.ok && Array.isArray(revRes.data) ? revRes.data[0] : null;
           body.revision_count = (Number(revOrder?.revision_count) || 0) + 1;
         }
+
+        // Enforcement: wajib ada foto sebelum production_done
+        if (newStatus === 'production_done' && oldStatus === 'in_production') {
+          const attRes = await sbFetch(env, `/order_attachments?order_id=eq.${id}&select=id&limit=1`);
+          const hasPhoto = attRes.ok && Array.isArray(attRes.data) && attRes.data.length > 0;
+          if (!hasPhoto) {
+            return err('Wajib upload minimal 1 foto dokumentasi produksi sebelum menyelesaikan produksi.', 422, origin);
+          }
+        }
       }
 
       body.updated_at = new Date().toISOString();
