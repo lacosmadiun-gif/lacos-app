@@ -8474,6 +8474,13 @@
                 toast('Task dibuat');
               }
               cModal('mo-task');
+              // Refresh order detail modal jika task ini untuk order yang sedang dibuka
+              if (_oj && _oj.id === entityId) {
+                api('GET', `/tasks?entity_type=order&entity_id=${entityId}`).then(td => {
+                  _ojTasks = Array.isArray(td) ? td : [];
+                  renderOrdModal();
+                }).catch(() => {});
+              }
               await loadTasks();
               rTasks();
             } catch(e) {
@@ -8658,6 +8665,13 @@
               });
               toast('Deadline diperbarui');
               cModal('mo-deadline-edit');
+              // Refresh order detail modal jika sedang buka order yang sama
+              if (_oj && _oj.id === _dlEditOrderId) {
+                api('GET', `/orders/${_dlEditOrderId}/stage-deadlines`).then(dlData => {
+                  if (dlData) { _ojStageDeadlines = dlData; renderOrdModal(); }
+                }).catch(() => {});
+              }
+              // Refresh deadlines page (background)
               await loadDeadlines();
               rDeadlines();
             } catch(e) {
