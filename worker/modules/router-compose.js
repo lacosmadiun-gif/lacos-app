@@ -29,6 +29,8 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleArticles,
     handlePdfTemplates,
     handleLeads,
+    handleTasks,
+    handleDeadlines,
   } = handlers;
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
@@ -53,6 +55,9 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const custMatch = path.match(/^\/customers(?:\/([^/]+))?$/);
   if (custMatch) return handleCustomers(request, env, origin, custMatch[1]);
+
+  const stageDeadlineMatch = path.match(/^\/orders\/([^/]+)\/stage-deadlines$/);
+  if (stageDeadlineMatch) return handleDeadlines(request, env, origin, stageDeadlineMatch[1], 'order', user);
 
   const timelineMatch = path.match(/^\/orders\/([^/]+)\/timeline$/);
   if (timelineMatch) return handleOrderTimeline(request, env, origin, timelineMatch[1]);
@@ -124,6 +129,15 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const leadsMatch = path.match(/^\/leads(?:\/([^/]+))?$/);
   if (leadsMatch) return handleLeads(request, env, origin, leadsMatch[1] || null);
+
+  // ── Phase 2: Tasks + Deadlines ──
+  const taskSubMatch = path.match(/^\/tasks\/([^/]+)\/(complete|block|unblock)$/);
+  if (taskSubMatch) return handleTasks(request, env, origin, taskSubMatch[1], taskSubMatch[2], user);
+
+  const taskMatch = path.match(/^\/tasks(?:\/([^/]+))?$/);
+  if (taskMatch) return handleTasks(request, env, origin, taskMatch[1] || null, null, user);
+
+  if (path === '/deadlines') return handleDeadlines(request, env, origin, null, 'list', user);
 
   return null;
 }

@@ -12,6 +12,8 @@ import { createMediaHandler } from './modules/media-handler.js';
 import { createPortfolioHandler } from './modules/portfolio-handler.js';
 import { createArticlesHandler } from './modules/articles-handler.js';
 import { createPdfTemplatesHandler } from './modules/pdf-templates-handler.js';
+import { createTaskHandler } from './modules/task-handler.js';
+import { createDeadlineHandler } from './modules/deadline-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
@@ -369,6 +371,9 @@ const { handleMediaUpload, handleMediaDelete, handleMediaList } = createMediaHan
 const { handlePortfolio }     = createPortfolioHandler({ sbFetch, ok, err });
 const { handleArticles }      = createArticlesHandler({ sbFetch, ok, err });
 const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
+
+const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond });
+const handleDeadlines = createDeadlineHandler({ sbFetch, ok, err, respond });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -2238,6 +2243,8 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         handleArticles,
         handlePdfTemplates,
         handleLeads,
+        handleTasks,
+        handleDeadlines,
       },
     });
     if (routed) return routed;

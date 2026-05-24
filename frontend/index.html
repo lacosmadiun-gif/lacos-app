@@ -2098,6 +2098,20 @@
         </svg>
         <span class="ni-label">Timeline</span>
       </div>
+      <div class="ni" data-perm="tasks" onclick="go('tasks')" title="Tugas">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <span class="ni-label">Tugas</span>
+      </div>
+      <div class="ni" data-perm="tasks" onclick="go('deadlines')" title="Deadline">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span class="ni-label">Deadline</span>
+      </div>
       <div class="ni" data-perm="pengadaan" onclick="go('pengadaan')" title="Pengadaan">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
@@ -3129,6 +3143,82 @@
           </div>
         </div>
 
+        <!-- TUGAS -->
+        <div class="page" id="page-tasks">
+          <div class="ph stagger">
+            <div>
+              <div class="ptitle">Tugas</div>
+              <div class="psub">Task assignment & monitoring progress tim</div>
+            </div>
+            <button class="btn btn-acc" onclick="openAddTask()">+ Buat Task</button>
+          </div>
+          <div class="card stagger">
+            <div id="task-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px">
+              <button class="ord-tab on" onclick="setTaskFilter('all')">Semua</button>
+              <button class="ord-tab" onclick="setTaskFilter('todo')">Todo</button>
+              <button class="ord-tab" onclick="setTaskFilter('in_progress')">Dikerjakan</button>
+              <button class="ord-tab" onclick="setTaskFilter('blocked')">Blocked</button>
+              <button class="ord-tab" onclick="setTaskFilter('done')">Selesai</button>
+              <button class="ord-tab" onclick="setTaskFilter('overdue')">Overdue</button>
+              <button class="ord-tab" onclick="setTaskFilter('my_role')">Role Saya</button>
+              <div style="margin-left:auto;flex-shrink:0">
+                <input class="inp" id="task-srch" placeholder="Cari task…"
+                  style="font-size:11px;padding:5px 10px;width:160px;box-sizing:border-box"
+                  oninput="_taskQ=this.value;rTasks()">
+              </div>
+            </div>
+            <div id="task-body" style="padding:8px 0"></div>
+          </div>
+        </div>
+
+        <!-- DEADLINE -->
+        <div class="page" id="page-deadlines">
+          <div class="ph stagger">
+            <div>
+              <div class="ptitle">Deadline</div>
+              <div class="psub">Monitoring tenggat per stage order</div>
+            </div>
+          </div>
+          <!-- Summary cards -->
+          <div class="stagger" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+            <div class="card" style="padding:14px 16px">
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:700">Total</div>
+              <div id="dl-sum-total" style="font-size:24px;font-weight:800;margin-top:4px">—</div>
+            </div>
+            <div class="card" style="padding:14px 16px">
+              <div style="font-size:11px;color:#f87171;text-transform:uppercase;letter-spacing:.5px;font-weight:700">Overdue</div>
+              <div id="dl-sum-overdue" style="font-size:24px;font-weight:800;color:#f87171;margin-top:4px">—</div>
+            </div>
+            <div class="card" style="padding:14px 16px">
+              <div style="font-size:11px;color:#fbbf24;text-transform:uppercase;letter-spacing:.5px;font-weight:700">Hari Ini</div>
+              <div id="dl-sum-today" style="font-size:24px;font-weight:800;color:#fbbf24;margin-top:4px">—</div>
+            </div>
+            <div class="card" style="padding:14px 16px">
+              <div style="font-size:11px;color:#4ade80;text-transform:uppercase;letter-spacing:.5px;font-weight:700">Selesai</div>
+              <div id="dl-sum-done" style="font-size:24px;font-weight:800;color:#4ade80;margin-top:4px">—</div>
+            </div>
+          </div>
+          <div class="card stagger">
+            <div id="dl-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px">
+              <button class="ord-tab on" onclick="setDlFilter('all')">Semua</button>
+              <button class="ord-tab" onclick="setDlFilter('overdue')">Overdue</button>
+              <button class="ord-tab" onclick="setDlFilter('warning')">Warning</button>
+              <button class="ord-tab" onclick="setDlFilter('today')">Hari Ini</button>
+              <button class="ord-tab" onclick="setDlFilter('active')">Aktif</button>
+              <button class="ord-tab" onclick="setDlFilter('completed')">Selesai</button>
+              <div style="margin-left:auto;flex-shrink:0;display:flex;gap:6px;align-items:center">
+                <select class="inp" id="dl-stage-filter" style="font-size:11px;padding:5px 8px;width:120px" onchange="_dlStage=this.value;loadDeadlines().then(rDeadlines)">
+                  <option value="">Semua Stage</option>
+                  <option value="design">Design</option>
+                  <option value="production">Production</option>
+                  <option value="delivery">Delivery</option>
+                </select>
+              </div>
+            </div>
+            <div id="dl-body" style="padding:8px 0"></div>
+          </div>
+        </div>
+
         <!-- PENJUALAN -->
         <div class="page" id="page-penjualan">
           <div class="ph stagger">
@@ -3318,6 +3408,109 @@
             <div class="mft">
               <button class="btn btn-ghost" onclick="cModal('mo-edit-role')">Batal</button>
               <button class="btn btn-acc" id="er-save-btn" onclick="saveEditRole()">Simpan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal: Add/Edit Task -->
+        <div class="overlay" id="mo-task">
+          <div class="modal" style="max-width:480px">
+            <div class="mhd">
+              <span class="mtitle" id="mo-task-title">Buat Task</span>
+              <button class="btn-icon" onclick="cModal('mo-task')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
+              <div>
+                <label class="lbl">Judul Task <span style="color:var(--danger)">*</span></label>
+                <input class="inp" id="task-title" placeholder="Deskripsi singkat tugas…">
+              </div>
+              <div>
+                <label class="lbl">Deskripsi</label>
+                <textarea class="inp" id="task-desc" rows="2" placeholder="Detail tambahan (opsional)…" style="resize:vertical"></textarea>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div>
+                  <label class="lbl">Order (Nomor)</label>
+                  <input class="inp" id="task-order-search" placeholder="Cari nomor order…" oninput="searchTaskOrders(this.value)">
+                  <input type="hidden" id="task-entity-id">
+                  <div id="task-order-results" style="display:none;position:absolute;z-index:200;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:4px;min-width:200px;max-height:160px;overflow-y:auto"></div>
+                </div>
+                <div>
+                  <label class="lbl">Prioritas</label>
+                  <select class="inp" id="task-priority">
+                    <option value="normal">Normal</option>
+                    <option value="high">Tinggi</option>
+                    <option value="low">Rendah</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div>
+                  <label class="lbl">Ditugaskan ke Role</label>
+                  <select class="inp" id="task-role">
+                    <option value="">— Pilih Role —</option>
+                    <option value="cs">CS</option>
+                    <option value="design">Design</option>
+                    <option value="production">Production</option>
+                    <option value="finance">Finance</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="lbl">Tenggat</label>
+                  <input class="inp" id="task-due" type="datetime-local">
+                </div>
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-task')">Batal</button>
+              <button class="btn btn-acc" id="task-save-btn" onclick="saveTask()">Simpan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal: Block Task -->
+        <div class="overlay" id="mo-task-block">
+          <div class="modal" style="max-width:380px">
+            <div class="mhd">
+              <span class="mtitle">Block Task</span>
+              <button class="btn-icon" onclick="cModal('mo-task-block')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div class="mbd">
+              <label class="lbl">Alasan diblock <span style="color:var(--danger)">*</span></label>
+              <textarea class="inp" id="task-block-reason" rows="3" placeholder="Jelaskan kenapa task ini diblock…" style="resize:vertical;margin-top:6px"></textarea>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-task-block')">Batal</button>
+              <button class="btn btn-acc" id="task-block-btn" onclick="submitBlockTask()" style="background:var(--danger)">Block Task</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal: Edit Stage Deadline -->
+        <div class="overlay" id="mo-deadline-edit">
+          <div class="modal" style="max-width:420px">
+            <div class="mhd">
+              <span class="mtitle" id="mo-dl-title">Set Deadline Stage</span>
+              <button class="btn-icon" onclick="cModal('mo-deadline-edit')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
+              <div style="background:var(--bg2);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text2)">
+                Order: <strong id="mo-dl-order"></strong> &nbsp;|&nbsp; Stage: <strong id="mo-dl-stage-label"></strong>
+              </div>
+              <div>
+                <label class="lbl">Tenggat (Due Date) <span style="color:var(--danger)">*</span></label>
+                <input class="inp" id="dl-due-at" type="datetime-local">
+              </div>
+              <div>
+                <label class="lbl">Warning sejak (opsional)</label>
+                <input class="inp" id="dl-warning-at" type="datetime-local">
+                <div style="font-size:11px;color:var(--text3);margin-top:4px">Notifikasi warning akan muncul setelah waktu ini</div>
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-deadline-edit')">Batal</button>
+              <button class="btn btn-acc" id="dl-save-btn" onclick="saveDeadlineEdit()">Simpan</button>
             </div>
           </div>
         </div>
@@ -6462,6 +6655,9 @@
             _ojPays = APP_STATE?.get('_ojPays', []),
             _ordSnapshot = APP_STATE?.get('_ordSnapshot', false); // true saat buka dari buku besar (read-only)
           let _ordModalSource = APP_STATE?.get('_ordModalSource', 'penjualan'); // penjualan | timeline | pembukuan
+          let _ojTasks = [];
+          let _ojStageDeadlines = null;
+          let _ordOverdueSet = new Set();
           // ── BUKU BESAR ──
           let PEMBUKUAN = [];
           let _pbFilter = 'semua';
@@ -7158,9 +7354,9 @@
           // Default permissions fallback (untuk token lama)
           const _DEFAULT_PERMISSIONS = {
             admin: ['all'],
-            cs: ['dashboard', 'penjualan', 'timeline', 'timeline_cs_actions', 'pelanggan', 'keuangan', 'produk', 'calc', 'katalog', 'settings', 'absensi'],
-            design: ['dashboard', 'timeline', 'timeline_design_actions', 'produk', 'calc'],
-            production: ['dashboard', 'timeline', 'timeline_production_actions', 'pengadaan', 'database', 'supplier'],
+            cs: ['dashboard', 'penjualan', 'timeline', 'timeline_cs_actions', 'pelanggan', 'keuangan', 'produk', 'calc', 'katalog', 'settings', 'absensi', 'tasks'],
+            design: ['dashboard', 'timeline', 'timeline_design_actions', 'produk', 'calc', 'tasks'],
+            production: ['dashboard', 'timeline', 'timeline_production_actions', 'pengadaan', 'database', 'supplier', 'tasks'],
           };
 
           // ── UTILS ──
@@ -7648,8 +7844,17 @@
           }
           async function loadOrders() {
             try {
-              const d = await api('GET', '/orders');
-              ORDERS = setState('ORDERS', d || []);
+              const [ordRes, dlRes] = await Promise.allSettled([
+                api('GET', '/orders'),
+                api('GET', '/deadlines'),
+              ]);
+              ORDERS = setState('ORDERS', ordRes.status === 'fulfilled' ? (ordRes.value || []) : []);
+              if (dlRes.status === 'fulfilled') {
+                const dls = dlRes.value?.deadlines || [];
+                _ordOverdueSet = new Set(
+                  dls.filter(d => d.computed_status === 'overdue').map(d => d.order_id).filter(Boolean)
+                );
+              }
               await Promise.all(ORDERS.map(async (o) => {
                 try {
                   const [items, pays] = await Promise.all([
@@ -7977,6 +8182,8 @@
             keuangan: 'Keuangan',
             timeline: 'Timeline',
             pengadaan: 'Pengadaan',
+            tasks: 'Tugas',
+            deadlines: 'Deadline',
             absensi: 'Absensi',
             katalog: 'Katalog Publik',
             portfolio: 'Portfolio',
@@ -8036,10 +8243,446 @@
               loadPurchases().then(rPengadaan);
               loadHutang().then(rHutang);
             }
+            if (p === 'tasks') loadTasks().then(rTasks);
+            if (p === 'deadlines') loadDeadlines().then(rDeadlines);
             if (p === 'absensi') {
               loadAttendance();
             }
           }
+
+          // ── TASKS ──────────────────────────────────────────────
+          let TASKS = [];
+          let _taskFilter = 'all';
+          let _taskQ = '';
+          let _taskEditId = null;
+          let _taskBlockId = null;
+
+          const TASK_STATUS_LABEL = { todo: 'Todo', in_progress: 'Dikerjakan', blocked: 'Blocked', done: 'Selesai' };
+          const TASK_PRIORITY_LABEL = { low: 'Rendah', normal: 'Normal', high: 'Tinggi' };
+
+          function taskStatusBadge(status, blockedReason) {
+            const map = {
+              todo:        'background:var(--bg2);color:var(--text2)',
+              in_progress: 'background:#1e3a5f;color:#60a5fa',
+              blocked:     'background:#3b1a1a;color:#f87171',
+              done:        'background:#14311f;color:#4ade80',
+            };
+            const label = TASK_STATUS_LABEL[status] || status;
+            const style = map[status] || 'background:var(--bg2);color:var(--text2)';
+            const tip   = status === 'blocked' && blockedReason ? ` title="${esc(blockedReason)}"` : '';
+            return `<span style="font-size:11px;padding:2px 8px;border-radius:4px;font-weight:600;${style}"${tip}>${label}</span>`;
+          }
+
+          function taskPriorityBadge(priority) {
+            const map = {
+              high:   'color:#f97316',
+              normal: 'color:var(--text2)',
+              low:    'color:var(--text3)',
+            };
+            return `<span style="font-size:12px;${map[priority] || ''}">${TASK_PRIORITY_LABEL[priority] || priority}</span>`;
+          }
+
+          function taskDueCell(t) {
+            if (!t.due_at) return '<span style="color:var(--text3);font-size:12px">—</span>';
+            const due  = new Date(t.due_at);
+            const now  = new Date();
+            const diff = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
+            const fmt  = due.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+            if (t.status === 'done') return `<span style="font-size:12px;color:var(--text3)">${fmt}</span>`;
+            if (diff < 0)  return `<span style="font-size:12px;color:#f87171;font-weight:600">${fmt} (${Math.abs(diff)}h terlambat)</span>`;
+            if (diff === 0) return `<span style="font-size:12px;color:#f97316;font-weight:600">${fmt} (Hari ini)</span>`;
+            if (diff <= 3)  return `<span style="font-size:12px;color:#fbbf24;font-weight:600">${fmt} (${diff}h lagi)</span>`;
+            return `<span style="font-size:12px;color:var(--text2)">${fmt}</span>`;
+          }
+
+          function setTaskFilter(f) {
+            _taskFilter = f;
+            document.querySelectorAll('#task-tabs .ord-tab').forEach(b => b.classList.remove('on'));
+            const idx = ['all','todo','in_progress','blocked','done','overdue','my_role'];
+            const btn = document.querySelectorAll('#task-tabs .ord-tab')[idx.indexOf(f)];
+            if (btn) btn.classList.add('on');
+            loadTasks().then(rTasks);
+          }
+
+          async function loadTasks() {
+            const params = new URLSearchParams();
+            if (_taskFilter === 'my_role') {
+              params.set('role', _userRole);
+            } else if (['overdue', 'today', 'week'].includes(_taskFilter)) {
+              params.set('due', _taskFilter);
+            } else if (_taskFilter !== 'all') {
+              params.set('status', _taskFilter);
+            }
+            const data = await api('GET', '/tasks?' + params.toString());
+            TASKS = Array.isArray(data) ? data : [];
+            return TASKS;
+          }
+
+          function rTasks() {
+            const body = document.getElementById('task-body');
+            if (!body) return;
+            const q = (_taskQ || '').toLowerCase().trim();
+            let list = TASKS;
+            if (q) {
+              list = list.filter(t =>
+                (t.title || '').toLowerCase().includes(q) ||
+                (t.entity_data?.nomor_order || '').toLowerCase().includes(q) ||
+                (t.entity_data?.customer_nama || '').toLowerCase().includes(q) ||
+                (t.assigned_role || '').toLowerCase().includes(q) ||
+                (t.assigned_user?.nama || '').toLowerCase().includes(q)
+              );
+            }
+            if (!list.length) {
+              body.innerHTML = `<div style="text-align:center;padding:36px;color:var(--text3);font-size:13px">${
+                TASKS.length && q ? 'Tidak ada task yang cocok dengan pencarian' : 'Belum ada task'
+              }</div>`;
+              return;
+            }
+            body.innerHTML = `<div style="overflow-x:auto"><table class="tbl" style="min-width:700px">
+              <thead><tr>
+                <th style="min-width:180px">Judul</th>
+                <th>Order</th>
+                <th>Ditugaskan</th>
+                <th>Prioritas</th>
+                <th>Status</th>
+                <th>Tenggat</th>
+                <th></th>
+              </tr></thead>
+              <tbody>${list.map(t => `
+                <tr>
+                  <td>
+                    <div style="font-size:13px;font-weight:600">${esc(t.title)}</div>
+                    ${t.description ? `<div style="font-size:11px;color:var(--text3);margin-top:2px">${esc(t.description.slice(0,70))}${t.description.length > 70 ? '…' : ''}</div>` : ''}
+                    ${t.status === 'blocked' && t.blocked_reason ? `<div style="font-size:11px;color:#f87171;margin-top:3px">Blocked: ${esc(t.blocked_reason)}</div>` : ''}
+                  </td>
+                  <td style="font-size:12px">
+                    ${t.entity_data
+                      ? `<div style="font-weight:600">${esc(t.entity_data.nomor_order || '')}</div>
+                         <div style="color:var(--text3)">${esc(t.entity_data.customer_nama || '')}</div>`
+                      : `<span style="color:var(--text3)">${esc(t.entity_type)}</span>`}
+                  </td>
+                  <td>
+                    ${t.assigned_user
+                      ? `<span style="font-size:12px">${esc(t.assigned_user.nama)}</span>`
+                      : t.assigned_role
+                        ? `<span style="font-size:11px;padding:2px 7px;border-radius:4px;background:var(--bg2);color:var(--text2)">${esc(t.assigned_role)}</span>`
+                        : '<span style="color:var(--text3);font-size:12px">—</span>'}
+                  </td>
+                  <td>${taskPriorityBadge(t.priority)}</td>
+                  <td>${taskStatusBadge(t.status, t.blocked_reason)}</td>
+                  <td>${taskDueCell(t)}</td>
+                  <td>
+                    <div style="display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap">
+                      ${t.status !== 'done'
+                        ? `<button class="btn btn-sm btn-ghost" onclick="completeTask('${t.id}')">Selesai</button>` : ''}
+                      ${t.status !== 'blocked' && t.status !== 'done'
+                        ? `<button class="btn btn-sm btn-ghost" onclick="openBlockTask('${t.id}')">Block</button>` : ''}
+                      ${t.status === 'blocked'
+                        ? `<button class="btn btn-sm btn-ghost" onclick="unblockTask('${t.id}')">Unblock</button>` : ''}
+                      <button class="btn btn-sm btn-ghost" onclick="openEditTask('${t.id}')">Edit</button>
+                      <button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="deleteTaskConfirm('${t.id}','${esc(t.title)}')">Hapus</button>
+                    </div>
+                  </td>
+                </tr>`).join('')}
+              </tbody>
+            </table></div>`;
+          }
+
+          function openAddTask(orderId) {
+            _taskEditId = null;
+            document.getElementById('mo-task-title').textContent = 'Buat Task';
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-desc').value = '';
+            document.getElementById('task-priority').value = 'normal';
+            document.getElementById('task-role').value = '';
+            document.getElementById('task-due').value = '';
+            document.getElementById('task-order-results').style.display = 'none';
+            if (orderId) {
+              // Pre-fill dari order yang sedang dibuka
+              const ord = (_oj && _oj.id === orderId) ? _oj : ORDERS.find(o => o.id === orderId);
+              document.getElementById('task-entity-id').value = orderId;
+              document.getElementById('task-order-search').value = ord ? ord.nomor_order : orderId;
+            } else {
+              document.getElementById('task-order-search').value = '';
+              document.getElementById('task-entity-id').value = '';
+            }
+            oModal('mo-task');
+          }
+
+          function openEditTask(id) {
+            const t = TASKS.find(x => x.id === id);
+            if (!t) return;
+            _taskEditId = id;
+            document.getElementById('mo-task-title').textContent = 'Edit Task';
+            document.getElementById('task-title').value = t.title || '';
+            document.getElementById('task-desc').value = t.description || '';
+            document.getElementById('task-order-search').value = t.entity_data?.nomor_order || t.entity_id || '';
+            document.getElementById('task-entity-id').value = t.entity_id || '';
+            document.getElementById('task-priority').value = t.priority || 'normal';
+            document.getElementById('task-role').value = t.assigned_role || '';
+            document.getElementById('task-due').value = t.due_at ? t.due_at.slice(0, 16) : '';
+            document.getElementById('task-order-results').style.display = 'none';
+            oModal('mo-task');
+          }
+
+          async function searchTaskOrders(q) {
+            const res = document.getElementById('task-order-results');
+            if (!q || q.length < 2) { res.style.display = 'none'; return; }
+            const data = await api('GET', `/orders?nomor_order=like.*${encodeURIComponent(q)}*&select=id,nomor_order,customer_nama&limit=8`).catch(() => []);
+            const list = Array.isArray(data) ? data : [];
+            if (!list.length) { res.style.display = 'none'; return; }
+            res.style.display = 'block';
+            res.innerHTML = list.map(o => `
+              <div onclick="selectTaskOrder('${o.id}','${esc(o.nomor_order)}','${esc(o.customer_nama || '')}')"
+                style="padding:6px 10px;cursor:pointer;border-radius:6px;font-size:12px"
+                onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background=''">
+                <span style="font-weight:600">${esc(o.nomor_order)}</span>
+                <span style="color:var(--text3);margin-left:6px">${esc(o.customer_nama || '')}</span>
+              </div>`).join('');
+          }
+
+          function selectTaskOrder(id, nomor, customer) {
+            document.getElementById('task-entity-id').value = id;
+            document.getElementById('task-order-search').value = `${nomor}${customer ? ' – ' + customer : ''}`;
+            document.getElementById('task-order-results').style.display = 'none';
+          }
+
+          async function saveTask() {
+            const title = document.getElementById('task-title').value.trim();
+            if (!title) { toast('Judul task wajib diisi', 'error'); return; }
+            const entityId = document.getElementById('task-entity-id').value.trim();
+            if (!entityId && !_taskEditId) { toast('Pilih order terlebih dahulu', 'error'); return; }
+            const btn = document.getElementById('task-save-btn');
+            btn.disabled = true; btn.textContent = 'Menyimpan…';
+            try {
+              const payload = {
+                title,
+                description: document.getElementById('task-desc').value.trim() || null,
+                assigned_role: document.getElementById('task-role').value || null,
+                priority: document.getElementById('task-priority').value,
+                due_at: document.getElementById('task-due').value ? new Date(document.getElementById('task-due').value).toISOString() : null,
+              };
+              if (!_taskEditId) {
+                payload.entity_type = 'order';
+                payload.entity_id   = entityId;
+              }
+              if (_taskEditId) {
+                await api('PATCH', `/tasks/${_taskEditId}`, payload);
+                toast('Task diperbarui');
+              } else {
+                await api('POST', '/tasks', payload);
+                toast('Task dibuat');
+              }
+              cModal('mo-task');
+              await loadTasks();
+              rTasks();
+            } catch(e) {
+              toast(e.message || 'Gagal menyimpan task', 'error');
+            } finally {
+              btn.disabled = false; btn.textContent = 'Simpan';
+            }
+          }
+
+          async function completeTask(id) {
+            try {
+              await api('POST', `/tasks/${id}/complete`);
+              toast('Task selesai');
+              await loadTasks(); rTasks();
+            } catch(e) { toast(e.message || 'Gagal', 'error'); }
+          }
+
+          function openBlockTask(id) {
+            _taskBlockId = id;
+            document.getElementById('task-block-reason').value = '';
+            oModal('mo-task-block');
+          }
+
+          async function submitBlockTask() {
+            const reason = document.getElementById('task-block-reason').value.trim();
+            if (!reason) { toast('Alasan block wajib diisi', 'error'); return; }
+            const btn = document.getElementById('task-block-btn');
+            btn.disabled = true;
+            try {
+              await api('POST', `/tasks/${_taskBlockId}/block`, { reason });
+              toast('Task diblock');
+              cModal('mo-task-block');
+              await loadTasks(); rTasks();
+            } catch(e) { toast(e.message || 'Gagal', 'error'); }
+            finally { btn.disabled = false; }
+          }
+
+          async function unblockTask(id) {
+            try {
+              await api('POST', `/tasks/${id}/unblock`);
+              toast('Task di-unblock');
+              await loadTasks(); rTasks();
+            } catch(e) { toast(e.message || 'Gagal', 'error'); }
+          }
+
+          function deleteTaskConfirm(id, title) {
+            showConfirm('Hapus Task', `Hapus task "${title}"?`, async () => {
+              try {
+                await api('DELETE', `/tasks/${id}`);
+                toast('Task dihapus');
+                await loadTasks(); rTasks();
+              } catch(e) { toast(e.message || 'Gagal', 'error'); }
+            }, 'Hapus');
+          }
+          // ── END TASKS ───────────────────────────────────────────
+
+          // ── DEADLINES ───────────────────────────────────────────
+          let DEADLINES = { summary: {}, deadlines: [] };
+          let _dlFilter = 'all';
+          let _dlStage  = '';
+          let _dlEditOrderId = null;
+          let _dlEditStage   = null;
+
+          const DL_STAGE_LABEL = { design: 'Design', production: 'Production', delivery: 'Delivery' };
+
+          function dlStatusBadge(status) {
+            const map = {
+              overdue:   { label: 'Overdue',   style: 'background:#3b1a1a;color:#f87171' },
+              warning:   { label: 'Warning',   style: 'background:#3b2a00;color:#fbbf24' },
+              today:     { label: 'Hari Ini',  style: 'background:#3b2500;color:#f97316' },
+              active:    { label: 'Aktif',     style: 'background:var(--bg2);color:var(--text2)' },
+              completed: { label: 'Selesai',   style: 'background:#14311f;color:#4ade80' },
+            };
+            const s = map[status] || map.active;
+            return `<span style="font-size:11px;padding:2px 8px;border-radius:4px;font-weight:600;${s.style}">${s.label}</span>`;
+          }
+
+          function dlDaysLeft(days) {
+            if (days === null || days === undefined) return '<span style="color:var(--text3);font-size:12px">—</span>';
+            if (days < 0)  return `<span style="font-size:12px;color:#f87171;font-weight:600">${Math.abs(days)}h terlambat</span>`;
+            if (days === 0) return `<span style="font-size:12px;color:#f97316;font-weight:600">Hari ini</span>`;
+            if (days <= 3)  return `<span style="font-size:12px;color:#fbbf24;font-weight:600">${days}h lagi</span>`;
+            return `<span style="font-size:12px;color:var(--text2)">${days}h lagi</span>`;
+          }
+
+          function setDlFilter(f) {
+            _dlFilter = f;
+            document.querySelectorAll('#dl-tabs .ord-tab').forEach(b => b.classList.remove('on'));
+            const idx = ['all','overdue','warning','today','active','completed'];
+            const btn = document.querySelectorAll('#dl-tabs .ord-tab')[idx.indexOf(f)];
+            if (btn) btn.classList.add('on');
+            loadDeadlines().then(rDeadlines);
+          }
+
+          async function loadDeadlines() {
+            const params = new URLSearchParams();
+            if (_dlFilter !== 'all') params.set('status', _dlFilter);
+            if (_dlStage) params.set('stage', _dlStage);
+            const data = await api('GET', '/deadlines?' + params.toString()).catch(() => ({ summary: {}, deadlines: [] }));
+            DEADLINES = data && data.deadlines ? data : { summary: {}, deadlines: [] };
+            return DEADLINES;
+          }
+
+          function rDeadlines() {
+            // Update summary cards
+            const s = DEADLINES.summary || {};
+            const setNum = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val ?? '0'; };
+            setNum('dl-sum-total',   s.total);
+            setNum('dl-sum-overdue', s.overdue);
+            setNum('dl-sum-today',   s.today);
+            setNum('dl-sum-done',    s.completed);
+
+            const body = document.getElementById('dl-body');
+            if (!body) return;
+            const list = DEADLINES.deadlines || [];
+            if (!list.length) {
+              body.innerHTML = `<div style="text-align:center;padding:36px;color:var(--text3);font-size:13px">Tidak ada deadline ditemukan</div>`;
+              return;
+            }
+            body.innerHTML = `<div style="overflow-x:auto"><table class="tbl" style="min-width:640px">
+              <thead><tr>
+                <th>Order</th>
+                <th>Stage</th>
+                <th>Tenggat</th>
+                <th>Sisa</th>
+                <th>Status</th>
+                <th></th>
+              </tr></thead>
+              <tbody>${list.map(d => {
+                const fmtDate = d.due_at
+                  ? new Date(d.due_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' })
+                  : '—';
+                return `<tr>
+                  <td style="font-size:12px">
+                    <div style="font-weight:600">${esc(d.order?.nomor_order || d.order_id?.slice(0,8) || '—')}</div>
+                    <div style="color:var(--text3)">${esc(d.order?.customer_nama || '')}</div>
+                  </td>
+                  <td>
+                    <span style="font-size:12px;padding:2px 8px;border-radius:4px;background:var(--bg2);color:var(--text2);font-weight:600">
+                      ${DL_STAGE_LABEL[d.stage] || d.stage}
+                    </span>
+                  </td>
+                  <td style="font-size:12px">${fmtDate}</td>
+                  <td>${dlDaysLeft(d.days_left)}</td>
+                  <td>${dlStatusBadge(d.computed_status)}</td>
+                  <td>
+                    <div style="display:flex;gap:4px;justify-content:flex-end">
+                      ${d.computed_status !== 'completed'
+                        ? `<button class="btn btn-sm btn-ghost" onclick="openDeadlineEdit('${d.order_id}','${d.stage}','${d.due_at||''}','${d.warning_at||''}','${esc(d.order?.nomor_order||'')}')">Edit</button>
+                           <button class="btn btn-sm btn-ghost" onclick="completeDeadlineStage('${d.order_id}','${d.stage}')">Selesai</button>`
+                        : ''}
+                    </div>
+                  </td>
+                </tr>`;
+              }).join('')}
+              </tbody>
+            </table></div>`;
+          }
+
+          function openDeadlineEdit(orderId, stage, dueAt, warningAt, nomorOrder) {
+            _dlEditOrderId = orderId;
+            _dlEditStage   = stage;
+            document.getElementById('mo-dl-title').textContent = 'Edit Deadline Stage';
+            document.getElementById('mo-dl-order').textContent = nomorOrder || orderId;
+            document.getElementById('mo-dl-stage-label').textContent = DL_STAGE_LABEL[stage] || stage;
+            document.getElementById('dl-due-at').value    = dueAt    ? dueAt.slice(0,16) : '';
+            document.getElementById('dl-warning-at').value = warningAt ? warningAt.slice(0,16) : '';
+            oModal('mo-deadline-edit');
+          }
+
+          async function saveDeadlineEdit() {
+            const dueAt = document.getElementById('dl-due-at').value;
+            if (!dueAt) { toast('Tenggat wajib diisi', 'error'); return; }
+            const warningAt = document.getElementById('dl-warning-at').value;
+            const btn = document.getElementById('dl-save-btn');
+            btn.disabled = true; btn.textContent = 'Menyimpan…';
+            try {
+              await api('PATCH', `/orders/${_dlEditOrderId}/stage-deadlines`, {
+                stage:      _dlEditStage,
+                due_at:     new Date(dueAt).toISOString(),
+                warning_at: warningAt ? new Date(warningAt).toISOString() : null,
+              });
+              toast('Deadline diperbarui');
+              cModal('mo-deadline-edit');
+              await loadDeadlines();
+              rDeadlines();
+            } catch(e) {
+              toast(e.message || 'Gagal menyimpan', 'error');
+            } finally {
+              btn.disabled = false; btn.textContent = 'Simpan';
+            }
+          }
+
+          async function completeDeadlineStage(orderId, stage) {
+            showConfirm(
+              'Tandai Selesai',
+              `Tandai stage ${DL_STAGE_LABEL[stage] || stage} sebagai selesai?`,
+              async () => {
+                try {
+                  await api('POST', `/orders/${orderId}/stage-deadlines?action=complete&stage=${stage}`);
+                  toast('Stage ditandai selesai');
+                  await loadDeadlines();
+                  rDeadlines();
+                } catch(e) { toast(e.message || 'Gagal', 'error'); }
+              },
+              'Tandai Selesai'
+            );
+          }
+          // ── END DEADLINES ─────────────────────────────────────────
 
           // ── DASHBOARD ──
           function rDash() {
@@ -9678,7 +10321,7 @@
       <td style="color:var(--text3);font-size:11px">${i + 1}</td>
       <td style="font-weight:700;color:var(--accent);white-space:nowrap">${esc(o.nomor_order)}</td>
       <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama || '<span style="color:var(--text3);font-style:italic">Walk-in</span>')}</td>
-      <td>${ordBadge(o.status)}</td>
+      <td style="white-space:nowrap">${ordBadge(o.status)}${_ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;color:var(--err);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : ''}</td>
       <td>${paymentBadge(o._paid, o._total)}</td>
       <td style="color:var(--text3);font-size:11px;white-space:nowrap">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
       <td style="text-align:right;font-weight:600;white-space:nowrap">${o._total != null ? idr(o._total) : '—'}</td>
@@ -9768,7 +10411,7 @@
               _backToPembukuan = false;
             }
             if (!ACCOUNTS.length) await loadAkun().catch(() => { });
-            const [itemsRes, paysRes, timelineRes, attRes] = await Promise.allSettled([
+            const [itemsRes, paysRes, timelineRes, attRes, tasksRes, stDeadlineRes] = await Promise.allSettled([
               api('GET', `/orders/${id}/items`),
               api('GET', `/orders/${id}/payments`),
               api('GET', `/orders/${id}/timeline`),
@@ -9777,11 +10420,15 @@
                 const d = await r.json().catch(() => []);
                 return Array.isArray(d) ? d : [];
               }),
+              api('GET', `/tasks?entity_type=order&entity_id=${id}`),
+              api('GET', `/orders/${id}/stage-deadlines`),
             ]);
             _ojItems = setState('_ojItems', itemsRes.status === 'fulfilled' ? (itemsRes.value || []) : []);
             _ojPays = setState('_ojPays', paysRes.status === 'fulfilled' ? (paysRes.value || []) : []);
             _ojTimeline = timelineRes.status === 'fulfilled' ? (timelineRes.value || []) : [];
             _ojAttachments = attRes.status === 'fulfilled' ? (attRes.value || []) : [];
+            _ojTasks = tasksRes.status === 'fulfilled' ? (Array.isArray(tasksRes.value) ? tasksRes.value : []) : [];
+            _ojStageDeadlines = stDeadlineRes.status === 'fulfilled' ? (stDeadlineRes.value || null) : null;
             _updOrdTotal();
             _updOrdPaid();
             renderOrdModal();
@@ -10058,6 +10705,63 @@
         ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun tujuan —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
       </div>
     </div>` : ''}
+    ${(() => {
+              const _editSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+              // ── Stage Deadlines section ────────────────────────────────
+              const _stageLabels = { design: 'Desain', production: 'Produksi', delivery: 'Pengiriman' };
+              const _sdColor = { overdue: 'var(--err)', warning: 'var(--orange)', active: 'var(--green)', completed: 'var(--text3)' };
+              const _sdLabel = { overdue: 'Terlambat', warning: 'Segera', active: 'Aktif', completed: 'Selesai' };
+              const _stages = _ojStageDeadlines?.stages || [];
+              const _canEditDl = hasPermission('tasks') && !lockOrdEdits;
+              const _stageRows = _stages.map(s => {
+                const hasDue = !!s.due_at;
+                const col = s.computed_status ? (_sdColor[s.computed_status] || 'var(--text3)') : 'var(--text3)';
+                const lbl = s.computed_status ? (_sdLabel[s.computed_status] || s.computed_status) : null;
+                const dl = s.days_left;
+                const dlTxt = dl === null ? '' : dl < 0 ? `${Math.abs(dl)}h lalu` : dl === 0 ? 'Hari ini' : `${dl}h lagi`;
+                const due64 = s.due_at ? encodeURIComponent(s.due_at) : '';
+                const warn64 = s.warning_at ? encodeURIComponent(s.warning_at) : '';
+                const editBtnHtml = _canEditDl
+                  ? `<button class="btn-icon" style="width:22px;height:22px;flex-shrink:0;color:var(--text3)" title="Edit deadline" onclick="openDeadlineEdit('${o.id}','${s.stage}','${s.due_at||''}','${s.warning_at||''}','${esc(o.nomor_order)}')">${_editSvg}</button>`
+                  : '';
+                return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
+                  <span style="font-size:12px;font-weight:700;min-width:68px;flex-shrink:0">${_stageLabels[s.stage] || s.stage}</span>
+                  <span style="flex:1;font-size:12px;color:${hasDue ? 'var(--text)' : 'var(--text3)'}">${hasDue ? new Date(s.due_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Belum diset'}</span>
+                  ${lbl ? `<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;color:${col};background:${col}18;border:1px solid ${col}33">${lbl}</span>` : ''}
+                  ${dlTxt && s.computed_status !== 'completed' ? `<span style="font-size:10px;color:var(--text3);flex-shrink:0">${dlTxt}</span>` : ''}
+                  ${editBtnHtml}
+                </div>`;
+              }).join('');
+              // ── Next Task section ──────────────────────────────────────
+              const _nextTask = Array.isArray(_ojTasks) ? _ojTasks.find(t => t.status !== 'done') : null;
+              const _priColor = { high: 'var(--err)', normal: 'var(--blue)', low: 'var(--text3)' };
+              const _priLabel = { high: 'Tinggi', normal: 'Normal', low: 'Rendah' };
+              const _stColor = { todo: 'var(--text3)', in_progress: 'var(--blue)', blocked: 'var(--err)' };
+              const _stLabel = { todo: 'Todo', in_progress: 'Dikerjakan', blocked: 'Blocked' };
+              const _nextTaskHtml = _nextTask ? `<div style="display:flex;align-items:flex-start;gap:10px;padding:4px 0">
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:13px;font-weight:700;margin-bottom:3px">${esc(_nextTask.title)}</div>
+                  <div style="font-size:11px;color:var(--text3)">
+                    ${_nextTask.assigned_user?.nama ? esc(_nextTask.assigned_user.nama) : (_nextTask.assigned_role ? esc(_nextTask.assigned_role) : 'Belum ditugaskan')}${_nextTask.due_at ? ' · ' + new Date(_nextTask.due_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
+                  </div>
+                </div>
+                <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;flex-shrink:0;color:${_stColor[_nextTask.status]||'var(--text3)'};background:${_stColor[_nextTask.status]||'var(--text3)'}18;border:1px solid ${_stColor[_nextTask.status]||'var(--text3)'}33">${_stLabel[_nextTask.status]||_nextTask.status}</span>
+              </div>` : `<div style="font-size:12px;color:var(--text3)">Tidak ada tugas pending</div>`;
+              const _taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
+              const _pendingCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status !== 'done').length : 0;
+              return `<div class="od-section">
+                <div class="od-section-title">Stage Deadline</div>
+                ${_stageRows || '<div style="font-size:12px;color:var(--text3)">Belum ada data deadline</div>'}
+              </div>
+              <div class="od-section">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <span class="od-section-title" style="margin:0">Tugas (${_pendingCount} pending)</span>
+                  ${hasPermission('tasks') && !lockOrdEdits ? `<button class="btn btn-sm btn-ghost" onclick="openAddTask('${o.id}')">+ Tambah</button>` : ''}
+                </div>
+                ${_nextTaskHtml}
+                ${_taskCount > 1 ? '<div style="margin-top:6px;font-size:11px;color:var(--text3);cursor:pointer" onclick="go(\'tasks\')">Lihat semua ' + _taskCount + ' tugas →</div>' : ''}
+              </div>`;
+            })()}
     <div class="od-section">
       <div class="od-section-title">Catatan</div>
       <textarea class="inp" id="ord-cat-inp" rows="2" style="width:100%;box-sizing:border-box;resize:vertical" ${lockOrdEdits ? 'disabled' : `onblur="saveOrdCatatan(this.value)"`}>${esc(o.catatan || '')}</textarea>
@@ -16540,6 +17244,8 @@
               { perm: 'penjualan',   page: 'penjualan' },
               { perm: 'timeline',    page: 'timeline' },
               { perm: 'pengadaan',   page: 'pengadaan' },
+              { perm: 'tasks',       page: 'tasks' },
+              { perm: 'tasks',       page: 'deadlines' },
               { perm: 'keuangan',    page: 'keuangan' },
               { perm: 'pelanggan',   page: 'pelanggan' },
               { perm: 'database',    page: 'database' },
