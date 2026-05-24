@@ -4,7 +4,7 @@ import { configure } from 'quasar/wrappers';
 export default configure(function (/* ctx */) {
   return {
     // Boot files run before Vue app starts
-    boot: ['pinia', 'auth'],
+    boot: ['pinia', 'auth', 'keyboard'],
 
     // CSS files
     css: ['app.scss'],

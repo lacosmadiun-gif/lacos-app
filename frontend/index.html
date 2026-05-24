@@ -3116,6 +3116,7 @@
           <div class="card stagger" style="margin-top:16px">
             <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px 0">
               <div style="font-size:13px;font-weight:700">Hutang Dagang</div>
+              <input class="inp" id="hutang-srch" placeholder="Cari supplier…" style="font-size:11px;padding:5px 10px;width:160px;box-sizing:border-box" oninput="_hutangQ=this.value;rHutang()">
             </div>
             <div id="hutang-tabs"
               style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px;margin-top:6px">
@@ -5763,6 +5764,21 @@
             <div class="mft">
               <button class="btn btn-ghost" onclick="cModal('mo-bayar')">Batal</button>
               <button class="btn btn-acc" id="mo-bayar-btn" onclick="saveBayar()">Simpan Pembayaran</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL DETAIL HUTANG -->
+        <div class="overlay" id="mo-hutang-detail">
+          <div class="modal" style="width:540px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
+            <div class="mhd">
+              <span class="mtitle" id="mo-hutang-detail-title">Detail Hutang</span>
+              <button class="btn-icon" onclick="cModal('mo-hutang-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div class="mbd" id="mo-hutang-detail-body" style="overflow-y:auto;flex:1"></div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-hutang-detail')">Tutup</button>
+              <button class="btn btn-acc" id="mo-hutang-detail-bayar-btn" style="display:none">Bayar</button>
             </div>
           </div>
         </div>
@@ -16896,6 +16912,9 @@
               const p = PURCHASES.find(x => x.id === id);
               if (p) p.status = 'confirmed';
               rPengadaan();
+              // Fix #3: refresh hutang setelah confirm kredit PO
+              await loadHutang();
+              rHutang();
               toast('PO dikonfirmasi');
             } catch { toast('Gagal konfirmasi', 'error'); }
           }
@@ -16945,10 +16964,17 @@
           <td class="tdr">Rp ${Number(i.unit_cost || 0).toLocaleString('id-ID')}</td>
           <td class="tdr">Rp ${(Number(i.qty) * Number(i.unit_cost || 0)).toLocaleString('id-ID')}</td>
         </tr>`).join('');
+              // Fix #9: tampilkan tombol Void per receipt
               const receiptsHtml = (receipts || []).length ? (receipts || []).map(r => {
                 const tgl = new Date(r.received_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
                 const riHtml = (r.goods_receipt_items || []).map(ri => `<div style="font-size:11px;color:var(--text2);margin-top:2px">• ${esc(ri.materials?.nama || '—')}: ${ri.qty_received} ${ri.materials?.u || ''}</div>`).join('');
-                return `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px"><div style="font-size:12px;font-weight:600">${tgl}${r.catatan ? ' — ' + esc(r.catatan) : ''}</div>${riHtml}</div>`;
+                return `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+              <div style="flex:1;min-width:0">
+                <div style="font-size:12px;font-weight:600">${tgl}${r.catatan ? ' — ' + esc(r.catatan) : ''}</div>
+                ${riHtml}
+              </div>
+              <button class="btn btn-ghost btn-sm" style="font-size:11px;color:var(--accent2);flex-shrink:0;padding:3px 10px" onclick="voidGR('${id}','${r.id}')">Void</button>
+            </div>`;
               }).join('') : '<div style="font-size:12px;color:var(--text3)">Belum ada penerimaan barang.</div>';
               document.getElementById('mo-po-detail-body').innerHTML = `
           <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
@@ -16968,6 +16994,7 @@
 
           function openGRFromDetail() { cModal('mo-po-detail'); if (_poDetailId) openGR(_poDetailId); }
 
+          // Fix #2 (frontend): Fetch receipts untuk hitung remaining qty per material
           async function openGR(id) {
             _poDetailId = id;
             document.getElementById('gr-date').value = new Date().toISOString().slice(0, 10);
@@ -16975,29 +17002,40 @@
             document.getElementById('gr-items-wrap').innerHTML = '<div style="text-align:center;padding:12px;color:var(--text3)">Memuat item...</div>';
             oModal('mo-gr');
             try {
-              const [po, items] = await Promise.all([
+              const [po, items, receipts] = await Promise.all([
                 api('GET', `/purchases/${id}`),
                 api('GET', `/purchases/${id}/items`),
+                api('GET', `/purchases/${id}/receipts`),
               ]);
+              // Hitung qty yang sudah diterima per material
+              const receivedMap = {};
+              (receipts || []).forEach(r => {
+                (r.goods_receipt_items || []).forEach(ri => {
+                  receivedMap[ri.material_id] = (receivedMap[ri.material_id] || 0) + Number(ri.qty_received);
+                });
+              });
               document.getElementById('mo-gr-title').textContent = `Terima Barang — ${po.nomor_purchase || '—'}`;
               const itemsHtml = (items || []).map((it, idx) => {
                 const matNama = it.materials?.nama || '—';
                 const unit = it.materials?.u || '';
-                return `<div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px">
-            <input type="checkbox" class="gr-select" value="${idx}" style="width:18px;height:18px;cursor:pointer" />
+                const alreadyReceived = receivedMap[it.material_id] || 0;
+                const remaining = Math.max(0, Number(it.qty) - alreadyReceived);
+                const isDone = remaining <= 0;
+                return `<div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px${isDone ? ';opacity:0.5' : ''}">
+            <input type="checkbox" class="gr-select" value="${idx}" style="width:18px;height:18px;cursor:pointer" ${isDone ? 'disabled' : ''} />
             <div style="flex:1;min-width:0">
               <div style="font-size:12px;font-weight:600">${esc(matNama)}</div>
-              <div style="font-size:11px;color:var(--text3)">Pesan: ${it.qty} ${unit}</div>
+              <div style="font-size:11px;color:var(--text3)">Pesan: ${it.qty} ${unit}${alreadyReceived > 0 ? ` · Sudah terima: ${alreadyReceived}` : ''} · <strong>Sisa: ${remaining}</strong></div>
             </div>
             <div style="display:flex;align-items:center;gap:4px;white-space:nowrap">
-              <input type="number" class="gr-qty inp" value="${it.qty}" step="any" min="0" data-ordered="${it.qty}" data-nama="${esc(matNama)}" style="width:60px;padding:4px 6px;font-size:12px" />
+              <input type="number" class="gr-qty inp" value="${remaining}" step="any" min="0" max="${remaining}" data-remaining="${remaining}" data-nama="${esc(matNama)}" style="width:60px;padding:4px 6px;font-size:12px" ${isDone ? 'disabled' : ''} />
               <span style="font-size:12px;color:var(--text3);min-width:40px;text-align:center">${unit}</span>
               <input type="hidden" class="gr-mat-id" value="${it.material_id}"/>
             </div>
           </div>`;
               }).join('');
               const selectButtons = `<div style="margin-bottom:8px;display:flex;gap:4px">
-          <button class="btn btn-sm btn-ghost" onclick="document.querySelectorAll('.gr-select').forEach(cb => cb.checked=true)" style="font-size:11px">Pilih Semua</button>
+          <button class="btn btn-sm btn-ghost" onclick="document.querySelectorAll('.gr-select:not([disabled])').forEach(cb => cb.checked=true)" style="font-size:11px">Pilih Semua</button>
           <button class="btn btn-sm btn-ghost" onclick="document.querySelectorAll('.gr-select').forEach(cb => cb.checked=false)" style="font-size:11px">Kosongkan</button>
         </div>`;
               document.getElementById('gr-items-wrap').innerHTML = selectButtons + itemsHtml;
@@ -17016,9 +17054,10 @@
               const qtyInput = document.querySelectorAll('.gr-qty')[idx];
               const matIdInput = document.querySelectorAll('.gr-mat-id')[idx];
               const qty = parseFloat(qtyInput.value);
-              const ordered = parseFloat(qtyInput.dataset.ordered) || Infinity;
-              if (qty > ordered) {
-                overReceiptError = `${qtyInput.dataset.nama || 'Item'}: qty diterima (${qty}) melebihi qty pesanan (${ordered})`;
+              // Fix #2: validasi terhadap remaining, bukan ordered
+              const remaining = parseFloat(qtyInput.dataset.remaining) || 0;
+              if (qty > remaining) {
+                overReceiptError = `${qtyInput.dataset.nama || 'Item'}: qty (${qty}) melebihi sisa pesanan (${remaining})`;
               }
               if (qty > 0 && matIdInput) items.push({ material_id: matIdInput.value, qty_received: qty });
             });
@@ -17033,12 +17072,14 @@
               rPengadaan();
               rDB();
               toast(`${items.length} item diterima, stok diperbarui`);
+              // Fix #10: reopen detail PO setelah GR berhasil
+              if (_poDetailId) openPODetail(_poDetailId);
             } catch (e) { toast(e.message || 'Gagal simpan', 'error'); }
             btn.disabled = false;
           }
 
           // ── HUTANG DAGANG ──
-          let HUTANG = [], _hutangFilter = 'all', _hutangBayarId = null, _hutangBayarSisa = 0;
+          let HUTANG = [], _hutangFilter = 'all', _hutangQ = '', _hutangBayarId = null, _hutangBayarSisa = 0;
 
           const HUTANG_STATUS = {
             unpaid: { label: 'Belum Lunas', color: 'var(--accent2)', bg: '#fef2f2' },
@@ -17062,30 +17103,37 @@
           }
 
           function rHutang() {
-            const list = _hutangFilter === 'all' ? HUTANG : HUTANG.filter(h => h.status === _hutangFilter);
+            const q = (_hutangQ || '').toLowerCase();
+            let list = _hutangFilter === 'all' ? HUTANG : HUTANG.filter(h => h.status === _hutangFilter);
+            // Fix #7: filter by supplier name
+            if (q) list = list.filter(h => (h.suppliers?.nama || '').toLowerCase().includes(q));
             const body = document.getElementById('hutang-body');
             if (!list.length) {
               body.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text3)">Tidak ada data hutang.</div>';
               return;
             }
             body.innerHTML = `<div class="tw"><table><thead><tr>
-        <th>Supplier</th><th>No. PO</th><th class="tdr">Total</th><th class="tdr">Dibayar</th><th class="tdr">Sisa</th><th>Status</th><th style="width:40px"></th>
+        <th>Supplier</th><th>No. PO</th><th>Tanggal</th><th class="tdr">Total</th><th class="tdr">Dibayar</th><th class="tdr">Sisa</th><th>Status</th><th style="width:60px"></th>
       </tr></thead><tbody>${list.map(h => {
               const st = HUTANG_STATUS[h.status] || HUTANG_STATUS.unpaid;
               const sup = h.suppliers?.nama || '—';
               const total = 'Rp ' + Number(h.total_amount || 0).toLocaleString('id-ID');
               const paid = 'Rp ' + Number(h.paid_amount || 0).toLocaleString('id-ID');
               const sisa = 'Rp ' + Number(h.remaining_amount || 0).toLocaleString('id-ID');
+              // Fix #8: tampilkan tanggal
+              const tgl = h.created_at ? new Date(h.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
               const po = PURCHASES.find(p => p.id === h.purchase_id);
               const poCell = po
-                ? `<span style="font-size:11px;font-weight:700;color:var(--accent);cursor:pointer" onclick="openPODetail('${po.id}')">${esc(po.nomor_purchase || '—')}</span>`
+                ? `<span style="font-size:11px;font-weight:700;color:var(--accent);cursor:pointer" onclick="event.stopPropagation();openPODetail('${po.id}')">${esc(po.nomor_purchase || '—')}</span>`
                 : `<span style="font-size:11px;color:var(--text3)">—</span>`;
               const bayarBtn = h.status !== 'paid'
-                ? `<button class="btn btn-acc" style="font-size:11px;padding:3px 10px" onclick="openBayar('${h.id}','${esc(sup)}',${h.remaining_amount || 0})">Bayar</button>`
+                ? `<button class="btn btn-acc" style="font-size:11px;padding:3px 10px" onclick="event.stopPropagation();openBayar('${h.id}','${esc(sup)}',${h.remaining_amount || 0})">Bayar</button>`
                 : `<span style="font-size:11px;color:var(--text3)">—</span>`;
-              return `<tr>
+              // Fix #6: row clickable untuk detail view
+              return `<tr onclick="openHutangDetail('${h.id}')" style="cursor:pointer">
           <td style="font-weight:600">${esc(sup)}</td>
           <td>${poCell}</td>
+          <td style="font-size:12px;color:var(--text3);white-space:nowrap">${tgl}</td>
           <td class="tdr" style="font-size:12px">${total}</td>
           <td class="tdr" style="font-size:12px;color:var(--text2)">${paid}</td>
           <td class="tdr" style="font-size:12px;font-weight:600">${sisa}</td>
@@ -17126,6 +17174,86 @@
               toast('Pembayaran berhasil dicatat');
             } catch (e) { toast(e.message || 'Gagal simpan', 'error'); }
             btn.disabled = false;
+          }
+
+          // Fix #6: Detail hutang dengan riwayat pembayaran
+          async function openHutangDetail(id) {
+            document.getElementById('mo-hutang-detail-title').textContent = 'Detail Hutang';
+            document.getElementById('mo-hutang-detail-body').innerHTML = '<div style="text-align:center;padding:24px;color:var(--text3)"><span class="spinner" style="display:inline-block;margin-right:8px"></span>Memuat...</div>';
+            document.getElementById('mo-hutang-detail-bayar-btn').style.display = 'none';
+            oModal('mo-hutang-detail');
+            try {
+              const hutang = await api('GET', `/hutang/${id}`);
+              const st = HUTANG_STATUS[hutang.status] || HUTANG_STATUS.unpaid;
+              const sup = hutang.suppliers?.nama || '—';
+              const po = PURCHASES.find(p => p.id === hutang.purchase_id);
+              const poLink = po
+                ? `<span style="font-size:12px;font-weight:700;color:var(--accent);cursor:pointer" onclick="cModal('mo-hutang-detail');openPODetail('${po.id}')">${esc(po.nomor_purchase || '—')}</span>`
+                : '<span style="font-size:12px;color:var(--text3)">—</span>';
+              const tglBuat = hutang.created_at ? new Date(hutang.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+              const paymentsHtml = Array.isArray(hutang.payments) && hutang.payments.length
+                ? `<div class="tw"><table><thead><tr><th>Tanggal</th><th class="tdr">Nominal</th><th>Catatan</th></tr></thead><tbody>${
+                    hutang.payments.map(p => {
+                      const tgl = p.paid_date ? new Date(p.paid_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+                      return `<tr>
+                        <td style="font-size:12px;white-space:nowrap">${tgl}</td>
+                        <td class="tdr" style="font-size:12px;font-weight:600">Rp ${Number(p.amount || 0).toLocaleString('id-ID')}</td>
+                        <td style="font-size:12px;color:var(--text3)">${esc(p.catatan || '—')}</td>
+                      </tr>`;
+                    }).join('')
+                  }</tbody></table></div>`
+                : '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada pembayaran.</div>';
+              document.getElementById('mo-hutang-detail-title').textContent = `Hutang — ${sup}`;
+              document.getElementById('mo-hutang-detail-body').innerHTML = `
+                <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+                  <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Supplier</div><div style="font-size:13px;font-weight:700">${esc(sup)}</div></div>
+                  <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">No. PO</div>${poLink}</div>
+                  <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Tanggal</div><div style="font-size:12px">${tglBuat}</div></div>
+                  <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Status</div><span style="font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
+                </div>
+                <div style="display:flex;gap:10px;margin-bottom:20px">
+                  <div style="flex:1;background:var(--surface);border-radius:8px;padding:12px;text-align:center">
+                    <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Total</div>
+                    <div style="font-size:15px;font-weight:800">Rp ${Number(hutang.total_amount || 0).toLocaleString('id-ID')}</div>
+                  </div>
+                  <div style="flex:1;background:var(--surface);border-radius:8px;padding:12px;text-align:center">
+                    <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Dibayar</div>
+                    <div style="font-size:15px;font-weight:800;color:#16a34a">Rp ${Number(hutang.paid_amount || 0).toLocaleString('id-ID')}</div>
+                  </div>
+                  <div style="flex:1;background:var(--surface);border-radius:8px;padding:12px;text-align:center">
+                    <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Sisa</div>
+                    <div style="font-size:15px;font-weight:800;color:${hutang.remaining_amount > 0 ? 'var(--accent2)' : '#16a34a'}">${hutang.remaining_amount > 0 ? 'Rp ' + Number(hutang.remaining_amount).toLocaleString('id-ID') : 'Lunas'}</div>
+                  </div>
+                </div>
+                <div style="font-weight:600;font-size:12px;margin-bottom:8px;color:var(--text2)">Riwayat Pembayaran</div>
+                ${paymentsHtml}`;
+              if (hutang.status !== 'paid') {
+                const bayarBtn = document.getElementById('mo-hutang-detail-bayar-btn');
+                bayarBtn.style.display = '';
+                bayarBtn.onclick = () => { cModal('mo-hutang-detail'); openBayar(id, sup, hutang.remaining_amount || 0); };
+              }
+            } catch {
+              document.getElementById('mo-hutang-detail-body').innerHTML = '<div style="text-align:center;padding:24px;color:var(--accent2)">Gagal memuat detail.</div>';
+            }
+          }
+
+          // Fix #9: Void GR — reverse stok, hapus receipt
+          async function voidGR(purchaseId, receiptId) {
+            showConfirm(
+              'Void Receipt',
+              'Void receipt ini? Stok akan dikurangi kembali sesuai qty yang pernah diterima. Tindakan tidak dapat dibatalkan.',
+              async () => {
+                try {
+                  await api('DELETE', `/purchases/${purchaseId}/receipts/${receiptId}`);
+                  await Promise.all([loadPurchases(), loadAll()]);
+                  rPengadaan();
+                  rDB();
+                  toast('Receipt di-void, stok dikembalikan');
+                  openPODetail(purchaseId);
+                } catch (e) { toast(e.message || 'Gagal void receipt', 'error'); }
+              },
+              'Void'
+            );
           }
 
           window.addEventListener('resize', () => { });

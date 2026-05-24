@@ -5,7 +5,10 @@ const config: CapacitorConfig = {
   appName: 'Lacos',
   webDir: 'dist/capacitor/www',
   server: {
-    androidScheme: 'https', // requests will appear as https://localhost → worker CORS allows this
+    androidScheme: 'https', // production APK: origin = https://localhost → CORS OK
+    // DEV ONLY: uncomment below + run `adb reverse tcp:9000 tcp:9000` for live reload
+    // url: 'http://localhost:9000',
+    // cleartext: true,
   },
   android: {
     allowMixedContent: false,

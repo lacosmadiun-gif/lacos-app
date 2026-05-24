@@ -78,8 +78,8 @@ const menuItems = [
   { icon: 'people',          label: 'Pelanggan',  to: '/pelanggan' },
   { icon: 'inventory_2',     label: 'Bahan Baku', to: '/bahan-baku' },
   { icon: 'storefront',      label: 'Produk',     to: '/produk' },
-  { icon: 'calculate',       label: 'Kalkulator', to: null },
-  { icon: 'settings',        label: 'Settings',   to: null },
+  { icon: 'calculate',       label: 'Kalkulator', to: '/kalkulator' },
+  { icon: 'settings',        label: 'Settings',   to: '/settings' },
 ];
 
 async function doLogout() {

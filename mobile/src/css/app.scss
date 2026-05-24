@@ -1,6 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import './tokens.scss';
 
+// ── Keyboard compensation ─────────────────────────────────────────────────────
+// --keyboard-height diupdate oleh boot/keyboard.js via visualViewport API.
+// .sheet-wrap di semua komponen otomatis naik saat keyboard muncul.
+:root {
+  --keyboard-height: 0px;
+}
+
+.sheet-wrap {
+  padding-bottom: calc(24px + var(--safe-bottom, 0px) + var(--keyboard-height, 0px)) !important;
+  transition: padding-bottom 0.2s ease;
+}
+
 // ── Quasar overrides ──────────────────────────────────────────────────────────
 .q-dark, body.body--dark {
   background: var(--bg) !important;
@@ -10,6 +22,14 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { width: 0; height: 0; display: none; }
+}
+
+html, body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 html, body, #q-app {

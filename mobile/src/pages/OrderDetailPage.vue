@@ -81,7 +81,13 @@
 
       <!-- Items -->
       <div class="section-block">
-        <div class="section-title">Item Order</div>
+        <div class="section-title-row">
+          <span>Item Pesanan</span>
+          <button class="add-item-btn" @click="openAddItem" :disabled="saving">
+            <q-icon name="add" size="15px" />
+            Tambah Item
+          </button>
+        </div>
 
         <div v-if="loadingItems" class="skeleton-list">
           <div v-for="i in 3" :key="i" style="padding:12px 14px; border-bottom:1px solid var(--border);">
@@ -467,6 +473,208 @@
       </div>
     </q-dialog>
 
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         BOTTOM SHEET: TAMBAH ITEM
+    ════════════════════════════════════════════════════════════════════════ -->
+    <q-dialog v-model="addItemOpen" position="bottom" :maximized="false">
+      <div class="sheet-wrap item-form-sheet">
+        <div class="sheet-handle" />
+        <div class="sheet-title">Tambah Item</div>
+
+        <!-- Nama / Produk -->
+        <div class="field">
+          <label class="field-label">Nama / Produk <span class="req">*</span></label>
+          <div v-if="draftItem._manual" class="manual-wrap">
+            <input v-model="draftItem.nama" class="field-input" placeholder="Ketik nama item…" style="flex:1;" />
+            <button class="repick-btn" @click="openPickerForDraft">
+              <q-icon name="list" size="16px" />
+            </button>
+          </div>
+          <button v-else class="picker-btn" @click="openPickerForDraft">
+            <span :class="draftItem.nama ? 'picker-val' : 'picker-placeholder'">
+              {{ draftItem.nama || 'Pilih produk atau bahan…' }}
+            </span>
+            <q-icon name="chevron_right" size="18px" class="picker-chevron" />
+          </button>
+        </div>
+
+        <!-- Satuan -->
+        <div class="field">
+          <label class="field-label">Satuan</label>
+          <button class="picker-btn" @click="openSatuanForDraft">
+            <span class="picker-val">{{ draftItem.satuan || 'pcs' }}</span>
+            <q-icon name="chevron_right" size="18px" class="picker-chevron" />
+          </button>
+        </div>
+
+        <!-- Dimensi P×L (satuan m²) -->
+        <div v-if="isDimSatuan(draftItem.satuan)" class="dim-row">
+          <div class="field" style="flex:1;">
+            <label class="field-label">Panjang</label>
+            <input v-model.number="draftItem.panjang" class="field-input" type="number" inputmode="decimal" placeholder="0" @input="recalcDimQty(draftItem)" />
+          </div>
+          <span class="dim-times">×</span>
+          <div class="field" style="flex:1;">
+            <label class="field-label">Lebar</label>
+            <input v-model.number="draftItem.lebar" class="field-input" type="number" inputmode="decimal" placeholder="0" @input="recalcDimQty(draftItem)" />
+          </div>
+          <span class="dim-times">×</span>
+          <div class="field" style="width:56px;">
+            <label class="field-label">Jml</label>
+            <input v-model.number="draftItem.jumlah" class="field-input" type="number" inputmode="numeric" min="1" placeholder="1" @input="recalcDimQty(draftItem)" />
+          </div>
+        </div>
+        <div v-if="isDimSatuan(draftItem.satuan) && draftItem.qty > 0" class="dim-qty-preview">
+          Total: {{ draftItem.qty }} {{ draftItem.satuan }}
+        </div>
+
+        <!-- Qty (non-dimensi) -->
+        <div v-else class="field">
+          <label class="field-label">Qty <span class="req">*</span></label>
+          <input v-model.number="draftItem.qty" class="field-input" type="number" inputmode="decimal" min="0" placeholder="1" />
+        </div>
+
+        <!-- Harga satuan -->
+        <div class="field">
+          <label class="field-label">Harga Satuan (Rp) <span class="req">*</span></label>
+          <div class="nominal-wrap">
+            <span class="nominal-prefix">Rp</span>
+            <input v-model.number="draftItem.harga_satuan" class="nominal-input" type="number" inputmode="numeric" min="0" placeholder="0" />
+          </div>
+          <div v-if="draftItem.qty && draftItem.harga_satuan" class="item-subtotal">
+            Subtotal: {{ formatRupiah(draftItem.qty * draftItem.harga_satuan) }}
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="sheet-actions">
+          <button class="sheet-cancel" @click="addItemOpen = false">Batal</button>
+          <button
+            class="sheet-confirm sheet-confirm--blue"
+            :disabled="!draftItemValid || saving"
+            @click="confirmAddItem"
+          >
+            <q-spinner v-if="saving" size="16px" />
+            <template v-else>
+              <q-icon name="check" size="16px" style="margin-right:6px;" />
+              Tambah ke Order
+            </template>
+          </button>
+        </div>
+      </div>
+    </q-dialog>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         BOTTOM SHEET: ITEM PICKER
+    ════════════════════════════════════════════════════════════════════════ -->
+    <q-dialog v-model="itemPickerOpen" position="bottom">
+      <div class="sheet-wrap picker-sheet">
+        <div class="sheet-handle" />
+        <div class="sheet-title">Pilih Item</div>
+
+        <div class="picker-search-wrap">
+          <q-icon name="search" size="18px" class="picker-search-icon" />
+          <input v-model="pickerQuery" class="picker-search-input" placeholder="Cari produk atau bahan baku…" />
+          <button v-if="pickerQuery" class="picker-search-clear" @click="pickerQuery = ''">
+            <q-icon name="close" size="16px" />
+          </button>
+        </div>
+
+        <div class="picker-list">
+          <div class="picker-group-label">Manual</div>
+          <button class="picker-item" @click="pickCustomItem">
+            <div class="picker-item-icon" style="background:var(--surface2);">
+              <q-icon name="edit" size="18px" style="color:var(--text3);" />
+            </div>
+            <div class="picker-item-info">
+              <div class="picker-item-name">Ketik nama sendiri</div>
+              <div class="picker-item-sub">Input manual bebas</div>
+            </div>
+          </button>
+
+          <template v-if="filteredProducts.length">
+            <div class="picker-group-label">Produk</div>
+            <button
+              v-for="p in filteredProducts"
+              :key="'prod-' + p.id"
+              class="picker-item"
+              @click="pickProduct(p)"
+            >
+              <div class="picker-item-icon" style="background:var(--blue-dim);">
+                <q-icon name="inventory_2" size="18px" style="color:var(--blue);" />
+              </div>
+              <div class="picker-item-info">
+                <div class="picker-item-name">{{ p.nama }}</div>
+                <div class="picker-item-sub">{{ p.satuan || 'pcs' }} · {{ formatRupiah(p.harga_jual || 0) }}</div>
+              </div>
+            </button>
+          </template>
+
+          <template v-if="filteredMaterials.length">
+            <div class="picker-group-label">Bahan Baku</div>
+            <button
+              v-for="m in filteredMaterials"
+              :key="'mat-' + m.id"
+              class="picker-item"
+              @click="pickMaterial(m)"
+            >
+              <div class="picker-item-icon" style="background:var(--orange-dim);">
+                <q-icon name="category" size="18px" style="color:var(--orange);" />
+              </div>
+              <div class="picker-item-info">
+                <div class="picker-item-name">{{ m.nama }}</div>
+                <div class="picker-item-sub">{{ m.satuan || '—' }} · Harga manual</div>
+              </div>
+            </button>
+          </template>
+
+          <div
+            v-if="pickerQuery && !filteredProducts.length && !filteredMaterials.length"
+            class="picker-empty"
+          >
+            <q-icon name="search_off" size="24px" style="color:var(--text3);" />
+            <span>Tidak ditemukan — pilih "Ketik nama sendiri"</span>
+          </div>
+        </div>
+      </div>
+    </q-dialog>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         BOTTOM SHEET: SATUAN PICKER
+    ════════════════════════════════════════════════════════════════════════ -->
+    <q-dialog v-model="satuanPickerOpen" position="bottom">
+      <div class="sheet-wrap">
+        <div class="sheet-handle" />
+        <div class="sheet-title">Pilih Satuan</div>
+
+        <template v-if="activeSatuanOpts">
+          <div class="picker-group-label" style="margin-bottom:8px;">Satuan tersedia</div>
+          <div class="satuan-mat-list">
+            <button
+              v-for="opt in activeSatuanOpts"
+              :key="opt.satuan"
+              :class="['satuan-mat-item', { active: activeItemSatuan === opt.satuan }]"
+              @click="pickSatuan(opt.satuan, opt.harga)"
+            >
+              <span class="satuan-mat-name">{{ opt.satuan }}</span>
+              <span class="satuan-mat-harga">{{ opt.harga > 0 ? formatRupiah(opt.harga) + ' / ' + opt.satuan : 'Manual' }}</span>
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <div class="satuan-grid">
+            <button
+              v-for="s in SATUAN_LIST"
+              :key="s"
+              :class="['satuan-pill', { active: activeItemSatuan === s }]"
+              @click="pickSatuan(s)"
+            >{{ s }}</button>
+          </div>
+        </template>
+      </div>
+    </q-dialog>
+
   </q-page>
 </template>
 
@@ -612,7 +820,7 @@ async function doUpdateStatus() {
   // Validasi: wajib foto sebelum production_done
   if (selectedStatus.value === 'production_done' && attachments.value.length === 0) {
     statusSheet.value = false;
-    $q.notify({ type: 'negative', message: '📷 Upload minimal 1 foto dokumentasi produksi dulu!', position: 'top', timeout: 3500 });
+    $q.notify({ type: 'negative', message: 'Upload minimal 1 foto dokumentasi produksi dulu', position: 'top', timeout: 3500 });
     attachEditMode.value = true;
     return;
   }
@@ -745,6 +953,193 @@ async function doDeleteAttach(attId) {
     $q.notify({ type: 'negative', message: err.message || 'Gagal hapus lampiran', position: 'top', timeout: 3000 });
   } finally {
     savingAttach.value = false;
+  }
+}
+
+// ── SATUAN_LIST ───────────────────────────────────────────────────────────────
+const SATUAN_LIST = [
+  'pcs', 'meter', 'm²', 'cm', 'lembar', 'lbr', 'set', 'unit',
+  'kg', 'roll', 'buah', 'lot', 'eks', 'box', 'paket',
+];
+
+// ── Catalog (lazy loaded saat sheet buka pertama kali) ────────────────────────
+const products       = ref([]);
+const materials      = ref([]);
+const catalogLoaded  = ref(false);
+const loadingCatalog = ref(false);
+
+async function ensureCatalog() {
+  if (catalogLoaded.value || loadingCatalog.value) return;
+  loadingCatalog.value = true;
+  const [prodsRes, matsRes] = await Promise.allSettled([
+    api('GET', '/products'),
+    api('GET', '/materials'),
+  ]);
+  products.value  = prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value)  ? prodsRes.value  : [];
+  materials.value = matsRes.status  === 'fulfilled' && Array.isArray(matsRes.value)   ? matsRes.value   : [];
+  catalogLoaded.value  = true;
+  loadingCatalog.value = false;
+}
+
+// ── Add item sheet state ──────────────────────────────────────────────────────
+const addItemOpen     = ref(false);
+const activePickerIdx = ref(null);  // null | '__draft__'
+const satuanPickerIdx = ref(null);  // null | '__draft__'
+const pickerQuery     = ref('');
+
+const itemPickerOpen = computed({
+  get: () => activePickerIdx.value !== null,
+  set: (v) => { if (!v) { activePickerIdx.value = null; pickerQuery.value = ''; } },
+});
+
+const satuanPickerOpen = computed({
+  get: () => satuanPickerIdx.value !== null,
+  set: (v) => { if (!v) satuanPickerIdx.value = null; },
+});
+
+function freshDraft() {
+  return { nama: '', qty: 1, satuan: 'pcs', harga_satuan: 0, _manual: false, _matRef: null, _satuanOpts: null, panjang: null, lebar: null, jumlah: 1 };
+}
+
+const draftItem = ref(freshDraft());
+
+const draftItemValid = computed(() =>
+  draftItem.value.nama.trim() && draftItem.value.qty > 0 && draftItem.value.harga_satuan >= 0
+);
+
+const activeItemSatuan = computed(() =>
+  satuanPickerIdx.value === '__draft__' ? (draftItem.value.satuan || '') : ''
+);
+
+const activeSatuanOpts = computed(() =>
+  satuanPickerIdx.value === '__draft__' ? (draftItem.value._satuanOpts || null) : null
+);
+
+const filteredProducts = computed(() => {
+  const q = pickerQuery.value.trim().toLowerCase();
+  if (!q) return products.value.slice(0, 20);
+  return products.value.filter(p => (p.nama || '').toLowerCase().includes(q)).slice(0, 15);
+});
+
+const filteredMaterials = computed(() => {
+  const q = pickerQuery.value.trim().toLowerCase();
+  if (!q) return materials.value.slice(0, 20);
+  return materials.value.filter(m => (m.nama || '').toLowerCase().includes(q)).slice(0, 15);
+});
+
+async function openAddItem() {
+  draftItem.value = freshDraft();
+  addItemOpen.value = true;
+  await ensureCatalog();
+}
+
+function openPickerForDraft() {
+  activePickerIdx.value = '__draft__';
+  pickerQuery.value = '';
+}
+
+function openSatuanForDraft() {
+  satuanPickerIdx.value = '__draft__';
+}
+
+function isDimSatuan(satuan) {
+  return typeof satuan === 'string' && satuan.endsWith('²');
+}
+
+function recalcDimQty(item) {
+  if (isDimSatuan(item.satuan) && item.panjang > 0 && item.lebar > 0) {
+    item.qty = parseFloat((item.panjang * item.lebar * (item.jumlah || 1)).toFixed(4));
+  }
+}
+
+function getMatHargaBySatuan(m, satuan) {
+  if (!m) return 0;
+  const baseHarga = Number(m.harga_jual) || Number(m.hj) || 0;
+  if (satuan === m.unit_1 && (m.harga_jual_1 || m.hj1)) return Number(m.harga_jual_1 || m.hj1);
+  if (satuan === m.unit_2 && (m.harga_jual_2 || m.hj2)) return Number(m.harga_jual_2 || m.hj2);
+  if (satuan === m.unit_1 && m.vol_1) return parseFloat((baseHarga / Number(m.vol_1)).toFixed(2));
+  if (satuan === m.unit_2 && m.vol_2) return parseFloat((baseHarga / Number(m.vol_2)).toFixed(2));
+  return baseHarga;
+}
+
+function buildMatSatuanOpts(m) {
+  if (!m) return null;
+  const opts = [{ satuan: m.satuan || m.unit || 'pcs', harga: Number(m.harga_jual) || Number(m.hj) || 0 }];
+  if (m.unit_1) opts.push({ satuan: m.unit_1, harga: getMatHargaBySatuan(m, m.unit_1) });
+  if (m.unit_2) opts.push({ satuan: m.unit_2, harga: getMatHargaBySatuan(m, m.unit_2) });
+  return opts;
+}
+
+function pickProduct(p) {
+  draftItem.value.nama         = p.nama;
+  draftItem.value.satuan       = p.satuan || 'pcs';
+  draftItem.value.harga_satuan = Number(p.harga_jual) || 0;
+  draftItem.value._manual      = false;
+  draftItem.value._matRef      = null;
+  draftItem.value._satuanOpts  = null;
+  activePickerIdx.value = null;
+  pickerQuery.value     = '';
+}
+
+function pickMaterial(m) {
+  const satuanOpts = buildMatSatuanOpts(m);
+  const baseSatuan = m.satuan || m.unit || 'pcs';
+  draftItem.value.nama         = m.nama;
+  draftItem.value.satuan       = baseSatuan;
+  draftItem.value.harga_satuan = Number(m.harga_jual) || Number(m.hj) || 0;
+  draftItem.value._manual      = false;
+  draftItem.value._matRef      = m;
+  draftItem.value._satuanOpts  = satuanOpts;
+  draftItem.value.panjang      = null;
+  draftItem.value.lebar        = null;
+  draftItem.value.jumlah       = 1;
+  activePickerIdx.value = null;
+  pickerQuery.value     = '';
+}
+
+function pickCustomItem() {
+  draftItem.value._manual     = true;
+  draftItem.value.nama        = '';
+  draftItem.value._matRef     = null;
+  draftItem.value._satuanOpts = null;
+  activePickerIdx.value = null;
+  pickerQuery.value     = '';
+}
+
+function pickSatuan(s, harga) {
+  draftItem.value.satuan = s;
+  if (harga != null && harga >= 0) draftItem.value.harga_satuan = harga;
+  else if (draftItem.value._matRef) draftItem.value.harga_satuan = getMatHargaBySatuan(draftItem.value._matRef, s);
+  draftItem.value.panjang = null;
+  draftItem.value.lebar   = null;
+  draftItem.value.jumlah  = 1;
+  if (!isDimSatuan(s)) draftItem.value.qty = 1;
+  satuanPickerIdx.value = null;
+}
+
+async function confirmAddItem() {
+  if (!draftItemValid.value || saving.value) return;
+  saving.value = true;
+  try {
+    const payload = {
+      nama:         draftItem.value.nama.trim(),
+      qty:          Number(draftItem.value.qty),
+      satuan:       draftItem.value.satuan || 'pcs',
+      harga_satuan: Number(draftItem.value.harga_satuan),
+    };
+    if (isDimSatuan(draftItem.value.satuan)) {
+      if (draftItem.value.panjang) payload.panjang = Number(draftItem.value.panjang);
+      if (draftItem.value.lebar)   payload.lebar   = Number(draftItem.value.lebar);
+      if (draftItem.value.jumlah)  payload.jumlah  = Number(draftItem.value.jumlah);
+    }
+    const newItem = await api('POST', `/orders/${orderId}/items`, payload);
+    if (newItem) items.value = [...items.value, newItem];
+    addItemOpen.value = false;
+    $q.notify({ type: 'positive', message: 'Item berhasil ditambahkan', position: 'top', timeout: 2000 });
+  } catch (e) {
+    $q.notify({ type: 'negative', message: e.message || 'Gagal tambah item', position: 'top', timeout: 3000 });
+  } finally {
+    saving.value = false;
   }
 }
 
@@ -1001,6 +1396,165 @@ onMounted(load);
   cursor: pointer;
   &:disabled { opacity: 0.5; cursor: default; }
   &:active:not(:disabled) { opacity: 0.8; }
+}
+
+// ── Add item button ───────────────────────────────────────────────────────────
+.add-item-btn {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 5px;
+  background: var(--acc-dim);
+  border: 1px solid var(--acc);
+  color: var(--acc);
+  border-radius: var(--r-sm);
+  font-family: var(--font);
+  font-size: 12px; font-weight: 700;
+  padding: 5px 11px;
+  cursor: pointer;
+  text-transform: none;
+  &:disabled { opacity: 0.5; }
+  &:active:not(:disabled) { opacity: 0.75; }
+}
+
+// ── Item form fields ──────────────────────────────────────────────────────────
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+.field-label {
+  font-size: 11px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.4px;
+}
+
+.req { color: var(--acc); }
+
+.field-input {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 11px 13px;
+  font-family: var(--font);
+  font-size: 14px; color: var(--text);
+  outline: none; width: 100%;
+  &:focus { border-color: var(--acc); }
+  &::placeholder { color: var(--text3); }
+}
+
+.item-form-sheet {
+  max-height: 92vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.item-subtotal {
+  font-size: 11px; color: var(--green); font-weight: 600;
+  text-align: right; margin-top: 4px;
+}
+
+.dim-row { display: flex; align-items: flex-end; gap: 6px; }
+.dim-times { font-size: 16px; font-weight: 700; color: var(--text3); padding-bottom: 11px; flex-shrink: 0; }
+.dim-qty-preview { font-size: 12px; color: var(--green); font-weight: 600; text-align: right; margin-bottom: 12px; }
+
+// ── Picker button ─────────────────────────────────────────────────────────────
+.picker-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 10px 12px;
+  font-family: var(--font);
+  width: 100%; cursor: pointer; min-height: 44px; gap: 6px;
+  &:active { border-color: var(--acc); }
+}
+
+.picker-val         { font-size: 14px; color: var(--text); text-align: left; flex: 1; }
+.picker-placeholder { font-size: 14px; color: var(--text3); text-align: left; flex: 1; }
+.picker-chevron     { color: var(--text3); flex-shrink: 0; }
+
+.manual-wrap { display: flex; gap: 6px; align-items: center; }
+.repick-btn {
+  width: 44px; height: 44px; flex-shrink: 0;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--r); color: var(--text3);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  &:active { border-color: var(--acc); color: var(--acc); }
+}
+
+// ── Picker sheet ──────────────────────────────────────────────────────────────
+.picker-sheet { padding-bottom: calc(16px + var(--safe-bottom)); }
+
+.picker-search-wrap {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--r); padding: 8px 12px; margin-bottom: 12px;
+  &:focus-within { border-color: var(--acc); }
+}
+.picker-search-icon  { color: var(--text3); flex-shrink: 0; }
+.picker-search-clear { background: none; border: none; color: var(--text3); cursor: pointer; padding: 0; display: flex; }
+.picker-search-input {
+  flex: 1; background: transparent; border: none; outline: none;
+  font-family: var(--font); font-size: 14px; color: var(--text);
+  &::placeholder { color: var(--text3); }
+}
+
+.picker-list { max-height: 48vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+.picker-group-label {
+  font-size: 10px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 10px 2px 4px;
+}
+
+.picker-item {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; padding: 10px 2px;
+  background: transparent; border: none;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer; text-align: left; font-family: var(--font);
+  &:last-child { border-bottom: none; }
+  &:active { background: var(--surface); border-radius: var(--r-sm); }
+}
+
+.picker-item-icon {
+  width: 38px; height: 38px; border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.picker-item-info { flex: 1; min-width: 0; }
+.picker-item-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-item-sub  { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.picker-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  text-align: center; font-size: 12px; color: var(--text3); padding: 24px 0;
+}
+
+// ── Satuan picker ─────────────────────────────────────────────────────────────
+.satuan-grid { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+
+.satuan-pill {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 99px; font-family: var(--font);
+  font-size: 13px; font-weight: 600; color: var(--text2);
+  padding: 8px 18px; cursor: pointer; transition: all 0.15s;
+  &.active { background: var(--acc-dim); border-color: var(--acc); color: var(--acc); }
+  &:active { transform: scale(0.95); }
+}
+
+.satuan-mat-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+
+.satuan-mat-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: var(--r); font-family: var(--font);
+  cursor: pointer; text-align: left; transition: all 0.15s;
+  &.active { background: var(--acc-dim); border-color: var(--acc); }
+  &:active { opacity: 0.75; }
+}
+.satuan-mat-name {
+  font-size: 14px; font-weight: 700; color: var(--text);
+  .satuan-mat-item.active & { color: var(--acc); }
+}
+.satuan-mat-harga {
+  font-size: 12px; color: var(--text3);
+  .satuan-mat-item.active & { color: var(--acc); }
 }
 
 // ── Misc ──────────────────────────────────────────────────────────────────────

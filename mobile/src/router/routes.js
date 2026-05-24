@@ -27,6 +27,8 @@ const routes = [
       { path: 'bahan-baku', component: () => import('pages/BahanBakuPage.vue'),  name: 'bahan-baku' },
       { path: 'pengadaan',  component: () => import('pages/PengadaanPage.vue'),  name: 'pengadaan' },
       { path: 'produk',     component: () => import('pages/ProdukPage.vue'),     name: 'produk' },
+      { path: 'kalkulator', component: () => import('pages/KalkulatorPage.vue'), name: 'kalkulator' },
+      { path: 'settings',   component: () => import('pages/SettingsPage.vue'),   name: 'settings' },
     ],
   },
 
