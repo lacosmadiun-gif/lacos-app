@@ -5,9 +5,12 @@
 ## Mobile App (Aktif dikerjakan)
 - [Mobile App](project_mobile.md) — **BACA INI DULU** jika menyentuh folder `mobile/`. Quasar v2 + Capacitor v7, semua fitur, gotchas, API endpoints, status implementasi (2026-05-21)
 
-## Webapp Desktop
+## Webapp Desktop — Fitur Terbaru
+- [Phase 2 — Tasks & Deadlines](project_phase2.md) — SELESAI 2026-05-25: staff_tasks + order_stage_deadlines, halaman Tugas + Deadline, integrasi ke order detail, OVERDUE badge
+
+## Webapp Desktop — Referensi
 - [Deploy Workflow](feedback_deploy_workflow.md) — urutan deploy worker → pages, jangan skip npm install
-- [Project Backlog](project_backlog.md) — fitur planned landing page & webapp (low priority)
+- [Project Backlog](project_backlog.md) — fitur planned landing page & webapp (low priority); lihat juga LACOS_IMPLEMENTATION_PROMPT_PACK.md untuk roadmap 8 phase
 - [Neon Sign LED Simulator](project_neon_simulator.md) — arsitektur server-side calc, IP protection, SVG annotation gotcha
 - [PDF Visual Designer](project_pdf_designer.md) — arsitektur designer LIVE: cara tambah variabel baru, custom fonts, batasan yang tidak boleh diubah
 - [User Role System](project_user_roles.md) — role/permission model, _DEFAULT_PERMISSIONS, hasPermission(), audit fixes 2026-05-20
@@ -17,3 +20,15 @@
 - [Modul Pengadaan](project_pengadaan.md) — audit + implementasi 2026-05-20: SEMUA gap HIGH/MEDIUM/LOW selesai
 - [Modul Keuangan](project_keuangan.md) — audit + implementasi 2026-05-20: K1–K5 selesai; K6/K7/K8 pending
 - [Modul Produk](project_produk.md) — audit state 2026-05-20: semua gap MEDIUM/LOW belum dikerjakan
+
+## Implementation Roadmap (LACOS_IMPLEMENTATION_PROMPT_PACK.md)
+| Phase | Judul | Status |
+|---|---|---|
+| Phase 1 | Core Order Management | ✅ Selesai (pre-audit) |
+| Phase 2 | Task Assignment + Stage Deadline | ✅ Selesai 2026-05-25 |
+| Phase 3 | Customer Portal / WhatsApp Integration | ⏳ Belum dimulai |
+| Phase 4 | Advanced Reporting & Analytics | ⏳ Belum dimulai |
+| Phase 5 | Inventory & Procurement | ⏳ Belum dimulai |
+| Phase 6 | HR & Payroll | ⏳ Belum dimulai |
+| Phase 7 | Multi-branch Support | ⏳ Belum dimulai |
+| Phase 8 | Mobile Native App | ⏳ Belum dimulai |

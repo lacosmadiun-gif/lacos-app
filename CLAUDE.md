@@ -175,6 +175,8 @@ Jangan investigate atau retry hanya karena pesan ini.
 | `outflow` | ✅ | account_id nullable; kategori: pembelian_bahan_baku/bayar_hutang/hpp_penjualan/null |
 | `portfolio` | ✅ | foto_urls JSONB array |
 | `articles` | ✅ | slug, published_at, meta SEO |
+| `staff_tasks` | ✅ | entity_type/entity_id, status: todo/in_progress/blocked/done, assigned_role, assigned_user_id, priority, due_at, blocked_reason |
+| `order_stage_deadlines` | ✅ | unique(order_id, stage), stage: design/production/delivery, computed_status dari timestamps (overdue/warning/active/completed) |
 
 ## CDN (frontend/index.html)
 - SheetJS v0.18.5 — export/import Excel
