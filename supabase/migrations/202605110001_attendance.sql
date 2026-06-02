@@ -1,3 +1,23 @@
+create table if not exists public.roles (
+  id uuid primary key default gen_random_uuid(),
+  nama text not null unique,
+  permissions jsonb not null default '[]'::jsonb,
+  is_system boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.app_users (
+  id uuid primary key,
+  email text,
+  nama text,
+  role text not null default 'cs',
+  role_id uuid references public.roles(id) on delete set null,
+  role_permissions jsonb not null default '[]'::jsonb,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.attendance_devices (
   id uuid primary key default gen_random_uuid(),
   agent_device_id text not null unique,
