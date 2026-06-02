@@ -4301,7 +4301,7 @@
                   </label>
                   <div
                     style="display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:0 10px">
-                    <span style="font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0">/blog/</span>
+                    <span style="font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0">/media/</span>
                     <input id="article-slug" placeholder="slug-artikel"
                       style="border:none;background:transparent;outline:none;width:100%;font-size:13px;padding:8px 0;color:var(--text1)"
                       oninput="_slugEdited=true;document.getElementById('slug-auto-badge').textContent='manual'" />
@@ -4384,18 +4384,22 @@
                           karakter)</span></label>
                       <input class="inp" id="article-meta-title"
                         placeholder="Judul untuk Google — default pakai judul artikel" maxlength="60"
-                        oninput="updateSeoCounter(this,'seo-title-count',60)" />
-                      <div style="text-align:right;font-size:11px;color:var(--text3);margin-top:3px"><span
-                          id="seo-title-count">0</span>/60</div>
+                        oninput="updateSeoCounter(this,'seo-title-count',60);_seoWarn(this,'seo-title-warn')" />
+                      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                        <span id="seo-title-warn" style="font-size:11px;color:#e53e3e;display:none">⚠ Jangan isi dengan daftar keyword — pakai kalimat judul yang natural</span>
+                        <span style="font-size:11px;color:var(--text3);margin-left:auto"><span id="seo-title-count">0</span>/60</span>
+                      </div>
                     </div>
                     <div>
                       <label class="lbl">Meta Description <span style="color:var(--text3);font-weight:400">(maks 160
                           karakter)</span></label>
                       <textarea class="inp" id="article-meta-desc" rows="2"
                         placeholder="Deskripsi singkat untuk Google — default pakai ringkasan" maxlength="160"
-                        oninput="updateSeoCounter(this,'seo-desc-count',160)"></textarea>
-                      <div style="text-align:right;font-size:11px;color:var(--text3);margin-top:3px"><span
-                          id="seo-desc-count">0</span>/160</div>
+                        oninput="updateSeoCounter(this,'seo-desc-count',160);_seoWarn(this,'seo-desc-warn')"></textarea>
+                      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                        <span id="seo-desc-warn" style="font-size:11px;color:#e53e3e;display:none">⚠ Jangan isi dengan daftar keyword — tulis kalimat deskripsi yang natural</span>
+                        <span style="font-size:11px;color:var(--text3);margin-left:auto"><span id="seo-desc-count">0</span>/160</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -5145,7 +5149,7 @@
                 <input class="inp" id="prod-save-hj" type="text" inputmode="numeric" oninput="onSaveHjInput(this.value)"
                   placeholder="0" />
                 <div style="font-size:11px;color:var(--text3);margin-top:3px" id="prod-save-hj-fmt"></div>
-                <div style="font-size:11px;color:var(--accent2);margin-top:4px;display:none" id="prod-save-hj-warn">⚠
+                <div style="font-size:11px;color:var(--accent2);margin-top:4px;display:none" id="prod-save-hj-warn">
                   Harga jual harus lebih dari HPP</div>
               </div>
             </div>
@@ -5204,6 +5208,20 @@
           .ord-tab.on {
             color: var(--accent);
             border-bottom-color: var(--accent);
+          }
+
+          /* 2.7 Responsive Penjualan */
+          #ord-tabs {
+            overflow-x: auto;
+            scrollbar-width: none;
+          }
+          #ord-tabs::-webkit-scrollbar { display: none; }
+
+          @media (max-width: 800px) {
+            #page-penjualan .ph { flex-wrap: wrap; gap: 10px; }
+            #page-penjualan .ph > div:last-child { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+            #mo-ord .modal { width: 96vw !important; max-height: 96vh; }
+            #mo-ord .mhd { flex-wrap: wrap; gap: 8px; }
           }
 
           /* ── Calc satuan dimensi pills ── */
@@ -5303,6 +5321,117 @@
             letter-spacing: 0.5px;
             color: var(--text3);
             margin-bottom: 6px;
+          }
+
+          .od-summary-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+          }
+
+          .od-kpi {
+            min-width: 0;
+            padding: 9px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--card2);
+          }
+
+          .od-kpi-label {
+            margin-bottom: 4px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .45px;
+            text-transform: uppercase;
+            color: var(--text3);
+          }
+
+          .od-kpi-val {
+            overflow: hidden;
+            font-size: 13px;
+            font-weight: 800;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .od-acc {
+            overflow: hidden;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, .02);
+          }
+
+          .od-acc[open] {
+            overflow: visible;
+          }
+
+          .od-acc > summary {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            color: var(--text2);
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .45px;
+            list-style: none;
+            text-transform: uppercase;
+            user-select: none;
+          }
+
+          .od-acc > summary > span:first-child {
+            flex: 1 1 auto;
+            min-width: 0;
+            text-align: left;
+          }
+
+          .od-acc > summary::-webkit-details-marker {
+            display: none;
+          }
+
+          .od-acc > summary::after {
+            content: '+';
+            flex: 0 0 12px;
+            color: var(--text3);
+            font-size: 14px;
+            line-height: 1;
+            text-align: right;
+          }
+
+          .od-acc[open] > summary::after {
+            content: '-';
+          }
+
+          .od-acc-meta {
+            flex: 0 1 45%;
+            overflow: hidden;
+            min-width: 0;
+            color: var(--text3);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0;
+            text-align: right;
+            text-overflow: ellipsis;
+            text-transform: none;
+            white-space: nowrap;
+          }
+
+          .od-acc-body {
+            padding: 0 12px 12px;
+          }
+
+          .od-acc-body .od-section:last-child {
+            margin-bottom: 0;
+          }
+
+          @media (max-width: 800px) {
+            .od-summary-strip {
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
           }
 
           .od-type-btn {
@@ -5468,6 +5597,10 @@
             z-index: 9999;
             overflow: hidden;
             display: none;
+          }
+
+          #mo-ord .mc-dd {
+            z-index: 21050 !important;
           }
 
           .mc-dd.on {
@@ -6083,7 +6216,7 @@
             background: var(--card);
             justify-content: space-between;
           ">
-              <button class="btn btn-ghost" id="mo-ord-left-btn" style="display: none; color: var(--accent2)"></button>
+              <button class="btn btn-ghost" id="mo-ord-left-btn" onclick="cModal('mo-ord')">Tutup</button>
               <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
                 <div style="display: flex; gap: 8px">
                   <button class="btn btn-ghost" id="mo-ord-nota-btn" onclick="printNota()" title="Cetak nota PDF"
@@ -6095,7 +6228,6 @@
                     </svg>
                     Nota
                   </button>
-                  <button class="btn btn-ghost" onclick="cModal('mo-ord')">Tutup</button>
                   <button class="btn btn-ghost" id="mo-ord-act2" style="display:none;color:var(--accent2)">Minta
                     Revisi</button>
                   <button class="btn btn-acc" id="mo-ord-act" style="display: none"></button>
@@ -6585,7 +6717,9 @@
           // SATU-SATUNYA CONFIG DI FILE INI
           // Tidak ada key Supabase, tidak ada password
           // ══════════════════════════════════════════════════
-          const WORKER_URL = 'https://db-app-worker.lacosmadiun.workers.dev';
+          const WORKER_URL = ['localhost', '127.0.0.1'].includes(location.hostname)
+            ? 'http://localhost:8787'
+            : 'https://db-app-worker.lacosmadiun.workers.dev';
           const logUiHardening = (...args) => console.warn('[ui-hardening]', ...args);
           const APP_STATE = window.AppState?.createStore?.({
             ORDERS: [],
@@ -6887,7 +7021,7 @@
               await loadTimelineOrders();
               rTimeline();
               if (res?.warnings?.length) {
-                res.warnings.forEach(w => toast('⚠ ' + w, 'warn'));
+                res.warnings.forEach(w => toast(w, 'warn'));
               }
               toast('Status diupdate');
             } catch (e) {
@@ -7657,8 +7791,13 @@
           function _csCloseAll() {
             document.querySelectorAll('.csel-trigger.open').forEach(t => {
               t.classList.remove('open');
-              const d = t.closest('.csel')?.querySelector('.csel-dd');
-              if (d) { d.classList.remove('open'); d.style.cssText = ''; }
+            });
+            document.querySelectorAll('.csel-dd.open').forEach(d => {
+              const wrap = d._cselWrap;
+              d.classList.remove('open');
+              d.style.cssText = '';
+              if (wrap && d.parentElement !== wrap) wrap.appendChild(d);
+              d._cselWrap = null;
             });
           }
           function csToggle(triggerEl) {
@@ -7669,14 +7808,25 @@
             if (!isOpen) {
               triggerEl.classList.add('open');
               const rect = triggerEl.getBoundingClientRect();
-              // posisi fixed agar tidak di-clip modal overflow
+              const minW = parseFloat(getComputedStyle(dd).minWidth) || 160;
+              const w = Math.max(rect.width, minW);
+              const left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8));
+              const spaceBelow = window.innerHeight - rect.bottom - 8;
+              const spaceAbove = rect.top - 8;
+              const openUp = spaceBelow < 160 && spaceAbove > spaceBelow;
+              const maxH = Math.max(120, Math.min(260, (openUp ? spaceAbove : spaceBelow) - 4));
+              dd._cselWrap = wrap;
+              document.body.appendChild(dd);
+              // Portal ke body agar posisi fixed tidak ikut offset ancestor transform.
               Object.assign(dd.style, {
                 position: 'fixed',
-                top: (rect.bottom + 4) + 'px',
-                left: rect.left + 'px',
-                width: rect.width + 'px',
+                top: openUp ? 'auto' : (rect.bottom + 4) + 'px',
+                left: left + 'px',
+                width: w + 'px',
                 right: 'auto',
-                bottom: 'auto',
+                bottom: openUp ? (window.innerHeight - rect.top + 4) + 'px' : 'auto',
+                maxHeight: maxH + 'px',
+                zIndex: '22050',
               });
               dd.classList.add('open');
               // jika ada search input: reset filter + fokus
@@ -7689,8 +7839,8 @@
             }
           }
           function csPick(itemEl) {
-            const wrap = itemEl.closest('.csel');
             const dd = itemEl.closest('.csel-dd');
+            const wrap = dd?._cselWrap || itemEl.closest('.csel');
             const val = itemEl.dataset.val ?? '';
             const label = itemEl.textContent;
             const inp = wrap.querySelector('input[type=hidden]');
@@ -7698,8 +7848,13 @@
             const valEl = wrap.querySelector('.csel-val');
             if (valEl) { valEl.textContent = label; valEl.classList.toggle('ph', !label || label.startsWith('—') || label.startsWith('–')); }
             wrap.querySelector('.csel-trigger')?.classList.remove('open');
-            if (dd) { dd.classList.remove('open'); dd.style.cssText = ''; }
             dd?.querySelectorAll('.csel-item').forEach(it => it.classList.toggle('active', it === itemEl));
+            if (dd) {
+              dd.classList.remove('open');
+              dd.style.cssText = '';
+              if (dd._cselWrap && dd.parentElement !== dd._cselWrap) dd._cselWrap.appendChild(dd);
+              dd._cselWrap = null;
+            }
             if (inp && CSEL_ONCHANGE[inp.id]) CSEL_ONCHANGE[inp.id](val);
             else if (inp) inp.dispatchEvent(new Event('change', { bubbles: true }));
           }
@@ -7769,7 +7924,7 @@
           }
           // close on outside click
           document.addEventListener('click', e => {
-            if (!e.target.closest('.csel')) _csCloseAll();
+            if (!e.target.closest('.csel') && !e.target.closest('.csel-dd')) _csCloseAll();
           });
           // ─────────────────────────────────────────────────────────────────────
 
@@ -9950,7 +10105,7 @@
                     ]
                       .filter(Boolean)
                       .map(
-                        (k) => `<span style="margin-right:16px">📐 ${k}</span>`,
+                        (k) => `<span style="margin-right:16px">Konversi: ${k}</span>`,
                       )
                       .join('')}</td><td colspan="3"></td></tr>`
                     : '';
@@ -9958,7 +10113,7 @@
                   const stokLow = !isJasa && m.sm > 0 && m.sq < m.sm;
                   const stokCell = isJasa
                     ? `<td class="tdr" style="font-size:11px;color:var(--text3)">—</td>`
-                    : `<td class="tdr" style="font-size:11px;font-weight:600;color:${stokLow ? 'var(--accent2)' : 'var(--text2)'}">${m.sq != null ? (Number.isInteger(m.sq) ? m.sq : parseFloat(m.sq.toFixed(2))) + (m.u ? ' ' + m.u : '') : '—'}${stokLow ? ' ⚠' : ''}</td>`;
+                    : `<td class="tdr" style="font-size:11px;font-weight:600;color:${stokLow ? 'var(--accent2)' : 'var(--text2)'}">${m.sq != null ? (Number.isInteger(m.sq) ? m.sq : parseFloat(m.sq.toFixed(2))) + (m.u ? ' ' + m.u : '') : '—'}${stokLow ? ' LOW' : ''}</td>`;
                   const ageBadge = getStockAgeBadge(m);
                   return `<tr><td style="color:var(--text3)">${i + 1}</td><td class="tdn">${esc(m.n)}</td><td><span class="badge ${getBadge(m.j)}">${m.j || '—'}</span></td><td>${m.s ? esc(m.s) : '<span style="color:var(--text3)">—</span>'}</td><td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--accent2)">?</span>'}</td><td class="tdr" style="color:var(--accent2)">${m.h ? idrN(hj) : '—'}</td><td style="color:var(--accent2);font-weight:600;font-size:11.5px">${m.u || '—'}</td>${stokCell}<td style="text-align:center">${ageBadge}</td><td style="text-align:center">${expandBtn}</td><td style="width:40px;text-align:center"><button class="dot-btn" onclick="openCtx(event,${idx},'mat')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></button></td></tr>${subRow}`;
                 })
@@ -9982,9 +10137,9 @@
             const daysOld = Math.floor((Date.now() - new Date(ref)) / (1000 * 60 * 60 * 24));
             const highStok = material.sm && material.sq > material.sm * 1.5;
             if (daysOld > 365) {
-              return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(239,68,68,.15);color:#ef4444;font-weight:600" title="Tidak ada pergerakan stok (${daysOld} hari)">⏳ Lama</span>`;
+              return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(239,68,68,.15);color:#ef4444;font-weight:600" title="Tidak ada pergerakan stok (${daysOld} hari)">Lama</span>`;
             } else if (daysOld > 180 || highStok) {
-              return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(251,146,60,.15);color:#fb923c;font-weight:600" title="Perlu perhatian">⚙ Tua</span>`;
+              return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(251,146,60,.15);color:#fb923c;font-weight:600" title="Perlu perhatian">Tua</span>`;
             }
             return '';
           }
@@ -10378,7 +10533,7 @@
             try {
               const saved = await api('POST', '/orders', {
                 status: 'draft',
-                order_type: 'produksi',
+                order_type: 'design_prod',
                 diskon: 0,
                 customer_id: null,
                 customer_nama: null,
@@ -10490,19 +10645,43 @@
             const lockOrdEdits = _ordSnapshot;
             const allowStatusAction = _ordModalSource !== 'pembukuan';
             const canManageAttachment = _ordModalSource !== 'pembukuan';
-            // Footer left
+            const canShowDangerAction = !lockOrdEdits && _ordModalSource === 'penjualan';
+            const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
+              ? `<div class="od-section" style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius:8px;padding:10px 12px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                    <div style="min-width:0">
+                      <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
+                      <div style="font-size:11px;color:var(--text2);line-height:1.45">Batalkan hanya jika order memang tidak lanjut. Sistem akan menolak jika stok produksi sudah dipotong.</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" style="flex-shrink:0" onclick="cancelOrder()">Batalkan</button>
+                  </div>
+                </div>`
+              : canShowDangerAction && (o.status === 'done' || o.status === 'cancelled')
+                ? `<div class="od-section" style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius:8px;padding:10px 12px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                      <div style="min-width:0">
+                        <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
+                        <div style="font-size:11px;color:var(--text2);line-height:1.45">Hapus order hanya untuk koreksi data. Sistem akan menolak jika stok produksi sudah dipotong.</div>
+                      </div>
+                      <button class="btn btn-danger btn-sm" style="flex-shrink:0" onclick="delOrder()">Hapus</button>
+                    </div>
+                  </div>`
+                : '';
+            // Footer kiri hanya untuk close; danger action ada di section khusus body modal.
             const lb = document.getElementById('mo-ord-left-btn');
-            if (lockOrdEdits) {
-              lb.style.display = 'none';
-            } else if (CAN_CANCEL.includes(o.status)) {
-              lb.textContent = 'Batalkan Order';
+            if (lb) {
               lb.style.display = '';
-              lb.onclick = cancelOrder;
-            } else if (o.status === 'done' || o.status === 'cancelled') {
-              lb.textContent = 'Hapus Order';
-              lb.style.display = '';
-              lb.onclick = delOrder;
-            } else lb.style.display = 'none';
+              lb.style.color = '';
+              lb.textContent = _backToPembukuan ? 'Kembali' : 'Tutup';
+              lb.onclick = () => {
+                cModal('mo-ord');
+                if (_backToPembukuan) {
+                  _backToPembukuan = false;
+                  _finTab = 'transaksi';
+                  go('keuangan');
+                }
+              };
+            }
             // Footer action — role-aware
             const ab = document.getElementById('mo-ord-act');
             const ab2 = document.getElementById('mo-ord-act2');
@@ -10572,7 +10751,22 @@
             const dotS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>`;
             const xS = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
             const stLabel = (s) => (s && ORD_ST[s]?.label) || s || '—';
-            const totalHpp = _ojItems.reduce((a, it) => a + it.qty * (it.hpp || 0), 0);
+            // 2.1 HPP material dimensi: konversi qty (area) ke base unit sebelum × hpp/base
+            function computeItemHppAmt(it) {
+              if (!it.hpp) return 0;
+              if (it.tipe === 'material' && it.panjang && it.lebar) {
+                const mat = M.find(m => String(m.id) === String(it.ref_id || it.material_id || ''));
+                if (mat) {
+                  const sat = (it.satuan || '').replace(/\xc2/g, '').trim().toLowerCase();
+                  let qtyBase = Number(it.qty) || 0;
+                  if (mat.u1 && sat === mat.u1.toLowerCase() && mat.v1) qtyBase /= Number(mat.v1);
+                  else if (mat.u2 && sat === mat.u2.toLowerCase() && mat.v2) qtyBase /= Number(mat.v2);
+                  return qtyBase * Number(it.hpp);
+                }
+              }
+              return (Number(it.qty) || 0) * Number(it.hpp);
+            }
+            const totalHpp = _ojItems.reduce((a, it) => a + computeItemHppAmt(it), 0);
             // Check if there's any DP payment for conditional Pelunasan option
             const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
             const _hasDim = _ojItems.some(it => it.panjang && it.lebar);
@@ -10586,16 +10780,18 @@
                 if (it.id === _editItemId && !lockOrdEdits) {
                   return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? `minmax(0,1fr) 52px 52px 68px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px` : `minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px`}">
         <span style="font-size:12px">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
-        ${_hasDim ? `<span style="font-size:11px;color:var(--text3);text-align:center">${it.panjang || '—'}</span><span style="font-size:11px;color:var(--text3);text-align:center">${it.lebar || '—'}</span>` : ''}
+        ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 5px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 5px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
         <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
         <span style="font-size:10px;color:var(--text3);text-align:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
         ${isCS ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
-        ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(it.qty * it.hpp) : '—'}</span>` : ''}
+        ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
         <button class="btn btn-sm btn-acc" style="padding:3px 6px;font-size:11px" onclick="saveEditOrdItem('${it.id}')">Simpan</button>
         <button class="btn btn-sm btn-ghost" style="padding:3px 6px;font-size:11px" onclick="cancelEditOrdItem()">Batal</button>
       </div>`;
                 }
-                const margin = it.harga_satuan && it.hpp ? Math.round((1 - it.hpp / it.harga_satuan) * 100) : null;
+                const hppAmt = computeItemHppAmt(it);
+                const subAmt = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
+                const margin = it.harga_satuan && hppAmt > 0 ? Math.round((1 - hppAmt / subAmt) * 100) : null;
                 const qtyVal  = itDim ? (it.jumlah || 1) : it.qty;
                 const unitVal = itDim ? 'pcs' : (it.satuan || 'pcs');
                 return `<div class="od-item-row" style="grid-template-columns:${grid}">
@@ -10604,7 +10800,7 @@
       <span style="text-align:center">${qtyVal}</span>
       <span style="text-align:center;font-size:10px;color:var(--text3)">${esc(unitVal)}</span>
       ${isCS ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
-      ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(it.qty * it.hpp) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:#34d399">${margin}%</span>` : ''}</span>` : ''}
+      ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:#34d399">${margin}%</span>` : ''}</span>` : ''}
       <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdEdits ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
     </div>`;
               })
@@ -10626,12 +10822,35 @@
         <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:#34d399">${idr(paid)}</span></div>
         <div class="od-sum-row"><span style="font-weight:600">Sisa</span><span style="font-weight:700;color:${sisa > 0 ? '#f87171' : '#34d399'}">${idr(sisa)}</span></div>`;
             const ordTypeDisabled = lockOrdEdits || o.status !== 'draft' ? 'disabled' : '';
-            const curType = o.order_type || 'produksi';
+            const curType = o.order_type || 'design_prod';
+            const sisaLabel = sisa <= 0 ? 'Lunas' : idr(sisa);
+            const sisaColor = sisa <= 0 ? '#34d399' : '#f87171';
+            const typeLabel = curType === 'direct' ? 'Direct' : 'Produksi';
             document.getElementById('mo-ord-body').innerHTML = `
+    ${isTimelineSnapshot ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:#4fa3e0;margin-bottom:8px">Mode baca dari Timeline — perubahan tidak bisa dilakukan di sini.</div>` : ''}
+    ${_ordModalSource === 'pembukuan' && !isTimelineSnapshot ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:#4fa3e0;margin-bottom:8px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>` : ''}
+    <div class="od-summary-strip">
+      <div class="od-kpi">
+        <div class="od-kpi-label">Total</div>
+        <div class="od-kpi-val">${idr(total)}</div>
+      </div>
+      <div class="od-kpi">
+        <div class="od-kpi-label">Terbayar</div>
+        <div class="od-kpi-val" style="color:#34d399">${idr(paid)}</div>
+      </div>
+      <div class="od-kpi">
+        <div class="od-kpi-label">Sisa</div>
+        <div class="od-kpi-val" style="color:${sisaColor}">${sisaLabel}</div>
+      </div>
+      <div class="od-kpi">
+        <div class="od-kpi-label">Status</div>
+        <div class="od-kpi-val" style="color:${st.color}">${esc(st.label)} &middot; ${typeLabel}</div>
+      </div>
+    </div>
     <div class="od-section">
       <div class="od-section-title">Tipe Order</div>
       <div style="display:flex;gap:6px">
-        <button class="od-type-btn${curType === 'produksi' ? ' on' : ''}" onclick="saveOrdType('produksi')" ${ordTypeDisabled}>Produksi<br><span style="font-size:10px;font-weight:400;opacity:.8">Full Timeline</span></button>
+        <button class="od-type-btn${curType === 'design_prod' ? ' on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<br><span style="font-size:10px;font-weight:400;opacity:.8">Full Timeline</span></button>
         <button class="od-type-btn${curType === 'direct' ? ' on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<br><span style="font-size:10px;font-weight:400;opacity:.8">Langsung Selesai</span></button>
       </div>
     </div>
@@ -10713,7 +10932,7 @@
         <div style="display:flex;gap:6px;align-items:center">
           ${_cselHtml('pay-tipe-sel', [...(!hasDPPayment ? [{val:'dp',label:'DP'},{val:'lunas',label:'Lunas'}] : []), ...(hasDPPayment ? [{val:'pelunasan',label:'Pelunasan'}] : [])], !hasDPPayment ? 'dp' : 'pelunasan', 'width:110px;flex-shrink:0')}
           <input class="inp spn" id="pay-nom" type="number" min="0" placeholder="Nominal..." style="flex:1;box-sizing:border-box">
-          <button class="btn-icon" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--text2);border:1px solid var(--border2);border-radius:4px;cursor:pointer" title="Isi sisa"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 4h-2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h2M8 9h8M8 13h8M4 20h16"/></svg></button>
+          <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:5px 8px;white-space:nowrap">Isi Sisa</button>
           <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
         </div>
         ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun tujuan —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
@@ -10820,7 +11039,42 @@
           <div style="margin-left:15px;font-size:10px;color:var(--text3);margin-top:2px">${esc(t.user_nama || '—')} · ${esc(at)}${t.catatan ? ` · <span style="color:#fb923c">${esc(t.catatan)}</span>` : ''}</div>
         </div>`;
             }).join('') : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada riwayat</div>`}
-    </div>`;
+    </div>
+    ${dangerActionHtml}`;
+            {
+              const body = document.getElementById('mo-ord-body');
+              const sections = body ? Array.from(body.children).filter(el => el.classList?.contains('od-section')) : [];
+              const sectionLabel = (el) => (el.querySelector('.od-section-title')?.textContent || '').trim().toLowerCase();
+              const findSection = (prefix) => sections.find(el => sectionLabel(el).startsWith(prefix));
+              const wrapSections = (title, meta, open, prefixes) => {
+                const nodes = prefixes.map(findSection).filter(Boolean);
+                if (!body || !nodes.length) return;
+                const details = document.createElement('details');
+                details.className = 'od-acc';
+                details.open = !!open;
+                const summary = document.createElement('summary');
+                const titleEl = document.createElement('span');
+                titleEl.textContent = title;
+                summary.appendChild(titleEl);
+                if (meta) {
+                  const metaEl = document.createElement('span');
+                  metaEl.className = 'od-acc-meta';
+                  metaEl.textContent = meta;
+                  summary.appendChild(metaEl);
+                }
+                const content = document.createElement('div');
+                content.className = 'od-acc-body';
+                body.insertBefore(details, nodes[0]);
+                details.appendChild(summary);
+                details.appendChild(content);
+                nodes.forEach(node => content.appendChild(node));
+              };
+              wrapSections('Detail Order', o.customer_nama || 'Walk-in', true, ['tipe order', 'pelanggan', 'catatan']);
+              wrapSections('Item', `${_ojItems.length} item - ${idr(sub)}`, true, ['item']);
+              if (hasPermission('keuangan')) wrapSections('Pembayaran', sisaLabel, true, ['ringkasan', 'pembayaran']);
+              wrapSections('Proses & Lampiran', `${Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status !== 'done').length : 0} tugas pending`, false, ['stage deadline', 'tugas', 'lampiran']);
+              wrapSections('Riwayat', `${_ojTimeline.length} aktivitas`, false, ['riwayat']);
+            }
             // Sync pill buttons only — jangan reset satuan/dimension state
             ['produk', 'material'].forEach((x) => {
               const b = document.getElementById(`oi-tp-${x}`);
@@ -11186,12 +11440,25 @@
           }
           async function saveEditOrdItem(itemId) {
             const inp = document.getElementById(`ei-qty-${itemId}`);
-            const qty = parseFloat(inp?.value) || 0;
-            if (!qty || qty <= 0) {
+            const qtyVal = parseFloat(inp?.value) || 0;
+            if (!qtyVal || qtyVal <= 0) {
               toast('Qty harus lebih dari 0');
               return;
             }
-            const payload = { qty };
+            const it = _ojItems.find(x => x.id === itemId);
+            const isDimItem = !!(it?.panjang && it?.lebar);
+            const payload = {};
+            if (isDimItem) {
+              const p = parseFloat(document.getElementById(`ei-p-${itemId}`)?.value) || 0;
+              const l = parseFloat(document.getElementById(`ei-l-${itemId}`)?.value) || 0;
+              if (!p || !l || p <= 0 || l <= 0) { toast('Panjang dan lebar harus diisi'); return; }
+              payload.panjang = p;
+              payload.lebar = l;
+              payload.jumlah = qtyVal;
+              payload.qty = p * l * qtyVal;
+            } else {
+              payload.qty = qtyVal;
+            }
             const hargaInp = document.getElementById(`ei-harga-${itemId}`);
             if (hargaInp) {
               const harga = parseFloat(hargaInp.value);
@@ -11357,7 +11624,7 @@
               <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card2)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                 <span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.file_name || a.name || 'Foto')}</span>
-                <a href="${a.url || a.file_url || '#'}" target="_blank" style="font-size:11px;color:var(--accent1)">Lihat</a>
+                <a href="${a.trello_url || a.url || a.file_url || '#'}" target="_blank" style="font-size:11px;color:var(--accent1)">Lihat</a>
               </div>`).join('')}
             </div>`;
           }
@@ -11439,7 +11706,7 @@
                   renderOrdModal();
                   rOrd();
                   if (res?.warnings?.length) {
-                    res.warnings.forEach(w => toast('⚠ ' + w, 'warn'));
+                    res.warnings.forEach(w => toast(w, 'warn'));
                   }
                   toast('Revisi diminta');
                 } catch {
@@ -11506,7 +11773,7 @@
               if (next === 'in_production') loadAll().catch(() => { });
               // Tampilkan warning stok kurang
               if (res?.warnings?.length) {
-                res.warnings.forEach(w => toast('⚠ ' + w, 'warn'));
+                res.warnings.forEach(w => toast(w, 'warn'));
               }
               if (fromTimeline) {
                 _ordSnapshot = setState('_ordSnapshot', true);
@@ -11522,14 +11789,12 @@
               renderOrdModal();
               rOrd();
               toast('Status diupdate');
-            } catch {
-              toast('Gagal update status');
-            }
+            } catch { /* api() sudah tampilkan error spesifik */ }
           }
           async function cancelOrder() {
             showConfirm(
               'Batalkan Order',
-              `Batalkan ${_oj.nomor_order}? Status berubah ke Dibatalkan.`,
+              `Batalkan ${_oj.nomor_order}? Order akan dipindah ke status Dibatalkan. Jika stok produksi sudah dipotong, sistem akan menolak dan meminta koreksi manual.`,
               () => advOrdStatus('cancelled'),
               'Batalkan',
             );
@@ -11537,7 +11802,7 @@
           async function delOrder() {
             showConfirm(
               'Hapus Order',
-              `Hapus permanen ${_oj.nomor_order}? Item & pembayaran ikut terhapus.`,
+              `Hapus permanen ${_oj.nomor_order}? Item, pembayaran, dan transaksi kas terkait ikut dihapus. Jika stok produksi sudah dipotong, sistem akan menolak penghapusan.`,
               async () => {
                 try {
                   await api('DELETE', `/orders/${_oj.id}`);
@@ -11545,9 +11810,7 @@
                   cModal('mo-ord');
                   rOrd();
                   toast('Order dihapus');
-                } catch {
-                  toast('Gagal hapus order');
-                }
+                } catch { /* api() sudah tampilkan error spesifik */ }
               },
             );
           }
@@ -13948,7 +14211,7 @@
               rMediaGrid(grid, true);
               _mediaFiles = prev;
             }
-            document.getElementById('mo-media-picker-cms').classList.add('on');
+            oModal('mo-media-picker-cms');
           }
 
           function openHeroVideoMobilePicker() {
@@ -13964,7 +14227,7 @@
               rMediaGrid(grid, true);
               _mediaFiles = prev;
             }
-            document.getElementById('mo-media-picker-cms').classList.add('on');
+            oModal('mo-media-picker-cms');
           }
 
           function openHeroVideoPicker() {
@@ -13980,7 +14243,7 @@
               rMediaGrid(grid, true);
               _mediaFiles = prev;
             }
-            document.getElementById('mo-media-picker-cms').classList.add('on');
+            oModal('mo-media-picker-cms');
           }
 
           // ── MEDIA TABS ──
@@ -14855,6 +15118,19 @@
             document.getElementById(countId).textContent = el.value.length;
           }
 
+          function _seoWarn(el, warnId) {
+            const warn = document.getElementById(warnId);
+            if (!warn) return;
+            warn.style.display = _isKwList(el.value) ? 'inline' : 'none';
+          }
+
+          function _isKwList(s) {
+            if (!s) return false;
+            if ((s.match(/,/g) || []).length < 2) return false;
+            const connectors = /\b(dengan|untuk|dalam|yang|adalah|agar|karena|sehingga|namun|tetapi|tapi|jika|ketika|saat|oleh|dari|kepada|terhadap|sebagai|secara|sudah|telah|akan|bisa|dapat|harus|perlu|sangat|lebih|juga|masih|dan |atau |and |with |for |the )\b/i;
+            return s.split(',').map(t => t.trim()).filter(Boolean).every(seg => !connectors.test(seg));
+          }
+
           function _saveDraft() {
             const id = document.getElementById('article-edit-id').value;
             const draft = {
@@ -14892,10 +15168,15 @@
             _articleEditId = id || null;
             await loadMarked();
             const a = id ? ARTICLES.find(x => x.id === id) : null;
-            // fetch full konten jika ada id
+            // fetch full artikel (konten + meta fields tidak ada di list cache)
             let konten = a?.konten || '';
-            if (id && !konten) {
-              try { const full = await api('GET', `/articles/${id}`); konten = full.konten || ''; } catch { }
+            let fullMeta = {};
+            if (id) {
+              try {
+                const full = await api('GET', `/articles/${id}`);
+                konten = full.konten || '';
+                fullMeta = { meta_title: full.meta_title || '', meta_description: full.meta_description || '' };
+              } catch { }
             }
 
             // cek apakah ada draft tersimpan
@@ -14916,12 +15197,18 @@
             document.getElementById('article-foto').value = (useDraft ? draft.foto_cover : a?.foto_cover) || '';
             document.getElementById('article-konten').value = (useDraft ? draft.konten : konten) || '';
             document.getElementById('article-published').checked = a?.published ?? false;
-            const metaTitle = a?.meta_title || '';
-            const metaDesc = a?.meta_description || '';
+            const metaTitle = fullMeta.meta_title ?? a?.meta_title ?? '';
+            const metaDesc  = fullMeta.meta_description ?? a?.meta_description ?? '';
             document.getElementById('article-meta-title').value = metaTitle;
             document.getElementById('article-meta-desc').value = metaDesc;
             document.getElementById('seo-title-count').textContent = metaTitle.length;
             document.getElementById('seo-desc-count').textContent = metaDesc.length;
+            _seoWarn(document.getElementById('article-meta-title'), 'seo-title-warn');
+            _seoWarn(document.getElementById('article-meta-desc'), 'seo-desc-warn');
+            if (metaTitle || metaDesc) {
+              const seoPanel = document.getElementById('article-meta-title')?.closest('[style*="display:none"]');
+              if (seoPanel) seoPanel.style.display = 'flex';
+            }
             document.getElementById('mo-article-status').textContent = useDraft ? 'Draft dipulihkan' : '';
             // slug: kalau artikel baru slug kosong → mode auto; kalau edit → mode manual
             _slugEdited = !!a?.slug;
@@ -15036,12 +15323,24 @@
           }
 
           async function saveArticle() {
-            const judul = document.getElementById('article-judul').value.trim();
+            const judul = document.getElementById('article-judul').value.trim().replace(/\s+/g, ' ');
             if (!judul) { toast('Judul wajib diisi', true); return; }
             const id = document.getElementById('article-edit-id').value;
             const isPublishing = document.getElementById('article-published').checked;
             const prevPublished = id ? (ARTICLES.find(x => x.id === id)?.published ?? false) : false;
             const slugInput = document.getElementById('article-slug').value.trim();
+            const metaTitle = document.getElementById('article-meta-title').value.trim() || null;
+            const metaDesc  = document.getElementById('article-meta-desc').value.trim() || null;
+            if (_isKwList(metaTitle)) {
+              toast('Meta Title berisi daftar keyword. Tulis dalam kalimat natural.', true);
+              document.getElementById('article-meta-title').focus();
+              return;
+            }
+            if (_isKwList(metaDesc)) {
+              toast('Meta Description berisi daftar keyword. Tulis dalam kalimat deskripsi.', true);
+              document.getElementById('article-meta-desc').focus();
+              return;
+            }
             const payload = {
               judul,
               slug: slugInput ? _toSlug(slugInput) : undefined,
@@ -15049,8 +15348,8 @@
               ringkasan: document.getElementById('article-ringkasan').value.trim() || null,
               konten: document.getElementById('article-konten').value.trim() || null,
               foto_cover: document.getElementById('article-foto').value.trim() || null,
-              meta_title: document.getElementById('article-meta-title').value.trim() || null,
-              meta_description: document.getElementById('article-meta-desc').value.trim() || null,
+              meta_title: metaTitle,
+              meta_description: metaDesc,
               published: isPublishing,
               setPublishedAt: isPublishing && !prevPublished,
             };
@@ -15789,11 +16088,18 @@
           }
 
           // ── MODALS ──
+          const MODAL_BASE_Z = 20000;
+          let _modalZ = MODAL_BASE_Z;
           function oModal(id) {
-            document.getElementById(id).classList.add('on');
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('on');
+            el.style.zIndex = String(++_modalZ);
           }
           function cModal(id) {
-            document.getElementById(id).classList.remove('on');
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('on');
+            if (!document.querySelector('.overlay.on')) _modalZ = MODAL_BASE_Z;
             // Reset back flag when closing order modal
             if (id === 'mo-ord') {
               _backToPembukuan = false;
@@ -16016,7 +16322,8 @@
             document.getElementById('mv1').value = m.v1 || '';
             document.getElementById('mv2').value = m.v2 || '';
             popJ(document.getElementById('mj'), m.j);
-            popSup(m.s);
+            const supplierMatch = S.find(s => s.id === m.s || s.n === m.s);
+            popSup(supplierMatch?.id || '');
             popS(document.getElementById('mu'), m.u);
             popS(document.getElementById('mu1'), m.u1 || '');
             popS(document.getElementById('mu2'), m.u2 || '');
@@ -16032,9 +16339,11 @@
                 '<div class="ale">Nama, Jenis, dan Unit wajib diisi.</div>';
               return;
             }
+            const supplierId = csVal('ms');
+            const supplierName = S.find(s => s.id === supplierId)?.n || supplierId || null;
             const d = {
               nama: n,
-              supplier: csVal('ms') || null,
+              supplier: supplierName,
               jenis: j,
               harga_beli: parseFloat(document.getElementById('mh').value) || null,
               harga_jual: parseFloat(document.getElementById('mhj').value) || null,
@@ -16054,8 +16363,10 @@
               if (idxStr !== '') {
                 const idx = parseInt(idxStr);
                 const saved = await api('PUT', `/materials/${M[idx].id}`, d);
+                const prev = M[idx];
                 M[idx] = {
-                  id: M[idx].id,
+                  ...prev,
+                  id: prev.id,
                   n: saved.nama,
                   s: saved.supplier,
                   j: saved.jenis,
@@ -16068,6 +16379,10 @@
                   u1: saved.unit_1,
                   v2: saved.vol_2,
                   u2: saved.unit_2,
+                  sq: saved.stok_qty ?? prev.sq,
+                  sm: saved.stok_min ?? prev.sm,
+                  created_at: saved.created_at ?? prev.created_at,
+                  updated_at: saved.updated_at ?? prev.updated_at,
                 };
                 toast('Material diupdate');
               } else {
@@ -16086,6 +16401,10 @@
                   u1: saved.unit_1,
                   v2: saved.vol_2,
                   u2: saved.unit_2,
+                  sq: saved.stok_qty ?? 0,
+                  sm: saved.stok_min ?? 0,
+                  created_at: saved.created_at,
+                  updated_at: saved.updated_at,
                 });
                 toast('Material ditambahkan');
               }
@@ -16566,17 +16885,21 @@
             const ket = document.getElementById('mo-stok-ket').value.trim() || 'Stok Opname';
             const m = M.find(x => x.id === matId);
             if (!m) return;
+            if (qtyBaru < 0 || minBaru < 0) {
+              toast('Stok dan minimum tidak boleh negatif', 'warn');
+              return;
+            }
             const delta = qtyBaru - (m.sq || 0);
             const btn = document.getElementById('mo-stok-btn');
             btn.disabled = true;
             try {
-              // Update stok_min di materials + catat mutasi
-              await Promise.all([
-                api('PUT', `/materials/${matId}`, { stok_min: minBaru }),
-                api('POST', '/stok-mutasi', { material_id: matId, qty_delta: delta, keterangan: ket, tipe: 'opname' }),
-              ]);
+              await api('PUT', `/materials/${matId}`, { stok_min: minBaru });
+              if (delta !== 0) {
+                await api('POST', '/stok-mutasi', { material_id: matId, qty_delta: delta, keterangan: ket, tipe: 'opname' });
+              }
               m.sq = qtyBaru;
               m.sm = minBaru;
+              if (delta !== 0) m.updated_at = new Date().toISOString();
               cModal('mo-stok-opname');
               rDB();
               toast('Stok diperbarui');
@@ -16600,7 +16923,7 @@
 
               // Get material unit from M[]
               const mat = M.find(m => m.id === matId);
-              const baseUnit = mat?.unit || '—';
+              const baseUnit = mat?.u || mat?.unit || '—';
 
               // Calculate summary stats
               let totalMasuk = 0, totalKeluar = 0;
@@ -16624,7 +16947,7 @@
 
                   // Calculate before and after stock
                   const stokSetelah = r.stok_qty_baru != null ? r.stok_qty_baru : null;
-                  const stokSebelum = stokSetelah != null ? stokSetelah + Math.abs(r.qty_delta) : null;
+                  const stokSebelum = stokSetelah != null ? stokSetelah - Number(r.qty_delta || 0) : null;
 
                   let stokDisplay = '—';
                   if (stokSebelum != null && stokSetelah != null) {
@@ -16639,7 +16962,7 @@
                   // Format keterangan with order link for penjualan
                   let ketHTML = esc(r.keterangan || '—');
                   if (r.tipe === 'penjualan' && r.ref_id) {
-                    ketHTML = `<a href="javascript:void(0)" onclick="openOrdModal('${r.ref_id}')" style="color:var(--accent1);cursor:pointer;text-decoration:underline">${esc(r.keterangan || 'Lihat Order')}</a>`;
+                    ketHTML = `<a href="javascript:void(0)" onclick="openOrdFromPembukuan('${r.ref_id}')" style="color:var(--accent1);cursor:pointer;text-decoration:underline">${esc(r.keterangan || 'Lihat Order')}</a>`;
                   }
 
                   return `<tr>
@@ -17022,7 +17345,7 @@
         <label style="font-size:11px;color:var(--text2);font-weight:600">Harga Jual <span style="font-weight:400;color:var(--text3)">(min. di atas HPP)</span></label>
         <input class="inp" id="prod-edit-hj" type="text" inputmode="numeric" value="${Math.round(p.harga_jual || 0)}" oninput="onEditHjInput(this.value)" style="margin-top:4px" placeholder="0">
         <div style="font-size:11px;color:var(--text3);margin-top:3px" id="prod-edit-hj-fmt">${idr(Math.round(p.harga_jual || 0))}</div>
-        <div style="font-size:11px;color:var(--accent2);margin-top:2px;display:none" id="prod-edit-hj-warn">⚠ Harga jual harus lebih dari HPP</div>
+        <div style="font-size:11px;color:var(--accent2);margin-top:2px;display:none" id="prod-edit-hj-warn">Harga jual harus lebih dari HPP</div>
       </div>
     </div>
     <div style="margin-bottom:14px">
@@ -18050,7 +18373,10 @@
               initFinPeriod();
               const from = document.getElementById('fin-from')?.value;
               const to = document.getElementById('fin-to')?.value;
-              loadPembukuan(from, to).then(rPembukuan);
+              Promise.all([
+                loadPembukuan(from, to),
+                ACCOUNTS.length ? Promise.resolve() : loadAkun(),
+              ]).then(rPembukuan);
             } else if (isAkun) {
               loadAkun().then(rAkun);
             } else {
@@ -18063,7 +18389,10 @@
             if (_finTab === 'transaksi') {
               const from = document.getElementById('fin-from')?.value;
               const to = document.getElementById('fin-to')?.value;
-              loadPembukuan(from, to).then(rPembukuan);
+              Promise.all([
+                loadPembukuan(from, to),
+                ACCOUNTS.length ? Promise.resolve() : loadAkun(),
+              ]).then(rPembukuan);
             } else {
               loadKeuangan();
             }
