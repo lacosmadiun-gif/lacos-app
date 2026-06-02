@@ -54,6 +54,7 @@ Read `PROJECT_STATE.md` before deciding what to commit, deploy, or clean.
 - Do not apply `supabase/seed.sql` to production.
 - Do not move or apply files from `supabase/local-only-migrations/` to production.
 - Do not put local-only migrations back into `supabase/migrations/`; that folder must stay aligned with the linked production migration history.
+- Do not delete `supabase/migrations/20260501000000_pre_history_manual_baseline.sql`; it represents schema that existed before remote migration history started and is required for local `db reset`.
 - Do not deploy advanced `frontend/` without the matching Worker and DB schema.
 - Do not deploy Worker changes without checking mobile impact in `memory/project_mobile.md`.
 - Do not manually deploy `frontend/` or `landing/` with Wrangler unless it is an emergency; normal Pages deploy is GitHub push to `main`.

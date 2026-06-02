@@ -45,30 +45,25 @@ on conflict (nama) do update set
   permissions = excluded.permissions,
   is_system = excluded.is_system;
 
-insert into public.app_users (id, email, nama, role, role_id, role_permissions, active) values
+insert into public.app_users (id, nama, role, role_id, active) values
   (
     '90000000-0000-0000-0000-000000000001',
-    'admin@local.test',
     'Admin Local',
     'admin',
-    '00000000-0000-0000-0000-000000000001',
-    '["all"]'::jsonb,
+    (select id from public.roles where nama = 'admin'),
     true
   )
 on conflict (id) do update set
-  email = excluded.email,
   nama = excluded.nama,
   role = excluded.role,
   role_id = excluded.role_id,
-  role_permissions = excluded.role_permissions,
-  active = excluded.active,
-  updated_at = now();
+  active = excluded.active;
 
-insert into public.customers (id, nama, telp) values
+insert into public.customers (id, nama, telepon) values
   ('10000000-0000-0000-0000-000000000001', 'PT Dummy Maju', '081111111111'),
   ('10000000-0000-0000-0000-000000000002', 'CV Test Signage', '082222222222');
 
-insert into public.suppliers (id, nama, telp) values
+insert into public.suppliers (id, nama, kontak) values
   ('20000000-0000-0000-0000-000000000001', 'Supplier Akrilik Dummy', '083333333333'),
   ('20000000-0000-0000-0000-000000000002', 'Supplier LED Dummy', '084444444444');
 
@@ -82,14 +77,14 @@ insert into public.data_dump (id, tipe, nilai, icon) values
   ('31000000-0000-0000-0000-000000000007', 'satuan', 'cm²', null),
   ('31000000-0000-0000-0000-000000000008', 'satuan', 'm²', null);
 
-insert into public.settings (id, margin, pembulatan, margin_1, margin_2, margin_3, neon_font_divisors) values
+insert into public.settings (id, margin, pembulatan, margin1, margin2, margin3, neon_font_divisors) values
   (1, 20, 1, 30, 40, 50, '{"Sacramento":2,"GreatVibes":2,"Poppins":2}'::jsonb)
 on conflict (id) do update set
   margin = excluded.margin,
   pembulatan = excluded.pembulatan,
-  margin_1 = excluded.margin_1,
-  margin_2 = excluded.margin_2,
-  margin_3 = excluded.margin_3,
+  margin1 = excluded.margin1,
+  margin2 = excluded.margin2,
+  margin3 = excluded.margin3,
   neon_font_divisors = excluded.neon_font_divisors;
 
 insert into public.materials (id, nama, supplier, jenis, unit, vol_1, unit_1, vol_2, unit_2, stok_qty, stok_min, harga_beli, harga_jual) values
@@ -97,8 +92,8 @@ insert into public.materials (id, nama, supplier, jenis, unit, vol_1, unit_1, vo
   ('30000000-0000-0000-0000-000000000002', 'LED Strip 12V', 'Supplier LED Dummy', 'Elektrikal', 'meter', 100, 'cm¹', null, null, 80, 10, 18000, 18000),
   ('30000000-0000-0000-0000-000000000003', 'Adaptor 12V 5A', 'Supplier LED Dummy', 'Elektrikal', 'pcs', null, null, null, null, 15, 5, 65000, 65000);
 
-insert into public.templates (id, nama, lebar, tinggi, jumlah_pcs, satuan, items) values
-  ('32000000-0000-0000-0000-000000000001', 'Template Neonbox Dummy', 100, 60, 1, 'cm²', '[]'::jsonb);
+insert into public.templates (id, nama, lebar, tinggi, jumlah_pcs, items) values
+  ('32000000-0000-0000-0000-000000000001', 'Template Neonbox Dummy', 100, 60, 1, '[]'::jsonb);
 
 insert into public.products (id, nama, kategori, hpp, harga_jual, items, lebar, tinggi, jumlah_pcs, satuan, pricing_model, shop_enabled, public_enabled) values
   (
@@ -132,7 +127,7 @@ insert into public.products (id, nama, kategori, hpp, harga_jual, items, lebar, 
     false
   );
 
-insert into public.product_variants (id, product_id, nama, harga_delta, urutan) values
+insert into public.product_variants (id, product_id, nama, harga_per_m2, urutan) values
   ('34000000-0000-0000-0000-000000000001', '33000000-0000-0000-0000-000000000001', 'Indoor', 0, 1),
   ('34000000-0000-0000-0000-000000000002', '33000000-0000-0000-0000-000000000001', 'Outdoor', 250000, 2);
 
@@ -146,8 +141,8 @@ insert into public.accounts (id, nama, tipe, saldo_awal, created_at) values
   ('40000000-0000-0000-0000-000000000003', 'E-Wallet Dummy', 'ewallet', 500000, '2026-05-01T08:00:00+07');
 
 insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, diskon, catatan, created_at, updated_at) values
-  ('50000000-0000-0000-0000-000000000001', 'ORD-DUMMY-001', '10000000-0000-0000-0000-000000000001', 'PT Dummy Maju', '081111111111', 'design_prod', 'done', '2026-05-20', 0, 'Order dummy lunas', '2026-05-10T09:00:00+07', '2026-05-18T16:30:00+07'),
-  ('50000000-0000-0000-0000-000000000002', 'ORD-DUMMY-002', '10000000-0000-0000-0000-000000000002', 'CV Test Signage', '082222222222', 'design_prod', 'in_production', '2026-05-30', 0, 'Order dummy aktif', '2026-05-22T10:00:00+07', '2026-05-24T14:00:00+07'),
+  ('50000000-0000-0000-0000-000000000001', 'ORD-DUMMY-001', '10000000-0000-0000-0000-000000000001', 'PT Dummy Maju', '081111111111', 'produksi', 'done', '2026-05-20', 0, 'Order dummy lunas', '2026-05-10T09:00:00+07', '2026-05-18T16:30:00+07'),
+  ('50000000-0000-0000-0000-000000000002', 'ORD-DUMMY-002', '10000000-0000-0000-0000-000000000002', 'CV Test Signage', '082222222222', 'produksi', 'in_production', '2026-05-30', 0, 'Order dummy aktif', '2026-05-22T10:00:00+07', '2026-05-24T14:00:00+07'),
   ('50000000-0000-0000-0000-000000000003', 'ORD-DUMMY-003', null, 'Walk-in Dummy', null, 'direct', 'done', '2026-05-15', 10, 'Direct order dummy diskon', '2026-05-12T11:00:00+07', '2026-05-14T17:15:00+07');
 
 insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, diskon, catatan, created_at, updated_at) values
@@ -156,7 +151,7 @@ insert into public.orders (id, nomor_order, customer_id, customer_nama, customer
 insert into public.order_items (order_id, tipe, nama, qty, satuan, harga_satuan, hpp, h, material_id) values
   ('50000000-0000-0000-0000-000000000001', 'produk', 'Neon Box Dummy 100x60', 1, 'pcs', 3500000, 1800000, null, null),
   ('50000000-0000-0000-0000-000000000002', 'produk', 'Huruf Timbul Dummy', 1, 'set', 2400000, 1250000, null, null),
-  ('50000000-0000-0000-0000-000000000003', 'material', 'Akrilik Susu 3mm', 2, 'lembar', 450000, null, 175000, '30000000-0000-0000-0000-000000000001');
+  ('50000000-0000-0000-0000-000000000003', 'material', 'Akrilik Susu 3mm', 2, 'lembar', 450000, 175000, 175000, '30000000-0000-0000-0000-000000000001');
 
 update public.products
 set items = '[{"material_id":"30000000-0000-0000-0000-000000000001","nama":"Akrilik Susu 3mm","qty":6000,"satuan":"cmÂ²","snap_prop":105000,"snap_beli":175000},{"material_id":"30000000-0000-0000-0000-000000000002","nama":"LED Strip 12V","qty":3,"satuan":"meter","snap_prop":54000,"snap_beli":54000}]'::jsonb
@@ -218,20 +213,20 @@ insert into public.hutang_payments (id, hutang_id, outflow_id, amount, paid_date
   ('61000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', '80000000-0000-0000-0000-000000000004', 500000, '2026-05-20', 'Pembayaran dummy pertama', '2026-05-20T12:00:00+07');
 
 -- AUDIT 3 BULAN: data sengaja kecil dan ber-prefix jelas untuk validasi manual.
-insert into public.customers (id, nama, telp) values
+insert into public.customers (id, nama, telepon) values
   ('10000000-0000-0000-0000-000000000101', 'Audit Customer Retail', '085500000101'),
   ('10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102');
 
 insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, diskon, catatan, created_at, updated_at) values
   ('a0010001-0000-4000-8000-000000000001', 'INV-AUDIT-2026-03-MAT-001', '10000000-0000-0000-0000-000000000101', 'Audit Customer Retail', '085500000101', 'direct', 'done', '2026-03-10', 0, 'Audit jual material proporsi 30x30', '2026-03-10T09:00:00+07', '2026-03-10T10:00:00+07'),
-  ('a0010001-0000-4000-8000-000000000002', 'INV-AUDIT-2026-03-PROD-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'design_prod', 'done', '2026-03-15', 0, 'Audit jual produk BOM', '2026-03-12T09:00:00+07', '2026-03-15T16:00:00+07'),
-  ('a0010001-0000-4000-8000-000000000003', 'INV-AUDIT-2026-03-DP-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'design_prod', 'confirmed', '2026-03-28', 0, 'Audit DP belum selesai', '2026-03-20T09:00:00+07', '2026-03-20T09:00:00+07'),
+  ('a0010001-0000-4000-8000-000000000002', 'INV-AUDIT-2026-03-PROD-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'produksi', 'done', '2026-03-15', 0, 'Audit jual produk BOM', '2026-03-12T09:00:00+07', '2026-03-15T16:00:00+07'),
+  ('a0010001-0000-4000-8000-000000000003', 'INV-AUDIT-2026-03-DP-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'produksi', 'confirmed', '2026-03-28', 0, 'Audit DP belum selesai', '2026-03-20T09:00:00+07', '2026-03-20T09:00:00+07'),
   ('a0010002-0000-4000-8000-000000000001', 'INV-AUDIT-2026-04-MAT-001', '10000000-0000-0000-0000-000000000101', 'Audit Customer Retail', '085500000101', 'direct', 'done', '2026-04-10', 0, 'Audit jual material proporsi 40x40', '2026-04-10T09:00:00+07', '2026-04-10T10:00:00+07'),
-  ('a0010002-0000-4000-8000-000000000002', 'INV-AUDIT-2026-04-PROD-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'design_prod', 'done', '2026-04-15', 0, 'Audit jual 2 produk BOM', '2026-04-12T09:00:00+07', '2026-04-15T16:00:00+07'),
-  ('a0010002-0000-4000-8000-000000000003', 'INV-AUDIT-2026-04-DP-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'design_prod', 'confirmed', '2026-04-28', 0, 'Audit DP belum selesai', '2026-04-20T09:00:00+07', '2026-04-20T09:00:00+07'),
+  ('a0010002-0000-4000-8000-000000000002', 'INV-AUDIT-2026-04-PROD-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'produksi', 'done', '2026-04-15', 0, 'Audit jual 2 produk BOM', '2026-04-12T09:00:00+07', '2026-04-15T16:00:00+07'),
+  ('a0010002-0000-4000-8000-000000000003', 'INV-AUDIT-2026-04-DP-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'produksi', 'confirmed', '2026-04-28', 0, 'Audit DP belum selesai', '2026-04-20T09:00:00+07', '2026-04-20T09:00:00+07'),
   ('a0010003-0000-4000-8000-000000000001', 'INV-AUDIT-2026-05-MAT-001', '10000000-0000-0000-0000-000000000101', 'Audit Customer Retail', '085500000101', 'direct', 'done', '2026-05-10', 0, 'Audit jual material proporsi 50x50', '2026-05-10T09:00:00+07', '2026-05-10T10:00:00+07'),
-  ('a0010003-0000-4000-8000-000000000002', 'INV-AUDIT-2026-05-PROD-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'design_prod', 'done', '2026-05-15', 0, 'Audit jual produk BOM', '2026-05-12T09:00:00+07', '2026-05-15T16:00:00+07'),
-  ('a0010003-0000-4000-8000-000000000003', 'INV-AUDIT-2026-05-DP-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'design_prod', 'confirmed', '2026-05-28', 0, 'Audit DP belum selesai', '2026-05-20T09:00:00+07', '2026-05-20T09:00:00+07');
+  ('a0010003-0000-4000-8000-000000000002', 'INV-AUDIT-2026-05-PROD-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'produksi', 'done', '2026-05-15', 0, 'Audit jual produk BOM', '2026-05-12T09:00:00+07', '2026-05-15T16:00:00+07'),
+  ('a0010003-0000-4000-8000-000000000003', 'INV-AUDIT-2026-05-DP-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'produksi', 'confirmed', '2026-05-28', 0, 'Audit DP belum selesai', '2026-05-20T09:00:00+07', '2026-05-20T09:00:00+07');
 
 insert into public.order_items (order_id, tipe, nama, ref_id, qty, satuan, panjang, lebar, jumlah, harga_satuan, hpp, h, material_id) values
   ('a0010001-0000-4000-8000-000000000001', 'material', 'Akrilik Susu 3mm', '30000000-0000-0000-0000-000000000001', 900, 'cmÂ²', 30, 30, 1, 38, 175000, null, null),
@@ -267,12 +262,12 @@ insert into public.inflow (tanggal, nominal, keterangan, account_id, ref_id, cre
   ('2026-05-20T09:30:00+07', 1000000, 'DP - INV-AUDIT-2026-05-DP-001', '40000000-0000-0000-0000-000000000002', 'a0010003-0000-4000-8000-000000000003', '2026-05-20T09:30:00+07');
 
 insert into public.purchases (id, nomor_purchase, supplier_id, tipe, status, total_amount, catatan, created_at, updated_at) values
-  ('b0010001-0000-4000-8000-000000000001', 'PO-AUDIT-2026-03-CASH-001', '20000000-0000-0000-0000-000000000001', 'cash', 'done', 700000, 'Audit PO cash Akrilik', '2026-03-05T09:00:00+07', '2026-03-05T10:00:00+07'),
+  ('b0010001-0000-4000-8000-000000000001', 'PO-AUDIT-2026-03-CASH-001', '20000000-0000-0000-0000-000000000001', 'cash', 'closed', 700000, 'Audit PO cash Akrilik', '2026-03-05T09:00:00+07', '2026-03-05T10:00:00+07'),
   ('b0010001-0000-4000-8000-000000000002', 'PO-AUDIT-2026-03-CREDIT-001', '20000000-0000-0000-0000-000000000002', 'credit', 'confirmed', 540000, 'Audit PO credit LED', '2026-03-06T09:00:00+07', '2026-03-06T10:00:00+07'),
-  ('b0010002-0000-4000-8000-000000000001', 'PO-AUDIT-2026-04-CASH-001', '20000000-0000-0000-0000-000000000001', 'cash', 'done', 875000, 'Audit PO cash Akrilik', '2026-04-05T09:00:00+07', '2026-04-05T10:00:00+07'),
+  ('b0010002-0000-4000-8000-000000000001', 'PO-AUDIT-2026-04-CASH-001', '20000000-0000-0000-0000-000000000001', 'cash', 'closed', 875000, 'Audit PO cash Akrilik', '2026-04-05T09:00:00+07', '2026-04-05T10:00:00+07'),
   ('b0010002-0000-4000-8000-000000000002', 'PO-AUDIT-2026-04-CREDIT-001', '20000000-0000-0000-0000-000000000002', 'credit', 'confirmed', 720000, 'Audit PO credit LED', '2026-04-06T09:00:00+07', '2026-04-06T10:00:00+07'),
-  ('b0010003-0000-4000-8000-000000000001', 'PO-AUDIT-2026-05-CASH-001', '20000000-0000-0000-0000-000000000001', 'cash', 'done', 525000, 'Audit PO cash Akrilik', '2026-05-05T09:00:00+07', '2026-05-05T10:00:00+07'),
-  ('b0010003-0000-4000-8000-000000000002', 'PO-AUDIT-2026-05-CREDIT-001', '20000000-0000-0000-0000-000000000002', 'credit', 'done', 520000, 'Audit PO credit Adaptor lunas', '2026-05-06T09:00:00+07', '2026-05-06T10:00:00+07');
+  ('b0010003-0000-4000-8000-000000000001', 'PO-AUDIT-2026-05-CASH-001', '20000000-0000-0000-0000-000000000001', 'cash', 'closed', 525000, 'Audit PO cash Akrilik', '2026-05-05T09:00:00+07', '2026-05-05T10:00:00+07'),
+  ('b0010003-0000-4000-8000-000000000002', 'PO-AUDIT-2026-05-CREDIT-001', '20000000-0000-0000-0000-000000000002', 'credit', 'closed', 520000, 'Audit PO credit Adaptor lunas', '2026-05-06T09:00:00+07', '2026-05-06T10:00:00+07');
 
 insert into public.purchase_items (purchase_id, material_id, qty, unit_cost, created_at) values
   ('b0010001-0000-4000-8000-000000000001', '30000000-0000-0000-0000-000000000001', 4, 175000, '2026-03-05T09:05:00+07'),
@@ -363,7 +358,7 @@ where op.inflow_id is null;
 
 -- Phase 3: order revisi dummy (revision_count = 1)
 insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, revision_count, catatan, created_at, updated_at) values
-  ('50000000-0000-0000-0000-000000000005', 'ORD-DUMMY-005', '10000000-0000-0000-0000-000000000001', 'PT Dummy Maju', '081111111111', 'design_prod', 'design_in_progress', '2026-06-05', 1, 'Order revisi pertama dummy', '2026-05-25T09:00:00+07', '2026-05-25T09:00:00+07');
+  ('50000000-0000-0000-0000-000000000005', 'ORD-DUMMY-005', '10000000-0000-0000-0000-000000000001', 'PT Dummy Maju', '081111111111', 'produksi', 'design_in_progress', '2026-06-05', 1, 'Order revisi pertama dummy', '2026-05-25T09:00:00+07', '2026-05-25T09:00:00+07');
 
 insert into public.order_items (order_id, tipe, nama, ref_id, qty, satuan, jumlah, harga_satuan, hpp) values
   ('50000000-0000-0000-0000-000000000005', 'produk', 'Huruf Timbul Dummy', '33000000-0000-0000-0000-000000000002', 1, 'pcs', 1, 2400000, 1250000);

@@ -55,6 +55,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - `supabase/migrations/` is now aligned with the linked production migration history.
 - `supabase/seed.sql` and `supabase/local-only-migrations/` are local-dev assets, not production migrations.
 - Production DB delta for the advanced webapp was applied and tracked as `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE.md` before any future DB push.
+- Local `npx.cmd supabase db reset` passes on the migration-history branch after adding the pre-history baseline and advanced Worker compatibility migration.
 - Current cleanup work is documented in `PROJECT_STATE.md` and `memory/repo_cleanup_audit.md`.
 
 ## Local Dev

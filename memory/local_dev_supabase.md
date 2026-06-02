@@ -104,6 +104,14 @@ Ini hanya reset Supabase lokal Docker, bukan production.
 
 Catatan: sejak rekonsiliasi migration history, reset lokal memakai active production-aligned migrations di `supabase/migrations/` lalu `supabase/seed.sql`. Jangan pindahkan archive `supabase/local-only-migrations/` kembali ke folder aktif kecuali sedang menguji legacy local-only path secara sadar.
 
+Update 2026-06-02:
+
+- `npx.cmd supabase db reset` sukses di branch `chore/supabase-migration-history`.
+- Active migrations memakai `20260501000000_pre_history_manual_baseline.sql` untuk tabel manual sebelum history remote dan `20260602103605_advanced_worker_schema_compatibility.sql` untuk kolom yang dipakai Worker advanced.
+- Seed lokal disesuaikan ke schema production (`telepon`, `kontak`, `margin1/margin2/margin3`, order type `produksi`, purchase status `closed`).
+- Local smoke query setelah reset: orders `14`, materials `3`, purchases `7`, payments `13`, tasks `2`.
+- Supabase advisor local melaporkan RLS disabled pada `finishing_options`, `product_variants`, `products`, `roles`, dan `stok_mutasi`; ini perlu review policy terpisah, jangan auto-enable tanpa desain akses.
+
 ## Stop Local Stack
 
 ```powershell

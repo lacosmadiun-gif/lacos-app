@@ -116,10 +116,15 @@ Migration history reconciliation:
 - Legacy local-only migrations were moved out of active history:
   - `supabase/local-only-migrations/202605110001_attendance.sql`
   - `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
-- Active `supabase/migrations/` now has 61 migration files, matching the 61 remote history entries.
+- Active `supabase/migrations/` now matches the linked remote migration history.
+- Added `20260501000000_pre_history_manual_baseline.sql` so local reset can rebuild tables that existed before remote migration history began. This baseline was marked applied in remote history with `supabase migration repair`; its SQL was not run against production.
+- Added and applied `20260602103605_advanced_worker_schema_compatibility.sql` to production. It adds Worker/frontend compatibility columns (`orders.customer_telp`, `order_items.material_id`, `order_items.h`, `order_payments.tanggal`, `materials.updated_at`) and widens `purchases.nomor_purchase` to `text`.
 - `npx.cmd supabase migration list --linked` shows every local version matched to the same remote version.
 - `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.`
-- Actual production `db push` is no longer blocked by migration-history mismatch, but still requires review plus dry-run immediately before pushing.
+- `npx.cmd supabase db reset` now succeeds locally on this branch with the production-aligned history and local seed.
+- Local post-reset smoke query returned: orders `14`, materials `3`, purchases `7`, order payments `13`, staff tasks `2`.
+- Supabase local advisor reports RLS disabled on `finishing_options`, `product_variants`, `products`, `roles`, and `stok_mutasi`. Do not auto-enable without deciding policies because enabling RLS without policies can block expected access.
+- Actual production `db push` is no longer blocked by migration-history mismatch, but still requires review plus dry-run immediately before future pushes.
 
 Production Worker deploy status:
 
@@ -271,7 +276,7 @@ Full audit: `memory/repo_cleanup_audit.md`
 
 ## Local Smoke Test
 
-Latest local smoke test: 2026-06-02 on branch `repo/cleanup-state-audit`.
+Latest local smoke test: 2026-06-02 on branch `chore/supabase-migration-history`.
 
 Local stack:
 
@@ -280,7 +285,7 @@ Local stack:
 - Worker local started at `http://127.0.0.1:8787`.
 - Frontend local started at `http://localhost:8788`.
 - `npx.cmd supabase db reset` succeeded.
-- Historical migrations applied during that local smoke: `202605110001_attendance.sql`, `20260525043252_local_finance_dummy_schema.sql`, `20260602072327_production_webapp_advanced_delta.sql`.
+- Active migrations now include the pre-history baseline, fetched production history, `20260602072327_production_webapp_advanced_delta.sql`, and `20260602103605_advanced_worker_schema_compatibility.sql`.
 - After migration-history reconciliation, `202605110001_attendance.sql` and `20260525043252_local_finance_dummy_schema.sql` live under `supabase/local-only-migrations/`, not active `supabase/migrations/`.
 - Seed applied: `supabase/seed.sql`.
 
