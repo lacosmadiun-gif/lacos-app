@@ -152,3 +152,30 @@ Update 2026-06-02:
 - Live source sudah memuat `initPageFromUrl();`, `openArticle(articleMatch[1], 'replace')`, dan `openArticle(slug, 'none')`.
 - Googlebot article prerender tetap `200`, canonical self, `index, follow`.
 - Catatan verifikasi: Chrome/Edge headless di shell lokal langsung exit sebelum CDP target terbuka, jadi runtime DOM browser tidak bisa diverifikasi otomatis dari shell.
+
+## GitHub Auto Deploy
+
+Update 2026-06-02:
+
+- Repo GitHub `https://github.com/lacosmadiun-gif/lacos-app` sekarang menjadi source of truth untuk landing page.
+- Cloudflare Pages project `lacos-landing` sudah `Git Provider: Yes`.
+- Production branch: `main`.
+- File landing live disinkronkan ke repo `lacos-app/landing/`.
+- Commit landing SEO/browser-route fix sudah dipush:
+  - `845cb99 fix: stabilize landing SEO routes`
+- Cloudflare Pages auto deploy sudah terverifikasi:
+  - Deployment `https://9bf94a5d.lacos-landing.pages.dev`
+  - Environment `Production`
+  - Branch `main`
+  - Source `845cb99`
+
+Workflow baru:
+
+1. Edit file di `lacos-app/landing/`.
+2. Jalankan syntax check untuk `landing/index.html` dan `landing/functions/[[catchall]].js`.
+3. Commit perubahan landing dan dokumentasi relevan.
+4. Push ke `origin main`.
+5. Cloudflare Pages otomatis deploy ke `lacos-landing`.
+6. Verifikasi live `https://lacosindonesia.com`.
+
+Jangan gunakan manual `wrangler pages deploy . --project-name lacos-landing` untuk landing kecuali emergency. Manual deploy bisa membuat production berbeda dari GitHub dan membuat session berikutnya mengejar state yang salah. Jika manual deploy terpaksa dilakukan, commit dan push state yang sama segera setelahnya.

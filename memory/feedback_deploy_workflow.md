@@ -18,8 +18,41 @@ cd worker ; npm install ; wrangler deploy
 # 2. Frontend webapp
 cd frontend ; wrangler pages deploy . --project-name database-app-csk
 
-# 3. Landing page (kalau ada perubahan landing/)
-cd landing ; wrangler pages deploy . --project-name lacos-landing
 ```
 
 **Jangan skip `npm install` di worker** — opentype.js bundled via npm, bukan CDN.
+
+## Landing Page Deploy - GitHub Auto Deploy
+
+Mulai 2026-06-02, `lacos-landing` sudah connect ke GitHub repo:
+
+- Repo: `https://github.com/lacosmadiun-gif/lacos-app`
+- Branch production: `main`
+- Source folder yang relevan: `landing/`
+- Cloudflare Pages project: `lacos-landing`
+- Domain: `https://lacosindonesia.com`
+
+Workflow normal untuk landing sekarang:
+
+```powershell
+cd "D:\Lacos WebApp - Codex\lacos-app"
+git add -- landing/index.html landing/functions/[[catchall]].js memory
+git commit -m "..."
+git push origin main
+```
+
+Cloudflare Pages otomatis deploy setelah push ke `main`. Verifikasi dengan:
+
+```powershell
+wrangler pages deployment list --project-name lacos-landing
+```
+
+Deploy otomatis pertama yang diverifikasi:
+
+- Commit: `845cb99 fix: stabilize landing SEO routes`
+- Deployment: `https://9bf94a5d.lacos-landing.pages.dev`
+- Environment: Production
+- Branch: `main`
+- Source: `845cb99`
+
+Jangan pakai manual `wrangler pages deploy . --project-name lacos-landing` untuk landing kecuali emergency. Manual deploy bisa membuat production berbeda dari GitHub. Kalau terpaksa manual deploy, commit dan push file yang sama segera setelahnya agar Git tetap menjadi source of truth.
