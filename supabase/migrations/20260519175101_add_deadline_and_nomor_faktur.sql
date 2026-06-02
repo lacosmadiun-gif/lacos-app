@@ -1,0 +1,2 @@
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS deadline DATE;
+ALTER TABLE purchases ADD COLUMN IF NOT EXISTS nomor_faktur_supplier TEXT;;

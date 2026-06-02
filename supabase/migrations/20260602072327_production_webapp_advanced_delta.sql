@@ -3,20 +3,15 @@
 
 alter table public.orders
   add column if not exists revision_count integer not null default 0;
-
 alter table public.orders
   alter column revision_count set default 0;
-
 update public.orders
 set revision_count = 0
 where revision_count is null;
-
 alter table public.orders
   alter column revision_count set not null;
-
 alter table public.order_payments
   add column if not exists inflow_id uuid;
-
 do $$
 begin
   if not exists (
@@ -33,10 +28,8 @@ begin
       foreign key (inflow_id) references public.inflow(id) on delete set null;
   end if;
 end $$;
-
 alter table public.hutang_payments
   add column if not exists outflow_id uuid;
-
 do $$
 begin
   if not exists (
@@ -53,7 +46,6 @@ begin
       foreign key (outflow_id) references public.outflow(id) on delete set null;
   end if;
 end $$;
-
 create table if not exists public.order_attachments (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders(id) on delete cascade,
@@ -70,7 +62,6 @@ create table if not exists public.order_attachments (
   url text,
   created_at timestamptz not null default now()
 );
-
 alter table public.order_attachments
   add column if not exists trello_card_id text,
   add column if not exists trello_attachment_id text,
@@ -84,7 +75,6 @@ alter table public.order_attachments
   add column if not exists filename text,
   add column if not exists url text,
   add column if not exists created_at timestamptz not null default now();
-
 create table if not exists public.order_stage_deadlines (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders(id) on delete cascade,
@@ -97,7 +87,6 @@ create table if not exists public.order_stage_deadlines (
   updated_at timestamptz not null default now(),
   unique (order_id, stage)
 );
-
 create table if not exists public.staff_tasks (
   id uuid primary key default gen_random_uuid(),
   entity_type text not null default 'order',
@@ -114,18 +103,15 @@ create table if not exists public.staff_tasks (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 alter table public.order_attachments enable row level security;
 alter table public.order_stage_deadlines enable row level security;
 alter table public.staff_tasks enable row level security;
-
 create index if not exists order_payments_inflow_id_idx on public.order_payments (inflow_id);
 create index if not exists hutang_payments_outflow_id_idx on public.hutang_payments (outflow_id);
 create index if not exists order_attachments_order_idx on public.order_attachments (order_id);
 create index if not exists order_stage_deadlines_order_idx on public.order_stage_deadlines (order_id);
 create index if not exists staff_tasks_entity_idx on public.staff_tasks (entity_type, entity_id);
 create index if not exists staff_tasks_status_idx on public.staff_tasks (status, due_at);
-
 grant usage on schema public to service_role;
 grant all on table public.order_attachments to service_role;
 grant all on table public.order_stage_deadlines to service_role;

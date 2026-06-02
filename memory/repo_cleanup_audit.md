@@ -6,6 +6,8 @@ Branch kerja: `repo/cleanup-state-audit`
 Base terakhir sebelum audit: `4329af2 docs: record landing auto deploy workflow`  
 Scope: repo `lacos-app`, khusus pemetaan state dan urutan cleanup. Tidak ada perubahan fitur di dokumen ini.
 
+Update: Supabase migration history sudah direkonsiliasi di branch `chore/supabase-migration-history`. Active `supabase/migrations/` sekarang berisi history production yang match remote; legacy local-only migrations dipindah ke `supabase/local-only-migrations/`.
+
 ## Kesimpulan Singkat
 
 Repo ini bukan rusak total, tetapi sedang berada di state "banyak jalur kerja bercampur".
@@ -29,7 +31,7 @@ Tracked modified:
 - `memory/project_bahan_baku.md`
 - `memory/project_keuangan.md`
 - `memory/project_penjualan.md`
-- `supabase/migrations/202605110001_attendance.sql`
+- `supabase/local-only-migrations/202605110001_attendance.sql`
 - `worker/index.js`
 - `worker/modules/articles-handler.js`
 - `worker/modules/contracts.js`
@@ -51,7 +53,7 @@ Untracked:
 - `memory/project_user_manager_permission_plan.md`
 - `supabase/.gitignore`
 - `supabase/config.toml`
-- `supabase/migrations/20260525043252_local_finance_dummy_schema.sql`
+- `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
 - `supabase/seed.sql`
 - `worker/.dev.vars.example`
 
@@ -95,8 +97,8 @@ File:
 - `supabase/config.toml`
 - `supabase/.gitignore`
 - `supabase/seed.sql`
-- `supabase/migrations/202605110001_attendance.sql`
-- `supabase/migrations/20260525043252_local_finance_dummy_schema.sql`
+- `supabase/local-only-migrations/202605110001_attendance.sql`
+- `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
 
 Isi utama:
 
@@ -111,7 +113,7 @@ Risiko: tinggi jika disalahpakai ke production.
 Aturan:
 
 - `supabase/seed.sql` hanya untuk lokal.
-- `20260525043252_local_finance_dummy_schema.sql` jangan di-apply mentah ke production.
+- `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql` jangan di-apply mentah ke production.
 - Untuk production, pecah menjadi migration kecil dan eksplisit sesuai delta yang benar-benar dibutuhkan.
 
 ### 3. Worker Backend Correctness
@@ -207,8 +209,8 @@ Cleanup ini jangan dicampur dengan logic fix.
 
 3. Commit Supabase local dummy schema/seed.
    - `supabase/seed.sql`
-   - `supabase/migrations/20260525043252_local_finance_dummy_schema.sql`
-   - `supabase/migrations/202605110001_attendance.sql`
+   - `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
+   - `supabase/local-only-migrations/202605110001_attendance.sql`
    - Pesan commit harus jelas: local-only, bukan production migration.
 
 4. Commit Worker infra kecil.

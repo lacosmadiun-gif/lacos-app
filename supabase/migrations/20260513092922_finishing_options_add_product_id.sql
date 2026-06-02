@@ -1,0 +1,1 @@
+ALTER TABLE finishing_options ADD COLUMN IF NOT EXISTS product_id UUID REFERENCES products(id) ON DELETE CASCADE;;

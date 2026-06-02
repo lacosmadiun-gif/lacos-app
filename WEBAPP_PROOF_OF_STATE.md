@@ -121,16 +121,18 @@ Tabel/kolom minimal:
 
 File lokal yang relevan:
 
-- `supabase/migrations/202605110001_attendance.sql`
-- `supabase/migrations/20260525043252_local_finance_dummy_schema.sql`
+- `supabase/migrations/`: production-aligned migration history fetched from the linked Supabase project.
+- `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`
+- `supabase/local-only-migrations/202605110001_attendance.sql`
+- `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
 - `supabase/seed.sql`
 - `supabase/config.toml`
 
 Catatan penting:
 
 - `supabase/seed.sql` hanya untuk lokal/dummy, jangan apply ke production.
-- `20260525043252_local_finance_dummy_schema.sql` adalah schema lokal besar, jangan apply mentah-mentah ke production.
-- Untuk production, buat migration kecil dan eksplisit berdasarkan delta yang benar-benar dibutuhkan.
+- `supabase/local-only-migrations/` adalah archive local-only, jangan apply mentah-mentah ke production.
+- Untuk production, buat migration kecil dan eksplisit berdasarkan delta yang benar-benar dibutuhkan, lalu verifikasi dengan `migration list --linked` dan `db push --linked --dry-run`.
 
 ## Git State Saat Audit
 

@@ -1,0 +1,4 @@
+
+ALTER TABLE product_variants ADD COLUMN IF NOT EXISTS sides INT DEFAULT 1;
+ALTER TABLE finishing_options ADD COLUMN IF NOT EXISTS is_per_side BOOLEAN DEFAULT false;
+;

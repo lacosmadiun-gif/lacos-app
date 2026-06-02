@@ -41,6 +41,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Webapp local source in this repo is more advanced than the currently safe production baseline.
 - Webapp advanced changes must be promoted as a coordinated set: DB migration, Worker, then frontend.
 - Worker is not Git-auto-deployed yet; Worker deploy remains manual via Wrangler.
+- Supabase active migrations in `supabase/migrations/` are production-history aligned; local-only legacy migrations live in `supabase/local-only-migrations/`.
 - The working tree currently contains mixed uncommitted work across docs, Supabase local dev, Worker correctness, and frontend UI.
 
 Read `PROJECT_STATE.md` before deciding what to commit, deploy, or clean.
@@ -51,7 +52,8 @@ Read `PROJECT_STATE.md` before deciding what to commit, deploy, or clean.
 - Do not run `git add .` for cleanup work.
 - Do not push large cleanup directly to `main`.
 - Do not apply `supabase/seed.sql` to production.
-- Do not apply the local dummy migration `supabase/migrations/20260525043252_local_finance_dummy_schema.sql` directly to production.
+- Do not move or apply files from `supabase/local-only-migrations/` to production.
+- Do not put local-only migrations back into `supabase/migrations/`; that folder must stay aligned with the linked production migration history.
 - Do not deploy advanced `frontend/` without the matching Worker and DB schema.
 - Do not deploy Worker changes without checking mobile impact in `memory/project_mobile.md`.
 - Do not manually deploy `frontend/` or `landing/` with Wrangler unless it is an emergency; normal Pages deploy is GitHub push to `main`.
@@ -78,6 +80,13 @@ Advanced webapp production promotion workflow:
 4. Smoke test Worker endpoints.
 5. Push `frontend/` changes to `main` so Pages deploys `database-app-csk`.
 6. Smoke test `app.lacosindonesia.com`.
+
+For production DB changes, create a production-specific migration and verify with:
+
+```powershell
+npx.cmd supabase migration list --linked
+npx.cmd supabase db push --linked --dry-run
+```
 
 Worker deploy:
 

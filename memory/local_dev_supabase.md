@@ -1,4 +1,6 @@
-# Local Dev Supabase + Worker (2026-05-25)
+# Local Dev Supabase + Worker
+
+Last updated: 2026-06-02
 
 Tujuan: debug webapp tanpa menyentuh Supabase/Worker production.
 
@@ -54,8 +56,9 @@ npx wrangler dev --port 8787 --local
 ## File Penting
 
 - `supabase/config.toml`: config Supabase local.
-- `supabase/migrations/202605110001_attendance.sql`: sekarang juga membuat `roles` dan `app_users`, karena migration attendance butuh `app_users`.
-- `supabase/migrations/20260525043252_local_finance_dummy_schema.sql`: schema dummy lokal untuk debug modul Keuangan + Persediaan.
+- `supabase/migrations/`: active migration history aligned with the linked production Supabase project.
+- `supabase/local-only-migrations/202605110001_attendance.sql`: archived legacy local-only attendance/app user helper.
+- `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`: archived legacy local-only finance/persediaan schema helper.
 - `supabase/seed.sql`: seed dummy akun, transaksi, order, payment, material, supplier, hutang, PO items, mutasi stok, dan riwayat harga.
 - `memory/local_dummy_expected.md`: angka patokan untuk audit dummy 3 bulan.
 - `supabase/seed.sql`: juga seed `admin@local.test/password123` dan tabel lama yang dipakai boot frontend (`data_dump`, `settings`, `templates`, `products`, variants, finishing).
@@ -98,6 +101,8 @@ npx supabase db reset
 ```
 
 Ini hanya reset Supabase lokal Docker, bukan production.
+
+Catatan: sejak rekonsiliasi migration history, reset lokal memakai active production-aligned migrations di `supabase/migrations/` lalu `supabase/seed.sql`. Jangan pindahkan archive `supabase/local-only-migrations/` kembali ke folder aktif kecuali sedang menguji legacy local-only path secara sadar.
 
 ## Stop Local Stack
 

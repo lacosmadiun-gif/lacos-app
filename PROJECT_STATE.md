@@ -65,7 +65,7 @@ Important:
 
 Reference: `WEBAPP_PROOF_OF_STATE.md`
 
-## Production DB Delta Prepared
+## Production DB And Migration State
 
 Prepared migration: `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`.
 
@@ -99,7 +99,7 @@ Production preflight status:
 - Existing production delta columns: `orders.revision_count`, several `order_attachments` metadata columns.
 - Missing production delta columns/constraints: `order_payments.inflow_id`, `hutang_payments.outflow_id`, attachment compatibility columns such as `trello_card_id`, `filename`, and `url`, plus the two payment FK constraints.
 - `orders.revision_count` exists but was nullable in production; migration now backfills nulls, sets default `0`, and sets `not null`.
-- `supabase db push --linked --dry-run` is not usable with this repo state because remote migration history has many versions not present locally.
+- Before migration-history reconciliation, `supabase db push --linked --dry-run` was not usable because remote migration history had many versions not present locally.
 - Production DB delta was applied with `npx.cmd supabase db query --linked --file supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`.
 - Remote migration history was marked with `npx.cmd supabase migration repair --status applied --linked 20260602072327`.
 - Post-apply verification passed:
@@ -108,7 +108,18 @@ Production preflight status:
   - `order_attachments` has compatibility columns `trello_card_id`, `filename`, and `url`.
   - `orders.revision_count` is `not null` with default `0`.
   - RLS is enabled on `order_attachments`, `order_stage_deadlines`, and `staff_tasks`.
-- Do not use `supabase db push` until migration history is reconciled with `supabase db pull` or another explicit migration-history plan.
+
+Migration history reconciliation:
+
+- Branch used: `chore/supabase-migration-history`.
+- `npx.cmd supabase migration fetch --linked` fetched the missing remote migration files from `supabase_migrations.schema_migrations`.
+- Legacy local-only migrations were moved out of active history:
+  - `supabase/local-only-migrations/202605110001_attendance.sql`
+  - `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
+- Active `supabase/migrations/` now has 61 migration files, matching the 61 remote history entries.
+- `npx.cmd supabase migration list --linked` shows every local version matched to the same remote version.
+- `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.`
+- Actual production `db push` is no longer blocked by migration-history mismatch, but still requires review plus dry-run immediately before pushing.
 
 Production Worker deploy status:
 
@@ -231,7 +242,7 @@ The working tree contains mixed work across several areas:
 2. Supabase local dev
    - `supabase/config.toml`
    - `supabase/seed.sql`
-   - local dummy migration
+   - local-only migration archive
    - local expected results
 
 3. Worker correctness
@@ -269,7 +280,8 @@ Local stack:
 - Worker local started at `http://127.0.0.1:8787`.
 - Frontend local started at `http://localhost:8788`.
 - `npx.cmd supabase db reset` succeeded.
-- Migrations applied: `202605110001_attendance.sql`, `20260525043252_local_finance_dummy_schema.sql`, `20260602072327_production_webapp_advanced_delta.sql`.
+- Historical migrations applied during that local smoke: `202605110001_attendance.sql`, `20260525043252_local_finance_dummy_schema.sql`, `20260602072327_production_webapp_advanced_delta.sql`.
+- After migration-history reconciliation, `202605110001_attendance.sql` and `20260525043252_local_finance_dummy_schema.sql` live under `supabase/local-only-migrations/`, not active `supabase/migrations/`.
 - Seed applied: `supabase/seed.sql`.
 
 Static/syntax checks:
@@ -313,7 +325,7 @@ Remaining post-release notes:
 
 - Optionally run physical mobile app regression for endpoints touched by Worker changes.
 - Rotate/revoke any Supabase access token or production password that was exposed during the deployment session.
-- Future `supabase db push` is still blocked until migration history is reconciled.
+- Future `supabase db push` must still be preceded by `migration list --linked` and `db push --linked --dry-run`; the history mismatch itself has been reconciled.
 
 ## Recommended Cleanup Order
 

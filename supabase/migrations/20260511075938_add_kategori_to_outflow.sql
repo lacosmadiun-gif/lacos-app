@@ -1,0 +1,1 @@
+ALTER TABLE outflow ADD COLUMN IF NOT EXISTS kategori TEXT;;

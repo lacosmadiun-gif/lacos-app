@@ -129,7 +129,7 @@ Catatan:
 
 File yang diubah:
 - `worker/modules/order-payment-handler.js`
-- `supabase/migrations/20260525043252_local_finance_dummy_schema.sql`
+- `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
 - `supabase/seed.sql`
 
 ### 1.4 Stock Reversal Policy [DONE]
@@ -281,7 +281,7 @@ File yang diubah:
 
 ## Fase 3 - Schema Lokal & Dummy Data [DONE]
 
-Yang ditambahkan ke `supabase/migrations/20260525043252_local_finance_dummy_schema.sql`:
+Yang dulu ditambahkan ke legacy local-only file `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`:
 - `orders.revision_count integer NOT NULL DEFAULT 0`
 - `order_payments.inflow_id uuid REFERENCES inflow(id) ON DELETE SET NULL`
 - `CREATE TABLE order_attachments` dengan field yang dipakai Worker: `file_name`, `file_size`, `mime_type`, `trello_url`, `uploaded_by_user_id`, `uploaded_by_name`, `is_deleted`, plus legacy `filename/url`

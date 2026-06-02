@@ -1,0 +1,1 @@
+ALTER TABLE portfolio ADD COLUMN IF NOT EXISTS foto_urls JSONB DEFAULT '[]';;

@@ -28,7 +28,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 | `frontend/` | Desktop webapp | Cloudflare Pages `database-app-csk` |
 | `worker/` | Cloudflare Worker API | Worker `db-app-worker` |
 | `mobile/` | Quasar + Capacitor mobile app | Android build / mobile dev |
-| `supabase/` | Local Supabase config, migrations, seed | Local dev only unless explicitly curated |
+| `supabase/` | Supabase config, production-aligned migration history, local seed | DB workflow; seed is local only |
 | `memory/` | Detailed notes and audits | Documentation |
 | `scripts/` | Local helper scripts | Local tooling |
 
@@ -52,8 +52,9 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Desktop webapp local source is advanced and not safe to deploy alone.
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
 - Worker is not Git-auto-deployed yet; deploy Worker manually with Wrangler.
-- `supabase/seed.sql` and local dummy schema are local-dev assets, not production migrations.
-- Production DB delta for the advanced webapp is prepared in `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE.md` before applying.
+- `supabase/migrations/` is now aligned with the linked production migration history.
+- `supabase/seed.sql` and `supabase/local-only-migrations/` are local-dev assets, not production migrations.
+- Production DB delta for the advanced webapp was applied and tracked as `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE.md` before any future DB push.
 - Current cleanup work is documented in `PROJECT_STATE.md` and `memory/repo_cleanup_audit.md`.
 
 ## Local Dev
