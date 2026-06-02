@@ -144,6 +144,20 @@ Frontend preview smoke status:
 - Mobile-width headless UI smoke passed for app visibility, but desktop webapp remains cramped at narrow width; treat mobile app regression as separate from desktop Pages release.
 - Preview branch origin is not in Worker CORS allowlist, so browser preview login required a CORS-disabled headless browser. Production origin `https://app.lacosindonesia.com` is the supported release origin.
 
+Frontend production deploy status:
+
+- Branch `repo/cleanup-state-audit` was fast-forward merged into `main`.
+- Pushed `main` to GitHub at source `50cf90d`.
+- Cloudflare Pages production deployment became active:
+  - Project: `database-app-csk`
+  - Deployment: `https://e87b9c80.database-app-csk-dt8.pages.dev`
+  - Source: `50cf90d`
+- Live domain smoke passed for `https://app.lacosindonesia.com`:
+  - HTML fetch returned `200`, title `Database App`, production Worker URL present.
+  - Headless desktop login passed: app visible, dashboard visible, production data loaded, no runtime exception.
+  - Headless mobile-width visibility smoke passed, with same desktop-webapp narrow-width caveat.
+  - Console included expected pre-login `401` responses for `/auth/refresh` and `/auth/me` during auth bootstrap.
+
 Production preflight SQL to run before applying:
 
 ```sql
@@ -293,10 +307,11 @@ Guard/mutation smoke:
 - Direct status jump `design_in_progress -> done` returned `422`.
 - Editing item on a `done` order returned `422`: `Item tidak bisa diubah, order sudah selesai.`
 
-Remaining gaps before frontend auto-deploy/merge to `main`:
+Remaining post-release notes:
 
 - Optionally run physical mobile app regression for endpoints touched by Worker changes.
-- Merge/push to `main` only after protected smoke and UI/mobile checks, because `frontend/` auto deploys to `database-app-csk` from `main`.
+- Rotate/revoke any Supabase access token or production password that was exposed during the deployment session.
+- Future `supabase db push` is still blocked until migration history is reconciled.
 
 ## Recommended Cleanup Order
 
