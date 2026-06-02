@@ -104,14 +104,63 @@ Full audit: `memory/repo_cleanup_audit_2026-06-02.md`
 
 ## Local Smoke Test
 
-Latest local smoke test: `SMOKE_TEST_2026-06-02.md`
+Latest local smoke test: 2026-06-02 on branch `repo/cleanup-state-audit`.
 
-Result summary:
+Local stack:
 
-- Supabase local reset succeeded.
-- Worker local and frontend local started successfully.
-- Auth, orders, payment create/delete, finance, pembukuan, mobile-used list endpoints, status guard, and final-order item guard passed.
-- Remaining gaps before production: production DB migration, manual Worker deploy, live Worker smoke test, browser/UI regression, and mobile regression.
+- Supabase local started at `http://127.0.0.1:54321`.
+- Supabase Studio started at `http://127.0.0.1:54323`.
+- Worker local started at `http://127.0.0.1:8787`.
+- Frontend local started at `http://localhost:8788`.
+- `npx.cmd supabase db reset` succeeded.
+- Migrations applied: `202605110001_attendance.sql`, `20260525043252_local_finance_dummy_schema.sql`.
+- Seed applied: `supabase/seed.sql`.
+
+Static/syntax checks:
+
+- `node --check` passed for changed Worker JS files: `worker/index.js`, `http.js`, `contracts.js`, `articles-handler.js`, `order-payment-handler.js`, `orders-core-handler.js`, `hutang-handler.js`, and `purchase-handler.js`.
+- Inline script parse check for `frontend/index.html` passed: `OK scripts=22`.
+- `npx tsc --noEmit` did not run because `typescript` is not a Worker dependency; `npx` tried the unrelated deprecated `tsc` package.
+- Browser runtime screenshot was not captured because browser tool was unavailable and Playwright is not installed locally.
+
+API smoke results:
+
+- `POST /auth/login`: `200`.
+- `GET /auth/me`: `200`.
+- `GET /orders`: `200`, count `14`.
+- `GET /orders/:id/items`: `200`, count `1`.
+- `GET /orders/:id/payments`: `200`, count `0`.
+- `GET /orders/:id/timeline`: `200`, count `0`.
+- `GET /finance/accounts`: `200`, count `3`.
+- `GET /pembukuan?from=2026-05-01&to=2026-05-31`: `200`, count `14`.
+- `GET /finance/pl?from=2026-05-01&to=2026-05-31`: `200`.
+- `GET /finance/pl-orders?from=2026-05-01&to=2026-05-31`: `200`, order count `4`.
+
+Mobile-used endpoint smoke:
+
+- `GET /timeline-orders`: `200`, count `6`.
+- `GET /materials`: `200`, count `3`.
+- `GET /products`: `200`, count `2`.
+- `GET /purchases`: `200`, count `7`.
+- `GET /finance/accounts`: `200`, count `3`.
+- `GET /pembukuan?limit=30`: `200`, count `26`.
+
+Guard/mutation smoke:
+
+- Payment with `nominal=0` returned `422`: `Nominal pembayaran harus lebih dari 0.`
+- Payment create on `ORD-DUMMY-005` returned `201` and included `inflow_id`.
+- Payment delete returned `200`; payment count returned to `0`.
+- Direct status jump `design_in_progress -> done` returned `422`.
+- Editing item on a `done` order returned `422`: `Item tidak bisa diubah, order sudah selesai.`
+
+Remaining gaps before production:
+
+- Create production-specific DB migration; do not apply `supabase/seed.sql` or local dummy schema to production.
+- Deploy Worker manually with `wrangler deploy`.
+- Smoke test live Worker.
+- Run browser/UI regression.
+- Run physical mobile regression for endpoints touched by Worker changes.
+- Merge/push to `main` only after Worker and DB are ready, because `frontend/` auto deploys to `database-app-csk` from `main`.
 
 ## Recommended Cleanup Order
 
