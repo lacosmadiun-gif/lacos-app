@@ -98,19 +98,37 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
           ref_id: id,
         };
         if (body.account_id) outflowPayload.account_id = body.account_id;
-        await sbFetch(env, '/outflow', {
+        const { data: outflowSaved } = await sbFetch(env, '/outflow', {
           method: 'POST',
           body: JSON.stringify(outflowPayload),
         });
 
         const payment = Array.isArray(saved) ? saved[0] : saved;
-        return respond({ ...payment, ...recalc }, 201, origin);
+        const outflow = Array.isArray(outflowSaved) ? outflowSaved[0] : outflowSaved;
+        if (payment?.id && outflow?.id) {
+          await sbFetch(env, `/hutang_payments?id=eq.${payment.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ outflow_id: outflow.id }),
+          });
+        }
+        return respond({ ...payment, outflow_id: outflow?.id || payment?.outflow_id || null, ...recalc }, 201, origin);
       }
       if (method === 'DELETE') {
         const url = new URL(request.url);
         const paymentId = url.searchParams.get('payment_id');
         if (!paymentId) return err('payment_id wajib', 400, origin);
+        let { ok: payOk, data: payRows } = await sbFetch(env, `/hutang_payments?id=eq.${paymentId}&hutang_id=eq.${id}&select=id,amount,outflow_id`);
+        if (!payOk) {
+          ({ data: payRows } = await sbFetch(env, `/hutang_payments?id=eq.${paymentId}&hutang_id=eq.${id}&select=id,amount`));
+        }
+        const payment = Array.isArray(payRows) ? payRows[0] : null;
+        if (!payment) return err('Pembayaran tidak ditemukan', 404, origin);
         await sbFetch(env, `/hutang_payments?id=eq.${paymentId}&hutang_id=eq.${id}`, { method: 'DELETE' });
+        if (payment.outflow_id) {
+          await sbFetch(env, `/outflow?id=eq.${payment.outflow_id}`, { method: 'DELETE' });
+        } else {
+          await sbFetch(env, `/outflow?ref_id=eq.${id}&kategori=eq.bayar_hutang&nominal=eq.${payment.amount}`, { method: 'DELETE' });
+        }
         await recalcHutang(env, id);
         return ok({ ok: true }, origin);
       }

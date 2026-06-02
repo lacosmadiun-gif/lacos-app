@@ -128,13 +128,19 @@ function getCookie(request, name) {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-function makeCookieHeader(name, value, maxAge, clear = false, session = false) {
+function cookieSecurityAttrs(origin) {
+  const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '');
+  return isLocal ? 'SameSite=Lax' : 'Secure; SameSite=None';
+}
+
+function makeCookieHeader(name, value, maxAge, clear = false, session = false, origin = '') {
+  const securityAttrs = cookieSecurityAttrs(origin);
   if (clear) {
-    return `${name}=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0`;
+    return `${name}=; Path=/; HttpOnly; ${securityAttrs}; Max-Age=0`;
   }
   // session=true → tidak ada Max-Age, cookie hilang saat browser ditutup
   const maxAgePart = session ? '' : `; Max-Age=${maxAge}`;
-  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=None${maxAgePart}`;
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; ${securityAttrs}${maxAgePart}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -468,9 +474,9 @@ async function handleLogin(request, env, origin) {
     origin,
     {
       'Set-Cookie': [
-        makeCookieHeader('access_token',  accessToken,  ACCESS_TOKEN_TTL),
-        makeCookieHeader('refresh_token', refreshToken, REFRESH_TOKEN_TTL),
-      ].join(', '),
+        makeCookieHeader('access_token',  accessToken,  ACCESS_TOKEN_TTL, false, false, origin),
+        makeCookieHeader('refresh_token', refreshToken, REFRESH_TOKEN_TTL, false, false, origin),
+      ],
     }
   );
 }
@@ -514,7 +520,7 @@ async function handleRefresh(request, env, origin) {
     },
     200,
     origin,
-    { 'Set-Cookie': makeCookieHeader('access_token', newAccessToken, ACCESS_TOKEN_TTL) }
+    { 'Set-Cookie': makeCookieHeader('access_token', newAccessToken, ACCESS_TOKEN_TTL, false, false, origin) }
   );
 }
 
@@ -541,9 +547,9 @@ async function handleLogout(request, env, origin) {
     origin,
     {
       'Set-Cookie': [
-        makeCookieHeader('access_token',  '', 0, true),
-        makeCookieHeader('refresh_token', '', 0, true),
-      ].join(', '),
+        makeCookieHeader('access_token',  '', 0, true, false, origin),
+        makeCookieHeader('refresh_token', '', 0, true, false, origin),
+      ],
     }
   );
 }
@@ -1348,16 +1354,19 @@ async function handleStokMutasi(request, env, origin) {
     if (!mat) return err('Material tidak ditemukan', 404, origin);
 
     const newStok = (Number(mat.stok_qty) || 0) + Number(qty_delta);
-    const [mutRes] = await Promise.all([
-      sbFetch(env, '/stok_mutasi', {
-        method: 'POST',
-        body: JSON.stringify({ material_id, tipe, qty_delta: Number(qty_delta), keterangan, stok_qty_baru: newStok }),
-      }),
-      sbFetch(env, `/materials?id=eq.${material_id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ stok_qty: newStok }),
-      }),
-    ]);
+    if (newStok < 0) {
+      return err(`Stok ${mat.nama || 'material'} tidak cukup`, 422, origin);
+    }
+    const nowIso = new Date().toISOString();
+    const patchRes = await sbFetch(env, `/materials?id=eq.${material_id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stok_qty: newStok, updated_at: nowIso }),
+    });
+    if (!patchRes.ok) return err('Gagal update stok', 500, origin);
+    const mutRes = await sbFetch(env, '/stok_mutasi', {
+      method: 'POST',
+      body: JSON.stringify({ material_id, tipe, qty_delta: Number(qty_delta), keterangan, stok_qty_baru: newStok }),
+    });
     if (!mutRes.ok) return err('Gagal catat mutasi', 500, origin);
     const saved = Array.isArray(mutRes.data) ? mutRes.data[0] : mutRes.data;
     return respond({ ...saved, stok_qty_baru: newStok }, 201, origin);
@@ -1387,6 +1396,14 @@ async function generateOrderNumber(env) {
 
 async function handleOrderItems(request, env, origin, orderId, itemId) {
   const method = request.method;
+  // 1.2 Lock mutation jika order sudah final
+  if (method !== 'GET') {
+    const { data: ordD } = await sbFetch(env, `/orders?id=eq.${orderId}&select=status`);
+    const ordStatus = Array.isArray(ordD) ? ordD[0]?.status : null;
+    if (ordStatus === 'done') return err('Item tidak bisa diubah, order sudah selesai.', 422, origin);
+    if (ordStatus === 'cancelled') return err('Item tidak bisa diubah, order sudah dibatalkan.', 422, origin);
+    if (ordStatus === 'production_done') return err('Item tidak bisa diubah, stok produksi sudah dipotong.', 422, origin);
+  }
   if (method === 'GET') {
     const { ok: o, data } = await sbFetch(env, `/order_items?order_id=eq.${orderId}&order=created_at.asc`);
     if (!o) return err('Gagal ambil items', 500, origin);
@@ -2121,7 +2138,7 @@ ${portfolioUrls}
     if (path === '/ai/generate-article' && request.method === 'POST') {
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
-      if (!env.ANTHROPIC_API_KEY) return err('ANTHROPIC_API_KEY belum di-set', 500, origin);
+      if (!env.ANTHROPIC_API_KEY && !env.GROQ_API_KEY) return err('Tidak ada AI API key yang dikonfigurasi', 500, origin);
       let body;
       try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
       const { judul, ringkasan, kategori } = body;
@@ -2152,15 +2169,25 @@ PANDUAN SEO:
 OUTPUT FORMAT (wajib ikuti persis, dalam JSON):
 {
   "konten": "[isi artikel markdown lengkap]",
-  "meta_title": "[max 60 karakter, mengandung keyword utama + nama brand]",
-  "meta_description": "[max 160 karakter, compelling, mengandung keyword + benefit + lokasi]",
+  "meta_title": "[kalimat judul natural max 60 karakter — BUKAN daftar keyword, BUKAN dipisah koma. Contoh: 'Jasa Neon Box Madiun Profesional — LACOS Indonesia']",
+  "meta_description": "[kalimat deskripsi natural 1-2 kalimat max 160 karakter — BUKAN daftar keyword, BUKAN dipisah koma. Tulis benefit + lokasi dalam kalimat yang mengalir]",
   "keyword_utama": "[1 keyword utama yang ditarget]"
 }
 
 Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
 
-      try {
-        const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
+      function parseAiJson(raw) {
+        try {
+          const jsonMatch = raw.match(/\{[\s\S]*\}/);
+          return JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+        } catch {
+          return { konten: raw, meta_title: '', meta_description: '', keyword_utama: '' };
+        }
+      }
+
+      async function tryAnthropic() {
+        if (!env.ANTHROPIC_API_KEY) return null;
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -2168,26 +2195,38 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
             'anthropic-version': '2023-06-01',
           },
           body: JSON.stringify({
-            model: 'claude-haiku-4-5',
+            model: 'claude-haiku-4-5-20251001',
             max_tokens: 2048,
             messages: [{ role: 'user', content: prompt }],
           }),
         });
-        if (!aiRes.ok) {
-          const e = await aiRes.json();
-          return err(e?.error?.message || 'AI error', 500, origin);
-        }
-        const aiData = await aiRes.json();
-        const raw = aiData.content?.[0]?.text || '';
-        // Parse JSON dari response AI
-        let parsed;
-        try {
-          const jsonMatch = raw.match(/\{[\s\S]*\}/);
-          parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
-        } catch {
-          // Kalau gagal parse JSON, fallback ke raw text sebagai konten
-          parsed = { konten: raw, meta_title: '', meta_description: '', keyword_utama: '' };
-        }
+        if (!res.ok) return null;
+        const data = await res.json();
+        return parseAiJson(data.content?.[0]?.text || '');
+      }
+
+      async function tryGroq() {
+        if (!env.GROQ_API_KEY) return null;
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${env.GROQ_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            max_tokens: 2048,
+            messages: [{ role: 'user', content: prompt }],
+          }),
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return parseAiJson(data.choices?.[0]?.message?.content || '');
+      }
+
+      try {
+        const parsed = (await tryAnthropic()) ?? (await tryGroq());
+        if (!parsed) return err('Semua AI provider tidak tersedia saat ini', 503, origin);
         return ok({
           konten:           parsed.konten || '',
           meta_title:       (parsed.meta_title || '').substring(0, 60),

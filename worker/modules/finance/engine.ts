@@ -8,6 +8,7 @@ import type {
   PLOrder,
   PLPerOrderReport,
   OrderItemRow,
+  MaterialCostRow,
   CashFlowMonth,
   CashFlowReport,
   NeracaReport,
@@ -24,6 +25,21 @@ function sumNominal(entries: Array<{ nominal: number | string }>): number {
   return entries.reduce((s, e) => s + n(e.nominal), 0);
 }
 
+function normalizeUnit(unit: unknown): string {
+  return String(unit || '').replace(/Â/g, '').trim().toLowerCase();
+}
+
+function convertQtyToBase(qtyDisplay: number, satuan: unknown, mat: MaterialCostRow): number {
+  let qtyBase = n(qtyDisplay);
+  const unit = normalizeUnit(satuan);
+  if (unit && mat.unit_1 && unit === normalizeUnit(mat.unit_1) && mat.vol_1) {
+    qtyBase /= n(mat.vol_1);
+  } else if (unit && mat.unit_2 && unit === normalizeUnit(mat.unit_2) && mat.vol_2) {
+    qtyBase /= n(mat.vol_2);
+  }
+  return qtyBase;
+}
+
 const MONTHS_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
@@ -35,17 +51,18 @@ export function buildPLAggregate(
   period: Period,
   inflows: InflowEntry[],
   outflows: OutflowEntry[],
+  bebanHPPFromOrders = 0,
 ): PLAggregate {
   const pendapatan = sumNominal(inflows);
 
-  let bebanHPP  = 0;
+  const bebanHPP = bebanHPPFromOrders;
   let bebanLain = 0;
 
   for (const e of outflows) {
     const nom = n(e.nominal);
     const kat = e.kategori ?? '';
     if (kat === 'hpp_penjualan')
-      bebanHPP += nom;
+      continue; // HPP dihitung dari order/item, bukan transaksi kas
     else if (kat === 'pembelian_bahan_baku' || kat === 'bayar_hutang')
       continue; // bukan beban — asset purchase & liability payment
     else if (!kat)
@@ -74,6 +91,7 @@ export function buildOrderPL(
   order: { id: string; nomor_order: string; customer_nama: string; updated_at: string | null },
   allItems: OrderItemRow[],
   payments: Array<{ order_id: string; nominal: number | string }>,
+  materials: Map<string, MaterialCostRow> = new Map(),
 ): PLOrder {
   const pendapatan = payments
     .filter(p => p.order_id === order.id)
@@ -83,6 +101,14 @@ export function buildOrderPL(
     .filter(it => it.order_id === order.id)
     .reduce((s, it) => {
       const qty  = n(it.qty);
+      if (it.tipe === 'material') {
+        const mat = materials.get(String(it.ref_id || it.material_id || ''));
+        if (mat) {
+          const qtyBase = convertQtyToBase(qty, it.satuan, mat);
+          const baseCost = n(it.hpp) || n(mat.harga_beli) || n(it.h);
+          return s + qtyBase * baseCost;
+        }
+      }
       const cost = n(it.hpp ?? it.h);
       return s + qty * cost;
     }, 0);

@@ -12,6 +12,7 @@ import type {
   InflowEntry,
   OutflowEntry,
   OrderItemRow,
+  PLOrder,
   Account,
   AkunSaldo,
 } from './types.js';
@@ -78,10 +79,11 @@ async function computeAccountBalances(
   }
 
   return accounts.map(a => ({
-    id:    a.id,
-    nama:  a.nama,
-    tipe:  a.tipe,
-    saldo: num(a.saldo_awal)
+    id:         a.id,
+    nama:       a.nama,
+    tipe:       a.tipe,
+    saldo_awal: num(a.saldo_awal),
+    saldo:      num(a.saldo_awal)
          + (inflowSum.get(a.id)  || 0)
          - (outflowSum.get(a.id) || 0)
          + (trsIn.get(a.id)      || 0)
@@ -90,6 +92,50 @@ async function computeAccountBalances(
 }
 
 // ── Factory ───────────────────────────────────────────────────────────────────
+
+async function fetchPLOrders(
+  sbFetch: SbFetch,
+  env: unknown,
+  from: string,
+  to: string,
+): Promise<PLOrder[]> {
+  const { data: rawOrders } = await sbFetch(env,
+    `/orders?status=eq.done` +
+    `&updated_at=gte.${from}` +
+    `&updated_at=lte.${to}T23:59:59` +
+    `&select=id,nomor_order,customer_nama,updated_at` +
+    `&order=updated_at.desc&limit=500`,
+  );
+
+  type OrderRow = { id: string; nomor_order: string; customer_nama: string; updated_at: string };
+  const orders = asArray<OrderRow>(rawOrders);
+  if (!orders.length) return [];
+
+  const ids = orders.map(o => o.id).join(',');
+  const [{ data: rawItems }, { data: rawPays }] = await Promise.all([
+    sbFetch(env, `/order_items?order_id=in.(${ids})&select=order_id,ref_id,material_id,qty,satuan,harga_satuan,hpp,h,tipe`),
+    sbFetch(env, `/order_payments?order_id=in.(${ids})&select=order_id,nominal`),
+  ]);
+
+  const items = asArray<OrderItemRow>(rawItems);
+  const pays  = asArray<{ order_id: string; nominal: number | string }>(rawPays);
+  const materialIds = [...new Set(
+    items
+      .filter(it => it.tipe === 'material')
+      .map(it => it.ref_id || it.material_id)
+      .filter(Boolean),
+  )];
+  let materialMap = new Map();
+  if (materialIds.length) {
+    const { data: rawMats } = await sbFetch(
+      env,
+      `/materials?id=in.(${materialIds.join(',')})&select=id,harga_beli,unit,vol_1,unit_1,vol_2,unit_2`,
+    );
+    materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
+  }
+
+  return orders.map(o => buildOrderPL(o, items, pays, materialMap));
+}
 
 export function createFinanceHandler({
   sbFetch,
@@ -119,8 +165,12 @@ export function createFinanceHandler({
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
-      const { inflows, outflows } = await fetchLedger(sbFetch, env, period.from, period.to);
-      return ok(buildPLAggregate(period, inflows, outflows), origin);
+      const [{ inflows, outflows }, plOrders] = await Promise.all([
+        fetchLedger(sbFetch, env, period.from, period.to),
+        fetchPLOrders(sbFetch, env, period.from, period.to),
+      ]);
+      const orderHpp = plOrders.reduce((s, o) => s + o.hpp, 0);
+      return ok(buildPLAggregate(period, inflows, outflows, orderHpp), origin);
     }
 
     if (sub0 === 'pl-orders') {
@@ -128,28 +178,7 @@ export function createFinanceHandler({
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
 
-      const { data: rawOrders } = await sbFetch(env,
-        `/orders?status=eq.done` +
-        `&updated_at=gte.${period.from}` +
-        `&updated_at=lte.${period.to}T23:59:59` +
-        `&select=id,nomor_order,customer_nama,updated_at` +
-        `&order=updated_at.desc&limit=500`,
-      );
-
-      type OrderRow = { id: string; nomor_order: string; customer_nama: string; updated_at: string };
-      const orders = asArray<OrderRow>(rawOrders);
-
-      if (!orders.length) return ok(buildPLPerOrderReport(period, []), origin);
-
-      const ids = orders.map(o => o.id).join(',');
-      const [{ data: rawItems }, { data: rawPays }] = await Promise.all([
-        sbFetch(env, `/order_items?order_id=in.(${ids})&select=order_id,qty,harga_satuan,hpp,h,tipe`),
-        sbFetch(env, `/order_payments?order_id=in.(${ids})&select=order_id,nominal`),
-      ]);
-
-      const items = asArray<OrderItemRow>(rawItems);
-      const pays  = asArray<{ order_id: string; nominal: number | string }>(rawPays);
-      const plOrders = orders.map(o => buildOrderPL(o, items, pays));
+      const plOrders = await fetchPLOrders(sbFetch, env, period.from, period.to);
       return ok(buildPLPerOrderReport(period, plOrders), origin);
     }
 
@@ -158,7 +187,12 @@ export function createFinanceHandler({
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
       const { inflows, outflows } = await fetchLedger(sbFetch, env, period.from, period.to);
-      return ok(buildCashFlow(period.from, period.to, inflows, outflows), origin);
+      return ok(buildCashFlow(
+        period.from,
+        period.to,
+        inflows.filter(e => !!e.account_id),
+        outflows.filter(e => !!e.account_id),
+      ), origin);
     }
 
     if (sub0 === 'neraca') {
@@ -219,6 +253,12 @@ export function createFinanceHandler({
           if (method === 'PUT') {
             type TBody = { from_account_id?: string; to_account_id?: string; nominal?: number; tanggal?: string; keterangan?: string };
             const body = await request.json() as TBody;
+            if (!body.from_account_id || !body.to_account_id)
+              return err('from_account_id dan to_account_id wajib', 400, origin);
+            if (body.from_account_id === body.to_account_id)
+              return err('Akun asal dan tujuan harus berbeda', 400, origin);
+            if (!body.nominal || body.nominal <= 0)
+              return err('Nominal wajib > 0', 400, origin);
             const patch: Record<string, unknown> = {};
             if (body.from_account_id !== undefined) patch.from_account_id = body.from_account_id;
             if (body.to_account_id   !== undefined) patch.to_account_id   = body.to_account_id;

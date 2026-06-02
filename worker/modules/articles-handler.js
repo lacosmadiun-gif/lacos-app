@@ -15,7 +15,7 @@ export function createArticlesHandler({ sbFetch, ok, err }) {
     const method = request.method;
 
     if (method === 'GET' && !id) {
-      const { ok: o, data } = await sbFetch(env, '/articles?order=created_at.desc&select=id,judul,slug,ringkasan,foto_cover,kategori,published,published_at,created_at');
+      const { ok: o, data } = await sbFetch(env, '/articles?order=created_at.desc&select=id,judul,slug,ringkasan,foto_cover,kategori,published,published_at,created_at,meta_title,meta_description');
       if (!o) return err('Gagal ambil artikel', 500, origin);
       return ok(data, origin);
     }

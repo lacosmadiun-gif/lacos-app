@@ -59,12 +59,13 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       const mat = Array.isArray(matD) ? matD[0] : null;
       if (!mat) continue;
       const stokBaru = (Number(mat.stok_qty) || 0) + qty;
-      mutations.push(
-        sbFetch(env, `/materials?id=eq.${material_id}`, {
+      const nowIso = new Date().toISOString();
+      mutations.push((async () => {
+        await sbFetch(env, `/materials?id=eq.${material_id}`, {
           method: 'PATCH',
-          body: JSON.stringify({ stok_qty: stokBaru }),
-        }),
-        sbFetch(env, '/stok_mutasi', {
+          body: JSON.stringify({ stok_qty: stokBaru, updated_at: nowIso }),
+        });
+        await sbFetch(env, '/stok_mutasi', {
           method: 'POST',
           body: JSON.stringify({
             material_id,
@@ -74,8 +75,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
             keterangan: `Goods Receipt #${receiptId.slice(-8)}`,
             ref_id: receiptId,
           }),
-        }),
-      );
+        });
+      })());
     }
     await Promise.all(mutations);
   }
@@ -216,7 +217,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           await Promise.all([
             sbFetch(env, `/materials?id=eq.${gri.material_id}`, {
               method: 'PATCH',
-              body: JSON.stringify({ stok_qty: stokBaru }),
+              body: JSON.stringify({ stok_qty: stokBaru, updated_at: new Date().toISOString() }),
             }),
             sbFetch(env, '/stok_mutasi', {
               method: 'POST',

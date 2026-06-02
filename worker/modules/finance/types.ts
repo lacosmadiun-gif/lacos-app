@@ -84,11 +84,24 @@ export interface PLAggregate {
 
 export interface OrderItemRow {
   order_id: string;
+  ref_id?: string | null;
+  material_id?: string | null;
   qty: number | string;
+  satuan?: string | null;
   harga_satuan: number | string;
   hpp:  number | string | null;
   h:    number | string | null;
   tipe: string;
+}
+
+export interface MaterialCostRow {
+  id: string;
+  harga_beli: number | string | null;
+  unit?: string | null;
+  vol_1?: number | string | null;
+  unit_1?: string | null;
+  vol_2?: number | string | null;
+  unit_2?: string | null;
 }
 
 export interface PLOrder {
@@ -137,6 +150,7 @@ export interface AkunSaldo {
   id: string;
   nama: string;
   tipe: string;
+  saldo_awal: number;
   saldo: number;
 }
 

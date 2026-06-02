@@ -1,12 +1,19 @@
 export function createHttpHelpers({ corsHeaders }) {
   function respond(body, status, allowedOrigin, extraHeaders = {}) {
+    const headers = new Headers({
+      'Content-Type': 'application/json',
+      ...corsHeaders(allowedOrigin),
+    });
+    for (const [key, value] of Object.entries(extraHeaders)) {
+      if (Array.isArray(value)) {
+        value.forEach((v) => headers.append(key, String(v)));
+      } else if (value !== undefined && value !== null) {
+        headers.set(key, String(value));
+      }
+    }
     return new Response(typeof body === 'string' ? body : JSON.stringify(body), {
       status,
-      headers: {
-        'Content-Type': 'application/json',
-        ...corsHeaders(allowedOrigin),
-        ...extraHeaders,
-      },
+      headers,
     });
   }
 
