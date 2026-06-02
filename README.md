@@ -53,6 +53,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
 - Worker is not Git-auto-deployed yet; deploy Worker manually with Wrangler.
 - `supabase/seed.sql` and local dummy schema are local-dev assets, not production migrations.
+- Production DB delta for the advanced webapp is prepared in `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE_2026-06-02.md` before applying.
 - Current cleanup work is documented in `PROJECT_STATE_2026-06-02.md` and `memory/repo_cleanup_audit_2026-06-02.md`.
 
 ## Local Dev

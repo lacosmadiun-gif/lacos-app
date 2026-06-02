@@ -63,6 +63,92 @@ Important:
 
 Reference: `WEBAPP_PROOF_OF_STATE_2026-06-01.md`
 
+## Production DB Delta Prepared
+
+Prepared migration: `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`.
+
+Purpose:
+
+- Bring production DB schema up to the current advanced Worker/frontend contract.
+- Keep local dummy data and `supabase/seed.sql` out of production.
+- Allow Worker deploy before pushing `frontend/` to `main`, because webapp Pages auto deploys from GitHub.
+
+Included schema:
+
+- `orders.revision_count`
+- `order_payments.inflow_id` plus FK to `inflow(id)`
+- `hutang_payments.outflow_id` plus FK to `outflow(id)`
+- `order_attachments` Trello/file metadata columns
+- `order_stage_deadlines`
+- `staff_tasks`
+- Supporting indexes, service-role grants, and RLS on the new operational tables
+
+Local validation:
+
+- `npx.cmd supabase db reset` succeeded on 2026-06-02 with this migration included.
+- `npx.cmd supabase migration list --local` shows local migration `20260602072327`.
+- Read-only Worker smoke after reset passed: `/auth/login`, `/orders`, `/finance/accounts`, `/hutang`, and `/hutang/:id/payments` returned `200`; hutang payment rows include `outflow_id`.
+- This migration is not applied to production yet.
+
+Production preflight SQL to run before applying:
+
+```sql
+select table_name
+from information_schema.tables
+where table_schema = 'public'
+  and table_name in (
+    'orders',
+    'order_payments',
+    'hutang_payments',
+    'inflow',
+    'outflow',
+    'order_attachments',
+    'order_stage_deadlines',
+    'staff_tasks'
+  )
+order by table_name;
+
+select table_name, column_name, data_type, is_nullable
+from information_schema.columns
+where table_schema = 'public'
+  and (table_name, column_name) in (
+    ('orders', 'revision_count'),
+    ('order_payments', 'inflow_id'),
+    ('hutang_payments', 'outflow_id'),
+    ('order_attachments', 'trello_card_id'),
+    ('order_attachments', 'trello_attachment_id'),
+    ('order_attachments', 'file_name'),
+    ('order_attachments', 'file_size'),
+    ('order_attachments', 'mime_type'),
+    ('order_attachments', 'trello_url'),
+    ('order_attachments', 'uploaded_by_user_id'),
+    ('order_attachments', 'uploaded_by_name'),
+    ('order_attachments', 'is_deleted'),
+    ('order_attachments', 'filename'),
+    ('order_attachments', 'url')
+  )
+order by table_name, column_name;
+
+select conname, conrelid::regclass as table_name, confrelid::regclass as references_table
+from pg_constraint
+where contype = 'f'
+  and conrelid in (
+    to_regclass('public.order_payments'),
+    to_regclass('public.hutang_payments')
+  )
+  and conname in (
+    'order_payments_inflow_id_fkey',
+    'hutang_payments_outflow_id_fkey'
+  )
+order by conname;
+```
+
+Expected preflight reading:
+
+- Core tables `orders`, `order_payments`, `hutang_payments`, `inflow`, and `outflow` must exist before applying.
+- Missing delta columns/tables are expected and are what the migration fills.
+- If a core table is missing, stop and inspect production schema before applying anything.
+
 ## Current Working Tree Categories
 
 The working tree contains mixed work across several areas:
@@ -113,7 +199,7 @@ Local stack:
 - Worker local started at `http://127.0.0.1:8787`.
 - Frontend local started at `http://localhost:8788`.
 - `npx.cmd supabase db reset` succeeded.
-- Migrations applied: `202605110001_attendance.sql`, `20260525043252_local_finance_dummy_schema.sql`.
+- Migrations applied: `202605110001_attendance.sql`, `20260525043252_local_finance_dummy_schema.sql`, `20260602072327_production_webapp_advanced_delta.sql`.
 - Seed applied: `supabase/seed.sql`.
 
 Static/syntax checks:
@@ -155,7 +241,7 @@ Guard/mutation smoke:
 
 Remaining gaps before production:
 
-- Create production-specific DB migration; do not apply `supabase/seed.sql` or local dummy schema to production.
+- Review/apply production-specific DB migration; do not apply `supabase/seed.sql` or local dummy schema to production.
 - Deploy Worker manually with `wrangler deploy`.
 - Smoke test live Worker.
 - Run browser/UI regression.
