@@ -42,6 +42,11 @@
 | K3 | MEDIUM | Shortcut "Tahun Ini" dan "Bulan Lalu" di period filter | ✅ DONE |
 | K4 | MEDIUM | Transfer antar akun edit/delete — worker: `PUT/DELETE /finance/accounts/transfers/:id`; frontend: `openEditTransfer()`, `deleteTransfer()` | ✅ DONE |
 | K5 | MEDIUM | Rekap "Pengeluaran Lainnya" drilldown — klik progress bar toggle inline list transaksi | ✅ DONE |
+| K9 | HIGH | Edit akun bisa mereset `saldo_awal` ke 0 — fix: `/finance/accounts` return `saldo_awal` + `saldo` computed | ✅ DONE 2026-05-25 |
+| K10 | HIGH | Hapus pembayaran hutang tidak menghapus outflow `bayar_hutang` — fix: `hutang_payments.outflow_id` + delete linked outflow | ✅ DONE 2026-05-25 |
+| K12 | MEDIUM | Filter akun tab Transaksi tidak populate jika `ACCOUNTS` belum diload — fix: preload `loadAkun()` saat buka/apply Transaksi | ✅ DONE 2026-05-25 |
+| K14 | LOW | `PUT /finance/accounts/transfers/:id` kurang validasi server-side — fix: validasi wajib akun, akun beda, nominal > 0 | ✅ DONE 2026-05-25 |
+| CF1 | HIGH | Arus Kas menghitung outflow non-kas (`hpp_penjualan`) dan inflow tanpa akun, sehingga tidak selaras dengan mutasi kas/bank | ✅ DONE 2026-05-25 |
 
 ## Gap Yang Belum Dikerjakan
 
@@ -51,6 +56,24 @@
 | K7 | LOW | `deleteAkun` pakai `confirmAction()` bukan `showConfirm()` — inkonsisten |
 | K8 | LOW | Tidak ada komparasi YoY |
 
+## Debug Session 2026-05-25 - Sisa Temuan
+
+Local dummy environment sudah tersedia untuk debug tanpa menyentuh data live. Baca `memory/local_dev_supabase.md`.
+
+Sudah diverifikasi lokal dengan dummy data:
+- `/finance/accounts`: `saldo_awal` dan `saldo` keluar; Kas Kecil `2.500.000 → 4.885.000`.
+- `/finance/cashflow?from=2026-05-01&to=2026-05-31`: hanya transaksi dengan `account_id`; total masuk `5.310.000`, keluar `1.925.000`, net `3.385.000`.
+- `/finance/pl?from=2026-05-01&to=2026-05-31`: tetap accrual/P&L; pendapatan `5.560.000`, HPP `2.150.000`, beban lain `175.000`, laba `3.235.000`.
+- Delete hutang payment menghapus outflow terkait dan recalc hutang ke `unpaid` jika tidak ada payment.
+
+Sisa kandidat bug:
+
+| ID | Prioritas | Deskripsi |
+|---|---|---|
+| K11 | MEDIUM | Hapus pembayaran order menghapus inflow by `ref_id=order_id + nominal`, rawan salah kalau satu order punya dua payment nominal sama. Perlu linkage deterministik payment->inflow. |
+| K13 | MEDIUM | Summary Transaksi dan laporan bisa terpotong oleh limit hardcoded (`/pembukuan` default 500, finance ledger 2000). |
+| K15 | LOW | Beberapa render finance belum escape string user-controlled, misalnya keterangan transfer/laporan. |
+
 ## Batasan Yang Tidak Boleh Diubah
 
 - **`ref_id` di `pembukuan`** — dipakai untuk drilldown; jangan ubah schema
@@ -58,3 +81,9 @@
 - **`generatePdf('laporan_keuangan', data, filename, fallbackFn)`** — signature tetap
 - **Entry ber-ref_id protected dari delete** — hapus dari sumbernya
 - **Worker `finance/handler.ts`** pakai `sub0/sub1/sub2` routing: `sub = parts.split('/')`
+
+## Update Debug Lokal 2026-05-25
+
+- K16 DONE: `/finance/pl-orders` memperbaiki HPP material proporsi. Report sekarang membawa `ref_id/material_id/satuan`, fetch konversi material, lalu hitung HPP material dari qty unit dasar.
+- Verifikasi lokal pada `INV-20260525-001`: material Akrilik `900 cm²`, pendapatan `34.200`, HPP `15.750`, laba kotor `18.450`.
+- K17 DONE: order selesai tidak lagi membuat `outflow` HPP di tab Transaksi. `/finance/pl` mengambil HPP dari per-order, sedangkan Transaksi hanya mencatat kas/bank nyata.

@@ -36,7 +36,7 @@
 
 | ID | Prioritas | Deskripsi |
 |---|---|---|
-| P8 | VERIFY | `order_type` DB mismatch — CLAUDE.md: `design_prod/file_prod/retail`, code: `produksi/direct` — cek Supabase dulu |
+| P8 | DONE | `order_type` DB mismatch utama sudah dirapikan: create order dan tombol Produksi web memakai `design_prod`, Direct tetap `direct`. `file_prod/retail` belum menjadi pilihan UI web. |
 
 ## Batasan Yang Tidak Boleh Diubah
 

@@ -2,6 +2,9 @@
 
 > Memory dipindah ke dalam repo (`memory/`) agar portabel di semua PC. Baca ini PERTAMA setiap sesi baru.
 
+## Repo Hygiene
+- [Repo Cleanup Audit 2026-06-02](repo_cleanup_audit_2026-06-02.md) - peta working tree `lacos-app`, risiko per layer, urutan commit/branch, dan aturan staging agar cleanup tidak mencampur fitur
+
 ## Local Dev
 - [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live (2026-05-25)
 

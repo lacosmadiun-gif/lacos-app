@@ -1,0 +1,131 @@
+# AGENTS.md - Lacos App Agent Guide
+
+This file is the first stop for any coding agent working in this repo.
+
+## Read Order
+
+Before changing code, read these root files in this order:
+
+1. `AGENTS.md`
+2. `README.md`
+3. `PROJECT_CONTEXT.md`
+4. `PROJECT_STATE_2026-06-02.md`
+5. `memory/MEMORY.md` for detailed module notes
+
+If a task touches a specific area, also read the matching memory file:
+
+- `landing/`: `memory/landing_seo_indexing_2026-06-01.md`
+- `frontend/`: `WEBAPP_PROOF_OF_STATE_2026-06-01.md`, `memory/project_penjualan_bugfix_plan.md`
+- `worker/`: `PROJECT_CONTEXT.md`, `memory/project_mobile.md`
+- `mobile/`: `memory/project_mobile.md`
+- `supabase/`: `memory/local_dev_supabase.md`, `memory/local_dummy_expected.md`
+- repo cleanup: `memory/repo_cleanup_audit_2026-06-02.md`
+
+If docs conflict with code, inspect the code and explain the conflict before acting.
+
+## Repo Map
+
+- `landing/`: public website at `https://lacosindonesia.com`
+- `frontend/`: desktop webapp for `app.lacosindonesia.com` / Cloudflare Pages `database-app-csk`
+- `worker/`: Cloudflare Worker API `db-app-worker`
+- `mobile/`: Quasar + Capacitor mobile app
+- `supabase/`: local Supabase config, migrations, and dummy seed
+- `memory/`: detailed project notes and session history
+- `scripts/`: local helper scripts
+
+## Current High-Level State
+
+- Landing page is live and connected to GitHub auto deploy from `main`.
+- Landing SEO/article route fixes were pushed and verified on 2026-06-02.
+- Webapp local source in this repo is more advanced than the currently safe production baseline.
+- Webapp advanced changes must be promoted as a coordinated set: DB migration, Worker, then frontend.
+- The working tree currently contains mixed uncommitted work across docs, Supabase local dev, Worker correctness, and frontend UI.
+
+Read `PROJECT_STATE_2026-06-02.md` before deciding what to commit, deploy, or clean.
+
+## Hard Safety Rules
+
+- Do not deploy from repo root.
+- Do not run `git add .` for cleanup work.
+- Do not push large cleanup directly to `main`.
+- Do not apply `supabase/seed.sql` to production.
+- Do not apply the local dummy migration `supabase/migrations/20260525043252_local_finance_dummy_schema.sql` directly to production.
+- Do not deploy advanced `frontend/` without the matching Worker and DB schema.
+- Do not deploy Worker changes without checking mobile impact in `memory/project_mobile.md`.
+- Do not manually deploy `landing/` with Wrangler unless it is an emergency; normal landing deploy is GitHub push to `main`.
+- Do not revert user or previous-agent changes unless explicitly asked.
+- Keep landing, desktop webapp, mobile, Worker, and Supabase changes separated by commit/branch where possible.
+
+## Deployment Rules
+
+Landing normal workflow:
+
+```powershell
+git add landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md PROJECT_STATE_2026-06-02.md memory/<relevant-docs>
+git commit -m "..."
+git push origin main
+```
+
+Cloudflare Pages project `lacos-landing` auto deploys from `main`.
+
+Webapp production promotion workflow:
+
+1. Audit production DB.
+2. Create small production migration.
+3. Deploy Worker first.
+4. Smoke test Worker endpoints.
+5. Deploy `frontend/` to Pages project `database-app-csk`.
+6. Smoke test `app.lacosindonesia.com`.
+
+Worker deploy:
+
+```powershell
+cd worker
+npm install
+wrangler deploy
+```
+
+Frontend webapp deploy:
+
+```powershell
+cd frontend
+wrangler pages deploy . --project-name database-app-csk
+```
+
+## Git Rules
+
+Recommended branches:
+
+- `main`: production-ready.
+- `repo/cleanup-state-audit`: current audit branch.
+- `docs/root-documentation`: root documentation consolidation.
+- `local-dev/supabase-*`: local Supabase tooling.
+- `fix/worker-order-finance-*`: Worker correctness.
+- `fix/frontend-order-modal-*`: frontend order modal.
+- `chore/repo-hygiene-*`: ignored files, artifact cleanup, encoding cleanup.
+
+For staging:
+
+```powershell
+git status -sb
+git diff --stat
+git add -p
+git diff --cached --stat
+```
+
+## UI Rules
+
+- No emoji in UI labels, badges, buttons, sidebar, placeholders, or warnings.
+- Use flat SVG icons with `currentColor`.
+- Do not add decorative UI work unrelated to the task.
+- For mobile, follow the design system in `CLAUDE.md` and `memory/project_mobile.md`.
+
+## Local Dev Quick Facts
+
+- Frontend local: `http://localhost:8788`
+- Worker local: `http://localhost:8787`
+- Supabase API local: `http://127.0.0.1:54321`
+- Supabase Studio local: `http://127.0.0.1:54323`
+- Dummy login: `admin@local.test / password123`
+
+Read `memory/local_dev_supabase.md` before running local Supabase reset.

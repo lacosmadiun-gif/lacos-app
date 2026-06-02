@@ -1,5 +1,6 @@
 # Lacos WebApp — CLAUDE.md
 
+> Baca `AGENTS.md`, `README.md`, dan `PROJECT_STATE_2026-06-02.md` sebelum mulai task apapun.
 > Baca `PROJECT_CONTEXT.md` sebelum mulai task apapun.
 > Memory ada di `memory/` (dalam repo ini) — baca `memory/MEMORY.md` untuk index lengkap.
 > Untuk task mobile (folder `mobile/`) — baca `memory/project_mobile.md` terlebih dahulu.
@@ -121,11 +122,15 @@ cd lacos-app/mobile && npm install
 cd worker ; npm install ; wrangler deploy
 
 # Webapp Frontend
-cd frontend ; wrangler pages deploy . --project-name database-app-csk --branch production
+cd frontend ; wrangler pages deploy . --project-name database-app-csk
 
-# Landing Page
-cd landing ; wrangler pages deploy . --project-name lacos-landing
+# Landing Page normal workflow
+# Edit landing/, commit, lalu push ke main.
+# Cloudflare Pages project lacos-landing auto deploy dari GitHub.
+git push origin main
 ```
+
+Manual `wrangler pages deploy . --project-name lacos-landing` untuk landing hanya emergency. Jika terpaksa manual deploy, commit dan push state yang sama segera setelahnya agar GitHub tetap source of truth.
 
 ### Catatan: "0 files uploaded (N already uploaded)"
 

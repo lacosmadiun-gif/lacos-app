@@ -1,0 +1,108 @@
+# Local Dev Supabase + Worker (2026-05-25)
+
+Tujuan: debug webapp tanpa menyentuh Supabase/Worker production.
+
+## Status Setup Terakhir
+
+- Frontend lokal: `http://localhost:8788`
+- Worker lokal: `http://localhost:8787`
+- Supabase API lokal: `http://127.0.0.1:54321`
+- Supabase Studio lokal: `http://127.0.0.1:54323`
+- Supabase DB lokal: `postgresql://postgres:postgres@127.0.0.1:54322/postgres`
+
+Login dummy:
+
+```text
+email: admin@local.test
+password: password123
+```
+
+Seed lokal membuat user ini di `auth.users` dan `public.app_users`, role admin, plus data dummy untuk tabel boot frontend:
+`data_dump`, `settings`, `templates`, `products`, `product_variants`, `finishing_options`, materials, suppliers, customers, orders, finance, purchases, hutang, dan tabel persediaan pendukung.
+
+Seed juga berisi data audit 3 bulan (`2026-03-01` sampai `2026-05-25`) dengan prefix:
+`INV-AUDIT-*`, `PO-AUDIT-*`, `EXP-AUDIT-*`, dan `TRF-AUDIT-*`.
+Expected result audit ada di `memory/local_dummy_expected.md`.
+
+## Cara Start di Device Baru
+
+Pastikan Docker Desktop jalan.
+
+```powershell
+# 1. Install worker dependency
+cd worker
+npm install
+
+# 2. Start Supabase local dari root repo
+cd ..
+npx supabase start
+
+# 3. Jalankan frontend static server
+python -m http.server 8788 --directory frontend
+
+# 4. Jalankan worker lokal
+cd worker
+wrangler dev --port 8787 --local
+```
+
+Jika `wrangler` belum global, pakai:
+
+```powershell
+npx wrangler dev --port 8787 --local
+```
+
+## File Penting
+
+- `supabase/config.toml`: config Supabase local.
+- `supabase/migrations/202605110001_attendance.sql`: sekarang juga membuat `roles` dan `app_users`, karena migration attendance butuh `app_users`.
+- `supabase/migrations/20260525043252_local_finance_dummy_schema.sql`: schema dummy lokal untuk debug modul Keuangan + Persediaan.
+- `supabase/seed.sql`: seed dummy akun, transaksi, order, payment, material, supplier, hutang, PO items, mutasi stok, dan riwayat harga.
+- `memory/local_dummy_expected.md`: angka patokan untuk audit dummy 3 bulan.
+- `supabase/seed.sql`: juga seed `admin@local.test/password123` dan tabel lama yang dipakai boot frontend (`data_dump`, `settings`, `templates`, `products`, variants, finishing).
+- `worker/.dev.vars`: local-only, gitignored, berisi Supabase local URL/key dan `APP_SECRET`.
+- `worker/.dev.vars.example`: template env lokal.
+
+## Catatan Worker/Frontend Local
+
+- `frontend/index.html` memilih `WORKER_URL = http://localhost:8787` hanya saat hostname `localhost` atau `127.0.0.1`. Production tetap pakai worker live.
+- `worker/modules/contracts.js` pernah punya debug `fetch()` di `validateDeps()` yang membuat `wrangler dev` gagal start karena I/O di global scope. Debug fetch itu sudah dihapus.
+- `worker/modules/http.js` sekarang bisa append multiple `Set-Cookie` header. Jangan gabungkan dua cookie dengan `.join(', ')`.
+- `worker/index.js` pakai cookie attribute berbeda untuk local:
+  - localhost: `HttpOnly; SameSite=Lax`
+  - production HTTPS: `HttpOnly; Secure; SameSite=None`
+
+## Verifikasi Cepat
+
+```powershell
+# Login via worker lokal
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$headers = @{ Origin='http://localhost:8788' }
+$body = @{ email='admin@local.test'; password='password123' } | ConvertTo-Json
+Invoke-WebRequest -Method Post -Uri 'http://localhost:8787/auth/login' -Headers ($headers + @{ 'Content-Type'='application/json' }) -Body $body -WebSession $session
+Invoke-WebRequest -Method Get -Uri 'http://localhost:8787/auth/me' -Headers $headers -WebSession $session
+Invoke-WebRequest -Method Get -Uri 'http://localhost:8787/finance/accounts' -Headers $headers -WebSession $session
+Invoke-WebRequest -Method Get -Uri 'http://localhost:8787/pembukuan?from=2026-05-01&to=2026-05-31' -Headers $headers -WebSession $session
+```
+
+Expected terakhir:
+
+- `/auth/login`: 200
+- `/auth/me`: 200
+- `/finance/accounts`: return akun dummy
+- `/pembukuan?...`: return 10 transaksi dummy
+
+## Reset Data Dummy
+
+```powershell
+npx supabase db reset
+```
+
+Ini hanya reset Supabase lokal Docker, bukan production.
+
+## Stop Local Stack
+
+```powershell
+npx supabase stop
+```
+
+Untuk worker/frontend yang dijalankan manual, stop terminal prosesnya.

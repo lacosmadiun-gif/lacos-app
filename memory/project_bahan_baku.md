@@ -37,3 +37,19 @@ Tidak pakai `stok_mutasi` langsung (tabel itu guarded di Worker, frontend tidak 
 - **`M` array structure** — dipakai di kalkulasi produk, PO item picker, dan order item picker
 - **`loadAll()`** — memuat M sekaligus; jangan pisah tanpa pertimbangan
 - **`stok_mutasi` table** — guard di Worker, tidak boleh diakses langsung dari frontend
+
+## Update Debug Lokal 2026-05-25
+
+Selesai:
+
+- BB4 HIGH: schema/seed lokal dilengkapi untuk `material_price_history`, `stok_mutasi`, `purchase_items`, `goods_receipts`, `goods_receipt_items`, `order_timeline`, dan kolom order item yang dipakai Worker/frontend.
+- BB5 HIGH: order produk sekarang mengurangi stok material BOM saat status selesai; direct material tetap didukung.
+- BB6 HIGH: stok negatif ditolak dari `/stok-mutasi` dan status order tidak berubah kalau stok BOM kurang.
+- BB7 MEDIUM: UI riwayat mutasi memperbaiki hitungan stok sebelum/sesudah, unit material, dan link order.
+- BB8 MEDIUM: edit material frontend tidak lagi menghapus `sq`, `sm`, `created_at`, `updated_at` lokal; supplier disimpan sebagai nama, bukan id dropdown.
+- BB9 MEDIUM: emoji di label/pesan persediaan diganti teks netral.
+- BB11 HIGH: HPP keuangan untuk jual material proporsi diperbaiki. Item material sekarang dihitung ke unit dasar dulu sebelum outflow HPP dicatat.
+
+Catatan sisa:
+
+- BB10 HIGH: update stok masih read-then-patch di Worker, belum atomic lintas request. Guard negatif sudah ada, tetapi concurrency penuh sebaiknya dipindah ke RPC/Postgres function.
