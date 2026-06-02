@@ -36,9 +36,11 @@ If docs conflict with code, inspect the code and explain the conflict before act
 ## Current High-Level State
 
 - Landing page is live and connected to GitHub auto deploy from `main`.
+- Desktop webapp Pages project `database-app-csk` is also connected to GitHub auto deploy from `main`.
 - Landing SEO/article route fixes were pushed and verified on 2026-06-02.
 - Webapp local source in this repo is more advanced than the currently safe production baseline.
 - Webapp advanced changes must be promoted as a coordinated set: DB migration, Worker, then frontend.
+- Worker is not Git-auto-deployed yet; Worker deploy remains manual via Wrangler.
 - The working tree currently contains mixed uncommitted work across docs, Supabase local dev, Worker correctness, and frontend UI.
 
 Read `PROJECT_STATE_2026-06-02.md` before deciding what to commit, deploy, or clean.
@@ -52,29 +54,29 @@ Read `PROJECT_STATE_2026-06-02.md` before deciding what to commit, deploy, or cl
 - Do not apply the local dummy migration `supabase/migrations/20260525043252_local_finance_dummy_schema.sql` directly to production.
 - Do not deploy advanced `frontend/` without the matching Worker and DB schema.
 - Do not deploy Worker changes without checking mobile impact in `memory/project_mobile.md`.
-- Do not manually deploy `landing/` with Wrangler unless it is an emergency; normal landing deploy is GitHub push to `main`.
+- Do not manually deploy `frontend/` or `landing/` with Wrangler unless it is an emergency; normal Pages deploy is GitHub push to `main`.
 - Do not revert user or previous-agent changes unless explicitly asked.
 - Keep landing, desktop webapp, mobile, Worker, and Supabase changes separated by commit/branch where possible.
 
 ## Deployment Rules
 
-Landing normal workflow:
+Pages normal workflow for `frontend/` and `landing/`:
 
 ```powershell
-git add landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md PROJECT_STATE_2026-06-02.md memory/<relevant-docs>
+git add frontend/<changed-files> landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md PROJECT_STATE_2026-06-02.md memory/<relevant-docs>
 git commit -m "..."
 git push origin main
 ```
 
-Cloudflare Pages project `lacos-landing` auto deploys from `main`.
+Cloudflare Pages projects `database-app-csk` and `lacos-landing` auto deploy from `main`.
 
-Webapp production promotion workflow:
+Advanced webapp production promotion workflow:
 
 1. Audit production DB.
 2. Create small production migration.
 3. Deploy Worker first.
 4. Smoke test Worker endpoints.
-5. Deploy `frontend/` to Pages project `database-app-csk`.
+5. Push `frontend/` changes to `main` so Pages deploys `database-app-csk`.
 6. Smoke test `app.lacosindonesia.com`.
 
 Worker deploy:
@@ -85,12 +87,7 @@ npm install
 wrangler deploy
 ```
 
-Frontend webapp deploy:
-
-```powershell
-cd frontend
-wrangler pages deploy . --project-name database-app-csk
-```
+Manual `wrangler pages deploy` for Pages projects is emergency-only and must be followed by a commit/push of the same source state.
 
 ## Git Rules
 

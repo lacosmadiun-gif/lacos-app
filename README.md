@@ -47,9 +47,11 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 ## Current Important State
 
 - Landing is now GitHub-connected. Push to `main` triggers Cloudflare Pages auto deploy for `lacos-landing`.
-- Manual Wrangler deploy for landing should only be used in emergencies.
+- Desktop webapp is also GitHub-connected. Push to `main` triggers Cloudflare Pages auto deploy for `database-app-csk`.
+- Manual Wrangler deploy for Pages projects should only be used in emergencies.
 - Desktop webapp local source is advanced and not safe to deploy alone.
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
+- Worker is not Git-auto-deployed yet; deploy Worker manually with Wrangler.
 - `supabase/seed.sql` and local dummy schema are local-dev assets, not production migrations.
 - Current cleanup work is documented in `PROJECT_STATE_2026-06-02.md` and `memory/repo_cleanup_audit_2026-06-02.md`.
 
@@ -85,15 +87,15 @@ password123
 
 ## Deploy
 
-Landing normal deploy:
+Pages normal deploy for `frontend/` and `landing/`:
 
 ```powershell
-git add landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md PROJECT_STATE_2026-06-02.md memory/<relevant-docs>
+git add frontend/<changed-files> landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md PROJECT_STATE_2026-06-02.md memory/<relevant-docs>
 git commit -m "..."
 git push origin main
 ```
 
-Cloudflare deploys `lacos-landing` automatically after the push.
+Cloudflare deploys `database-app-csk` and `lacos-landing` automatically after the push.
 
 Worker deploy:
 
@@ -103,12 +105,7 @@ npm install
 wrangler deploy
 ```
 
-Desktop webapp deploy:
-
-```powershell
-cd frontend
-wrangler pages deploy . --project-name database-app-csk
-```
+Manual `wrangler pages deploy` for webapp or landing is emergency-only. If manual deploy is used, commit and push the same source state immediately afterward.
 
 ## Cleanup Warning
 

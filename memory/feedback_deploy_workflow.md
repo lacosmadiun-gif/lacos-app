@@ -9,34 +9,39 @@ Kalau webapp kelihatan broken di prod (fitur hilang, tampilan awal, modul tidak 
 
 **Worker deploy**: Sejak session 16, worker pakai `opentype.js` npm package. Sebelum `wrangler deploy`, pastikan `npm install` sudah dijalankan di `worker/` kalau baru clone atau ada dependency baru.
 
-## Urutan Deploy
+## Urutan Promote Advanced Webapp
 
 ```powershell
-# 1. Worker dulu (kalau ada perubahan worker/)
+# 1. Worker dulu kalau ada perubahan worker/
 cd worker ; npm install ; wrangler deploy
 
-# 2. Frontend webapp
-cd frontend ; wrangler pages deploy . --project-name database-app-csk
-
+# 2. Frontend webapp via GitHub auto deploy
+cd ..
+git add -- frontend/<changed-files> memory/<relevant-docs>
+git commit -m "..."
+git push origin main
 ```
 
 **Jangan skip `npm install` di worker** — opentype.js bundled via npm, bukan CDN.
 
-## Landing Page Deploy - GitHub Auto Deploy
+## Pages Deploy - GitHub Auto Deploy
 
-Mulai 2026-06-02, `lacos-landing` sudah connect ke GitHub repo:
+Mulai 2026-06-02, Pages projects berikut sudah connect ke GitHub repo:
 
 - Repo: `https://github.com/lacosmadiun-gif/lacos-app`
 - Branch production: `main`
-- Source folder yang relevan: `landing/`
-- Cloudflare Pages project: `lacos-landing`
-- Domain: `https://lacosindonesia.com`
+- Cloudflare Pages project `lacos-landing`
+  - Source folder relevan: `landing/`
+  - Domain: `https://lacosindonesia.com`
+- Cloudflare Pages project `database-app-csk`
+  - Source folder relevan: `frontend/`
+  - Domain: `https://app.lacosindonesia.com`
 
-Workflow normal untuk landing sekarang:
+Workflow normal untuk landing/webapp frontend sekarang:
 
 ```powershell
 cd "D:\Lacos WebApp - Codex\lacos-app"
-git add -- landing/index.html landing/functions/[[catchall]].js memory
+git add -- landing/<changed-files> frontend/<changed-files> memory/<relevant-docs>
 git commit -m "..."
 git push origin main
 ```
@@ -45,6 +50,7 @@ Cloudflare Pages otomatis deploy setelah push ke `main`. Verifikasi dengan:
 
 ```powershell
 wrangler pages deployment list --project-name lacos-landing
+wrangler pages deployment list --project-name database-app-csk
 ```
 
 Deploy otomatis pertama yang diverifikasi:
@@ -55,4 +61,19 @@ Deploy otomatis pertama yang diverifikasi:
 - Branch: `main`
 - Source: `845cb99`
 
-Jangan pakai manual `wrangler pages deploy . --project-name lacos-landing` untuk landing kecuali emergency. Manual deploy bisa membuat production berbeda dari GitHub. Kalau terpaksa manual deploy, commit dan push file yang sama segera setelahnya agar Git tetap menjadi source of truth.
+Deploy otomatis webapp yang diverifikasi:
+
+- Project: `database-app-csk`
+- Git Provider: `Yes`
+- Latest production deployment observed: branch `main`, source `4329af2`
+- Previous production deployment observed: branch `main`, source `845cb99`
+
+Jangan pakai manual `wrangler pages deploy` untuk `lacos-landing` atau `database-app-csk` kecuali emergency. Manual deploy bisa membuat production berbeda dari GitHub. Kalau terpaksa manual deploy, commit dan push file yang sama segera setelahnya agar Git tetap menjadi source of truth.
+
+Catatan: Worker `db-app-worker` belum ikut workflow GitHub auto deploy. Perubahan `worker/` masih deploy manual:
+
+```powershell
+cd worker
+npm install
+wrangler deploy
+```

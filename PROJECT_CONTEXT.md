@@ -15,7 +15,9 @@ Root docs are mandatory entrypoints for agents. Read these before touching code:
 Current critical state:
 
 - Landing deploy is GitHub auto deploy from `main` to Cloudflare Pages `lacos-landing`.
-- Manual landing deploy with Wrangler is emergency-only.
+- Webapp frontend deploy is GitHub auto deploy from `main` to Cloudflare Pages `database-app-csk`.
+- Manual Pages deploy with Wrangler is emergency-only.
+- Worker deploy remains manual via `wrangler deploy`.
 - Advanced desktop webapp must not be deployed without matching Worker and DB schema.
 - `supabase/seed.sql` and local dummy migration are local-only.
 - Current repo cleanup audit is documented in `PROJECT_STATE_2026-06-02.md` and `memory/repo_cleanup_audit_2026-06-02.md`.

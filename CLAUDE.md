@@ -121,14 +121,20 @@ cd lacos-app/mobile && npm install
 # Worker (wajib npm install dulu jika baru clone)
 cd worker ; npm install ; wrangler deploy
 
-# Webapp Frontend
-cd frontend ; wrangler pages deploy . --project-name database-app-csk
+# Webapp Frontend normal workflow
+# Edit frontend/, commit, lalu push ke main.
+# Cloudflare Pages project database-app-csk auto deploy dari GitHub.
+git push origin main
 
 # Landing Page normal workflow
 # Edit landing/, commit, lalu push ke main.
 # Cloudflare Pages project lacos-landing auto deploy dari GitHub.
 git push origin main
 ```
+
+Worker belum Git-connected/deploy otomatis. Untuk perubahan `worker/`, deploy tetap manual via `wrangler deploy` sampai workflow CI dibuat.
+
+Manual `wrangler pages deploy . --project-name database-app-csk` untuk webapp hanya emergency. Jika terpaksa manual deploy, commit dan push state yang sama segera setelahnya agar GitHub tetap source of truth.
 
 Manual `wrangler pages deploy . --project-name lacos-landing` untuk landing hanya emergency. Jika terpaksa manual deploy, commit dan push state yang sama segera setelahnya agar GitHub tetap source of truth.
 

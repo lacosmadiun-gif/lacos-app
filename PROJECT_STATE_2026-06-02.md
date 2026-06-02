@@ -34,6 +34,22 @@ SEO/indexing fixes already handled:
 
 Reference: `memory/landing_seo_indexing_2026-06-01.md`
 
+## Webapp Pages State
+
+Desktop webapp Pages is also connected to GitHub auto deploy.
+
+- Domain: `https://app.lacosindonesia.com`
+- Cloudflare Pages project: `database-app-csk`
+- Project domains: `database-app-csk-dt8.pages.dev`, `app.lacosindonesia.com`
+- Git Provider: `Yes`
+- Production branch observed in latest deployments: `main`
+- Latest production deployment observed: source `4329af2`
+- Previous production deployment observed: source `845cb99`
+- Normal Pages deploy: commit and push to `main`
+- Manual Wrangler Pages deploy: emergency only
+
+Worker is not part of this Pages auto deploy. Worker remains manually deployed via `wrangler deploy`.
+
 ## Webapp State
 
 `lacos-app` contains a more advanced desktop webapp state than the old live-safe source.
@@ -42,7 +58,7 @@ Important:
 
 - Do not deploy `frontend/` advanced source alone.
 - Advanced frontend expects matching Worker routes and DB schema.
-- Promote webapp in this order: DB audit/migration, Worker deploy, Worker smoke test, frontend deploy.
+- Promote advanced webapp in this order: DB audit/migration, Worker deploy, Worker smoke test, push frontend to trigger Pages deploy.
 - Do not deploy from repo root.
 
 Reference: `WEBAPP_PROOF_OF_STATE_2026-06-01.md`
@@ -105,8 +121,9 @@ Use `git add -p`. Do not use `git add .`.
 Before production deploy:
 
 - Confirm whether the change is landing, webapp frontend, Worker, mobile, or DB.
-- For landing, use GitHub auto deploy from `main`.
+- For landing and webapp frontend, use GitHub auto deploy from `main`.
 - For Worker changes, check mobile impact in `memory/project_mobile.md`.
+- Worker deploy is still manual via Wrangler.
 - For DB changes, create a production-specific migration. Do not use local seed.
 - For webapp advanced frontend, verify required Worker endpoints and DB schema first.
 - For cleanup commits, avoid mixing behavior changes with formatting, encoding, or artifact removal.
@@ -128,4 +145,3 @@ password123
 ```
 
 Reference: `memory/local_dev_supabase.md`
-
