@@ -37,6 +37,11 @@ desktop.ini
 # Logs
 *.log
 npm-debug.log*
+logs/
+
+# Local caches / generated backups
+.npm-cache/
+backups/
 
 # Wrangler cache
 .wrangler/
