@@ -90,6 +90,15 @@ Local validation:
 - Read-only Worker smoke after reset passed: `/auth/login`, `/orders`, `/finance/accounts`, `/hutang`, and `/hutang/:id/payments` returned `200`; hutang payment rows include `outflow_id`.
 - This migration is not applied to production yet.
 
+Production preflight status:
+
+- Supabase project linked locally: `bliujbwzqyhiedqmcdnl` / `Lacos Webapp`.
+- Core production tables exist: `orders`, `order_payments`, `hutang_payments`, `inflow`, `outflow`, `order_attachments`, `order_stage_deadlines`, `staff_tasks`.
+- Existing production delta columns: `orders.revision_count`, several `order_attachments` metadata columns.
+- Missing production delta columns/constraints: `order_payments.inflow_id`, `hutang_payments.outflow_id`, attachment compatibility columns such as `trello_card_id`, `filename`, and `url`, plus the two payment FK constraints.
+- `orders.revision_count` exists but was nullable in production; migration now backfills nulls, sets default `0`, and sets `not null`.
+- Do not run `supabase db push` until remote migration history is checked; avoid accidentally pushing local dummy migration history.
+
 Production preflight SQL to run before applying:
 
 ```sql

@@ -4,6 +4,16 @@
 alter table public.orders
   add column if not exists revision_count integer not null default 0;
 
+alter table public.orders
+  alter column revision_count set default 0;
+
+update public.orders
+set revision_count = 0
+where revision_count is null;
+
+alter table public.orders
+  alter column revision_count set not null;
+
 alter table public.order_payments
   add column if not exists inflow_id uuid;
 
