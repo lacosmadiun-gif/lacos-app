@@ -9,7 +9,7 @@ Root docs are mandatory entrypoints for agents. Read these before touching code:
 1. `AGENTS.md`
 2. `README.md`
 3. `PROJECT_CONTEXT.md`
-4. `PROJECT_STATE_2026-06-02.md`
+4. `PROJECT_STATE.md`
 5. `memory/MEMORY.md` for detailed module docs
 
 Current critical state:
@@ -20,7 +20,7 @@ Current critical state:
 - Worker deploy remains manual via `wrangler deploy`.
 - Advanced desktop webapp must not be deployed without matching Worker and DB schema.
 - `supabase/seed.sql` and local dummy migration are local-only.
-- Current repo cleanup audit is documented in `PROJECT_STATE_2026-06-02.md` and `memory/repo_cleanup_audit_2026-06-02.md`.
+- Current repo cleanup audit is documented in `PROJECT_STATE.md` and `memory/repo_cleanup_audit.md`.
 
 ---
 

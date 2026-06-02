@@ -1,4 +1,6 @@
-# Landing SEO Indexing - 2026-06-01
+# Landing SEO Indexing
+
+Last updated: 2026-06-02
 
 ## GSC Coverage Validation
 

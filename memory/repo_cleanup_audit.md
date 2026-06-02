@@ -1,4 +1,6 @@
-# Repo Cleanup Audit 2026-06-02
+# Repo Cleanup Audit
+
+Last updated: 2026-06-02
 
 Branch kerja: `repo/cleanup-state-audit`  
 Base terakhir sebelum audit: `4329af2 docs: record landing auto deploy workflow`  
@@ -42,7 +44,7 @@ Tracked modified:
 
 Untracked:
 
-- `WEBAPP_PROOF_OF_STATE_2026-06-01.md`
+- `WEBAPP_PROOF_OF_STATE.md`
 - `memory/local_dev_supabase.md`
 - `memory/local_dummy_expected.md`
 - `memory/project_penjualan_bugfix_plan.md`
@@ -66,7 +68,7 @@ Catatan: `.wrangler/` dan `logs/*.log` sudah ter-ignore, tetapi `.npm-cache/` da
 
 File:
 
-- `WEBAPP_PROOF_OF_STATE_2026-06-01.md`
+- `WEBAPP_PROOF_OF_STATE.md`
 - `memory/local_dev_supabase.md`
 - `memory/local_dummy_expected.md`
 - `memory/project_penjualan_bugfix_plan.md`
@@ -194,7 +196,7 @@ Cleanup ini jangan dicampur dengan logic fix.
 ## Urutan Cleanup Yang Disarankan
 
 1. Commit dokumentasi dulu.
-   - File `memory/*` dan `WEBAPP_PROOF_OF_STATE_2026-06-01.md`.
+   - File `memory/*` dan `WEBAPP_PROOF_OF_STATE.md`.
    - Tujuan: state project aman sebelum kode dipilah.
 
 2. Commit local dev scaffold.

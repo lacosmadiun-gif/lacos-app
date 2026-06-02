@@ -1,4 +1,6 @@
-# Project State - 2026-06-02
+# Project State
+
+Last updated: 2026-06-02
 
 This file captures the latest project state in the repo root so new agents do not need to discover it from `memory/` first.
 
@@ -32,7 +34,7 @@ SEO/indexing fixes already handled:
 - Homepage headline updated to `Branding Dimulai dari yang Dilihat`
 - Portfolio `?brand=` invalid/empty query now returns `404/noindex`
 
-Reference: `memory/landing_seo_indexing_2026-06-01.md`
+Reference: `memory/landing_seo_indexing.md`
 
 ## Webapp Pages State
 
@@ -61,7 +63,7 @@ Important:
 - Promote advanced webapp in this order: DB audit/migration, Worker deploy, Worker smoke test, push frontend to trigger Pages deploy.
 - Do not deploy from repo root.
 
-Reference: `WEBAPP_PROOF_OF_STATE_2026-06-01.md`
+Reference: `WEBAPP_PROOF_OF_STATE.md`
 
 ## Production DB Delta Prepared
 
@@ -254,7 +256,7 @@ The working tree contains mixed work across several areas:
    - `.npm-cache/` should be ignored
    - decide whether `backups/` should be ignored or curated
 
-Full audit: `memory/repo_cleanup_audit_2026-06-02.md`
+Full audit: `memory/repo_cleanup_audit.md`
 
 ## Local Smoke Test
 

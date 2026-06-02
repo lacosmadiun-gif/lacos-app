@@ -14,8 +14,8 @@ For any agent or developer, root documentation is the entrypoint:
 
 1. `AGENTS.md` - agent rules, safety rules, deployment rules
 2. `PROJECT_CONTEXT.md` - architecture, routes, workflows, gotchas
-3. `PROJECT_STATE_2026-06-02.md` - latest known state and cleanup status
-4. `WEBAPP_PROOF_OF_STATE_2026-06-01.md` - local advanced webapp proof of state
+3. `PROJECT_STATE.md` - latest known state and cleanup status
+4. `WEBAPP_PROOF_OF_STATE.md` - local advanced webapp proof of state
 5. `memory/MEMORY.md` - detailed module documentation index
 
 Do not assume `memory/` has been read. Root docs must be enough to prevent the next session from making dangerous deploy or cleanup decisions.
@@ -53,8 +53,8 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
 - Worker is not Git-auto-deployed yet; deploy Worker manually with Wrangler.
 - `supabase/seed.sql` and local dummy schema are local-dev assets, not production migrations.
-- Production DB delta for the advanced webapp is prepared in `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE_2026-06-02.md` before applying.
-- Current cleanup work is documented in `PROJECT_STATE_2026-06-02.md` and `memory/repo_cleanup_audit_2026-06-02.md`.
+- Production DB delta for the advanced webapp is prepared in `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE.md` before applying.
+- Current cleanup work is documented in `PROJECT_STATE.md` and `memory/repo_cleanup_audit.md`.
 
 ## Local Dev
 
@@ -91,7 +91,7 @@ password123
 Pages normal deploy for `frontend/` and `landing/`:
 
 ```powershell
-git add frontend/<changed-files> landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md PROJECT_STATE_2026-06-02.md memory/<relevant-docs>
+git add frontend/<changed-files> landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md PROJECT_STATE.md memory/<relevant-docs>
 git commit -m "..."
 git push origin main
 ```
@@ -116,4 +116,4 @@ The repo currently has mixed uncommitted changes. Do not use:
 git add .
 ```
 
-Use topic branches and `git add -p`. See `PROJECT_STATE_2026-06-02.md` for the recommended order.
+Use topic branches and `git add -p`. See `PROJECT_STATE.md` for the recommended order.
