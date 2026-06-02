@@ -2,6 +2,9 @@
 
 > Memory dipindah ke dalam repo (`memory/`) agar portabel di semua PC. Baca ini PERTAMA setiap sesi baru.
 
+## Local Dev
+- [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live (2026-05-25)
+
 ## Mobile App (Aktif dikerjakan)
 - [Mobile App](project_mobile.md) — **BACA INI DULU** jika menyentuh folder `mobile/`. Quasar v2 + Capacitor v7, semua fitur, gotchas, API endpoints, status implementasi (2026-05-21)
 
@@ -10,10 +13,12 @@
 
 ## Webapp Desktop — Referensi
 - [Deploy Workflow](feedback_deploy_workflow.md) — urutan deploy worker → pages, jangan skip npm install
+- [Landing SEO Indexing 2026-06-01](landing_seo_indexing_2026-06-01.md) — GSC canonical/crawled-not-indexed reports, live fixes, deploy proof, dan direct article route fix
 - [Project Backlog](project_backlog.md) — fitur planned landing page & webapp (low priority); lihat juga LACOS_IMPLEMENTATION_PROMPT_PACK.md untuk roadmap 8 phase
 - [Neon Sign LED Simulator](project_neon_simulator.md) — arsitektur server-side calc, IP protection, SVG annotation gotcha
 - [PDF Visual Designer](project_pdf_designer.md) — arsitektur designer LIVE: cara tambah variabel baru, custom fonts, batasan yang tidak boleh diubah
 - [User Role System](project_user_roles.md) — role/permission model, _DEFAULT_PERMISSIONS, hasPermission(), audit fixes 2026-05-20
+- [User Manager Permission Acceptance Plan](project_user_manager_permission_plan.md) - plan RBAC backend/frontend untuk sesi berikutnya: refresh permission dari DB, route permission map, delegation rules
 - [Modul Penjualan](project_penjualan.md) — audit + implementasi 2026-05-20: SEMUA gap HIGH/MEDIUM/LOW selesai
 - [Modul Timeline](project_timeline.md) — audit + implementasi 2026-05-20: TL1/TL2/TL3 selesai
 - [Modul Bahan Baku](project_bahan_baku.md) — audit + implementasi 2026-05-20: BB1/BB2 selesai

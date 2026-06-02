@@ -12,6 +12,164 @@ const BOT_RE = /googlebot|google-inspectiontool|google-extended|bingbot|yandexbo
 
 function isBot(ua) { return BOT_RE.test(ua || ''); }
 
+const ROUTE_META = {
+  '/': {
+    title: 'LACOS Advertising Madiun | Jasa Neon Box, Papan Nama Toko & Huruf Timbul',
+    desc: 'Membantu bisnis tampil lebih profesional, mudah dikenali, dan dipercaya lewat solusi visual branding di Madiun, mulai dari neon box, papan nama toko, hingga huruf timbul.',
+  },
+  '/portfolio': {
+    title: 'Portfolio Karya LACOS Indonesia | Signage & Branding Madiun',
+    desc: 'Koleksi karya signage, neon sign, CNC, booth, dan branding premium oleh LACOS Indonesia di Madiun, Jawa Timur.',
+  },
+  '/media': {
+    title: 'Media LACOS Indonesia | Artikel Signage, Neon Sign & Material',
+    desc: 'Artikel dan insight LACOS Indonesia tentang signage, neon sign, material produksi, CNC, dan branding visual untuk bisnis.',
+  },
+  '/shop': {
+    title: 'Shop Supply LACOS Indonesia | Material Signage & Lighting',
+    desc: 'Material produksi, komponen lighting, dan perlengkapan signage pilihan untuk kebutuhan workshop kreatif.',
+  },
+  '/kontak': {
+    title: 'Kontak LACOS Indonesia | Konsultasi Signage & Neon Box Madiun',
+    desc: 'Hubungi LACOS Indonesia untuk konsultasi neon box, papan nama toko, huruf timbul, signage, dan branding visual di Madiun.',
+  },
+};
+
+function canonicalPath(pathname) {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (/^\/media\/[^/]+$/.test(clean)) return clean;
+  return ROUTE_META[clean] ? clean : '/';
+}
+
+function pageUrl(pathname) {
+  const clean = canonicalPath(pathname);
+  return clean === '/' ? `${BASE}/` : `${BASE}${clean}`;
+}
+
+function routeMeta(path) {
+  if (ROUTE_META[path]) return ROUTE_META[path];
+  if (/^\/media\/[^/]+$/.test(path)) {
+    return {
+      title: 'Artikel LACOS Indonesia | Signage, Neon Sign & Branding Madiun',
+      desc: 'Artikel LACOS Indonesia tentang signage, neon sign, huruf timbul, material produksi, dan branding visual untuk bisnis.',
+    };
+  }
+  return ROUTE_META['/'];
+}
+
+function normalizedPath(pathname) {
+  return (pathname || '/').replace(/\/+$/, '') || '/';
+}
+
+function isKnownRoute(pathname) {
+  const clean = normalizedPath(pathname);
+  return clean === '/' || Boolean(ROUTE_META[clean]) || /^\/media\/[^/]+$/.test(clean);
+}
+
+function notFoundResponse() {
+  return new Response(`<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Halaman Tidak Ditemukan | LACOS Indonesia</title>
+<link rel="canonical" href="${BASE}/">
+</head>
+<body>
+<main>
+<h1>Halaman Tidak Ditemukan</h1>
+<p>Halaman yang dicari tidak tersedia.</p>
+<p><a href="${BASE}/">Kembali ke LACOS Indonesia</a></p>
+</main>
+</body>
+</html>`, {
+    status: 404,
+    headers: {
+      'Content-Type': 'text/html;charset=utf-8',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Cache-Control': 'public,max-age=300',
+    },
+  });
+}
+
+function replaceOrInsertHeadTag(html, pattern, replacement) {
+  if (pattern.test(html)) return html.replace(pattern, replacement);
+  return html.replace('</head>', `${replacement}\n</head>`);
+}
+
+function applySpaMeta(html, pathname) {
+  const path = canonicalPath(pathname);
+  const meta = routeMeta(path);
+  const url = pageUrl(path);
+  let out = html;
+
+  out = replaceOrInsertHeadTag(out, /<title>[\s\S]*?<\/title>/i, `<title>${esc(meta.title)}</title>`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${esc(meta.desc)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${esc(url)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${esc(meta.title)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${esc(meta.desc)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${esc(meta.title)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${esc(meta.desc)}">`);
+  out = replaceOrInsertHeadTag(out, /<meta\s+name=["']robots["'][^>]*>/i, `<meta name="robots" content="index, follow">`);
+  out = replaceOrInsertHeadTag(out, /<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" id="canonical-tag" href="${esc(url)}">`);
+  out = out.replace('href="https://db-app-worker.lacosmadiun.workers.dev/sitemap.xml"', 'href="https://lacosindonesia.com/sitemap.xml"');
+  return out;
+}
+
+async function serveSpa(request, env, pathname) {
+  const indexRequest = new Request(new URL('/index.html', request.url).toString(), {
+    headers: request.headers,
+    method: request.method,
+  });
+  const res = await env.ASSETS.fetch(indexRequest);
+  const html = await res.text();
+  return new Response(applySpaMeta(html, pathname), {
+    status: res.status,
+    headers: {
+      'Content-Type': 'text/html;charset=utf-8',
+      'Cache-Control': pathname === '/' ? 'public,max-age=300' : 'no-store',
+      'X-Robots-Tag': 'index, follow',
+    },
+  });
+}
+
+async function serveSitemap() {
+  const staticPages = [
+    { loc: BASE + '/',          changefreq: 'weekly',  priority: '1.0' },
+    { loc: BASE + '/portfolio', changefreq: 'weekly',  priority: '0.8' },
+    { loc: BASE + '/media',     changefreq: 'daily',   priority: '0.8' },
+    { loc: BASE + '/shop',      changefreq: 'weekly',  priority: '0.7' },
+    { loc: BASE + '/kontak',    changefreq: 'monthly', priority: '0.7' },
+  ];
+
+  let articles = [];
+  try {
+    const res = await fetch(`${WORKER_API}/public/articles`);
+    if (res.ok) articles = await res.json();
+  } catch (e) {}
+
+  const urlEntries = [
+    ...staticPages.map(p =>
+      `  <url>\n    <loc>${p.loc}</loc>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
+    ),
+    ...articles
+      .filter(a => a.slug)
+      .map(a => {
+        const lastmod = (a.published_at || '').substring(0, 10);
+        return `  <url>\n    <loc>${BASE}/media/${a.slug}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`;
+      }),
+  ];
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries.join('\n')}\n</urlset>`;
+  return new Response(xml, {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public,max-age=3600',
+    },
+  });
+}
+
 // Escape HTML entities
 function esc(s) {
   return String(s || '')
@@ -58,8 +216,19 @@ function md2html(md) {
   return out.join('\n');
 }
 
+// Deteksi keyword-stuffed string (≥2 koma = kemungkinan daftar keyword)
+function isKeywordList(s) {
+  return !s || (s.match(/,/g) || []).length >= 2;
+}
+
+function withBrandSuffix(title) {
+  const clean = String(title || '').trim();
+  if (!clean) return 'LACOS Indonesia';
+  return /lacos/i.test(clean) ? clean : `${clean} - LACOS Indonesia`;
+}
+
 // Base HTML shell untuk semua pre-rendered pages
-function baseHtml({ title, desc, image, url, schemas = [], bodyHtml }) {
+function baseHtml({ title, desc, image, url, schemas = [], bodyHtml, ogType = 'website' }) {
   const schemaScripts = schemas
     .map(s => `<script type="application/ld+json">${JSON.stringify(s)}</script>`)
     .join('\n');
@@ -74,12 +243,13 @@ function baseHtml({ title, desc, image, url, schemas = [], bodyHtml }) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(image || BASE + '/favicon.png')}">
 <meta property="og:url" content="${esc(url)}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${ogType}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(image || BASE + '/favicon.png')}">
 <link rel="canonical" href="${esc(url)}">
+<link rel="sitemap" type="application/xml" href="${BASE}/sitemap.xml">
 <link rel="icon" href="${BASE}/favicon.png">
 ${schemaScripts}
 <style>
@@ -140,8 +310,8 @@ async function renderArticle(slug) {
   if (!a?.judul) return null;
 
   const url   = `${BASE}/media/${slug}`;
-  const title = (a.meta_title || a.judul) + ' — LACOS Indonesia';
-  const desc  = a.meta_description || a.ringkasan || '';
+  const title = withBrandSuffix(!isKeywordList(a.meta_title) ? a.meta_title : a.judul);
+  const desc  = (!isKeywordList(a.meta_description) ? a.meta_description : null) || a.ringkasan || '';
   const image = a.foto_cover || `${BASE}/favicon.png`;
   const dateStr = a.published_at
     ? new Date(a.published_at).toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' })
@@ -186,18 +356,84 @@ async function renderArticle(slug) {
     ${a.ringkasan ? `<p class="lead">${esc(a.ringkasan)}</p>` : ''}
     <div class="content">${md2html(a.konten || '')}</div>`;
 
-  const html = baseHtml({ title, desc, image, url, schemas, bodyHtml: { _nav: nav, _main: main } });
+  const html = baseHtml({ title, desc, image, url, schemas, bodyHtml: { _nav: nav, _main: main }, ogType: 'article' });
   return html;
+}
+
+// ── PRE-RENDER: MEDIA LISTING ────────────────────────────────────────────────
+async function renderMedia() {
+  const res = await fetch(`${WORKER_API}/public/articles`);
+  if (!res.ok) return null;
+  const items = await res.json();
+  if (!Array.isArray(items)) return null;
+
+  const url   = `${BASE}/media`;
+  const title = 'Media & Blog LACOS Indonesia | Artikel Signage, Neon Sign & Material';
+  const desc  = 'Artikel dan insight LACOS Indonesia tentang signage, neon sign, material produksi, CNC, dan branding visual untuk bisnis di Madiun & Jawa Timur.';
+
+  const schemas = [
+    {
+      '@context': 'https://schema.org', '@type': 'Blog',
+      '@id': url + '#blog',
+      'name': title,
+      'description': desc,
+      'url': url,
+      'publisher': { '@type': 'Organization', '@id': BASE + '/#business', 'name': 'LACOS Indonesia', 'url': BASE },
+      'blogPost': items.slice(0, 20).map(a => ({
+        '@type': 'BlogPosting',
+        'headline': a.judul,
+        'url': `${BASE}/media/${a.slug}`,
+        'description': a.ringkasan || '',
+        'image': a.foto_cover || '',
+        'datePublished': a.published_at || '',
+        'author': { '@id': BASE + '/#business' },
+      })),
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      'itemListElement': [
+        { '@type': 'ListItem', 'position': 1, 'name': 'Beranda', 'item': BASE + '/' },
+        { '@type': 'ListItem', 'position': 2, 'name': 'Media & Blog', 'item': url },
+      ],
+    },
+  ];
+
+  const itemsHtml = items.slice(0, 30).map(a => {
+    const dateStr = a.published_at
+      ? new Date(a.published_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+      : '';
+    return `<li>
+      ${a.foto_cover ? `<img src="${esc(a.foto_cover)}" alt="${esc(a.judul)}" loading="lazy">` : ''}
+      <div>
+        <strong><a href="${BASE}/media/${esc(a.slug)}" style="text-decoration:none;color:inherit">${esc(a.judul)}</a></strong>
+        ${a.kategori ? `<small>${esc(a.kategori)}</small>` : ''}
+        ${dateStr    ? `<small>${dateStr}</small>` : ''}
+        ${a.ringkasan ? `<small style="display:block;margin-top:4px;color:#555">${esc(a.ringkasan)}</small>` : ''}
+      </div>
+    </li>`;
+  }).join('');
+
+  const nav  = `<a href="${BASE}">Beranda</a> › Media & Blog`;
+  const main = `
+    <h1>${esc(title)}</h1>
+    <p>${esc(desc)}</p>
+    ${items.length ? `<ul class="grid">${itemsHtml}</ul>` : '<p>Belum ada artikel yang dipublikasikan.</p>'}`;
+
+  return baseHtml({ title, desc, url, schemas, bodyHtml: { _nav: nav, _main: main } });
 }
 
 // ── PRE-RENDER: PORTFOLIO ─────────────────────────────────────────────────────
 async function renderPortfolio(brandSlug) {
+  if (brandSlug && !/^[a-z0-9-]+$/i.test(brandSlug)) return null;
+
   let apiUrl = `${WORKER_API}/public/portfolio`;
   if (brandSlug) apiUrl += `?brand=${encodeURIComponent(brandSlug)}`;
 
   const res = await fetch(apiUrl);
   if (!res.ok) return null;
   const items = await res.json();
+  if (!Array.isArray(items)) return null;
+  if (brandSlug && items.length === 0) return null;
 
   const url   = brandSlug ? `${BASE}/portfolio?brand=${encodeURIComponent(brandSlug)}` : `${BASE}/portfolio`;
   const title = brandSlug
@@ -253,18 +489,177 @@ async function renderPortfolio(brandSlug) {
 }
 
 // ── MAIN HANDLER ──────────────────────────────────────────────────────────────
+// Pre-render shop supaya Googlebot tidak melihat shell SPA homepage untuk /shop.
+async function renderShop() {
+  let items = [];
+  try {
+    const res = await fetch(`${WORKER_API}/public/shop`);
+    if (res.ok) items = await res.json();
+  } catch (e) {}
+  if (!Array.isArray(items)) items = [];
+
+  const url = `${BASE}/shop`;
+  const title = ROUTE_META['/shop'].title;
+  const desc = ROUTE_META['/shop'].desc;
+  const schemas = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      'name': title,
+      'description': desc,
+      'url': url,
+      'publisher': { '@id': BASE + '/#business' },
+      'hasPart': items.slice(0, 24).map(p => ({
+        '@type': 'Product',
+        'name': p.nama,
+        'image': p.foto_url || '',
+        'description': p.kategori || 'Material signage LACOS Indonesia',
+        'offers': {
+          '@type': 'Offer',
+          'priceCurrency': 'IDR',
+          'price': Number(p.harga_jual || 0),
+          'availability': 'https://schema.org/InStock',
+          'url': url,
+        },
+      })),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      'itemListElement': [
+        { '@type': 'ListItem', 'position': 1, 'name': 'Beranda', 'item': BASE + '/' },
+        { '@type': 'ListItem', 'position': 2, 'name': 'Shop', 'item': url },
+      ],
+    },
+  ];
+
+  const itemsHtml = items.slice(0, 24).map(p => `<li>
+    ${p.foto_url ? `<img src="${esc(p.foto_url)}" alt="${esc(p.nama)}" loading="lazy">` : ''}
+    <div>
+      <strong>${esc(p.nama)}</strong>
+      ${p.kategori ? `<small>${esc(p.kategori)}</small>` : ''}
+      ${p.harga_jual ? `<small>Rp ${Number(p.harga_jual).toLocaleString('id-ID')}</small>` : ''}
+    </div>
+  </li>`).join('');
+
+  const nav = `<a href="${BASE}">Beranda</a> â€º Shop`;
+  const main = `
+    <h1>${esc(title)}</h1>
+    <p>${esc(desc)}</p>
+    ${items.length ? `<ul class="grid">${itemsHtml}</ul>` : '<p>Katalog shop sedang diperbarui.</p>'}`;
+
+  return baseHtml({ title, desc, url, schemas, bodyHtml: { _nav: nav, _main: main } });
+}
+
+// Pre-render kontak supaya /kontak punya konten utama unik untuk crawler.
+async function renderKontak() {
+  const url = `${BASE}/kontak`;
+  const title = ROUTE_META['/kontak'].title;
+  const desc = ROUTE_META['/kontak'].desc;
+  const schemas = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ContactPage',
+      'name': title,
+      'description': desc,
+      'url': url,
+      'mainEntity': { '@id': BASE + '/#business' },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      'itemListElement': [
+        { '@type': 'ListItem', 'position': 1, 'name': 'Beranda', 'item': BASE + '/' },
+        { '@type': 'ListItem', 'position': 2, 'name': 'Kontak', 'item': url },
+      ],
+    },
+  ];
+  const nav = `<a href="${BASE}">Beranda</a> â€º Kontak`;
+  const main = `
+    <h1>${esc(title)}</h1>
+    <p>${esc(desc)}</p>
+    <h2>Konsultasi project signage dan branding</h2>
+    <p>LACOS Indonesia melayani konsultasi neon box, papan nama toko, huruf timbul, signage, CNC, dan kebutuhan branding visual untuk area Madiun serta Jawa Timur.</p>
+    <p>Gunakan halaman kontak utama untuk mengirim detail kebutuhan project, ukuran, lokasi pemasangan, dan estimasi timeline produksi.</p>`;
+
+  return baseHtml({ title, desc, url, schemas, bodyHtml: { _nav: nav, _main: main } });
+}
+
+function pathVariants(path) {
+  const variants = new Set([path || '/']);
+  for (let i = 0; i < 3; i++) {
+    for (const v of [...variants]) {
+      try { variants.add(decodeURIComponent(v)); } catch (e) {}
+    }
+  }
+  return [...variants];
+}
+
+function isKnownBadUnitPath(path) {
+  const raw = String(path || '').toLowerCase();
+  if (
+    raw === '/pcs' ||
+    raw === '/m%c2%b2' ||
+    raw === '/m%c3%82%c2%b2' ||
+    raw === '/m%c3%83%c2%82%c3%82%c2%b2'
+  ) return true;
+  return pathVariants(path).some(p =>
+    p === '/pcs' ||
+    p === '/m²' ||
+    p === '/mÂ²' ||
+    p === '/mÃ‚Â²'
+  );
+}
+
+async function portfolioBrandExists(brandSlug) {
+  const slug = String(brandSlug || '').trim();
+  if (!slug || !/^[a-z0-9-]+$/i.test(slug)) return false;
+  try {
+    const res = await fetch(`${WORKER_API}/public/portfolio?brand=${encodeURIComponent(slug)}`);
+    if (!res.ok) return true;
+    const items = await res.json();
+    return Array.isArray(items) && items.length > 0;
+  } catch (e) {
+    console.error('[portfolio-brand-exists]', e);
+    return true;
+  }
+}
+
 export async function onRequest({ request, env }) {
   const url  = new URL(request.url);
   const path = url.pathname;
 
-  // Sitemap → 301 redirect ke worker
+  if (url.hostname === 'www.lacosindonesia.com') {
+    return Response.redirect(`${BASE}${url.pathname}${url.search}`, 301);
+  }
+
+  if (isKnownBadUnitPath(path)) {
+    return Response.redirect(`${BASE}/`, 301);
+  }
+
+  if (path === '/pcs' || path === '/m%C2%B2' || path === '/m²' || path === '/mÂ²') {
+    return Response.redirect(`${BASE}/`, 301);
+  }
+
+  // Sitemap disajikan dari domain utama supaya GSC tidak melihat canonical silang host.
   if (path === '/sitemap.xml') {
-    return Response.redirect('https://db-app-worker.lacosmadiun.workers.dev/sitemap.xml', 301);
+    return serveSitemap();
   }
 
   // Static assets → serve langsung dari ASSETS
   if (/\.(js|css|png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|otf|map|txt|json|xml)$/i.test(path)) {
     return env.ASSETS.fetch(request);
+  }
+
+  if (!isKnownRoute(path)) {
+    return notFoundResponse();
+  }
+
+  if (path === '/portfolio' && url.searchParams.has('brand')) {
+    const brand = url.searchParams.get('brand') || '';
+    if (!(await portfolioBrandExists(brand))) {
+      return notFoundResponse();
+    }
   }
 
   // Deteksi bot
@@ -279,6 +674,21 @@ export async function onRequest({ request, env }) {
           headers: {
             'Content-Type': 'text/html;charset=utf-8',
             'X-Prerendered': 'article',
+            'X-Robots-Tag': 'index, follow',
+            'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
+          },
+        });
+        return notFoundResponse();
+      }
+
+      // Media listing: /media
+      if (path === '/media') {
+        const html = await renderMedia();
+        if (html) return new Response(html, {
+          headers: {
+            'Content-Type': 'text/html;charset=utf-8',
+            'X-Prerendered': 'media',
+            'X-Robots-Tag': 'index, follow',
             'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
           },
         });
@@ -292,6 +702,34 @@ export async function onRequest({ request, env }) {
           headers: {
             'Content-Type': 'text/html;charset=utf-8',
             'X-Prerendered': 'portfolio',
+            'X-Robots-Tag': 'index, follow',
+            'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
+          },
+        });
+        if (brand) return notFoundResponse();
+      }
+
+      // Shop listing: /shop
+      if (path === '/shop') {
+        const html = await renderShop();
+        if (html) return new Response(html, {
+          headers: {
+            'Content-Type': 'text/html;charset=utf-8',
+            'X-Prerendered': 'shop',
+            'X-Robots-Tag': 'index, follow',
+            'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
+          },
+        });
+      }
+
+      // Contact page: /kontak
+      if (path === '/kontak') {
+        const html = await renderKontak();
+        if (html) return new Response(html, {
+          headers: {
+            'Content-Type': 'text/html;charset=utf-8',
+            'X-Prerendered': 'kontak',
+            'X-Robots-Tag': 'index, follow',
             'Cache-Control': 'public,max-age=3600,stale-while-revalidate=86400',
           },
         });
@@ -302,9 +740,18 @@ export async function onRequest({ request, env }) {
     }
   }
 
-  // Default: serve SPA
-  return env.ASSETS.fetch(new Request(new URL('/index.html', request.url).toString(), {
-    headers: request.headers,
-    method: request.method,
-  }));
+  const articleMatch = path.match(/^\/media\/([^/]+)$/);
+  if (articleMatch) {
+    try {
+      const articleRes = await fetch(`${WORKER_API}/public/articles/${encodeURIComponent(articleMatch[1])}`);
+      if (!articleRes.ok) return notFoundResponse();
+      const article = await articleRes.json();
+      if (!article?.judul) return notFoundResponse();
+    } catch (e) {
+      console.error('[article-exists]', e);
+    }
+  }
+
+  // Default: serve SPA dengan canonical server-side sesuai path.
+  return serveSpa(request, env, path);
 }

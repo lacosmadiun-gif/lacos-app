@@ -1,0 +1,154 @@
+# Landing SEO Indexing - 2026-06-01
+
+## GSC Coverage Validation
+
+File laporan:
+
+- `C:/Users/Lacos.Adv/Downloads/lacosindonesia.com-Coverage-Validation-2026-06-01.zip`
+
+Issue:
+
+- `Halaman alternatif dengan tag kanonis yang tepat`
+
+URL di laporan:
+
+- `https://lacosindonesia.com/pcs`
+- `https://lacosindonesia.com/shop`
+- `https://www.lacosindonesia.com/`
+- `https://lacosindonesia.com/kontak`
+- URL unit mojibake square-meter variant
+- `https://lacosindonesia.com/media`
+
+Fix yang sudah live:
+
+- `www.lacosindonesia.com` redirect 301 ke apex `https://lacosindonesia.com/`
+- URL unit salah seperti `/pcs`, square-meter variants, dan mojibake variants redirect 301 ke homepage.
+- `/shop`, `/kontak`, `/media`, dan `/media/:slug` punya canonical self.
+- Response penting diberi `X-Robots-Tag: index, follow`.
+- Googlebot mendapat prerender HTML unik untuk `/media`, `/shop`, `/kontak`, dan artikel media.
+
+## GSC Coverage Drilldown
+
+File laporan:
+
+- `C:/Users/Lacos.Adv/Downloads/lacosindonesia.com-Coverage-Drilldown-2026-06-01.zip`
+
+Issue:
+
+- `Di-crawl - saat ini tidak diindeks`
+
+URL di laporan:
+
+- `https://lacosindonesia.com/media/jasa-neon-box-madiun-murah-dan-berkualitas`
+
+Tanggal crawl Google:
+
+- `2026-05-31`
+
+Analisis:
+
+- Ini bukan masalah canonical seperti laporan `/media` sebelumnya.
+- Google sudah crawl URL artikel, tetapi belum memilih untuk memasukkannya ke index.
+- Live Googlebot response sudah 200, canonical self, dan `index, follow`.
+- Ada masalah kecil pada title prerender: brand suffix dobel, karena CMS `meta_title` sudah berisi `LACOS Indonesia`, lalu frontend menambahkan suffix lagi.
+
+Fix 2026-06-01:
+
+- `landing/functions/[[catchall]].js`: tambah `withBrandSuffix()` dan pakai di `renderArticle()`.
+- `landing/index.html`: tambah `_withBrandSuffix()` dan pakai di `openArticle()`.
+- Deploy ke Cloudflare Pages project `lacos-landing`.
+- Tambah 404/noindex untuk path yang tidak dikenal agar URL palsu tidak fallback menjadi SPA homepage 200.
+- `/media/:slug` yang tidak ada sekarang 404/noindex, bukan canonical self palsu.
+
+Verifikasi live setelah deploy:
+
+- URL artikel status `200`.
+- Googlebot title sekarang tidak lagi punya suffix dobel. Live title: `Jasa Neon Box Madiun Berkualitas` plus brand `LACOS Indonesia` dari CMS.
+- Canonical: `https://lacosindonesia.com/media/jasa-neon-box-madiun-murah-dan-berkualitas`.
+- Header: `X-Robots-Tag: index, follow`.
+- Header: `X-Prerendered: article`.
+- H1: `Jasa Neon Box Madiun Murah dan Berkualitas untuk Semua Jenis Usaha`.
+- `https://lacosindonesia.com/random-404-test` live 404 + `X-Robots-Tag: noindex, nofollow`.
+- `https://lacosindonesia.com/media/nonexistent-slug-test` live 404 + `X-Robots-Tag: noindex, nofollow`.
+
+Next action di Google Search Console:
+
+- URL Inspection untuk URL artikel.
+- Klik `Test live URL`.
+- Jika hasil live hijau dan indexing allowed yes, klik `Request Indexing`.
+- Untuk issue bucket `Di-crawl - saat ini tidak diindeks`, jangan tunggu validasi massal saja; dorong manual URL yang penting.
+
+## Pending Manual Request Indexing
+
+User melampaui kuota harian Request Indexing sebelum URL berikut sempat diminta:
+
+- `https://lacosindonesia.com/media/neon-box-papan-nama-madiun`
+- `https://lacosindonesia.com/media/vandel-custom-premium-jadi-pilihan-favorit-untuk-wisuda-dan-event-penghargaan`
+- `https://lacosindonesia.com/media/custom-neon-box-jadi-tren-branding-modern-untuk-umkm-hingga-cafe-kekinian`
+- `https://lacosindonesia.com/media/harga-bahan-baku-naik-semua-per-mei-2026`
+
+Live check:
+
+- Semua URL status `200`.
+- Semua canonical self.
+- Semua `X-Robots-Tag: index, follow`.
+- Semua `X-Prerendered: article`.
+- Semua sudah ada di `https://lacosindonesia.com/sitemap.xml`.
+
+Prioritas request berikutnya saat kuota reset:
+
+1. `neon-box-papan-nama-madiun`
+2. `custom-neon-box-jadi-tren-branding-modern-untuk-umkm-hingga-cafe-kekinian`
+3. `harga-bahan-baku-naik-semua-per-mei-2026`
+4. `vandel-custom-premium-jadi-pilihan-favorit-untuk-wisuda-dan-event-penghargaan`
+
+Catatan:
+
+- `custom-neon-box...` punya spasi ganda di title/H1 dari data CMS.
+- Artikel neon box berpotensi keyword cannibalization dengan artikel neon box lain; jika tetap sulit index, perkuat atau gabungkan topik.
+
+## Homepage Headline Update
+
+Update 2026-06-01:
+
+- H1 homepage diganti dari `Industrial Creative Maker.` menjadi `Branding Dimulai dari yang Dilihat`.
+- Hero subheadline diganti menjadi copy humanis yang tetap membawa keyword: `Membantu bisnis tampil lebih profesional... mulai dari neon box, papan nama toko, hingga huruf timbul.`
+- Homepage meta description, OG description, Twitter description, dan route meta diselaraskan dengan subheadline baru.
+
+Verifikasi live:
+
+- Homepage status `200`.
+- Canonical `https://lacosindonesia.com/`.
+- `X-Robots-Tag: index, follow`.
+- Title tetap `LACOS Advertising Madiun | Jasa Neon Box, Papan Nama Toko & Huruf Timbul`.
+- H1 live `Branding Dimulai dari yang Dilihat`.
+- H1 hero size diturunkan 10px di seluruh range responsive menjadi `clamp(50px, calc(8vw - 10px), 120px)`.
+- H1 hero line-height diketatkan ke `0.94` agar spacing heading tidak terasa renggang setelah font diturunkan.
+- Mobile hero buttons dibuat satu baris dengan `flex-wrap: nowrap` dan tombol lebih compact.
+
+## Portfolio Brand Query Behavior
+
+Update 2026-06-01:
+
+- `landing/functions/[[catchall]].js` sekarang validasi `?brand=` pada `/portfolio`.
+- Brand valid yang punya item, contoh `?brand=mixue`, tetap `200`.
+- Brand kosong atau tidak punya item, contoh `?brand=test` dan `?brand=`, sekarang `404` + `X-Robots-Tag: noindex, nofollow`.
+- Tujuannya mencegah query asal menjadi thin/duplicate portfolio page yang indexable.
+- Brand logo marquee tetap mengambil logo dari CMS `public/brand-logos`, tetapi logo hanya clickable jika slug tersebut dipakai oleh item portfolio published (`portfolio.brand_slugs`).
+- Contoh: `mixue` clickable dan `200`; `gudang-garam` saat ini logo CMS ada tapi belum ada portfolio item, jadi tidak dibuat clickable dan direct URL `404/noindex`.
+
+## Browser Direct Article Route
+
+Update 2026-06-02:
+
+- Google sudah mengindeks artikel `jasa-papan-nama-madiun-murah-dan-berkualitas`, tetapi klik dari hasil Google membuka browser biasa yang menerima SPA shell.
+- Root cause: `initPageFromUrl()` sebelumnya auto-run terlalu awal sebelum `API`, `mediaData`, dan dependency artikel selesai dideklarasikan.
+- Fix di `landing/index.html`:
+  - `initPageFromUrl()` diubah menjadi function biasa, tidak auto-run di tengah script.
+  - Pemanggilan `initPageFromUrl()` dipindah ke blok `INIT` setelah `API`, `mediaData`, `openArticle()`, dan loader siap.
+  - Direct article route memanggil `openArticle(slug, 'replace')`.
+  - `popstate` memanggil `openArticle(slug, 'none')` supaya back/forward tidak menambah history entry baru.
+- Syntax check inline scripts lolos.
+- Live source sudah memuat `initPageFromUrl();`, `openArticle(articleMatch[1], 'replace')`, dan `openArticle(slug, 'none')`.
+- Googlebot article prerender tetap `200`, canonical self, `index, follow`.
+- Catatan verifikasi: Chrome/Edge headless di shell lokal langsung exit sebelum CDP target terbuka, jadi runtime DOM browser tidak bisa diverifikasi otomatis dari shell.
