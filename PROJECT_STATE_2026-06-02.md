@@ -88,7 +88,7 @@ Local validation:
 - `npx.cmd supabase db reset` succeeded on 2026-06-02 with this migration included.
 - `npx.cmd supabase migration list --local` shows local migration `20260602072327`.
 - Read-only Worker smoke after reset passed: `/auth/login`, `/orders`, `/finance/accounts`, `/hutang`, and `/hutang/:id/payments` returned `200`; hutang payment rows include `outflow_id`.
-- This migration is not applied to production yet.
+- Later local re-reset was not rerun after the production preflight patch because Docker Desktop was not running.
 
 Production preflight status:
 
@@ -97,7 +97,30 @@ Production preflight status:
 - Existing production delta columns: `orders.revision_count`, several `order_attachments` metadata columns.
 - Missing production delta columns/constraints: `order_payments.inflow_id`, `hutang_payments.outflow_id`, attachment compatibility columns such as `trello_card_id`, `filename`, and `url`, plus the two payment FK constraints.
 - `orders.revision_count` exists but was nullable in production; migration now backfills nulls, sets default `0`, and sets `not null`.
-- Do not run `supabase db push` until remote migration history is checked; avoid accidentally pushing local dummy migration history.
+- `supabase db push --linked --dry-run` is not usable with this repo state because remote migration history has many versions not present locally.
+- Production DB delta was applied with `npx.cmd supabase db query --linked --file supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`.
+- Remote migration history was marked with `npx.cmd supabase migration repair --status applied --linked 20260602072327`.
+- Post-apply verification passed:
+  - `order_payments.inflow_id` exists and has FK `order_payments_inflow_id_fkey` to `inflow`.
+  - `hutang_payments.outflow_id` exists and has FK `hutang_payments_outflow_id_fkey` to `outflow`.
+  - `order_attachments` has compatibility columns `trello_card_id`, `filename`, and `url`.
+  - `orders.revision_count` is `not null` with default `0`.
+  - RLS is enabled on `order_attachments`, `order_stage_deadlines`, and `staff_tasks`.
+- Do not use `supabase db push` until migration history is reconciled with `supabase db pull` or another explicit migration-history plan.
+
+Production Worker deploy status:
+
+- Worker `db-app-worker` deployed manually with Wrangler on 2026-06-02.
+- Deployed Worker URL: `https://db-app-worker.lacosmadiun.workers.dev`
+- Version ID: `b46c3767-d442-4a9f-9fee-60ec1aee27d4`
+- `wrangler deploy --dry-run` passed before deploy.
+- Live smoke after deploy passed:
+  - `GET /public/catalog`: `200`
+  - `GET /public/articles`: `200`, count `15`
+  - `GET /public/site-settings`: `200`
+  - `GET /orders` without session: `401`
+  - `OPTIONS /orders`: `204`
+- Protected production business endpoint smoke still needs a real production login session.
 
 Production preflight SQL to run before applying:
 
@@ -248,14 +271,12 @@ Guard/mutation smoke:
 - Direct status jump `design_in_progress -> done` returned `422`.
 - Editing item on a `done` order returned `422`: `Item tidak bisa diubah, order sudah selesai.`
 
-Remaining gaps before production:
+Remaining gaps before frontend auto-deploy/merge to `main`:
 
-- Review/apply production-specific DB migration; do not apply `supabase/seed.sql` or local dummy schema to production.
-- Deploy Worker manually with `wrangler deploy`.
-- Smoke test live Worker.
-- Run browser/UI regression.
+- Smoke protected production business endpoints with a real production login session.
+- Run browser/UI regression for `frontend/`.
 - Run physical mobile regression for endpoints touched by Worker changes.
-- Merge/push to `main` only after Worker and DB are ready, because `frontend/` auto deploys to `database-app-csk` from `main`.
+- Merge/push to `main` only after protected smoke and UI/mobile checks, because `frontend/` auto deploys to `database-app-csk` from `main`.
 
 ## Recommended Cleanup Order
 
