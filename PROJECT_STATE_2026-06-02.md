@@ -120,7 +120,29 @@ Production Worker deploy status:
   - `GET /public/site-settings`: `200`
   - `GET /orders` without session: `401`
   - `OPTIONS /orders`: `204`
-- Protected production business endpoint smoke still needs a real production login session.
+- Protected production business endpoint smoke passed with a real production admin session:
+  - `POST /auth/login`: `200`
+  - `GET /auth/me`: `200`, role `admin`, permissions `all`
+  - `GET /orders`: `200`, count `0`
+  - `GET /timeline-orders`: `200`, count `0`
+  - `GET /finance/accounts`: `200`, count `2`
+  - `GET /materials`: `200`, count `105`
+  - `GET /products`: `200`, count `41`
+  - `GET /purchases`: `200`, count `1`
+  - `GET /hutang`: `200`, count `0`
+  - `GET /tasks`: `200`, count `0`
+  - `GET /deadlines`: `200`
+  - `GET /pembukuan?limit=10`: `200`, count `0`
+- Production currently has no orders/hutang rows, so order-detail and hutang-payment protected read smoke had no row target.
+
+Frontend preview smoke status:
+
+- Cloudflare Pages preview for branch `repo/cleanup-state-audit`: `https://00bf3671.database-app-csk-dt8.pages.dev`
+- Preview source: `294eeb4`
+- Preview HTML fetch passed: `200`, title `Database App`, contains production Worker URL.
+- Desktop headless UI smoke passed after login: app visible, dashboard visible, production data loaded, no runtime exception.
+- Mobile-width headless UI smoke passed for app visibility, but desktop webapp remains cramped at narrow width; treat mobile app regression as separate from desktop Pages release.
+- Preview branch origin is not in Worker CORS allowlist, so browser preview login required a CORS-disabled headless browser. Production origin `https://app.lacosindonesia.com` is the supported release origin.
 
 Production preflight SQL to run before applying:
 
@@ -273,9 +295,7 @@ Guard/mutation smoke:
 
 Remaining gaps before frontend auto-deploy/merge to `main`:
 
-- Smoke protected production business endpoints with a real production login session.
-- Run browser/UI regression for `frontend/`.
-- Run physical mobile regression for endpoints touched by Worker changes.
+- Optionally run physical mobile app regression for endpoints touched by Worker changes.
 - Merge/push to `main` only after protected smoke and UI/mobile checks, because `frontend/` auto deploys to `database-app-csk` from `main`.
 
 ## Recommended Cleanup Order
