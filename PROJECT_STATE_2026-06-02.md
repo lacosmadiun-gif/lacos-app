@@ -102,6 +102,17 @@ The working tree contains mixed work across several areas:
 
 Full audit: `memory/repo_cleanup_audit_2026-06-02.md`
 
+## Local Smoke Test
+
+Latest local smoke test: `SMOKE_TEST_2026-06-02.md`
+
+Result summary:
+
+- Supabase local reset succeeded.
+- Worker local and frontend local started successfully.
+- Auth, orders, payment create/delete, finance, pembukuan, mobile-used list endpoints, status guard, and final-order item guard passed.
+- Remaining gaps before production: production DB migration, manual Worker deploy, live Worker smoke test, browser/UI regression, and mobile regression.
+
 ## Recommended Cleanup Order
 
 1. Commit root documentation and memory documentation first.
