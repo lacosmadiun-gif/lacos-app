@@ -40,7 +40,7 @@ Mulai 2026-06-02, Pages projects berikut sudah connect ke GitHub repo:
 Workflow normal untuk landing/webapp frontend sekarang:
 
 ```powershell
-cd "D:\Lacos WebApp - Codex\lacos-app"
+cd "<repo-root>"
 git add -- landing/<changed-files> frontend/<changed-files> memory/<relevant-docs>
 git commit -m "..."
 git push origin main

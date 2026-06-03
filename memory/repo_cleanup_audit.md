@@ -35,7 +35,7 @@ Yang masih membuat repo terasa berat adalah beberapa file besar dan sebagian cat
 - `git ls-files --others --exclude-standard` tidak mengembalikan untracked file yang perlu dicommit.
 - `.gitignore` sudah mencakup `.npm-cache/`, `backups/`, `.wrangler/`, `logs/`, build output, local env, dan generated mobile/web folders.
 - Ignored local-only folders masih ada di disk (`.wrangler/`, `logs/`, `worker/node_modules/`, `supabase/.temp/`, dll), tetapi tidak tracked.
-- Git masih memberi warning user-level ignore permission: `C:\Users\Lacos.Adv/.config/git/ignore`. Ini di luar repo dan bukan dirty state.
+- One earlier workstation still gave a user-level Git ignore permission warning outside the repo. This is not repo dirty state and should not be documented as a required project path.
 
 ## Kelompok Perubahan
 

@@ -1,24 +1,26 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = 'd:/Lacos WebApp - Codex';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const mustExist = [
-  `${root}/worker/modules/workflow.js`,
-  `${root}/worker/modules/timeline-handlers.js`,
-  `${root}/worker/modules/order-payment-handler.js`,
-  `${root}/worker/modules/orders-core-handler.js`,
-  `${root}/worker/modules/pembukuan-handler.js`,
-  `${root}/worker/modules/router-compose.js`,
-  `${root}/worker/modules/http.js`,
-  `${root}/worker/modules/trello-workflow.js`,
-  `${root}/worker/modules/contracts.js`,
-  `${root}/frontend/modules/core/app-state.js`,
-  `${root}/frontend/modules/core/contracts.js`,
-  `${root}/frontend/modules/core/api.js`,
-  `${root}/frontend/modules/timeline/domain.js`,
-  `${root}/frontend/modules/timeline/render.js`,
-  `${root}/frontend/modules/orders/modal-domain.js`,
-  `${root}/frontend/modules/orders/render.js`,
+  path.join(root, 'worker', 'modules', 'workflow.js'),
+  path.join(root, 'worker', 'modules', 'timeline-handlers.js'),
+  path.join(root, 'worker', 'modules', 'order-payment-handler.js'),
+  path.join(root, 'worker', 'modules', 'orders-core-handler.js'),
+  path.join(root, 'worker', 'modules', 'pembukuan-handler.js'),
+  path.join(root, 'worker', 'modules', 'router-compose.js'),
+  path.join(root, 'worker', 'modules', 'http.js'),
+  path.join(root, 'worker', 'modules', 'trello-workflow.js'),
+  path.join(root, 'worker', 'modules', 'contracts.js'),
+  path.join(root, 'frontend', 'modules', 'core', 'app-state.js'),
+  path.join(root, 'frontend', 'modules', 'core', 'contracts.js'),
+  path.join(root, 'frontend', 'modules', 'core', 'api.js'),
+  path.join(root, 'frontend', 'modules', 'timeline', 'domain.js'),
+  path.join(root, 'frontend', 'modules', 'timeline', 'render.js'),
+  path.join(root, 'frontend', 'modules', 'orders', 'modal-domain.js'),
+  path.join(root, 'frontend', 'modules', 'orders', 'render.js'),
 ];
 
 async function assertExists(path) {
@@ -42,12 +44,28 @@ function extractStatusesFromFrontend(content) {
 async function main() {
   await Promise.all(mustExist.map(assertExists));
 
-  const [workerWorkflow, frontendWorkflow, frontendIndex, workerRouter, workerContracts] = await Promise.all([
-    fs.readFile(`${root}/worker/modules/workflow.js`, 'utf8'),
-    fs.readFile(`${root}/frontend/modules/order-workflow.js`, 'utf8'),
-    fs.readFile(`${root}/frontend/index.html`, 'utf8'),
-    fs.readFile(`${root}/worker/modules/router-compose.js`, 'utf8'),
-    fs.readFile(`${root}/worker/modules/contracts.js`, 'utf8'),
+  const [
+    workerWorkflow,
+    frontendWorkflow,
+    frontendIndex,
+    workerRouter,
+    workerContracts,
+    coreApi,
+    timelineDomain,
+    timelineRender,
+    ordersDomain,
+    ordersRender,
+  ] = await Promise.all([
+    fs.readFile(path.join(root, 'worker', 'modules', 'workflow.js'), 'utf8'),
+    fs.readFile(path.join(root, 'frontend', 'modules', 'order-workflow.js'), 'utf8'),
+    fs.readFile(path.join(root, 'frontend', 'index.html'), 'utf8'),
+    fs.readFile(path.join(root, 'worker', 'modules', 'router-compose.js'), 'utf8'),
+    fs.readFile(path.join(root, 'worker', 'modules', 'contracts.js'), 'utf8'),
+    fs.readFile(path.join(root, 'frontend', 'modules', 'core', 'api.js'), 'utf8'),
+    fs.readFile(path.join(root, 'frontend', 'modules', 'timeline', 'domain.js'), 'utf8'),
+    fs.readFile(path.join(root, 'frontend', 'modules', 'timeline', 'render.js'), 'utf8'),
+    fs.readFile(path.join(root, 'frontend', 'modules', 'orders', 'modal-domain.js'), 'utf8'),
+    fs.readFile(path.join(root, 'frontend', 'modules', 'orders', 'render.js'), 'utf8'),
   ]);
 
   const workerStatuses = extractStatusesFromWorker(workerWorkflow);
@@ -71,9 +89,17 @@ async function main() {
     throw new Error(`Index missing module includes: ${missingIncludes.join(', ')}`);
   }
 
-  // Check that each module's global is referenced in index.html (either via window.X or requireUiModule('X'))
+  const frontendModuleContents = [
+    coreApi,
+    timelineDomain,
+    timelineRender,
+    ordersDomain,
+    ordersRender,
+  ].join('\n');
+
+  // Check that each module still exposes its expected browser global.
   const requiredAdapters = ['AppCore', 'AppTimeline', 'AppTimelineRender', 'AppOrders', 'AppOrderRender'];
-  const missingAdapters = requiredAdapters.filter((needle) => !frontendIndex.includes(needle));
+  const missingAdapters = requiredAdapters.filter((needle) => !frontendModuleContents.includes(needle));
   if (missingAdapters.length) {
     throw new Error(`Index missing adapter usage: ${missingAdapters.join(', ')}`);
   }

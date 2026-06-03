@@ -338,7 +338,7 @@ GET  /purchases
 ## 13. Build & Deploy APK
 
 ```powershell
-cd "G:\Lacos WebApp - Codex\mobile"
+cd "<repo-root>\mobile"
 
 # Dev di browser
 quasar dev

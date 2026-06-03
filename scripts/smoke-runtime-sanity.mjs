@@ -1,7 +1,9 @@
 import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = 'd:/Lacos WebApp - Codex';
-const html = await fs.readFile(`${root}/frontend/index.html`, 'utf8');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = await fs.readFile(path.join(root, 'frontend', 'index.html'), 'utf8');
 
 const requiredSignatures = [
   'async function api(',

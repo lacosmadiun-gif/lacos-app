@@ -308,7 +308,7 @@ The previous mixed working tree has been consolidated into focused commits. Curr
    - ignored local-only folders still exist in the workspace (`.wrangler/`, `logs/`, worker `node_modules/`, Supabase temp state), but they are not tracked
    - dead `if (false && ...)` order stock/HPP block was removed from `worker/modules/orders-core-handler.js`
    - landing/seed/Worker source mojibake cleanup has been handled; only historical memory notes still mention old mojibake strings
-   - remaining hygiene candidates: `frontend/index.html` is still large and Git still warns about the user-level ignore file at `C:\Users\Lacos.Adv/.config/git/ignore`
+   - remaining hygiene candidates: `frontend/index.html` is still large; one earlier workstation had a user-level Git ignore permission warning outside the repo
 
 Full audit: `memory/repo_cleanup_audit.md`
 
