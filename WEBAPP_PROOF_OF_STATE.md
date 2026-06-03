@@ -1,6 +1,6 @@
 # Webapp Local Proof of State
 
-Tanggal: 2026-06-01  
+Tanggal: 2026-06-03  
 Folder: `lacos-app/`  
 Scope: web-app desktop, Worker, dan Supabase DB. Landing page dan mobile tidak termasuk.
 
@@ -123,6 +123,9 @@ File lokal yang relevan:
 
 - `supabase/migrations/`: production-aligned migration history fetched from the linked Supabase project.
 - `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`
+- `supabase/migrations/20260602103605_advanced_worker_schema_compatibility.sql`
+- `supabase/migrations/20260603045412_harden_exposed_public_tables_rls.sql`
+- `supabase/migrations/20260603050837_harden_newsletter_subscribers_rls.sql`
 - `supabase/local-only-migrations/202605110001_attendance.sql`
 - `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
 - `supabase/seed.sql`
@@ -133,6 +136,9 @@ Catatan penting:
 - `supabase/seed.sql` hanya untuk lokal/dummy, jangan apply ke production.
 - `supabase/local-only-migrations/` adalah archive local-only, jangan apply mentah-mentah ke production.
 - Untuk production, buat migration kecil dan eksplisit berdasarkan delta yang benar-benar dibutuhkan, lalu verifikasi dengan `migration list --linked` dan `db push --linked --dry-run`.
+- RLS hardening production sudah diterapkan untuk `products`, `product_variants`, `finishing_options`, `roles`, dan `stok_mutasi`: direct `anon`/`authenticated` table grants dicabut, sementara Worker tetap jalan lewat `service_role`.
+- RLS hardening production juga sudah diterapkan untuk `newsletter_subscribers`; Worker `/public/newsletter` tetap lolos smoke test.
+- Supabase linked advisor saat ini tidak lagi melaporkan `rls_disabled_in_public`.
 
 ## Git State Saat Audit
 

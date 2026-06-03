@@ -42,6 +42,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Webapp advanced changes must be promoted as a coordinated set: DB migration, Worker, then frontend.
 - Worker is not Git-auto-deployed yet; Worker deploy remains manual via Wrangler.
 - Supabase active migrations in `supabase/migrations/` are production-history aligned; local-only legacy migrations live in `supabase/local-only-migrations/`.
+- Production RLS hardening is already applied for `products`, `product_variants`, `finishing_options`, `roles`, `stok_mutasi`, and `newsletter_subscribers`; linked advisor currently has no `rls_disabled_in_public` error.
 - The working tree currently contains mixed uncommitted work across docs, Supabase local dev, Worker correctness, and frontend UI.
 
 Read `PROJECT_STATE.md` before deciding what to commit, deploy, or clean.
@@ -55,6 +56,7 @@ Read `PROJECT_STATE.md` before deciding what to commit, deploy, or clean.
 - Do not move or apply files from `supabase/local-only-migrations/` to production.
 - Do not put local-only migrations back into `supabase/migrations/`; that folder must stay aligned with the linked production migration history.
 - Do not delete `supabase/migrations/20260501000000_pre_history_manual_baseline.sql`; it represents schema that existed before remote migration history started and is required for local `db reset`.
+- Do not reopen direct `anon`/`authenticated` table access on Worker-owned tables unless a browser Supabase client requirement is proven.
 - Do not deploy advanced `frontend/` without the matching Worker and DB schema.
 - Do not deploy Worker changes without checking mobile impact in `memory/project_mobile.md`.
 - Do not manually deploy `frontend/` or `landing/` with Wrangler unless it is an emergency; normal Pages deploy is GitHub push to `main`.

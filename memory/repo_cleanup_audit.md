@@ -1,12 +1,14 @@
 # Repo Cleanup Audit
 
-Last updated: 2026-06-02
+Last updated: 2026-06-03
 
-Branch kerja: `repo/cleanup-state-audit`  
-Base terakhir sebelum audit: `4329af2 docs: record landing auto deploy workflow`  
+Branch kerja: `main`  
+Base terakhir sebelum audit: `c4f2452 chore: restore local supabase reset`  
 Scope: repo `lacos-app`, khusus pemetaan state dan urutan cleanup. Tidak ada perubahan fitur di dokumen ini.
 
 Update: Supabase migration history sudah direkonsiliasi di branch `chore/supabase-migration-history`. Active `supabase/migrations/` sekarang berisi history production yang match remote; legacy local-only migrations dipindah ke `supabase/local-only-migrations/`.
+
+Update RLS: migration `20260603045412_harden_exposed_public_tables_rls.sql` sudah applied ke production untuk `products`, `product_variants`, `finishing_options`, `roles`, dan `stok_mutasi`. Migration `20260603050837_harden_newsletter_subscribers_rls.sql` juga sudah applied untuk `newsletter_subscribers`. Direct `anon`/`authenticated` table grants sudah dicabut untuk table-table ini; Worker tetap jalan lewat `service_role`. Linked advisor saat ini tidak lagi melaporkan `rls_disabled_in_public`.
 
 ## Kesimpulan Singkat
 
@@ -243,6 +245,10 @@ Cleanup ini jangan dicampur dengan logic fix.
    - Untrack artifact lokal dengan hati-hati.
    - Bersihkan mojibake dan dead code setelah behavior sudah aman.
 
+10. DB security residual.
+   - Tangani warning non-error dari advisor secara terpisah: function search path, permissive legacy service policies, duplicate indexes, dan leaked password protection.
+   - Jangan campur cleanup warning DB dengan artifact cleanup repo.
+
 ## Aturan Staging
 
 Jangan pakai:
@@ -312,7 +318,7 @@ Jangan push langsung ke `main` untuk cleanup besar. Gunakan branch, review diff,
 
 Langkah paling aman setelah dokumen ini:
 
-1. Commit dokumen audit dan proof state di branch `repo/cleanup-state-audit`.
-2. Tambah ignore untuk `.npm-cache/`.
-3. Putuskan apakah `backups/` harus keluar dari Git.
-4. Mulai pecah perubahan Worker dan frontend dengan `git add -p`, bukan `git add .`.
+1. Tambah ignore untuk `.npm-cache/`.
+2. Putuskan apakah `backups/` harus keluar dari Git.
+3. Mulai pecah perubahan Worker dan frontend dengan `git add -p`, bukan `git add .`.
+4. Tangani warning DB non-error di branch/migration terpisah.

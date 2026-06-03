@@ -1,12 +1,12 @@
 # Project State
 
-Last updated: 2026-06-02
+Last updated: 2026-06-03
 
 This file captures the latest project state in the repo root so new agents do not need to discover it from `memory/` first.
 
 ## Branch And Baseline
 
-- Current cleanup branch: `repo/cleanup-state-audit`
+- Current branch: `main`
 - Production source branch for landing: `main`
 - Last known base before cleanup audit: `4329af2 docs: record landing auto deploy workflow`
 - GitHub repo: `https://github.com/lacosmadiun-gif/lacos-app`
@@ -45,8 +45,8 @@ Desktop webapp Pages is also connected to GitHub auto deploy.
 - Project domains: `database-app-csk-dt8.pages.dev`, `app.lacosindonesia.com`
 - Git Provider: `Yes`
 - Production branch observed in latest deployments: `main`
-- Latest production deployment observed: source `4329af2`
-- Previous production deployment observed: source `845cb99`
+- Latest production deployment observed: source `c4f2452`
+- Previous production deployment observed: source `50cf90d`
 - Normal Pages deploy: commit and push to `main`
 - Manual Wrangler Pages deploy: emergency only
 
@@ -119,11 +119,15 @@ Migration history reconciliation:
 - Active `supabase/migrations/` now matches the linked remote migration history.
 - Added `20260501000000_pre_history_manual_baseline.sql` so local reset can rebuild tables that existed before remote migration history began. This baseline was marked applied in remote history with `supabase migration repair`; its SQL was not run against production.
 - Added and applied `20260602103605_advanced_worker_schema_compatibility.sql` to production. It adds Worker/frontend compatibility columns (`orders.customer_telp`, `order_items.material_id`, `order_items.h`, `order_payments.tanggal`, `materials.updated_at`) and widens `purchases.nomor_purchase` to `text`.
+- Added and applied `20260603045412_harden_exposed_public_tables_rls.sql` to production. It enables RLS and revokes direct `anon`/`authenticated` table privileges on `products`, `product_variants`, `finishing_options`, `roles`, and `stok_mutasi`; `service_role` remains granted because the Worker uses the service-role backend path.
+- Added and applied `20260603050837_harden_newsletter_subscribers_rls.sql` to production. It creates the local-reset-compatible `newsletter_subscribers` table definition if missing, enables RLS, revokes direct `anon`/`authenticated` table privileges, and keeps `service_role` access for Worker `/public/newsletter`.
 - `npx.cmd supabase migration list --linked` shows every local version matched to the same remote version.
-- `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.`
-- `npx.cmd supabase db reset` now succeeds locally on this branch with the production-aligned history and local seed.
+- `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.` before the RLS hardening migration; after the hardening migration, `migration list --linked` confirms remote includes `20260603045412`.
+- `npx.cmd supabase db reset` now succeeds locally with the production-aligned history and local seed.
 - Local post-reset smoke query returned: orders `14`, materials `3`, purchases `7`, order payments `13`, staff tasks `2`.
-- Supabase local advisor reports RLS disabled on `finishing_options`, `product_variants`, `products`, `roles`, and `stok_mutasi`. Do not auto-enable without deciding policies because enabling RLS without policies can block expected access.
+- Supabase local advisor no longer reports RLS disabled on `finishing_options`, `product_variants`, `products`, `roles`, or `stok_mutasi`.
+- Supabase linked advisor no longer reports `rls_disabled_in_public`.
+- Supabase advisors still report other non-blocking security/performance warnings: permissive legacy service policies, `update_updated_at_column` missing fixed `search_path`, duplicate indexes on `order_stage_deadlines`/`staff_tasks`, and leaked password protection disabled.
 - Actual production `db push` is no longer blocked by migration-history mismatch, but still requires review plus dry-run immediately before future pushes.
 
 Production Worker deploy status:
@@ -152,6 +156,11 @@ Production Worker deploy status:
   - `GET /deadlines`: `200`
   - `GET /pembukuan?limit=10`: `200`, count `0`
 - Production currently has no orders/hutang rows, so order-detail and hutang-payment protected read smoke had no row target.
+- Post-RLS-hardening smoke passed:
+  - Public `GET /public/catalog`, `/public/site-settings`, and `/public/articles`: `200`
+  - Public `POST /public/newsletter`: `200`; test subscriber row was deleted after smoke
+  - Protected `POST /auth/login`: `200`
+  - Protected `GET /auth/me`, `/products`, `/roles`, and `/stok-mutasi`: `200`
 
 Frontend preview smoke status:
 
@@ -285,7 +294,7 @@ Local stack:
 - Worker local started at `http://127.0.0.1:8787`.
 - Frontend local started at `http://localhost:8788`.
 - `npx.cmd supabase db reset` succeeded.
-- Active migrations now include the pre-history baseline, fetched production history, `20260602072327_production_webapp_advanced_delta.sql`, and `20260602103605_advanced_worker_schema_compatibility.sql`.
+- Active migrations now include the pre-history baseline, fetched production history, `20260602072327_production_webapp_advanced_delta.sql`, `20260602103605_advanced_worker_schema_compatibility.sql`, `20260603045412_harden_exposed_public_tables_rls.sql`, and `20260603050837_harden_newsletter_subscribers_rls.sql`.
 - After migration-history reconciliation, `202605110001_attendance.sql` and `20260525043252_local_finance_dummy_schema.sql` live under `supabase/local-only-migrations/`, not active `supabase/migrations/`.
 - Seed applied: `supabase/seed.sql`.
 
