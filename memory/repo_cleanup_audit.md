@@ -16,7 +16,7 @@ Update scope: mobile project sedang dipending. Jangan sentuh `mobile/` dalam cle
 
 ## Kesimpulan Singkat
 
-Repo ini bukan rusak total, tetapi sedang berada di state "banyak jalur kerja bercampur".
+Repo ini bukan rusak total. Setelah cleanup bertahap, state repo sudah lebih jelas: root docs ada, migration history production sudah align, dan artifact lokal tidak lagi tracked.
 
 Struktur monorepo masih masuk akal:
 
@@ -27,48 +27,15 @@ Struktur monorepo masih masuk akal:
 - `supabase/` untuk local DB/dev schema.
 - `memory/` untuk catatan project.
 
-Yang membuat repo terasa berantakan adalah working tree yang belum dipisah per topik, plus beberapa artifact lokal yang sudah masuk tracking Git.
+Yang masih membuat repo terasa berat adalah beberapa file besar dan legacy encoding/mojibake, bukan artifact cache yang tracked.
 
-## Status Working Tree Saat Audit
+## Status Repo Hygiene Terakhir
 
-Tracked modified:
-
-- `frontend/index.html`
-- `memory/project_bahan_baku.md`
-- `memory/project_keuangan.md`
-- `memory/project_penjualan.md`
-- `supabase/local-only-migrations/202605110001_attendance.sql`
-- `worker/index.js`
-- `worker/modules/articles-handler.js`
-- `worker/modules/contracts.js`
-- `worker/modules/finance/engine.ts`
-- `worker/modules/finance/handler.ts`
-- `worker/modules/finance/types.ts`
-- `worker/modules/http.js`
-- `worker/modules/hutang-handler.js`
-- `worker/modules/order-payment-handler.js`
-- `worker/modules/orders-core-handler.js`
-- `worker/modules/purchase-handler.js`
-
-Untracked:
-
-- `WEBAPP_PROOF_OF_STATE.md`
-- `memory/local_dev_supabase.md`
-- `memory/local_dummy_expected.md`
-- `memory/project_penjualan_bugfix_plan.md`
-- `memory/project_user_manager_permission_plan.md`
-- `supabase/.gitignore`
-- `supabase/config.toml`
-- `supabase/local-only-migrations/20260525043252_local_finance_dummy_schema.sql`
-- `supabase/seed.sql`
-- `worker/.dev.vars.example`
-
-Tracked local artifacts yang perlu dibereskan terpisah:
-
-- `.npm-cache/_cacache/tmp/probe.txt`
-- `backups/supabase-fullsql/roles.sql`
-
-Catatan: `.wrangler/` dan `logs/*.log` sudah ter-ignore, tetapi `.npm-cache/` dan `backups/` belum tercakup dengan jelas.
+- `git ls-files .npm-cache backups .wrangler logs dist node_modules` tidak mengembalikan tracked artifact.
+- `git ls-files --others --exclude-standard` tidak mengembalikan untracked file yang perlu dicommit.
+- `.gitignore` sudah mencakup `.npm-cache/`, `backups/`, `.wrangler/`, `logs/`, build output, local env, dan generated mobile/web folders.
+- Ignored local-only folders masih ada di disk (`.wrangler/`, `logs/`, `worker/node_modules/`, `supabase/.temp/`, dll), tetapi tidak tracked.
+- Git masih memberi warning user-level ignore permission: `C:\Users\Lacos.Adv/.config/git/ignore`. Ini di luar repo dan bukan dirty state.
 
 ## Kelompok Perubahan
 
@@ -161,7 +128,7 @@ Risiko: tinggi. Ini menyentuh stok, pembayaran, HPP, hutang, auth cookie, dan CM
 Catatan:
 
 - Masih ada read-then-patch untuk stok. Guard negatif sudah membantu, tetapi atomic penuh sebaiknya pindah ke RPC/Postgres function.
-- Ada dead block di `orders-core-handler.js` berbentuk `if (false && ...)`; bersihkan setelah behavior utama lolos test.
+- Dead block `if (false && ...)` di `orders-core-handler.js` sudah dibersihkan setelah behavior utama lolos test.
 - Mobile project sedang dipending; jangan masukkan regression mobile ke cleanup saat ini. Jika project mobile dibuka lagi, cek kembali endpoint order/payment/status karena Worker dipakai bersama.
 
 ### 4. Frontend Webapp Desktop
@@ -195,9 +162,8 @@ Temuan:
 
 - `frontend/index.html` masih sangat besar, jadi perubahan kecil mudah bercampur.
 - Ada mojibake/encoding seperti `cmÂ²` pada seed/diff dan beberapa memory lama.
-- Ada dead block `if (false && ...)` di `worker/modules/orders-core-handler.js`.
-- `.npm-cache/_cacache/tmp/probe.txt` dan `backups/supabase-fullsql/roles.sql` sudah tracked.
-- `.npm-cache/` belum ada di `.gitignore`; `backups/` juga belum jelas apakah memang harus tracked.
+- Dead block `if (false && ...)` di `worker/modules/orders-core-handler.js` sudah dibersihkan.
+- `.npm-cache/` dan `backups/` sudah ada di `.gitignore` dan tidak ada tracked artifact di folder itu.
 
 Cleanup ini jangan dicampur dengan logic fix.
 
@@ -244,10 +210,9 @@ Cleanup ini jangan dicampur dengan logic fix.
    - AI generator change di `worker/index.js` sebaiknya commit sendiri karena bukan hanya frontend.
 
 9. Cleanup artifact dan encoding.
-   - Tambah ignore untuk `.npm-cache/`.
-   - Putuskan apakah `backups/` perlu di-ignore.
-   - Untrack artifact lokal dengan hati-hati.
-   - Bersihkan mojibake dan dead code setelah behavior sudah aman.
+   - Artifact/cache tracking sudah bersih.
+   - Bersihkan mojibake tersisa secara terpisah.
+   - Refactor file besar hanya kalau ada kebutuhan fitur/maintainability yang jelas.
 
 10. DB security residual.
    - SQL advisor warnings sudah bersih di local; linked tinggal `auth_leaked_password_protection`, yang harus ditangani lewat Supabase Auth dashboard settings.
@@ -322,7 +287,6 @@ Jangan push langsung ke `main` untuk cleanup besar. Gunakan branch, review diff,
 
 Langkah paling aman setelah dokumen ini:
 
-1. Tambah ignore untuk `.npm-cache/`.
-2. Putuskan apakah `backups/` harus keluar dari Git.
-3. Mulai pecah perubahan Worker dan frontend dengan `git add -p`, bukan `git add .`.
-4. Tangani warning DB non-error di branch/migration terpisah.
+1. Tangani mojibake/unit string tersisa di commit kecil.
+2. Pertimbangkan refactor `frontend/index.html` hanya jika ada task frontend yang memang membutuhkan pemecahan file.
+3. Perbaiki warning global Git ignore permission di user config jika ingin menghilangkan noise terminal.

@@ -258,9 +258,9 @@ Expected preflight reading:
 - Missing delta columns/tables are expected and are what the migration fills.
 - If a core table is missing, stop and inspect production schema before applying anything.
 
-## Current Working Tree Categories
+## Current Cleanup State
 
-The working tree contains mixed work across several areas:
+The previous mixed working tree has been consolidated into focused commits. Current repo hygiene notes:
 
 1. Documentation and proof of state
    - Root docs
@@ -290,10 +290,11 @@ The working tree contains mixed work across several areas:
    - modal stacking/custom select behavior
 
 5. Repo hygiene
-   - `.npm-cache/_cacache/tmp/probe.txt` is tracked
-   - `backups/supabase-fullsql/roles.sql` is tracked
-   - `.npm-cache/` should be ignored
-   - decide whether `backups/` should be ignored or curated
+   - `git ls-files .npm-cache backups .wrangler logs dist node_modules` returns no tracked artifact files
+   - `.gitignore` covers `.npm-cache/`, `backups/`, `.wrangler/`, logs, build output, and local env files
+   - ignored local-only folders still exist in the workspace (`.wrangler/`, `logs/`, worker `node_modules/`, Supabase temp state), but they are not tracked
+   - dead `if (false && ...)` order stock/HPP block was removed from `worker/modules/orders-core-handler.js`
+   - remaining hygiene candidates: `frontend/index.html` is still large, mojibake remains in a few unit strings, and Git still warns about the user-level ignore file at `C:\Users\Lacos.Adv/.config/git/ignore`
 
 Full audit: `memory/repo_cleanup_audit.md`
 
@@ -365,7 +366,9 @@ Remaining post-release notes:
 6. Commit order/stock correctness.
 7. Commit frontend order modal/material/finance UI changes.
 8. Commit CMS article SEO helper.
-9. Clean ignored artifacts and encoding/dead code.
+9. Continue repo hygiene in small commits.
+   - Optional: remove ignored local folders only when freeing disk space; do not commit them.
+   - Remaining source cleanup candidates: mojibake in seed/landing unit strings and large-file refactors.
 
 Use `git add -p`. Do not use `git add .`.
 
