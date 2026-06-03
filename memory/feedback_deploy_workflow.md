@@ -70,6 +70,17 @@ Deploy otomatis webapp yang diverifikasi:
 
 Jangan pakai manual `wrangler pages deploy` untuk `lacos-landing` atau `database-app-csk` kecuali emergency. Manual deploy bisa membuat production berbeda dari GitHub. Kalau terpaksa manual deploy, commit dan push file yang sama segera setelahnya agar Git tetap menjadi source of truth.
 
+## Build Watch Paths (Cloudflare Pages)
+
+Dikonfigurasi 2026-06-03 agar setiap project hanya trigger deploy kalau folder relevannya yang berubah:
+
+| Project | Build watch path |
+|---|---|
+| `database-app-csk` | `frontend/**` |
+| `lacos-landing` | `landing/**` |
+
+Tanpa ini, semua project deploy setiap kali ada push ke `main` meski file yang berubah tidak relevan. Konfigurasikan di: Cloudflare Pages → project → Settings → Build → Build watch paths.
+
 Catatan: Worker `db-app-worker` belum ikut workflow GitHub auto deploy. Perubahan `worker/` masih deploy manual:
 
 ```powershell
