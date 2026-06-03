@@ -58,7 +58,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Production DB delta for the advanced webapp was applied and tracked as `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE.md` before any future DB push.
 - Local `npx.cmd supabase db reset` passes on `main` after adding the pre-history baseline, advanced Worker compatibility migration, and RLS hardening migration.
 - Production RLS hardening has been applied for `products`, `product_variants`, `finishing_options`, `roles`, `stok_mutasi`, and `newsletter_subscribers`.
-- Production DB cleanup has removed duplicate task/deadline indexes and fixed `update_updated_at_column` function search path.
+- Production DB cleanup has removed duplicate task/deadline indexes, fixed `update_updated_at_column` function search path, and fixed finance RLS initplan policies.
 - Current cleanup work is documented in `PROJECT_STATE.md` and `memory/repo_cleanup_audit.md`.
 
 ## Local Dev

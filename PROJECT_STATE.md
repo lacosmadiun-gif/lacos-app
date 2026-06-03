@@ -128,15 +128,17 @@ Migration history reconciliation:
   - keep `idx_staff_tasks_entity`, drop `staff_tasks_entity_idx`
   - keep `idx_staff_tasks_status_due`, drop `staff_tasks_status_idx`
 - Added and applied `20260603054630_fix_update_updated_at_search_path.sql` to production. It replaces `public.update_updated_at_column()` with the same trigger body plus fixed `search_path = ''`.
+- Added and applied `20260603055458_fix_finance_rls_initplan.sql` to production. It replaces deprecated `auth.role()` policies on `accounts` and `account_transfers` with `to authenticated` plus wrapped `(select auth.uid())` checks.
 - `npx.cmd supabase migration list --linked` shows every local version matched to the same remote version.
-- `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.` after migration `20260603054630`.
+- `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.` after migration `20260603055458`.
 - `npx.cmd supabase db reset` now succeeds locally with the production-aligned history and local seed.
 - Local post-reset smoke query returned: orders `14`, materials `3`, purchases `7`, order payments `13`, staff tasks `2`; `design_prod` orders `9`.
 - Supabase local advisor no longer reports RLS disabled on `finishing_options`, `product_variants`, `products`, `roles`, or `stok_mutasi`.
 - Supabase linked advisor no longer reports `rls_disabled_in_public`.
 - Supabase local and linked advisors no longer report duplicate indexes on `order_stage_deadlines` or `staff_tasks`.
 - Supabase local and linked advisors no longer report `function_search_path_mutable` for `update_updated_at_column`.
-- Supabase advisors still report other non-blocking security/performance warnings: permissive legacy service policies, auth RLS initplan warnings, and leaked password protection disabled.
+- Supabase local and linked advisors no longer report `auth_rls_initplan` for `accounts` or `account_transfers`.
+- Supabase advisors still report other non-blocking security warnings: permissive legacy service policies and leaked password protection disabled.
 - Actual production `db push` is no longer blocked by migration-history mismatch, but still requires review plus dry-run immediately before future pushes.
 
 Production Worker deploy status:
@@ -303,7 +305,7 @@ Local stack:
 - Worker local started at `http://127.0.0.1:8787`.
 - Frontend local started at `http://localhost:8788`.
 - `npx.cmd supabase db reset` succeeded.
-- Active migrations now include the pre-history baseline, fetched production history, `20260602072327_production_webapp_advanced_delta.sql`, `20260602103605_advanced_worker_schema_compatibility.sql`, `20260603045412_harden_exposed_public_tables_rls.sql`, `20260603050837_harden_newsletter_subscribers_rls.sql`, `20260603052703_fix_orders_order_type_check_constraint.sql`, and `20260603052838_drop_duplicate_task_deadline_indexes.sql`.
+- Active migrations now include the pre-history baseline, fetched production history, `20260602072327_production_webapp_advanced_delta.sql`, `20260602103605_advanced_worker_schema_compatibility.sql`, `20260603045412_harden_exposed_public_tables_rls.sql`, `20260603050837_harden_newsletter_subscribers_rls.sql`, `20260603052703_fix_orders_order_type_check_constraint.sql`, `20260603052838_drop_duplicate_task_deadline_indexes.sql`, `20260603054630_fix_update_updated_at_search_path.sql`, and `20260603055458_fix_finance_rls_initplan.sql`.
 - After migration-history reconciliation, `202605110001_attendance.sql` and `20260525043252_local_finance_dummy_schema.sql` live under `supabase/local-only-migrations/`, not active `supabase/migrations/`.
 - Seed applied: `supabase/seed.sql`.
 
