@@ -3964,23 +3964,23 @@
       if (!mediaData.length) return;
       const f = mediaData[0];
       if (featEl) {
-        featEl.innerHTML = `<div class="media-feat-card" onclick="openArticle('${f.slug || f.id}')">
+        featEl.innerHTML = `<a class="media-feat-card" href="/media/${f.slug || f.id}" onclick="event.preventDefault();openArticle('${f.slug || f.id}')">
       ${f.foto_cover ? `<img src="${f.foto_cover}" alt="${f.judul}">` : ''}
       <div class="media-feat-info">
         <span class="media-cat">${f.kategori || 'News'}</span>
         <h3>${f.judul}</h3>
         <p>${f.ringkasan || ''}</p>
-      </div></div>`;
+      </div></a>`;
       }
       if (sidebarEl) {
         sidebarEl.innerHTML = mediaData.slice(1, 4).map(a => `
-      <div class="side-news-item" onclick="openArticle('${a.slug || a.id}')">
+      <a class="side-news-item" href="/media/${a.slug || a.id}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
         ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}">` : ''}
         <div class="side-news-info">
           <h4>${a.judul}</h4>
           <span>${a.kategori || 'Artikel'}</span>
         </div>
-      </div>`).join('');
+      </a>`).join('');
       }
     }
 
@@ -3999,7 +3999,7 @@
         : mediaData;
       if (grid) {
         grid.innerHTML = filtered.length ? filtered.map(a => `
-      <div class="media-card" onclick="openArticle('${a.slug || a.id}')">
+      <a class="media-card" href="/media/${a.slug || a.id}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
         ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}">` : ''}
         <div class="media-card-info">
           <div class="media-meta">
@@ -4009,15 +4009,15 @@
           <h3>${a.judul}</h3>
           <p>${a.ringkasan || ''}</p>
         </div>
-      </div>`).join('')
+      </a>`).join('')
         : `<p style="color:var(--gray-muted);padding:24px 0;">Tidak ada artikel untuk "<strong style="color:var(--white);">${q}</strong>".</p>`;
       }
       if (recent) {
         recent.innerHTML = mediaData.slice(0, 4).map(a => `
-      <div class="recent-item" onclick="openArticle('${a.slug || a.id}')">
+      <a class="recent-item" href="/media/${a.slug || a.id}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
         ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}">` : ''}
         <div class="recent-info"><h4>${a.judul}</h4><span>${a.kategori || 'Artikel'}</span></div>
-      </div>`).join('');
+      </a>`).join('');
       }
     }
 
