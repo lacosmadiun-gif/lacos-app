@@ -113,12 +113,12 @@ wrangler deploy
 
 Manual `wrangler pages deploy` for webapp or landing is emergency-only. If manual deploy is used, commit and push the same source state immediately afterward.
 
-## Cleanup Warning
+## Repo Hygiene
 
-The repo currently has mixed uncommitted changes. Do not use:
+The repo is currently clean, but cleanup and deploy work should stay topic-based. Do not use:
 
 ```powershell
 git add .
 ```
 
-Use topic branches and `git add -p`. See `PROJECT_STATE.md` for the recommended order.
+Use explicit paths or `git add -p`, keep cleanup separate from behavior changes, and read `PROJECT_STATE.md` before deploy or DB work.
