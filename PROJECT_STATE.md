@@ -121,13 +121,19 @@ Migration history reconciliation:
 - Added and applied `20260602103605_advanced_worker_schema_compatibility.sql` to production. It adds Worker/frontend compatibility columns (`orders.customer_telp`, `order_items.material_id`, `order_items.h`, `order_payments.tanggal`, `materials.updated_at`) and widens `purchases.nomor_purchase` to `text`.
 - Added and applied `20260603045412_harden_exposed_public_tables_rls.sql` to production. It enables RLS and revokes direct `anon`/`authenticated` table privileges on `products`, `product_variants`, `finishing_options`, `roles`, and `stok_mutasi`; `service_role` remains granted because the Worker uses the service-role backend path.
 - Added and applied `20260603050837_harden_newsletter_subscribers_rls.sql` to production. It creates the local-reset-compatible `newsletter_subscribers` table definition if missing, enables RLS, revokes direct `anon`/`authenticated` table privileges, and keeps `service_role` access for Worker `/public/newsletter`.
+- Fetched remote migration `20260603052703_fix_orders_order_type_check_constraint.sql`; production now enforces `orders.order_type in ('design_prod', 'file_prod', 'retail', 'direct')`.
+- Added and applied `20260603052838_drop_duplicate_task_deadline_indexes.sql` to production. It drops redundant compatibility indexes while keeping the original Phase 2 indexes:
+  - keep `idx_order_stage_deadlines_order`, drop `order_stage_deadlines_order_idx`
+  - keep `idx_staff_tasks_entity`, drop `staff_tasks_entity_idx`
+  - keep `idx_staff_tasks_status_due`, drop `staff_tasks_status_idx`
 - `npx.cmd supabase migration list --linked` shows every local version matched to the same remote version.
 - `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.` before the RLS hardening migration; after the hardening migration, `migration list --linked` confirms remote includes `20260603045412`.
 - `npx.cmd supabase db reset` now succeeds locally with the production-aligned history and local seed.
-- Local post-reset smoke query returned: orders `14`, materials `3`, purchases `7`, order payments `13`, staff tasks `2`.
+- Local post-reset smoke query returned: orders `14`, materials `3`, purchases `7`, order payments `13`, staff tasks `2`; `design_prod` orders `9`.
 - Supabase local advisor no longer reports RLS disabled on `finishing_options`, `product_variants`, `products`, `roles`, or `stok_mutasi`.
 - Supabase linked advisor no longer reports `rls_disabled_in_public`.
-- Supabase advisors still report other non-blocking security/performance warnings: permissive legacy service policies, `update_updated_at_column` missing fixed `search_path`, duplicate indexes on `order_stage_deadlines`/`staff_tasks`, and leaked password protection disabled.
+- Supabase local and linked advisors no longer report duplicate indexes on `order_stage_deadlines` or `staff_tasks`.
+- Supabase advisors still report other non-blocking security/performance warnings: permissive legacy service policies, `update_updated_at_column` missing fixed `search_path`, auth RLS initplan warnings, and leaked password protection disabled.
 - Actual production `db push` is no longer blocked by migration-history mismatch, but still requires review plus dry-run immediately before future pushes.
 
 Production Worker deploy status:
@@ -294,7 +300,7 @@ Local stack:
 - Worker local started at `http://127.0.0.1:8787`.
 - Frontend local started at `http://localhost:8788`.
 - `npx.cmd supabase db reset` succeeded.
-- Active migrations now include the pre-history baseline, fetched production history, `20260602072327_production_webapp_advanced_delta.sql`, `20260602103605_advanced_worker_schema_compatibility.sql`, `20260603045412_harden_exposed_public_tables_rls.sql`, and `20260603050837_harden_newsletter_subscribers_rls.sql`.
+- Active migrations now include the pre-history baseline, fetched production history, `20260602072327_production_webapp_advanced_delta.sql`, `20260602103605_advanced_worker_schema_compatibility.sql`, `20260603045412_harden_exposed_public_tables_rls.sql`, `20260603050837_harden_newsletter_subscribers_rls.sql`, `20260603052703_fix_orders_order_type_check_constraint.sql`, and `20260603052838_drop_duplicate_task_deadline_indexes.sql`.
 - After migration-history reconciliation, `202605110001_attendance.sql` and `20260525043252_local_finance_dummy_schema.sql` live under `supabase/local-only-migrations/`, not active `supabase/migrations/`.
 - Seed applied: `supabase/seed.sql`.
 
