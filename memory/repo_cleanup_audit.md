@@ -27,7 +27,7 @@ Struktur monorepo masih masuk akal:
 - `supabase/` untuk local DB/dev schema.
 - `memory/` untuk catatan project.
 
-Yang masih membuat repo terasa berat adalah beberapa file besar dan legacy encoding/mojibake, bukan artifact cache yang tracked.
+Yang masih membuat repo terasa berat adalah beberapa file besar dan sebagian catatan historis, bukan artifact cache yang tracked.
 
 ## Status Repo Hygiene Terakhir
 
@@ -161,7 +161,7 @@ Risiko: sedang sampai tinggi. UI-nya besar dan satu file, jadi perlu test manual
 Temuan:
 
 - `frontend/index.html` masih sangat besar, jadi perubahan kecil mudah bercampur.
-- Ada mojibake/encoding seperti `cmÂ²` pada seed/diff dan beberapa memory lama.
+- Mojibake runtime/source di landing, seed, dan Worker sudah dibersihkan; beberapa memory lama masih menyebut contoh mojibake sebagai catatan historis.
 - Dead block `if (false && ...)` di `worker/modules/orders-core-handler.js` sudah dibersihkan.
 - `.npm-cache/` dan `backups/` sudah ada di `.gitignore` dan tidak ada tracked artifact di folder itu.
 
@@ -211,7 +211,7 @@ Cleanup ini jangan dicampur dengan logic fix.
 
 9. Cleanup artifact dan encoding.
    - Artifact/cache tracking sudah bersih.
-   - Bersihkan mojibake tersisa secara terpisah.
+   - Mojibake source sudah dibersihkan; jangan perluas cleanup ke memory historis kecuali memang sedang merapikan dokumen.
    - Refactor file besar hanya kalau ada kebutuhan fitur/maintainability yang jelas.
 
 10. DB security residual.
@@ -287,6 +287,5 @@ Jangan push langsung ke `main` untuk cleanup besar. Gunakan branch, review diff,
 
 Langkah paling aman setelah dokumen ini:
 
-1. Tangani mojibake/unit string tersisa di commit kecil.
-2. Pertimbangkan refactor `frontend/index.html` hanya jika ada task frontend yang memang membutuhkan pemecahan file.
-3. Perbaiki warning global Git ignore permission di user config jika ingin menghilangkan noise terminal.
+1. Pertimbangkan refactor `frontend/index.html` hanya jika ada task frontend yang memang membutuhkan pemecahan file.
+2. Perbaiki warning global Git ignore permission di user config jika ingin menghilangkan noise terminal.

@@ -188,7 +188,7 @@ export function createOrdersCoreHandler({
       }
 
       function normalizeUnit(unit) {
-        return String(unit || '').replace(/Â/g, '').trim().toLowerCase();
+        return String(unit || '').replace(/\u00c2/g, '').trim().toLowerCase();
       }
 
       function convertQtyToBase(qtyDisplay, satuan, mat) {

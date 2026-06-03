@@ -26,7 +26,7 @@ function sumNominal(entries: Array<{ nominal: number | string }>): number {
 }
 
 function normalizeUnit(unit: unknown): string {
-  return String(unit || '').replace(/Â/g, '').trim().toLowerCase();
+  return String(unit || '').replace(/\u00c2/g, '').trim().toLowerCase();
 }
 
 function convertQtyToBase(qtyDisplay: number, satuan: unknown, mat: MaterialCostRow): number {

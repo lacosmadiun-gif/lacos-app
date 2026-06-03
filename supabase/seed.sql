@@ -154,7 +154,7 @@ insert into public.order_items (order_id, tipe, nama, qty, satuan, harga_satuan,
   ('50000000-0000-0000-0000-000000000003', 'material', 'Akrilik Susu 3mm', 2, 'lembar', 450000, 175000, 175000, '30000000-0000-0000-0000-000000000001');
 
 update public.products
-set items = '[{"material_id":"30000000-0000-0000-0000-000000000001","nama":"Akrilik Susu 3mm","qty":6000,"satuan":"cmÂ²","snap_prop":105000,"snap_beli":175000},{"material_id":"30000000-0000-0000-0000-000000000002","nama":"LED Strip 12V","qty":3,"satuan":"meter","snap_prop":54000,"snap_beli":54000}]'::jsonb
+set items = '[{"material_id":"30000000-0000-0000-0000-000000000001","nama":"Akrilik Susu 3mm","qty":6000,"satuan":"cm²","snap_prop":105000,"snap_beli":175000},{"material_id":"30000000-0000-0000-0000-000000000002","nama":"LED Strip 12V","qty":3,"satuan":"meter","snap_prop":54000,"snap_beli":54000}]'::jsonb
 where id = '33000000-0000-0000-0000-000000000001';
 
 update public.order_items set ref_id = '33000000-0000-0000-0000-000000000001', panjang = 100, lebar = 60, jumlah = 1
@@ -229,13 +229,13 @@ insert into public.orders (id, nomor_order, customer_id, customer_nama, customer
   ('a0010003-0000-4000-8000-000000000003', 'INV-AUDIT-2026-05-DP-001', '10000000-0000-0000-0000-000000000102', 'Audit Customer Corporate', '085500000102', 'design_prod', 'confirmed', '2026-05-28', 0, 'Audit DP belum selesai', '2026-05-20T09:00:00+07', '2026-05-20T09:00:00+07');
 
 insert into public.order_items (order_id, tipe, nama, ref_id, qty, satuan, panjang, lebar, jumlah, harga_satuan, hpp, h, material_id) values
-  ('a0010001-0000-4000-8000-000000000001', 'material', 'Akrilik Susu 3mm', '30000000-0000-0000-0000-000000000001', 900, 'cmÂ²', 30, 30, 1, 38, 175000, null, null),
+  ('a0010001-0000-4000-8000-000000000001', 'material', 'Akrilik Susu 3mm', '30000000-0000-0000-0000-000000000001', 900, 'cm²', 30, 30, 1, 38, 175000, null, null),
   ('a0010001-0000-4000-8000-000000000002', 'produk', 'Neon Box Dummy 100x60', '33000000-0000-0000-0000-000000000001', 1, 'pcs', 100, 60, 1, 3500000, 1800000, null, null),
   ('a0010001-0000-4000-8000-000000000003', 'produk', 'Neon Box Dummy 100x60', '33000000-0000-0000-0000-000000000001', 1, 'pcs', 100, 60, 1, 3500000, 1800000, null, null),
-  ('a0010002-0000-4000-8000-000000000001', 'material', 'Akrilik Susu 3mm', '30000000-0000-0000-0000-000000000001', 1600, 'cmÂ²', 40, 40, 1, 38, 175000, null, null),
+  ('a0010002-0000-4000-8000-000000000001', 'material', 'Akrilik Susu 3mm', '30000000-0000-0000-0000-000000000001', 1600, 'cm²', 40, 40, 1, 38, 175000, null, null),
   ('a0010002-0000-4000-8000-000000000002', 'produk', 'Neon Box Dummy 100x60', '33000000-0000-0000-0000-000000000001', 2, 'pcs', 100, 60, 2, 3500000, 1800000, null, null),
   ('a0010002-0000-4000-8000-000000000003', 'produk', 'Neon Box Dummy 100x60', '33000000-0000-0000-0000-000000000001', 1, 'pcs', 100, 60, 1, 3500000, 1800000, null, null),
-  ('a0010003-0000-4000-8000-000000000001', 'material', 'Akrilik Susu 3mm', '30000000-0000-0000-0000-000000000001', 2500, 'cmÂ²', 50, 50, 1, 38, 175000, null, null),
+  ('a0010003-0000-4000-8000-000000000001', 'material', 'Akrilik Susu 3mm', '30000000-0000-0000-0000-000000000001', 2500, 'cm²', 50, 50, 1, 38, 175000, null, null),
   ('a0010003-0000-4000-8000-000000000002', 'produk', 'Neon Box Dummy 100x60', '33000000-0000-0000-0000-000000000001', 1, 'pcs', 100, 60, 1, 3500000, 1800000, null, null),
   ('a0010003-0000-4000-8000-000000000003', 'produk', 'Neon Box Dummy 100x60', '33000000-0000-0000-0000-000000000001', 1, 'pcs', 100, 60, 1, 3500000, 1800000, null, null);
 

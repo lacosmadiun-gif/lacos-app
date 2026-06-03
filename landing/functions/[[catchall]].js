@@ -542,7 +542,7 @@ async function renderShop() {
     </div>
   </li>`).join('');
 
-  const nav = `<a href="${BASE}">Beranda</a> â€º Shop`;
+  const nav = `<a href="${BASE}">Beranda</a> &rsaquo; Shop`;
   const main = `
     <h1>${esc(title)}</h1>
     <p>${esc(desc)}</p>
@@ -574,7 +574,7 @@ async function renderKontak() {
       ],
     },
   ];
-  const nav = `<a href="${BASE}">Beranda</a> â€º Kontak`;
+  const nav = `<a href="${BASE}">Beranda</a> &rsaquo; Kontak`;
   const main = `
     <h1>${esc(title)}</h1>
     <p>${esc(desc)}</p>
@@ -595,20 +595,20 @@ function pathVariants(path) {
   return [...variants];
 }
 
+const KNOWN_BAD_UNIT_PATHS = new Set([
+  '/pcs',
+  '/m%c2%b2',
+  '/m%c3%82%c2%b2',
+  '/m%c3%83%c2%82%c3%82%c2%b2',
+]);
+
 function isKnownBadUnitPath(path) {
-  const raw = String(path || '').toLowerCase();
-  if (
-    raw === '/pcs' ||
-    raw === '/m%c2%b2' ||
-    raw === '/m%c3%82%c2%b2' ||
-    raw === '/m%c3%83%c2%82%c3%82%c2%b2'
-  ) return true;
-  return pathVariants(path).some(p =>
-    p === '/pcs' ||
-    p === '/m²' ||
-    p === '/mÂ²' ||
-    p === '/mÃ‚Â²'
-  );
+  return pathVariants(path).some(candidate => {
+    const raw = String(candidate || '');
+    const normalized = raw.toLowerCase();
+    const encoded = encodeURI(raw).toLowerCase();
+    return KNOWN_BAD_UNIT_PATHS.has(normalized) || KNOWN_BAD_UNIT_PATHS.has(encoded);
+  });
 }
 
 async function portfolioBrandExists(brandSlug) {
@@ -634,10 +634,6 @@ export async function onRequest({ request, env }) {
   }
 
   if (isKnownBadUnitPath(path)) {
-    return Response.redirect(`${BASE}/`, 301);
-  }
-
-  if (path === '/pcs' || path === '/m%C2%B2' || path === '/m²' || path === '/mÂ²') {
     return Response.redirect(`${BASE}/`, 301);
   }
 

@@ -301,21 +301,22 @@ Apply lokal:
 npx supabase db reset
 ```
 
-## Fase 4 - Cleanup Teknis [PENDING]
+## Fase 4 - Cleanup Teknis [PARTIAL]
 
-Masalah yang perlu dibersihkan:
-- Dead block HPP outflow di `orders-core-handler.js`: `if (false && ...)` di sekitar baris 280, 286, 291.
-- Karakter mojibake di `frontend/index.html`: `â€"`, `Ã—`, `âœ"` — ganti ke ASCII atau HTML entity.
-- Evaluasi apakah `frontend/modules/orders/modal-domain.js` dan `frontend/modules/orders/render.js` aktif dipakai.
+Sudah dibersihkan:
+- Dead block HPP/stok di `worker/modules/orders-core-handler.js`.
+- Mojibake runtime/source di landing, seed, dan Worker unit normalizer.
+
+Masih kandidat:
+- Evaluasi apakah `frontend/modules/orders/modal-domain.js` dan `frontend/modules/orders/render.js` masih perlu dipertahankan atau bisa dipadatkan. Catatan terakhir: keduanya masih dipanggil dari `frontend/index.html`.
 
 File kandidat:
-- `worker/modules/orders-core-handler.js`
 - `frontend/index.html`
 - `frontend/modules/orders/*.js`
 
 ## Sisa Yang Perlu Dikonfirmasi / Dikerjakan
 
-1. **Fase 4** — Dead code cleanup + mojibake.
+1. **Fase 4** — audit modul frontend order jika ada task frontend berikutnya.
 2. **Payment account policy** — putuskan account_id wajib atau default akun kas utama, termasuk dampak mobile.
 3. **Deploy** — Setelah test lokal OK, deploy Worker + Frontend ke production.
 

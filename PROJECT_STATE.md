@@ -294,7 +294,8 @@ The previous mixed working tree has been consolidated into focused commits. Curr
    - `.gitignore` covers `.npm-cache/`, `backups/`, `.wrangler/`, logs, build output, and local env files
    - ignored local-only folders still exist in the workspace (`.wrangler/`, `logs/`, worker `node_modules/`, Supabase temp state), but they are not tracked
    - dead `if (false && ...)` order stock/HPP block was removed from `worker/modules/orders-core-handler.js`
-   - remaining hygiene candidates: `frontend/index.html` is still large, mojibake remains in a few unit strings, and Git still warns about the user-level ignore file at `C:\Users\Lacos.Adv/.config/git/ignore`
+   - landing/seed/Worker source mojibake cleanup has been handled; only historical memory notes still mention old mojibake strings
+   - remaining hygiene candidates: `frontend/index.html` is still large and Git still warns about the user-level ignore file at `C:\Users\Lacos.Adv/.config/git/ignore`
 
 Full audit: `memory/repo_cleanup_audit.md`
 
@@ -368,7 +369,7 @@ Remaining post-release notes:
 8. Commit CMS article SEO helper.
 9. Continue repo hygiene in small commits.
    - Optional: remove ignored local folders only when freeing disk space; do not commit them.
-   - Remaining source cleanup candidates: mojibake in seed/landing unit strings and large-file refactors.
+   - Remaining source cleanup candidate: large-file refactors only when useful for a real frontend task.
 
 Use `git add -p`. Do not use `git add .`.
 
