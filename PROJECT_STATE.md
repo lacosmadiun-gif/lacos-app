@@ -19,6 +19,7 @@ Landing page is live and connected to GitHub auto deploy.
 - Cloudflare Pages project: `lacos-landing`
 - Production branch: `main`
 - Source folder: `landing/`
+- Latest production deployment observed: source `8d81bb8`, deployment `https://6e50a479.lacos-landing.pages.dev`
 - Normal deploy: commit and push to `main`
 - Manual Wrangler deploy: emergency only
 
@@ -45,8 +46,8 @@ Desktop webapp Pages is also connected to GitHub auto deploy.
 - Project domains: `database-app-csk-dt8.pages.dev`, `app.lacosindonesia.com`
 - Git Provider: `Yes`
 - Production branch observed in latest deployments: `main`
-- Latest production deployment observed: source `c4f2452`
-- Previous production deployment observed: source `50cf90d`
+- Latest production deployment observed: source `8d81bb8`, deployment `https://fa25f56a.database-app-csk-dt8.pages.dev`
+- Previous production deployment observed: source `7e1c20c`
 - Normal Pages deploy: commit and push to `main`
 - Manual Wrangler Pages deploy: emergency only
 
@@ -146,9 +147,9 @@ Migration history reconciliation:
 
 Production Worker deploy status:
 
-- Worker `db-app-worker` deployed manually with Wrangler on 2026-06-02.
+- Worker `db-app-worker` deployed manually with Wrangler on 2026-06-03 after source cleanup commit `8d81bb8`.
 - Deployed Worker URL: `https://db-app-worker.lacosmadiun.workers.dev`
-- Version ID: `b46c3767-d442-4a9f-9fee-60ec1aee27d4`
+- Version ID: `d2ab637c-1ac1-4a42-83d3-a47a7c9e41bf`
 - `wrangler deploy --dry-run` passed before deploy.
 - Live smoke after deploy passed:
   - `GET /public/catalog`: `200`
@@ -175,6 +176,10 @@ Production Worker deploy status:
   - Public `POST /public/newsletter`: `200`; test subscriber row was deleted after smoke
   - Protected `POST /auth/login`: `200`
   - Protected `GET /auth/me`, `/products`, `/roles`, and `/stok-mutasi`: `200`
+- Post-cleanup source deploy smoke on 2026-06-03 passed:
+  - Public `GET /public/articles`, `/public/catalog`, and `/public/site-settings`: `200`
+  - Protected `GET /orders` without session: `401`
+  - CORS preflight `OPTIONS /orders` from `https://app.lacosindonesia.com`: `204`
 
 Frontend preview smoke status:
 
@@ -198,6 +203,10 @@ Frontend production deploy status:
   - Headless desktop login passed: app visible, dashboard visible, production data loaded, no runtime exception.
   - Headless mobile-width visibility smoke passed, with same desktop-webapp narrow-width caveat.
   - Console included expected pre-login `401` responses for `/auth/refresh` and `/auth/me` during auth bootstrap.
+- Latest cleanup deploy check on 2026-06-03:
+  - `lacos-landing` production source `8d81bb8`, deployment `https://6e50a479.lacos-landing.pages.dev`
+  - `database-app-csk` production source `8d81bb8`, deployment `https://fa25f56a.database-app-csk-dt8.pages.dev`
+  - Custom domain smoke passed for `https://lacosindonesia.com/`, `/shop`, `/kontak`, `/media/neon-box-papan-nama-madiun`, bad unit redirect `/m%C2%B2`, and `https://app.lacosindonesia.com/`
 
 Production preflight SQL to run before applying:
 
