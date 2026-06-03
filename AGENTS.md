@@ -43,8 +43,8 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Worker is not Git-auto-deployed yet; Worker deploy remains manual via Wrangler.
 - Mobile project is currently pending; do not edit or test `mobile/` unless the mobile project is explicitly resumed.
 - Supabase active migrations in `supabase/migrations/` are production-history aligned; local-only legacy migrations live in `supabase/local-only-migrations/`.
-- Production RLS hardening is already applied for `products`, `product_variants`, `finishing_options`, `roles`, `stok_mutasi`, and `newsletter_subscribers`; linked advisor currently has no `rls_disabled_in_public` error.
-- Production DB cleanup has removed duplicate task/deadline indexes, fixed `update_updated_at_column` function search path, and fixed finance RLS initplan policies; linked advisor currently has no `duplicate_index`, `function_search_path_mutable`, or `auth_rls_initplan` warning.
+- Production RLS hardening is already applied for backend-owned public tables; browser Supabase roles should not be reopened unless a direct browser Supabase client requirement is proven.
+- Production DB cleanup has removed duplicate task/deadline indexes, fixed `update_updated_at_column` function search path, fixed finance RLS initplan policies, and removed permissive backend-owned table policies from linked advisor. Linked advisor currently only reports `auth_leaked_password_protection`, which is a Supabase Auth dashboard setting.
 - The working tree currently contains mixed uncommitted work across docs, Supabase local dev, Worker correctness, and frontend UI.
 
 Read `PROJECT_STATE.md` before deciding what to commit, deploy, or clean.

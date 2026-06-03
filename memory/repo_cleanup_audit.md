@@ -8,7 +8,7 @@ Scope: repo `lacos-app`, khusus pemetaan state dan urutan cleanup. Tidak ada per
 
 Update: Supabase migration history sudah direkonsiliasi di branch `chore/supabase-migration-history`. Active `supabase/migrations/` sekarang berisi history production yang match remote; legacy local-only migrations dipindah ke `supabase/local-only-migrations/`.
 
-Update RLS: migration `20260603045412_harden_exposed_public_tables_rls.sql` sudah applied ke production untuk `products`, `product_variants`, `finishing_options`, `roles`, dan `stok_mutasi`. Migration `20260603050837_harden_newsletter_subscribers_rls.sql` juga sudah applied untuk `newsletter_subscribers`. Direct `anon`/`authenticated` table grants sudah dicabut untuk table-table ini; Worker tetap jalan lewat `service_role`. Linked advisor saat ini tidak lagi melaporkan `rls_disabled_in_public`.
+Update RLS: migration `20260603045412_harden_exposed_public_tables_rls.sql` sudah applied ke production untuk `products`, `product_variants`, `finishing_options`, `roles`, dan `stok_mutasi`. Migration `20260603050837_harden_newsletter_subscribers_rls.sql` juga sudah applied untuk `newsletter_subscribers`. Migration `20260603061428_harden_backend_owned_public_tables.sql` sudah applied untuk backend-owned public tables. Direct `anon`/`authenticated` table grants sudah dicabut untuk jalur Worker-backed; Worker tetap jalan lewat `service_role`. Linked advisor saat ini tidak lagi melaporkan SQL advisor warning selain setting Auth `auth_leaked_password_protection`.
 
 Update DB cleanup: remote migration `20260603052703_fix_orders_order_type_check_constraint.sql` sudah di-fetch ke repo agar local history match production. Migration `20260603052838_drop_duplicate_task_deadline_indexes.sql` sudah applied ke production untuk menghapus duplicate indexes di `order_stage_deadlines` dan `staff_tasks`; linked advisor tidak lagi melaporkan `duplicate_index`. Migration `20260603054630_fix_update_updated_at_search_path.sql` juga sudah applied; linked advisor tidak lagi melaporkan `function_search_path_mutable`. Migration `20260603055458_fix_finance_rls_initplan.sql` sudah applied untuk mengganti policy lama `auth.role()` pada `accounts` dan `account_transfers`; linked advisor tidak lagi melaporkan `auth_rls_initplan`.
 
@@ -250,7 +250,7 @@ Cleanup ini jangan dicampur dengan logic fix.
    - Bersihkan mojibake dan dead code setelah behavior sudah aman.
 
 10. DB security residual.
-   - Tangani warning non-error dari advisor secara terpisah: permissive legacy service policies dan leaked password protection.
+   - SQL advisor warnings sudah bersih di local; linked tinggal `auth_leaked_password_protection`, yang harus ditangani lewat Supabase Auth dashboard settings.
    - Jangan campur cleanup warning DB dengan artifact cleanup repo.
 
 ## Aturan Staging
