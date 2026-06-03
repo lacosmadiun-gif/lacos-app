@@ -52,11 +52,13 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Desktop webapp local source is advanced and not safe to deploy alone.
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
 - Worker is not Git-auto-deployed yet; deploy Worker manually with Wrangler.
+- Mobile project is currently pending; do not include `mobile/` in cleanup unless it is explicitly resumed.
 - `supabase/migrations/` is now aligned with the linked production migration history.
 - `supabase/seed.sql` and `supabase/local-only-migrations/` are local-dev assets, not production migrations.
 - Production DB delta for the advanced webapp was applied and tracked as `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE.md` before any future DB push.
 - Local `npx.cmd supabase db reset` passes on `main` after adding the pre-history baseline, advanced Worker compatibility migration, and RLS hardening migration.
 - Production RLS hardening has been applied for `products`, `product_variants`, `finishing_options`, `roles`, `stok_mutasi`, and `newsletter_subscribers`.
+- Production DB cleanup has removed duplicate task/deadline indexes and fixed `update_updated_at_column` function search path.
 - Current cleanup work is documented in `PROJECT_STATE.md` and `memory/repo_cleanup_audit.md`.
 
 ## Local Dev

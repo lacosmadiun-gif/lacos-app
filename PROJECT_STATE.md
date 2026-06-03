@@ -62,6 +62,7 @@ Important:
 - Advanced frontend expects matching Worker routes and DB schema.
 - Promote advanced webapp in this order: DB audit/migration, Worker deploy, Worker smoke test, push frontend to trigger Pages deploy.
 - Do not deploy from repo root.
+- Mobile project is currently pending. Do not include `mobile/` in cleanup or compatibility work unless the mobile project is explicitly resumed.
 
 Reference: `WEBAPP_PROOF_OF_STATE.md`
 
@@ -126,14 +127,16 @@ Migration history reconciliation:
   - keep `idx_order_stage_deadlines_order`, drop `order_stage_deadlines_order_idx`
   - keep `idx_staff_tasks_entity`, drop `staff_tasks_entity_idx`
   - keep `idx_staff_tasks_status_due`, drop `staff_tasks_status_idx`
+- Added and applied `20260603054630_fix_update_updated_at_search_path.sql` to production. It replaces `public.update_updated_at_column()` with the same trigger body plus fixed `search_path = ''`.
 - `npx.cmd supabase migration list --linked` shows every local version matched to the same remote version.
-- `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.` before the RLS hardening migration; after the hardening migration, `migration list --linked` confirms remote includes `20260603045412`.
+- `npx.cmd supabase db push --linked --dry-run` returned `Remote database is up to date.` after migration `20260603054630`.
 - `npx.cmd supabase db reset` now succeeds locally with the production-aligned history and local seed.
 - Local post-reset smoke query returned: orders `14`, materials `3`, purchases `7`, order payments `13`, staff tasks `2`; `design_prod` orders `9`.
 - Supabase local advisor no longer reports RLS disabled on `finishing_options`, `product_variants`, `products`, `roles`, or `stok_mutasi`.
 - Supabase linked advisor no longer reports `rls_disabled_in_public`.
 - Supabase local and linked advisors no longer report duplicate indexes on `order_stage_deadlines` or `staff_tasks`.
-- Supabase advisors still report other non-blocking security/performance warnings: permissive legacy service policies, `update_updated_at_column` missing fixed `search_path`, auth RLS initplan warnings, and leaked password protection disabled.
+- Supabase local and linked advisors no longer report `function_search_path_mutable` for `update_updated_at_column`.
+- Supabase advisors still report other non-blocking security/performance warnings: permissive legacy service policies, auth RLS initplan warnings, and leaked password protection disabled.
 - Actual production `db push` is no longer blocked by migration-history mismatch, but still requires review plus dry-run immediately before future pushes.
 
 Production Worker deploy status:
