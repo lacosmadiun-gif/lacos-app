@@ -19,7 +19,8 @@ Landing page is live and connected to GitHub auto deploy.
 - Cloudflare Pages project: `lacos-landing`
 - Production branch: `main`
 - Source folder: `landing/`
-- Latest production deployment observed: source `8d81bb8`, deployment `https://6e50a479.lacos-landing.pages.dev`
+- Functional cleanup source observed in production: `8d81bb8`, deployment `https://6e50a479.lacos-landing.pages.dev`
+- Doc-only pushes can create newer Pages deployment IDs without changing `landing/`
 - Normal deploy: commit and push to `main`
 - Manual Wrangler deploy: emergency only
 
@@ -46,8 +47,8 @@ Desktop webapp Pages is also connected to GitHub auto deploy.
 - Project domains: `database-app-csk-dt8.pages.dev`, `app.lacosindonesia.com`
 - Git Provider: `Yes`
 - Production branch observed in latest deployments: `main`
-- Latest production deployment observed: source `8d81bb8`, deployment `https://fa25f56a.database-app-csk-dt8.pages.dev`
-- Previous production deployment observed: source `7e1c20c`
+- Functional cleanup source observed in production: `8d81bb8`, deployment `https://fa25f56a.database-app-csk-dt8.pages.dev`
+- Doc-only pushes can create newer Pages deployment IDs without changing `frontend/`
 - Normal Pages deploy: commit and push to `main`
 - Manual Wrangler Pages deploy: emergency only
 
@@ -203,10 +204,13 @@ Frontend production deploy status:
   - Headless desktop login passed: app visible, dashboard visible, production data loaded, no runtime exception.
   - Headless mobile-width visibility smoke passed, with same desktop-webapp narrow-width caveat.
   - Console included expected pre-login `401` responses for `/auth/refresh` and `/auth/me` during auth bootstrap.
-- Latest cleanup deploy check on 2026-06-03:
+- Functional cleanup deploy check on 2026-06-03:
   - `lacos-landing` production source `8d81bb8`, deployment `https://6e50a479.lacos-landing.pages.dev`
   - `database-app-csk` production source `8d81bb8`, deployment `https://fa25f56a.database-app-csk-dt8.pages.dev`
   - Custom domain smoke passed for `https://lacosindonesia.com/`, `/shop`, `/kontak`, `/media/neon-box-papan-nama-madiun`, bad unit redirect `/m%C2%B2`, and `https://app.lacosindonesia.com/`
+- Doc-only update commit `5a8f09d` also triggered Pages production deployments:
+  - `lacos-landing`: `https://13126623.lacos-landing.pages.dev`
+  - `database-app-csk`: `https://96a03267.database-app-csk-dt8.pages.dev`
 
 Production preflight SQL to run before applying:
 
