@@ -212,7 +212,7 @@ Frontend production deploy status:
   - `lacos-landing`: `https://13126623.lacos-landing.pages.dev`
   - `database-app-csk`: `https://96a03267.database-app-csk-dt8.pages.dev`
 - On 2026-06-05 Asia/Jakarta, `app.lacosindonesia.com/` and `database-app-csk-dt8.pages.dev/` returned `404` while `/frontend/` returned the webapp. Diagnosis: Cloudflare Pages Git deploy was publishing repo root instead of the `frontend/` output directory. Emergency recovery deployed `frontend/` manually to `database-app-csk`, producing deployment `https://9d815683.database-app-csk-dt8.pages.dev` from local source `a6b3199`; root domain smoke returned `200`, title `Database App`, Worker URL present.
-- Added root `wrangler.toml` for Pages project `database-app-csk` with `pages_build_output_dir = "./frontend"` so future Git auto deploys publish the desktop webapp folder. This root file is not the Worker config; Worker deploy still uses `worker/wrangler.toml`.
+- A root `wrangler.toml` attempt with `pages_build_output_dir = "./frontend"` produced Git deployment `https://57df8323.database-app-csk-dt8.pages.dev` from source `2c3781d`, but that deployment still returned `404`; the emergency manual deployment stayed active for the custom domain. Final repo-side guard is root `_redirects` with `/* /frontend/index.html 200`, so if `database-app-csk` publishes repo root again, `/` rewrites to the webapp instead of returning 404. The ideal Cloudflare dashboard setting is still to publish the `frontend/` folder directly.
 
 Production preflight SQL to run before applying:
 

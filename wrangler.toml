@@ -1,5 +1,0 @@
-# Cloudflare Pages config for the desktop webapp.
-# Worker config lives in worker/wrangler.toml; do not deploy Worker from repo root.
-name = "database-app-csk"
-pages_build_output_dir = "./frontend"
-compatibility_date = "2026-06-04"

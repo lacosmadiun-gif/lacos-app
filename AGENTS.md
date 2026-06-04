@@ -32,7 +32,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - `supabase/`: local Supabase config, migrations, and dummy seed
 - `memory/`: detailed project notes and session history
 - `scripts/`: local helper scripts
-- root `wrangler.toml`: Cloudflare Pages config for desktop webapp only; Worker config stays in `worker/wrangler.toml`
+- root `_redirects`: Cloudflare Pages fallback rewrite to `frontend/index.html` if the webapp project publishes repo root
 
 ## Current High-Level State
 
@@ -78,7 +78,7 @@ git push origin main
 
 Cloudflare Pages projects `database-app-csk` and `lacos-landing` auto deploy from `main`.
 
-Root `wrangler.toml` pins `database-app-csk` Pages output to `./frontend`; keep it aligned with the frontend Pages project so Git auto deploy does not publish repo root.
+The `database-app-csk` Pages project should publish the desktop webapp from `frontend/`. Root `_redirects` is a fallback guard so repo-root publish drift does not make `/` return 404.
 
 Advanced webapp production promotion workflow:
 

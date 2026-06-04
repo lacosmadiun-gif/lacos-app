@@ -31,7 +31,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 | `supabase/` | Supabase config, production-aligned migration history, local seed | DB workflow; seed is local only |
 | `memory/` | Detailed notes and audits | Documentation |
 | `scripts/` | Local helper scripts | Local tooling |
-| `wrangler.toml` | Cloudflare Pages config for desktop webapp output directory | Pins `database-app-csk` to `./frontend` |
+| `_redirects` | Cloudflare Pages fallback rewrite | Keeps webapp root working if Pages publishes repo root |
 
 ## Production Map
 
@@ -104,7 +104,7 @@ git push origin main
 
 Cloudflare deploys `database-app-csk` and `lacos-landing` automatically after the push.
 
-The root `wrangler.toml` belongs to the desktop webapp Pages project and pins the publish directory to `./frontend`. Worker deploys must still run from `worker/`, which has its own `wrangler.toml`.
+The `database-app-csk` Pages project should publish `frontend/`. Root `_redirects` rewrites repo-root publishes to `frontend/index.html` as a safety guard; Worker deploys still run from `worker/`.
 
 Worker deploy:
 
