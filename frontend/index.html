@@ -2697,236 +2697,133 @@
                   <line x1="3" y1="6" x2="21" y2="6" />
                   <path d="M16 10a4 4 0 0 1-8 0" />
                 </svg>
-                Produk →
+                Simpan Produk
               </button>
             </div>
           </div>
 
-          <!-- info kalkulasi aktif -->
-          <div class="card stagger" style="margin-bottom:10px;padding:10px 14px">
-            <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
-              <div class="fld" style="margin:0;flex:1;min-width:140px">
-                <label>Nama Produk</label>
-                <input class="inp" id="calc-nama" placeholder="Neonbox Akrlik Satu Sisi" />
-              </div>
-              <div class="fld" style="margin:0">
-                <label>Satuan</label>
-                <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-top:2px" id="calc-sat-pills">
+          <div class="calc-layout stagger">
+            <div class="calc-main">
+              <div class="calc-card" style="margin-bottom:12px">
+                <div class="calc-product-band">
+                  <div class="fld" style="margin:0">
+                    <label>Nama Produk</label>
+                    <input class="inp" id="calc-nama" placeholder="Neonbox Akrilik Satu Sisi" />
+                  </div>
+                  <div class="fld" style="margin:0">
+                    <label>Satuan</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-top:2px" id="calc-sat-pills"></div>
+                  </div>
+                  <div id="calc-dimensi-wrap" class="calc-dim-wrap">
+                    <div class="fld">
+                      <label id="calc-lebar-lbl">Lebar (cm)</label>
+                      <input type="number" class="inp" id="calc-lebar" placeholder="0" min="0" oninput="onDimensiChange()" />
+                    </div>
+                    <div class="fld">
+                      <label id="calc-tinggi-lbl">Tinggi (cm)</label>
+                      <input type="number" class="inp" id="calc-tinggi" placeholder="0" min="0" oninput="onDimensiChange()" />
+                    </div>
+                  </div>
+                </div>
+                <div class="calc-mode-hint" id="calc-mode-hint">
+                  Auto memakai luas produk untuk qty bahan area. Manual dipakai untuk bahan yang jumlahnya diisi sendiri.
                 </div>
               </div>
-              <div id="calc-dimensi-wrap" style="display:flex;gap:8px">
-                <div class="fld" style="margin:0;width:76px">
-                  <label id="calc-lebar-lbl">Lebar (cm)</label>
-                  <input type="number" class="inp" id="calc-lebar" placeholder="—" min="0"
-                    oninput="onDimensiChange()" />
-                </div>
-                <div class="fld" style="margin:0;width:76px">
-                  <label id="calc-tinggi-lbl">Tinggi (cm)</label>
-                  <input type="number" class="inp" id="calc-tinggi" placeholder="—" min="0"
-                    oninput="onDimensiChange()" />
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <!-- daftar bahan -->
-          <div class="card stagger" style="margin-bottom: 14px">
-            <div class="ch">
-              <div class="ctitle">Daftar Bahan</div>
-              <button class="btn btn-acc btn-sm" onclick="addRow()">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-                Tambah Bahan
-              </button>
+              <div class="calc-card calc-material-card">
+                <div class="ch">
+                  <div>
+                    <div class="ctitle">Daftar Bahan</div>
+                    <div class="csub">Pilih bahan, mode qty, satuan pakai, dan cek HPP per baris.</div>
+                  </div>
+                  <button class="btn btn-acc btn-sm" onclick="addRow()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    Tambah Bahan
+                  </button>
+                </div>
+                <div class="calc-row-head">
+                  <span>Bahan</span>
+                  <span>Mode Qty</span>
+                  <span>Qty dan Satuan</span>
+                  <span style="text-align:right">HPP</span>
+                  <span></span>
+                </div>
+                <div id="c-rows"></div>
+              </div>
             </div>
-            <!-- header -->
-            <div style="
-                  display: grid;
-                  grid-template-columns: minmax(0,2.2fr) 80px minmax(0,0.8fr) minmax(0,0.8fr) minmax(0,0.9fr) minmax(0,0.9fr) 28px;
-                  gap: 6px;
-                  padding: 0 0 8px;
-                  border-bottom: 1px solid var(--border);
-                  font-size: 9.5px;
-                  font-weight: 700;
-                  letter-spacing: 0.6px;
-                  text-transform: uppercase;
-                  color: var(--text3);
-                  margin-bottom: 8px;
-                ">
-              <span>Nama Bahan</span><span>Mode</span><span>Qty Pakai</span><span>Satuan</span><span
-                style="text-align: right">H.Beli/Sat</span><span style="text-align: right">HPP</span><span></span>
-            </div>
-            <div id="c-rows"></div>
-          </div>
 
-          <!-- output summary -->
-          <div class="rw stagger">
-            <!-- HPP section -->
-            <div style="
-                  display: grid;
-                  grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
-                  gap: 14px;
-                  padding-bottom: 14px;
-                  border-bottom: 1px solid var(--border);
-                  margin-bottom: 14px;
-                ">
-              <div>
-                <div style="
-                      font-size: 10px;
-                      color: var(--text2);
-                      font-weight: 700;
-                      text-transform: uppercase;
-                      letter-spacing: 0.5px;
-                      margin-bottom: 8px;
-                    ">
-                  HPP
+            <aside class="calc-rail">
+              <div class="calc-price-hero">
+                <div class="calc-hero-label" id="calc-hero-label">Harga Jual - Margin #2</div>
+                <div class="calc-hero-price" id="calc-hero-price">Rp 0</div>
+                <div class="calc-hero-meta">
+                  <span id="calc-hero-area">Pilih bahan untuk menghitung harga.</span>
+                  <span id="calc-hero-profit" style="display:block;margin-top:3px">Profit: Rp 0</span>
                 </div>
-                <div style="font-size: 20px; font-weight: 800" id="o-hpp-pcs">
-                  Rp 0
-                </div>
-                <div style="
-                      font-size: 11px;
-                      color: var(--text2);
-                      margin-top: 3px;
-                    ">
-                  per pcs
-                </div>
-                <div id="o-hpp-area" style="display:none;margin-top:6px">
-                  <div><span id="o-hpp-m2" style="font-size:13px;font-weight:700;color:var(--accent2)">—</span> <span
-                      style="font-size:10px;color:var(--text3)">/m²</span></div>
-                  <div style="margin-top:2px"><span id="o-hpp-cm2"
-                      style="font-size:11px;font-weight:600;color:var(--text2)">—</span> <span
-                      style="font-size:10px;color:var(--text3)">/cm²</span></div>
+                <div class="calc-margin-picker">
+                  <button class="calc-margin-btn" id="calc-mbtn-1" onclick="setCalcHeroMargin(1)">
+                    <small>Margin #1 (<span id="lm1">30</span>%)</small>
+                    <b id="r-m1-pcs">Rp 0</b>
+                    <span class="rd">profit: <span id="r-d1">Rp 0</span></span>
+                    <span id="r-m1-area" style="display:none;margin-top:4px;font-size:10.5px;color:var(--text3)">
+                      <span id="r-m1-m2"></span> /m² <span style="color:var(--border2);margin:0 2px">|</span> <span id="r-m1-cm2"></span> /cm²
+                    </span>
+                  </button>
+                  <button class="calc-margin-btn on" id="calc-mbtn-2" onclick="setCalcHeroMargin(2)">
+                    <small>Margin #2 (<span id="lm2">40</span>%)</small>
+                    <b id="r-m2-pcs">Rp 0</b>
+                    <span class="rd">profit: <span id="r-d2">Rp 0</span></span>
+                    <span id="r-m2-area" style="display:none;margin-top:4px;font-size:10.5px;color:var(--text3)">
+                      <span id="r-m2-m2"></span> /m² <span style="color:var(--border2);margin:0 2px">|</span> <span id="r-m2-cm2"></span> /cm²
+                    </span>
+                  </button>
+                  <button class="calc-margin-btn" id="calc-mbtn-3" onclick="setCalcHeroMargin(3)">
+                    <small>Margin #3 (<span id="lm3">50</span>%)</small>
+                    <b id="r-m3-pcs">Rp 0</b>
+                    <span class="rd">profit: <span id="r-d3">Rp 0</span></span>
+                    <span id="r-m3-area" style="display:none;margin-top:4px;font-size:10.5px;color:var(--text3)">
+                      <span id="r-m3-m2"></span> /m² <span style="color:var(--border2);margin:0 2px">|</span> <span id="r-m3-cm2"></span> /cm²
+                    </span>
+                  </button>
                 </div>
               </div>
-              <div>
-                <div style="
-                      font-size: 10px;
-                      color: var(--text2);
-                      font-weight: 700;
-                      text-transform: uppercase;
-                      letter-spacing: 0.5px;
-                      margin-bottom: 8px;
-                    ">
-                  Modal Keluar
+
+              <div class="calc-card">
+                <div class="calc-stat-grid">
+                  <div class="calc-stat">
+                    <div class="k">HPP / pcs</div>
+                    <div class="v" id="o-hpp-pcs">Rp 0</div>
+                    <div class="s" id="o-hpp-area" style="display:none">
+                      <span id="o-hpp-m2">Rp 0</span> /m²<br>
+                      <span id="o-hpp-cm2">Rp 0</span> /cm²
+                    </div>
+                    <div class="s" id="o-hpp-noarea">cost proporsional</div>
+                  </div>
+                  <div class="calc-stat">
+                    <div class="k">Modal Keluar</div>
+                    <div class="v" id="o-beli-pcs">Rp 0</div>
+                    <div class="s">pembelian bahan penuh</div>
+                  </div>
                 </div>
-                <div style="font-size: 20px; font-weight: 800" id="o-beli-pcs">
-                  Rp 0
+                <div class="calc-total-row">
+                  <span>Total (<span id="o-pcs-lbl">1</span> pcs)</span>
+                  <b><span id="o-hpp-total">Rp 0</span> HPP</b>
                 </div>
-                <div style="
-                      font-size: 11px;
-                      color: var(--text2);
-                      margin-top: 3px;
-                    ">
-                  per pcs
-                </div>
-              </div>
-              <div>
-                <div style="
-                      font-size: 10px;
-                      color: var(--text2);
-                      font-weight: 700;
-                      text-transform: uppercase;
-                      letter-spacing: 0.5px;
-                      margin-bottom: 8px;
-                    ">
-                  Total (<span id="o-pcs-lbl">1</span> pcs)
-                </div>
-                <div style="font-size: 20px; font-weight: 800" id="o-hpp-total">
-                  Rp 0
-                </div>
-                <div style="
-                      font-size: 11px;
-                      color: var(--text2);
-                      margin-top: 3px;
-                    ">
-                  HPP
-                </div>
-                <div style="font-size: 14px; font-weight: 700; margin-top: 6px" id="o-beli-total">
-                  Rp 0
-                </div>
-                <div style="
-                      font-size: 11px;
-                      color: var(--text2);
-                      margin-top: 3px;
-                    ">
-                  modal keluar
+                <div class="calc-total-row">
+                  <span>Total modal keluar</span>
+                  <b id="o-beli-total">Rp 0</b>
                 </div>
               </div>
-            </div>
-            <!-- harga jual -->
-            <div style="
-                  font-size: 10px;
-                  color: var(--text2);
-                  font-weight: 700;
-                  text-transform: uppercase;
-                  letter-spacing: 0.5px;
-                  margin-bottom: 10px;
-                ">
-              Harga Jual
-            </div>
-            <div style="
-                  display: grid;
-                  grid-template-columns: repeat(3, minmax(0,1fr));
-                  gap: 10px;
-                ">
-              <div class="ri">
-                <div class="rl2">Margin #1 (<span id="lm1">30</span>%)</div>
-                <div class="rv2" id="r-m1-pcs">Rp 0</div>
-                <div id="r-m1-area" style="display:none;margin-top:4px;font-size:11px">
-                  <span id="r-m1-m2" style="color:var(--accent2);font-weight:700"></span><span
-                    style="color:var(--text3)"> /m²</span>
-                  <span style="color:var(--border2);margin:0 2px">·</span>
-                  <span id="r-m1-cm2" style="color:var(--text3);font-weight:600"></span><span
-                    style="color:var(--text3)"> /cm²</span>
-                </div>
-                <div class="rd" style="margin-top:6px">profit: <span id="r-d1">Rp 0</span></div>
+
+              <div class="calc-card">
+                <div class="ctitle" style="font-size:13px;margin-bottom:2px">Breakdown Bahan</div>
+                <div class="csub" style="margin-bottom:8px">Qty pakai, qty beli, HPP, dan modal keluar.</div>
+                <div id="c-breakdown" class="calc-breakdown-card"></div>
               </div>
-              <div class="ri">
-                <div class="rl2">Margin #2 (<span id="lm2">40</span>%)</div>
-                <div class="rv2" id="r-m2-pcs">Rp 0</div>
-                <div id="r-m2-area" style="display:none;margin-top:4px;font-size:11px">
-                  <span id="r-m2-m2" style="color:var(--accent2);font-weight:700"></span><span
-                    style="color:var(--text3)"> /m²</span>
-                  <span style="color:var(--border2);margin:0 2px">·</span>
-                  <span id="r-m2-cm2" style="color:var(--text3);font-weight:600"></span><span
-                    style="color:var(--text3)"> /cm²</span>
-                </div>
-                <div class="rd" style="margin-top:6px">profit: <span id="r-d2">Rp 0</span></div>
-              </div>
-              <div class="ri">
-                <div class="rl2">Margin #3 (<span id="lm3">50</span>%)</div>
-                <div class="rv2" id="r-m3-pcs">Rp 0</div>
-                <div id="r-m3-area" style="display:none;margin-top:4px;font-size:11px">
-                  <span id="r-m3-m2" style="color:var(--accent2);font-weight:700"></span><span
-                    style="color:var(--text3)"> /m²</span>
-                  <span style="color:var(--border2);margin:0 2px">·</span>
-                  <span id="r-m3-cm2" style="color:var(--text3);font-weight:600"></span><span
-                    style="color:var(--text3)"> /cm²</span>
-                </div>
-                <div class="rd" style="margin-top:6px">profit: <span id="r-d3">Rp 0</span></div>
-              </div>
-            </div>
-            <!-- breakdown per bahan -->
-            <div style="
-                  margin-top: 14px;
-                  padding-top: 14px;
-                  border-top: 1px solid var(--border);
-                ">
-              <div style="
-                    font-size: 10px;
-                    color: var(--text2);
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    letter-spacing: 0.5px;
-                    margin-bottom: 10px;
-                  ">
-                Breakdown per Bahan
-              </div>
-              <div id="c-breakdown"></div>
-            </div>
+            </aside>
           </div>
         </div>
 
@@ -5519,19 +5416,362 @@
             color: #34d399;
           }
 
-          /* Calculator row styles */
+          /* Calculator redesign */
+          .calc-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 340px;
+            gap: 14px;
+            align-items: start;
+          }
+
+          .calc-main,
+          .calc-rail {
+            min-width: 0;
+          }
+
+          .calc-rail {
+            position: sticky;
+            top: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+          }
+
+          .calc-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r2);
+            padding: 15px;
+            transition: border-color .16s;
+          }
+
+          .calc-card:hover {
+            border-color: var(--border2);
+          }
+
+          .calc-product-band {
+            display: grid;
+            grid-template-columns: minmax(180px, 1fr) auto auto;
+            gap: 10px;
+            align-items: end;
+          }
+
+          .calc-dim-wrap {
+            display: flex;
+            gap: 8px;
+            align-items: end;
+          }
+
+          .calc-dim-wrap .fld {
+            width: 82px;
+            margin: 0;
+          }
+
+          .calc-mode-hint {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--card2);
+            color: var(--text2);
+            font-size: 11.5px;
+            line-height: 1.5;
+          }
+
+          .calc-material-card .ch {
+            align-items: center;
+          }
+
+          .calc-row-head {
+            display: grid;
+            grid-template-columns: minmax(0, 1.55fr) 134px minmax(155px, .9fr) minmax(118px, .75fr) 28px;
+            gap: 8px;
+            padding: 0 0 8px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text3);
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+          }
+
           .calc-item-row {
             display: grid;
-            grid-template-columns: minmax(0,2.2fr) 80px minmax(0,0.8fr) minmax(0,0.8fr) minmax(0,0.9fr) minmax(0,0.9fr) 28px;
-            gap: 6px;
+            grid-template-columns: minmax(0, 1.55fr) 134px minmax(155px, .9fr) minmax(118px, .75fr) 28px;
+            gap: 8px;
             align-items: center;
-            margin-bottom: 5px;
-            padding: 4px 0;
+            padding: 8px 0;
             border-bottom: 1px solid var(--border);
           }
 
           .calc-item-row:last-child {
             border-bottom: none;
+          }
+
+          .calc-mat-cell {
+            min-width: 0;
+          }
+
+          .calc-mat-sub {
+            margin-top: 4px;
+            overflow: hidden;
+            color: var(--text3);
+            font-size: 10.5px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .calc-qty-cell {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 78px;
+            gap: 6px;
+            align-items: center;
+          }
+
+          .calc-qty-cell .inp {
+            font-size: 12px;
+            padding: 6px 8px;
+          }
+
+          .calc-hpp-cell {
+            min-width: 0;
+            text-align: right;
+          }
+
+          .calc-hpp-val {
+            color: var(--text);
+            font-size: 12.5px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+          }
+
+          .calc-hpp-sub {
+            margin-top: 3px;
+            color: var(--text3);
+            font-size: 10.5px;
+            font-variant-numeric: tabular-nums;
+          }
+
+          .calc-price-hero {
+            padding: 16px;
+            border: 1px solid rgba(232, 41, 58, .45);
+            border-radius: var(--r2);
+            background: linear-gradient(180deg, rgba(232, 41, 58, .12), rgba(232, 41, 58, .03));
+          }
+
+          .calc-hero-label {
+            color: var(--text2);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .55px;
+            text-transform: uppercase;
+          }
+
+          .calc-hero-price {
+            margin-top: 7px;
+            color: var(--accent2);
+            font-size: 30px;
+            font-weight: 900;
+            letter-spacing: -1px;
+            line-height: 1.05;
+            font-variant-numeric: tabular-nums;
+          }
+
+          .calc-hero-meta {
+            margin-top: 8px;
+            color: var(--text2);
+            font-size: 11.5px;
+            line-height: 1.5;
+          }
+
+          .calc-margin-picker {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+            margin-top: 13px;
+          }
+
+          .calc-margin-btn {
+            min-width: 0;
+            padding: 8px 6px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--text2);
+            cursor: pointer;
+            font-family: var(--font);
+            text-align: left;
+            transition: border-color .15s, background .15s, color .15s;
+          }
+
+          .calc-margin-btn:hover,
+          .calc-margin-btn.on {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+            color: var(--text);
+          }
+
+          .calc-margin-btn small {
+            display: block;
+            margin-bottom: 3px;
+            color: var(--text3);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .4px;
+            text-transform: uppercase;
+          }
+
+          .calc-margin-btn b {
+            display: block;
+            overflow: hidden;
+            font-size: 12.5px;
+            font-variant-numeric: tabular-nums;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .calc-margin-btn .rd {
+            display: block;
+          }
+
+          .calc-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px;
+          }
+
+          .calc-stat {
+            min-width: 0;
+            padding: 11px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--card2);
+          }
+
+          .calc-stat .k {
+            color: var(--text3);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: .45px;
+            text-transform: uppercase;
+          }
+
+          .calc-stat .v {
+            margin-top: 5px;
+            overflow: hidden;
+            color: var(--text);
+            font-size: 16px;
+            font-weight: 850;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+          }
+
+          .calc-stat .s {
+            margin-top: 3px;
+            color: var(--text3);
+            font-size: 10.5px;
+            line-height: 1.35;
+          }
+
+          .calc-total-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 9px;
+            margin-top: 2px;
+            border-top: 1px solid var(--border);
+            color: var(--text2);
+            font-size: 11.5px;
+          }
+
+          .calc-total-row b {
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+          }
+
+          .calc-breakdown-card {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+          }
+
+          .calc-bd-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+          }
+
+          .calc-bd-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+          }
+
+          .calc-bd-name {
+            overflow: hidden;
+            color: var(--text);
+            font-size: 11.5px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          .calc-bd-meta {
+            margin-top: 3px;
+            color: var(--text3);
+            font-size: 10.5px;
+            line-height: 1.35;
+          }
+
+          .calc-bd-amt {
+            text-align: right;
+            font-size: 11.5px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+          }
+
+          .calc-bd-amt small {
+            display: block;
+            margin-top: 3px;
+            color: var(--text3);
+            font-size: 10px;
+            font-weight: 700;
+          }
+
+          @media (max-width: 1100px) {
+            .calc-layout {
+              grid-template-columns: minmax(0, 1fr);
+            }
+
+            .calc-rail {
+              position: static;
+            }
+          }
+
+          @media (max-width: 820px) {
+            .calc-product-band,
+            .calc-row-head,
+            .calc-item-row {
+              grid-template-columns: minmax(0, 1fr);
+            }
+
+            .calc-row-head {
+              display: none;
+            }
+
+            .calc-item-row {
+              padding: 10px 0;
+            }
+
+            .calc-qty-cell {
+              grid-template-columns: minmax(0, 1fr) 96px;
+            }
+
+            .calc-hpp-cell {
+              text-align: left;
+            }
           }
 
           /* ── Searchable Material Combobox ── */
@@ -5711,6 +5951,11 @@
           .mode-btn.on {
             background: var(--accent-dim);
             color: var(--accent2);
+          }
+
+          .mode-btn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
           }
 
           .breakdown-row {
@@ -9400,6 +9645,7 @@
           let calcRows = [],
             calcRId = 0,
             TEMPLATES = [],
+            calcHeroMarginIdx = 2,
             _editingProdId = null; // produk yang sedang di-edit dari modul Produk
           const SATUAN_AREA = ['cm²'];
           const SATUAN_LENGTH = ['cm¹', 'mtr¹'];
@@ -9424,6 +9670,10 @@
           }
           function getLuasM2() { return getLuasCm2() / 10000; }
           function getPcs() { return 1; }
+          function setCalcHeroMargin(idx) {
+            calcHeroMarginIdx = idx;
+            uCalc();
+          }
 
           function setSatuanDim(val) {
             _calcSatuanDim = val;
@@ -9628,6 +9878,7 @@
           function onRowMode(id, mode) {
             const r = calcRows.find((r) => r.id === id);
             if (!r) return;
+            if (mode === 'auto' && !isAreaDim()) return;
             r.mode = mode;
             if (mode === 'auto') r.qty = getLuasCm2();
             rCalc();
@@ -9767,23 +10018,38 @@
                   : [];
                 const costs = calcRowCosts(r);
                 const isAuto = r.mode === 'auto';
+                const matMeta = mat
+                  ? [mat.j, mat.h ? idrN(mat.h) + '/' + mat.u : '', mat.s]
+                    .filter(Boolean)
+                    .join(' | ')
+                  : 'Pilih bahan dari database';
+                const hppSub = costs.beli
+                  ? `Modal ${idrN(costs.beli)}${costs.qtyBeliSat ? ' | ' + costs.qtyBeliSat : ''}`
+                  : 'Belum dihitung';
                 return `<div class="calc-item-row">
-      <div class="mat-combo">
-        <div class="mc-trigger" id="mc-t-c-${r.id}" onclick="mcToggle('c',${r.id},event)">
-          <span class="mc-val${r.nama ? ' sel' : ''}">${r.nama ? esc(r.nama) : '— Pilih Bahan —'}</span>
-          <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      <div class="calc-mat-cell">
+        <div class="mat-combo">
+          <div class="mc-trigger" id="mc-t-c-${r.id}" onclick="mcToggle('c',${r.id},event)">
+            <span class="mc-val${r.nama ? ' sel' : ''}">${r.nama ? esc(r.nama) : 'Pilih Bahan'}</span>
+            <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
         </div>
+        <div class="calc-mat-sub">${esc(matMeta)}</div>
       </div>
       <div class="mode-toggle">
-        <button class="mode-btn ${!isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'manual')" title="Manual">M</button>
-        <button class="mode-btn ${isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'auto')" title="Auto dari luas">A</button>
+        <button class="mode-btn ${!isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'manual')" title="Isi qty sendiri">Manual</button>
+        <button class="mode-btn ${isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'auto')" title="Qty mengikuti luas produk" ${!isAreaDim() ? 'disabled' : ''}>Auto</button>
       </div>
-      <input type="number" class="inp" style="font-size:12px;padding:5px 8px${isAuto ? ';background:var(--card2);color:var(--text3)' : ''}"
-        value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''}
-        oninput="onRowQty(${r.id},this.value)">
-      <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '—')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['—']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
-      <div class="disp">${costs.hargaPerSat ? idrN(costs.hargaPerSat) + '/' + mat.u : '—'}</div>
-      <div class="disp">${costs.prop ? idrN(costs.prop) : '—'}</div>
+      <div class="calc-qty-cell">
+        <input type="number" class="inp" style="${isAuto ? 'background:var(--card2);color:var(--text3)' : ''}"
+          value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''}
+          oninput="onRowQty(${r.id},this.value)">
+        <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
+      </div>
+      <div class="calc-hpp-cell">
+        <div class="calc-hpp-val">${costs.prop ? idrN(costs.prop) : '-'}</div>
+        <div class="calc-hpp-sub">${esc(hppSub)}</div>
+      </div>
       <button class="btn-icon" onclick="removeRow(${r.id})" style="color:var(--accent2)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
@@ -9814,6 +10080,11 @@
             const hasLuas = luasM2 > 0;
             const hppM2 = hasLuas ? totalProp / luasM2 : null;
             const hppCm2 = luasCm2 > 0 ? totalProp / luasCm2 : null;
+            const margins = [cfg.m1, cfg.m2, cfg.m3];
+            const marginPrices = [j1, j2, j3];
+            const activeMarginIdx = Math.min(Math.max(calcHeroMarginIdx || 2, 1), 3);
+            const activePrice = marginPrices[activeMarginIdx - 1] || 0;
+            const activeMargin = margins[activeMarginIdx - 1] || 0;
 
             // HPP & Modal
             document.getElementById('o-hpp-pcs').textContent = idr(totalProp);
@@ -9821,6 +10092,8 @@
             const showCm2 = hppCm2 != null && isAreaDim();
             const areaWrap = document.getElementById('o-hpp-area');
             if (areaWrap) areaWrap.style.display = hasLuas ? 'block' : 'none';
+            const noAreaWrap = document.getElementById('o-hpp-noarea');
+            if (noAreaWrap) noAreaWrap.style.display = hasLuas ? 'none' : 'block';
             const elM2v = document.getElementById('o-hpp-m2');
             const elCm2v = document.getElementById('o-hpp-cm2');
             if (elM2v) elM2v.textContent = hppM2 != null ? idr(hppM2) : '—';
@@ -9863,6 +10136,34 @@
             document.getElementById('r-d2').textContent = idr(j2 - totalProp);
             document.getElementById('r-d3').textContent = idr(j3 - totalProp);
 
+            ['calc-mbtn-1', 'calc-mbtn-2', 'calc-mbtn-3'].forEach((id, i) => {
+              const el = document.getElementById(id);
+              if (el) el.classList.toggle('on', i === activeMarginIdx - 1);
+            });
+            const heroLabel = document.getElementById('calc-hero-label');
+            const heroPrice = document.getElementById('calc-hero-price');
+            const heroArea = document.getElementById('calc-hero-area');
+            const heroProfit = document.getElementById('calc-hero-profit');
+            if (heroLabel) heroLabel.textContent = `Harga Jual - Margin #${activeMarginIdx} (${activeMargin}%)`;
+            if (heroPrice) heroPrice.textContent = idr(activePrice);
+            if (heroArea) {
+              heroArea.textContent = hasLuas
+                ? `${idr(activePrice / luasM2)} /m²${showCm2 ? ' | ' + idr(activePrice / luasCm2) + ' /cm²' : ''}`
+                : 'per pcs';
+            }
+            if (heroProfit) heroProfit.textContent = `Profit: ${idr(activePrice - totalProp)}`;
+            const hint = document.getElementById('calc-mode-hint');
+            if (hint) {
+              if (isAreaDim()) {
+                const unit = AREA_DIMS[_calcSatuanDim]?.lbl || 'cm';
+                hint.textContent = hasLuas
+                  ? `Auto memakai luas ${getLebar().toLocaleString('id-ID')} x ${getTinggi().toLocaleString('id-ID')} ${unit} = ${Math.round(luasCm2).toLocaleString('id-ID')} cm². Manual dipakai untuk bahan yang jumlahnya diisi sendiri.`
+                  : 'Isi lebar dan tinggi agar mode Auto bisa mengikuti luas produk. Manual dipakai untuk bahan yang jumlahnya diisi sendiri.';
+              } else {
+                hint.textContent = 'Produk non-area: mode Auto dimatikan. Gunakan Manual untuk semua qty bahan.';
+              }
+            }
+
             // Breakdown — kolom: Nama Bahan > Qty Beli > Qty Pakai > Cost Prop > Cost Beli
             const bd = document.getElementById('c-breakdown');
             if (!breakdown.length) {
@@ -9870,25 +10171,21 @@
                 '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada bahan terisi.</div>';
               return;
             }
-            bd.innerHTML = `
-    <div class="breakdown-row header">
-      <span>Bahan</span>
-      <span style="text-align:right">Qty Beli</span>
-      <span style="text-align:right">Qty Pakai</span>
-      <span style="text-align:right">Cost Prop</span>
-      <span style="text-align:right">Cost Beli</span>
-    </div>
-    ${breakdown
-                .map(
-                  (r) => `<div class="breakdown-row">
-      <div style="font-size:12px;font-weight:600;color:var(--text)">${esc(r.nama.length > 60 ? r.nama.slice(0, 33) + '…' : r.nama)}</div>
-      <div style="text-align:right;color:var(--text2)">${r.qtyBeliSat || '—'}</div>
-      <div style="text-align:right;color:var(--text2)">${r.qty ? Number(r.qty).toLocaleString('id-ID') + ' ' + r.satuan : '—'}</div>
-      <div style="text-align:right;font-weight:600">${idr(r.prop)}</div>
-      <div style="text-align:right;font-weight:600;color:var(--text)">${idr(r.beli)}</div>
-    </div>`,
-                )
-                .join('')}`;
+            bd.innerHTML = breakdown
+              .map((r) => {
+                const pct = totalProp > 0 ? Math.round(((r.prop || 0) / totalProp) * 100) : 0;
+                const qtyPakai = r.qty ? Number(r.qty).toLocaleString('id-ID') + ' ' + r.satuan : '-';
+                const qtyBeli = r.qtyBeliSat || '-';
+                const nama = r.nama.length > 42 ? r.nama.slice(0, 39) + '...' : r.nama;
+                return `<div class="calc-bd-row">
+      <div>
+        <div class="calc-bd-name">${esc(nama)}</div>
+        <div class="calc-bd-meta">Pakai ${esc(qtyPakai)} | Beli ${esc(qtyBeli)}</div>
+      </div>
+      <div class="calc-bd-amt">${idr(r.prop)}<small>${pct}% | modal ${idr(r.beli)}</small></div>
+    </div>`;
+              })
+              .join('');
           }
 
           // ── TEMPLATES ──
