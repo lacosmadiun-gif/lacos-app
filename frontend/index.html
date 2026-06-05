@@ -11184,24 +11184,24 @@
               </div>`;
             }).join('') : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada riwayat</div>`;
             // ── Rail footer buttons ──
-            const leftBtnText = _backToPembukuan ? 'Kembali' : 'Tutup';
-            const notaBtnHtml2 = hasPermission('penjualan')
-              ? `<button id="mo-ord-nota-btn" class="btn btn-ghost" onclick="printNota()" title="Cetak nota PDF" style="display:flex;align-items:center;gap:5px">${printSvg}Nota</button>` : '';
-            const actBtnHtml = actLabel
-              ? `<button id="mo-ord-act" class="btn btn-acc" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="advOrdStatus('${actNext}')"`}>${actLabel}</button>` : '';
-            const act2BtnHtml = showAct2
-              ? `<button id="mo-ord-act2" class="btn btn-ghost" style="color:var(--accent2)" onclick="reqRevisi()">Minta Revisi</button>` : '';
             const hintHtml = actHint
-              ? `<div id="mo-ord-hint" style="font-size:10px;color:#f59e0b;text-align:right">${actHint}</div>`
+              ? `<div id="mo-ord-hint" style="font-size:10px;color:#f59e0b">${actHint}</div>`
               : '<div id="mo-ord-hint" style="display:none"></div>';
+            const actBtnHtml = actLabel
+              ? `<button id="mo-ord-act" class="btn btn-acc btn-lg btn-block" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="advOrdStatus('${actNext}')"`}>${actLabel}</button>` : '';
+            const act2BtnHtml = showAct2
+              ? `<button id="mo-ord-act2" class="btn btn-ghost btn-block" style="color:var(--accent2)" onclick="reqRevisi()">Minta Revisi</button>` : '';
+            const notaBtnHtml2 = hasPermission('penjualan')
+              ? `<button id="mo-ord-nota-btn" class="btn btn-outline btn-block" onclick="printNota()" style="display:flex;align-items:center;justify-content:center;gap:6px">${printSvg}Cetak Nota</button>` : '';
+            const leftBtnHtml = _backToPembukuan
+              ? `<button id="mo-ord-left-btn" class="btn btn-outline btn-block" onclick="closeOrdModal()">Kembali</button>` : '';
             const railFooterHtml = `
               <div class="od-rail-footer">
                 ${hintHtml}
-                <div class="od-rail-btns">
-                  <button id="mo-ord-left-btn" class="btn btn-ghost" onclick="closeOrdModal()">${leftBtnText}</button>
-                  <div style="flex:1"></div>
-                  ${notaBtnHtml2}${act2BtnHtml}${actBtnHtml}
-                </div>
+                ${actBtnHtml}
+                ${act2BtnHtml}
+                ${notaBtnHtml2}
+                ${leftBtnHtml}
               </div>`;
             // ══ BUILD LEFT SIDE (main) ══
             const mainHtml = `
@@ -11221,19 +11221,17 @@
                   </div>
                   <span style="font-size:10px;color:var(--text3)">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                 </div>
-                <div style="position:relative">
-                  <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Walk-in / ketik nama pelanggan..."
-                    oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
-                    onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-                  <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
-                </div>
-                <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon (opsional)"
-                  onblur="saveOrdTelp(this.value)" style="margin-top:6px;width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
-                  <label style="font-size:11px;color:var(--text3);white-space:nowrap">Target Selesai</label>
+                <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px">
+                  <div style="position:relative">
+                    <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
+                      oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
+                      onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                    <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
+                  </div>
+                  <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
+                    onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                   <input class="inp" id="ord-deadline-inp" type="date" value="${o.deadline || ''}"
-                    onchange="saveOrdDeadline(this.value)" style="flex:1;box-sizing:border-box;font-size:12px" ${lockOrdEdits ? 'disabled' : ''}>
-                  ${o.deadline ? `<button class="btn-icon" onclick="saveOrdDeadline('')" title="Hapus deadline" style="flex-shrink:0">✕</button>` : ''}
+                    onchange="saveOrdDeadline(this.value)" style="width:100%;box-sizing:border-box;font-size:12px" ${lockOrdEdits ? 'disabled' : ''}>
                 </div>
               </div>
               <div class="od-section">
