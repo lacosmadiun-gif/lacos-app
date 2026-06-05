@@ -161,11 +161,6 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Sacramento&family=Great+Vibes&family=Pinyon+Script&family=Alex+Brush&family=Allura&family=Dancing+Script:wght@400&family=Raleway:wght@200&family=Josefin+Sans:wght@100&family=Montserrat:wght@200&family=Poppins:wght@100&family=Nunito:wght@200&family=Outfit:wght@200&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/handlebars.js/4.7.8/handlebars.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js" defer></script>
 
   <style>
     /* ==========================================================================
@@ -701,6 +696,23 @@
       100% { box-shadow: 0 0 0 0 rgba(192,36,40,0); border-color: var(--border); }
     }
     .sim-highlight { animation: simPulse 1.2s ease-out forwards; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.001ms !important;
+      }
+
+      .brands-track,
+      .reviews-col {
+        animation: none !important;
+        transform: none !important;
+      }
+    }
 
     .sim-wrapper {
       display: grid;
@@ -2350,7 +2362,7 @@
   <!-- NAVIGATION -->
   <nav>
     <div class="container nav-wrap">
-      <img src="https://i.imgur.com/Rshbnt1.png" alt="LACOS Logo" class="logo" onclick="goPage('home')">
+      <img src="https://i.imgur.com/Rshbnt1.png" alt="LACOS Logo" class="logo" onclick="goPage('home')" decoding="async">
       <div class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
       <div class="menu" id="navMenu">
         <a class="nav-link active" data-page="home" href="/">Beranda</a>
@@ -2435,7 +2447,8 @@
         (function(){
           const conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
           const slow=conn&&(conn.saveData||['slow-2g','2g','3g'].includes(conn.effectiveType));
-          if(slow){ const v=document.getElementById('hero-video-el'); v.removeAttribute('autoplay'); v.removeAttribute('src'); }
+          const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if(slow||reduce){ const v=document.getElementById('hero-video-el'); v.removeAttribute('autoplay'); v.removeAttribute('src'); }
         })();
       </script>
       <div class="hero-overlay"></div>
@@ -2858,7 +2871,7 @@
               <h1 id="article-title-display">Memuat Artikel...</h1>
               <div class="article-meta-box">
                 <div style="display:flex;align-items:center;gap:12px;">
-                  <img src="https://i.pravatar.cc/100" alt="Tim Redaksi LACOS"
+                  <img src="https://i.pravatar.cc/100" alt="Tim Redaksi LACOS" loading="lazy" decoding="async"
                     style="width:34px;height:34px;border-radius:50%;object-fit:cover;">
                   <div>
                     <div style="font-weight:700;color:var(--white);font-size:13px;">Tim Redaksi LACOS</div>
@@ -2877,7 +2890,7 @@
             </div>
             <div class="article-content" id="article-body-display"></div>
             <div class="author-bio-card">
-              <img src="https://i.pravatar.cc/100" alt="Tim Redaksi LACOS">
+              <img src="https://i.pravatar.cc/100" alt="Tim Redaksi LACOS" loading="lazy" decoding="async">
               <div>
                 <h4>Tim Redaksi LACOS</h4>
                 <p>Spesialis industri kreatif dan jurnalis internal LACOS yang berdedikasi membagikan insight seputar
@@ -2935,7 +2948,7 @@
   <!-- FOOTER -->
   <footer style="padding:70px 0 40px 0;border-top:1px solid var(--border);background:var(--bg-base);">
     <div class="container" style="display:flex;flex-direction:column;align-items:flex-start;gap:14px;">
-      <img src="https://i.imgur.com/Rshbnt1.png" alt="LACOS Indonesia" style="height:38px;width:auto;object-fit:contain;">
+      <img src="https://i.imgur.com/Rshbnt1.png" alt="LACOS Indonesia" style="height:38px;width:auto;object-fit:contain;" decoding="async">
       <p style="color:var(--gray-muted);">Creative Manufacturing Platform Madiun.</p>
       <p style="color:var(--gray-muted);font-size:13px;margin-top:28px;">© 2026 LACOS. All Rights Reserved.</p>
     </div>
@@ -2973,6 +2986,49 @@
     // PORTFOLIO STATE (hoisted here to avoid TDZ when initPageFromUrl runs)
     // =============================================================================
     let pfData = [], _pfActiveBrand = null, _brandLogosLanding = [], _pfLoaded = false;
+
+    // =============================================================================
+    // ON-DEMAND ASSET LOADING
+    // =============================================================================
+    const _scriptLoads = {};
+    const _NEON_FONT_CSS = 'https://fonts.googleapis.com/css2?family=Sacramento&family=Great+Vibes&family=Pinyon+Script&family=Alex+Brush&family=Allura&family=Dancing+Script:wght@400&family=Raleway:wght@200&family=Josefin+Sans:wght@100&family=Montserrat:wght@200&family=Poppins:wght@100&family=Nunito:wght@200&family=Outfit:wght@200&display=swap';
+    function loadScriptOnce(src, globalName) {
+      if (globalName && window[globalName]) return Promise.resolve();
+      if (_scriptLoads[src]) return _scriptLoads[src];
+      _scriptLoads[src] = new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) {
+          existing.addEventListener('load', resolve, { once: true });
+          existing.addEventListener('error', reject, { once: true });
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+      return _scriptLoads[src];
+    }
+    function loadNeonFonts() {
+      if (document.getElementById('neon-font-css')) return;
+      const link = document.createElement('link');
+      link.id = 'neon-font-css';
+      link.rel = 'stylesheet';
+      link.href = _NEON_FONT_CSS;
+      document.head.appendChild(link);
+    }
+    function ensurePdfLibs() {
+      return Promise.all([
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/handlebars.js/4.7.8/handlebars.min.js', 'Handlebars'),
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf'),
+        loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', 'QRCode'),
+      ]);
+    }
+    function ensureMarked() {
+      return loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js', 'marked');
+    }
 
     // =============================================================================
     // META TAGS HELPER
@@ -3479,6 +3535,7 @@
     }
 
     async function _generatePdf(type, data, filename) {
+      await ensurePdfLibs();
       if (data.qr_url) { try { data.qr_dataurl = await _qrToDataUrl(data.qr_url); } catch (_) {} }
       let tpl = null;
       try { const r = await fetch(`https://db-app-worker.lacosmadiun.workers.dev/public/pdf-templates/active/${type}`); if (r.ok) tpl = await r.json(); } catch (_) {}
@@ -3495,7 +3552,7 @@
       container.innerHTML = rendered;
       const el = container.firstElementChild;
       if (!el) throw new Error('Template render gagal');
-      if (!window.html2canvas) await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+      await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas');
       const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#070707' });
       const imgData = canvas.toDataURL('image/jpeg', 1.0);
       const { jsPDF } = window.jspdf;
@@ -3656,7 +3713,7 @@
     function buildShopCard(item) {
       const fotos = item.fotos && item.fotos.length ? item.fotos : (item.foto_url ? [item.foto_url] : []);
       const imgHtml = fotos.length
-        ? `<img src="${fotos[0]}" alt="${item.nama || ''}" style="width:100%;height:200px;object-fit:contain;background:#fff;" loading="lazy">`
+        ? `<img src="${fotos[0]}" alt="${item.nama || ''}" style="width:100%;height:200px;object-fit:contain;background:#fff;" loading="lazy" decoding="async">`
         : `<div style="height:200px;background:var(--bg-panel-2);display:flex;align-items:center;justify-content:center;color:var(--gray-muted);font-size:13px;">Belum ada foto</div>`;
 
       const kat = item.kategori ? `<span class="shop-badge badge-cat">${item.kategori}</span>` : '';
@@ -3700,12 +3757,12 @@
       let thumbsHtml = '';
       if (fotos.length > 1) {
         thumbsHtml = `<div style="display:flex; gap:12px; margin-top:16px;">` +
-          fotos.map(f => `<img src="${f}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;cursor:pointer;border:2px solid transparent;transition:0.2s;" onmouseover="this.style.borderColor='var(--red)'" onmouseout="this.style.borderColor='transparent'" onclick="document.getElementById('main-prod-img').src='${f}'">`).join('') +
+          fotos.map(f => `<img src="${f}" style="width:70px;height:70px;object-fit:cover;border-radius:4px;cursor:pointer;border:2px solid transparent;transition:0.2s;" loading="lazy" decoding="async" onmouseover="this.style.borderColor='var(--red)'" onmouseout="this.style.borderColor='transparent'" onclick="document.getElementById('main-prod-img').src='${f}'">`).join('') +
           `</div>`;
       }
 
       const imgHtml = imgUrl
-        ? `<img id="main-prod-img" src="${imgUrl}" alt="${item.nama}">`
+        ? `<img id="main-prod-img" src="${imgUrl}" alt="${item.nama}" decoding="async">`
         : `<div style="width:100%;aspect-ratio:1;background:var(--bg-panel-2);display:flex;align-items:center;justify-content:center;">No Image</div>`;
 
       let priceHtml = '';
@@ -3848,7 +3905,7 @@
       const media = cover
         ? (isVidUrl(cover)
           ? `<video src="${cover}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s;"></video>`
-          : `<img src="${cover}" alt="${p.judul}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s;">`)
+          : `<img src="${cover}" alt="${p.judul}" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s;">`)
         : '';
       const isHighlighted = _pfActiveBrand && (p.highlighted_brands || []).includes(_pfActiveBrand);
       return `<div class="portfolio-card${isHighlighted ? ' pf-highlighted' : ''}" onclick="openPfGallery('${p.id}')">
@@ -3905,7 +3962,7 @@
       wrap.innerHTML = `<button class="pf-pill${!active ? ' active' : ''}" onclick="setPfBrandFilter(null)">Semua</button>`
         + [...brandMap.entries()].map(([slug, { nama, url }]) =>
           `<button class="pf-pill${active === slug ? ' active' : ''}" onclick="setPfBrandFilter('${slug}')" data-brand="${slug}">
-            ${url ? `<img src="${url}" alt="${nama}">` : ''}${nama}
+            ${url ? `<img src="${url}" alt="${nama}" loading="lazy" decoding="async">` : ''}${nama}
           </button>`
         ).join('');
     }
@@ -3965,7 +4022,7 @@
       const f = mediaData[0];
       if (featEl) {
         featEl.innerHTML = `<a class="media-feat-card" href="/media/${f.slug || f.id}" onclick="event.preventDefault();openArticle('${f.slug || f.id}')">
-      ${f.foto_cover ? `<img src="${f.foto_cover}" alt="${f.judul}">` : ''}
+      ${f.foto_cover ? `<img src="${f.foto_cover}" alt="${f.judul}" loading="lazy" decoding="async">` : ''}
       <div class="media-feat-info">
         <span class="media-cat">${f.kategori || 'News'}</span>
         <h3>${f.judul}</h3>
@@ -3975,7 +4032,7 @@
       if (sidebarEl) {
         sidebarEl.innerHTML = mediaData.slice(1, 4).map(a => `
       <a class="side-news-item" href="/media/${a.slug || a.id}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
-        ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}">` : ''}
+        ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}" loading="lazy" decoding="async">` : ''}
         <div class="side-news-info">
           <h4>${a.judul}</h4>
           <span>${a.kategori || 'Artikel'}</span>
@@ -4000,7 +4057,7 @@
       if (grid) {
         grid.innerHTML = filtered.length ? filtered.map(a => `
       <a class="media-card" href="/media/${a.slug || a.id}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
-        ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}">` : ''}
+        ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}" loading="lazy" decoding="async">` : ''}
         <div class="media-card-info">
           <div class="media-meta">
             <span class="media-cat-badge">${a.kategori || 'News'}</span>
@@ -4015,7 +4072,7 @@
       if (recent) {
         recent.innerHTML = mediaData.slice(0, 4).map(a => `
       <a class="recent-item" href="/media/${a.slug || a.id}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
-        ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}">` : ''}
+        ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}" loading="lazy" decoding="async">` : ''}
         <div class="recent-info"><h4>${a.judul}</h4><span>${a.kategori || 'Artikel'}</span></div>
       </a>`).join('');
       }
@@ -4124,6 +4181,9 @@
       }
       if (a.ringkasan) html += `<p style="font-size:21px;margin-bottom:28px;color:var(--white);font-weight:500;">${a.ringkasan}</p>`;
       if (a.konten) {
+        if (!window.marked) {
+          try { await ensureMarked(); } catch (_) {}
+        }
         if (window.marked) {
           if (!window._markedConfigured) { marked.use({ gfm: true, breaks: true }); window._markedConfigured = true; }
           html += marked.parse(a.konten);
@@ -4154,7 +4214,7 @@
         if (titleEl) titleEl.textContent = sameKat.length ? 'Artikel Serupa' : 'Artikel Lainnya';
         sidebar.innerHTML = related.map(x => `
       <div class="recent-item" onclick="openArticle('${x.slug || x.id}')">
-        ${x.foto_cover ? `<img src="${x.foto_cover}" alt="${x.judul}">` : ''}
+        ${x.foto_cover ? `<img src="${x.foto_cover}" alt="${x.judul}" loading="lazy" decoding="async">` : ''}
         <div class="recent-info"><h4>${x.judul}</h4><span>${x.kategori || 'Artikel'}</span></div>
       </div>`).join('');
       }
@@ -4295,6 +4355,7 @@
     }
 
     function _renderNeonUI() {
+      loadNeonFonts();
       document.getElementById('sim-dim-field').style.display = 'none';
       document.getElementById('sim-qty-field').style.display = 'none';
       document.getElementById('sim-letter-field').style.display = 'none';
@@ -5764,6 +5825,12 @@
     function _applyHeroVideo() {
       const vid = document.getElementById('hero-video-el');
       if (!vid) return;
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        vid.removeAttribute('autoplay');
+        vid.removeAttribute('src');
+        vid.load();
+        return;
+      }
       const isMobile = window.innerWidth <= 768;
       const src = (isMobile && _siteSettings.hero_video_mobile_url)
         ? _siteSettings.hero_video_mobile_url
@@ -5822,7 +5889,7 @@
             ? `onclick="filterPortfolioByBrand('${l.portfolio_slug}')" style="cursor:pointer"`
             : '';
           const label = l.nama || 'client logo';
-          return `<div class="brand-logo-item" ${click} title="${label}"><img src="${l.url}" alt="${label}" loading="lazy"></div>`;
+          return `<div class="brand-logo-item" ${click} title="${label}"><img src="${l.url}" alt="${label}" loading="lazy" decoding="async"></div>`;
         }).join('');
         track.innerHTML = items + items;
         if (wrap) wrap.style.display = '';
@@ -5844,6 +5911,7 @@
     (function() {
       const wrap = document.getElementById('rv-wrap');
       if (!wrap) return;
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
       const cols = [0,1,2].map(i => document.getElementById('rv-col-'+i)).filter(Boolean);
       const speeds = [0.40, 0.62, 0.50];
       const pos = [0, 0, 0];
