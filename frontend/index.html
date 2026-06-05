@@ -454,14 +454,15 @@
 
     .ni-label {
       opacity: 0;
-      width: 0;
+      max-width: 0;
       overflow: hidden;
       font-size: 12px;
       font-weight: 500;
       white-space: nowrap;
-      transition: opacity .2s ease .05s, width .28s cubic-bezier(.4, 0, .2, 1);
+      transition: opacity .2s ease .05s, max-width .28s cubic-bezier(.4, 0, .2, 1);
       color: var(--text2);
       line-height: 1;
+      flex-shrink: 0;
     }
 
     .sidebar.expanded .ni {
@@ -474,7 +475,7 @@
 
     .sidebar.expanded .ni-label {
       opacity: 1;
-      width: auto;
+      max-width: 150px;
     }
 
     .sidebar.expanded .ni.on .ni-label {
