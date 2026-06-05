@@ -509,8 +509,10 @@
       width: 100%;
       padding: 0 8px;
       justify-content: flex-start;
-      gap: 10px;
+      gap: 8px;
       border-radius: var(--r-sm);
+      height: 26px;
+      margin-top: 14px;
     }
 
     .sidebar.expanded .ni-group-header .ni-label,
@@ -526,6 +528,13 @@
     .ni-group-header.open .ni-chevron {
       transform: rotate(180deg);
     }
+
+    /* Expanded: group header → pure section label */
+    .sidebar.expanded .ni-group-header:hover { background: transparent; color: var(--text2); }
+    .sidebar.expanded .ni-group-header > svg:not(.ni-chevron) { display: none; }
+    .sidebar.expanded .ni-group-header.child-on { color: var(--accent); }
+    /* Children: indented under section label */
+    .sidebar.expanded .ni-group-children .ni { padding-left: 14px; }
 
     .ni-group-header .ni-label {
       font-size: 11px;
@@ -7239,6 +7248,8 @@
             if (!document.getElementById('sb-flyout')) {
               const el = document.createElement('div');
               el.id = 'sb-flyout';
+              el.onmouseenter = sbKeepFlyout;
+              el.onmouseleave = sbLeaveSidebar;
               document.body.appendChild(el);
             }
           }
@@ -7314,7 +7325,7 @@
             if (_sbFlyoutTimer) clearTimeout(_sbFlyoutTimer);
             _sbFlyoutTimer = setTimeout(() => {
               if (!_sbFlyout || !_sbFlyout.pinned) sbCloseFlyout();
-            }, 140);
+            }, 220);
           }
 
           function sbKeepFlyout() {
