@@ -40,8 +40,10 @@
      warning = tenggat / DP (amber)
      danger  = sisa / batal (merah)
   ── */
-  --success:     #22c55e;
-  --success-dim: rgba(34, 197, 94, .13);
+  --success:        #22c55e;
+  --success-dim:    rgba(34, 197, 94, .13);
+  --success-bright: #34d399;   /* green terang — progress bar, angka positif */
+  --danger-soft:    #f87171;   /* soft red — sisa, overdue */
   --info:        #4fa3e0;
   --info-dim:    rgba(79, 163, 224, .13);
   --warning:     #fb923c;
