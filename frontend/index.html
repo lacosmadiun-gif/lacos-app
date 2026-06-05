@@ -384,7 +384,7 @@
 
     .toast-item.success {
       border-color: rgba(34, 197, 94, 0.3);
-      color: var(--green);
+      color: var(--success);
     }
 
     .toast-item.error {
@@ -826,7 +826,7 @@
     }
 
     .bal-sub b {
-      color: var(--green);
+      color: var(--success);
     }
 
     .act-row {
@@ -1005,8 +1005,8 @@
     }
 
     .tg {
-      background: var(--green-dim);
-      color: var(--green);
+      background: var(--success-dim);
+      color: var(--success);
     }
 
     .cw {
@@ -1134,7 +1134,7 @@
     }
 
     .pos {
-      color: var(--green);
+      color: var(--success);
     }
 
     .neg {
@@ -1951,12 +1951,12 @@
     }
 
     .save-dot.saving {
-      background: #f59e0b;
+      background: var(--warning);
       animation: p2 0.8s ease infinite;
     }
 
     .save-dot.saved {
-      background: var(--green);
+      background: var(--success);
     }
 
     .save-dot.err {
@@ -2377,7 +2377,7 @@
           <div class="g4 stagger">
             <div class="card csm" style="cursor: pointer" onclick="go('penjualan')">
               <div class="clbl">Order Aktif</div>
-              <div class="sv" id="d-ord-aktif" style="color: #4fa3e0">0</div>
+              <div class="sv" id="d-ord-aktif" style="color: var(--info)">0</div>
               <div style="
                     font-size: 10.5px;
                     color: var(--text3);
@@ -5182,13 +5182,13 @@
           .od-rail-kpi { padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
           .od-rail-kpi.tot { background: var(--accent-dim); border-color: rgba(232,41,58,.22); }
           .od-paybar-slim { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; border: 1px solid var(--border); margin-bottom: 4px; }
-          .od-paybar-slim-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,#22c55e,#34d399); transition: width .4s ease; }
+          .od-paybar-slim-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--success),#34d399); transition: width .4s ease; }
           .od-stage-row { display: flex; align-items: flex-start; }
           .od-stage-node { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; text-align: center; min-width: 0; }
           .od-stage-line { height: 2px; flex: 1; margin-top: 10px; border-radius: 2px; background: var(--border2); min-width: 8px; }
-          .od-stage-line.fill { background: var(--green); }
+          .od-stage-line.fill { background: var(--success); }
           .od-stage-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800; background: var(--card2); color: var(--text3); border: 1.5px solid var(--border2); flex-shrink: 0; }
-          .od-stage-node.stg-done .od-stage-dot { background: var(--green-dim); color: var(--green); border-color: transparent; }
+          .od-stage-node.stg-done .od-stage-dot { background: var(--success-dim); color: var(--success); border-color: transparent; }
           .od-stage-node.stg-act .od-stage-dot { background: var(--accent-dim); color: var(--accent2); border-color: rgba(232,41,58,.4); box-shadow: 0 0 0 4px var(--accent-dim); }
           .od-stage-label { font-size: 10px; font-weight: 700; color: var(--text2); }
           .od-stage-node.stg-act .od-stage-label { color: var(--text); }
@@ -7291,7 +7291,7 @@
               const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
               const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[o.status];
               const updDate = new Date(o.updated_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-              const tlTypeBadge = o.order_type === 'direct' ? `<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(79,163,224,.15);color:#4fa3e0;font-weight:700;margin-left:4px">DIRECT</span>` : '';
+              const tlTypeBadge = o.order_type === 'direct' ? `<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(79,163,224,.15);color:var(--info);font-weight:700;margin-left:4px">DIRECT</span>` : '';
               return `<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="openOrdFromTimeline('${o.id}')">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
             <div style="min-width:0;flex:1">
@@ -7306,7 +7306,7 @@
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
             <span style="font-size:10px;color:var(--text3)">Update: ${updDate}</span>
-            ${o.deadline ? `<span style="font-size:10px;font-weight:700;color:${new Date(o.deadline) < new Date() ? 'var(--accent2)' : '#f59e0b'}">🗓 ${new Date(o.deadline).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})}</span>` : ''}
+            ${o.deadline ? `<span style="font-size:10px;font-weight:700;color:${new Date(o.deadline) < new Date() ? 'var(--accent2)' : 'var(--warning)'}">🗓 ${new Date(o.deadline).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})}</span>` : ''}
           </div>
         </div>`;
             }).join('');
@@ -7461,7 +7461,7 @@
           <tbody>${list.map((r, i) => {
               const isInflow = r.tipe === 'inflow';
               const tipeColor = isInflow ? '#34d399' : 'var(--accent2)';
-              const tipeBg = isInflow ? 'rgba(34,197,94,.12)' : 'rgba(232,41,58,.12)';
+              const tipeBg = isInflow ? 'var(--success-dim)' : 'rgba(232,41,58,.12)';
               // Make clickable if has ref_id (linked to source document)
               const hasSource = r.ref_id;
               let keteranganCell = '';
@@ -8396,7 +8396,7 @@
           }
           function attStatusBadge(status) {
             const label = { present: 'Hadir', late: 'Telat', incomplete: 'Belum lengkap' }[status] || status || '-';
-            const color = status === 'late' ? 'var(--accent2)' : status === 'incomplete' ? '#f59e0b' : 'var(--green)';
+            const color = status === 'late' ? 'var(--accent2)' : status === 'incomplete' ? 'var(--warning)' : 'var(--success)';
             return `<span class="badge" style="color:${color};border-color:${color}33;background:${color}12">${esc(label)}</span>`;
           }
           function initAttendanceFilters() {
@@ -9296,11 +9296,11 @@
             if (!el) return;
             const statusDef = [
               { key: 'draft', label: 'Draft', color: '#6b7280' },
-              { key: 'confirmed', label: 'Dikonfirmasi', color: '#4fa3e0' },
+              { key: 'confirmed', label: 'Dikonfirmasi', color: 'var(--info)' },
               { key: 'in_design', label: 'Desain', color: '#a78bfa' },
               { key: 'design_approved', label: 'Desain OK', color: '#7c3aed' },
-              { key: 'in_production', label: 'Produksi', color: '#f59e0b' },
-              { key: 'quality_check', label: 'QC', color: '#fb923c' },
+              { key: 'in_production', label: 'Produksi', color: 'var(--warning)' },
+              { key: 'quality_check', label: 'QC', color: 'var(--warning)' },
               { key: 'ready', label: 'Siap Kirim', color: '#34d399' },
               { key: 'done', label: 'Selesai', color: '#10b981' },
               { key: 'cancelled', label: 'Batal', color: '#ef4444' },
@@ -9375,7 +9375,7 @@
                 const bars = vals.map((v, i) => {
                   const h = Math.max(4, Math.round((v / max) * 56));
                   const mo = months[i];
-                  return `<div title="${mo.label}: ${idr(v)}" style="flex:1;height:${h}px;background:${v > 0 ? '#4fa3e0' : 'var(--border)'};border-radius:2px 2px 0 0;min-width:4px;cursor:default;transition:opacity .2s" onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'"></div>`;
+                  return `<div title="${mo.label}: ${idr(v)}" style="flex:1;height:${h}px;background:${v > 0 ? 'var(--info)' : 'var(--border)'};border-radius:2px 2px 0 0;min-width:4px;cursor:default;transition:opacity .2s" onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'"></div>`;
                 });
                 sparkEl.innerHTML = bars.join('');
                 if (sparkFromEl) sparkFromEl.textContent = months[0]?.label || sparkFrom;
@@ -10526,7 +10526,7 @@
             if (daysOld > 365) {
               return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(239,68,68,.15);color:#ef4444;font-weight:600" title="Tidak ada pergerakan stok (${daysOld} hari)">Lama</span>`;
             } else if (daysOld > 180 || highStok) {
-              return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(251,146,60,.15);color:#fb923c;font-weight:600" title="Perlu perhatian">Tua</span>`;
+              return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:var(--warning-dim);color:var(--warning);font-weight:600" title="Perlu perhatian">Tua</span>`;
             }
             return '';
           }
@@ -10783,14 +10783,14 @@
           // ── PENJUALAN ──
           const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
             draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
-            confirmed: { label: 'Dikonfirmasi', color: '#4fa3e0', bg: 'rgba(79,163,224,.13)' },
+            confirmed: { label: 'Dikonfirmasi', color: 'var(--info)', bg: 'var(--info-dim)' },
             design_in_progress: { label: 'Sedang Didesain', color: '#a78bfa', bg: 'rgba(167,139,250,.13)' },
-            design_review: { label: 'Menunggu Approval', color: '#f59e0b', bg: 'rgba(245,158,11,.13)' },
-            revision_requested: { label: 'Revisi', color: '#fb923c', bg: 'rgba(251,146,60,.13)' },
+            design_review: { label: 'Menunggu Approval', color: 'var(--warning)', bg: 'rgba(245,158,11,.13)' },
+            revision_requested: { label: 'Revisi', color: 'var(--warning)', bg: 'rgba(251,146,60,.13)' },
             design_approved: { label: 'Desain Disetujui', color: '#34d399', bg: 'rgba(52,211,153,.13)' },
-            ready_for_production: { label: 'Terkirim ke Produksi', color: '#22c55e', bg: 'rgba(34,197,94,.13)' },
-            in_production: { label: 'Produksi', color: '#f59e0b', bg: 'rgba(245,158,11,.13)' },
-            production_done: { label: 'Produksi Selesai', color: '#4fa3e0', bg: 'rgba(79,163,224,.13)' },
+            ready_for_production: { label: 'Terkirim ke Produksi', color: 'var(--success)', bg: 'var(--success-dim)' },
+            in_production: { label: 'Produksi', color: 'var(--warning)', bg: 'rgba(245,158,11,.13)' },
+            production_done: { label: 'Produksi Selesai', color: 'var(--info)', bg: 'var(--info-dim)' },
             done: { label: 'Selesai', color: '#34d399', bg: 'rgba(52,211,153,.13)' },
             cancelled: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.13)' },
           };
@@ -11053,7 +11053,7 @@
             const curType = o.order_type || 'design_prod';
             const ordTypeDisabled = lockOrdEdits || o.status !== 'draft' ? 'disabled' : '';
             const sisaLabel = sisa <= 0 ? 'Lunas' : idr(sisa);
-            const sisaColor = sisa <= 0 ? '#22c55e' : '#f87171';
+            const sisaColor = sisa <= 0 ? 'var(--success)' : '#f87171';
             const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : o.status === 'draft';
             // ── Sync STATUS toggle ──
             const seg = document.getElementById('mo-ord-view-seg');
@@ -11191,9 +11191,9 @@
               </div>` : '';
             // ── Snapshot banner ──
             const snapBannerHtml = isTimelineSnapshot
-              ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:#4fa3e0;margin-bottom:2px">Mode baca dari Timeline — perubahan tidak bisa dilakukan di sini.</div>`
+              ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Timeline — perubahan tidak bisa dilakukan di sini.</div>`
               : (_ordModalSource === 'pembukuan'
-                ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:#4fa3e0;margin-bottom:2px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>`
+                ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>`
                 : '');
             // ── Stage timeline visual (for live rail) ──
             const _stageKeys = ['design', 'production', 'delivery'];
@@ -11227,20 +11227,20 @@
                     return `<div class="od-stage-node ${cls}">
                         <div class="od-stage-dot">${cls === 'stg-done' ? '✓' : String(i + 1)}</div>
                         <span class="od-stage-label">${_stageLbls[key]}</span>
-                        ${dlTxt ? `<span style="font-size:9px;color:${cls === 'stg-act' ? '#f59e0b' : 'var(--text3)'}">${dlTxt}</span>` : ''}
+                        ${dlTxt ? `<span style="font-size:9px;color:${cls === 'stg-act' ? 'var(--warning)' : 'var(--text3)'}">${dlTxt}</span>` : ''}
                       </div>${!isLast ? `<div class="od-stage-line ${cls === 'stg-done' ? 'fill' : ''}"></div>` : ''}`;
                   }).join('')}
                 </div>
               </div>`;
             // ── Next task card ──
             const _nextTask = Array.isArray(_ojTasks) ? _ojTasks.find(t => t.status !== 'done') : null;
-            const _stColor2 = { todo: 'var(--text3)', in_progress: '#4fa3e0', blocked: 'var(--accent2)' };
+            const _stColor2 = { todo: 'var(--text3)', in_progress: 'var(--info)', blocked: 'var(--accent2)' };
             const _stLabel2 = { todo: 'Todo', in_progress: 'Dikerjakan', blocked: 'Blocked' };
             const _taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
             const _pendingCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status !== 'done').length : 0;
             const nextTaskCardHtml = _nextTask ? `
               <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card)">
-                <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:linear-gradient(135deg,#4fa3e0,#6366f1);color:#fff;flex-shrink:0">
+                <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:linear-gradient(135deg,var(--info),#6366f1);color:#fff;flex-shrink:0">
                   ${esc((_nextTask.assigned_user?.nama || _nextTask.assigned_role || '?').slice(0,1).toUpperCase())}
                 </div>
                 <div style="flex:1;min-width:0">
@@ -11250,7 +11250,7 @@
                 <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;flex-shrink:0;color:${_stColor2[_nextTask.status]||'var(--text3)'};background:${_stColor2[_nextTask.status]||'var(--text3)'}18;border:1px solid ${_stColor2[_nextTask.status]||'var(--text3)'}33">${_stLabel2[_nextTask.status]||_nextTask.status}</span>
               </div>` : '';
             // ── Stage deadlines list (for live rail) ──
-            const _sdColor2 = { overdue: 'var(--accent2)', warning: '#f59e0b', active: 'var(--green)', completed: 'var(--text3)' };
+            const _sdColor2 = { overdue: 'var(--accent2)', warning: 'var(--warning)', active: 'var(--success)', completed: 'var(--text3)' };
             const _sdLabel2 = { overdue: 'Terlambat', warning: 'Segera', active: 'Aktif', completed: 'Selesai' };
             const _editSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
             const _canEditDl = hasPermission('tasks') && !lockOrdEdits;
@@ -11275,7 +11275,7 @@
             // ── Riwayat ──
             const riwayatHtml = _ojTimeline.length ? _ojTimeline.map(t => {
               const isRevisi = t.status_to === 'revision_requested';
-              const dot = isRevisi ? '#fb923c' : '#34d399';
+              const dot = isRevisi ? 'var(--warning)' : '#34d399';
               const at = new Date(t.created_at).toLocaleString('id-ID', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
               return `<div style="padding:5px 0;border-bottom:1px solid var(--border)">
                 <div style="display:flex;align-items:center;gap:8px;min-width:0">
@@ -11283,14 +11283,14 @@
                   <span style="font-size:11px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.action||'Update')}</span>
                   <span style="font-size:10px;color:var(--text3);padding:1px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_from))}</span>
                   <span style="font-size:10px;color:var(--text3);flex-shrink:0">→</span>
-                  <span style="font-size:10px;color:${isRevisi?'#fb923c':'#34d399'};padding:1px 6px;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_to))}</span>
+                  <span style="font-size:10px;color:${isRevisi?'var(--warning)':'#34d399'};padding:1px 6px;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_to))}</span>
                 </div>
-                <div style="margin-left:15px;font-size:10px;color:var(--text3);margin-top:2px">${esc(t.user_nama||'—')} · ${esc(at)}${t.catatan?` · <span style="color:#fb923c">${esc(t.catatan)}</span>`:''}</div>
+                <div style="margin-left:15px;font-size:10px;color:var(--text3);margin-top:2px">${esc(t.user_nama||'—')} · ${esc(at)}${t.catatan?` · <span style="color:var(--warning)">${esc(t.catatan)}</span>`:''}</div>
               </div>`;
             }).join('') : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada riwayat</div>`;
             // ── Rail footer buttons ──
             const hintHtml = actHint
-              ? `<div id="mo-ord-hint" style="font-size:10px;color:#f59e0b">${actHint}</div>`
+              ? `<div id="mo-ord-hint" style="font-size:10px;color:var(--warning)">${actHint}</div>`
               : '<div id="mo-ord-hint" style="display:none"></div>';
             const actBtnHtml = actLabel
               ? `<button id="mo-ord-act" class="btn btn-acc btn-lg btn-block" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="advOrdStatus('${actNext}')"`}>${actLabel}</button>` : '';
@@ -11322,7 +11322,7 @@
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <div style="display:flex;align-items:center;gap:6px">
                     <span class="od-section-title" style="margin:0">Pelanggan</span>
-                    ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:rgba(251,146,60,.15);color:#fb923c">Revisi ${o.revision_count}×</span>` : ''}
+                    ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : ''}
                   </div>
                   <span style="font-size:10px;color:var(--text3)">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                 </div>
@@ -11415,7 +11415,7 @@
                   <div class="od-rail-kpis">
                     <div class="od-rail-kpi tot"><div class="od-kpi-label">Total</div><div class="od-kpi-val">${total ? idr(total) : '—'}</div></div>
                     <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Terbayar</div><div class="od-kpi-val" style="color:#22c55e">${idr(paid)}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Terbayar</div><div class="od-kpi-val" style="color:var(--success)">${idr(paid)}</div></div>
                     <div class="od-rail-kpi"><div class="od-kpi-label">Sisa</div><div class="od-kpi-val" style="color:${sisaColor}">${total ? sisaLabel : '—'}</div></div>
                   </div>
                 </div>
@@ -11438,7 +11438,7 @@
                   <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
                   <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
                     <span style="font-size:11px;color:var(--text3)">Pembayaran</span>
-                    <span style="font-size:11px;font-weight:700;color:#22c55e">${pct}% · ${idr(paid)}</span>
+                    <span style="font-size:11px;font-weight:700;color:var(--success)">${pct}% · ${idr(paid)}</span>
                   </div>
                   <div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>
                 </div>` : ''}
@@ -11948,7 +11948,7 @@
             btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
             list.innerHTML = `<div style="display:grid;gap:6px">${_ojAttachments.map(a => `
               <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card2)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                 <span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.file_name || a.name || 'Foto')}</span>
                 <a href="${a.trello_url || a.url || a.file_url || '#'}" target="_blank" style="font-size:11px;color:var(--accent1)">Lihat</a>
               </div>`).join('')}
@@ -13110,7 +13110,7 @@
                   .map((r) => `baris ${r.row}: ${r.reason}`)
                   .join(', ')}${invalidRows.length > 3 ? '...' : ''})`;
 
-              statusEl.innerHTML = `<span style="color:var(--green)">${msg}</span>`;
+              statusEl.innerHTML = `<span style="color:var(--success)">${msg}</span>`;
               document.getElementById('export-count').textContent = M.length;
               document.getElementById('info-mat').textContent = M.length;
               input.value = '';
@@ -13141,7 +13141,7 @@
           const _PDF_DEFAULT_TEMPLATES = {
             brief: `<div style="background:#070707;color:#fff;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding-bottom:40px;"><div style="background:#121212;padding:40px 40px 80px 40px;border-bottom-left-radius:40px;border-bottom-right-radius:40px;border-bottom:1px solid #333;"><div style="display:flex;justify-content:space-between;align-items:flex-start;"><div><h1 style="color:#fff;font-size:46px;margin:0;line-height:1;font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;">Production<br>Blueprint</h1><p style="color:#aaa;font-size:14px;margin-top:12px;max-width:300px;line-height:1.5;">LACOS — Premium Manufacturing Platform.</p></div><div><img src="https://i.imgur.com/Rshbnt1.png" style="height:40px;object-fit:contain;"></div></div></div><div style="margin:-50px 40px 0 40px;background:#c02428;border-radius:20px;padding:30px;display:flex;justify-content:space-between;color:#fff;position:relative;z-index:2;box-shadow:0 10px 25px rgba(0,0,0,.5);"><div><h3 style="margin:0;font-size:14px;opacity:.9;text-transform:uppercase;letter-spacing:1px;">Document To</h3><h2 style="margin:8px 0 0 0;font-size:26px;">LACOS Client</h2><p style="margin:5px 0 0 0;font-size:13px;opacity:.9;">Estimasi Biaya &amp; Spesifikasi Produksi</p></div><div style="text-align:right;"><div style="font-size:13px;opacity:.9;margin-bottom:5px;">Date: <strong>{{tanggal}}</strong></div><div style="font-size:13px;opacity:.9;margin-bottom:15px;">No: <strong>{{nomor}}</strong></div><div style="background:#fff;padding:6px 20px;border-radius:20px;display:inline-block;font-weight:bold;font-size:22px;color:#c02428;">{{total}}</div></div></div><div style="padding:28px 40px;"><table style="width:100%;border-collapse:collapse;margin-bottom:30px;"><tr style="background:#1a1a1a;color:#fff;font-size:13px;text-transform:uppercase;letter-spacing:1px;"><th style="padding:16px 20px;text-align:left;border-top-left-radius:10px;border-bottom-left-radius:10px;">Item Description</th><th style="padding:16px 20px;text-align:right;border-top-right-radius:10px;border-bottom-right-radius:10px;">Specification</th></tr>{{#each rows}}<tr style="border-bottom:1px solid #333;"><td style="padding:10px 20px;font-weight:bold;color:#e2e8f0;">{{label}}</td><td style="padding:10px 20px;text-align:right;color:#aaa;">{{value}}</td></tr>{{/each}}</table><div style="text-align:right;font-weight:bold;font-size:18px;margin-bottom:40px;padding-right:15px;color:#fff;">ESTIMASI TOTAL: <span style="border:2px solid #c02428;padding:6px 20px;border-radius:30px;margin-left:15px;display:inline-block;">{{total}}</span></div><div style="display:flex;gap:20px;margin-bottom:40px;"><div style="background:#121212;border-radius:12px;padding:24px;border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">{{#if qr_dataurl}}<img src="{{qr_dataurl}}" width="120" height="120" style="display:block;">{{else}}<div style="width:120px;height:120px;background:#222;border-radius:8px;"></div>{{/if}}<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;text-align:center;">Scan untuk lihat estimasi</div></div><div style="flex:1;background:#121212;border-radius:12px;padding:24px;border:1px solid #333;display:flex;flex-direction:column;justify-content:center;"><div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Informasi Estimasi</div><p style="font-size:13px;color:#ccc;line-height:1.8;margin:0;">{{catatan}}</p></div></div><div style="display:flex;gap:20px;"><div style="flex:1.2;background:#1a1a1a;color:#e2e8f0;border:1px solid #333;border-radius:16px;padding:25px;"><h4 style="margin:0 0 12px 0;font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#fff;">Terms &amp; Conditions</h4><ul style="margin:0;padding-left:18px;font-size:12px;opacity:.95;line-height:1.6;color:#aaa;"><li style="margin-bottom:6px;">Estimasi bersifat tidak mengikat.</li><li style="margin-bottom:6px;">Harga final dapat disesuaikan setelah cek file desain.</li><li>Berlaku toleransi akurasi warna dan ukuran aktual.</li></ul></div><div style="flex:1;background:#c02428;color:#fff;border-radius:16px;padding:25px;"><h4 style="margin:0 0 12px 0;font-size:14px;text-transform:uppercase;letter-spacing:1px;">Find Us</h4><div style="font-size:12px;line-height:1.8;"><strong>WA:</strong> +62 818-0339-0888<br><strong>Email:</strong> hello@lacos.id<br><strong>Web:</strong> www.lacos.id<br><strong>Location:</strong> Madiun, Jawa Timur</div></div><div style="flex:.8;text-align:center;display:flex;flex-direction:column;justify-content:center;"><div style="font-family:'Brush Script MT',cursive,sans-serif;font-size:42px;color:#fff;line-height:1;">Lacos</div><div style="font-size:13px;font-weight:bold;margin-top:8px;color:#ddd;">System Generated</div><div style="font-size:11px;background:#fff;color:#c02428;padding:4px 12px;border-radius:12px;display:inline-block;margin:8px auto 0;font-weight:bold;">VALID ESTIMATE</div></div></div></div></div>`,
 
-            invoice: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:28px;border-bottom:2px solid #111;margin-bottom:28px;"><div><div style="font-size:32px;font-weight:900;letter-spacing:-1px;">NOTA</div><div style="font-size:12px;color:#888;margin-top:6px;text-transform:uppercase;letter-spacing:1px;">LACOS Premium Manufacturing</div></div><div style="text-align:right;font-size:13px;color:#555;"><div style="margin-bottom:4px;">No. Order: <strong style="color:#111;">{{nomor_order}}</strong></div><div style="margin-bottom:4px;">Tanggal: <strong style="color:#111;">{{tanggal_order}}</strong></div><div>Operator: {{operator}}</div></div></div><div style="background:#f5f5f5;border-radius:8px;padding:18px 22px;margin-bottom:28px;"><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Kepada</div><div style="font-size:20px;font-weight:700;">{{customer_nama}}</div>{{#if customer_telp}}<div style="font-size:13px;color:#666;margin-top:4px;">{{customer_telp}}</div>{{/if}}</div><table style="width:100%;border-collapse:collapse;margin-bottom:24px;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 14px;text-align:left;border-radius:6px 0 0 6px;">Item</th><th style="padding:10px 14px;text-align:center;">Qty</th><th style="padding:10px 14px;text-align:right;">Harga Sat.</th><th style="padding:10px 14px;text-align:right;border-radius:0 6px 6px 0;">Subtotal</th></tr></thead><tbody>{{#each items}}<tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;font-weight:500;">{{nama}}</td><td style="padding:10px 14px;text-align:center;color:#666;">{{qty}} {{satuan}}</td><td style="padding:10px 14px;text-align:right;color:#666;">{{harga}}</td><td style="padding:10px 14px;text-align:right;font-weight:600;">{{subtotal}}</td></tr>{{/each}}</tbody></table><div style="display:flex;justify-content:flex-end;margin-bottom:28px;"><div style="width:260px;"><div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>Subtotal</span><span>{{subtotal}}</span></div>{{#if dp}}<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>DP Dibayar</span><span>- {{dp}}</span></div>{{/if}}<div style="display:flex;justify-content:space-between;padding:10px 0;font-size:15px;font-weight:700;"><span>Sisa Bayar</span><span>{{sisa}}</span></div><div style="text-align:center;margin-top:6px;">{{#ifEq status "Lunas"}}<div style="background:#16a34a;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">LUNAS</div>{{/ifEq}}{{#ifEq status "Belum Bayar"}}<div style="background:#dc2626;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">BELUM LUNAS</div>{{/ifEq}}</div></div></div>{{#if catatan}}<div style="padding:14px 18px;background:#fffbeb;border-radius:8px;border-left:3px solid #f59e0b;font-size:13px;color:#666;margin-bottom:28px;"><strong>Catatan:</strong> {{catatan}}</div>{{/if}}<div style="padding-top:20px;border-top:1px solid #eee;display:flex;justify-content:space-between;align-items:center;"><div style="font-size:12px;color:#aaa;">Terima kasih atas kepercayaan Anda.</div><div style="font-size:22px;font-weight:900;color:#111;letter-spacing:-.5px;">LACOS</div></div></div>`,
+            invoice: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:28px;border-bottom:2px solid #111;margin-bottom:28px;"><div><div style="font-size:32px;font-weight:900;letter-spacing:-1px;">NOTA</div><div style="font-size:12px;color:#888;margin-top:6px;text-transform:uppercase;letter-spacing:1px;">LACOS Premium Manufacturing</div></div><div style="text-align:right;font-size:13px;color:#555;"><div style="margin-bottom:4px;">No. Order: <strong style="color:#111;">{{nomor_order}}</strong></div><div style="margin-bottom:4px;">Tanggal: <strong style="color:#111;">{{tanggal_order}}</strong></div><div>Operator: {{operator}}</div></div></div><div style="background:#f5f5f5;border-radius:8px;padding:18px 22px;margin-bottom:28px;"><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Kepada</div><div style="font-size:20px;font-weight:700;">{{customer_nama}}</div>{{#if customer_telp}}<div style="font-size:13px;color:#666;margin-top:4px;">{{customer_telp}}</div>{{/if}}</div><table style="width:100%;border-collapse:collapse;margin-bottom:24px;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 14px;text-align:left;border-radius:6px 0 0 6px;">Item</th><th style="padding:10px 14px;text-align:center;">Qty</th><th style="padding:10px 14px;text-align:right;">Harga Sat.</th><th style="padding:10px 14px;text-align:right;border-radius:0 6px 6px 0;">Subtotal</th></tr></thead><tbody>{{#each items}}<tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;font-weight:500;">{{nama}}</td><td style="padding:10px 14px;text-align:center;color:#666;">{{qty}} {{satuan}}</td><td style="padding:10px 14px;text-align:right;color:#666;">{{harga}}</td><td style="padding:10px 14px;text-align:right;font-weight:600;">{{subtotal}}</td></tr>{{/each}}</tbody></table><div style="display:flex;justify-content:flex-end;margin-bottom:28px;"><div style="width:260px;"><div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>Subtotal</span><span>{{subtotal}}</span></div>{{#if dp}}<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>DP Dibayar</span><span>- {{dp}}</span></div>{{/if}}<div style="display:flex;justify-content:space-between;padding:10px 0;font-size:15px;font-weight:700;"><span>Sisa Bayar</span><span>{{sisa}}</span></div><div style="text-align:center;margin-top:6px;">{{#ifEq status "Lunas"}}<div style="background:#16a34a;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">LUNAS</div>{{/ifEq}}{{#ifEq status "Belum Bayar"}}<div style="background:#dc2626;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">BELUM LUNAS</div>{{/ifEq}}</div></div></div>{{#if catatan}}<div style="padding:14px 18px;background:#fffbeb;border-radius:8px;border-left:3px solid var(--warning);font-size:13px;color:#666;margin-bottom:28px;"><strong>Catatan:</strong> {{catatan}}</div>{{/if}}<div style="padding-top:20px;border-top:1px solid #eee;display:flex;justify-content:space-between;align-items:center;"><div style="font-size:12px;color:#aaa;">Terima kasih atas kepercayaan Anda.</div><div style="font-size:22px;font-weight:900;color:#111;letter-spacing:-.5px;">LACOS</div></div></div>`,
 
             laporan_produk: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;"><div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Laporan Produk</div><div style="font-size:28px;font-weight:800;letter-spacing:-.5px;">{{produk_nama}}</div></div><div style="text-align:right;"><div style="font-size:12px;color:#888;">Dicetak: {{tanggal_cetak}}</div><div style="font-size:22px;font-weight:900;color:#111;margin-top:8px;">LACOS</div></div></div><table style="width:100%;border-collapse:collapse;margin-bottom:28px;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 14px;text-align:left;">Dimensi</th><th style="padding:10px 14px;text-align:center;">Jumlah PCS</th><th style="padding:10px 14px;text-align:right;">HPP / pcs</th><th style="padding:10px 14px;text-align:right;">Harga Jual / pcs</th></tr></thead><tbody><tr style="border-bottom:2px solid #111;font-weight:700;font-size:15px;"><td style="padding:12px 14px;">{{dimensi}}</td><td style="padding:12px 14px;text-align:center;">{{jumlah_pcs}}</td><td style="padding:12px 14px;text-align:right;">{{hpp}}</td><td style="padding:12px 14px;text-align:right;">{{harga_jual}}</td></tr></tbody></table><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:8px;">Harga Jual per Margin</div><table style="width:100%;border-collapse:collapse;margin-bottom:28px;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;"><th style="padding:8px 14px;text-align:left;">Margin</th><th style="padding:8px 14px;text-align:center;">Persentase</th><th style="padding:8px 14px;text-align:right;">Harga Jual / pcs</th></tr></thead><tbody>{{#each margin_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:9px 14px;">{{label}}</td><td style="padding:9px 14px;text-align:center;">{{persen}}</td><td style="padding:9px 14px;text-align:right;font-weight:600;">{{harga}}</td></tr>{{/each}}</tbody></table>{{#if bahan_rows}}<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:8px;">Breakdown Bahan</div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;"><th style="padding:8px 14px;text-align:left;">Bahan</th><th style="padding:8px 14px;text-align:right;">Qty Beli</th><th style="padding:8px 14px;text-align:right;">Qty Pakai</th><th style="padding:8px 14px;text-align:right;">Cost Prop</th><th style="padding:8px 14px;text-align:right;">Cost Beli</th></tr></thead><tbody>{{#each bahan_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:9px 14px;">{{nama}}</td><td style="padding:9px 14px;text-align:right;color:#666;">{{qty_beli}}</td><td style="padding:9px 14px;text-align:right;color:#666;">{{qty_pakai}}</td><td style="padding:9px 14px;text-align:right;">{{cost_prop}}</td><td style="padding:9px 14px;text-align:right;font-weight:600;">{{cost_beli}}</td></tr>{{/each}}</tbody></table>{{/if}}</div>`,
 
@@ -13431,7 +13431,7 @@
                     <div style="font-size:14px;font-weight:500;color:var(--text1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tpl.name)}</div>
                     <div style="font-size:10px;color:var(--accent);font-weight:600;margin-top:1px;">Visual Designer</div>
                   </div>
-                  ${tpl.is_active ? '<span style="font-size:11px;background:var(--green);color:#fff;padding:2px 10px;border-radius:20px;font-weight:700;letter-spacing:.5px;flex-shrink:0;">Aktif</span>' : ''}
+                  ${tpl.is_active ? '<span style="font-size:11px;background:var(--success);color:#fff;padding:2px 10px;border-radius:20px;font-weight:700;letter-spacing:.5px;flex-shrink:0;">Aktif</span>' : ''}
                   <button class="btn btn-sm btn-ghost" onclick="openPdfDesigner('${tpl.id}','${tpl.type}')">Edit</button>
                   ${!tpl.is_active ? '<button class="btn btn-sm btn-ghost" onclick="activatePdfTemplate(\'' + tpl.id + '\')">Aktifkan</button>' : ''}
                   ${!tpl.is_active ? '<button class="btn btn-sm btn-ghost" style="color:var(--accent2)" onclick="deletePdfTemplate(\'' + tpl.id + '\')">Hapus</button>' : ''}
@@ -14166,7 +14166,7 @@
 
             const f = _dsFindEl(selId); if (!f) { panel.innerHTML = layerPanel(); return; }
             const el = f.el;
-            const tc = { label:'#6366f1', variable:'#8b5cf6', line:'#64748b', rectangle:'#0ea5e9', image:'#f59e0b', qr:'#10b981' }[el.type] || '#888';
+            const tc = { label:'#6366f1', variable:'#8b5cf6', line:'#64748b', rectangle:'#0ea5e9', image:'var(--warning)', qr:'#10b981' }[el.type] || '#888';
             let html = `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:${tc};margin-bottom:8px;">${_dsElLabel(el.type)}</div>`;
             html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;">${['x','y','w','h'].map(fd=>`<div><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">${fd.toUpperCase()} mm</div><input type="number" class="inp" style="width:100%;font-size:12px;padding:3px 6px;" value="${+(el[fd]||0).toFixed(1)}" step="0.5" oninput="_dsEp('${el.id}','${fd}',+this.value)"></div>`).join('')}</div>`;
             const fontSel = selInp('fontFamily','Font',el.fontFamily||'helvetica',[['helvetica','Helvetica'],['times','Times'],['courier','Courier'],['plus-jakarta-sans','Plus Jakarta Sans'],['outfit','Outfit'],['fraunces','Fraunces']]);
@@ -14791,7 +14791,7 @@
             <div style="background:var(--card2);border-radius:10px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
               <div>
                 <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:4px">Shop</div>
-                <div style="font-size:12px;font-weight:600;color:${shop ? 'var(--green)' : 'var(--text3)'}">${shop ? 'Tampil' : 'Tersembunyi'}</div>
+                <div style="font-size:12px;font-weight:600;color:${shop ? 'var(--success)' : 'var(--text3)'}">${shop ? 'Tampil' : 'Tersembunyi'}</div>
               </div>
               <label class="tog-wrap">
                 <input type="checkbox" ${shop ? 'checked' : ''} onchange="toggleProdFlag('${p.id}','shop_enabled',this.checked)">
@@ -14801,7 +14801,7 @@
             <div style="background:var(--card2);border-radius:10px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
               <div>
                 <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:4px">Simulator</div>
-                <div style="font-size:12px;font-weight:600;color:${sim ? 'var(--green)' : 'var(--text3)'}">${sim ? 'Aktif' : 'Nonaktif'}</div>
+                <div style="font-size:12px;font-weight:600;color:${sim ? 'var(--success)' : 'var(--text3)'}">${sim ? 'Aktif' : 'Nonaktif'}</div>
               </div>
               <label class="tog-wrap">
                 <input type="checkbox" ${sim ? 'checked' : ''} onchange="toggleProdFlag('${p.id}','public_enabled',this.checked)">
@@ -17245,7 +17245,7 @@
                 return;
               }
               const tipeLabel = { opname: 'Opname', penjualan: 'Penjualan', pembelian: 'Pembelian', koreksi: 'Koreksi' };
-              const tipeColor = { penjualan: '#f97316', pembelian: '#22c55e', opname: '#6b7280', koreksi: '#3b82f6' };
+              const tipeColor = { penjualan: '#f97316', pembelian: 'var(--success)', opname: '#6b7280', koreksi: '#3b82f6' };
 
               // Get material unit from M[]
               const mat = M.find(m => m.id === matId);
@@ -17260,7 +17260,7 @@
 
               const summaryHtml = `<div style="padding:12px 16px;background:var(--bg2);border-radius:4px;margin-bottom:12px;font-size:12px">
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-                  <div><span style="color:var(--text3)">Total Masuk:</span> <span style="color:#22c55e;font-weight:600">${totalMasuk.toFixed(2)} ${baseUnit}</span></div>
+                  <div><span style="color:var(--text3)">Total Masuk:</span> <span style="color:var(--success);font-weight:600">${totalMasuk.toFixed(2)} ${baseUnit}</span></div>
                   <div><span style="color:var(--text3)">Total Keluar:</span> <span style="color:var(--accent2);font-weight:600">${totalKeluar.toFixed(2)} ${baseUnit}</span></div>
                 </div>
               </div>`;
@@ -17334,7 +17334,7 @@
                       hour: '2-digit',
                       minute: '2-digit',
                     });
-                    const diffColor = diff >= 0 ? 'var(--accent2)' : 'var(--green)';
+                    const diffColor = diff >= 0 ? 'var(--accent2)' : 'var(--success)';
                     return `<tr>
           <td style="font-size:11.5px;color:var(--text2)">${tgl}</td>
           <td class="tdr">${h.harga_lama != null ? idr(h.harga_lama) : '—'}</td>
@@ -18083,8 +18083,8 @@
 
           const PO_STATUS = {
             draft: { label: 'Draft', color: '#94a3b8', bg: 'rgba(148,163,184,.12)' },
-            confirmed: { label: 'Confirmed', color: '#4fa3e0', bg: 'rgba(79,163,224,.12)' },
-            partial: { label: 'Sebagian Diterima', color: '#fb923c', bg: 'rgba(251,146,60,.12)' },
+            confirmed: { label: 'Confirmed', color: 'var(--info)', bg: 'rgba(79,163,224,.12)' },
+            partial: { label: 'Sebagian Diterima', color: 'var(--warning)', bg: 'rgba(251,146,60,.12)' },
             closed: { label: 'Selesai', color: '#34d399', bg: 'rgba(52,211,153,.12)' },
           };
 
