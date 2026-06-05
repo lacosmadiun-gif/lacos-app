@@ -5358,36 +5358,70 @@
             }
           }
 
-          .od-type-btn {
-            flex: 1;
-            padding: 9px 8px;
-            border-radius: 8px;
-            border: 1.5px solid var(--border2);
+          .od-seg {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: 1fr;
+            gap: 4px;
+            background: var(--card2);
+            border: 1px solid var(--border2);
+            border-radius: 10px;
+            padding: 4px;
+          }
+          .od-seg button {
+            border: none;
             background: transparent;
             color: var(--text2);
-            font-size: 12px;
-            font-weight: 500;
+            font-family: inherit;
+            padding: 8px 10px;
+            border-radius: 7px;
             cursor: pointer;
-            text-align: center;
-            line-height: 1.4;
-            transition: border-color .15s, background .15s, color .15s;
+            font-size: 12.5px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            transition: all .14s;
+            line-height: 1.2;
           }
-
-          .od-type-btn.on {
-            border-color: var(--acc);
-            background: rgba(99, 179, 237, .1);
+          .od-seg button small {
+            font-size: 10px;
+            color: var(--text3);
+          }
+          .od-seg button.on {
+            background: var(--acc-dim);
             color: var(--acc);
-            font-weight: 700;
+            box-shadow: inset 0 0 0 1px rgba(232,41,58,.4);
           }
-
-          .od-type-btn:not(:disabled):hover {
-            border-color: var(--acc);
-            color: var(--acc);
+          .od-seg button.on small { color: var(--acc); opacity: .8; }
+          .od-seg button:disabled { opacity: .45; cursor: not-allowed; }
+          .od-seg.mini button { flex-direction: row; padding: 5px 12px; }
+          /* Header STATUS segmented control — neutral active (not accent) */
+          .od-segctl {
+            display: inline-flex;
+            background: var(--card2);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            padding: 3px;
           }
-
-          .od-type-btn:disabled {
-            opacity: .45;
-            cursor: not-allowed;
+          .od-segctl button {
+            border: none;
+            background: transparent;
+            color: var(--text2);
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all .14s;
+            white-space: nowrap;
+          }
+          .od-segctl button.on {
+            background: var(--card);
+            color: var(--text);
+            box-shadow: 0 1px 4px rgba(0,0,0,.2);
           }
 
           .od-item-row {
@@ -6465,6 +6499,13 @@
                     <line x1="1" y1="1" x2="23" y2="23"/>
                   </svg>
                 </button>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-right:4px">
+                <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)">Status</span>
+                <div class="od-segctl" id="mo-ord-view-seg">
+                  <button data-v="draft" class="on" onclick="setOrdView('draft')">Draft (buat)</button>
+                  <button data-v="live" onclick="setOrdView('live')">Berjalan (pantau)</button>
+                </div>
               </div>
               <button class="btn-icon" id="mo-ord-close-btn" onclick="closeOrdModal()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -10850,6 +10891,14 @@
           // ── Order detail ──
           let _ojTimeline = [];
           let _ojAttachments = [];
+          let _ordViewOverride = null; // null=auto, 'draft'|'live'=manual
+
+          function setOrdView(v) {
+            _ordViewOverride = v;
+            const seg = document.getElementById('mo-ord-view-seg');
+            if (seg) seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+            renderOrdModal();
+          }
 
           function closeOrdModal() {
             cModal('mo-ord');
@@ -10869,6 +10918,7 @@
             if (_oj && !ORDERS.find(o => o.id === id)) ORDERS.unshift(_oj);
             if (!_oj) return;
             _editItemId = null;
+            _ordViewOverride = null;
             if (fromPembukuan) {
               _ordModalSource = setState('_ordModalSource', 'pembukuan');
               _ordSnapshot = setState('_ordSnapshot', true);
@@ -10952,7 +11002,10 @@
             const ordTypeDisabled = lockOrdEdits || o.status !== 'draft' ? 'disabled' : '';
             const sisaLabel = sisa <= 0 ? 'Lunas' : idr(sisa);
             const sisaColor = sisa <= 0 ? '#22c55e' : '#f87171';
-            const isDraft = o.status === 'draft';
+            const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : o.status === 'draft';
+            // ── Sync STATUS toggle ──
+            const seg = document.getElementById('mo-ord-view-seg');
+            if (seg) seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (isDraft ? 'draft' : 'live')));
             // ── Action button computation (pre-render) ──
             let actLabel = '', actNext = '', actDisabled = false, actHint = '';
             let showAct2 = false;
@@ -11208,9 +11261,9 @@
               ${snapBannerHtml}
               <div class="od-section">
                 <div class="od-section-title">Tipe Order</div>
-                <div style="display:flex;gap:6px">
-                  <button class="od-type-btn${curType === 'design_prod' ? ' on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<br><span style="font-size:10px;font-weight:400;opacity:.8">Full Timeline</span></button>
-                  <button class="od-type-btn${curType === 'direct' ? ' on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<br><span style="font-size:10px;font-weight:400;opacity:.8">Langsung Selesai</span></button>
+                <div class="od-seg">
+                  <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<small>Full timeline</small></button>
+                  <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
                 </div>
               </div>
               <div class="od-section">
@@ -11237,9 +11290,9 @@
               <div class="od-section">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
-                  ${!lockOrdEdits ? `<div style="display:flex;gap:4px">
-                    <button class="btn btn-sm" id="oi-tp-produk" onclick="setOiTipe('produk')">Produk</button>
-                    <button class="btn btn-sm btn-ghost" id="oi-tp-material" onclick="setOiTipe('material')">Material</button>
+                  ${!lockOrdEdits ? `<div class="od-seg mini">
+                    <button id="oi-tp-produk" class="${_oiTipe==='produk'?'on':''}" onclick="setOiTipe('produk')">Produk</button>
+                    <button id="oi-tp-material" class="${_oiTipe==='material'?'on':''}" onclick="setOiTipe('material')">Material</button>
                   </div>` : ''}
                 </div>
                 ${!lockOrdEdits ? `<div>
@@ -11364,7 +11417,7 @@
             applyRpPrefixIn(document.getElementById('mo-ord-main'));
             ['produk', 'material'].forEach((x) => {
               const b = document.getElementById(`oi-tp-${x}`);
-              if (b) b.className = 'btn btn-sm' + (_oiTipe === x ? ' btn-acc' : ' btn-ghost');
+              if (b) b.className = _oiTipe === x ? 'on' : '';
             });
           }
           function setOiTipe(t) {
@@ -11372,8 +11425,7 @@
             _oiRef = null;
             ['produk', 'material'].forEach((x) => {
               const b = document.getElementById(`oi-tp-${x}`);
-              if (b)
-                b.className = 'btn btn-sm' + (t === x ? ' btn-acc' : ' btn-ghost');
+              if (b) b.className = t === x ? 'on' : '';
             });
             const inp = document.getElementById('oi-search');
             if (inp) {
