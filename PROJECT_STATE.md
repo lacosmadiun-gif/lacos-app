@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-06-03
+Last updated: 2026-06-06
 
 This file captures the latest project state in the repo root so new agents do not need to discover it from `memory/` first.
 
@@ -272,6 +272,32 @@ Expected preflight reading:
 - Core tables `orders`, `order_payments`, `hutang_payments`, `inflow`, and `outflow` must exist before applying.
 - Missing delta columns/tables are expected and are what the migration fills.
 - If a core table is missing, stop and inspect production schema before applying anything.
+
+## Recent Frontend UI Changes (2026-06-06)
+
+### Design System Tokens (commits c58f372, 4af59f7, 76759c4)
+- `design-system/colors_and_type.css` ditambah sebagai design reference
+- CSS tokens diaplikasikan ke seluruh `frontend/index.html`: radius, shadow, typography, color (`--accent-grad`, `--card2`, `--success-bright`, `--danger-soft`, dll)
+- Monospace font diterapkan ke elemen relevan
+
+### Sidebar Redesign (commit 098a538 + post-commit fixes)
+- Sidebar flat 18 item diganti dengan grouped navigation (Untitled UI style)
+- 3 standalone item: Dashboard, Penjualan, Timeline
+- 3 collapsible group: Operasional (5 item), Master Data (6 item), Marketing (4 item)
+- Collapsed mode (68px): hover flyout + klik untuk pin
+- Expanded mode (200px): collapsible children dengan section label style
+- Flyout hover bug fixed: `onmouseenter/onmouseleave` ditambah ke flyout portal element, delay 220ms
+- Arsitektur lengkap: `memory/project_sidebar.md`
+
+### Webapp Deploy Workaround (aktif sejak 2026-06-05)
+- GitHub auto-deploy `database-app-csk` deploy repo root, bukan subfolder `frontend/`
+- Root `_redirects` (`/* /frontend/index.html 200`) mencegah 404
+- **Workflow saat ini**: setelah push ke main, wajib manual deploy:
+  ```powershell
+  cd frontend
+  wrangler pages deploy . --project-name database-app-csk --branch main
+  ```
+- Ideal fix (pending): set "Root directory" ke `frontend` di CF Dashboard → Pages → database-app-csk → Settings → Builds & deployments
 
 ## Current Cleanup State
 

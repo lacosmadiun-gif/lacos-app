@@ -123,8 +123,11 @@ cd worker ; npm install ; wrangler deploy
 
 # Webapp Frontend normal workflow
 # Edit frontend/, commit, lalu push ke main.
-# Cloudflare Pages project database-app-csk auto deploy dari GitHub.
+# PERINGATAN: GitHub auto-deploy database-app-csk deploy repo root, bukan frontend/.
+# Setelah push ke main, WAJIB jalankan manual deploy:
 git push origin main
+# cd frontend && wrangler pages deploy . --project-name database-app-csk --branch main
+# Fix permanen (pending): set "Root directory" ke "frontend" di CF Dashboard
 
 # Landing Page normal workflow
 # Edit landing/, commit, lalu push ke main.
