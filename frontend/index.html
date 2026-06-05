@@ -612,6 +612,121 @@
       gap: 2px;
     }
 
+    /* ── Sidebar groups ── */
+    .ni-group-children.open {
+      max-height: 320px;
+    }
+    /* Collapsed sidebar: sembunyikan group children, pakai flyout */
+    .sidebar:not(.expanded) .ni-group-children {
+      max-height: 0 !important;
+    }
+    /* Group header: child active state */
+    .ni-group-header.child-on {
+      color: var(--text2);
+    }
+    .sidebar:not(.expanded) .ni-group-header.child-on {
+      background: var(--accent-dim);
+    }
+    .sidebar:not(.expanded) .ni-group-header.child-on::before {
+      content: '';
+      position: absolute;
+      left: -1px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 20px;
+      background: var(--accent);
+      border-radius: 0 3px 3px 0;
+    }
+    /* Group header pinned (flyout terbuka via klik) */
+    .sidebar:not(.expanded) .ni-group-header.pinned {
+      background: var(--accent-dim);
+      outline: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      color: var(--text);
+    }
+    .sidebar:not(.expanded) .ni-group-header.pinned::before {
+      content: '';
+      position: absolute;
+      left: -1px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 20px;
+      background: var(--accent);
+      border-radius: 0 3px 3px 0;
+    }
+
+    /* ── Flyout panel ── */
+    #sb-flyout {
+      position: fixed;
+      left: 76px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      min-width: 172px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.3);
+      z-index: 200;
+      display: none;
+      animation: sbFlyIn .14s ease;
+    }
+    #sb-flyout.visible { display: block; }
+    #sb-flyout.pinned { border-color: var(--accent); }
+    @keyframes sbFlyIn {
+      from { opacity: 0; transform: translateX(-5px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .sb-flyout-label {
+      padding: 5px 10px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text3);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #sb-flyout.pinned .sb-flyout-label { color: var(--accent); }
+    .sb-flyout-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: none;
+      flex-shrink: 0;
+    }
+    #sb-flyout.pinned .sb-flyout-dot { display: block; }
+    .sb-flyout-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 34px;
+      border-radius: 7px;
+      cursor: pointer;
+      padding: 0 10px;
+      color: var(--text2);
+      font-size: 13px;
+      position: relative;
+      transition: background .1s, color .1s;
+    }
+    .sb-flyout-item:hover { background: var(--card2); color: var(--text); }
+    .sb-flyout-item.on {
+      color: var(--accent);
+      background: var(--accent-dim);
+      font-weight: 600;
+    }
+    .sb-flyout-item.on::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 50%;
+      transform: translateY(-50%);
+      width: 2px; height: 14px;
+      background: var(--accent);
+      border-radius: 0 2px 2px 0;
+    }
+
     .main {
       flex: 1;
       display: flex;
@@ -2125,154 +2240,181 @@
           <polygon points="32.56 116.84 46.84 146.11 111.97 146.11 97.69 116.84 32.56 116.84" />
         </svg>
       </div>
-      <!-- Operasional -->
+      <!-- Standalone -->
       <div class="ni on" data-perm="dashboard" onclick="go('dash')" title="Dashboard">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7" rx="1" />
-          <rect x="14" y="3" width="7" height="7" rx="1" />
-          <rect x="3" y="14" width="7" height="7" rx="1" />
-          <rect x="14" y="14" width="7" height="7" rx="1" />
+          <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
         </svg>
         <span class="ni-label">Dashboard</span>
       </div>
       <div class="ni" data-perm="penjualan" onclick="go('penjualan')" title="Penjualan">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 2 2 2-2 2 2 2-2 3 2V4a2 2 0 0 0-2-2z" />
-          <line x1="8" y1="9" x2="16" y2="9" />
-          <line x1="8" y1="13" x2="14" y2="13" />
+          <line x1="8" y1="9" x2="16" y2="9" /><line x1="8" y1="13" x2="14" y2="13" />
         </svg>
         <span class="ni-label">Penjualan</span>
       </div>
       <div class="ni" data-perm="timeline" onclick="go('timeline')" title="Timeline">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="8" y1="6" x2="21" y2="6" />
-          <line x1="8" y1="12" x2="21" y2="12" />
-          <line x1="8" y1="18" x2="21" y2="18" />
-          <line x1="3" y1="6" x2="3.01" y2="6" />
-          <line x1="3" y1="12" x2="3.01" y2="12" />
-          <line x1="3" y1="18" x2="3.01" y2="18" />
+          <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" />
+          <line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
         </svg>
         <span class="ni-label">Timeline</span>
       </div>
-      <div class="ni" data-perm="tasks" onclick="go('tasks')" title="Tugas">
+
+      <!-- Group: Operasional -->
+      <div class="ni ni-group-header" id="grp-ops"
+           onclick="sbClickGroup('grp-ops',event)"
+           onmouseenter="sbHoverGroup('grp-ops',event)"
+           onmouseleave="sbLeaveSidebar()"
+           title="Operasional">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M9 11l3 3L22 4"/>
-          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
         </svg>
-        <span class="ni-label">Tugas</span>
+        <span class="ni-label">Operasional</span>
+        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
       </div>
-      <div class="ni" data-perm="tasks" onclick="go('deadlines')" title="Deadline">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <polyline points="12 6 12 12 16 14"/>
-        </svg>
-        <span class="ni-label">Deadline</span>
-      </div>
-      <div class="ni" data-perm="pengadaan" onclick="go('pengadaan')" title="Pengadaan">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <path d="M12 11v6M9 14h6" />
-        </svg>
-        <span class="ni-label">Pengadaan</span>
-      </div>
-      <div class="ni" data-perm="keuangan" onclick="go('keuangan')" title="Keuangan">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="18" y1="20" x2="18" y2="10" />
-          <line x1="12" y1="20" x2="12" y2="4" />
-          <line x1="6" y1="20" x2="6" y2="14" />
-          <polyline points="22 20 2 20" />
-        </svg>
-        <span class="ni-label">Keuangan</span>
-      </div>
-      <div class="ni" data-perm="absensi" onclick="go('absensi')" title="Absensi">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="4" width="18" height="18" rx="2" />
-          <path d="M16 2v4M8 2v4M3 10h18" />
-          <path d="M9 16l2 2 4-5" />
-        </svg>
-        <span class="ni-label">Absensi</span>
-      </div>
-      <!-- Master Data -->
-      <div class="ni" data-perm="pelanggan" onclick="go('pelanggan')" title="Pelanggan">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-        <span class="ni-label">Pelanggan</span>
-      </div>
-      <div class="ni" data-perm="database" onclick="go('database')" title="Bahan Baku">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path
-            d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-          <line x1="12" y1="22.08" x2="12" y2="12" />
-        </svg>
-        <span class="ni-label">Bahan Baku</span>
-      </div>
-      <div class="ni" data-perm="supplier" onclick="go('supplier')" title="Supplier">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          <polyline points="9 22 9 12 15 12 15 22" />
-        </svg>
-        <span class="ni-label">Supplier</span>
-      </div>
-      <div class="ni" data-perm="produk" onclick="go('produk')" title="Produk">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <path d="M16 10a4 4 0 0 1-8 0" />
-        </svg>
-        <span class="ni-label">Produk</span>
-      </div>
-      <div class="ni" data-perm="katalog" onclick="go('katalog')" title="Katalog Publik">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="2" y1="12" x2="22" y2="12" />
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-        </svg>
-        <span class="ni-label">Katalog</span>
-      </div>
-      <div class="ni" data-perm="calc" onclick="go('calc')" title="Calculator">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="4" y="2" width="16" height="20" rx="2" />
-          <line x1="8" y1="6" x2="16" y2="6" />
-          <line x1="8" y1="10" x2="10" y2="10" />
-          <line x1="14" y1="10" x2="16" y2="10" />
-          <line x1="8" y1="14" x2="10" y2="14" />
-          <line x1="14" y1="14" x2="16" y2="14" />
-        </svg>
-        <span class="ni-label">Calculator</span>
+      <div class="ni-group-children" id="grp-ops-ch">
+        <div class="ni" data-perm="tasks" onclick="go('tasks')" title="Tugas">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span class="ni-label">Tugas</span>
+        </div>
+        <div class="ni" data-perm="tasks" onclick="go('deadlines')" title="Deadline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span class="ni-label">Deadline</span>
+        </div>
+        <div class="ni" data-perm="pengadaan" onclick="go('pengadaan')" title="Pengadaan">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+            <line x1="3" y1="6" x2="21" y2="6" /><path d="M12 11v6M9 14h6" />
+          </svg>
+          <span class="ni-label">Pengadaan</span>
+        </div>
+        <div class="ni" data-perm="keuangan" onclick="go('keuangan')" title="Keuangan">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" /><polyline points="22 20 2 20" />
+          </svg>
+          <span class="ni-label">Keuangan</span>
+        </div>
+        <div class="ni" data-perm="absensi" onclick="go('absensi')" title="Absensi">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" /><path d="M9 16l2 2 4-5" />
+          </svg>
+          <span class="ni-label">Absensi</span>
+        </div>
       </div>
 
-      <div class="ni" data-perm="marketing" onclick="go('leads')" title="Leads">
+      <!-- Group: Master Data -->
+      <div class="ni ni-group-header" id="grp-master"
+           onclick="sbClickGroup('grp-master',event)"
+           onmouseenter="sbHoverGroup('grp-master',event)"
+           onmouseleave="sbLeaveSidebar()"
+           title="Master Data">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.56 2 2 0 0 1 3.6 1.37h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6.09 6.09l1.69-1.69a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+          <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/>
         </svg>
-        <span class="ni-label">Leads</span>
+        <span class="ni-label">Master Data</span>
+        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
       </div>
-      <div class="ni" data-perm="marketing" onclick="go('portfolio')" title="Portfolio">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
-        </svg>
-        <span class="ni-label">Portfolio</span>
+      <div class="ni-group-children" id="grp-master-ch">
+        <div class="ni" data-perm="pelanggan" onclick="go('pelanggan')" title="Pelanggan">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span class="ni-label">Pelanggan</span>
+        </div>
+        <div class="ni" data-perm="database" onclick="go('database')" title="Bahan Baku">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" />
+          </svg>
+          <span class="ni-label">Bahan Baku</span>
+        </div>
+        <div class="ni" data-perm="supplier" onclick="go('supplier')" title="Supplier">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          <span class="ni-label">Supplier</span>
+        </div>
+        <div class="ni" data-perm="produk" onclick="go('produk')" title="Produk">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+            <line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+          <span class="ni-label">Produk</span>
+        </div>
+        <div class="ni" data-perm="katalog" onclick="go('katalog')" title="Katalog Publik">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+          <span class="ni-label">Katalog</span>
+        </div>
+        <div class="ni" data-perm="calc" onclick="go('calc')" title="Calculator">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" />
+            <line x1="8" y1="10" x2="10" y2="10" /><line x1="14" y1="10" x2="16" y2="10" />
+            <line x1="8" y1="14" x2="10" y2="14" /><line x1="14" y1="14" x2="16" y2="14" />
+          </svg>
+          <span class="ni-label">Calculator</span>
+        </div>
       </div>
-      <div class="ni" data-perm="marketing" onclick="go('blog')" title="Blog &amp; Artikel">
+
+      <!-- Group: Marketing -->
+      <div class="ni ni-group-header" id="grp-mkt"
+           onclick="sbClickGroup('grp-mkt',event)"
+           onmouseenter="sbHoverGroup('grp-mkt',event)"
+           onmouseleave="sbLeaveSidebar()"
+           title="Marketing">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="16" y1="13" x2="8" y2="13" />
-          <line x1="16" y1="17" x2="8" y2="17" />
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
         </svg>
-        <span class="ni-label">Blog</span>
+        <span class="ni-label">Marketing</span>
+        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 9l6 6 6-6"/>
+        </svg>
       </div>
-      <div class="ni" data-perm="marketing" onclick="go('media')" title="Media Library">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
-        </svg>
-        <span class="ni-label">Media</span>
+      <div class="ni-group-children" id="grp-mkt-ch">
+        <div class="ni" data-perm="marketing" onclick="go('leads')" title="Leads">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.56 2 2 0 0 1 3.6 1.37h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6.09 6.09l1.69-1.69a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          <span class="ni-label">Leads</span>
+        </div>
+        <div class="ni" data-perm="marketing" onclick="go('portfolio')" title="Portfolio">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
+          </svg>
+          <span class="ni-label">Portfolio</span>
+        </div>
+        <div class="ni" data-perm="marketing" onclick="go('blog')" title="Blog &amp; Artikel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+          <span class="ni-label">Blog</span>
+        </div>
+        <div class="ni" data-perm="marketing" onclick="go('media')" title="Media Library">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <span class="ni-label">Media</span>
+        </div>
       </div>
 
       <div class="sb-bot">
@@ -2331,7 +2473,7 @@
       </div>
     </aside>
 
-    <main class="main">
+    <main class="main" onclick="sbDismissFlyout()">
       <div class="topbar">
         <div class="tb-brand">
           Database App
@@ -7086,11 +7228,144 @@
             const sb = document.getElementById('sidebar');
             const expanded = sb.classList.toggle('expanded');
             localStorage.setItem('sb-expanded', expanded ? '1' : '0');
+            sbCloseFlyout();
           }
           function initSidebar() {
             if (localStorage.getItem('sb-expanded') === '1') {
               document.getElementById('sidebar').classList.add('expanded');
             }
+            sbInitGroups();
+            // Buat flyout portal
+            if (!document.getElementById('sb-flyout')) {
+              const el = document.createElement('div');
+              el.id = 'sb-flyout';
+              document.body.appendChild(el);
+            }
+          }
+
+          // ── SIDEBAR GROUPS + FLYOUT ──
+          const _sbGroups = {
+            'grp-ops': { label: 'Operasional', children: [
+              {id:'tasks',    label:'Tugas',     icon:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'},
+              {id:'deadlines',label:'Deadline',  icon:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'},
+              {id:'pengadaan',label:'Pengadaan', icon:'<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M12 11v6M9 14h6"/>'},
+              {id:'keuangan', label:'Keuangan',  icon:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><polyline points="22 20 2 20"/>'},
+              {id:'absensi',  label:'Absensi',   icon:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 16l2 2 4-5"/>'},
+            ]},
+            'grp-master': { label: 'Master Data', children: [
+              {id:'pelanggan',label:'Pelanggan',  icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'},
+              {id:'database', label:'Bahan Baku', icon:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>'},
+              {id:'supplier', label:'Supplier',   icon:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>'},
+              {id:'produk',   label:'Produk',     icon:'<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>'},
+              {id:'katalog',  label:'Katalog',    icon:'<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'},
+              {id:'calc',     label:'Calculator', icon:'<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/>'},
+            ]},
+            'grp-mkt': { label: 'Marketing', children: [
+              {id:'leads',    label:'Leads',     icon:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.56 2 2 0 0 1 3.6 1.37h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6.09 6.09l1.69-1.69a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>'},
+              {id:'portfolio',label:'Portfolio', icon:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>'},
+              {id:'blog',     label:'Blog',      icon:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>'},
+              {id:'media',    label:'Media',     icon:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'},
+            ]},
+          };
+          // Reverse lookup child → group
+          const _sbChildGroup = {};
+          Object.entries(_sbGroups).forEach(([gid, g]) =>
+            g.children.forEach(c => { _sbChildGroup[c.id] = gid; })
+          );
+          let _sbFlyout = null; // {groupId, y, pinned}
+          let _sbFlyoutTimer = null;
+
+          function sbClickGroup(groupId, e) {
+            const expanded = document.getElementById('sidebar').classList.contains('expanded');
+            if (expanded) {
+              // Expanded: toggle group open/closed
+              const ch = document.getElementById(groupId + '-ch');
+              const hd = document.getElementById(groupId);
+              if (!ch) return;
+              const isOpen = ch.classList.toggle('open');
+              hd.classList.toggle('open', isOpen);
+              const st = JSON.parse(localStorage.getItem('sb-groups') || '{}');
+              st[groupId] = isOpen;
+              localStorage.setItem('sb-groups', JSON.stringify(st));
+              return;
+            }
+            // Collapsed: toggle pin flyout
+            e.stopPropagation();
+            if (_sbFlyout && _sbFlyout.pinned && _sbFlyout.groupId === groupId) {
+              sbCloseFlyout();
+            } else {
+              if (_sbFlyoutTimer) clearTimeout(_sbFlyoutTimer);
+              const rect = e.currentTarget.getBoundingClientRect();
+              _sbShowFlyout(groupId, rect.top, true);
+            }
+          }
+
+          function sbHoverGroup(groupId, e) {
+            if (document.getElementById('sidebar').classList.contains('expanded')) return;
+            // Jangan override pinned group lain
+            if (_sbFlyout && _sbFlyout.pinned && _sbFlyout.groupId !== groupId) return;
+            if (_sbFlyout && _sbFlyout.pinned && _sbFlyout.groupId === groupId) return;
+            if (_sbFlyoutTimer) clearTimeout(_sbFlyoutTimer);
+            const rect = e.currentTarget.getBoundingClientRect();
+            _sbShowFlyout(groupId, rect.top, false);
+          }
+
+          function sbLeaveSidebar() {
+            if (_sbFlyoutTimer) clearTimeout(_sbFlyoutTimer);
+            _sbFlyoutTimer = setTimeout(() => {
+              if (!_sbFlyout || !_sbFlyout.pinned) sbCloseFlyout();
+            }, 140);
+          }
+
+          function sbKeepFlyout() {
+            if (_sbFlyoutTimer) clearTimeout(_sbFlyoutTimer);
+          }
+
+          function sbDismissFlyout() {
+            if (_sbFlyout && _sbFlyout.pinned) sbCloseFlyout();
+          }
+
+          function _sbShowFlyout(groupId, y, pinned) {
+            const group = _sbGroups[groupId];
+            if (!group) return;
+            _sbFlyout = { groupId, y, pinned };
+            const el = document.getElementById('sb-flyout');
+            if (!el) return;
+            const panelH = group.children.length * 34 + 52;
+            const top = Math.max(8, Math.min(y - 6, window.innerHeight - panelH - 8));
+            el.style.top = top + 'px';
+            el.className = 'visible' + (pinned ? ' pinned' : '');
+            // Cari halaman aktif
+            const activePage = document.querySelector('.page.on')?.id?.replace('page-', '') || '';
+            const items = group.children.map(c => {
+              const isOn = c.id === activePage;
+              return `<div class="sb-flyout-item${isOn ? ' on' : ''}" onclick="go('${c.id}');sbCloseFlyout()">` +
+                `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${c.icon}</svg>` +
+                `<span>${c.label}</span></div>`;
+            }).join('');
+            el.innerHTML = `<div class="sb-flyout-label"><span>${group.label}</span><div class="sb-flyout-dot"></div></div>${items}`;
+            // Update pinned visual pada group header
+            document.querySelectorAll('.ni-group-header').forEach(h => h.classList.remove('pinned'));
+            if (pinned) document.getElementById(groupId)?.classList.add('pinned');
+          }
+
+          function sbCloseFlyout() {
+            _sbFlyout = null;
+            if (_sbFlyoutTimer) clearTimeout(_sbFlyoutTimer);
+            const el = document.getElementById('sb-flyout');
+            if (el) el.className = '';
+            document.querySelectorAll('.ni-group-header').forEach(h => h.classList.remove('pinned'));
+          }
+
+          function sbInitGroups() {
+            const st = JSON.parse(localStorage.getItem('sb-groups') || '{}');
+            Object.keys(_sbGroups).forEach(gid => {
+              const isOpen = st[gid] !== false; // default open
+              if (isOpen) {
+                document.getElementById(gid + '-ch')?.classList.add('open');
+                document.getElementById(gid)?.classList.add('open');
+              }
+            });
           }
 
           // ── THEME ──
@@ -8702,6 +8977,12 @@
                 x.classList.add('on');
             });
             document.getElementById('pname').textContent = PL[p] || p;
+            // Highlight parent group header jika page ada di dalam group
+            document.querySelectorAll('.ni-group-header').forEach(h => h.classList.remove('child-on'));
+            const _pg = _sbChildGroup && _sbChildGroup[p];
+            if (_pg) document.getElementById(_pg)?.classList.add('child-on');
+            // Tutup flyout saat navigate
+            sbCloseFlyout();
             closeCtx();
             if (p === 'calc') {
               rCalcSatuanPills();
@@ -17999,12 +18280,20 @@
           }
 
           function rSidebarPermissions() {
-            // Semua .ni dan .ni-group-children anak-anak dengan data-perm
+            // Show/hide items berdasarkan permission
             document.querySelectorAll('[data-perm]').forEach((el) => {
               const perm = el.getAttribute('data-perm');
               el.style.display = hasPermission(perm) ? '' : 'none';
             });
-            // Settings selalu tampil (sudah di-handle via data-perm="settings" — admin + default cs)
+            // Hide group header + children jika semua child hidden
+            document.querySelectorAll('.ni-group-header').forEach(hd => {
+              const ch = document.getElementById(hd.id + '-ch');
+              if (!ch) return;
+              const hasVisible = Array.from(ch.querySelectorAll('[data-perm]'))
+                .some(el => el.style.display !== 'none');
+              hd.style.display = hasVisible ? '' : 'none';
+              ch.style.display = hasVisible ? '' : 'none';
+            });
           }
 
           document.getElementById('l-pass').addEventListener('keydown', (e) => {
