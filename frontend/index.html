@@ -5121,6 +5121,33 @@
             #mo-ord .mhd { flex-wrap: wrap; gap: 8px; }
           }
 
+          /* ── Modal Order: Split Layout ── */
+          .od-modal-split { width: 900px !important; max-height: 92vh; overflow: hidden !important; display: flex !important; flex-direction: column !important; }
+          .od-split { display: grid; grid-template-columns: 1.45fr 1fr; flex: 1; min-height: 0; overflow: hidden; }
+          .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+          .od-split-rail { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--bg2); border-left: 1px solid var(--border); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+          .od-rail-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+          .od-rail-kpi { padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+          .od-rail-kpi.tot { background: var(--accent-dim); border-color: rgba(232,41,58,.22); }
+          .od-paybar-slim { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; border: 1px solid var(--border); margin-bottom: 4px; }
+          .od-paybar-slim-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,#22c55e,#34d399); transition: width .4s ease; }
+          .od-stage-row { display: flex; align-items: flex-start; }
+          .od-stage-node { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; text-align: center; min-width: 0; }
+          .od-stage-line { height: 2px; flex: 1; margin-top: 10px; border-radius: 2px; background: var(--border2); min-width: 8px; }
+          .od-stage-line.fill { background: var(--green); }
+          .od-stage-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800; background: var(--card2); color: var(--text3); border: 1.5px solid var(--border2); flex-shrink: 0; }
+          .od-stage-node.stg-done .od-stage-dot { background: var(--green-dim); color: var(--green); border-color: transparent; }
+          .od-stage-node.stg-act .od-stage-dot { background: var(--accent-dim); color: var(--accent2); border-color: rgba(232,41,58,.4); box-shadow: 0 0 0 4px var(--accent-dim); }
+          .od-stage-label { font-size: 10px; font-weight: 700; color: var(--text2); }
+          .od-stage-node.stg-act .od-stage-label { color: var(--text); }
+          .od-rail-footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+          .od-rail-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+          @media (max-width: 900px) {
+            .od-modal-split { width: 96vw !important; }
+            .od-split { grid-template-columns: 1fr; }
+            .od-split-rail { border-left: none; border-top: 1px solid var(--border); max-height: 45vh; }
+          }
+
           /* ── Calc satuan dimensi pills ── */
           .dim-pill {
             background: var(--bg2);
@@ -6425,60 +6452,30 @@
 
         <!-- MODAL ORDER DETAIL -->
         <div class="overlay" id="mo-ord">
-          <div class="modal" style="width: 720px">
-            <div class="mhd" style="position: sticky; top: 0; z-index: 5; background: var(--card)">
-              <div style="display: flex; align-items: center; gap: 10px; flex: 1">
+          <div class="modal od-modal-split">
+            <div class="mhd" style="position:sticky;top:0;z-index:5;background:var(--card);flex-shrink:0">
+              <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
                 <span class="mtitle" id="mo-ord-num">INV-...</span>
-                <span id="mo-ord-badge" style="
-                font-size: 10px;
-                font-weight: 700;
-                padding: 2px 10px;
-                border-radius: 20px;
-              "></span>
+                <span id="mo-ord-badge" style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px"></span>
                 <button class="btn-icon" id="mo-ord-finance-btn" onclick="toggleFinanceInfo()"
                   title="Toggle finance info"
-                  style="margin-left: auto; flex-shrink: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; color: var(--text2); visibility: hidden">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                    id="finance-eye-icon">
-                    <path
-                      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
+                  style="margin-left:auto;flex-shrink:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--text2);visibility:hidden">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" id="finance-eye-icon">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
                   </svg>
                 </button>
               </div>
-              <button class="btn-icon" id="mo-ord-close-btn" onclick="cModal('mo-ord')">
+              <button class="btn-icon" id="mo-ord-close-btn" onclick="closeOrdModal()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
               </button>
             </div>
-            <div class="mbd" id="mo-ord-body"></div>
-            <div class="mft" style="
-            position: sticky;
-            bottom: 0;
-            z-index: 5;
-            background: var(--card);
-            justify-content: space-between;
-          ">
-              <button class="btn btn-ghost" id="mo-ord-left-btn" onclick="cModal('mo-ord')">Tutup</button>
-              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
-                <div style="display: flex; gap: 8px">
-                  <button class="btn btn-ghost" id="mo-ord-nota-btn" onclick="printNota()" title="Cetak nota PDF"
-                    style="display:flex;align-items:center;gap:5px">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polyline points="6 9 6 2 18 2 18 9" />
-                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                      <rect x="6" y="14" width="12" height="8" />
-                    </svg>
-                    Nota
-                  </button>
-                  <button class="btn btn-ghost" id="mo-ord-act2" style="display:none;color:var(--accent2)">Minta
-                    Revisi</button>
-                  <button class="btn btn-acc" id="mo-ord-act" style="display: none"></button>
-                </div>
-                <div id="mo-ord-hint" style="display:none;font-size:10px;color:var(--warn, #f59e0b)"></div>
-              </div>
+            <div class="od-split">
+              <div class="od-split-main" id="mo-ord-main"></div>
+              <div class="od-split-rail" id="mo-ord-rail"></div>
             </div>
           </div>
         </div>
@@ -10854,6 +10851,14 @@
           let _ojTimeline = [];
           let _ojAttachments = [];
 
+          function closeOrdModal() {
+            cModal('mo-ord');
+            if (_backToPembukuan) {
+              _backToPembukuan = false;
+              _finTab = 'transaksi';
+              go('keuangan');
+            }
+          }
           async function openOrd(id, opts = {}) {
             const fromPembukuan = opts === true || opts?.source === 'pembukuan';
             const fromTimeline = opts?.source === 'timeline';
@@ -10920,31 +10925,58 @@
             const o = _oj;
             const st = ORD_ST[o.status] || ORD_ST.draft;
             document.getElementById('mo-ord-num').textContent = o.nomor_order;
-            // Show/hide finance eye button berdasarkan role
             const finBtn = document.getElementById('mo-ord-finance-btn');
             if (finBtn) finBtn.style.visibility = hasPermission('keuangan') ? 'visible' : 'hidden';
-            const notaBtn = document.getElementById('mo-ord-nota-btn');
-            if (notaBtn) notaBtn.style.display = hasPermission('penjualan') ? 'flex' : 'none';
             const badge = document.getElementById('mo-ord-badge');
             badge.textContent = st.label;
             badge.style.color = st.color;
             badge.style.background = st.bg;
-            // computeOrderTotals
+            // ── Computed values ──
             const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
             const discPct = o.diskon || 0;
             const discNom = sub * discPct / 100;
             const total = sub - discNom;
-            // computePaidAndRemaining
             const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
             const sisa = total - paid;
-            // getOrderModalFlags
+            const pct = total > 0 ? Math.round(paid / total * 100) : 0;
+            // ── Flags ──
             const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
             const lockOrdEdits = _ordSnapshot;
             const allowStatusAction = _ordModalSource !== 'pembukuan';
             const canManageAttachment = _ordModalSource !== 'pembukuan';
             const canShowDangerAction = !lockOrdEdits && _ordModalSource === 'penjualan';
+            const isCS = hasPermission('keuangan');
+            const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
+            const _hasDim = _ojItems.some(it => it.panjang && it.lebar);
+            const curType = o.order_type || 'design_prod';
+            const ordTypeDisabled = lockOrdEdits || o.status !== 'draft' ? 'disabled' : '';
+            const sisaLabel = sisa <= 0 ? 'Lunas' : idr(sisa);
+            const sisaColor = sisa <= 0 ? '#22c55e' : '#f87171';
+            const isDraft = o.status === 'draft';
+            // ── Action button computation (pre-render) ──
+            let actLabel = '', actNext = '', actDisabled = false, actHint = '';
+            let showAct2 = false;
+            if (allowStatusAction) {
+              const _effRole = (_userRole === 'admin') ? 'cs' : _userRole;
+              const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
+              const roleMap = ORD_NEXT_MAP[_ordRoleKey] || {};
+              const nxt = roleMap[o.status];
+              if (nxt) {
+                actLabel = nxt.label;
+                actNext = nxt.next;
+                if (nxt.next === 'confirmed') {
+                  const hasCust = o.customer_nama && o.customer_nama.trim();
+                  const hasItems = _ojItems.length > 0;
+                  if (!hasCust || !hasItems) { actDisabled = true; actHint = !hasCust ? 'Isi nama pelanggan dulu' : 'Tambah minimal 1 item dulu'; }
+                } else if (nxt.next === 'done') {
+                  if (paid < total) { actDisabled = true; actHint = 'Lunasi pembayaran dulu untuk menyelesaikan'; }
+                }
+              }
+              showAct2 = hasPermission('penjualan') && o.status === 'design_review';
+            }
+            // ── Danger action ──
             const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
-              ? `<div class="od-section" style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius:8px;padding:10px 12px">
+              ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius:8px;padding:10px 12px;margin-top:4px">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
                     <div style="min-width:0">
                       <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
@@ -10954,7 +10986,7 @@
                   </div>
                 </div>`
               : canShowDangerAction && (o.status === 'done' || o.status === 'cancelled')
-                ? `<div class="od-section" style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius:8px;padding:10px 12px">
+                ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius:8px;padding:10px 12px;margin-top:4px">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
                       <div style="min-width:0">
                         <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
@@ -10964,91 +10996,12 @@
                     </div>
                   </div>`
                 : '';
-            // Footer kiri hanya untuk close; danger action ada di section khusus body modal.
-            const lb = document.getElementById('mo-ord-left-btn');
-            if (lb) {
-              lb.style.display = '';
-              lb.style.color = '';
-              lb.textContent = _backToPembukuan ? 'Kembali' : 'Tutup';
-              lb.onclick = () => {
-                cModal('mo-ord');
-                if (_backToPembukuan) {
-                  _backToPembukuan = false;
-                  _finTab = 'transaksi';
-                  go('keuangan');
-                }
-              };
-            }
-            // Footer action — role-aware
-            const ab = document.getElementById('mo-ord-act');
-            const ab2 = document.getElementById('mo-ord-act2');
-            if (!allowStatusAction) {
-              ab.style.display = 'none';
-              if (ab2) ab2.style.display = 'none';
-            } else {
-              const _effRole = (_userRole === 'admin') ? 'cs' : _userRole;
-              const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
-              const roleMap = ORD_NEXT_MAP[_ordRoleKey] || {};
-              const nxt = roleMap[o.status];
-              if (nxt) {
-                ab.textContent = nxt.label;
-                ab.style.display = '';
-                // Validasi khusus: customer + items wajib sebelum confirm
-                const hint = document.getElementById('mo-ord-hint');
-                if (nxt.next === 'confirmed') {
-                  const hasCust = o.customer_nama && o.customer_nama.trim();
-                  const hasItems = _ojItems.length > 0;
-                  if (!hasCust || !hasItems) {
-                    ab.disabled = true;
-                    ab.style.opacity = '0.5';
-                    ab.style.cursor = 'not-allowed';
-                    ab.title = '';
-                    ab.onclick = null;
-                    if (hint) { hint.textContent = !hasCust ? 'Isi nama pelanggan dulu' : 'Tambah minimal 1 item dulu'; hint.style.display = ''; }
-                  } else {
-                    ab.disabled = false; ab.style.opacity = '1'; ab.style.cursor = 'pointer'; ab.title = '';
-                    ab.onclick = () => advOrdStatus(nxt.next);
-                    if (hint) hint.style.display = 'none';
-                  }
-                } else if (nxt.next === 'done') {
-                  const _sub2 = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
-                  const _tot2 = _sub2 * (1 - (_oj.diskon || 0) / 100);
-                  const _paid2 = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-                  if (_paid2 < _tot2) {
-                    ab.disabled = true;
-                    ab.style.opacity = '0.5';
-                    ab.style.cursor = 'not-allowed';
-                    ab.title = '';
-                    ab.onclick = null;
-                    if (hint) { hint.textContent = 'Lunasi pembayaran dulu untuk menyelesaikan'; hint.style.display = ''; }
-                  } else {
-                    ab.disabled = false; ab.style.opacity = '1'; ab.style.cursor = 'pointer'; ab.title = '';
-                    ab.onclick = () => advOrdStatus(nxt.next);
-                    if (hint) hint.style.display = 'none';
-                  }
-                } else {
-                  ab.disabled = false; ab.style.opacity = '1'; ab.style.cursor = 'pointer'; ab.title = '';
-                  ab.onclick = () => advOrdStatus(nxt.next);
-                  if (hint) hint.style.display = 'none';
-                }
-              } else ab.style.display = 'none';
-
-              // Tombol sekunder: "Minta Revisi" (CS only, saat design_review)
-              if (ab2) {
-                if (hasPermission('penjualan') && o.status === 'design_review') {
-                  ab2.textContent = 'Minta Revisi';
-                  ab2.style.display = '';
-                  ab2.onclick = () => reqRevisi();
-                } else {
-                  ab2.style.display = 'none';
-                }
-              }
-            }
-            // SVGs
+            // ── SVGs ──
             const dotS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>`;
             const xS = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+            const printSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`;
             const stLabel = (s) => (s && ORD_ST[s]?.label) || s || '—';
-            // 2.1 HPP material dimensi: konversi qty (area) ke base unit sebelum × hpp/base
+            // ── HPP computation ──
             function computeItemHppAmt(it) {
               if (!it.hpp) return 0;
               if (it.tipe === 'material' && it.panjang && it.lebar) {
@@ -11064,383 +11017,357 @@
               return (Number(it.qty) || 0) * Number(it.hpp);
             }
             const totalHpp = _ojItems.reduce((a, it) => a + computeItemHppAmt(it), 0);
-            // Check if there's any DP payment for conditional Pelunasan option
-            const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
-            const _hasDim = _ojItems.some(it => it.panjang && it.lebar);
-            const isCS = hasPermission('keuangan');
             const _dimGrid   = `minmax(0,1fr) 48px 48px 44px 44px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
             const _plainGrid = `minmax(0,1fr) 44px 44px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
-            const itemRows = _ojItems
-              .map((it) => {
-                const itDim = !!(it.panjang && it.lebar);
-                const grid = _hasDim ? _dimGrid : _plainGrid;
-                if (it.id === _editItemId && !lockOrdEdits) {
-                  return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? `minmax(0,1fr) 52px 52px 68px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px` : `minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px`}">
-        <span style="font-size:12px">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
-        ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 5px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 5px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
-        <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
-        <span style="font-size:10px;color:var(--text3);text-align:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
-        ${isCS ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
-        ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
-        <button class="btn btn-sm btn-acc" style="padding:3px 6px;font-size:11px" onclick="saveEditOrdItem('${it.id}')">Simpan</button>
-        <button class="btn btn-sm btn-ghost" style="padding:3px 6px;font-size:11px" onclick="cancelEditOrdItem()">Batal</button>
-      </div>`;
-                }
-                const hppAmt = computeItemHppAmt(it);
-                const subAmt = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
-                const margin = it.harga_satuan && hppAmt > 0 ? Math.round((1 - hppAmt / subAmt) * 100) : null;
-                const qtyVal  = itDim ? (it.jumlah || 1) : it.qty;
-                const unitVal = itDim ? 'pcs' : (it.satuan || 'pcs');
-                return `<div class="od-item-row" style="grid-template-columns:${grid}">
-      <span>${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
-      ${_hasDim ? `<span style="text-align:center;font-size:11px">${itDim ? it.panjang : '—'}</span><span style="text-align:center;font-size:11px">${itDim ? it.lebar : '—'}</span>` : ''}
-      <span style="text-align:center">${qtyVal}</span>
-      <span style="text-align:center;font-size:10px;color:var(--text3)">${esc(unitVal)}</span>
-      ${isCS ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
-      ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:#34d399">${margin}%</span>` : ''}</span>` : ''}
-      <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdEdits ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
-    </div>`;
-              })
-              .join('');
-            const payRows = _ojPays
-              .map(
-                (p) => `<div class="od-pay-row">
-    <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${p.tipe}</span>
-    <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
-    <span style="font-size:10px;color:var(--text3)">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
-    <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${lockOrdEdits ? 'none' : 'block'}">${xS}</button>
-  </div>`,
-              )
-              .join('');
-            const summaryRows = `
-        <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-        ${discPct > 0 ? `<div class="od-sum-row"><span style="color:var(--text3)">Diskon (${discPct}%)</span><span style="color:#f87171">-${idr(discNom)}</span></div>` : ''}
-        <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
-        <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:#34d399">${idr(paid)}</span></div>
-        <div class="od-sum-row"><span style="font-weight:600">Sisa</span><span style="font-weight:700;color:${sisa > 0 ? '#f87171' : '#34d399'}">${idr(sisa)}</span></div>`;
-            const ordTypeDisabled = lockOrdEdits || o.status !== 'draft' ? 'disabled' : '';
-            const curType = o.order_type || 'design_prod';
-            const sisaLabel = sisa <= 0 ? 'Lunas' : idr(sisa);
-            const sisaColor = sisa <= 0 ? '#34d399' : '#f87171';
-            const typeLabel = curType === 'direct' ? 'Direct' : 'Produksi';
-            document.getElementById('mo-ord-body').innerHTML = `
-    ${isTimelineSnapshot ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:#4fa3e0;margin-bottom:8px">Mode baca dari Timeline — perubahan tidak bisa dilakukan di sini.</div>` : ''}
-    ${_ordModalSource === 'pembukuan' && !isTimelineSnapshot ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:#4fa3e0;margin-bottom:8px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>` : ''}
-    <div class="od-summary-strip">
-      <div class="od-kpi">
-        <div class="od-kpi-label">Total</div>
-        <div class="od-kpi-val">${idr(total)}</div>
-      </div>
-      <div class="od-kpi">
-        <div class="od-kpi-label">Terbayar</div>
-        <div class="od-kpi-val" style="color:#34d399">${idr(paid)}</div>
-      </div>
-      <div class="od-kpi">
-        <div class="od-kpi-label">Sisa</div>
-        <div class="od-kpi-val" style="color:${sisaColor}">${sisaLabel}</div>
-      </div>
-      <div class="od-kpi">
-        <div class="od-kpi-label">Status</div>
-        <div class="od-kpi-val" style="color:${st.color}">${esc(st.label)} &middot; ${typeLabel}</div>
-      </div>
-    </div>
-    <div class="od-section">
-      <div class="od-section-title">Tipe Order</div>
-      <div style="display:flex;gap:6px">
-        <button class="od-type-btn${curType === 'design_prod' ? ' on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<br><span style="font-size:10px;font-weight:400;opacity:.8">Full Timeline</span></button>
-        <button class="od-type-btn${curType === 'direct' ? ' on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<br><span style="font-size:10px;font-weight:400;opacity:.8">Langsung Selesai</span></button>
-      </div>
-    </div>
-    <div class="od-section">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <div style="display:flex;align-items:center;gap:6px">
-          <span class="od-section-title" style="margin:0">Pelanggan</span>
-          ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:rgba(251,146,60,.15);color:#fb923c">Revisi ${o.revision_count}×</span>` : ''}
-        </div>
-        <span style="font-size:10px;color:var(--text3)">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-      </div>
-      <div style="position:relative">
-        <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Walk-in / ketik nama pelanggan..."
-          oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
-          onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-        <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
-      </div>
-      <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon (opsional)"
-        onblur="saveOrdTelp(this.value)" style="margin-top:6px;width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
-        <label style="font-size:11px;color:var(--text3);white-space:nowrap">Target Selesai</label>
-        <input class="inp" id="ord-deadline-inp" type="date" value="${o.deadline || ''}"
-          onchange="saveOrdDeadline(this.value)" style="flex:1;box-sizing:border-box;font-size:12px" ${lockOrdEdits ? 'disabled' : ''}>
-        ${o.deadline ? `<button class="btn-icon" onclick="saveOrdDeadline('')" title="Hapus deadline" style="flex-shrink:0">✕</button>` : ''}
-      </div>
-    </div>
-    <div class="od-section">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
-        ${!lockOrdEdits ? `<div style="display:flex;gap:4px">
-          <button class="btn btn-sm" id="oi-tp-produk" onclick="setOiTipe('produk')">Produk</button>
-          <button class="btn btn-sm btn-ghost" id="oi-tp-material" onclick="setOiTipe('material')">Material</button>
-        </div>` : ''}
-      </div>
-      ${!lockOrdEdits ? `<div>
-        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
-          <div style="flex:1;min-width:0;position:relative">
-            <input class="inp" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off" style="width:100%;box-sizing:border-box">
-            <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:200px;overflow-y:auto"></div>
-          </div>
-          <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
-          <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
-          <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-        </div>
-        <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
-          <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
-          <select id="oi-satuan" class="inp" style="font-size:12px;padding:5px 8px;flex:1;cursor:pointer" onchange="oiSatuanChange(this)"></select>
-          <span id="oi-harga-per-sat" style="font-size:10px;color:var(--text3);white-space:nowrap"></span>
-        </div>
-        <div id="oi-dimension-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
-          <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">P × L:</span>
-          <input type="number" id="oi-dim-p" class="inp spn" placeholder="Panjang" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
-          <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
-          <input type="number" id="oi-dim-l" class="inp spn" placeholder="Lebar" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
-          <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
-          <input type="number" id="oi-dim-n" class="inp spn" placeholder="Jml" min="1" step="1" value="1" style="width:44px;flex-shrink:0;box-sizing:border-box" oninput="oiCalcDim()">
-          <span id="oi-dim-result" style="font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;min-width:60px"></span>
-        </div>
-      </div>` : ''}
-      ${_ojItems.length ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${isCS ? '<span style="text-align:right">Subtotal</span>' : ''}${isCS && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}` : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
-    </div>
-    ${hasPermission('keuangan') ? `<div class="od-section">
-      <div class="od-section-title">Ringkasan</div>
-      ${summaryRows}
-      ${totalHpp > 0 && _showFinanceInfo ? `<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">
-        <div class="od-sum-row"><span style="color:var(--text3);font-size:11px">Total HPP</span><span style="font-size:12px;color:var(--text3)">${idr(totalHpp)}</span></div>
-        <div class="od-sum-row"><span style="font-size:12px;font-weight:700;color:#34d399">Estimasi Profit</span><span style="font-size:13px;font-weight:700;color:#34d399">${idr(total - totalHpp)}</span></div>
-        <div class="od-sum-row"><span style="font-size:10px;color:var(--text3)">Margin</span><span style="font-size:11px;color:#34d399">${sub > 0 ? Math.round((1 - totalHpp / sub) * 100) : 0}%</span></div>
-      </div>` : ''}
-    </div>
-    <div class="od-section">
-      <div class="od-section-title">Pembayaran</div>
-      ${payRows || `<div style="color:var(--text3);font-size:12px;padding:4px 0 6px">Belum ada pembayaran</div>`}
-      <div style="display:flex;gap:8px;margin-top:6px">
-        <div class="od-sum-row" style="flex:1;margin:0"><span style="color:var(--text3)">Dibayar</span><span style="color:#34d399;font-weight:600">${idr(paid)}</span></div>
-        <div class="od-sum-row ${sisa <= 0 ? 'lunas' : 'sisa'}" style="flex:1;margin:0"><span>${sisa <= 0 ? 'Lunas ✓' : 'Sisa'}</span><span>${idr(Math.abs(sisa))}</span></div>
-      </div>
-      <div style="display:${lockOrdEdits || sisa <= 0 ? 'none' : 'grid'};gap:6px;margin-top:8px">
-        <div style="display:flex;gap:6px;align-items:center">
-          ${_cselHtml('pay-tipe-sel', [...(!hasDPPayment ? [{val:'dp',label:'DP'},{val:'lunas',label:'Lunas'}] : []), ...(hasDPPayment ? [{val:'pelunasan',label:'Pelunasan'}] : [])], !hasDPPayment ? 'dp' : 'pelunasan', 'width:110px;flex-shrink:0')}
-          <input class="inp spn" id="pay-nom" type="number" min="0" placeholder="Nominal..." style="flex:1;box-sizing:border-box">
-          <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:5px 8px;white-space:nowrap">Isi Sisa</button>
-          <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
-        </div>
-        ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun tujuan —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
-      </div>
-    </div>` : ''}
-    ${(() => {
-              const _editSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
-              // ── Stage Deadlines section ────────────────────────────────
-              const _stageLabels = { design: 'Desain', production: 'Produksi', delivery: 'Pengiriman' };
-              const _sdColor = { overdue: 'var(--err)', warning: 'var(--orange)', active: 'var(--green)', completed: 'var(--text3)' };
-              const _sdLabel = { overdue: 'Terlambat', warning: 'Segera', active: 'Aktif', completed: 'Selesai' };
-              const _stages = _ojStageDeadlines?.stages || [];
-              const _canEditDl = hasPermission('tasks') && !lockOrdEdits;
-              const _stageRows = _stages.map(s => {
-                const hasDue = !!s.due_at;
-                const col = s.computed_status ? (_sdColor[s.computed_status] || 'var(--text3)') : 'var(--text3)';
-                const lbl = s.computed_status ? (_sdLabel[s.computed_status] || s.computed_status) : null;
-                const dl = s.days_left;
-                const dlTxt = dl === null ? '' : dl < 0 ? `${Math.abs(dl)}h lalu` : dl === 0 ? 'Hari ini' : `${dl}h lagi`;
-                const due64 = s.due_at ? encodeURIComponent(s.due_at) : '';
-                const warn64 = s.warning_at ? encodeURIComponent(s.warning_at) : '';
-                const editBtnHtml = _canEditDl
-                  ? `<button class="btn-icon" style="width:22px;height:22px;flex-shrink:0;color:var(--text3)" title="Edit deadline" onclick="openDeadlineEdit('${o.id}','${s.stage}','${s.due_at||''}','${s.warning_at||''}','${esc(o.nomor_order)}')">${_editSvg}</button>`
-                  : '';
-                return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
-                  <span style="font-size:12px;font-weight:700;min-width:68px;flex-shrink:0">${_stageLabels[s.stage] || s.stage}</span>
-                  <span style="flex:1;font-size:12px;color:${hasDue ? 'var(--text)' : 'var(--text3)'}">${hasDue ? new Date(s.due_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Belum diset'}</span>
-                  ${lbl ? `<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;color:${col};background:${col}18;border:1px solid ${col}33">${lbl}</span>` : ''}
-                  ${dlTxt && s.computed_status !== 'completed' ? `<span style="font-size:10px;color:var(--text3);flex-shrink:0">${dlTxt}</span>` : ''}
-                  ${editBtnHtml}
+            // ── Item rows ──
+            const itemRows = _ojItems.map((it) => {
+              const itDim = !!(it.panjang && it.lebar);
+              const grid = _hasDim ? _dimGrid : _plainGrid;
+              if (it.id === _editItemId && !lockOrdEdits) {
+                return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? `minmax(0,1fr) 52px 52px 68px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px` : `minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px`}">
+                  <span style="font-size:12px">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
+                  ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 5px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 5px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
+                  <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
+                  <span style="font-size:10px;color:var(--text3);text-align:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
+                  ${isCS ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
+                  ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
+                  <button class="btn btn-sm btn-acc" style="padding:3px 6px;font-size:11px" onclick="saveEditOrdItem('${it.id}')">Simpan</button>
+                  <button class="btn btn-sm btn-ghost" style="padding:3px 6px;font-size:11px" onclick="cancelEditOrdItem()">Batal</button>
                 </div>`;
-              }).join('');
-              // ── Next Task section ──────────────────────────────────────
-              const _nextTask = Array.isArray(_ojTasks) ? _ojTasks.find(t => t.status !== 'done') : null;
-              const _priColor = { high: 'var(--err)', normal: 'var(--blue)', low: 'var(--text3)' };
-              const _priLabel = { high: 'Tinggi', normal: 'Normal', low: 'Rendah' };
-              const _stColor = { todo: 'var(--text3)', in_progress: 'var(--blue)', blocked: 'var(--err)' };
-              const _stLabel = { todo: 'Todo', in_progress: 'Dikerjakan', blocked: 'Blocked' };
-              const _nextTaskHtml = _nextTask ? `<div style="display:flex;align-items:flex-start;gap:10px;padding:4px 0">
-                <div style="flex:1;min-width:0">
-                  <div style="font-size:13px;font-weight:700;margin-bottom:3px">${esc(_nextTask.title)}</div>
-                  <div style="font-size:11px;color:var(--text3)">
-                    ${_nextTask.assigned_user?.nama ? esc(_nextTask.assigned_user.nama) : (_nextTask.assigned_role ? esc(_nextTask.assigned_role) : 'Belum ditugaskan')}${_nextTask.due_at ? ' · ' + new Date(_nextTask.due_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
-                  </div>
+              }
+              const hppAmt = computeItemHppAmt(it);
+              const subAmt = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
+              const margin = it.harga_satuan && hppAmt > 0 ? Math.round((1 - hppAmt / subAmt) * 100) : null;
+              const qtyVal = itDim ? (it.jumlah || 1) : it.qty;
+              const unitVal = itDim ? 'pcs' : (it.satuan || 'pcs');
+              return `<div class="od-item-row" style="grid-template-columns:${grid}">
+                <span>${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
+                ${_hasDim ? `<span style="text-align:center;font-size:11px">${itDim ? it.panjang : '—'}</span><span style="text-align:center;font-size:11px">${itDim ? it.lebar : '—'}</span>` : ''}
+                <span style="text-align:center">${qtyVal}</span>
+                <span style="text-align:center;font-size:10px;color:var(--text3)">${esc(unitVal)}</span>
+                ${isCS ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
+                ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:#34d399">${margin}%</span>` : ''}</span>` : ''}
+                <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdEdits ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
+              </div>`;
+            }).join('');
+            // ── Pay rows ──
+            const payRows = _ojPays.map(p =>
+              `<div class="od-pay-row">
+                <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${p.tipe}</span>
+                <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
+                <span style="font-size:10px;color:var(--text3)">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
+                <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${lockOrdEdits ? 'none' : 'block'}">${xS}</button>
+              </div>`
+            ).join('');
+            // ── Summary HTML (for rail) ──
+            const summaryRowsHtml = `
+              <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
+              ${discPct > 0 ? `<div class="od-sum-row"><span style="color:var(--text3)">Diskon (${discPct}%)</span><span style="color:#f87171">-${idr(discNom)}</span></div>` : ''}
+              <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
+              <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:#34d399">${idr(paid)}</span></div>
+              <div class="od-sum-row"><span style="font-weight:600">Sisa</span><span style="font-weight:700;color:${sisaColor}">${sisaLabel}</span></div>`;
+            const finInfoHtml = isCS && _showFinanceInfo && totalHpp > 0 ? `
+              <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">
+                <div class="od-sum-row"><span style="color:var(--text3);font-size:11px">Total HPP</span><span style="font-size:12px;color:var(--text3)">${idr(totalHpp)}</span></div>
+                <div class="od-sum-row"><span style="font-size:12px;font-weight:700;color:#34d399">Estimasi Profit</span><span style="font-size:13px;font-weight:700;color:#34d399">${idr(total - totalHpp)}</span></div>
+                <div class="od-sum-row"><span style="font-size:10px;color:var(--text3)">Margin</span><span style="font-size:11px;color:#34d399">${sub > 0 ? Math.round((1 - totalHpp / sub) * 100) : 0}%</span></div>
+              </div>` : '';
+            // ── Payment form (shared) ──
+            const payFormHtml = (isCS && !lockOrdEdits && sisa > 0) ? `
+              <div>
+                <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
+                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+                  ${_cselHtml('pay-tipe-sel', [...(!hasDPPayment ? [{val:'dp',label:'DP'},{val:'lunas',label:'Lunas'}] : []), ...(hasDPPayment ? [{val:'pelunasan',label:'Pelunasan'}] : [])], !hasDPPayment ? 'dp' : 'pelunasan', 'width:100px;flex-shrink:0')}
+                  <input class="inp spn" id="pay-nom" type="number" min="0" placeholder="Nominal..." style="flex:1;box-sizing:border-box">
+                  <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:5px 8px;white-space:nowrap">Isi Sisa</button>
+                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
                 </div>
-                <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;flex-shrink:0;color:${_stColor[_nextTask.status]||'var(--text3)'};background:${_stColor[_nextTask.status]||'var(--text3)'}18;border:1px solid ${_stColor[_nextTask.status]||'var(--text3)'}33">${_stLabel[_nextTask.status]||_nextTask.status}</span>
-              </div>` : `<div style="font-size:12px;color:var(--text3)">Tidak ada tugas pending</div>`;
-              const _taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
-              const _pendingCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status !== 'done').length : 0;
-              return `<div class="od-section">
-                <div class="od-section-title">Stage Deadline</div>
-                ${_stageRows || '<div style="font-size:12px;color:var(--text3)">Belum ada data deadline</div>'}
+                ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
+              </div>` : '';
+            // ── Snapshot banner ──
+            const snapBannerHtml = isTimelineSnapshot
+              ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:#4fa3e0;margin-bottom:2px">Mode baca dari Timeline — perubahan tidak bisa dilakukan di sini.</div>`
+              : (_ordModalSource === 'pembukuan'
+                ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:#4fa3e0;margin-bottom:2px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>`
+                : '');
+            // ── Stage timeline visual (for live rail) ──
+            const _stageKeys = ['design', 'production', 'delivery'];
+            const _stageLbls = { design: 'Desain', production: 'Produksi', delivery: 'Kirim' };
+            const sdRows = _ojStageDeadlines?.stages || [];
+            const getStageCls = (key) => {
+              const s = sdRows.find(r => r.stage === key);
+              if (s?.computed_status === 'completed') return 'stg-done';
+              if (['active', 'overdue', 'warning'].includes(s?.computed_status)) return 'stg-act';
+              const ordSt = o.status;
+              const dDone = ['design_approved', 'ready_for_production', 'in_production', 'production_done', 'done'].includes(ordSt);
+              const pDone = ['production_done', 'done'].includes(ordSt);
+              const dAct  = ['confirmed', 'design_in_progress', 'design_review', 'revision_requested'].includes(ordSt);
+              const pAct  = ['design_approved', 'ready_for_production', 'in_production'].includes(ordSt);
+              if (key === 'design')     return dDone ? 'stg-done' : dAct ? 'stg-act' : '';
+              if (key === 'production') return pDone ? 'stg-done' : pAct ? 'stg-act' : '';
+              if (key === 'delivery')   return ordSt === 'done' ? 'stg-done' : '';
+              return '';
+            };
+            const stageTimelineHtml = `
+              <div>
+                <div class="od-section-title" style="margin-bottom:8px">Progres Pengerjaan</div>
+                <div class="od-stage-row">
+                  ${_stageKeys.map((key, i) => {
+                    const cls = getStageCls(key);
+                    const isLast = i === _stageKeys.length - 1;
+                    const sdRow = sdRows.find(r => r.stage === key);
+                    const dlTxt = sdRow?.days_left != null && sdRow.computed_status !== 'completed'
+                      ? (sdRow.days_left < 0 ? `${Math.abs(sdRow.days_left)}h lalu` : sdRow.days_left === 0 ? 'Hari ini' : `${sdRow.days_left}h`)
+                      : '';
+                    return `<div class="od-stage-node ${cls}">
+                        <div class="od-stage-dot">${cls === 'stg-done' ? '✓' : String(i + 1)}</div>
+                        <span class="od-stage-label">${_stageLbls[key]}</span>
+                        ${dlTxt ? `<span style="font-size:9px;color:${cls === 'stg-act' ? '#f59e0b' : 'var(--text3)'}">${dlTxt}</span>` : ''}
+                      </div>${!isLast ? `<div class="od-stage-line ${cls === 'stg-done' ? 'fill' : ''}"></div>` : ''}`;
+                  }).join('')}
+                </div>
+              </div>`;
+            // ── Next task card ──
+            const _nextTask = Array.isArray(_ojTasks) ? _ojTasks.find(t => t.status !== 'done') : null;
+            const _stColor2 = { todo: 'var(--text3)', in_progress: '#4fa3e0', blocked: 'var(--accent2)' };
+            const _stLabel2 = { todo: 'Todo', in_progress: 'Dikerjakan', blocked: 'Blocked' };
+            const _taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
+            const _pendingCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status !== 'done').length : 0;
+            const nextTaskCardHtml = _nextTask ? `
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card)">
+                <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:linear-gradient(135deg,#4fa3e0,#6366f1);color:#fff;flex-shrink:0">
+                  ${esc((_nextTask.assigned_user?.nama || _nextTask.assigned_role || '?').slice(0,1).toUpperCase())}
+                </div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:12px;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_nextTask.title)}</div>
+                  <div style="font-size:10px;color:var(--text3)">${_nextTask.assigned_user?.nama ? esc(_nextTask.assigned_user.nama) : (_nextTask.assigned_role ? esc(_nextTask.assigned_role) : 'Belum ditugaskan')}${_nextTask.due_at ? ' · ' + new Date(_nextTask.due_at).toLocaleDateString('id-ID', {day:'2-digit',month:'short'}) : ''}</div>
+                </div>
+                <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;flex-shrink:0;color:${_stColor2[_nextTask.status]||'var(--text3)'};background:${_stColor2[_nextTask.status]||'var(--text3)'}18;border:1px solid ${_stColor2[_nextTask.status]||'var(--text3)'}33">${_stLabel2[_nextTask.status]||_nextTask.status}</span>
+              </div>` : '';
+            // ── Stage deadlines list (for live rail) ──
+            const _sdColor2 = { overdue: 'var(--accent2)', warning: '#f59e0b', active: 'var(--green)', completed: 'var(--text3)' };
+            const _sdLabel2 = { overdue: 'Terlambat', warning: 'Segera', active: 'Aktif', completed: 'Selesai' };
+            const _editSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+            const _canEditDl = hasPermission('tasks') && !lockOrdEdits;
+            const stageDeadlineRows = sdRows.map(s => {
+              const hasDue = !!s.due_at;
+              const col = s.computed_status ? (_sdColor2[s.computed_status] || 'var(--text3)') : 'var(--text3)';
+              const lbl = s.computed_status ? (_sdLabel2[s.computed_status] || s.computed_status) : null;
+              const dl = s.days_left;
+              const dlTxt = dl === null ? '' : dl < 0 ? `${Math.abs(dl)}h lalu` : dl === 0 ? 'Hari ini' : `${dl}h lagi`;
+              const editBtnHtml = _canEditDl
+                ? `<button class="btn-icon" style="width:22px;height:22px;flex-shrink:0;color:var(--text3)" title="Edit deadline" onclick="openDeadlineEdit('${o.id}','${s.stage}','${s.due_at||''}','${s.warning_at||''}','${esc(o.nomor_order)}')">${_editSvg}</button>`
+                : '';
+              const _stgNames = { design: 'Desain', production: 'Produksi', delivery: 'Pengiriman' };
+              return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
+                <span style="font-size:12px;font-weight:700;min-width:68px;flex-shrink:0">${_stgNames[s.stage]||s.stage}</span>
+                <span style="flex:1;font-size:12px;color:${hasDue?'var(--text)':'var(--text3)'}">${hasDue?new Date(s.due_at).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'Belum diset'}</span>
+                ${lbl?`<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;color:${col};background:${col}18;border:1px solid ${col}33">${lbl}</span>`:''}
+                ${dlTxt&&s.computed_status!=='completed'?`<span style="font-size:10px;color:var(--text3);flex-shrink:0">${dlTxt}</span>`:''}
+                ${editBtnHtml}
+              </div>`;
+            }).join('');
+            // ── Riwayat ──
+            const riwayatHtml = _ojTimeline.length ? _ojTimeline.map(t => {
+              const isRevisi = t.status_to === 'revision_requested';
+              const dot = isRevisi ? '#fb923c' : '#34d399';
+              const at = new Date(t.created_at).toLocaleString('id-ID', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+              return `<div style="padding:5px 0;border-bottom:1px solid var(--border)">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                  <span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0"></span>
+                  <span style="font-size:11px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.action||'Update')}</span>
+                  <span style="font-size:10px;color:var(--text3);padding:1px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_from))}</span>
+                  <span style="font-size:10px;color:var(--text3);flex-shrink:0">→</span>
+                  <span style="font-size:10px;color:${isRevisi?'#fb923c':'#34d399'};padding:1px 6px;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_to))}</span>
+                </div>
+                <div style="margin-left:15px;font-size:10px;color:var(--text3);margin-top:2px">${esc(t.user_nama||'—')} · ${esc(at)}${t.catatan?` · <span style="color:#fb923c">${esc(t.catatan)}</span>`:''}</div>
+              </div>`;
+            }).join('') : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada riwayat</div>`;
+            // ── Rail footer buttons ──
+            const leftBtnText = _backToPembukuan ? 'Kembali' : 'Tutup';
+            const notaBtnHtml2 = hasPermission('penjualan')
+              ? `<button id="mo-ord-nota-btn" class="btn btn-ghost" onclick="printNota()" title="Cetak nota PDF" style="display:flex;align-items:center;gap:5px">${printSvg}Nota</button>` : '';
+            const actBtnHtml = actLabel
+              ? `<button id="mo-ord-act" class="btn btn-acc" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="advOrdStatus('${actNext}')"`}>${actLabel}</button>` : '';
+            const act2BtnHtml = showAct2
+              ? `<button id="mo-ord-act2" class="btn btn-ghost" style="color:var(--accent2)" onclick="reqRevisi()">Minta Revisi</button>` : '';
+            const hintHtml = actHint
+              ? `<div id="mo-ord-hint" style="font-size:10px;color:#f59e0b;text-align:right">${actHint}</div>`
+              : '<div id="mo-ord-hint" style="display:none"></div>';
+            const railFooterHtml = `
+              <div class="od-rail-footer">
+                ${hintHtml}
+                <div class="od-rail-btns">
+                  <button id="mo-ord-left-btn" class="btn btn-ghost" onclick="closeOrdModal()">${leftBtnText}</button>
+                  <div style="flex:1"></div>
+                  ${notaBtnHtml2}${act2BtnHtml}${actBtnHtml}
+                </div>
+              </div>`;
+            // ══ BUILD LEFT SIDE (main) ══
+            const mainHtml = `
+              ${snapBannerHtml}
+              <div class="od-section">
+                <div class="od-section-title">Tipe Order</div>
+                <div style="display:flex;gap:6px">
+                  <button class="od-type-btn${curType === 'design_prod' ? ' on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<br><span style="font-size:10px;font-weight:400;opacity:.8">Full Timeline</span></button>
+                  <button class="od-type-btn${curType === 'direct' ? ' on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<br><span style="font-size:10px;font-weight:400;opacity:.8">Langsung Selesai</span></button>
+                </div>
               </div>
               <div class="od-section">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                  <span class="od-section-title" style="margin:0">Tugas (${_pendingCount} pending)</span>
-                  ${hasPermission('tasks') && !lockOrdEdits ? `<button class="btn btn-sm btn-ghost" onclick="openAddTask('${o.id}')">+ Tambah</button>` : ''}
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <span class="od-section-title" style="margin:0">Pelanggan</span>
+                    ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:rgba(251,146,60,.15);color:#fb923c">Revisi ${o.revision_count}×</span>` : ''}
+                  </div>
+                  <span style="font-size:10px;color:var(--text3)">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                 </div>
-                ${_nextTaskHtml}
-                ${_taskCount > 1 ? '<div style="margin-top:6px;font-size:11px;color:var(--text3);cursor:pointer" onclick="go(\'tasks\')">Lihat semua ' + _taskCount + ' tugas →</div>' : ''}
-              </div>`;
-            })()}
-    <div class="od-section">
-      <div class="od-section-title">Catatan</div>
-      <textarea class="inp" id="ord-cat-inp" rows="2" style="width:100%;box-sizing:border-box;resize:vertical" ${lockOrdEdits ? 'disabled' : `onblur="saveOrdCatatan(this.value)"`}>${esc(o.catatan || '')}</textarea>
-    </div>
-    <div class="od-section">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <span class="od-section-title" style="margin:0">Lampiran (${_ojAttachments.length})</span>
-        <div style="display:flex;align-items:center;gap:6px">
-          <input type="file" id="ord-att-file" style="display:none" onchange="onOrdAttachmentPicked(event)">
-          <button class="btn btn-sm btn-acc" onclick="pickOrdAttachment()" ${canManageAttachment ? '' : 'disabled'}>Upload</button>
-        </div>
-      </div>
-      <div style="display:grid;gap:5px">
-        ${_ojAttachments.length ? _ojAttachments.map(a => `
-          <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card2)">
-            <div style="min-width:0;flex:1">
-              <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</div>
-              <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-            </div>
-            <div style="display:flex;gap:4px;flex-shrink:0">
-              ${a.trello_url ? `<a class="btn btn-sm btn-ghost" href="${esc(a.trello_url)}" target="_blank" rel="noopener noreferrer">Buka</a>` : ''}
-              <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')" ${canManageAttachment ? '' : 'disabled'}>Hapus</button>
-            </div>
-          </div>
-        `).join('') : `<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran · card Trello dibuat otomatis saat upload</div>`}
-      </div>
-    </div>
-    <div class="od-section">
-      <div class="od-section-title">Riwayat</div>
-      ${_ojTimeline.length ? _ojTimeline.map(t => {
-              const isRevisi = t.status_to === 'revision_requested';
-              const dot = isRevisi ? '#fb923c' : '#34d399';
-              const at = new Date(t.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-              return `<div style="padding:5px 0;border-bottom:1px solid var(--border)">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0">
-            <span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0"></span>
-            <span style="font-size:11px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.action || 'Update')}</span>
-            <span style="font-size:10px;color:var(--text3);padding:1px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_from))}</span>
-            <span style="font-size:10px;color:var(--text3);flex-shrink:0">→</span>
-            <span style="font-size:10px;color:${isRevisi ? '#fb923c' : '#34d399'};padding:1px 6px;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_to))}</span>
-          </div>
-          <div style="margin-left:15px;font-size:10px;color:var(--text3);margin-top:2px">${esc(t.user_nama || '—')} · ${esc(at)}${t.catatan ? ` · <span style="color:#fb923c">${esc(t.catatan)}</span>` : ''}</div>
-        </div>`;
-            }).join('') : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada riwayat</div>`}
-    </div>
-    ${dangerActionHtml}`;
-            {
-              const body = document.getElementById('mo-ord-body');
-              const sections = body ? Array.from(body.children).filter(el => el.classList?.contains('od-section')) : [];
-              const sectionLabel = (el) => (el.querySelector('.od-section-title')?.textContent || '').trim().toLowerCase();
-              const findSection = (prefix) => sections.find(el => sectionLabel(el).startsWith(prefix));
-              const wrapSections = (title, meta, open, prefixes) => {
-                const nodes = prefixes.map(findSection).filter(Boolean);
-                if (!body || !nodes.length) return;
-                const details = document.createElement('details');
-                details.className = 'od-acc';
-                details.open = !!open;
-                const summary = document.createElement('summary');
-                const titleEl = document.createElement('span');
-                titleEl.textContent = title;
-                summary.appendChild(titleEl);
-                if (meta) {
-                  const metaEl = document.createElement('span');
-                  metaEl.className = 'od-acc-meta';
-                  metaEl.textContent = meta;
-                  summary.appendChild(metaEl);
-                }
-                const content = document.createElement('div');
-                content.className = 'od-acc-body';
-                body.insertBefore(details, nodes[0]);
-                details.appendChild(summary);
-                details.appendChild(content);
-                nodes.forEach(node => content.appendChild(node));
-              };
-              wrapSections('Detail Order', o.customer_nama || 'Walk-in', true, ['tipe order', 'pelanggan', 'catatan']);
-              wrapSections('Item', `${_ojItems.length} item - ${idr(sub)}`, true, ['item']);
-              if (hasPermission('keuangan')) wrapSections('Pembayaran', sisaLabel, true, ['ringkasan', 'pembayaran']);
-              wrapSections('Proses & Lampiran', `${Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status !== 'done').length : 0} tugas pending`, false, ['stage deadline', 'tugas', 'lampiran']);
-              wrapSections('Riwayat', `${_ojTimeline.length} aktivitas`, false, ['riwayat']);
+                <div style="position:relative">
+                  <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Walk-in / ketik nama pelanggan..."
+                    oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
+                    onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                  <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
+                </div>
+                <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon (opsional)"
+                  onblur="saveOrdTelp(this.value)" style="margin-top:6px;width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                  <label style="font-size:11px;color:var(--text3);white-space:nowrap">Target Selesai</label>
+                  <input class="inp" id="ord-deadline-inp" type="date" value="${o.deadline || ''}"
+                    onchange="saveOrdDeadline(this.value)" style="flex:1;box-sizing:border-box;font-size:12px" ${lockOrdEdits ? 'disabled' : ''}>
+                  ${o.deadline ? `<button class="btn-icon" onclick="saveOrdDeadline('')" title="Hapus deadline" style="flex-shrink:0">✕</button>` : ''}
+                </div>
+              </div>
+              <div class="od-section">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
+                  ${!lockOrdEdits ? `<div style="display:flex;gap:4px">
+                    <button class="btn btn-sm" id="oi-tp-produk" onclick="setOiTipe('produk')">Produk</button>
+                    <button class="btn btn-sm btn-ghost" id="oi-tp-material" onclick="setOiTipe('material')">Material</button>
+                  </div>` : ''}
+                </div>
+                ${!lockOrdEdits ? `<div>
+                  <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+                    <div style="flex:1;min-width:0;position:relative">
+                      <input class="inp" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off" style="width:100%;box-sizing:border-box">
+                      <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:200px;overflow-y:auto"></div>
+                    </div>
+                    <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
+                    <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
+                    <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                  </div>
+                  <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
+                    <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
+                    <select id="oi-satuan" class="inp" style="font-size:12px;padding:5px 8px;flex:1;cursor:pointer" onchange="oiSatuanChange(this)"></select>
+                    <span id="oi-harga-per-sat" style="font-size:10px;color:var(--text3);white-space:nowrap"></span>
+                  </div>
+                  <div id="oi-dimension-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
+                    <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">P × L:</span>
+                    <input type="number" id="oi-dim-p" class="inp spn" placeholder="Panjang" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
+                    <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
+                    <input type="number" id="oi-dim-l" class="inp spn" placeholder="Lebar" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
+                    <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
+                    <input type="number" id="oi-dim-n" class="inp spn" placeholder="Jml" min="1" step="1" value="1" style="width:44px;flex-shrink:0;box-sizing:border-box" oninput="oiCalcDim()">
+                    <span id="oi-dim-result" style="font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;min-width:60px"></span>
+                  </div>
+                </div>` : ''}
+                ${_ojItems.length
+                  ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${isCS ? '<span style="text-align:right">Subtotal</span>' : ''}${isCS && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}`
+                  : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
+              </div>
+              <details class="od-acc">
+                <summary><span>Catatan</span>${o.catatan ? `<span class="od-acc-meta">${esc(o.catatan.slice(0,40))}</span>` : ''}</summary>
+                <div class="od-acc-body"><div class="od-section">
+                  <textarea class="inp" id="ord-cat-inp" rows="3" style="width:100%;box-sizing:border-box;resize:vertical" ${lockOrdEdits ? 'disabled' : `onblur="saveOrdCatatan(this.value)"`}>${esc(o.catatan || '')}</textarea>
+                </div></div>
+              </details>
+              <details class="od-acc">
+                <summary><span>Lampiran (${_ojAttachments.length})</span></summary>
+                <div class="od-acc-body"><div class="od-section">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                    <input type="file" id="ord-att-file" style="display:none" onchange="onOrdAttachmentPicked(event)">
+                    <button class="btn btn-sm btn-acc" onclick="pickOrdAttachment()" ${canManageAttachment ? '' : 'disabled'}>Upload Lampiran</button>
+                  </div>
+                  <div style="display:grid;gap:5px">
+                    ${_ojAttachments.length ? _ojAttachments.map(a => `
+                      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card2)">
+                        <div style="min-width:0;flex:1">
+                          <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</div>
+                          <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+                        </div>
+                        <div style="display:flex;gap:4px;flex-shrink:0">
+                          ${a.trello_url ? `<a class="btn btn-sm btn-ghost" href="${esc(a.trello_url)}" target="_blank" rel="noopener noreferrer">Buka</a>` : ''}
+                          <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')" ${canManageAttachment ? '' : 'disabled'}>Hapus</button>
+                        </div>
+                      </div>`).join('')
+                    : `<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran · card Trello dibuat otomatis saat upload</div>`}
+                  </div>
+                </div></div>
+              </details>
+              ${dangerActionHtml}`;
+            // ══ BUILD RIGHT SIDE (rail) ══
+            let railHtml;
+            if (isDraft) {
+              railHtml = `
+                <div>
+                  <div class="od-section-title" style="margin-bottom:8px">Ringkasan</div>
+                  <div class="od-rail-kpis">
+                    <div class="od-rail-kpi tot"><div class="od-kpi-label">Total</div><div class="od-kpi-val">${total ? idr(total) : '—'}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Terbayar</div><div class="od-kpi-val" style="color:#22c55e">${idr(paid)}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Sisa</div><div class="od-kpi-val" style="color:${sisaColor}">${total ? sisaLabel : '—'}</div></div>
+                  </div>
+                </div>
+                ${isCS ? `<div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>` : ''}
+                ${isCS && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                ${payFormHtml}
+                ${railFooterHtml}`;
+            } else {
+              railHtml = `
+                ${stageTimelineHtml}
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                    <div class="od-section-title" style="margin:0">Tugas (${_pendingCount} pending)</div>
+                    ${hasPermission('tasks') && !lockOrdEdits ? `<button class="btn btn-sm btn-ghost" onclick="openAddTask('${o.id}')">+ Tambah</button>` : ''}
+                  </div>
+                  ${nextTaskCardHtml || `<div style="font-size:12px;color:var(--text3)">Tidak ada tugas pending</div>`}
+                  ${_taskCount > 1 ? `<div style="margin-top:6px;font-size:11px;color:var(--text3);cursor:pointer" onclick="go('tasks')">Lihat semua ${_taskCount} tugas →</div>` : ''}
+                </div>
+                ${isCS ? `<div>
+                  <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
+                  <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
+                    <span style="font-size:11px;color:var(--text3)">Pembayaran</span>
+                    <span style="font-size:11px;font-weight:700;color:#22c55e">${pct}% · ${idr(paid)}</span>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>
+                </div>` : ''}
+                ${isCS && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                ${payFormHtml}
+                ${sdRows.length ? `<details class="od-acc">
+                  <summary><span>Deadline Tahapan</span></summary>
+                  <div class="od-acc-body"><div class="od-section">${stageDeadlineRows || '<div style="font-size:12px;color:var(--text3)">Belum ada data deadline</div>'}</div></div>
+                </details>` : ''}
+                <details class="od-acc">
+                  <summary><span>Riwayat</span><span class="od-acc-meta">${_ojTimeline.length} aktivitas</span></summary>
+                  <div class="od-acc-body"><div class="od-section">${riwayatHtml}</div></div>
+                </details>
+                ${railFooterHtml}`;
             }
-            // Sync pill buttons only — jangan reset satuan/dimension state
+            // ── SET innerHTML ──
+            document.getElementById('mo-ord-main').innerHTML = mainHtml;
+            document.getElementById('mo-ord-rail').innerHTML = railHtml;
+            // ── Post-render ──
+            CSEL_ONCHANGE['pay-tipe-sel'] = setPayTipe;
+            const discInput = document.getElementById('ord-disc-input');
+            if (discInput) { discInput.disabled = !!lockOrdEdits; discInput.onchange = () => saveOrdDiskon(discInput.value); }
+            if (hasDPPayment && _payTipe === 'dp') _payTipe = 'pelunasan';
+            else if (!hasDPPayment && _payTipe === 'pelunasan') _payTipe = 'dp';
+            else if (_payTipe !== 'dp' && _payTipe !== 'lunas' && _payTipe !== 'pelunasan') _payTipe = !hasDPPayment ? 'dp' : 'pelunasan';
+            setPayTipe(_payTipe);
+            document.querySelectorAll('#mo-ord-main input[type="number"]:not(.spn)').forEach(_wrapNumInp);
+            applyRpPrefixIn(document.getElementById('mo-ord-main'));
             ['produk', 'material'].forEach((x) => {
               const b = document.getElementById(`oi-tp-${x}`);
               if (b) b.className = 'btn btn-sm' + (_oiTipe === x ? ' btn-acc' : ' btn-ghost');
             });
-            // Sync _payTipe dengan opsi yang tersedia
-            if (hasDPPayment && _payTipe === 'dp') {
-              _payTipe = 'pelunasan'; // DP sudah ada, default ke Pelunasan
-            } else if (!hasDPPayment && _payTipe === 'pelunasan') {
-              _payTipe = 'dp'; // Belum ada DP, reset ke DP
-            } else if (_payTipe !== 'dp' && _payTipe !== 'lunas' && _payTipe !== 'pelunasan') {
-              _payTipe = !hasDPPayment ? 'dp' : 'pelunasan'; // reset nilai invalid (misal 'custom' lama)
-            }
-            // Wire csel onchange for pay-tipe-sel
-            CSEL_ONCHANGE['pay-tipe-sel'] = setPayTipe;
-            const discInput = document.getElementById('ord-disc-input');
-            if (discInput) {
-              discInput.disabled = !!lockOrdEdits;
-              discInput.onchange = () => saveOrdDiskon(discInput.value);
-            }
-            setPayTipe(_payTipe);
-            document
-              .querySelectorAll('#mo-ord-body input[type="number"]:not(.spn)')
-              .forEach(_wrapNumInp);
-            applyRpPrefixIn(document.getElementById('mo-ord-body'));
-
-            // Update close button based on context
-            const modal = document.getElementById('mo-ord');
-            if (modal) {
-              const footerButtons = modal.querySelectorAll('.mft button');
-              footerButtons.forEach(btn => {
-                if (_backToPembukuan) {
-                  // Coming from buku besar
-                  if (btn.textContent.includes('Tutup') || btn.textContent === 'Tutup') {
-                    btn.textContent = 'Kembali';
-                    btn.onclick = () => {
-                      cModal('mo-ord');
-                      _backToPembukuan = false;
-                      _finTab = 'transaksi';
-                      go('keuangan');
-                    };
-                  }
-                } else {
-                  // Normal from penjualan
-                  if (btn.textContent.includes('Kembali')) {
-                    btn.textContent = 'Tutup';
-                    btn.onclick = () => {
-                      cModal('mo-ord');
-                    };
-                  }
-                }
-              });
-              // Also update X close button (in header) — use specific ID to avoid selecting eye icon
-              const xBtn = document.getElementById('mo-ord-close-btn');
-              if (xBtn) {
-                if (_backToPembukuan) {
-                  xBtn.onclick = () => {
-                    cModal('mo-ord');
-                    _backToPembukuan = false;
-                    _finTab = 'transaksi';
-                    go('keuangan');
-                  };
-                } else {
-                  xBtn.onclick = () => {
-                    cModal('mo-ord');
-                  };
-                }
-              }
-            }
           }
           function setOiTipe(t) {
             _oiTipe = t;
