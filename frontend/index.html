@@ -11094,7 +11094,7 @@
               const qtyVal = itDim ? (it.jumlah || 1) : it.qty;
               const unitVal = itDim ? 'pcs' : (it.satuan || 'pcs');
               return `<div class="od-item-row" style="grid-template-columns:${grid}">
-                <span>${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
                 ${_hasDim ? `<span style="text-align:center;font-size:11px">${itDim ? it.panjang : '—'}</span><span style="text-align:center;font-size:11px">${itDim ? it.lebar : '—'}</span>` : ''}
                 <span style="text-align:center">${qtyVal}</span>
                 <span style="text-align:center;font-size:10px;color:var(--text3)">${esc(unitVal)}</span>
