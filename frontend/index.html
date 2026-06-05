@@ -104,6 +104,8 @@
     .ds-sm      { font-size: 13px; font-weight: 500; }
     .ds-label   { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--text3); }
     .ds-mono    { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    /* .lbl — alias ds-label untuk form labels */
+    .lbl        { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--text3); display: block; margin-bottom: 5px; }
     /* ── Semantic color utilities ── */
     .t-success  { color: var(--success); }
     .t-info     { color: var(--info); }
@@ -271,7 +273,7 @@
       border: 1px solid rgba(232, 41, 58, 0.2);
       color: #ff8b95;
       padding: 9px 12px;
-      border-radius: 8px;
+      border-radius: var(--r-sm);
       font-size: 12px;
       margin-bottom: 14px;
       display: none;
@@ -377,7 +379,7 @@
       align-items: center;
       gap: 8px;
       min-width: 200px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      box-shadow: var(--shadow-md);
       animation: slideIn 0.2s ease;
       color: var(--text);
     }
@@ -465,7 +467,7 @@
       padding: 0 8px;
       justify-content: flex-start;
       gap: 10px;
-      border-radius: 8px;
+      border-radius: var(--r-sm);
     }
 
     .sidebar.expanded .ni-label {
@@ -506,7 +508,7 @@
       padding: 0 8px;
       justify-content: flex-start;
       gap: 10px;
-      border-radius: 8px;
+      border-radius: var(--r-sm);
     }
 
     .sidebar.expanded .ni-group-header .ni-label,
@@ -565,7 +567,7 @@
 
     .ni {
       width: 40px;
-      height: 40px;
+      height: var(--control-h);
       border-radius: 10px;
       display: flex;
       align-items: center;
@@ -1070,7 +1072,7 @@
       margin-bottom: 12px;
       background: var(--card2);
       padding: 3px;
-      border-radius: 8px;
+      border-radius: var(--r-sm);
       width: fit-content;
     }
 
@@ -1087,7 +1089,7 @@
     .tx-tab.on {
       background: var(--card);
       color: var(--text);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      box-shadow: var(--shadow-sm);
     }
 
     .tx-item {
@@ -1388,7 +1390,7 @@
       width: 100%;
       background: var(--card2);
       border: 1px solid var(--border2);
-      border-radius: 8px;
+      border-radius: var(--r-sm);
       padding: 8px 11px;
       color: var(--text);
       font-family: var(--font);
@@ -1473,7 +1475,7 @@
       padding: 8px 11px;
       background: var(--bg2);
       border: 1px solid var(--border2);
-      border-radius: 8px;
+      border-radius: var(--r-sm);
       cursor: pointer;
       min-height: 36px;
       transition: border-color 0.15s;
@@ -1496,8 +1498,8 @@
       min-width: 160px;
       background: var(--card);
       border: 1px solid var(--border2);
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      border-radius: var(--r);
+      box-shadow: var(--shadow-md);
       z-index: 9999; overflow-y: auto; max-height: 260px;
       scrollbar-width: none;
       -ms-overflow-style: none;
@@ -1617,7 +1619,7 @@
       padding: 4px;
       min-width: 140px;
       z-index: 1000;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-lg);
       display: none;
     }
 
@@ -1662,7 +1664,7 @@
     .disp {
       background: var(--card2);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--r-sm);
       padding: 7px 10px;
       font-size: 11.5px;
       color: var(--text2);
@@ -1781,7 +1783,7 @@
       width: 100px;
       background: var(--card2);
       border: 1px solid var(--border2);
-      border-radius: 8px;
+      border-radius: var(--r-sm);
       padding: 6px 10px;
       color: var(--text);
       font-family: var(--font);
@@ -3223,7 +3225,7 @@
                     display: flex;
                     background: var(--card);
                     border: 1px solid var(--border2);
-                    border-radius: 8px;
+                    border-radius: var(--r-sm);
                     overflow: hidden;
                   ">
                 <button id="prod-view-grid" class="btn-icon" style="
@@ -3382,7 +3384,7 @@
                   <label class="lbl">Order (Nomor)</label>
                   <input class="inp" id="task-order-search" placeholder="Cari nomor order…" oninput="searchTaskOrders(this.value)">
                   <input type="hidden" id="task-entity-id">
-                  <div id="task-order-results" style="display:none;position:absolute;z-index:200;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:4px;min-width:200px;max-height:160px;overflow-y:auto"></div>
+                  <div id="task-order-results" style="display:none;position:absolute;z-index:200;background:var(--card);border:1px solid var(--border);border-radius: var(--r-sm);padding:4px;min-width:200px;max-height:160px;overflow-y:auto"></div>
                 </div>
                 <div>
                   <label class="lbl">Prioritas</label>
@@ -3444,7 +3446,7 @@
               <button class="btn-icon" onclick="cModal('mo-deadline-edit')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
-              <div style="background:var(--bg2);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text2)">
+              <div style="background:var(--bg2);border-radius: var(--r-sm);padding:10px 12px;font-size:12px;color:var(--text2)">
                 Order: <strong id="mo-dl-order"></strong> &nbsp;|&nbsp; Stage: <strong id="mo-dl-stage-label"></strong>
               </div>
               <div>
@@ -4063,7 +4065,7 @@
               <button class="btn-icon" onclick="cModal('mo-brand-logo')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
             <div class="mbd">
-              <div style="display:flex;justify-content:center;padding:16px 0 20px;background:var(--card2);border-radius:8px;margin-bottom:16px">
+              <div style="display:flex;justify-content:center;padding:16px 0 20px;background:var(--card2);border-radius: var(--r-sm);margin-bottom:16px">
                 <img id="bl-preview" src="" alt="" style="max-height:60px;max-width:240px;object-fit:contain">
               </div>
               <div class="fld" style="margin-bottom:14px">
@@ -4249,7 +4251,7 @@
                     <span id="slug-auto-badge" style="font-size:10px;color:var(--text3);font-weight:400">auto</span>
                   </label>
                   <div
-                    style="display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:0 10px">
+                    style="display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius: var(--r-sm);padding:0 10px">
                     <span style="font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0">/media/</span>
                     <input id="article-slug" placeholder="slug-artikel"
                       style="border:none;background:transparent;outline:none;width:100%;font-size:13px;padding:8px 0;color:var(--text1)"
@@ -4305,7 +4307,7 @@
                       style="font-family:monospace;font-size:12px;resize:vertical"
                       oninput="renderMdPreview()"></textarea>
                     <div id="article-preview"
-                      style="padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow-y:auto;font-size:13px;line-height:1.6;max-height:280px"
+                      style="padding:10px;background:var(--bg);border:1px solid var(--border);border-radius: var(--r-sm);overflow-y:auto;font-size:13px;line-height:1.6;max-height:280px"
                       class="md-preview"></div>
                   </div>
                 </div>
@@ -4570,7 +4572,7 @@
         background: var(--card);
         border: 1px solid var(--border2);
         border-radius: 14px;
-        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+        box-shadow: var(--shadow-lg);
         z-index: 500;
         max-height: 420px;
         overflow-y: auto;
@@ -4585,7 +4587,7 @@
             aspect-ratio: 1;
             background: var(--bg2);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             overflow: hidden;
             cursor: pointer;
             transition: .2s;
@@ -4704,7 +4706,7 @@
           .pf-card {
             background: var(--card);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: var(--r);
             overflow: hidden;
             display: flex;
             flex-direction: column;
@@ -4850,7 +4852,7 @@
           .jenis-card {
             background: var(--card2);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: var(--r);
             padding: 13px;
             display: flex;
             flex-direction: column;
@@ -4898,7 +4900,7 @@
             padding: 5px 11px;
             background: var(--card2);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             font-size: 12px;
             font-weight: 600;
             color: var(--text2);
@@ -4979,7 +4981,7 @@
           .srch-item-icon {
             width: 30px;
             height: 30px;
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             background: var(--card2);
             display: flex;
             align-items: center;
@@ -5080,13 +5082,13 @@
                 <input class="inp" id="prod-save-nama" placeholder="cth: Neonbox 1 Sisi - Oracal 100x100cm" />
               </div>
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px">
-                <div style="background:var(--card2);border-radius:8px;padding:10px">
+                <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
                   <div
                     style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">
                     HPP</div>
                   <div style="font-size:14px;font-weight:700" id="prod-save-hpp">—</div>
                 </div>
-                <div style="background:var(--card2);border-radius:8px;padding:10px">
+                <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
                   <div
                     style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">
                     Margin</div>
@@ -5179,7 +5181,7 @@
           .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
           .od-split-rail { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--bg2); border-left: 1px solid var(--border); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
           .od-rail-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-          .od-rail-kpi { padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+          .od-rail-kpi { padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); }
           .od-rail-kpi.tot { background: var(--accent-dim); border-color: rgba(232,41,58,.22); }
           .od-paybar-slim { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; border: 1px solid var(--border); margin-bottom: 4px; }
           .od-paybar-slim-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--success),#34d399); transition: width .4s ease; }
@@ -5291,10 +5293,10 @@
           }
 
           .od-section-title {
-            font-size: 10px;
+            font-size: 10.5px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: .7px;
             color: var(--text3);
             margin-bottom: 6px;
           }
@@ -5310,7 +5312,7 @@
             min-width: 0;
             padding: 9px 10px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             background: var(--card2);
           }
 
@@ -5335,7 +5337,7 @@
             overflow: hidden;
             margin-bottom: 10px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             background: rgba(255, 255, 255, .02);
           }
 
@@ -5454,7 +5456,7 @@
             display: inline-flex;
             background: var(--card2);
             border: 1px solid var(--border2);
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             padding: 3px;
           }
           .od-segctl button {
@@ -5473,7 +5475,7 @@
           .od-segctl button.on {
             background: var(--card);
             color: var(--text);
-            box-shadow: 0 1px 4px rgba(0,0,0,.2);
+            box-shadow: var(--shadow-sm);
           }
 
           .od-item-row {
@@ -5584,7 +5586,7 @@
             margin-top: 10px;
             padding: 8px 10px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             background: var(--card2);
             color: var(--text2);
             font-size: 11.5px;
@@ -5708,7 +5710,7 @@
             min-width: 0;
             padding: 8px 6px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             background: var(--card);
             color: var(--text2);
             cursor: pointer;
@@ -5899,7 +5901,7 @@
             padding: 6px 10px;
             background: var(--bg2);
             border: 1px solid var(--border2);
-            border-radius: 8px;
+            border-radius: var(--r-sm);
             cursor: pointer;
             min-height: 34px;
             transition: border-color 0.15s;
@@ -5945,8 +5947,8 @@
             min-width: 220px;
             background: var(--card);
             border: 1px solid var(--border2);
-            border-radius: 12px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+            border-radius: var(--r);
+            box-shadow: var(--shadow-md);
             z-index: 9999;
             overflow: hidden;
             display: none;
@@ -6553,7 +6555,7 @@
                 </button>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-right:4px">
-                <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)">Status</span>
+                <span class="ds-label">Status</span>
                 <div class="od-segctl" id="mo-ord-view-seg">
                   <button data-v="draft" class="on" onclick="setOrdView('draft')">Draft (buat)</button>
                   <button data-v="live" onclick="setOrdView('live')">Berjalan (pantau)</button>
@@ -6799,7 +6801,7 @@
         <!-- CONFIRM DIALOG -->
         <!-- DEV PANEL — hapus sebelum production -->
         <div id="dev-panel"
-          style="position:fixed;bottom:16px;right:16px;z-index:9999;background:var(--card);border:1px solid var(--border2);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.3);display:none;overflow:hidden">
+          style="position:fixed;bottom:16px;right:16px;z-index:9999;background:var(--card);border:1px solid var(--border2);border-radius:10px;box-shadow: var(--shadow-md);display:none;overflow:hidden">
           <div onclick="(function(){var b=document.getElementById('dev-body');var c=document.getElementById('dev-chevron');var collapsed=b.style.display==='none';b.style.display=collapsed?'flex':'none';c.style.transform=collapsed?'rotate(180deg)':'rotate(0deg)';})()"
             style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px;cursor:pointer;user-select:none">
             <span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">DEV MODE</span>
@@ -10524,9 +10526,9 @@
             const daysOld = Math.floor((Date.now() - new Date(ref)) / (1000 * 60 * 60 * 24));
             const highStok = material.sm && material.sq > material.sm * 1.5;
             if (daysOld > 365) {
-              return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:rgba(239,68,68,.15);color:#ef4444;font-weight:600" title="Tidak ada pergerakan stok (${daysOld} hari)">Lama</span>`;
+              return `<span style="font-size:10px;padding:2px 8px;border-radius: var(--r);background:rgba(239,68,68,.15);color:#ef4444;font-weight:600" title="Tidak ada pergerakan stok (${daysOld} hari)">Lama</span>`;
             } else if (daysOld > 180 || highStok) {
-              return `<span style="font-size:10px;padding:2px 8px;border-radius:12px;background:var(--warning-dim);color:var(--warning);font-weight:600" title="Perlu perhatian">Tua</span>`;
+              return `<span style="font-size:10px;padding:2px 8px;border-radius: var(--r);background:var(--warning-dim);color:var(--warning);font-weight:600" title="Perlu perhatian">Tua</span>`;
             }
             return '';
           }
@@ -10877,7 +10879,7 @@
       <td style="color:var(--text3);font-size:11px">${i + 1}</td>
       <td style="font-weight:700;color:var(--accent);white-space:nowrap">${esc(o.nomor_order)}</td>
       <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama || '<span style="color:var(--text3);font-style:italic">Walk-in</span>')}</td>
-      <td style="white-space:nowrap">${ordBadge(o.status)}${_ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;color:var(--err);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : ''}</td>
+      <td style="white-space:nowrap">${ordBadge(o.status)}${_ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius: var(--r-sm);color:var(--err);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : ''}</td>
       <td>${paymentBadge(o._paid, o._total)}</td>
       <td style="color:var(--text3);font-size:11px;white-space:nowrap">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
       <td style="text-align:right;font-weight:600;white-space:nowrap">${o._total != null ? idr(o._total) : '—'}</td>
@@ -11081,7 +11083,7 @@
             }
             // ── Danger action ──
             const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
-              ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius:8px;padding:10px 12px;margin-top:4px">
+              ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
                     <div style="min-width:0">
                       <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
@@ -11091,7 +11093,7 @@
                   </div>
                 </div>`
               : canShowDangerAction && (o.status === 'done' || o.status === 'cancelled')
-                ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius:8px;padding:10px 12px;margin-top:4px">
+                ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
                       <div style="min-width:0">
                         <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
@@ -11191,9 +11193,9 @@
               </div>` : '';
             // ── Snapshot banner ──
             const snapBannerHtml = isTimelineSnapshot
-              ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Timeline — perubahan tidak bisa dilakukan di sini.</div>`
+              ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius: var(--r-sm);padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Timeline — perubahan tidak bisa dilakukan di sini.</div>`
               : (_ordModalSource === 'pembukuan'
-                ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius:8px;padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>`
+                ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius: var(--r-sm);padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>`
                 : '');
             // ── Stage timeline visual (for live rail) ──
             const _stageKeys = ['design', 'production', 'delivery'];
@@ -11354,7 +11356,7 @@
                       <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:200px;overflow-y:auto"></div>
                     </div>
                     <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
-                    <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius:8px;font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
+                    <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius: var(--r-sm);font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
                     <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
                   </div>
                   <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
@@ -11391,7 +11393,7 @@
                   </div>
                   <div style="display:grid;gap:5px">
                     ${_ojAttachments.length ? _ojAttachments.map(a => `
-                      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--card2)">
+                      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius: var(--r-sm);background:var(--card2)">
                         <div style="min-width:0;flex:1">
                           <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</div>
                           <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
@@ -11947,7 +11949,7 @@
             }
             btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
             list.innerHTML = `<div style="display:grid;gap:6px">${_ojAttachments.map(a => `
-              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card2)">
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius: var(--r-sm);background:var(--card2)">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                 <span style="flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.file_name || a.name || 'Foto')}</span>
                 <a href="${a.trello_url || a.url || a.file_url || '#'}" target="_blank" style="font-size:11px;color:var(--accent1)">Lihat</a>
@@ -13139,9 +13141,9 @@
 
           // ─── PDF TEMPLATE ENGINE ─────────────────────────────────────────────────
           const _PDF_DEFAULT_TEMPLATES = {
-            brief: `<div style="background:#070707;color:#fff;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding-bottom:40px;"><div style="background:#121212;padding:40px 40px 80px 40px;border-bottom-left-radius:40px;border-bottom-right-radius:40px;border-bottom:1px solid #333;"><div style="display:flex;justify-content:space-between;align-items:flex-start;"><div><h1 style="color:#fff;font-size:46px;margin:0;line-height:1;font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;">Production<br>Blueprint</h1><p style="color:#aaa;font-size:14px;margin-top:12px;max-width:300px;line-height:1.5;">LACOS — Premium Manufacturing Platform.</p></div><div><img src="https://i.imgur.com/Rshbnt1.png" style="height:40px;object-fit:contain;"></div></div></div><div style="margin:-50px 40px 0 40px;background:#c02428;border-radius:20px;padding:30px;display:flex;justify-content:space-between;color:#fff;position:relative;z-index:2;box-shadow:0 10px 25px rgba(0,0,0,.5);"><div><h3 style="margin:0;font-size:14px;opacity:.9;text-transform:uppercase;letter-spacing:1px;">Document To</h3><h2 style="margin:8px 0 0 0;font-size:26px;">LACOS Client</h2><p style="margin:5px 0 0 0;font-size:13px;opacity:.9;">Estimasi Biaya &amp; Spesifikasi Produksi</p></div><div style="text-align:right;"><div style="font-size:13px;opacity:.9;margin-bottom:5px;">Date: <strong>{{tanggal}}</strong></div><div style="font-size:13px;opacity:.9;margin-bottom:15px;">No: <strong>{{nomor}}</strong></div><div style="background:#fff;padding:6px 20px;border-radius:20px;display:inline-block;font-weight:bold;font-size:22px;color:#c02428;">{{total}}</div></div></div><div style="padding:28px 40px;"><table style="width:100%;border-collapse:collapse;margin-bottom:30px;"><tr style="background:#1a1a1a;color:#fff;font-size:13px;text-transform:uppercase;letter-spacing:1px;"><th style="padding:16px 20px;text-align:left;border-top-left-radius:10px;border-bottom-left-radius:10px;">Item Description</th><th style="padding:16px 20px;text-align:right;border-top-right-radius:10px;border-bottom-right-radius:10px;">Specification</th></tr>{{#each rows}}<tr style="border-bottom:1px solid #333;"><td style="padding:10px 20px;font-weight:bold;color:#e2e8f0;">{{label}}</td><td style="padding:10px 20px;text-align:right;color:#aaa;">{{value}}</td></tr>{{/each}}</table><div style="text-align:right;font-weight:bold;font-size:18px;margin-bottom:40px;padding-right:15px;color:#fff;">ESTIMASI TOTAL: <span style="border:2px solid #c02428;padding:6px 20px;border-radius:30px;margin-left:15px;display:inline-block;">{{total}}</span></div><div style="display:flex;gap:20px;margin-bottom:40px;"><div style="background:#121212;border-radius:12px;padding:24px;border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">{{#if qr_dataurl}}<img src="{{qr_dataurl}}" width="120" height="120" style="display:block;">{{else}}<div style="width:120px;height:120px;background:#222;border-radius:8px;"></div>{{/if}}<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;text-align:center;">Scan untuk lihat estimasi</div></div><div style="flex:1;background:#121212;border-radius:12px;padding:24px;border:1px solid #333;display:flex;flex-direction:column;justify-content:center;"><div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Informasi Estimasi</div><p style="font-size:13px;color:#ccc;line-height:1.8;margin:0;">{{catatan}}</p></div></div><div style="display:flex;gap:20px;"><div style="flex:1.2;background:#1a1a1a;color:#e2e8f0;border:1px solid #333;border-radius:16px;padding:25px;"><h4 style="margin:0 0 12px 0;font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#fff;">Terms &amp; Conditions</h4><ul style="margin:0;padding-left:18px;font-size:12px;opacity:.95;line-height:1.6;color:#aaa;"><li style="margin-bottom:6px;">Estimasi bersifat tidak mengikat.</li><li style="margin-bottom:6px;">Harga final dapat disesuaikan setelah cek file desain.</li><li>Berlaku toleransi akurasi warna dan ukuran aktual.</li></ul></div><div style="flex:1;background:#c02428;color:#fff;border-radius:16px;padding:25px;"><h4 style="margin:0 0 12px 0;font-size:14px;text-transform:uppercase;letter-spacing:1px;">Find Us</h4><div style="font-size:12px;line-height:1.8;"><strong>WA:</strong> +62 818-0339-0888<br><strong>Email:</strong> hello@lacos.id<br><strong>Web:</strong> www.lacos.id<br><strong>Location:</strong> Madiun, Jawa Timur</div></div><div style="flex:.8;text-align:center;display:flex;flex-direction:column;justify-content:center;"><div style="font-family:'Brush Script MT',cursive,sans-serif;font-size:42px;color:#fff;line-height:1;">Lacos</div><div style="font-size:13px;font-weight:bold;margin-top:8px;color:#ddd;">System Generated</div><div style="font-size:11px;background:#fff;color:#c02428;padding:4px 12px;border-radius:12px;display:inline-block;margin:8px auto 0;font-weight:bold;">VALID ESTIMATE</div></div></div></div></div>`,
+            brief: `<div style="background:#070707;color:#fff;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding-bottom:40px;"><div style="background:#121212;padding:40px 40px 80px 40px;border-bottom-left-radius:40px;border-bottom-right-radius:40px;border-bottom:1px solid #333;"><div style="display:flex;justify-content:space-between;align-items:flex-start;"><div><h1 style="color:#fff;font-size:46px;margin:0;line-height:1;font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;">Production<br>Blueprint</h1><p style="color:#aaa;font-size:14px;margin-top:12px;max-width:300px;line-height:1.5;">LACOS — Premium Manufacturing Platform.</p></div><div><img src="https://i.imgur.com/Rshbnt1.png" style="height: var(--control-h);object-fit:contain;"></div></div></div><div style="margin:-50px 40px 0 40px;background:#c02428;border-radius:20px;padding:30px;display:flex;justify-content:space-between;color:#fff;position:relative;z-index:2;box-shadow: var(--shadow-lg);"><div><h3 style="margin:0;font-size:14px;opacity:.9;text-transform:uppercase;letter-spacing:1px;">Document To</h3><h2 style="margin:8px 0 0 0;font-size:26px;">LACOS Client</h2><p style="margin:5px 0 0 0;font-size:13px;opacity:.9;">Estimasi Biaya &amp; Spesifikasi Produksi</p></div><div style="text-align:right;"><div style="font-size:13px;opacity:.9;margin-bottom:5px;">Date: <strong>{{tanggal}}</strong></div><div style="font-size:13px;opacity:.9;margin-bottom:15px;">No: <strong>{{nomor}}</strong></div><div style="background:#fff;padding:6px 20px;border-radius:20px;display:inline-block;font-weight:bold;font-size:22px;color:#c02428;">{{total}}</div></div></div><div style="padding:28px 40px;"><table style="width:100%;border-collapse:collapse;margin-bottom:30px;"><tr style="background:#1a1a1a;color:#fff;font-size:13px;text-transform:uppercase;letter-spacing:1px;"><th style="padding:16px 20px;text-align:left;border-top-left-radius:10px;border-bottom-left-radius:10px;">Item Description</th><th style="padding:16px 20px;text-align:right;border-top-right-radius:10px;border-bottom-right-radius:10px;">Specification</th></tr>{{#each rows}}<tr style="border-bottom:1px solid #333;"><td style="padding:10px 20px;font-weight:bold;color:#e2e8f0;">{{label}}</td><td style="padding:10px 20px;text-align:right;color:#aaa;">{{value}}</td></tr>{{/each}}</table><div style="text-align:right;font-weight:bold;font-size:18px;margin-bottom:40px;padding-right:15px;color:#fff;">ESTIMASI TOTAL: <span style="border:2px solid #c02428;padding:6px 20px;border-radius:30px;margin-left:15px;display:inline-block;">{{total}}</span></div><div style="display:flex;gap:20px;margin-bottom:40px;"><div style="background:#121212;border-radius: var(--r);padding:24px;border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">{{#if qr_dataurl}}<img src="{{qr_dataurl}}" width="120" height="120" style="display:block;">{{else}}<div style="width:120px;height:120px;background:#222;border-radius: var(--r-sm);"></div>{{/if}}<div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;text-align:center;">Scan untuk lihat estimasi</div></div><div style="flex:1;background:#121212;border-radius: var(--r);padding:24px;border:1px solid #333;display:flex;flex-direction:column;justify-content:center;"><div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Informasi Estimasi</div><p style="font-size:13px;color:#ccc;line-height:1.8;margin:0;">{{catatan}}</p></div></div><div style="display:flex;gap:20px;"><div style="flex:1.2;background:#1a1a1a;color:#e2e8f0;border:1px solid #333;border-radius:16px;padding:25px;"><h4 style="margin:0 0 12px 0;font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#fff;">Terms &amp; Conditions</h4><ul style="margin:0;padding-left:18px;font-size:12px;opacity:.95;line-height:1.6;color:#aaa;"><li style="margin-bottom:6px;">Estimasi bersifat tidak mengikat.</li><li style="margin-bottom:6px;">Harga final dapat disesuaikan setelah cek file desain.</li><li>Berlaku toleransi akurasi warna dan ukuran aktual.</li></ul></div><div style="flex:1;background:#c02428;color:#fff;border-radius:16px;padding:25px;"><h4 style="margin:0 0 12px 0;font-size:14px;text-transform:uppercase;letter-spacing:1px;">Find Us</h4><div style="font-size:12px;line-height:1.8;"><strong>WA:</strong> +62 818-0339-0888<br><strong>Email:</strong> hello@lacos.id<br><strong>Web:</strong> www.lacos.id<br><strong>Location:</strong> Madiun, Jawa Timur</div></div><div style="flex:.8;text-align:center;display:flex;flex-direction:column;justify-content:center;"><div style="font-family:'Brush Script MT',cursive,sans-serif;font-size:42px;color:#fff;line-height:1;">Lacos</div><div style="font-size:13px;font-weight:bold;margin-top:8px;color:#ddd;">System Generated</div><div style="font-size:11px;background:#fff;color:#c02428;padding:4px 12px;border-radius: var(--r);display:inline-block;margin:8px auto 0;font-weight:bold;">VALID ESTIMATE</div></div></div></div></div>`,
 
-            invoice: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:28px;border-bottom:2px solid #111;margin-bottom:28px;"><div><div style="font-size:32px;font-weight:900;letter-spacing:-1px;">NOTA</div><div style="font-size:12px;color:#888;margin-top:6px;text-transform:uppercase;letter-spacing:1px;">LACOS Premium Manufacturing</div></div><div style="text-align:right;font-size:13px;color:#555;"><div style="margin-bottom:4px;">No. Order: <strong style="color:#111;">{{nomor_order}}</strong></div><div style="margin-bottom:4px;">Tanggal: <strong style="color:#111;">{{tanggal_order}}</strong></div><div>Operator: {{operator}}</div></div></div><div style="background:#f5f5f5;border-radius:8px;padding:18px 22px;margin-bottom:28px;"><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Kepada</div><div style="font-size:20px;font-weight:700;">{{customer_nama}}</div>{{#if customer_telp}}<div style="font-size:13px;color:#666;margin-top:4px;">{{customer_telp}}</div>{{/if}}</div><table style="width:100%;border-collapse:collapse;margin-bottom:24px;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 14px;text-align:left;border-radius:6px 0 0 6px;">Item</th><th style="padding:10px 14px;text-align:center;">Qty</th><th style="padding:10px 14px;text-align:right;">Harga Sat.</th><th style="padding:10px 14px;text-align:right;border-radius:0 6px 6px 0;">Subtotal</th></tr></thead><tbody>{{#each items}}<tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;font-weight:500;">{{nama}}</td><td style="padding:10px 14px;text-align:center;color:#666;">{{qty}} {{satuan}}</td><td style="padding:10px 14px;text-align:right;color:#666;">{{harga}}</td><td style="padding:10px 14px;text-align:right;font-weight:600;">{{subtotal}}</td></tr>{{/each}}</tbody></table><div style="display:flex;justify-content:flex-end;margin-bottom:28px;"><div style="width:260px;"><div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>Subtotal</span><span>{{subtotal}}</span></div>{{#if dp}}<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>DP Dibayar</span><span>- {{dp}}</span></div>{{/if}}<div style="display:flex;justify-content:space-between;padding:10px 0;font-size:15px;font-weight:700;"><span>Sisa Bayar</span><span>{{sisa}}</span></div><div style="text-align:center;margin-top:6px;">{{#ifEq status "Lunas"}}<div style="background:#16a34a;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">LUNAS</div>{{/ifEq}}{{#ifEq status "Belum Bayar"}}<div style="background:#dc2626;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">BELUM LUNAS</div>{{/ifEq}}</div></div></div>{{#if catatan}}<div style="padding:14px 18px;background:#fffbeb;border-radius:8px;border-left:3px solid var(--warning);font-size:13px;color:#666;margin-bottom:28px;"><strong>Catatan:</strong> {{catatan}}</div>{{/if}}<div style="padding-top:20px;border-top:1px solid #eee;display:flex;justify-content:space-between;align-items:center;"><div style="font-size:12px;color:#aaa;">Terima kasih atas kepercayaan Anda.</div><div style="font-size:22px;font-weight:900;color:#111;letter-spacing:-.5px;">LACOS</div></div></div>`,
+            invoice: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:28px;border-bottom:2px solid #111;margin-bottom:28px;"><div><div style="font-size:32px;font-weight:900;letter-spacing:-1px;">NOTA</div><div style="font-size:12px;color:#888;margin-top:6px;text-transform:uppercase;letter-spacing:1px;">LACOS Premium Manufacturing</div></div><div style="text-align:right;font-size:13px;color:#555;"><div style="margin-bottom:4px;">No. Order: <strong style="color:#111;">{{nomor_order}}</strong></div><div style="margin-bottom:4px;">Tanggal: <strong style="color:#111;">{{tanggal_order}}</strong></div><div>Operator: {{operator}}</div></div></div><div style="background:#f5f5f5;border-radius: var(--r-sm);padding:18px 22px;margin-bottom:28px;"><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Kepada</div><div style="font-size:20px;font-weight:700;">{{customer_nama}}</div>{{#if customer_telp}}<div style="font-size:13px;color:#666;margin-top:4px;">{{customer_telp}}</div>{{/if}}</div><table style="width:100%;border-collapse:collapse;margin-bottom:24px;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 14px;text-align:left;border-radius:6px 0 0 6px;">Item</th><th style="padding:10px 14px;text-align:center;">Qty</th><th style="padding:10px 14px;text-align:right;">Harga Sat.</th><th style="padding:10px 14px;text-align:right;border-radius:0 6px 6px 0;">Subtotal</th></tr></thead><tbody>{{#each items}}<tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;font-weight:500;">{{nama}}</td><td style="padding:10px 14px;text-align:center;color:#666;">{{qty}} {{satuan}}</td><td style="padding:10px 14px;text-align:right;color:#666;">{{harga}}</td><td style="padding:10px 14px;text-align:right;font-weight:600;">{{subtotal}}</td></tr>{{/each}}</tbody></table><div style="display:flex;justify-content:flex-end;margin-bottom:28px;"><div style="width:260px;"><div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>Subtotal</span><span>{{subtotal}}</span></div>{{#if dp}}<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>DP Dibayar</span><span>- {{dp}}</span></div>{{/if}}<div style="display:flex;justify-content:space-between;padding:10px 0;font-size:15px;font-weight:700;"><span>Sisa Bayar</span><span>{{sisa}}</span></div><div style="text-align:center;margin-top:6px;">{{#ifEq status "Lunas"}}<div style="background:#16a34a;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">LUNAS</div>{{/ifEq}}{{#ifEq status "Belum Bayar"}}<div style="background:#dc2626;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">BELUM LUNAS</div>{{/ifEq}}</div></div></div>{{#if catatan}}<div style="padding:14px 18px;background:#fffbeb;border-radius: var(--r-sm);border-left:3px solid var(--warning);font-size:13px;color:#666;margin-bottom:28px;"><strong>Catatan:</strong> {{catatan}}</div>{{/if}}<div style="padding-top:20px;border-top:1px solid #eee;display:flex;justify-content:space-between;align-items:center;"><div style="font-size:12px;color:#aaa;">Terima kasih atas kepercayaan Anda.</div><div style="font-size:22px;font-weight:900;color:#111;letter-spacing:-.5px;">LACOS</div></div></div>`,
 
             laporan_produk: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;"><div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Laporan Produk</div><div style="font-size:28px;font-weight:800;letter-spacing:-.5px;">{{produk_nama}}</div></div><div style="text-align:right;"><div style="font-size:12px;color:#888;">Dicetak: {{tanggal_cetak}}</div><div style="font-size:22px;font-weight:900;color:#111;margin-top:8px;">LACOS</div></div></div><table style="width:100%;border-collapse:collapse;margin-bottom:28px;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 14px;text-align:left;">Dimensi</th><th style="padding:10px 14px;text-align:center;">Jumlah PCS</th><th style="padding:10px 14px;text-align:right;">HPP / pcs</th><th style="padding:10px 14px;text-align:right;">Harga Jual / pcs</th></tr></thead><tbody><tr style="border-bottom:2px solid #111;font-weight:700;font-size:15px;"><td style="padding:12px 14px;">{{dimensi}}</td><td style="padding:12px 14px;text-align:center;">{{jumlah_pcs}}</td><td style="padding:12px 14px;text-align:right;">{{hpp}}</td><td style="padding:12px 14px;text-align:right;">{{harga_jual}}</td></tr></tbody></table><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:8px;">Harga Jual per Margin</div><table style="width:100%;border-collapse:collapse;margin-bottom:28px;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;"><th style="padding:8px 14px;text-align:left;">Margin</th><th style="padding:8px 14px;text-align:center;">Persentase</th><th style="padding:8px 14px;text-align:right;">Harga Jual / pcs</th></tr></thead><tbody>{{#each margin_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:9px 14px;">{{label}}</td><td style="padding:9px 14px;text-align:center;">{{persen}}</td><td style="padding:9px 14px;text-align:right;font-weight:600;">{{harga}}</td></tr>{{/each}}</tbody></table>{{#if bahan_rows}}<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:8px;">Breakdown Bahan</div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;"><th style="padding:8px 14px;text-align:left;">Bahan</th><th style="padding:8px 14px;text-align:right;">Qty Beli</th><th style="padding:8px 14px;text-align:right;">Qty Pakai</th><th style="padding:8px 14px;text-align:right;">Cost Prop</th><th style="padding:8px 14px;text-align:right;">Cost Beli</th></tr></thead><tbody>{{#each bahan_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:9px 14px;">{{nama}}</td><td style="padding:9px 14px;text-align:right;color:#666;">{{qty_beli}}</td><td style="padding:9px 14px;text-align:right;color:#666;">{{qty_pakai}}</td><td style="padding:9px 14px;text-align:right;">{{cost_prop}}</td><td style="padding:9px 14px;text-align:right;font-weight:600;">{{cost_beli}}</td></tr>{{/each}}</tbody></table>{{/if}}</div>`,
 
@@ -13426,7 +13428,7 @@
             area.innerHTML = types.map(t => {
               const typeTemplates = _tplList.filter(x => x.type === t.key);
               const rows = typeTemplates.map(tpl => `
-                <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg2);border-radius:8px;border:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg2);border-radius: var(--r-sm);border:1px solid var(--border);">
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:14px;font-weight:500;color:var(--text1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tpl.name)}</div>
                     <div style="font-size:10px;color:var(--accent);font-weight:600;margin-top:1px;">Visual Designer</div>
@@ -13720,7 +13722,7 @@
             if (!wrap || !_dsJson) return;
             const { pageWidth: W = 210, pageHeight: H = 297, marginLeft: mL = 15, marginTop: mT = 15, marginRight: mR = 15, marginBottom: mB = 15 } = _dsJson;
             const pxW = W * _dsScale, pxH = H * _dsScale;
-            let html = `<div style="position:relative;width:${pxW}px;min-height:${pxH}px;background:#fff;box-shadow:0 2px 16px rgba(0,0,0,.2);" onmousedown="_dsPageMdown(event)">`;
+            let html = `<div style="position:relative;width:${pxW}px;min-height:${pxH}px;background:#fff;box-shadow: var(--shadow-sm);" onmousedown="_dsPageMdown(event)">`;
             html += `<div style="position:absolute;left:${mL*_dsScale}px;top:${mT*_dsScale}px;right:${mR*_dsScale}px;bottom:${mB*_dsScale}px;border:1px dashed rgba(59,130,246,.25);pointer-events:none;z-index:0;"></div>`;
             html += `<div style="height:${mT*_dsScale}px;background:rgba(59,130,246,.03);pointer-events:none;"></div>`;
             let totalBandH = 0;
@@ -14613,7 +14615,7 @@
             }
             grid.innerHTML = _brandLogos.map(f => `
               <div onclick="openBrandLogoModal('${f.id}')" title="${esc(f.nama || 'Klik untuk edit')}"
-                style="position:relative;background:var(--card2);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:120px;height:80px;border:1px solid var(--border);cursor:pointer;gap:6px;transition:border-color .15s"
+                style="position:relative;background:var(--card2);border-radius: var(--r-sm);padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:120px;height:80px;border:1px solid var(--border);cursor:pointer;gap:6px;transition:border-color .15s"
                 onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
                 <img src="${esc(f.url)}" alt="" style="max-width:100px;max-height:44px;object-fit:contain">
                 <div style="font-size:9px;color:var(--text3);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:108px">${esc(f.nama || '— belum diisi —')}</div>
@@ -14711,7 +14713,7 @@
 
           function rFinishingForProduct(productId) {
             const list = FINISHING_OPTIONS[productId] || [];
-            if (!list.length) return `<div style="font-size:12px;color:var(--text3);padding:10px;text-align:center;border:1px dashed var(--border);border-radius:8px">Belum ada finishing</div>`;
+            if (!list.length) return `<div style="font-size:12px;color:var(--text3);padding:10px;text-align:center;border:1px dashed var(--border);border-radius: var(--r-sm)">Belum ada finishing</div>`;
             return `<div style="display:flex;flex-direction:column;gap:0">
         ${list.map((f, i) => `
           <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-bottom:${i < list.length - 1 ? '0' : ''};border-radius:${i === 0 ? '8px 8px 0 0' : i === list.length - 1 ? '0 0 8px 8px' : '0'}">
@@ -14822,7 +14824,7 @@
           </div>
 
           <!-- Model Harga -->
-          <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card2);border-radius:8px">
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card2);border-radius: var(--r-sm)">
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)">Model Harga</div>
             <div style="font-size:12px;font-weight:600;color:var(--text)">${(p.pricing_model || 'area') === 'pcs' ? 'Per Pcs (satuan)' : 'Area (per m²)'}</div>
             <div style="font-size:10px;color:var(--text3);margin-left:auto">ubah di Edit Produk</div>
@@ -14847,7 +14849,7 @@
                   </div>
                 </div>`;
             }).join('')}
-            </div>` : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius:8px">Belum ada varian</div>`}
+            </div>` : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius: var(--r-sm)">Belum ada varian</div>`}
           </div>
 
           ${(p.pricing_model || 'area') === 'area' ? `
@@ -15130,7 +15132,7 @@
             }
             el.innerHTML = _pfFotos.map((f, i) => `
         <div draggable="true" data-idx="${i}"
-          style="display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;cursor:grab;transition:opacity .15s"
+          style="display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius: var(--r-sm);padding:6px 8px;cursor:grab;transition:opacity .15s"
           ondragstart="_pfDragStart(event,${i})" ondragover="_pfDragOver(event)" ondrop="_pfDrop(event,${i})" ondragend="_pfDragEnd(event)">
           <!-- drag handle -->
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--text3);cursor:grab">
@@ -15744,7 +15746,7 @@
           function _showUploadProgress(msg, pct) {
             if (!_uploadProgressEl) {
               _uploadProgressEl = document.createElement('div');
-              _uploadProgressEl.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--accent);border-radius:10px;padding:14px 22px;z-index:9999;min-width:260px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+              _uploadProgressEl.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--accent);border-radius:10px;padding:14px 22px;z-index:9999;min-width:260px;text-align:center;box-shadow: var(--shadow-lg)';
               document.body.appendChild(_uploadProgressEl);
             }
             const barHtml = pct >= 0
@@ -15970,9 +15972,9 @@
             const isVid = isVideoFile(f.url);
             const mpMedia = document.getElementById('mp-media');
             if (isVid) {
-              mpMedia.innerHTML = `<video src="${f.url}" controls autoplay playsinline style="max-width:85vw;max-height:72vh;border-radius:8px;display:block"></video>`;
+              mpMedia.innerHTML = `<video src="${f.url}" controls autoplay playsinline style="max-width:85vw;max-height:72vh;border-radius: var(--r-sm);display:block"></video>`;
             } else {
-              mpMedia.innerHTML = `<img src="${f.url}" style="max-width:85vw;max-height:72vh;border-radius:8px;display:block;object-fit:contain" />`;
+              mpMedia.innerHTML = `<img src="${f.url}" style="max-width:85vw;max-height:72vh;border-radius: var(--r-sm);display:block;object-fit:contain" />`;
             }
             const name = f.key.split('/').pop();
             document.getElementById('mp-name').textContent = name;
@@ -16898,11 +16900,11 @@
           <span style="font-size:10.5px;color:var(--text3)">${dim} · ${(p.items || []).length} bahan · ${tgl}</span>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
-          <div style="background:var(--card2);border-radius:8px;padding:10px">
+          <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
             <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">HPP</div>
             <div style="font-size:14px;font-weight:800">${idr(p.hpp)}</div>
           </div>
-          <div style="background:var(--card2);border-radius:8px;padding:10px">
+          <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
             <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Harga Jual</div>
             <div style="font-size:14px;font-weight:800;color:var(--accent2)">${idr(p.harga_jual)}</div>
           </div>
@@ -17495,41 +17497,41 @@
               )
               .join('');
             const fotoHtml = fotos.length
-              ? `<div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px">${fotos.map(u => `<img src="${esc(u)}" style="height:140px;min-width:140px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0">`).join('')}</div>`
+              ? `<div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px">${fotos.map(u => `<img src="${esc(u)}" style="height:140px;min-width:140px;object-fit:cover;border-radius: var(--r-sm);border:1px solid var(--border);flex-shrink:0">`).join('')}</div>`
               : '';
             const bahancnt = (p.items || []).length;
             document.getElementById('mo-prod-body').innerHTML = `
     ${fotoHtml}
     ${p.kategori ? `<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);background:var(--card2);padding:3px 8px;border-radius:20px">${esc(p.kategori)}</span>${p.diskon ? `<span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span>` : ''}</div>` : p.diskon ? `<div style="margin-bottom:10px"><span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span></div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px">
-      <div style="background:var(--card2);border-radius:8px;padding:12px">
+      <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
         <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Dimensi</div>
         <div style="font-size:14px;font-weight:700">${dim}</div>
       </div>
-      <div style="background:var(--card2);border-radius:8px;padding:12px">
+      <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
         <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">HPP</div>
         <div style="font-size:15px;font-weight:800">${idr(p.hpp)}</div>
       </div>
-      <div style="background:var(--card2);border-radius:8px;padding:12px">
+      <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
         <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Harga Jual</div>
         <div style="font-size:15px;font-weight:800;color:var(--accent2)">${idr(p.harga_jual)}</div>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">
-      <div style="background:var(--card2);border-radius:8px;padding:10px 12px">
+      <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Shop</div>
         <div style="font-size:12px;font-weight:600;color:${p.shop_enabled ? 'var(--ok)' : 'var(--text3)'}">${p.shop_enabled ? 'Tampil' : 'Tersembunyi'}</div>
       </div>
-      <div style="background:var(--card2);border-radius:8px;padding:10px 12px">
+      <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Simulator</div>
         <div style="font-size:12px;font-weight:600;color:${p.public_enabled ? 'var(--ok)' : 'var(--text3)'}">${p.public_enabled ? 'Aktif' : 'Nonaktif'}</div>
       </div>
-      <div style="background:var(--card2);border-radius:8px;padding:10px 12px">
+      <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Diskon</div>
         <div style="font-size:12px;font-weight:600;color:${p.diskon ? 'var(--accent2)' : 'var(--text3)'}">${p.diskon ? p.diskon + '%' : '—'}</div>
       </div>
     </div>
-    <button onclick="toggleProdBahan()" id="btn-prod-bahan" style="width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;margin-bottom:6px">
+    <button onclick="toggleProdBahan()" id="btn-prod-bahan" style="width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--card2);border:1px solid var(--border);border-radius: var(--r-sm);padding:10px 12px;cursor:pointer;margin-bottom:6px">
       <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Bahan (${bahancnt})</span>
       <svg id="chevron-prod-bahan" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform .2s;transform:rotate(0deg)"><polyline points="6 9 12 15 18 9"/></svg>
     </button>
@@ -17579,7 +17581,7 @@
                 <button class="btn btn-sm btn-ghost" onclick="openEditVariant('${v.id}','${p.id}')">Edit</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteVariant('${v.id}','${p.id}')">×</button>
               </div>`;
-            }).join('') : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius:8px">Belum ada varian — tambah agar muncul di simulator</div>`;
+            }).join('') : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius: var(--r-sm)">Belum ada varian — tambah agar muncul di simulator</div>`;
             return `<div style="margin-top:10px">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
                 <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Varian (${variants.length})</span>
@@ -17599,7 +17601,7 @@
                 </div>
                 <button class="btn btn-sm btn-ghost" onclick="openEditFinishing('${f.id}','${p.id}')">Edit</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteFinishing('${f.id}','${p.id}')">×</button>
-              </div>`).join('') : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius:8px">Belum ada finishing</div>`;
+              </div>`).join('') : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius: var(--r-sm)">Belum ada finishing</div>`;
             return `<div style="margin-top:10px">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
                 <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Finishing (${list.length})</span>
@@ -17637,7 +17639,7 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Library
         </button>
       </div>
-      <div id="mo-prod-foto-panel" style="display:none;flex-direction:column;margin-top:8px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--card2)">
+      <div id="mo-prod-foto-panel" style="display:none;flex-direction:column;margin-top:8px;border:1px solid var(--border);border-radius: var(--r-sm);overflow:hidden;background:var(--card2)">
         <div style="display:flex;border-bottom:1px solid var(--border)">
           <button id="ptab-upload" onclick="switchProdFotoTab('upload')" style="flex:1;padding:8px;font-size:11px;font-weight:600;background:var(--accent);color:#fff;border:none;cursor:pointer">Upload</button>
           <button id="ptab-library" onclick="switchProdFotoTab('library')" style="flex:1;padding:8px;font-size:11px;font-weight:600;background:transparent;color:var(--text2);border:none;cursor:pointer">Library</button>
@@ -17656,7 +17658,7 @@
         </div>
       </div>
     </div>
-    <div style="background:var(--card2);border-radius:8px;padding:12px;margin-bottom:14px">
+    <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px;margin-bottom:14px">
       <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px">
         <div>
           <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">HPP (otomatis)</div>
@@ -17679,7 +17681,7 @@
       ${_cselHtml('prod-edit-pricing-model', [{val:'area',label:'Area (harga per m²)'},{val:'pcs',label:'Per Pcs (harga satuan)'}], p.pricing_model || 'area', 'font-size:13px')}
       <div style="font-size:11px;color:var(--text3);margin-top:4px">Menentukan cara kalkulasi harga di simulator landing page</div>
     </div>
-    <div style="font-size:11px;color:var(--text3);padding:10px 12px;background:var(--card2);border-radius:8px;display:flex;align-items:center;gap:8px">
+    <div style="font-size:11px;color:var(--text3);padding:10px 12px;background:var(--card2);border-radius: var(--r-sm);display:flex;align-items:center;gap:8px">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
       Untuk edit bahan, gunakan tombol <strong>Edit Bahan</strong> di halaman produk.
     </div>`;
@@ -18337,7 +18339,7 @@
               const receiptsHtml = (receipts || []).length ? (receipts || []).map(r => {
                 const tgl = new Date(r.received_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
                 const riHtml = (r.goods_receipt_items || []).map(ri => `<div style="font-size:11px;color:var(--text2);margin-top:2px">• ${esc(ri.materials?.nama || '—')}: ${ri.qty_received} ${ri.materials?.u || ''}</div>`).join('');
-                return `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+                return `<div style="padding:8px;border:1px solid var(--border);border-radius: var(--r-sm);margin-bottom:6px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
               <div style="flex:1;min-width:0">
                 <div style="font-size:12px;font-weight:600">${tgl}${r.catatan ? ' — ' + esc(r.catatan) : ''}</div>
                 ${riHtml}
@@ -18581,15 +18583,15 @@
                   <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Status</div><span style="font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
                 </div>
                 <div style="display:flex;gap:10px;margin-bottom:20px">
-                  <div style="flex:1;background:var(--surface);border-radius:8px;padding:12px;text-align:center">
+                  <div style="flex:1;background:var(--surface);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Total</div>
                     <div style="font-size:15px;font-weight:800">Rp ${Number(hutang.total_amount || 0).toLocaleString('id-ID')}</div>
                   </div>
-                  <div style="flex:1;background:var(--surface);border-radius:8px;padding:12px;text-align:center">
+                  <div style="flex:1;background:var(--surface);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Dibayar</div>
                     <div style="font-size:15px;font-weight:800;color:#16a34a">Rp ${Number(hutang.paid_amount || 0).toLocaleString('id-ID')}</div>
                   </div>
-                  <div style="flex:1;background:var(--surface);border-radius:8px;padding:12px;text-align:center">
+                  <div style="flex:1;background:var(--surface);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Sisa</div>
                     <div style="font-size:15px;font-weight:800;color:${hutang.remaining_amount > 0 ? 'var(--accent2)' : '#16a34a'}">${hutang.remaining_amount > 0 ? 'Rp ' + Number(hutang.remaining_amount).toLocaleString('id-ID') : 'Lunas'}</div>
                   </div>
