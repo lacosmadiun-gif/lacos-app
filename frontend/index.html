@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Database App</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -55,8 +55,38 @@
       --green: #22c55e;
       --green-dim: rgba(34, 197, 94, 0.13);
       --font: 'Plus Jakarta Sans', sans-serif;
+      --mono: 'JetBrains Mono', monospace;
       --r: 12px;
       --r2: 18px;
+      --r-sm: 8px;
+      --control-h: 40px;
+
+      /* Semantic colors — design system */
+      --success: #22c55e;
+      --success-dim: rgba(34, 197, 94, .13);
+      --info: #4fa3e0;
+      --info-dim: rgba(79, 163, 224, .13);
+      --warning: #fb923c;
+      --warning-dim: rgba(251, 146, 60, .15);
+      --danger: #e8293a;
+      --danger-dim: rgba(232, 41, 58, .13);
+
+      /* Accent gradient */
+      --accent-grad: linear-gradient(135deg, #e8293a, #ff5566);
+
+      /* Spacing scale — base 4px */
+      --sp-1: 4px;
+      --sp-2: 8px;
+      --sp-3: 12px;
+      --sp-4: 16px;
+      --sp-6: 24px;
+      --sp-8: 32px;
+      --sp-12: 48px;
+
+      /* Elevation */
+      --shadow-sm: 0 1px 4px rgba(0,0,0,.25);
+      --shadow-md: 0 4px 14px rgba(0,0,0,.4);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,.55);
     }
 
     * {
@@ -64,6 +94,28 @@
       margin: 0;
       padding: 0;
     }
+
+    /* ── Design System — Typography Scale ── */
+    .ds-display { font-size: 28px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
+    .ds-h1      { font-size: 22px; font-weight: 800; letter-spacing: -.3px; line-height: 1.2; }
+    .ds-h2      { font-size: 18px; font-weight: 700; letter-spacing: -.2px; }
+    .ds-h3      { font-size: 15px; font-weight: 700; }
+    .ds-body    { font-size: 14px; font-weight: 400; line-height: 1.6; }
+    .ds-sm      { font-size: 13px; font-weight: 500; }
+    .ds-label   { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--text3); }
+    .ds-mono    { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    /* ── Semantic color utilities ── */
+    .t-success  { color: var(--success); }
+    .t-info     { color: var(--info); }
+    .t-warning  { color: var(--warning); }
+    .t-danger   { color: var(--danger); }
+    .t-text2    { color: var(--text2); }
+    .t-text3    { color: var(--text3); }
+    /* ── Background dim utilities ── */
+    .bg-success-dim { background: var(--success-dim); color: var(--success); }
+    .bg-info-dim    { background: var(--info-dim);    color: var(--info); }
+    .bg-warning-dim { background: var(--warning-dim); color: var(--warning); }
+    .bg-danger-dim  { background: var(--danger-dim);  color: var(--danger); }
 
     body {
       background: var(--bg);
