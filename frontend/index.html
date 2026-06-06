@@ -9623,11 +9623,13 @@
               .forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
             barEl.innerHTML = stages.map(s => {
               const n = s.keys.reduce((a,k)=>a+(counts[k]||0),0);
-              return `<div class="mini-seg" style="background:${s.color};flex:${Math.max(n,0.2)}" title="${s.label}: ${n}"></div>`;
+              const f = n || 0.05;
+              return `<div class="mini-seg" style="background:${s.color};flex:${f};opacity:${n?1:0.25}" title="${s.label}: ${n}"></div>`;
             }).join('');
             lblEl.innerHTML = stages.map(s => {
               const n = s.keys.reduce((a,k)=>a+(counts[k]||0),0);
-              return `<span class="mini-lbl" style="flex:${Math.max(n,0.2)}">${s.label}</span>`;
+              const f = n || 0.05;
+              return `<span class="mini-lbl" style="flex:${f};overflow:hidden">${n ? s.label : ''}</span>`;
             }).join('');
           }
 
