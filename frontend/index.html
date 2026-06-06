@@ -9531,15 +9531,17 @@
               ordEl.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada order</div>';
             } else {
               const stMap = {
-                draft:           { label:'Draft',      bg:'rgba(107,114,128,.15)', color:'#6b7280' },
-                confirmed:       { label:'Konfirmasi', bg:'var(--info-dim)',        color:'var(--info)' },
-                in_design:       { label:'Desain',     bg:'rgba(167,139,250,.15)', color:'#a78bfa' },
-                design_approved: { label:'Desain OK',  bg:'rgba(124,58,237,.15)', color:'#7c3aed' },
-                in_production:   { label:'Produksi',   bg:'var(--warning-dim)',    color:'var(--warning)' },
-                quality_check:   { label:'QC',         bg:'var(--warning-dim)',    color:'var(--warning)' },
-                ready:           { label:'Siap Kirim', bg:'rgba(52,211,153,.13)', color:'var(--success-bright)' },
-                done:            { label:'Selesai',    bg:'rgba(16,185,129,.13)', color:'#10b981' },
-                cancelled:       { label:'Batal',      bg:'var(--danger-dim)',     color:'var(--danger-soft)' },
+                draft:                { label:'Draft',            bg:'rgba(107,114,128,.15)', color:'#6b7280' },
+                confirmed:            { label:'Konfirmasi',       bg:'var(--info-dim)',        color:'var(--info)' },
+                design_in_progress:   { label:'Desain',           bg:'rgba(167,139,250,.15)', color:'#a78bfa' },
+                design_review:        { label:'Review Desain',    bg:'rgba(245,158,11,.15)',  color:'#f59e0b' },
+                revision_requested:   { label:'Revisi',           bg:'rgba(251,146,60,.15)',  color:'#fb923c' },
+                design_approved:      { label:'Desain OK',        bg:'rgba(52,211,153,.15)',  color:'#34d399' },
+                ready_for_production: { label:'Ke Produksi',      bg:'rgba(34,197,94,.15)',   color:'#22c55e' },
+                in_production:        { label:'Produksi',         bg:'var(--warning-dim)',    color:'var(--warning)' },
+                production_done:      { label:'Produksi Selesai', bg:'var(--info-dim)',        color:'var(--info)' },
+                done:                 { label:'Selesai',          bg:'rgba(16,185,129,.13)',  color:'#10b981' },
+                cancelled:            { label:'Batal',            bg:'var(--danger-dim)',     color:'var(--danger-soft)' },
               };
               const hdr = `<div class="d-ord-hd">
                 <div style="flex:0 0 220px">Nomor</div>
@@ -9612,11 +9614,10 @@
             const lblEl = document.getElementById('d-mini-labels');
             if (!barEl || !lblEl) return;
             const stages = [
-              { keys:['draft'],                          color:'#6b7280',             label:'Draft' },
-              { keys:['confirmed'],                      color:'var(--info)',          label:'Konfirmasi' },
-              { keys:['in_design','design_approved'],    color:'#a78bfa',             label:'Desain' },
-              { keys:['in_production','quality_check'],  color:'var(--warning)',       label:'Produksi' },
-              { keys:['ready'],                          color:'var(--success-bright)',label:'Siap' },
+              { keys:['draft'],                                                                           color:'#6b7280',       label:'Draft' },
+              { keys:['confirmed'],                                                                       color:'var(--info)',    label:'Konfirmasi' },
+              { keys:['design_in_progress','design_review','revision_requested','design_approved'],       color:'#a78bfa',       label:'Desain' },
+              { keys:['ready_for_production','in_production','production_done'],                          color:'var(--warning)', label:'Produksi' },
             ];
             const counts = {};
             ORDERS.filter(o=>!['cancelled','done'].includes(o.status))
@@ -9637,19 +9638,20 @@
             const el = document.getElementById('d-pipeline');
             if (!el) return;
             const statusDef = [
-              { key:'draft',           label:'Draft',      color:'#6b7280' },
-              { key:'confirmed',       label:'Dikonfirmasi', color:'var(--info)' },
-              { key:'in_design',       label:'Desain',     color:'#a78bfa' },
-              { key:'in_production',   label:'Produksi',   color:'var(--warning)' },
-              { key:'ready',           label:'Siap Kirim', color:'var(--success-bright)' },
-              { key:'done',            label:'Selesai',    color:'#10b981' },
-              { key:'cancelled',       label:'Batal',      color:'var(--danger-soft)' },
+              { key:'draft',                label:'Draft',            color:'#6b7280' },
+              { key:'confirmed',            label:'Dikonfirmasi',     color:'var(--info)' },
+              { key:'design_in_progress',   label:'Desain',           color:'#a78bfa' },
+              { key:'design_review',        label:'Review Desain',    color:'#f59e0b' },
+              { key:'revision_requested',   label:'Revisi',           color:'#fb923c' },
+              { key:'design_approved',      label:'Desain OK',        color:'#34d399' },
+              { key:'ready_for_production', label:'Ke Produksi',      color:'#22c55e' },
+              { key:'in_production',        label:'Produksi',         color:'var(--warning)' },
+              { key:'production_done',      label:'Produksi Selesai', color:'var(--info)' },
+              { key:'done',                 label:'Selesai',          color:'#10b981' },
+              { key:'cancelled',            label:'Batal',            color:'var(--danger-soft)' },
             ];
             const counts = {};
             ORDERS.forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
-            // Merge design_approved into in_design, quality_check into in_production
-            if (counts.design_approved) { counts.in_design=(counts.in_design||0)+counts.design_approved; }
-            if (counts.quality_check)   { counts.in_production=(counts.in_production||0)+counts.quality_check; }
             const rows = statusDef.filter(s=>counts[s.key]).map(s =>
               `<div class="ps">
                 <div class="ps-left"><div class="ps-dot" style="background:${s.color}"></div><span class="ps-name">${s.label}</span></div>
