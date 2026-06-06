@@ -64,30 +64,43 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 
 ## Local Dev
 
-### Prerequisites
+### Prerequisites (install sekali per device)
 
-- **Docker Desktop** — harus running sebelum mulai
-- **Node.js** — untuk npx
-- **wrangler** — sudah ada jika pernah deploy worker (`npm i -g wrangler`)
-- **supabase CLI** — `npm i -g supabase` atau via npx
+- **Docker Desktop** — https://www.docker.com/products/docker-desktop — harus running sebelum mulai
+- **Node.js 18+** — https://nodejs.org
+- **wrangler** — `npm i -g wrangler`
+- **supabase CLI** — `npm i -g supabase` (atau pakai `npx supabase` tanpa install global)
 
-Jika Docker Desktop error saat start (dockerInference socket error):
+### Setup Pertama Kali (fresh clone)
 
 ```powershell
-# Kill semua proses Docker lalu hapus stale socket
-Get-Process | Where-Object { $_.Name -like "*docker*" } | Stop-Process -Force
-Remove-Item "$env:LOCALAPPDATA\Docker\run" -Recurse -Force -ErrorAction SilentlyContinue
-# Buka Docker Desktop lagi
-Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"
+# 1. Clone
+git clone https://github.com/lacosmadiun-gif/lacos-app.git
+cd lacos-app
+
+# 2. Install dependencies worker
+cd worker
+npm install
+cd ..
+
+# 3. Buat .dev.vars dari template (berisi kredensial local Supabase default)
+copy worker\.dev.vars.example worker\.dev.vars
 ```
 
+File `worker/.dev.vars` sudah berisi URL dan key Supabase local yang benar — tidak perlu diubah.
+
 ### Jalankan Local Dev (3 terminal terpisah)
+
+Pastikan **Docker Desktop sudah running** sebelum mulai.
 
 ```powershell
 # Terminal 1 — Supabase local (dari root repo)
 npx supabase start
-# Jika ada migration baru yang belum diapply:
-npx supabase db push --local
+# Pertama kali: Docker akan pull images (~1–2 GB), tunggu beberapa menit
+# Setelah up, apply seed data:
+npx supabase db reset
+# Jika sudah ada data dan hanya ingin apply migration baru saja:
+# npx supabase db push --local
 
 # Terminal 2 — Worker (dari folder worker/)
 cd worker
@@ -100,15 +113,6 @@ npx serve . -p 3000
 
 Buka **http://localhost:3000** di browser.
 
-### Local URLs
-
-| Service | URL |
-|---|---|
-| Frontend | `http://localhost:3000` |
-| Worker API | `http://localhost:8787` |
-| Supabase REST | `http://127.0.0.1:54321` |
-| Supabase Studio | `http://127.0.0.1:54323` |
-
 ### Login
 
 ```
@@ -116,15 +120,38 @@ Email    : admin@local.test
 Password : password123
 ```
 
-User ini punya role `admin` (akses penuh). Data dari `supabase/seed.sql` — ada dummy orders, materials, customers, dan 3 bulan data audit.
+Role `admin` — akses penuh. Data seed mencakup dummy orders, materials, customers, dan 3 bulan data audit.
 
-### Catatan Penting
+### Local URLs
 
-- **Session hilang** jika wrangler dev di-restart — logout dan login ulang di browser
-- **CORS** — frontend di port 3000 sudah diwhitelist di worker. Port lain perlu ditambah ke `worker/index.js` di `getAllowedOrigin()`
-- **`supabase db reset`** — apply ulang semua migrations + seed dari awal (data lokal hilang)
-- **`supabase db push --local`** — apply hanya migration baru tanpa reset data
-- Supabase containers persist setelah Docker Desktop restart, tidak perlu `supabase start` ulang jika container masih ada
+| Service | URL |
+|---|---|
+| Frontend | `http://localhost:3000` |
+| Worker API | `http://localhost:8787` |
+| Supabase Studio | `http://127.0.0.1:54323` |
+| Supabase REST | `http://127.0.0.1:54321` |
+
+### Troubleshooting
+
+**Docker Desktop error saat start** (dockerInference socket error):
+
+```powershell
+Get-Process | Where-Object { $_.Name -like "*docker*" } | Stop-Process -Force
+Remove-Item "$env:LOCALAPPDATA\Docker\run" -Recurse -Force -ErrorAction SilentlyContinue
+Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"
+```
+
+**NetworkError / semua API 401 setelah wrangler restart** — session hilang karena local KV reset. Logout dan login ulang di browser.
+
+**Port lain untuk frontend** — jika pakai port selain 3000, tambahkan ke `worker/index.js` fungsi `getAllowedOrigin()`.
+
+**`supabase start` gagal** — pastikan Docker Desktop sudah fully running (tunggu sampai ikon Docker di taskbar tidak lagi animasi loading).
+
+### Catatan
+
+- `supabase db reset` — drop + recreate DB, apply semua migrations, jalankan seed (data lokal hilang)
+- `supabase db push --local` — apply hanya migration baru, data tetap
+- Supabase containers persist setelah Docker restart — `supabase start` hanya perlu dijalankan sekali per session Docker, bukan setiap buka terminal
 
 ## Deploy
 
