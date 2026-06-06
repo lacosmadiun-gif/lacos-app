@@ -1,8 +1,36 @@
 # Project State
 
-Last updated: 2026-06-06
+Last updated: 2026-06-06 (sesi 2)
 
 This file captures the latest project state in the repo root so new agents do not need to discover it from `memory/` first.
+
+## Perubahan Sesi 2026-06-06 (Sesi 2)
+
+### Checklist Per-Order + Trello Sync
+- **Tugas & Deadline dihapus dari navbar** — tidak lagi muncul di sidebar, flyout nav, page title map
+- **Checklist inline di order detail modal** — tiap order punya checklist section di rail, semua role bisa tambah/centang/hapus item
+- **Trello sync (app → Trello, fire-and-forget)** — saat item ditambah/dicentang/dihapus, worker sync ke checklist "Checklist Tim" di Trello card order
+- **Migration baru (belum di-apply ke production):** `20260606120000_staff_tasks_add_trello_fields.sql`
+  - Tambah `trello_checklist_id TEXT` dan `trello_item_id TEXT` ke `staff_tasks`
+  - Harus di-apply sebelum Worker deploy: `npx supabase db query --linked --file supabase/migrations/20260606120000_staff_tasks_add_trello_fields.sql`
+- **Worker deploy diperlukan** setelah migration apply (`cd worker && wrangler deploy`)
+- **Frontend auto-deploy** setelah push ke `main`
+
+### Seed Data Lokal
+- `supabase/seed.sql` diperbesar: +8 customers, +4 materials, +23 orders (semua kanban status), payments, inflow/outflow Juni 2026
+- Jalankan `npx supabase db reset` di lokal untuk apply
+
+### Kerugian Material
+- Outflow modal baru: kategori "Kerugian Material" munculkan field material + qty rusak
+- Saat save: outflow dicatat (finansial) + stok_mutasi negatif (fisik) sekaligus
+
+### Lain-lain (sesi sebelumnya, belum terdokumentasi)
+- `worker/index.js` CORS whitelist ditambah `localhost:3000` dan `localhost:8788` untuk local dev
+- `worker/.dev.vars.example` tersedia; `worker/.dev.vars` gitignored, harus di-copy di device baru
+- README.md section "Local Dev" ditulis lengkap (prerequisites, setup, 3 terminal, troubleshooting)
+- Kanban `.kanban-col` CSS fix: `width/min-width/max-width: 288px` untuk mencegah stretch
+- Worker stok error toast: truncate ke 3 item + count
+- Produksi column color: `#fb923c` (bukan `var(--warning)` yang tidak bisa di-concatenate ke hex string)
 
 ## Branch And Baseline
 

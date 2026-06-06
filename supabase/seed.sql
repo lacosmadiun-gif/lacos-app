@@ -419,3 +419,139 @@ insert into public.order_attachments (
     'https://dummy.example.com/files/foto-produksi-001.jpg',
     '2026-05-17T14:00:00+07'
   );
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- BULK DEMO DATA — data realistis untuk development & demo
+-- Prefix ID: 11xx = customers, 32xx = materials, 52xx = orders, 83xx = finance
+-- Hari ini (seed reference): 2026-06-06
+-- ══════════════════════════════════════════════════════════════════════════════
+
+-- CUSTOMERS
+insert into public.customers (id, nama, telepon) values
+  ('11000000-0000-0000-0000-000000000001', 'CV Maju Bersama Sejahtera', '081200000001'),
+  ('11000000-0000-0000-0000-000000000002', 'PT Kreatif Mandiri', '081200000002'),
+  ('11000000-0000-0000-0000-000000000003', 'Toko Baju Fashion Jakarta', '081200000003'),
+  ('11000000-0000-0000-0000-000000000004', 'Bengkel Motor Sejahtera', '081200000004'),
+  ('11000000-0000-0000-0000-000000000005', 'Apotek Sehat Prima', '081200000005'),
+  ('11000000-0000-0000-0000-000000000006', 'Klinik Gigi Senyum Indah', '081200000006'),
+  ('11000000-0000-0000-0000-000000000007', 'UD Sukses Jaya', '081200000007'),
+  ('11000000-0000-0000-0000-000000000008', 'Warung Makan Sederhana', '081200000008');
+
+-- MATERIALS TAMBAHAN
+insert into public.materials (id, nama, supplier, jenis, unit, stok_qty, stok_min, harga_beli, harga_jual) values
+  ('32000000-0000-0000-0000-000000000001', 'Vinyl Oracal 651',   'Supplier Akrilik Dummy', 'Aksesoris', 'm²',    45, 5, 85000, 95000),
+  ('32000000-0000-0000-0000-000000000002', 'Cutting Laser CO2',  'Supplier LED Dummy',     'Aksesoris', 'menit',  0, 0,  1500,  2000),
+  ('32000000-0000-0000-0000-000000000003', 'Kayu MDF 9mm',       'Supplier Akrilik Dummy', 'Aksesoris', 'lembar', 8, 2, 120000, 140000),
+  ('32000000-0000-0000-0000-000000000004', 'Akrilik Cermin 3mm', 'Supplier Akrilik Dummy', 'Akrilik',   'lembar', 6, 2, 220000, 260000);
+
+-- ORDERS — semua status untuk kanban lengkap
+
+-- === ANTRIAN (confirmed) ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000001-0000-0000-0000-000000000001', 'INV-20260601-001', '11000000-0000-0000-0000-000000000001', 'CV Maju Bersama Sejahtera', '081200000001', 'design_prod', 'confirmed', '2026-06-15', 'Neon box fasad toko baru', '2026-06-01T09:00:00+07', '2026-06-01T09:00:00+07'),
+  ('52000001-0000-0000-0000-000000000002', 'INV-20260602-001', '11000000-0000-0000-0000-000000000002', 'PT Kreatif Mandiri', '081200000002', 'design_prod', 'confirmed', '2026-06-18', 'Backdrop foto booth acara', '2026-06-02T10:00:00+07', '2026-06-02T10:00:00+07'),
+  ('52000001-0000-0000-0000-000000000003', 'INV-20260603-001', '11000000-0000-0000-0000-000000000003', 'Toko Baju Fashion Jakarta', '081200000003', 'file_prod', 'confirmed', '2026-06-20', 'Cetak stiker branding baju', '2026-06-03T11:00:00+07', '2026-06-03T11:00:00+07');
+
+-- === DESAIN — in_progress ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000002-0000-0000-0000-000000000001', 'INV-20260530-001', '11000000-0000-0000-0000-000000000004', 'Bengkel Motor Sejahtera', '081200000004', 'design_prod', 'design_in_progress', '2026-06-10', 'Plang nama bengkel + LED strip', '2026-05-30T09:00:00+07', '2026-06-04T10:00:00+07'),
+  ('52000002-0000-0000-0000-000000000002', 'INV-20260529-001', '11000000-0000-0000-0000-000000000005', 'Apotek Sehat Prima', '081200000005', 'design_prod', 'design_in_progress', '2026-06-09', 'Papan nama apotek double face', '2026-05-29T09:00:00+07', '2026-06-03T14:00:00+07'),
+  ('52000002-0000-0000-0000-000000000003', 'INV-20260528-001', '11000000-0000-0000-0000-000000000006', 'Klinik Gigi Senyum Indah', '081200000006', 'design_prod', 'design_in_progress', '2026-06-16', 'Huruf timbul stainless fasad klinik', '2026-05-28T09:00:00+07', '2026-06-02T09:00:00+07');
+
+-- === DESAIN — review ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000003-0000-0000-0000-000000000001', 'INV-20260527-001', '11000000-0000-0000-0000-000000000007', 'UD Sukses Jaya', '081200000007', 'design_prod', 'design_review', '2026-06-08', 'LED box plang toko grosir', '2026-05-27T09:00:00+07', '2026-06-05T16:00:00+07'),
+  ('52000003-0000-0000-0000-000000000002', 'INV-20260526-001', '11000000-0000-0000-0000-000000000001', 'CV Maju Bersama Sejahtera', '081200000001', 'design_prod', 'design_review', '2026-06-14', 'Roll banner pameran 2 pcs', '2026-05-26T09:00:00+07', '2026-06-05T11:00:00+07');
+
+-- === DESAIN — revision_requested ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, revision_count, catatan, created_at, updated_at) values
+  ('52000004-0000-0000-0000-000000000001', 'INV-20260525-001', '11000000-0000-0000-0000-000000000008', 'Warung Makan Sederhana', '081200000008', 'design_prod', 'revision_requested', '2026-06-11', 1, 'Spanduk menu minta ganti font dan warna', '2026-05-25T09:00:00+07', '2026-06-05T14:00:00+07');
+
+-- === DESAIN — approved ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000005-0000-0000-0000-000000000001', 'INV-20260523-001', '11000000-0000-0000-0000-000000000002', 'PT Kreatif Mandiri', '081200000002', 'design_prod', 'design_approved', '2026-06-12', 'Neon sign huruf script outdoor', '2026-05-23T09:00:00+07', '2026-06-04T15:00:00+07'),
+  ('52000005-0000-0000-0000-000000000002', 'INV-20260522-001', '11000000-0000-0000-0000-000000000004', 'Bengkel Motor Sejahtera', '081200000004', 'design_prod', 'design_approved', '2026-06-13', 'Stiker cutting body motor custom', '2026-05-22T09:00:00+07', '2026-06-05T10:00:00+07');
+
+-- === PRODUKSI — ready_for_production ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000006-0000-0000-0000-000000000001', 'INV-20260520-001', '11000000-0000-0000-0000-000000000005', 'Apotek Sehat Prima', '081200000005', 'design_prod', 'ready_for_production', '2026-06-09', 'Neon box apotek 120x60', '2026-05-20T09:00:00+07', '2026-06-04T09:00:00+07'),
+  ('52000006-0000-0000-0000-000000000002', 'INV-20260519-001', '11000000-0000-0000-0000-000000000006', 'Klinik Gigi Senyum Indah', '081200000006', 'design_prod', 'ready_for_production', '2026-06-10', 'Signage pintu akrilik cermin', '2026-05-19T09:00:00+07', '2026-06-03T16:00:00+07');
+
+-- === PRODUKSI — in_production ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000007-0000-0000-0000-000000000001', 'INV-20260518-001', '11000000-0000-0000-0000-000000000001', 'CV Maju Bersama Sejahtera', '081200000001', 'design_prod', 'in_production', '2026-06-06', 'Huruf timbul stainless 304 URGENT', '2026-05-18T09:00:00+07', '2026-06-02T08:00:00+07'),
+  ('52000007-0000-0000-0000-000000000002', 'INV-20260517-001', '11000000-0000-0000-0000-000000000007', 'UD Sukses Jaya', '081200000007', 'design_prod', 'in_production', '2026-06-08', 'Billboard mini rangka besi 200x100', '2026-05-17T09:00:00+07', '2026-06-01T09:00:00+07'),
+  ('52000007-0000-0000-0000-000000000003', 'INV-20260516-001', '11000000-0000-0000-0000-000000000003', 'Toko Baju Fashion Jakarta', '081200000003', 'design_prod', 'in_production', '2026-06-12', 'Display stand akrilik 3 tier', '2026-05-16T09:00:00+07', '2026-05-31T13:00:00+07');
+
+-- === PRODUKSI — production_done ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000008-0000-0000-0000-000000000001', 'INV-20260514-001', '11000000-0000-0000-0000-000000000008', 'Warung Makan Sederhana', '081200000008', 'design_prod', 'production_done', '2026-06-05', 'Spanduk menu 3x1m banner flexi', '2026-05-14T09:00:00+07', '2026-06-05T17:00:00+07'),
+  ('52000008-0000-0000-0000-000000000002', 'INV-20260513-001', '11000000-0000-0000-0000-000000000002', 'PT Kreatif Mandiri', '081200000002', 'design_prod', 'production_done', '2026-06-07', 'Plang nama kompleks perumahan', '2026-05-13T09:00:00+07', '2026-06-04T15:00:00+07');
+
+-- === DONE ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000009-0000-0000-0000-000000000001', 'INV-20260510-001', '11000000-0000-0000-0000-000000000004', 'Bengkel Motor Sejahtera', '081200000004', 'design_prod', 'done', '2026-05-30', 'Neon box 80x40 selesai', '2026-05-10T09:00:00+07', '2026-05-29T16:00:00+07'),
+  ('52000009-0000-0000-0000-000000000002', 'INV-20260508-001', '11000000-0000-0000-0000-000000000005', 'Apotek Sehat Prima', '081200000005', 'design_prod', 'done', '2026-05-28', 'Papan petunjuk ruangan 4 pcs', '2026-05-08T09:00:00+07', '2026-05-27T14:00:00+07'),
+  ('52000009-0000-0000-0000-000000000003', 'INV-20260505-001', '11000000-0000-0000-0000-000000000006', 'Klinik Gigi Senyum Indah', '081200000006', 'direct', 'done', '2026-05-25', 'Stiker kaca frosted', '2026-05-05T09:00:00+07', '2026-05-24T13:00:00+07'),
+  ('52000009-0000-0000-0000-000000000004', 'INV-20260501-001', '11000000-0000-0000-0000-000000000007', 'UD Sukses Jaya', '081200000007', 'design_prod', 'done', '2026-05-20', 'Spanduk grand opening', '2026-05-01T09:00:00+07', '2026-05-19T17:00:00+07');
+
+-- === CANCELLED ===
+insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
+  ('52000010-0000-0000-0000-000000000001', 'INV-20260515-001', '11000000-0000-0000-0000-000000000003', 'Toko Baju Fashion Jakarta', '081200000003', 'design_prod', 'cancelled', '2026-06-01', 'Dibatalkan budget dipotong', '2026-05-15T09:00:00+07', '2026-05-20T10:00:00+07');
+
+-- ORDER ITEMS
+insert into public.order_items (order_id, tipe, nama, qty, satuan, harga_satuan, hpp) values
+  ('52000001-0000-0000-0000-000000000001', 'produk',   'Neon Box 80x40',            1,  'pcs', 2800000, 1400000),
+  ('52000001-0000-0000-0000-000000000002', 'produk',   'Backdrop Foto 3x2m',        1,  'pcs', 1500000,  700000),
+  ('52000001-0000-0000-0000-000000000003', 'material', 'Cetak Stiker Vinyl',        50, 'pcs',   15000,    8000),
+  ('52000002-0000-0000-0000-000000000001', 'produk',   'Plang LED Bengkel',         1,  'pcs', 3200000, 1600000),
+  ('52000002-0000-0000-0000-000000000002', 'produk',   'Papan Nama Double Face',    1,  'pcs', 2400000, 1200000),
+  ('52000002-0000-0000-0000-000000000003', 'produk',   'Huruf Timbul Stainless',    1,  'set', 5500000, 2800000),
+  ('52000003-0000-0000-0000-000000000001', 'produk',   'LED Box Plang Toko',        1,  'pcs', 3800000, 1900000),
+  ('52000003-0000-0000-0000-000000000002', 'produk',   'Roll Banner 60x160',        2,  'pcs',  450000,  200000),
+  ('52000004-0000-0000-0000-000000000001', 'produk',   'Spanduk Menu 3x1m',         1,  'pcs',  350000,  150000),
+  ('52000005-0000-0000-0000-000000000001', 'produk',   'Neon Sign Script Outdoor',  1,  'pcs', 4500000, 2200000),
+  ('52000005-0000-0000-0000-000000000002', 'material', 'Stiker Cutting Vinyl',      1,  'm²',   280000,  120000),
+  ('52000006-0000-0000-0000-000000000001', 'produk',   'Neon Box Apotek 120x60',    1,  'pcs', 3200000, 1600000),
+  ('52000006-0000-0000-0000-000000000002', 'produk',   'Signage Akrilik Cermin',    1,  'pcs', 1800000,  900000),
+  ('52000007-0000-0000-0000-000000000001', 'produk',   'Huruf Timbul SS304',        1,  'set', 6500000, 3200000),
+  ('52000007-0000-0000-0000-000000000002', 'produk',   'Billboard Mini 200x100',    1,  'pcs', 4200000, 2100000),
+  ('52000007-0000-0000-0000-000000000003', 'produk',   'Display Stand Akrilik',     3,  'pcs',  750000,  350000),
+  ('52000008-0000-0000-0000-000000000001', 'produk',   'Spanduk Banner Flexi 3x1',  1,  'pcs',  350000,  140000),
+  ('52000008-0000-0000-0000-000000000002', 'produk',   'Plang Nama Kompleks',       1,  'pcs', 5200000, 2600000),
+  ('52000009-0000-0000-0000-000000000001', 'produk',   'Neon Box 80x40',            1,  'pcs', 2800000, 1400000),
+  ('52000009-0000-0000-0000-000000000002', 'produk',   'Papan Petunjuk Ruangan',    4,  'pcs',  650000,  300000),
+  ('52000009-0000-0000-0000-000000000003', 'material', 'Stiker Kaca Frosted',       2,  'm²',   180000,   85000),
+  ('52000009-0000-0000-0000-000000000004', 'produk',   'Spanduk Grand Opening',     2,  'pcs',  420000,  180000),
+  ('52000010-0000-0000-0000-000000000001', 'produk',   'Neon Box 100x50',           1,  'pcs', 3000000, 1500000);
+
+-- PAYMENTS
+insert into public.order_payments (order_id, tipe, nominal, tanggal, catatan, created_at) values
+  ('52000001-0000-0000-0000-000000000001', 'dp',        1400000, '2026-06-01T10:00:00+07', 'DP 50%',    '2026-06-01T10:00:00+07'),
+  ('52000001-0000-0000-0000-000000000002', 'dp',         750000, '2026-06-02T11:00:00+07', 'DP 50%',    '2026-06-02T11:00:00+07'),
+  ('52000002-0000-0000-0000-000000000001', 'dp',        1600000, '2026-05-30T10:00:00+07', 'DP 50%',    '2026-05-30T10:00:00+07'),
+  ('52000002-0000-0000-0000-000000000002', 'dp',        1200000, '2026-05-29T10:00:00+07', 'DP 50%',    '2026-05-29T10:00:00+07'),
+  ('52000006-0000-0000-0000-000000000001', 'dp',        1600000, '2026-05-20T10:00:00+07', 'DP 50%',    '2026-05-20T10:00:00+07'),
+  ('52000007-0000-0000-0000-000000000001', 'dp',        3000000, '2026-05-18T10:00:00+07', 'DP 50%',    '2026-05-18T10:00:00+07'),
+  ('52000007-0000-0000-0000-000000000002', 'dp',        2100000, '2026-05-17T10:00:00+07', 'DP 50%',    '2026-05-17T10:00:00+07'),
+  ('52000008-0000-0000-0000-000000000001', 'dp',         175000, '2026-05-14T10:00:00+07', 'DP 50%',    '2026-05-14T10:00:00+07'),
+  ('52000008-0000-0000-0000-000000000002', 'dp',        2600000, '2026-05-13T10:00:00+07', 'DP 50%',    '2026-05-13T10:00:00+07'),
+  ('52000009-0000-0000-0000-000000000001', 'dp',        1400000, '2026-05-10T10:00:00+07', 'DP 50%',    '2026-05-10T10:00:00+07'),
+  ('52000009-0000-0000-0000-000000000001', 'pelunasan', 1400000, '2026-05-29T14:00:00+07', 'Pelunasan', '2026-05-29T14:00:00+07'),
+  ('52000009-0000-0000-0000-000000000002', 'lunas',     2600000, '2026-05-27T14:00:00+07', 'Lunas',     '2026-05-27T14:00:00+07'),
+  ('52000009-0000-0000-0000-000000000003', 'lunas',      360000, '2026-05-24T14:00:00+07', 'Lunas',     '2026-05-24T14:00:00+07'),
+  ('52000009-0000-0000-0000-000000000004', 'dp',         840000, '2026-05-01T10:00:00+07', 'DP 50%',    '2026-05-01T10:00:00+07'),
+  ('52000009-0000-0000-0000-000000000004', 'pelunasan',  840000, '2026-05-19T14:00:00+07', 'Pelunasan', '2026-05-19T14:00:00+07');
+
+-- INFLOW Juni 2026 (dashboard bulan ini)
+insert into public.inflow (tanggal, nominal, keterangan, account_id, ref_id, created_at) values
+  ('2026-06-01T10:00:00+07', 1400000, 'DP - INV-20260601-001', '40000000-0000-0000-0000-000000000002', '52000001-0000-0000-0000-000000000001', '2026-06-01T10:00:00+07'),
+  ('2026-06-02T11:00:00+07',  750000, 'DP - INV-20260602-001', '40000000-0000-0000-0000-000000000002', '52000001-0000-0000-0000-000000000002', '2026-06-02T11:00:00+07'),
+  ('2026-06-04T09:00:00+07',  850000, 'Pemasukan lain-lain',   '40000000-0000-0000-0000-000000000001', null, '2026-06-04T09:00:00+07'),
+  ('2026-06-05T14:00:00+07', 2800000, 'Pelunasan banner walk-in', '40000000-0000-0000-0000-000000000001', null, '2026-06-05T14:00:00+07');
+
+-- OUTFLOW Juni 2026
+insert into public.outflow (tanggal, nominal, keterangan, kategori, account_id, created_at) values
+  ('2026-06-02T09:00:00+07', 350000, 'Beli lem dan aksesori produksi', 'pembelian_bahan_baku', '40000000-0000-0000-0000-000000000001', '2026-06-02T09:00:00+07'),
+  ('2026-06-03T13:00:00+07', 200000, 'Bensin operasional',             null,                   '40000000-0000-0000-0000-000000000001', '2026-06-03T13:00:00+07'),
+  ('2026-06-05T10:00:00+07', 450000, 'Beli vinyl Oracal restock',      'pembelian_bahan_baku', '40000000-0000-0000-0000-000000000002', '2026-06-05T10:00:00+07');

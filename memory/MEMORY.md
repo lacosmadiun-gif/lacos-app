@@ -6,7 +6,7 @@
 - [Repo Cleanup Audit](repo_cleanup_audit.md) - peta working tree `lacos-app`, risiko per layer, urutan commit/branch, dan aturan staging agar cleanup tidak mencampur fitur
 
 ## Local Dev
-- [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live (2026-05-25)
+- [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live (2026-05-25). Lihat juga README.md section "Local Dev" untuk instruksi lengkap per device baru.
 
 ## Mobile App (Aktif dikerjakan)
 - [Mobile App](project_mobile.md) — **BACA INI DULU** jika menyentuh folder `mobile/`. Quasar v2 + Capacitor v7, semua fitur, gotchas, API endpoints, status implementasi (2026-05-21)
@@ -14,7 +14,7 @@
 ## Webapp Desktop — Fitur Terbaru
 - [Dashboard](project_dashboard.md) — SELESAI 2026-06-06: hero KPIs, health row (hutang/piutang/overdue), SVG area chart, period picker, order pipeline
 - [Sidebar Navbar](project_sidebar.md) — SELESAI 2026-06-06: grouped nav + flyout (Untitled UI style), arsitektur JS/CSS lengkap, permission integration
-- [Phase 2 — Tasks & Deadlines](project_phase2.md) — SELESAI 2026-05-25: staff_tasks + order_stage_deadlines, halaman Tugas + Deadline, integrasi ke order detail, OVERDUE badge
+- [Phase 2 — Tasks & Deadlines](project_phase2.md) — ⚠️ OUTDATED 2026-06-06: halaman Tugas + Deadline dihapus dari navbar. Diganti checklist inline di order detail (lihat PROJECT_STATE.md sesi 2). `staff_tasks` tabel masih dipakai, sekarang dengan `trello_checklist_id` + `trello_item_id`.
 
 ## Webapp Desktop — Referensi
 - [Deploy Workflow](feedback_deploy_workflow.md) — urutan deploy worker → pages, jangan skip npm install

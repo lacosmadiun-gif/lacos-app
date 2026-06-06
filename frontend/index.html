@@ -2361,18 +2361,6 @@
         </svg>
       </div>
       <div class="ni-group-children" id="grp-ops-ch">
-        <div class="ni" data-perm="tasks" onclick="go('tasks')" title="Tugas">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-          </svg>
-          <span class="ni-label">Tugas</span>
-        </div>
-        <div class="ni" data-perm="tasks" onclick="go('deadlines')" title="Deadline">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-          </svg>
-          <span class="ni-label">Deadline</span>
-        </div>
         <div class="ni" data-perm="pengadaan" onclick="go('pengadaan')" title="Pengadaan">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
@@ -2654,7 +2642,7 @@
               <div class="hc-val" id="d-piutang-val" style="color:var(--warning)">—</div>
               <div class="hc-sub">belum lunas dari order aktif</div>
             </div>
-            <div class="card health-card" id="d-overdue-card" style="cursor:pointer" onclick="go('deadlines')">
+            <div class="card health-card" id="d-overdue-card" style="cursor:pointer" onclick="go('timeline')">
               <div class="hc-top">
                 <div class="hc-label">Deadline Terlewat</div>
                 <span class="hc-badge hc-badge--danger" id="d-overdue-badge">—</span>
@@ -7297,8 +7285,6 @@
           // ── SIDEBAR GROUPS + FLYOUT ──
           const _sbGroups = {
             'grp-ops': { label: 'Operasional', children: [
-              {id:'tasks',    label:'Tugas',     icon:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'},
-              {id:'deadlines',label:'Deadline',  icon:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>'},
               {id:'pengadaan',label:'Pengadaan', icon:'<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M12 11v6M9 14h6"/>'},
               {id:'keuangan', label:'Keuangan',  icon:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><polyline points="22 20 2 20"/>'},
               {id:'absensi',  label:'Absensi',   icon:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 16l2 2 4-5"/>'},
@@ -9051,8 +9037,6 @@
             keuangan: 'Keuangan',
             timeline: 'Timeline',
             pengadaan: 'Pengadaan',
-            tasks: 'Tugas',
-            deadlines: 'Deadline',
             absensi: 'Absensi',
             katalog: 'Katalog Publik',
             portfolio: 'Portfolio',
@@ -9118,8 +9102,6 @@
               loadPurchases().then(rPengadaan);
               loadHutang().then(rHutang);
             }
-            if (p === 'tasks') loadTasks().then(rTasks);
-            if (p === 'deadlines') loadDeadlines().then(rDeadlines);
             if (p === 'absensi') {
               loadAttendance();
             }
@@ -9261,6 +9243,38 @@
                 </tr>`).join('')}
               </tbody>
             </table></div>`;
+          }
+
+          // ── CHECKLIST (per-order, di order modal) ──────────────
+          async function addChecklistItem(orderId) {
+            const inp = document.getElementById('ck-new-input');
+            if (!inp) return;
+            const title = inp.value.trim();
+            if (!title) return;
+            inp.disabled = true;
+            const task = await api('POST', '/tasks', { entity_type: 'order', entity_id: orderId, title });
+            if (task?.id) {
+              _ojTasks = [...(_ojTasks || []), task];
+              inp.value = '';
+              renderOrdModal();
+            }
+            inp.disabled = false;
+          }
+
+          async function toggleChecklistItem(taskId, checked) {
+            const updated = checked
+              ? await api('POST', `/tasks/${taskId}/complete`)
+              : await api('PATCH', `/tasks/${taskId}`, { status: 'todo' });
+            if (updated?.id) {
+              _ojTasks = _ojTasks.map(t => t.id === taskId ? updated : t);
+              renderOrdModal();
+            }
+          }
+
+          async function deleteChecklistItem(taskId) {
+            await api('DELETE', `/tasks/${taskId}`);
+            _ojTasks = (_ojTasks || []).filter(t => t.id !== taskId);
+            renderOrdModal();
           }
 
           function openAddTask(orderId) {
@@ -11760,22 +11774,17 @@
                 </div>
               </div>`;
             // ── Next task card ──
-            const _nextTask = Array.isArray(_ojTasks) ? _ojTasks.find(t => t.status !== 'done') : null;
-            const _stColor2 = { todo: 'var(--text3)', in_progress: 'var(--info)', blocked: 'var(--accent2)' };
-            const _stLabel2 = { todo: 'Todo', in_progress: 'Dikerjakan', blocked: 'Blocked' };
             const _taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
-            const _pendingCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status !== 'done').length : 0;
-            const nextTaskCardHtml = _nextTask ? `
-              <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card)">
-                <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:linear-gradient(135deg,var(--info),#6366f1);color:#fff;flex-shrink:0">
-                  ${esc((_nextTask.assigned_user?.nama || _nextTask.assigned_role || '?').slice(0,1).toUpperCase())}
-                </div>
-                <div style="flex:1;min-width:0">
-                  <div style="font-size:12px;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(_nextTask.title)}</div>
-                  <div style="font-size:10px;color:var(--text3)">${_nextTask.assigned_user?.nama ? esc(_nextTask.assigned_user.nama) : (_nextTask.assigned_role ? esc(_nextTask.assigned_role) : 'Belum ditugaskan')}${_nextTask.due_at ? ' · ' + new Date(_nextTask.due_at).toLocaleDateString('id-ID', {day:'2-digit',month:'short'}) : ''}</div>
-                </div>
-                <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;flex-shrink:0;color:${_stColor2[_nextTask.status]||'var(--text3)'};background:${_stColor2[_nextTask.status]||'var(--text3)'}18;border:1px solid ${_stColor2[_nextTask.status]||'var(--text3)'}33">${_stLabel2[_nextTask.status]||_nextTask.status}</span>
-              </div>` : '';
+            const _doneCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status === 'done').length : 0;
+            const checklistItemsHtml = _taskCount
+              ? _ojTasks.map(t => `
+                  <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
+                    <input type="checkbox" ${t.status==='done'?'checked':''} onchange="toggleChecklistItem('${t.id}',this.checked)" style="flex-shrink:0;cursor:pointer;width:14px;height:14px;accent-color:var(--acc)">
+                    <span style="flex:1;font-size:12px;${t.status==='done'?'text-decoration:line-through;color:var(--text3)':'color:var(--text)'}">${esc(t.title)}</span>
+                    ${t.created_by_user?.nama ? `<span style="font-size:10px;color:var(--text3);flex-shrink:0">${esc(t.created_by_user.nama)}</span>` : (t.assigned_role ? `<span style="font-size:10px;color:var(--text3);flex-shrink:0">${esc(t.assigned_role)}</span>` : '')}
+                    ${!lockOrdEdits ? `<button class="btn-icon" onclick="deleteChecklistItem('${t.id}')" style="opacity:0.35;flex-shrink:0;padding:1px" title="Hapus"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
+                  </div>`).join('')
+              : `<div style="font-size:12px;color:var(--text3)">Belum ada checklist item</div>`;
             // ── Stage deadlines list (for live rail) ──
             const _sdColor2 = { overdue: 'var(--accent2)', warning: 'var(--warning)', active: 'var(--success)', completed: 'var(--text3)' };
             const _sdLabel2 = { overdue: 'Terlambat', warning: 'Segera', active: 'Aktif', completed: 'Selesai' };
@@ -11955,11 +11964,10 @@
                 ${stageTimelineHtml}
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                    <div class="od-section-title" style="margin:0">Tugas (${_pendingCount} pending)</div>
-                    ${hasPermission('tasks') && !lockOrdEdits ? `<button class="btn btn-sm btn-ghost" onclick="openAddTask('${o.id}')">+ Tambah</button>` : ''}
+                    <div class="od-section-title" style="margin:0">Checklist${_taskCount > 0 ? ` <span style="font-weight:400;font-size:11px;color:var(--text3)">(${_doneCount}/${_taskCount})</span>` : ''}</div>
                   </div>
-                  ${nextTaskCardHtml || `<div style="font-size:12px;color:var(--text3)">Tidak ada tugas pending</div>`}
-                  ${_taskCount > 1 ? `<div style="margin-top:6px;font-size:11px;color:var(--text3);cursor:pointer" onclick="go('tasks')">Lihat semua ${_taskCount} tugas →</div>` : ''}
+                  <div>${checklistItemsHtml}</div>
+                  ${!lockOrdEdits ? `<div style="display:flex;gap:6px;margin-top:8px"><input class="inp" id="ck-new-input" placeholder="Tambah item..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')">+</button></div>` : ''}
                 </div>
                 ${isCS ? `<div>
                   <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>

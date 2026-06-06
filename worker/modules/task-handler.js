@@ -1,13 +1,12 @@
 import { validateDeps } from './contracts.js';
 
-export function createTaskHandler({ sbFetch, ok, err, respond }) {
+export function createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem }) {
   validateDeps('createTaskHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
 
   // ── ENRICH: tambah info entity + user ke task list ─────────
   async function enrichTasks(env, tasks) {
     if (!tasks.length) return tasks;
 
-    // Kumpulkan order IDs dan user IDs unik
     const orderIds = [...new Set(tasks.filter(t => t.entity_type === 'order').map(t => t.entity_id))];
     const userIds  = [...new Set([
       ...tasks.map(t => t.assigned_user_id),
@@ -53,6 +52,53 @@ export function createTaskHandler({ sbFetch, ok, err, respond }) {
     return new Date().toISOString();
   }
 
+  async function getOrderTrelloCard(env, entityType, entityId) {
+    if (entityType !== 'order' || !entityId) return null;
+    const { data } = await sbFetch(env, `/orders?id=eq.${entityId}&select=id,trello_card_id`);
+    const order = Array.isArray(data) ? data[0] : null;
+    return order?.trello_card_id || null;
+  }
+
+  // Fire-and-forget Trello checklist sync when adding an item
+  function syncTrelloAdd(env, task) {
+    if (!trelloEnsureChecklist || !trelloAddCheckItem) return;
+    (async () => {
+      try {
+        const cardId = await getOrderTrelloCard(env, task.entity_type, task.entity_id);
+        if (!cardId) return;
+        const { ok: clOk, checklistId } = await trelloEnsureChecklist(env, cardId);
+        if (!clOk) return;
+        const { ok: itemOk, itemId } = await trelloAddCheckItem(env, checklistId, task.title);
+        if (!itemOk || !itemId) return;
+        await sbFetch(env, `/staff_tasks?id=eq.${task.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ trello_checklist_id: checklistId, trello_item_id: itemId }),
+        });
+      } catch {}
+    })();
+  }
+
+  // Fire-and-forget Trello state update (complete / incomplete)
+  function syncTrelloState(env, task, state) {
+    if (!trelloSetCheckItemState || !task.trello_item_id) return;
+    (async () => {
+      try {
+        const cardId = await getOrderTrelloCard(env, task.entity_type, task.entity_id);
+        if (cardId) await trelloSetCheckItemState(env, cardId, task.trello_item_id, state);
+      } catch {}
+    })();
+  }
+
+  // Fire-and-forget Trello check item deletion
+  function syncTrelloDelete(env, task) {
+    if (!trelloDeleteCheckItem || !task.trello_checklist_id || !task.trello_item_id) return;
+    (async () => {
+      try {
+        await trelloDeleteCheckItem(env, task.trello_checklist_id, task.trello_item_id);
+      } catch {}
+    })();
+  }
+
   // ── MAIN HANDLER ───────────────────────────────────────────
   return async function handleTasks(request, env, origin, id, sub, user) {
     const method = request.method;
@@ -77,7 +123,6 @@ export function createTaskHandler({ sbFetch, ok, err, respond }) {
         if (entityType) q += `&entity_type=eq.${entityType}`;
         if (entityId)   q += `&entity_id=eq.${entityId}`;
 
-        // Filter due date
         if (due === 'today') {
           const { start, end } = todayRange();
           q += `&due_at=gte.${start}&due_at=lt.${end}`;
@@ -123,6 +168,8 @@ export function createTaskHandler({ sbFetch, ok, err, respond }) {
         if (!saveOk) return err('Gagal membuat task', 500, origin);
 
         const task = Array.isArray(saved) ? saved[0] : saved;
+        // Sync ke Trello (fire-and-forget)
+        if (task?.id) syncTrelloAdd(env, task);
         return respond(task, 201, origin);
       }
 
@@ -131,10 +178,8 @@ export function createTaskHandler({ sbFetch, ok, err, respond }) {
 
     // ── SUB-ROUTES (/tasks/:id/complete, /block, /unblock) ──
     if (sub) {
-      // GET /tasks/:id/* — bukan route valid
       if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
 
-      // Ambil task dulu
       const { data: td } = await sbFetch(env, `/staff_tasks?id=eq.${id}&select=*`);
       const task = Array.isArray(td) ? td[0] : null;
       if (!task) return err('Task tidak ditemukan', 404, origin);
@@ -144,12 +189,9 @@ export function createTaskHandler({ sbFetch, ok, err, respond }) {
         if (task.status === 'done') return ok({ ...task, message: 'Task sudah selesai' }, origin);
         await sbFetch(env, `/staff_tasks?id=eq.${id}`, {
           method: 'PATCH',
-          body: JSON.stringify({
-            status:       'done',
-            completed_at: nowIso(),
-            blocked_reason: null,
-          }),
+          body: JSON.stringify({ status: 'done', completed_at: nowIso(), blocked_reason: null }),
         });
+        syncTrelloState(env, task, 'complete');
         const { data: updated } = await sbFetch(env, `/staff_tasks?id=eq.${id}&select=*`);
         return ok(Array.isArray(updated) ? updated[0] : updated, origin);
       }
@@ -193,22 +235,21 @@ export function createTaskHandler({ sbFetch, ok, err, respond }) {
     if (method === 'PATCH') {
       const body = await request.json();
 
+      // Ambil task sekarang untuk Trello sync
+      const { data: currentData } = await sbFetch(env, `/staff_tasks?id=eq.${id}&select=*`);
+      const currentTask = Array.isArray(currentData) ? currentData[0] : null;
+      if (!currentTask) return err('Task tidak ditemukan', 404, origin);
+
       const allowed = ['title', 'description', 'assigned_role', 'assigned_user_id', 'priority', 'status', 'due_at'];
       const patch   = {};
-
       for (const key of allowed) {
-        if (key in body) {
-          patch[key] = body[key];
-        }
+        if (key in body) patch[key] = body[key];
       }
 
-      // Validasi status kalau diubah langsung via PATCH
       if (patch.status && !['todo', 'in_progress', 'blocked', 'done'].includes(patch.status)) {
         return err('Status tidak valid', 400, origin);
       }
-      // Kalau mark done via PATCH, set completed_at juga
       if (patch.status === 'done') patch.completed_at = nowIso();
-      // Kalau kembali dari done, clear completed_at
       if (patch.status && patch.status !== 'done') patch.completed_at = null;
 
       if (!Object.keys(patch).length) return err('Tidak ada field yang diubah', 400, origin);
@@ -219,6 +260,12 @@ export function createTaskHandler({ sbFetch, ok, err, respond }) {
       });
       if (!patchOk) return err('Gagal update task', 500, origin);
 
+      // Trello state sync ketika status berubah
+      if (patch.status && currentTask.trello_item_id) {
+        const trelloState = patch.status === 'done' ? 'complete' : 'incomplete';
+        syncTrelloState(env, currentTask, trelloState);
+      }
+
       const { data: updated } = await sbFetch(env, `/staff_tasks?id=eq.${id}&select=*`);
       if (!Array.isArray(updated) || !updated.length) return err('Task tidak ditemukan', 404, origin);
       const [enriched] = await enrichTasks(env, [updated[0]]);
@@ -227,9 +274,11 @@ export function createTaskHandler({ sbFetch, ok, err, respond }) {
 
     // DELETE /tasks/:id
     if (method === 'DELETE') {
-      const { data: td } = await sbFetch(env, `/staff_tasks?id=eq.${id}&select=id`);
-      if (!Array.isArray(td) || !td.length) return err('Task tidak ditemukan', 404, origin);
+      const { data: td } = await sbFetch(env, `/staff_tasks?id=eq.${id}&select=*`);
+      const task = Array.isArray(td) ? td[0] : null;
+      if (!task) return err('Task tidak ditemukan', 404, origin);
       await sbFetch(env, `/staff_tasks?id=eq.${id}`, { method: 'DELETE' });
+      syncTrelloDelete(env, task);
       return ok({ ok: true }, origin);
     }
 

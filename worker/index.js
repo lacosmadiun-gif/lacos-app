@@ -380,7 +380,7 @@ const { handlePortfolio }     = createPortfolioHandler({ sbFetch, ok, err });
 const { handleArticles }      = createArticlesHandler({ sbFetch, ok, err });
 const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
 
-const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond });
+const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
 const handleDeadlines = createDeadlineHandler({ sbFetch, ok, err, respond });
 
 async function sbSignIn(env, email, password) {
@@ -1658,6 +1658,70 @@ async function trelloDeleteCard(env, cardId) {
   try { data = JSON.parse(text); } catch { data = text; }
   if (!res.ok) return { ok: false, error: data?.message || JSON.stringify(data) };
   return { ok: true };
+}
+
+// ── TRELLO CHECKLIST HELPERS ────────────────────────────────────────────────
+async function trelloEnsureChecklist(env, cardId) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token || !cardId) return { ok: false };
+  try {
+    const listRes = await fetch(`https://api.trello.com/1/cards/${cardId}/checklists?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`);
+    if (!listRes.ok) return { ok: false };
+    const cls = await listRes.json();
+    const existing = cls.find(c => c.name === 'Checklist Tim');
+    if (existing) return { ok: true, checklistId: existing.id };
+    const createRes = await fetch(`https://api.trello.com/1/checklists?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ idCard: cardId, name: 'Checklist Tim' }),
+    });
+    if (!createRes.ok) return { ok: false };
+    const cl = await createRes.json();
+    return { ok: true, checklistId: cl.id };
+  } catch { return { ok: false }; }
+}
+
+async function trelloAddCheckItem(env, checklistId, title) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token || !checklistId) return { ok: false };
+  try {
+    const res = await fetch(`https://api.trello.com/1/checklists/${checklistId}/checkItems?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ name: title }),
+    });
+    if (!res.ok) return { ok: false };
+    const item = await res.json();
+    return { ok: true, itemId: item.id };
+  } catch { return { ok: false }; }
+}
+
+async function trelloSetCheckItemState(env, cardId, checkItemId, state) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token || !cardId || !checkItemId) return { ok: false };
+  try {
+    const res = await fetch(`https://api.trello.com/1/cards/${cardId}/checkItem/${checkItemId}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ state }),
+    });
+    return { ok: res.ok };
+  } catch { return { ok: false }; }
+}
+
+async function trelloDeleteCheckItem(env, checklistId, checkItemId) {
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token || !checklistId || !checkItemId) return { ok: false };
+  try {
+    const res = await fetch(`https://api.trello.com/1/checklists/${checklistId}/checkItems/${checkItemId}?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`, {
+      method: 'DELETE',
+    });
+    return { ok: res.ok };
+  } catch { return { ok: false }; }
 }
 
 async function trelloRenameCard(env, cardId, order) {
