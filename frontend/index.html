@@ -6783,15 +6783,31 @@
               <div class="fld">
                 <label>Kategori</label>
                 <input class="inp" id="of-kategori" placeholder="Operasional, Bahan Baku, Gaji, dll" list="of-kat-list"
-                  autocomplete="off" />
+                  autocomplete="off" oninput="onOfKategoriChange()" />
                 <datalist id="of-kat-list">
                   <option value="Bahan Baku" />
                   <option value="Operasional" />
                   <option value="Gaji" />
                   <option value="Transportasi" />
                   <option value="Peralatan" />
+                  <option value="Kerugian Material" />
                   <option value="Lain-lain" />
                 </datalist>
+              </div>
+              <div class="fld" id="of-kerugian-wrap" style="display:none">
+                <label>Material Rusak *</label>
+                <div class="csel">
+                  <input type="hidden" id="of-mat-id" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih material —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+                  <input class="inp" id="of-kerugian-qty" type="number" min="0" step="0.001" placeholder="Qty rusak" oninput="calcKerugianNominal()" style="margin:0" />
+                  <input class="inp" id="of-kerugian-satuan" placeholder="Unit" readonly style="margin:0;color:var(--text3);background:var(--surface)" />
+                </div>
               </div>
               <div class="fld">
                 <label>Keterangan</label>
@@ -7548,7 +7564,7 @@
           const TL_COLS = [
             { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:'#4fa3e0', statuses:['confirmed'] },
             { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:'#a78bfa', statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
-            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:'var(--warning)', statuses:['ready_for_production','in_production','production_done'] },
+            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:'#fb923c', statuses:['ready_for_production','in_production','production_done'] },
           ];
 
           function rTimeline() {
@@ -7861,6 +7877,29 @@
             if (qty > 0 && harga > 0) document.getElementById('of-nominal').value = qty * harga;
           }
 
+          function onOfKategoriChange() {
+            const v = (document.getElementById('of-kategori').value || '').trim().toLowerCase();
+            const wrap = document.getElementById('of-kerugian-wrap');
+            if (!wrap) return;
+            const isKerugian = v === 'kerugian material';
+            wrap.style.display = isKerugian ? '' : 'none';
+            if (!isKerugian) {
+              csSetVal('of-mat-id', '');
+              document.getElementById('of-kerugian-qty').value = '';
+              document.getElementById('of-kerugian-satuan').value = '';
+            }
+          }
+
+          function calcKerugianNominal() {
+            const matId = csVal('of-mat-id');
+            const qty = parseFloat(document.getElementById('of-kerugian-qty').value) || 0;
+            const mat = M.find(m => m.id === matId);
+            if (mat) {
+              document.getElementById('of-kerugian-satuan').value = mat.u || '';
+              if (qty > 0 && mat.h > 0) document.getElementById('of-nominal').value = Math.round(qty * mat.h);
+            }
+          }
+
           function calcIfNominal() {
             const qty = parseFloat(document.getElementById('if-qty').value) || 0;
             const harga = parseFloat(document.getElementById('if-harga').value) || 0;
@@ -7876,8 +7915,13 @@
             document.getElementById('of-kategori').value = '';
             document.getElementById('of-keterangan').value = '';
             document.getElementById('of-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('of-kerugian-qty').value = '';
+            document.getElementById('of-kerugian-satuan').value = '';
+            document.getElementById('of-kerugian-wrap').style.display = 'none';
             _populateAccountSelects('of-account');
             csSetVal('of-account', '');
+            csSetOptions('of-mat-id', M.map(m => ({ val: m.id, label: `${m.n}${m.u ? ' · ' + m.u : ''}` })), '');
+            CSEL_ONCHANGE['of-mat-id'] = () => calcKerugianNominal();
             oModal('mo-outflow');
           }
 
@@ -7893,14 +7937,27 @@
             const dateStr = document.getElementById('of-tanggal').value || new Date().toISOString().slice(0, 10);
             const now = new Date();
             const tanggal = new Date(`${dateStr}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`).toISOString();
+
+            const isKerugian = (kategori || '').toLowerCase() === 'kerugian material';
+            const kerugianMatId = isKerugian ? csVal('of-mat-id') : null;
+            const kerugianQty = isKerugian ? (parseFloat(document.getElementById('of-kerugian-qty').value) || 0) : 0;
+            if (isKerugian && (!kerugianMatId || kerugianQty <= 0)) {
+              toast('Pilih material dan qty rusak'); return;
+            }
+
             try {
               const saved = await api('POST', '/pembukuan', { tipe: 'outflow', nominal, kategori, keterangan, tanggal, account_id, qty, satuan, harga_per_unit });
+              if (isKerugian && kerugianMatId) {
+                await api('POST', '/stok-mutasi', { material_id: kerugianMatId, qty_delta: -kerugianQty, tipe: 'kerugian', keterangan: keterangan || 'Kerugian material' });
+                const mat = M.find(m => m.id === kerugianMatId);
+                if (mat) mat.sq = Math.max(0, mat.sq - kerugianQty);
+              }
               PEMBUKUAN.unshift({ ...saved, tipe: 'outflow' });
               PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
               cModal('mo-outflow');
               rPembukuan();
-              toast('Pengeluaran dicatat');
-            } catch { toast('Gagal simpan pengeluaran'); }
+              toast(isKerugian ? 'Kerugian material dicatat + stok dikurangi' : 'Pengeluaran dicatat');
+            } catch (e) { toast('Gagal simpan: ' + (e.message || '')); }
           }
 
           // ── INFLOW ────────────────────────────────────────────────────────────────
