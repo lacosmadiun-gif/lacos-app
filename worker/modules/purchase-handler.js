@@ -49,6 +49,30 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     return total;
   }
 
+  async function getPurchase(env, purchaseId, select = 'id,status,tipe,total_amount,supplier_id') {
+    const { data } = await sbFetch(env, `/purchases?id=eq.${purchaseId}&select=${select}`);
+    return Array.isArray(data) ? data[0] : null;
+  }
+
+  async function requireDraftPurchase(env, purchaseId, actionLabel) {
+    const purchase = await getPurchase(env, purchaseId, 'id,status');
+    if (!purchase) return { error: ['Purchase tidak ditemukan', 404] };
+    if (purchase.status !== 'draft') return { error: [`${actionLabel} hanya bisa dilakukan saat purchase draft`, 400] };
+    return { purchase };
+  }
+
+  async function getPurchaseItemsTotal(env, purchaseId) {
+    const { data } = await sbFetch(env, `/purchase_items?purchase_id=eq.${purchaseId}&select=id,qty,unit_cost`);
+    const items = Array.isArray(data) ? data : [];
+    const total = items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.unit_cost) || 0), 0);
+    return { items, total };
+  }
+
+  async function hasActiveReceipt(env, purchaseId) {
+    const { data } = await sbFetch(env, `/goods_receipts?purchase_id=eq.${purchaseId}&status=eq.confirmed&select=id&limit=1`);
+    return Array.isArray(data) && data.length > 0;
+  }
+
   async function processReceipt(env, purchaseId, receiptId, receiptItems) {
     const mutations = [];
     for (const ri of receiptItems) {
@@ -155,6 +179,62 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     }
 
     // ── PURCHASE ITEMS ──
+    if (sub === 'void') {
+      if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+
+      let body = {};
+      try { body = await request.json(); } catch { body = {}; }
+      const reason = String(body.reason || body.catatan || '').trim() || null;
+      const purchase = await getPurchase(env, purchaseId);
+      if (!purchase) return err('Purchase tidak ditemukan', 404, origin);
+      if (purchase.status === 'voided') return ok(purchase, origin);
+      if (purchase.status === 'draft') return err('Purchase draft bisa dihapus langsung, tidak perlu void', 400, origin);
+      if (purchase.status !== 'confirmed') return err('Void PO hanya bisa untuk purchase confirmed tanpa GR aktif. Void GR dulu untuk PO partial/closed.', 400, origin);
+      if (await hasActiveReceipt(env, purchaseId)) return err('PO sudah punya penerimaan barang. Void GR dulu sebelum void PO.', 400, origin);
+
+      const deletedOutflows = [];
+      let deletedHutang = null;
+
+      if (purchase.tipe === 'cash') {
+        const { data: outflows } = await sbFetch(env, `/outflow?ref_id=eq.${purchaseId}&kategori=eq.pembelian_bahan_baku&select=*`);
+        for (const outflow of (Array.isArray(outflows) ? outflows : [])) {
+          const { ok: delOk } = await sbFetch(env, `/outflow?id=eq.${outflow.id}`, { method: 'DELETE' });
+          if (!delOk) {
+            for (const deletedOutflow of deletedOutflows) {
+              await sbFetch(env, '/outflow', { method: 'POST', body: JSON.stringify(deletedOutflow) });
+            }
+            return err('Gagal membatalkan outflow pembelian', 500, origin);
+          }
+          deletedOutflows.push(outflow);
+        }
+      } else if (purchase.tipe === 'credit') {
+        const { data: hutangRows } = await sbFetch(env, `/hutang?purchase_id=eq.${purchaseId}&select=*`);
+        const hutang = Array.isArray(hutangRows) ? hutangRows[0] : null;
+        if (hutang) {
+          const paidAmount = Number(hutang.paid_amount) || 0;
+          const { data: payments } = await sbFetch(env, `/hutang_payments?hutang_id=eq.${hutang.id}&select=id&limit=1`);
+          if (paidAmount > 0 || (Array.isArray(payments) && payments.length)) {
+            return err('Hutang sudah punya pembayaran. Batalkan pembayaran hutang dulu sebelum void PO.', 400, origin);
+          }
+          const { ok: delOk, data: deleted } = await sbFetch(env, `/hutang?id=eq.${hutang.id}`, { method: 'DELETE' });
+          if (!delOk) return err('Gagal membatalkan hutang dagang', 500, origin);
+          deletedHutang = Array.isArray(deleted) ? deleted[0] : hutang;
+        }
+      }
+
+      const { ok: upOk, data } = await sbFetch(env, `/purchases?id=eq.${purchaseId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'voided', voided_at: new Date().toISOString(), void_reason: reason, updated_at: new Date().toISOString() }),
+      });
+      if (!upOk) {
+        for (const outflow of deletedOutflows) await sbFetch(env, '/outflow', { method: 'POST', body: JSON.stringify(outflow) });
+        if (deletedHutang) await sbFetch(env, '/hutang', { method: 'POST', body: JSON.stringify(deletedHutang) });
+        return err('Gagal update status void purchase', 500, origin);
+      }
+
+      return ok(Array.isArray(data) ? data[0] : data, origin);
+    }
+
     if (sub === 'items') {
       if (!subId) {
         if (method === 'GET') {
@@ -163,6 +243,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           return ok(enriched, origin);
         }
         if (method === 'POST') {
+          const guard = await requireDraftPurchase(env, purchaseId, 'Item purchase');
+          if (guard.error) return err(guard.error[0], guard.error[1], origin);
           const body = await request.json();
           const { ok: saveOk, data } = await sbFetch(env, '/purchase_items', {
             method: 'POST',
@@ -176,6 +258,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       }
       if (subId) {
         if (method === 'PUT') {
+          const guard = await requireDraftPurchase(env, purchaseId, 'Item purchase');
+          if (guard.error) return err(guard.error[0], guard.error[1], origin);
           const body = await request.json();
           const { ok: upOk, data } = await sbFetch(env, `/purchase_items?id=eq.${subId}&purchase_id=eq.${purchaseId}`, {
             method: 'PATCH',
@@ -186,6 +270,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           return ok(Array.isArray(data) ? data[0] : data, origin);
         }
         if (method === 'DELETE') {
+          const guard = await requireDraftPurchase(env, purchaseId, 'Item purchase');
+          if (guard.error) return err(guard.error[0], guard.error[1], origin);
           await sbFetch(env, `/purchase_items?id=eq.${subId}&purchase_id=eq.${purchaseId}`, { method: 'DELETE' });
           await recalcTotal(env, purchaseId);
           return ok({ ok: true }, origin);
@@ -197,14 +283,31 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     // ── GOODS RECEIPTS ──
     if (sub === 'receipts') {
 
-      // Fix #9: VOID GR — DELETE /purchases/:id/receipts/:receiptId
+      // Fix #9: VOID GR — preserve receipt as audit trail
       if (subId && method === 'DELETE') {
+        let body = {};
+        try { body = await request.json(); } catch { body = {}; }
+        const reason = String(body.reason || body.catatan || '').trim() || 'Dibatalkan dari UI Pengadaan';
         const { data: grData } = await sbFetch(env, `/goods_receipts?id=eq.${subId}&purchase_id=eq.${purchaseId}&select=id,status`);
         const gr = Array.isArray(grData) ? grData[0] : null;
         if (!gr) return err('Receipt tidak ditemukan', 404, origin);
+        if (gr.status === 'voided') return ok({ ok: true, already_voided: true }, origin);
+        if (gr.status !== 'confirmed') return err('Hanya receipt confirmed yang bisa di-void', 400, origin);
 
         const { data: griData } = await sbFetch(env, `/goods_receipt_items?goods_receipt_id=eq.${subId}&select=material_id,qty_received`);
         const gris = Array.isArray(griData) ? griData : [];
+        const reversals = [];
+        const rollbackReversals = async () => {
+          for (const reversal of [...reversals].reverse()) {
+            await sbFetch(env, `/materials?id=eq.${reversal.material_id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ stok_qty: reversal.previous_stock, updated_at: new Date().toISOString() }),
+            });
+            if (reversal.mutation_id) {
+              await sbFetch(env, `/stok_mutasi?id=eq.${reversal.mutation_id}`, { method: 'DELETE' });
+            }
+          }
+        };
 
         // Reverse stok per item secara sequential (agar stok_qty tidak race)
         for (const gri of gris) {
@@ -213,28 +316,50 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           const { data: matD } = await sbFetch(env, `/materials?id=eq.${gri.material_id}&select=id,stok_qty`);
           const mat = Array.isArray(matD) ? matD[0] : null;
           if (!mat) continue;
-          const stokBaru = Math.max(0, (Number(mat.stok_qty) || 0) - qty);
-          await Promise.all([
-            sbFetch(env, `/materials?id=eq.${gri.material_id}`, {
-              method: 'PATCH',
-              body: JSON.stringify({ stok_qty: stokBaru, updated_at: new Date().toISOString() }),
+          const previousStock = Number(mat.stok_qty) || 0;
+          const stokBaru = Math.max(0, previousStock - qty);
+          const { ok: matOk } = await sbFetch(env, `/materials?id=eq.${gri.material_id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ stok_qty: stokBaru, updated_at: new Date().toISOString() }),
+          });
+          if (!matOk) {
+            await rollbackReversals();
+            return err('Gagal membalik stok receipt', 500, origin);
+          }
+          const reversal = { material_id: gri.material_id, previous_stock: previousStock, mutation_id: null };
+          reversals.push(reversal);
+          const { ok: mutOk, data: mutData } = await sbFetch(env, '/stok_mutasi', {
+            method: 'POST',
+            body: JSON.stringify({
+              material_id: gri.material_id,
+              tipe: 'koreksi',
+              qty_delta: -qty,
+              stok_qty_baru: stokBaru,
+              keterangan: `Void GR #${subId.slice(-8)}`,
+              ref_id: subId,
             }),
-            sbFetch(env, '/stok_mutasi', {
-              method: 'POST',
-              body: JSON.stringify({
-                material_id: gri.material_id,
-                tipe: 'koreksi',
-                qty_delta: -qty,
-                stok_qty_baru: stokBaru,
-                keterangan: `Void GR #${subId.slice(-8)}`,
-                ref_id: subId,
-              }),
-            }),
-          ]);
+          });
+          if (!mutOk) {
+            await rollbackReversals();
+            return err('Gagal mencatat mutasi void receipt', 500, origin);
+          }
+          const mutation = Array.isArray(mutData) ? mutData[0] : mutData;
+          reversal.mutation_id = mutation?.id || null;
         }
 
-        await sbFetch(env, `/goods_receipt_items?goods_receipt_id=eq.${subId}`, { method: 'DELETE' });
-        await sbFetch(env, `/goods_receipts?id=eq.${subId}`, { method: 'DELETE' });
+        const { ok: receiptOk } = await sbFetch(env, `/goods_receipts?id=eq.${subId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            status: 'voided',
+            voided_at: new Date().toISOString(),
+            void_reason: reason,
+            updated_at: new Date().toISOString(),
+          }),
+        });
+        if (!receiptOk) {
+          await rollbackReversals();
+          return err('Gagal update status void receipt', 500, origin);
+        }
         await updatePurchaseStatusAfterReceipt(env, purchaseId);
         return ok({ ok: true }, origin);
       }
@@ -333,34 +458,39 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
 
       // Fix #4: Guard — metadata edit hanya boleh untuk draft
       if (newStatus === undefined) {
-        const { data: chk } = await sbFetch(env, `/purchases?id=eq.${purchaseId}&select=status`);
-        const currentPo = Array.isArray(chk) ? chk[0] : null;
-        if (!currentPo) return err('Purchase tidak ditemukan', 404, origin);
-        if (currentPo.status !== 'draft') return err('Hanya purchase berstatus draft yang bisa diedit', 400, origin);
+        const guard = await requireDraftPurchase(env, purchaseId, 'Edit purchase');
+        if (guard.error) return err(guard.error[0], guard.error[1], origin);
+
+        const patchPayload = { ...editableFields, updated_at: new Date().toISOString() };
+        const { ok: upOk, data } = await sbFetch(env, `/purchases?id=eq.${purchaseId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patchPayload),
+        });
+        if (!upOk) return err('Gagal update purchase', 500, origin);
+        return ok(Array.isArray(data) ? data[0] : data, origin);
+      }
+
+      if (newStatus !== 'confirmed') {
+        return err('Status purchase hanya bisa dikonfirmasi dari draft. Status penerimaan diubah lewat GR.', 400, origin);
       }
 
       // Snapshot sebelum patch (untuk trigger outflow/hutang saat confirm)
-      let oldPurchase = null;
-      if (newStatus === 'confirmed') {
-        const { data: oldD } = await sbFetch(env, `/purchases?id=eq.${purchaseId}&select=status,tipe,total_amount,supplier_id`);
-        oldPurchase = Array.isArray(oldD) ? oldD[0] : null;
-      }
+      const oldPurchase = await getPurchase(env, purchaseId);
+      if (!oldPurchase) return err('Purchase tidak ditemukan', 404, origin);
+      if (oldPurchase.status !== 'draft') return err('Hanya purchase draft yang bisa dikonfirmasi', 400, origin);
 
-      // Fix #1: PATCH semua field yang dikirim, bukan hanya status
-      const patchPayload = { ...editableFields, updated_at: new Date().toISOString() };
-      if (newStatus !== undefined) patchPayload.status = newStatus;
+      const { items, total: totalAmount } = await getPurchaseItemsTotal(env, purchaseId);
+      if (!items.length) return err('Purchase wajib punya minimal 1 item', 400, origin);
+      if (totalAmount <= 0) return err('Total purchase harus lebih dari 0', 400, origin);
+      if (oldPurchase.tipe === 'cash' && !accountId) return err('Akun sumber wajib untuk PO cash', 400, origin);
 
-      const { ok: upOk, data } = await sbFetch(env, `/purchases?id=eq.${purchaseId}`, {
-        method: 'PATCH',
-        body: JSON.stringify(patchPayload),
-      });
-      if (!upOk) return err('Gagal update purchase', 500, origin);
-      const updated = Array.isArray(data) ? data[0] : data;
+      let createdOutflowId = null;
+      let createdHutangId = null;
 
       // On confirm: wire pembukuan + hutang (hanya sekali, dari non-confirmed → confirmed)
       if (newStatus === 'confirmed' && oldPurchase && oldPurchase.status !== 'confirmed') {
         const supNama = await getSupplierName(env, oldPurchase.supplier_id);
-        const totalAmount = Number(oldPurchase.total_amount) || 0;
+        // totalAmount sudah dihitung dari purchase_items di atas.
 
         if (oldPurchase.tipe === 'cash') {
           // Fix #5: Idempotency check untuk outflow cash
@@ -374,17 +504,19 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
               ref_id: purchaseId,
             };
             if (accountId) outflowPayload.account_id = accountId;
-            const { ok: outflowOk } = await sbFetch(env, '/outflow', {
+            const { ok: outflowOk, data: outflowData } = await sbFetch(env, '/outflow', {
               method: 'POST',
               body: JSON.stringify(outflowPayload),
             });
-            if (!outflowOk) console.error(`[outflow-create] failed for purchase ${purchaseId}`);
+            if (!outflowOk) return err('Gagal buat outflow pembelian', 500, origin);
+            const outflow = Array.isArray(outflowData) ? outflowData[0] : outflowData;
+            createdOutflowId = outflow?.id || null;
           }
         } else if (oldPurchase.tipe === 'credit') {
           // Hutang: idempotency check sudah ada sebelumnya, dipertahankan
           const { data: existing } = await sbFetch(env, `/hutang?purchase_id=eq.${purchaseId}&select=id`);
           if (!Array.isArray(existing) || !existing.length) {
-            const { ok: hutangOk } = await sbFetch(env, '/hutang', {
+            const { ok: hutangOk, data: hutangData } = await sbFetch(env, '/hutang', {
               method: 'POST',
               body: JSON.stringify({
                 purchase_id: purchaseId,
@@ -394,12 +526,24 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
                 status: 'unpaid',
               }),
             });
-            if (!hutangOk) console.error(`[hutang-create] failed for purchase ${purchaseId}`);
+            if (!hutangOk) return err('Gagal buat hutang dagang', 500, origin);
+            const hutang = Array.isArray(hutangData) ? hutangData[0] : hutangData;
+            createdHutangId = hutang?.id || null;
           }
         }
       }
 
-      return ok(updated, origin);
+      const { ok: upOk, data } = await sbFetch(env, `/purchases?id=eq.${purchaseId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'confirmed', total_amount: totalAmount, updated_at: new Date().toISOString() }),
+      });
+      if (!upOk) {
+        if (createdOutflowId) await sbFetch(env, `/outflow?id=eq.${createdOutflowId}`, { method: 'DELETE' });
+        if (createdHutangId) await sbFetch(env, `/hutang?id=eq.${createdHutangId}`, { method: 'DELETE' });
+        return err('Gagal update status purchase', 500, origin);
+      }
+
+      return ok(Array.isArray(data) ? data[0] : data, origin);
     }
 
     if (method === 'DELETE') {

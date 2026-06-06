@@ -90,7 +90,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   const pbMatch = path.match(/^\/pembukuan(?:\/([^/]+))?$/);
   if (pbMatch) return handlePembukuan(request, env, origin, pbMatch[1]);
 
-  const purchaseMatch = path.match(/^\/purchases(?:\/([^/]+)(?:\/(items|receipts)(?:\/([^/]+))?)?)?$/);
+  const purchaseMatch = path.match(/^\/purchases(?:\/([^/]+)(?:\/(items|receipts|void)(?:\/([^/]+))?)?)?$/);
   if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null));
 
   const hutangPayMatch = path.match(/^\/hutang\/([^/]+)\/payments$/);

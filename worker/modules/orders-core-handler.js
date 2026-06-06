@@ -303,10 +303,10 @@ export function createOrdersCoreHandler({
       const stockNeeds = willDeductStock ? await collectOrderStockNeeds(id) : [];
       const insufficient = stockNeeds.filter(n => (Number(n.mat.stok_qty) || 0) - n.qtyBase < 0);
       if (insufficient.length) {
-        const detail = insufficient
-          .map(n => `${n.mat.nama || n.mat.id}: butuh ${n.qtyBase.toFixed(3)} ${n.mat.unit || ''}, stok ${Number(n.mat.stok_qty) || 0}`)
-          .join('; ');
-        return err(`Stok material tidak cukup. ${detail}`, 422, origin);
+        const names = insufficient.map(n => n.mat.nama || n.mat.id);
+        const preview = names.slice(0, 3).join(', ');
+        const more = names.length > 3 ? ` +${names.length - 3} lainnya` : '';
+        return err(`Stok material tidak cukup (${names.length} item): ${preview}${more}`, 422, origin);
       }
 
       // 1.5 Deduct stock SEBELUM patch status agar rollback bisa dilakukan jika gagal
