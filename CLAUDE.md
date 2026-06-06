@@ -121,23 +121,29 @@ cd lacos-app/mobile && npm install
 # Worker (wajib npm install dulu jika baru clone)
 cd worker ; npm install ; wrangler deploy
 
-# Webapp Frontend normal workflow
-# Edit frontend/, commit, lalu push ke main.
-# PERINGATAN: GitHub auto-deploy database-app-csk deploy repo root, bukan frontend/.
-# Setelah push ke main, WAJIB jalankan manual deploy:
+# Webapp Frontend — cukup commit + push, CF auto-deploy
 git push origin main
-# cd frontend && wrangler pages deploy . --project-name database-app-csk --branch main
-# Fix permanen (pending): set "Root directory" ke "frontend" di CF Dashboard
 
-# Landing Page normal workflow
-# Edit landing/, commit, lalu push ke main.
-# Cloudflare Pages project lacos-landing auto deploy dari GitHub.
+# Landing Page — cukup commit + push, CF auto-deploy
 git push origin main
 ```
 
-Worker belum Git-connected/deploy otomatis. Untuk perubahan `worker/`, deploy tetap manual via `wrangler deploy` sampai workflow CI dibuat.
+### CF Pages — Konfigurasi sudah benar (jangan diubah)
 
-Manual `wrangler pages deploy . --project-name database-app-csk` untuk webapp hanya emergency. Jika terpaksa manual deploy, commit dan push state yang sama segera setelahnya agar GitHub tetap source of truth.
+Project `database-app-csk`:
+- **Root directory**: `frontend` — CF serve langsung dari folder `frontend/`
+- **Build output**: (kosong) — no build step, static file
+- **Production branch**: `main`
+- **Automatic deployments**: Enabled
+- **Build watch paths (Include)**: `frontend/**`
+
+Karena watch paths include `frontend/**`, CF Pages hanya trigger build kalau push mengandung perubahan di `frontend/`. Push yang hanya menyentuh `worker/`, `memory/`, `CLAUDE.md`, dsb. → CF skip (tidak perlu deploy CF Pages).
+
+> **JANGAN jalankan `wrangler pages deploy` untuk frontend** kecuali emergency.
+> Manual deploy dari local working tree yang tidak sync akan **overwrite** versi yang benar dengan versi lama.
+> Kalau terpaksa manual deploy, pastikan local bersih dan sync dengan remote dulu, lalu commit + push state yang sama setelahnya.
+
+Worker belum Git-connected/deploy otomatis. Untuk perubahan `worker/`, deploy tetap manual via `wrangler deploy` sampai workflow CI dibuat.
 
 Manual `wrangler pages deploy . --project-name lacos-landing` untuk landing hanya emergency. Jika terpaksa manual deploy, commit dan push state yang sama segera setelahnya agar GitHub tetap source of truth.
 
