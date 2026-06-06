@@ -5601,13 +5601,14 @@
             color: var(--text3);
           }
           .od-seg button.on {
-            background: var(--acc);
+            background: var(--accent);
             color: #fff;
             box-shadow: none;
           }
           .od-seg button.on small { color: rgba(255,255,255,.75); opacity: 1; }
           .od-seg button:disabled { opacity: .45; cursor: not-allowed; }
-          .od-seg.mini button { flex-direction: row; padding: 5px 12px; }
+          .od-seg.mini { display: inline-flex; }
+          .od-seg.mini button { flex-direction: row; padding: 5px 14px; }
           /* Header STATUS segmented control — neutral active (not accent) */
           .od-segctl {
             display: inline-flex;
