@@ -1077,6 +1077,31 @@
     .kpi-sub { font-size: 11px; color: var(--text3); }
     .kpi-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; margin-top: 8px; }
     .mini-bar-wrap { margin-top: 12px; }
+    /* ── Kanban Timeline ── */
+    .kanban-col { flex: 0 0 288px; display: flex; flex-direction: column; gap: 8px; }
+    .kanban-col-hd { display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:var(--r-sm);border:1px solid;margin-bottom:4px; }
+    .kanban-col-hd-l { display:flex;align-items:center;gap:8px; }
+    .kanban-col-dot { width:7px;height:7px;border-radius:50%;flex-shrink:0; }
+    .kanban-col-title { font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px; }
+    .kanban-col-sub { font-size:10px;color:var(--text3); }
+    .kanban-col-cnt { font-size:11px;font-weight:800;padding:2px 9px;border-radius:10px;min-width:24px;text-align:center; }
+    .kcard { background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px 11px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden; }
+    .kcard:hover { border-color:var(--border2);transform:translateY(-1px);box-shadow:var(--shadow-md); }
+    .kcard-stripe { position:absolute;left:0;top:0;bottom:0;width:3px; }
+    .kcard-top { display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px; }
+    .kcard-nomor { font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--accent); }
+    .kcard-type { font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.06);color:var(--text3);white-space:nowrap;flex-shrink:0; }
+    .kcard-customer { font-size:12px;color:var(--text);font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .kcard-note { font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px; }
+    .kcard-footer { display:flex;align-items:center;justify-content:space-between;gap:6px; }
+    .kcard-qbtn { font-family:var(--font);border:none;border-radius:var(--r-sm);padding:5px 10px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .12s;flex-shrink:0; }
+    .kcard-qbtn:hover { opacity:.8;transform:translateY(-1px); }
+    .kcard-dl { margin-top:10px;padding-top:10px;border-top:1px solid var(--border); }
+    .kcard-dl-row { display:flex;align-items:center;justify-content:space-between;margin-bottom:5px; }
+    .kcard-dl-label { font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px; }
+    .kcard-dl-date { font-size:10px;font-weight:700; }
+    .kcard-dl-track { height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden; }
+    .kcard-dl-fill { height:100%;border-radius:2px;transition:width .3s; }
     .mini-bar { display: flex; gap: 3px; height: 4px; border-radius: 2px; overflow: hidden; margin-bottom: 5px; }
     .mini-seg { height: 100%; border-radius: 2px; }
     .mini-labels { display: flex; gap: 3px; }
@@ -2720,8 +2745,7 @@
             <button class="btn btn-ghost btn-sm" id="tl-refresh-btn" onclick="refreshTimelineNowGuarded()"
               title="Refresh Timeline">↻ Refresh</button>
           </div>
-          <div id="timeline-tabs" style="display:flex;gap:6px;padding:0 20px 12px;flex-wrap:wrap"></div>
-          <div id="timeline-list" style="padding:0 20px 20px"></div>
+          <div id="kanban-board" style="display:flex;gap:14px;padding:0 20px 32px;overflow-x:auto;align-items:flex-start"></div>
         </div>
 
         <!-- KEUANGAN -->
@@ -7219,7 +7243,7 @@
             _ojPays: [],
             _ordSnapshot: false,
             _ordModalSource: 'penjualan',
-            _tlFilter: 'all',
+
           }) || null;
           const setState = (key, value) => {
             if (!APP_STATE) {
@@ -7479,7 +7503,7 @@
 
           // ── TIMELINE ──
           let TIMELINE_ORDERS = APP_STATE?.get('TIMELINE_ORDERS', []) || [];
-          let _tlFilter = APP_STATE?.get('_tlFilter', 'all');
+
           let _tlRefreshInFlight = false;
           let _tlRefreshLastAt = 0;
 
@@ -7521,90 +7545,91 @@
             }
           }
 
-          const TL_TABS = {
-            cs: [
-              { key: 'all', label: 'Semua' },
-              { key: 'confirmed', label: 'Antrian Desain' },
-              { key: 'design_review', label: 'Menunggu Approval' },
-              { key: 'design_approved', label: 'Desain Disetujui' },
-              { key: 'ready_for_production', label: 'Kirim ke Produksi' },
-              { key: 'in_production', label: 'Produksi' },
-              { key: 'production_done', label: 'Siap Selesai' },
-            ],
-            design: [
-              { key: 'all', label: 'Semua' },
-              { key: 'confirmed', label: 'Antrian Desain' },
-              { key: 'revision_requested', label: 'Revisi' },
-              { key: 'design_in_progress', label: 'Dikerjakan' },
-              { key: 'design_review', label: 'Review' },
-              { key: 'design_approved', label: 'Desain Disetujui' },
-              { key: 'ready_for_production', label: 'Terkirim ke Produksi' },
-            ],
-            production: [
-              { key: 'all', label: 'Semua' },
-              { key: 'ready_for_production', label: 'Siap Mulai' },
-              { key: 'in_production', label: 'Dikerjakan' },
-              { key: 'production_done', label: 'Selesai' },
-              { key: 'design_review', label: 'Menunggu Approval' },
-            ],
-          };
+          const TL_COLS = [
+            { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:'#4fa3e0', statuses:['confirmed'] },
+            { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:'#a78bfa', statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
+            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:'var(--warning)', statuses:['ready_for_production','in_production','production_done'] },
+          ];
 
           function rTimeline() {
-            const tabs = TL_TABS[_userRole] || TL_TABS.cs;
-            const tabEl = document.getElementById('timeline-tabs');
-            const listEl = document.getElementById('timeline-list');
-            if (!tabEl || !listEl) return;
+            const boardEl = document.getElementById('kanban-board');
+            if (!boardEl) return;
 
-            // Render tabs
-            tabEl.innerHTML = tabs.map(t =>
-              `<button class="btn btn-sm${_tlFilter === t.key ? ' btn-acc' : ' btn-ghost'}" onclick="setTlFilter('${t.key}')">${esc(t.label)}</button>`
-            ).join('');
+            const today = new Date(); today.setHours(0,0,0,0);
+            const TL_TYPE = { design_prod:'Design Prod', file_prod:'File Prod', retail:'Retail', direct:'Direct' };
+            const activeCols = TL_COLS.filter(col => TIMELINE_ORDERS.some(o => col.statuses.includes(o.status)));
+            const sub = document.getElementById('timeline-sub');
+            if (sub) sub.textContent = `${TIMELINE_ORDERS.length} order aktif`;
 
-            // Filter + sort: deadline dulu (terdekat ke atas), lalu updated_at
-            const rawList = _tlFilter === 'all' ? TIMELINE_ORDERS : TIMELINE_ORDERS.filter(o => o.status === _tlFilter);
-            const list = [...rawList].sort((a, b) => {
-              const da = a.deadline ? new Date(a.deadline) : null;
-              const db = b.deadline ? new Date(b.deadline) : null;
-              if (da && db) return da - db;
-              if (da) return -1;
-              if (db) return 1;
-              return new Date(b.updated_at) - new Date(a.updated_at);
-            });
-
-            if (!list.length) {
-              listEl.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">Tidak ada order</p></div>`;
+            if (!activeCols.length) {
+              boardEl.innerHTML = `<div class="empty" style="padding:40px 0"><p style="font-size:12px">Tidak ada order aktif</p></div>`;
               return;
             }
 
-            listEl.innerHTML = list.map(o => {
-              const _tlEffRole = (_userRole === 'admin') ? 'cs' : _userRole;
-              const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
-              const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[o.status];
-              const updDate = new Date(o.updated_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-              const tlTypeBadge = o.order_type === 'direct' ? `<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:rgba(79,163,224,.15);color:var(--info);font-weight:700;margin-left:4px">DIRECT</span>` : '';
-              return `<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="openOrdFromTimeline('${o.id}')">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-            <div style="min-width:0;flex:1">
-              <div style="font-weight:700;color:var(--accent);font-size:13px">${esc(o.nomor_order)}${tlTypeBadge}</div>
-              <div style="font-size:12px;color:var(--text2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama || 'Walk-in')}</div>
-              ${o.catatan ? `<div style="font-size:11px;color:var(--text3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.catatan)}</div>` : ''}
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
-              ${ordBadge(o.status)}
-              ${nxt ? `<button class="btn btn-sm btn-acc" style="font-size:11px" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
-            <span style="font-size:10px;color:var(--text3)">Update: ${updDate}</span>
-            ${o.deadline ? `<span style="font-size:10px;font-weight:700;color:${new Date(o.deadline) < new Date() ? 'var(--accent2)' : 'var(--warning)'}">${new Date(o.deadline).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})}</span>` : ''}
-          </div>
-        </div>`;
-            }).join('');
-          }
+            boardEl.innerHTML = activeCols.map(col => {
+              const items = TIMELINE_ORDERS
+                .filter(o => col.statuses.includes(o.status))
+                .sort((a,b) => {
+                  const da = a.deadline ? new Date(a.deadline) : null;
+                  const db = b.deadline ? new Date(b.deadline) : null;
+                  if (da && db) return da - db;
+                  if (da) return -1; if (db) return 1;
+                  return new Date(b.updated_at) - new Date(a.updated_at);
+                });
 
-          function setTlFilter(f) {
-            _tlFilter = setState('_tlFilter', f);
-            rTimeline();
+              const cards = items.map(o => {
+                const _tlEffRole = (_userRole === 'admin') ? 'cs' : _userRole;
+                const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
+                const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[o.status];
+                const sm = ORD_ST[o.status] || ORD_ST.draft;
+
+                // Progressive deadline bar
+                let dlHtml = `<div class="kcard-dl"><div class="kcard-dl-track"></div></div>`;
+                if (o.deadline) {
+                  const start = new Date(o.created_at); start.setHours(0,0,0,0);
+                  const end   = new Date(o.deadline);   end.setHours(0,0,0,0);
+                  const total = end - start;
+                  const pct   = Math.min(Math.max(total > 0 ? Math.round((today - start) / total * 100) : 100, 0), 100);
+                  const fc    = pct >= 100 ? 'var(--danger-soft)' : pct >= 80 ? 'var(--warning)' : pct >= 50 ? '#f59e0b' : 'var(--success-bright)';
+                  const lbl   = pct >= 100 ? 'Telat' : pct >= 80 ? 'Mepet' : pct >= 50 ? 'Perhatian' : 'On track';
+                  const dt    = end.toLocaleDateString('id-ID',{day:'2-digit',month:'short'});
+                  dlHtml = `<div class="kcard-dl">
+                    <div class="kcard-dl-row">
+                      <span class="kcard-dl-label" style="color:${fc}">${lbl}</span>
+                      <span class="kcard-dl-date" style="color:${fc}">${dt} · ${pct}%</span>
+                    </div>
+                    <div class="kcard-dl-track"><div class="kcard-dl-fill" style="width:${pct}%;background:${fc}"></div></div>
+                  </div>`;
+                }
+
+                return `<div class="kcard" onclick="openOrdFromTimeline('${o.id}')">
+                  <div class="kcard-stripe" style="background:${col.color}"></div>
+                  <div class="kcard-top">
+                    <span class="kcard-nomor">${esc(o.nomor_order)}</span>
+                    <span class="kcard-type">${esc(TL_TYPE[o.order_type] || o.order_type)}</span>
+                  </div>
+                  <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
+                  ${o.catatan ? `<div class="kcard-note">${esc(o.catatan)}</div>` : '<div style="height:2px"></div>'}
+                  <div class="kcard-footer">
+                    <span class="ord-sbadge" style="color:${sm.color};background:${sm.bg};min-width:unset;text-align:left">${esc(sm.label)}</span>
+                    ${nxt ? `<button class="kcard-qbtn" style="background:${sm.bg};color:${sm.color}" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
+                  </div>
+                  ${dlHtml}
+                </div>`;
+              }).join('');
+
+              return `<div class="kanban-col">
+                <div class="kanban-col-hd" style="background:${col.color}0d;border-color:${col.color}28">
+                  <div class="kanban-col-hd-l">
+                    <div class="kanban-col-dot" style="background:${col.color}"></div>
+                    <span class="kanban-col-title" style="color:${col.color}">${col.label}</span>
+                    <span class="kanban-col-sub">${col.sub}</span>
+                  </div>
+                  <span class="kanban-col-cnt" style="background:${col.color}20;color:${col.color}">${items.length}</span>
+                </div>
+                ${cards}
+              </div>`;
+            }).join('');
           }
 
           async function tlQuickAction(orderId, nextStatus) {
