@@ -9549,10 +9549,10 @@
                 cancelled:       { label:'Batal',      bg:'var(--danger-dim)',     color:'var(--danger-soft)' },
               };
               const hdr = `<div class="d-ord-hd">
-                <div style="flex:0 0 115px">Nomor</div>
+                <div style="flex:0 0 220px">Nomor</div>
                 <div style="flex:1">Pelanggan</div>
-                <div style="flex:0 0 80px">Tipe</div>
-                <div style="flex:0 0 55px;text-align:right">Tanggal</div>
+                <div style="flex:0 0 220px">Tipe</div>
+                <div style="flex:0 0 100px;text-align:left">Tanggal</div>
                 <div style="flex:0 0 105px;text-align:right">Status</div>
               </div>`;
               const rows = ORDERS.slice(0, 5).map(o => {
@@ -9560,10 +9560,10 @@
                 const tl = o.order_type === 'design_prod' ? 'Design Prod' : o.order_type === 'file_prod' ? 'File Prod' : 'Retail';
                 const dt = new Date(o.created_at).toLocaleDateString('id-ID',{day:'2-digit',month:'short'});
                 return `<div class="d-ord-row" onclick="go('penjualan');setTimeout(()=>openOrd('${o.id}'),100)">
-                  <div style="flex:0 0 115px;font-size:12.5px;font-weight:700">${esc(o.nomor_order)}</div>
+                  <div style="flex:0 0 220px;font-size:12.5px;font-weight:700">${esc(o.nomor_order)}</div>
                   <div style="flex:1;font-size:12px;color:var(--text2)">${esc(o.customer_nama||'Walk-in')}</div>
-                  <div style="flex:0 0 80px;font-size:11px;color:var(--text3)">${tl}</div>
-                  <div style="flex:0 0 55px;font-size:11px;color:var(--text3);text-align:right">${dt}</div>
+                  <div style="flex:0 0 220px;font-size:11px;color:var(--text3)">${tl}</div>
+                  <div style="flex:0 0 100px;font-size:11px;color:var(--text3);text-align:left">${dt}</div>
                   <div style="flex:0 0 105px;text-align:right"><span class="d-st-badge" style="background:${st.bg};color:${st.color}">${st.label}</span></div>
                 </div>`;
               }).join('');
