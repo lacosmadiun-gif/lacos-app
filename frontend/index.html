@@ -1071,6 +1071,60 @@
       margin-bottom: 16px;
     }
 
+    /* ── Dashboard layout ── */
+    .g-chart {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 13px;
+      margin-bottom: 16px;
+    }
+    .kpi-card { transition: transform .15s, box-shadow .15s; }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .kpi-val { font-size: 30px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; margin-bottom: 6px; }
+    .kpi-sub { font-size: 11px; color: var(--text3); }
+    .kpi-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; margin-top: 8px; }
+    .mini-bar-wrap { margin-top: 12px; }
+    .mini-bar { display: flex; gap: 3px; height: 4px; border-radius: 2px; overflow: hidden; margin-bottom: 5px; }
+    .mini-seg { height: 100%; border-radius: 2px; }
+    .mini-labels { display: flex; justify-content: space-between; }
+    .mini-lbl { font-size: 9px; color: var(--text3); }
+    .health-card { transition: transform .15s, box-shadow .15s; }
+    .health-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .hc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .hc-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); }
+    .hc-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+    .hc-badge--danger { background: var(--danger-dim); color: var(--danger-soft); }
+    .hc-badge--warning { background: var(--warning-dim); color: var(--warning); }
+    .hc-val { font-size: 20px; font-weight: 800; letter-spacing: -.8px; line-height: 1; margin-bottom: 4px; }
+    .hc-sub { font-size: 11px; color: var(--text3); }
+    .chart-wrap svg { display: block; width: 100%; overflow: visible; }
+    .spark-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--text3); margin-top: 5px; }
+    .pipeline { display: flex; flex-direction: column; gap: 5px; }
+    .ps { display: flex; align-items: center; justify-content: space-between; padding: 7px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); transition: all .15s; }
+    .ps:hover { border-color: var(--border2); background: var(--card2); }
+    .ps-left { display: flex; align-items: center; gap: 8px; }
+    .ps-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .ps-name { font-size: 12px; font-weight: 600; color: var(--text2); }
+    .ps-count { font-size: 14px; font-weight: 800; }
+    .period-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .period-lbl { font-size: 11px; font-weight: 600; color: var(--text3); white-space: nowrap; }
+    .period-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pchip { font-size: 11px; font-weight: 600; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: none; color: var(--text3); cursor: pointer; font-family: inherit; transition: all .15s; }
+    .pchip:hover { color: var(--text2); border-color: var(--border2); }
+    .pchip.on { background: var(--card); border-color: var(--border2); color: var(--text); }
+    .d-ord-hd { display: flex; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text3); padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .d-ord-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: all .12s; }
+    .d-ord-row:last-child { border-bottom: none; }
+    .d-ord-row:hover { background: var(--card2); margin: 0 -17px; padding: 10px 17px; border-radius: var(--r-sm); border-bottom-color: transparent; }
+    .d-st-badge { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+    .d-alert-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .d-alert-row:last-child { border-bottom: none; }
+    .d-stat-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .d-stat-row:last-child { border-bottom: none; }
+    .d-stat-lbl { font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 10px; }
+    .d-stat-icon { width: 30px; height: 30px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .d-stat-val { font-size: 15px; font-weight: 800; }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -2519,7 +2573,7 @@
           <div class="ph stagger">
             <div>
               <div class="ptitle">Dashboard</div>
-              <div class="psub">Ringkasan aktivitas & data</div>
+              <div class="psub">Ringkasan aktivitas &amp; data</div>
             </div>
             <div class="date-pill">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -2529,188 +2583,136 @@
             </div>
           </div>
 
-          <!-- Stat row 1 — penjualan & pelanggan -->
-          <div class="g4 stagger">
-            <div class="card csm" style="cursor: pointer" onclick="go('penjualan')">
+          <!-- Period picker — hanya mempengaruhi data finance -->
+          <div class="period-bar stagger">
+            <span class="period-lbl">Finance:</span>
+            <div class="period-chips">
+              <button class="pchip on" onclick="setDashPeriod(this,'this_month')">Bulan Ini</button>
+              <button class="pchip" onclick="setDashPeriod(this,'last_month')">Bulan Lalu</button>
+              <button class="pchip" onclick="setDashPeriod(this,'30d')">30 Hari</button>
+            </div>
+          </div>
+
+          <!-- Hero KPI row -->
+          <div class="g3 stagger">
+            <div class="card kpi-card" style="cursor:pointer" onclick="go('penjualan')">
               <div class="clbl">Order Aktif</div>
-              <div class="sv" id="d-ord-aktif" style="color: var(--info)">0</div>
-              <div style="
-                    font-size: 10.5px;
-                    color: var(--text3);
-                    margin-top: 4px;
-                  ">
-                sedang berjalan
+              <div class="kpi-val" id="d-ord-aktif" style="color:var(--info)">0</div>
+              <div class="kpi-sub">sedang berjalan</div>
+              <div class="mini-bar-wrap">
+                <div class="mini-bar" id="d-mini-bar"></div>
+                <div class="mini-labels" id="d-mini-labels"></div>
               </div>
             </div>
-            <div class="card csm" style="cursor: pointer" onclick="
-                  go('penjualan');
-                  setTimeout(() => setOrdFilter('done'), 50);
-                ">
-              <div class="clbl">Selesai</div>
-              <div class="sv" id="d-ord-lunas" style="color: var(--success-bright)">0</div>
-              <div style="
-                    font-size: 10.5px;
-                    color: var(--text3);
-                    margin-top: 4px;
-                  ">
-                order selesai dibayar
-              </div>
+            <div class="card kpi-card" style="cursor:pointer" onclick="go('keuangan')">
+              <div class="clbl">Omzet <span id="d-omzet-period-lbl">Bulan Ini</span></div>
+              <div class="kpi-val" id="d-omzet" style="color:var(--success-bright);font-size:24px">—</div>
+              <div class="kpi-sub" id="d-omzet-sub">memuat...</div>
+              <div id="d-omzet-prog-wrap" style="margin-top:12px"></div>
             </div>
-            <div class="card csm" style="cursor: pointer" onclick="go('pelanggan')">
-              <div class="clbl">Pelanggan</div>
-              <div class="sv" id="d-cust">0</div>
-              <div style="
-                    font-size: 10.5px;
-                    color: var(--text3);
-                    margin-top: 4px;
-                  ">
-                terdaftar
-              </div>
-            </div>
-            <div class="card csm" style="cursor: pointer" onclick="go('penjualan')">
-              <div class="clbl">Total Order</div>
-              <div class="sv" id="d-ord-tot">0</div>
-              <div style="
-                    font-size: 10.5px;
-                    color: var(--text3);
-                    margin-top: 4px;
-                  ">
-                sepanjang waktu
-              </div>
-            </div>
-          </div>
-          <!-- Stat row 2 — database & produk -->
-          <div class="g4 stagger">
-            <div class="card csm" style="cursor: pointer" onclick="go('database')">
-              <div class="clbl">Total Material</div>
-              <div class="sv" id="d-cnt">0</div>
-              <div style="font-size:10.5px;color:var(--text3);margin-top:4px">bahan terdaftar</div>
-            </div>
-            <div class="card csm" style="cursor: pointer" onclick="go('database')">
-              <div class="clbl">Tanpa Harga</div>
-              <div class="sv" id="d-np" style="color: var(--accent2)">0</div>
-              <div style="font-size:10.5px;color:var(--text3);margin-top:4px">perlu diisi</div>
-            </div>
-            <div class="card csm" style="cursor: pointer" onclick="go('produk')">
-              <div class="clbl">Total Produk</div>
-              <div class="sv" id="d-prod">0</div>
-              <div style="font-size:10.5px;color:var(--text3);margin-top:4px">produk tersimpan</div>
-            </div>
-            <div class="card csm" style="cursor: pointer" onclick="go('calc')">
-              <div class="clbl">Template</div>
-              <div class="sv" id="d-tmpl">0</div>
-              <div style="font-size:10.5px;color:var(--text3);margin-top:4px">template kalkulator</div>
+            <div class="card kpi-card" style="cursor:pointer" onclick="go('keuangan')">
+              <div class="clbl">Laba Bersih</div>
+              <div class="kpi-val" id="d-laba" style="font-size:24px">—</div>
+              <div class="kpi-sub" id="d-laba-sub">memuat...</div>
+              <div id="d-laba-badge"></div>
             </div>
           </div>
 
-          <!-- Stat row 3 — finansial bulan ini (async) -->
-          <div class="g4 stagger">
-            <div class="card csm" style="cursor:pointer" onclick="go('keuangan')">
-              <div class="clbl">Omzet Bulan Ini</div>
-              <div class="sv" id="d-omzet" style="color:var(--success-bright);font-size:16px">—</div>
-              <div style="font-size:10.5px;color:var(--text3);margin-top:4px" id="d-omzet-sub">memuat...</div>
+          <!-- Health row -->
+          <div class="g3 stagger">
+            <div class="card health-card" id="d-hutang-card" style="cursor:pointer" onclick="go('pengadaan')">
+              <div class="hc-top">
+                <div class="hc-label">Hutang Belum Lunas</div>
+                <span class="hc-badge hc-badge--danger" id="d-hutang-badge">—</span>
+              </div>
+              <div class="hc-val" id="d-hutang-val" style="color:var(--danger-soft)">—</div>
+              <div class="hc-sub" id="d-hutang-sub">memuat...</div>
             </div>
-            <div class="card csm" style="cursor:pointer" onclick="go('keuangan')">
-              <div class="clbl">Laba Bulan Ini</div>
-              <div class="sv" id="d-laba" style="font-size:16px">—</div>
-              <div style="font-size:10.5px;color:var(--text3);margin-top:4px" id="d-laba-sub">memuat...</div>
+            <div class="card health-card" id="d-piutang-card" style="cursor:pointer" onclick="go('penjualan')">
+              <div class="hc-top">
+                <div class="hc-label">Piutang Outstanding</div>
+                <span class="hc-badge hc-badge--warning" id="d-piutang-badge">—</span>
+              </div>
+              <div class="hc-val" id="d-piutang-val" style="color:var(--warning)">—</div>
+              <div class="hc-sub">belum lunas dari order aktif</div>
             </div>
-            <div class="card csm" style="cursor:pointer" onclick="go('keuangan')">
-              <div class="clbl">Total Pemasukan</div>
-              <div class="sv" id="d-inflow" style="font-size:16px">—</div>
-              <div style="font-size:10.5px;color:var(--text3);margin-top:4px">bulan ini</div>
-            </div>
-            <div class="card csm" style="cursor:pointer" onclick="go('keuangan')">
-              <div class="clbl">Total Pengeluaran</div>
-              <div class="sv" id="d-outflow" style="color:var(--accent2);font-size:16px">—</div>
-              <div style="font-size:10.5px;color:var(--text3);margin-top:4px">bulan ini</div>
+            <div class="card health-card" id="d-overdue-card" style="cursor:pointer" onclick="go('deadlines')">
+              <div class="hc-top">
+                <div class="hc-label">Deadline Terlewat</div>
+                <span class="hc-badge hc-badge--danger" id="d-overdue-badge">—</span>
+              </div>
+              <div class="hc-val" id="d-overdue-val" style="color:var(--danger-soft)">—</div>
+              <div class="hc-sub">order melewati tenggat stage</div>
             </div>
           </div>
 
-          <!-- Revenue sparkline + Order breakdown -->
-          <div class="g2 stagger" style="margin-bottom:0">
-            <div class="card" style="margin-bottom:16px">
-              <div class="ch" style="margin-bottom:12px">
+          <!-- Charts row -->
+          <div class="g-chart stagger">
+            <div class="card">
+              <div class="ch" style="margin-bottom:14px">
                 <div>
-                  <div class="ctitle" style="font-size:13px">Revenue 30 Hari</div>
-                  <div class="csub">Pemasukan harian</div>
+                  <div class="ctitle">Revenue 30 Hari</div>
+                  <div class="csub">Total pemasukan harian</div>
                 </div>
                 <button class="btn btn-ghost btn-sm" onclick="go('keuangan')">Detail →</button>
               </div>
-              <div id="d-sparkline" style="height:60px;display:flex;align-items:flex-end;gap:2px"></div>
-              <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-top:4px">
+              <div class="chart-wrap">
+                <svg id="d-area-chart" viewBox="0 0 560 120" height="120" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="d-area-grad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="var(--info)" stop-opacity="0.22"/>
+                      <stop offset="100%" stop-color="var(--info)" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <div class="spark-labels">
                 <span id="d-spark-from">—</span><span id="d-spark-to">—</span>
               </div>
             </div>
-            <div class="card" style="margin-bottom:16px">
-              <div class="ch" style="margin-bottom:12px">
+            <div class="card">
+              <div class="ch" style="margin-bottom:14px">
                 <div>
-                  <div class="ctitle" style="font-size:13px">Status Order</div>
-                  <div class="csub">Distribusi saat ini</div>
+                  <div class="ctitle">Order Pipeline</div>
+                  <div class="csub">Distribusi status saat ini</div>
                 </div>
               </div>
-              <div id="d-ord-breakdown"></div>
+              <div id="d-pipeline" class="pipeline"></div>
             </div>
           </div>
 
           <!-- Order terbaru -->
-          <div class="card stagger" style="margin-bottom: 16px">
-            <div class="ch" style="margin-bottom: 12px">
+          <div class="card stagger" style="margin-bottom:16px">
+            <div class="ch" style="margin-bottom:12px">
               <div>
-                <div class="ctitle" style="font-size: 13px">
-                  Order Terbaru
-                </div>
-                <div class="csub">5 order terakhir</div>
+                <div class="ctitle">Order Terbaru</div>
+                <div class="csub">5 order terakhir masuk</div>
               </div>
-              <button class="btn btn-ghost btn-sm" onclick="go('penjualan')">
-                Lihat semua →
-              </button>
+              <button class="btn btn-ghost btn-sm" onclick="go('penjualan')">Lihat semua →</button>
             </div>
             <div id="d-orders"></div>
           </div>
 
+          <!-- Bottom row -->
           <div class="g2 stagger">
-            <!-- Produk terbaru -->
             <div class="card">
-              <div class="ch" style="margin-bottom: 12px">
+              <div class="ch" style="margin-bottom:12px">
                 <div>
-                  <div class="ctitle" style="font-size: 13px">
-                    Produk Terbaru
-                  </div>
-                  <div class="csub">Hasil kalkulasi tersimpan</div>
+                  <div class="ctitle">Perlu Perhatian</div>
+                  <div class="csub" id="d-attn-sub">—</div>
                 </div>
-                <button class="btn btn-ghost btn-sm" onclick="go('produk')">
-                  Lihat semua →
-                </button>
+                <button class="btn btn-ghost btn-sm" onclick="go('database')">Isi →</button>
               </div>
-              <div id="d-prods"></div>
+              <div id="d-noprice"></div>
             </div>
-
-            <!-- Material tanpa harga + Kategori -->
-            <div style="display: flex; flex-direction: column; gap: 13px">
-              <div class="card csm">
-                <div class="ch" style="margin-bottom: 10px">
-                  <div>
-                    <div class="ctitle" style="font-size: 13px">
-                      Material Tanpa Harga
-                    </div>
-                    <div class="csub">Perlu dilengkapi</div>
-                  </div>
-                  <button class="btn btn-ghost btn-sm" onclick="go('database')">
-                    Isi →
-                  </button>
+            <div class="card">
+              <div class="ch" style="margin-bottom:12px">
+                <div>
+                  <div class="ctitle">Data Ringkas</div>
+                  <div class="csub">Statistik keseluruhan</div>
                 </div>
-                <div id="d-noprice"></div>
               </div>
-              <div class="card csm">
-                <div class="ch" style="margin-bottom: 10px">
-                  <div>
-                    <div class="ctitle" style="font-size: 13px">Kategori</div>
-                    <div class="csub">Distribusi material</div>
-                  </div>
-                </div>
-                <div id="d-cats"></div>
-              </div>
+              <div id="d-stats"></div>
             </div>
           </div>
         </div>
@@ -8124,6 +8126,13 @@
             n == null ? '—' : 'Rp ' + Math.round(n).toLocaleString('id-ID');
           const idrN = (n) =>
             n == null ? '—' : Math.round(n).toLocaleString('id-ID');
+          const idrK = (n) => {
+            if (n == null) return '—';
+            if (n >= 1_000_000_000) return `Rp ${(n / 1_000_000_000).toFixed(1).replace('.0','').replace('.',',')} M`;
+            if (n >= 1_000_000) return `Rp ${(n / 1_000_000).toFixed(1).replace('.',',')} jt`;
+            if (n >= 1_000) return `Rp ${(n / 1_000).toFixed(0)} rb`;
+            return `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+          };
           const esc = (s) =>
             String(s || '')
               .replace(/&/g, '&amp;')
@@ -9486,210 +9495,328 @@
           // ── END DEADLINES ─────────────────────────────────────────
 
           // ── DASHBOARD ──
+          let _dashPeriod = 'this_month';
+
+          function setDashPeriod(el, period) {
+            document.querySelectorAll('#page-dash .pchip').forEach(c => c.classList.remove('on'));
+            el.classList.add('on');
+            _dashPeriod = period;
+            const lbl = { this_month: 'Bulan Ini', last_month: 'Bulan Lalu', '30d': '30 Hari' }[period] || 'Bulan Ini';
+            const plEl = document.getElementById('d-omzet-period-lbl');
+            if (plEl) plEl.textContent = lbl;
+            rDashFinance();
+          }
+
           function rDash() {
             const now = new Date();
             document.getElementById('dstr').textContent =
               now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-            const noPrice = M.filter((m) => !m.h);
-            const cats = {};
-            M.forEach((m) => { cats[m.j] = (cats[m.j] || 0) + 1; });
 
-            // Stat rows
-            document.getElementById('d-cnt').textContent = M.length;
-            document.getElementById('d-np').textContent = noPrice.length;
-            document.getElementById('d-prod').textContent = PRODUCTS.length;
-            document.getElementById('d-tmpl').textContent = TEMPLATES.length;
-
-            // Penjualan stats
-            const ordAktif = ORDERS.filter((o) => !['cancelled', 'done'].includes(o.status)).length;
-            const ordSelesai = ORDERS.filter((o) => o.status === 'done').length;
+            // Hero: order aktif
+            const ordAktif = ORDERS.filter(o => !['cancelled','done'].includes(o.status)).length;
             document.getElementById('d-ord-aktif').textContent = ordAktif;
-            document.getElementById('d-ord-lunas').textContent = ordSelesai;
-            document.getElementById('d-cust').textContent = CUSTOMERS.length;
-            document.getElementById('d-ord-tot').textContent = ORDERS.length;
 
-            // Order status breakdown
-            rDashOrdBreakdown();
+            // Mini pipeline bar on order aktif card
+            rDashMinBar();
 
-            // Async: finance stats bulan ini + sparkline
+            // Pipeline list
+            rDashPipeline();
+
+            // Health cards (piutang + overdue from local data; hutang async)
+            rDashHealth();
+
+            // Async: finance KPIs + area chart
             rDashFinance();
-            // Recent orders
+
+            // Recent orders table
             const ordEl = document.getElementById('d-orders');
             if (!ORDERS.length) {
-              ordEl.innerHTML =
-                '<div style="font-size:12px;color:var(--text3);padding:4px 0">Belum ada order</div>';
+              ordEl.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada order</div>';
             } else {
-              ordEl.innerHTML = ORDERS.slice(0, 5)
-                .map((o) => {
-                  const st = ORD_ST[o.status] || ORD_ST.draft;
-                  return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="go('penjualan');setTimeout(()=>openOrd('${o.id}'),100)">
-      <div><div style="font-size:12.5px;font-weight:600">${esc(o.nomor_order)}</div>
-      <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${esc(o.customer_nama || 'Walk-in')} · ${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}</div></div>
-      <span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span>
-    </div>`;
-                })
-                .join('');
+              const stMap = {
+                draft:           { label:'Draft',      bg:'rgba(107,114,128,.15)', color:'#6b7280' },
+                confirmed:       { label:'Konfirmasi', bg:'var(--info-dim)',        color:'var(--info)' },
+                in_design:       { label:'Desain',     bg:'rgba(167,139,250,.15)', color:'#a78bfa' },
+                design_approved: { label:'Desain OK',  bg:'rgba(124,58,237,.15)', color:'#7c3aed' },
+                in_production:   { label:'Produksi',   bg:'var(--warning-dim)',    color:'var(--warning)' },
+                quality_check:   { label:'QC',         bg:'var(--warning-dim)',    color:'var(--warning)' },
+                ready:           { label:'Siap Kirim', bg:'rgba(52,211,153,.13)', color:'var(--success-bright)' },
+                done:            { label:'Selesai',    bg:'rgba(16,185,129,.13)', color:'#10b981' },
+                cancelled:       { label:'Batal',      bg:'var(--danger-dim)',     color:'var(--danger-soft)' },
+              };
+              const hdr = `<div class="d-ord-hd">
+                <div style="flex:0 0 115px">Nomor</div>
+                <div style="flex:1">Pelanggan</div>
+                <div style="flex:0 0 80px">Tipe</div>
+                <div style="flex:0 0 55px;text-align:right">Tanggal</div>
+                <div style="flex:0 0 105px;text-align:right">Status</div>
+              </div>`;
+              const rows = ORDERS.slice(0, 5).map(o => {
+                const st = stMap[o.status] || stMap.draft;
+                const tl = o.order_type === 'design_prod' ? 'Design Prod' : o.order_type === 'file_prod' ? 'File Prod' : 'Retail';
+                const dt = new Date(o.created_at).toLocaleDateString('id-ID',{day:'2-digit',month:'short'});
+                return `<div class="d-ord-row" onclick="go('penjualan');setTimeout(()=>openOrd('${o.id}'),100)">
+                  <div style="flex:0 0 115px;font-size:12.5px;font-weight:700">${esc(o.nomor_order)}</div>
+                  <div style="flex:1;font-size:12px;color:var(--text2)">${esc(o.customer_nama||'Walk-in')}</div>
+                  <div style="flex:0 0 80px;font-size:11px;color:var(--text3)">${tl}</div>
+                  <div style="flex:0 0 55px;font-size:11px;color:var(--text3);text-align:right">${dt}</div>
+                  <div style="flex:0 0 105px;text-align:right"><span class="d-st-badge" style="background:${st.bg};color:${st.color}">${st.label}</span></div>
+                </div>`;
+              }).join('');
+              ordEl.innerHTML = hdr + rows;
             }
 
-            // Produk terbaru (5)
-            const prodEl = document.getElementById('d-prods');
-            if (!PRODUCTS.length) {
-              prodEl.innerHTML =
-                '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada produk tersimpan.</div>';
-            } else {
-              prodEl.innerHTML = PRODUCTS.slice(0, 5)
-                .map(
-                  (p) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="go('produk');setTimeout(()=>openProdDetail('${p.id}'),50)">
-        <div>
-          <div style="font-size:12.5px;font-weight:600">${esc(p.nama.length > 35 ? p.nama.slice(0, 33) + '…' : p.nama)}</div>
-          <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${p.lebar && p.tinggi ? p.lebar + '×' + p.tinggi + ' m · ' : ''} ${(p.items || []).length} bahan</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0;margin-left:12px">
-          <div style="font-size:12px;font-weight:700;color:var(--accent2)">${idr(p.harga_jual)}</div>
-          <div style="font-size:10px;color:var(--text3)">HPP ${idr(p.hpp)}</div>
-        </div>
-      </div>`,
-                )
-                .join('');
-            }
-
-            // Material tanpa harga (5)
+            // Perlu Perhatian
+            const noPrice = M.filter(m => !m.h);
             const npEl = document.getElementById('d-noprice');
+            const attnSub = document.getElementById('d-attn-sub');
+            const parts = [];
+            if (noPrice.length) parts.push(`${noPrice.length} material tanpa harga`);
+            if (attnSub) attnSub.textContent = parts.length ? parts.join(' · ') : 'Semua material sudah lengkap';
             if (!noPrice.length) {
-              npEl.innerHTML =
-                '<div style="font-size:12px;color:var(--text3);padding:4px 0">✓ Semua material sudah ada harganya</div>';
+              npEl.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0">Semua material sudah ada harganya</div>';
             } else {
-              npEl.innerHTML =
-                noPrice
-                  .slice(0, 5)
-                  .map(
-                    (m) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
-        <div style="font-size:12px;font-weight:500">${esc(m.n.length > 28 ? m.n.slice(0, 26) + '…' : m.n)}</div>
-        <span class="badge" style="background:var(--accent-dim);color:var(--accent2)">${m.j || '—'}</span>
-      </div>`,
-                  )
-                  .join('') +
-                (noPrice.length > 5
-                  ? `<div style="font-size:11px;color:var(--text3);padding:7px 0">+${noPrice.length - 5} lainnya</div>`
-                  : '');
+              npEl.innerHTML = noPrice.slice(0, 5).map(m =>
+                `<div class="d-alert-row">
+                  <span style="font-size:12px;font-weight:500">${esc(m.n.length>28?m.n.slice(0,26)+'…':m.n)}</span>
+                  <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--warning-dim);color:var(--warning)">${m.j||'—'}</span>
+                </div>`
+              ).join('') + (noPrice.length > 5 ? `<div style="font-size:11px;color:var(--text3);padding:9px 0">+${noPrice.length-5} lainnya</div>` : '');
             }
 
-            // Kategori
-            document.getElementById('d-cats').innerHTML = Object.entries(cats)
-              .map(
-                ([j, c]) => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
-      <div style="display:flex;align-items:center;gap:8px;color:var(--accent2)">${getJI(j)}<span style="font-size:12px;font-weight:600;color:var(--text)">${j}</span></div>
-      <span class="badge ${getBadge(j)}">${c}</span>
-    </div>`,
-              )
-              .join('');
+            // Data Ringkas
+            const statsEl = document.getElementById('d-stats');
+            if (statsEl) {
+              const rows2 = [
+                { label:'Pelanggan', val: CUSTOMERS.length, bg:'var(--info-dim)', stroke:'var(--info)',
+                  icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+                { label:'Material', val: M.length, bg:'var(--warning-dim)', stroke:'var(--warning)',
+                  icon:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>' },
+                { label:'Produk Tersimpan', val: PRODUCTS.length, bg:'var(--accent-dim)', stroke:'var(--accent2)',
+                  icon:'<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>' },
+                { label:'Template Kalkulator', val: TEMPLATES.length, bg:'var(--success-dim)', stroke:'var(--success)',
+                  icon:'<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/>' },
+              ];
+              statsEl.innerHTML = rows2.map(s =>
+                `<div class="d-stat-row">
+                  <div class="d-stat-lbl">
+                    <div class="d-stat-icon" style="background:${s.bg}">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${s.stroke}" stroke-width="2">${s.icon}</svg>
+                    </div>${esc(s.label)}
+                  </div>
+                  <span class="d-stat-val">${s.val}</span>
+                </div>`
+              ).join('');
+            }
           }
 
-          function rDashOrdBreakdown() {
-            const el = document.getElementById('d-ord-breakdown');
-            if (!el) return;
-            const statusDef = [
-              { key: 'draft', label: 'Draft', color: '#6b7280' },
-              { key: 'confirmed', label: 'Dikonfirmasi', color: 'var(--info)' },
-              { key: 'in_design', label: 'Desain', color: '#a78bfa' },
-              { key: 'design_approved', label: 'Desain OK', color: '#7c3aed' },
-              { key: 'in_production', label: 'Produksi', color: 'var(--warning)' },
-              { key: 'quality_check', label: 'QC', color: 'var(--warning)' },
-              { key: 'ready', label: 'Siap Kirim', color: 'var(--success-bright)' },
-              { key: 'done', label: 'Selesai', color: '#10b981' },
-              { key: 'cancelled', label: 'Batal', color: '#ef4444' },
+          function rDashMinBar() {
+            const barEl = document.getElementById('d-mini-bar');
+            const lblEl = document.getElementById('d-mini-labels');
+            if (!barEl || !lblEl) return;
+            const stages = [
+              { keys:['draft'],                          color:'#6b7280',             label:'Draft' },
+              { keys:['confirmed'],                      color:'var(--info)',          label:'Konfirmasi' },
+              { keys:['in_design','design_approved'],    color:'#a78bfa',             label:'Desain' },
+              { keys:['in_production','quality_check'],  color:'var(--warning)',       label:'Produksi' },
+              { keys:['ready'],                          color:'var(--success-bright)',label:'Siap' },
             ];
             const counts = {};
-            ORDERS.forEach((o) => { counts[o.status] = (counts[o.status] || 0) + 1; });
-            const total = ORDERS.length || 1;
-            const rows = statusDef.filter((s) => counts[s.key]).map((s) => {
-              const n = counts[s.key] || 0;
-              const pct = Math.round((n / total) * 100);
-              return `<div style="margin-bottom:8px">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
-                  <span style="font-size:11px;font-weight:600;color:var(--text2)">${s.label}</span>
-                  <span style="font-size:11px;color:var(--text3)">${n} <span style="color:var(--text3);font-weight:400">(${pct}%)</span></span>
-                </div>
-                <div style="height:6px;background:var(--card2);border-radius:4px;overflow:hidden">
-                  <div style="height:100%;width:${pct}%;background:${s.color};border-radius:4px;transition:width .4s ease"></div>
-                </div>
-              </div>`;
-            });
+            ORDERS.filter(o=>!['cancelled','done'].includes(o.status))
+              .forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
+            barEl.innerHTML = stages.map(s => {
+              const n = s.keys.reduce((a,k)=>a+(counts[k]||0),0);
+              return `<div class="mini-seg" style="background:${s.color};flex:${Math.max(n,0.2)}" title="${s.label}: ${n}"></div>`;
+            }).join('');
+            lblEl.innerHTML = stages.map(s=>`<span class="mini-lbl">${s.label}</span>`).join('');
+          }
+
+          function rDashPipeline() {
+            const el = document.getElementById('d-pipeline');
+            if (!el) return;
+            const statusDef = [
+              { key:'draft',           label:'Draft',      color:'#6b7280' },
+              { key:'confirmed',       label:'Dikonfirmasi', color:'var(--info)' },
+              { key:'in_design',       label:'Desain',     color:'#a78bfa' },
+              { key:'in_production',   label:'Produksi',   color:'var(--warning)' },
+              { key:'ready',           label:'Siap Kirim', color:'var(--success-bright)' },
+              { key:'done',            label:'Selesai',    color:'#10b981' },
+              { key:'cancelled',       label:'Batal',      color:'var(--danger-soft)' },
+            ];
+            const counts = {};
+            ORDERS.forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
+            // Merge design_approved into in_design, quality_check into in_production
+            if (counts.design_approved) { counts.in_design=(counts.in_design||0)+counts.design_approved; }
+            if (counts.quality_check)   { counts.in_production=(counts.in_production||0)+counts.quality_check; }
+            const rows = statusDef.filter(s=>counts[s.key]).map(s =>
+              `<div class="ps">
+                <div class="ps-left"><div class="ps-dot" style="background:${s.color}"></div><span class="ps-name">${s.label}</span></div>
+                <span class="ps-count" style="color:${s.color}">${counts[s.key]}</span>
+              </div>`
+            );
             el.innerHTML = rows.length
               ? rows.join('')
-              : '<div style="font-size:12px;color:var(--text3);padding:4px 0">Belum ada order</div>';
+              : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada order</div>';
+          }
+
+          function rDashHealth() {
+            // Piutang dari data order lokal (o._total & o._paid set saat loadOrders)
+            let piutangTotal = 0, piutangCount = 0;
+            ORDERS.forEach(o => {
+              if (['cancelled','done'].includes(o.status)) return;
+              const sisa = (o._total||0) - (o._paid||0);
+              if (sisa > 0) { piutangTotal += sisa; piutangCount++; }
+            });
+            const pvEl = document.getElementById('d-piutang-val');
+            const pbEl = document.getElementById('d-piutang-badge');
+            const pcEl = document.getElementById('d-piutang-card');
+            if (pvEl) pvEl.textContent = idrK(piutangTotal);
+            if (pbEl) pbEl.textContent = `${piutangCount} order`;
+            if (pcEl && piutangTotal > 0) pcEl.style.borderColor = 'rgba(251,146,60,.25)';
+
+            // Overdue dari _ordOverdueSet (diisi saat loadOrders)
+            const overdueCount = typeof _ordOverdueSet !== 'undefined' ? _ordOverdueSet.size : 0;
+            const ovEl = document.getElementById('d-overdue-val');
+            const obEl = document.getElementById('d-overdue-badge');
+            const ocEl = document.getElementById('d-overdue-card');
+            if (ovEl) ovEl.textContent = overdueCount;
+            if (obEl) obEl.textContent = overdueCount > 0 ? `${overdueCount} overdue` : 'aman';
+            if (ocEl) ocEl.style.borderColor = overdueCount > 0 ? 'rgba(248,113,113,.25)' : 'var(--border)';
+
+            // Hutang async
+            rDashHutang();
+          }
+
+          async function rDashHutang() {
+            const hvEl = document.getElementById('d-hutang-val');
+            const hbEl = document.getElementById('d-hutang-badge');
+            const hsEl = document.getElementById('d-hutang-sub');
+            const hcEl = document.getElementById('d-hutang-card');
+            try {
+              const data = await api('GET', '/hutang');
+              const unpaid = (Array.isArray(data)?data:[]).filter(h=>['unpaid','partial'].includes(h.status));
+              const total = unpaid.reduce((s,h)=>s+(Number(h.remaining_amount)||Number(h.total_amount)-Number(h.paid_amount)||0),0);
+              if (hvEl) hvEl.textContent = idrK(total);
+              if (hbEl) hbEl.textContent = `${unpaid.length} tagihan`;
+              if (hsEl) hsEl.textContent = unpaid.length > 0 ? `${unpaid.length} supplier belum dibayar` : 'tidak ada hutang outstanding';
+              if (hcEl && total > 0) hcEl.style.borderColor = 'rgba(248,113,113,.25)';
+            } catch {
+              if (hvEl) hvEl.textContent = '—';
+              if (hbEl) hbEl.textContent = '—';
+              if (hsEl) hsEl.textContent = 'gagal memuat';
+            }
           }
 
           async function rDashFinance() {
             const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const from = `${y}-${m}-01`;
-            const to = now.toISOString().slice(0, 10);
-            // 30-day window for sparkline
-            const spark30 = new Date(now);
-            spark30.setDate(spark30.getDate() - 29);
-            const sparkFrom = spark30.toISOString().slice(0, 10);
+            let from, to, periodLabel;
+            const today = now.toISOString().slice(0, 10);
+
+            if (_dashPeriod === 'last_month') {
+              const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+              from = lm.toISOString().slice(0, 10);
+              const lme = new Date(now.getFullYear(), now.getMonth(), 0);
+              to = lme.toISOString().slice(0, 10);
+              periodLabel = lm.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            } else if (_dashPeriod === '30d') {
+              const d30 = new Date(now); d30.setDate(d30.getDate() - 29);
+              from = d30.toISOString().slice(0, 10);
+              to = today;
+              periodLabel = '30 Hari Terakhir';
+            } else {
+              // this_month
+              const y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,'0');
+              from = `${y}-${m}-01`;
+              to = today;
+              periodLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            }
+
+            // 30-day window always for area chart
+            const cf30 = new Date(now); cf30.setDate(cf30.getDate() - 29);
+            const cfFrom = cf30.toISOString().slice(0, 10);
 
             try {
               const [plRes, cfRes] = await Promise.all([
                 api('GET', `/finance/pl?from=${from}&to=${to}`),
-                api('GET', `/finance/cashflow?from=${sparkFrom}&to=${to}`),
+                api('GET', `/finance/cashflow?from=${cfFrom}&to=${today}`),
               ]);
 
-              // PL stats
               const pendapatan = plRes?.pendapatan || 0;
               const laba = plRes?.labaBersih || 0;
-              const inflow = pendapatan;
-              const outflow = plRes?.totalBeban || 0;
-              const elOmzet = document.getElementById('d-omzet');
-              const elLaba = document.getElementById('d-laba');
-              const elInflow = document.getElementById('d-inflow');
-              const elOutflow = document.getElementById('d-outflow');
-              const elOmzetSub = document.getElementById('d-omzet-sub');
-              const elLabaSub = document.getElementById('d-laba-sub');
-              if (elOmzet) elOmzet.textContent = idr(pendapatan);
-              if (elInflow) elInflow.textContent = idr(inflow);
-              if (elOutflow) elOutflow.textContent = idr(outflow);
-              if (elOmzetSub) elOmzetSub.textContent = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-              if (elLaba) {
-                elLaba.textContent = idr(Math.abs(laba));
-                elLaba.style.color = laba >= 0 ? 'var(--success-bright)' : '#ef4444';
-              }
-              if (elLabaSub) elLabaSub.textContent = laba >= 0 ? 'laba bersih' : 'rugi bersih';
 
-              // Sparkline
+              const elOmzet = document.getElementById('d-omzet');
+              const elLaba  = document.getElementById('d-laba');
+              const elOmzetSub = document.getElementById('d-omzet-sub');
+              const elLabaSub  = document.getElementById('d-laba-sub');
+              const elLabaBadge = document.getElementById('d-laba-badge');
+              const elProgWrap  = document.getElementById('d-omzet-prog-wrap');
+
+              if (elOmzet) elOmzet.textContent = idrK(pendapatan);
+              if (elOmzetSub) elOmzetSub.textContent = periodLabel;
+              if (elLaba) {
+                elLaba.textContent = idrK(Math.abs(laba));
+                elLaba.style.color = laba >= 0 ? 'var(--success-bright)' : 'var(--danger-soft)';
+              }
+              if (elLabaSub) elLabaSub.textContent = laba >= 0 ? 'bulan ini' : 'rugi bersih';
+              if (elLabaBadge && laba !== 0) {
+                elLabaBadge.innerHTML = `<span class="kpi-badge" style="background:${laba>=0?'var(--success-dim)':'var(--danger-dim)'};color:${laba>=0?'var(--success-bright)':'var(--danger-soft)'}">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="${laba>=0?'18 15 12 9 6 15':'6 9 12 15 18 9'}"/></svg>
+                  ${laba>=0?'laba':'rugi'} bersih
+                </span>`;
+              }
+              if (elProgWrap && pendapatan > 0) {
+                elProgWrap.innerHTML = '';
+              }
+
+              // Area chart
               const months = cfRes?.months || [];
-              const sparkEl = document.getElementById('d-sparkline');
-              const sparkFromEl = document.getElementById('d-spark-from');
-              const sparkToEl = document.getElementById('d-spark-to');
-              if (sparkEl && months.length) {
-                const vals = months.map((mo) => mo.inflow || 0);
+              const svgEl = document.getElementById('d-area-chart');
+              const fromEl = document.getElementById('d-spark-from');
+              const toEl   = document.getElementById('d-spark-to');
+              if (svgEl && months.length) {
+                const vals = months.map(mo => mo.inflow || 0);
                 const max = Math.max(...vals, 1);
-                const bars = vals.map((v, i) => {
-                  const h = Math.max(4, Math.round((v / max) * 56));
-                  const mo = months[i];
-                  return `<div title="${mo.label}: ${idr(v)}" style="flex:1;height:${h}px;background:${v > 0 ? 'var(--info)' : 'var(--border)'};border-radius:2px 2px 0 0;min-width:4px;cursor:default;transition:opacity .2s" onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'"></div>`;
+                const W = 560, H = 120, pad = 8;
+                const pts = vals.map((v, i) => {
+                  const x = W * i / Math.max(vals.length - 1, 1);
+                  const y = H - pad - ((v / max) * (H - pad * 2));
+                  return [x, y];
                 });
-                sparkEl.innerHTML = bars.join('');
-                if (sparkFromEl) sparkFromEl.textContent = months[0]?.label || sparkFrom;
-                if (sparkToEl) sparkToEl.textContent = months[months.length - 1]?.label || to;
-              } else if (sparkEl) {
-                sparkEl.innerHTML = '<div style="font-size:11px;color:var(--text3);padding:20px 0">Belum ada data</div>';
+                // Build smooth SVG path with cubic bezier
+                let d = `M${pts[0][0]},${pts[0][1]}`;
+                for (let i = 1; i < pts.length; i++) {
+                  const [px, py] = pts[i-1], [cx, cy] = pts[i];
+                  const mx = (px + cx) / 2;
+                  d += ` C${mx},${py} ${mx},${cy} ${cx},${cy}`;
+                }
+                const fillD = d + ` L${pts[pts.length-1][0]},${H} L${pts[0][0]},${H} Z`;
+                // Grid lines
+                const grids = [H*0.25, H*0.5, H*0.75].map(y =>
+                  `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.04)" stroke-width="1"/>`
+                ).join('');
+                svgEl.innerHTML = `<defs>
+                  <linearGradient id="d-area-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--info)" stop-opacity="0.22"/>
+                    <stop offset="100%" stop-color="var(--info)" stop-opacity="0"/>
+                  </linearGradient></defs>
+                  ${grids}
+                  <path fill="url(#d-area-grad)" d="${fillD}"/>
+                  <path fill="none" stroke="var(--info)" stroke-width="2" stroke-linejoin="round" d="${d}"/>
+                  <circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1]}" r="4" fill="var(--info)"/>`;
+                if (fromEl) fromEl.textContent = months[0]?.label || cfFrom;
+                if (toEl)   toEl.textContent   = months[months.length-1]?.label || today;
+              } else if (svgEl) {
+                svgEl.innerHTML = `<text x="280" y="65" text-anchor="middle" font-size="12" fill="var(--text3)">Belum ada data</text>`;
+                if (fromEl) fromEl.textContent = '—';
+                if (toEl)   toEl.textContent   = '—';
               }
             } catch {
-              // Gagal fetch — tampilkan dash
-              ['d-omzet', 'd-laba', 'd-inflow', 'd-outflow'].forEach((id) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = '—';
-              });
-              const subEl = document.getElementById('d-omzet-sub');
-              if (subEl) subEl.textContent = 'gagal memuat';
-              const lSubEl = document.getElementById('d-laba-sub');
-              if (lSubEl) lSubEl.textContent = '';
+              const elOmzet = document.getElementById('d-omzet');
+              const elLaba  = document.getElementById('d-laba');
+              const elOmzetSub = document.getElementById('d-omzet-sub');
+              if (elOmzet) elOmzet.textContent = '—';
+              if (elLaba)  elLaba.textContent  = '—';
+              if (elOmzetSub) elOmzetSub.textContent = 'gagal memuat';
             }
           }
 
