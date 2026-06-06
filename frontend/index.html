@@ -11629,8 +11629,8 @@
                 ${_payTipeHtml}
                 <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
                   <input class="inp spn" id="pay-nom" type="number" min="0" placeholder="Nominal..." style="flex:1;box-sizing:border-box">
-                  <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:5px 8px;white-space:nowrap">Isi Sisa</button>
-                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
+                  <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap">Isi Sisa</button>
+                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
                 </div>
                 ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
               </div>` : '';
@@ -11800,7 +11800,7 @@
                     </div>
                     <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
                     <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius: var(--r-sm);font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
-                    <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                    <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
                   </div>
                   <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
                     <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
