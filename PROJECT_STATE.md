@@ -289,6 +289,20 @@ Expected preflight reading:
 - Flyout hover bug fixed: `onmouseenter/onmouseleave` ditambah ke flyout portal element, delay 220ms
 - Arsitektur lengkap: `memory/project_sidebar.md`
 
+### Dashboard Redesign (commit f943db9)
+- 12 stat card flat diganti dengan layout baru: hero KPI row + health row + chart row + orders + bottom row
+- Hero KPI: Order Aktif (+ mini pipeline bar), Omzet, Laba Bersih
+- Health row: Hutang Belum Lunas (async `/hutang`), Piutang Outstanding (dari `o._total - o._paid`), Deadline Terlewat (dari `_ordOverdueSet`)
+- Period picker finance: Bulan Ini / Bulan Lalu / 30 Hari (state `_dashPeriod`, `setDashPeriod()`)
+- SVG area chart smooth (cubic bezier) mengganti div-bar sparkline 60px
+- Order Pipeline list mengganti progress bar status breakdown
+- Tabel order terbaru dengan kolom: Nomor / Pelanggan / Tipe / Tanggal / Status
+- Bottom row: Perlu Perhatian (material tanpa harga) + Data Ringkas (4 stat rows dengan icon)
+- Helper `idrK()` ditambah: format kompak Rp (jt/rb/M)
+- CSS baru: `.g-chart`, `.kpi-card`, `.health-card`, `.hc-*`, `.mini-bar-wrap`, `.pipeline`, `.ps-*`, `.pchip`, `.period-bar`, `.d-ord-row`, `.d-stat-*`
+- Mockup referensi: `design-system/dashboard-mockup.html`
+- Arsitektur lengkap: `memory/project_dashboard.md`
+
 ### Webapp Deploy Workaround (aktif sejak 2026-06-05)
 - GitHub auto-deploy `database-app-csk` deploy repo root, bukan subfolder `frontend/`
 - Root `_redirects` (`/* /frontend/index.html 200`) mencegah 404

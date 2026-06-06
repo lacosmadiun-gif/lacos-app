@@ -12,6 +12,7 @@
 - [Mobile App](project_mobile.md) — **BACA INI DULU** jika menyentuh folder `mobile/`. Quasar v2 + Capacitor v7, semua fitur, gotchas, API endpoints, status implementasi (2026-05-21)
 
 ## Webapp Desktop — Fitur Terbaru
+- [Dashboard](project_dashboard.md) — SELESAI 2026-06-06: hero KPIs, health row (hutang/piutang/overdue), SVG area chart, period picker, order pipeline
 - [Sidebar Navbar](project_sidebar.md) — SELESAI 2026-06-06: grouped nav + flyout (Untitled UI style), arsitektur JS/CSS lengkap, permission integration
 - [Phase 2 — Tasks & Deadlines](project_phase2.md) — SELESAI 2026-05-25: staff_tasks + order_stage_deadlines, halaman Tugas + Deadline, integrasi ke order detail, OVERDUE badge
 
