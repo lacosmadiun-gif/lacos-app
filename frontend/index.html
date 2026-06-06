@@ -5601,11 +5601,11 @@
             color: var(--text3);
           }
           .od-seg button.on {
-            background: var(--acc-dim);
-            color: var(--acc);
-            box-shadow: inset 0 0 0 1px rgba(232,41,58,.4);
+            background: var(--acc);
+            color: #fff;
+            box-shadow: none;
           }
-          .od-seg button.on small { color: var(--acc); opacity: .8; }
+          .od-seg button.on small { color: rgba(255,255,255,.75); opacity: 1; }
           .od-seg button:disabled { opacity: .45; cursor: not-allowed; }
           .od-seg.mini button { flex-direction: row; padding: 5px 12px; }
           /* Header STATUS segmented control — neutral active (not accent) */
@@ -11608,11 +11608,19 @@
                 <div class="od-sum-row"><span style="font-size:10px;color:var(--text3)">Margin</span><span style="font-size:11px;color:var(--success-bright)">${sub > 0 ? Math.round((1 - totalHpp / sub) * 100) : 0}%</span></div>
               </div>` : '';
             // ── Payment form (shared) ──
+            const _payTipeHtml = !hasDPPayment
+              ? `<div class="od-seg mini" id="pay-tipe-seg">
+                  <button data-v="dp" class="${_payTipe === 'dp' ? 'on' : ''}" onclick="setPayTipe('dp')">DP</button>
+                  <button data-v="lunas" class="${_payTipe === 'lunas' ? 'on' : ''}" onclick="setPayTipe('lunas')">Lunas</button>
+                </div>`
+              : `<div class="od-seg mini" id="pay-tipe-seg">
+                  <button data-v="pelunasan" class="on" onclick="setPayTipe('pelunasan')">Pelunasan</button>
+                </div>`;
             const payFormHtml = (isCS && !lockOrdEdits && sisa > 0) ? `
               <div>
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
-                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
-                  ${_cselHtml('pay-tipe-sel', [...(!hasDPPayment ? [{val:'dp',label:'DP'},{val:'lunas',label:'Lunas'}] : []), ...(hasDPPayment ? [{val:'pelunasan',label:'Pelunasan'}] : [])], !hasDPPayment ? 'dp' : 'pelunasan', 'width:100px;flex-shrink:0')}
+                ${_payTipeHtml}
+                <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
                   <input class="inp spn" id="pay-nom" type="number" min="0" placeholder="Nominal..." style="flex:1;box-sizing:border-box">
                   <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:5px 8px;white-space:nowrap">Isi Sisa</button>
                   <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
@@ -11888,7 +11896,6 @@
             document.getElementById('mo-ord-main').innerHTML = mainHtml;
             document.getElementById('mo-ord-rail').innerHTML = railHtml;
             // ── Post-render ──
-            CSEL_ONCHANGE['pay-tipe-sel'] = setPayTipe;
             const discInput = document.getElementById('ord-disc-input');
             if (discInput) { discInput.disabled = !!lockOrdEdits; discInput.onchange = () => saveOrdDiskon(discInput.value); }
             if (hasDPPayment && _payTipe === 'dp') _payTipe = 'pelunasan';
@@ -12150,15 +12157,14 @@
             }
           }
           function setPayTipe(t) {
-            // Validate: only allow 'pelunasan' if there's already a DP payment
             const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
             if (t === 'pelunasan' && !hasDPPayment) {
               toast('Pelunasan hanya bisa dipilih jika sudah ada pembayaran DP', 'warn');
-              _payTipe = 'dp';
-              return;
+              t = 'dp';
             }
             _payTipe = t;
-            csSetVal('pay-tipe-sel', t);
+            const seg = document.getElementById('pay-tipe-seg');
+            if (seg) seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
           }
           function ctxOrdItem(e, itemId) {
             e.stopPropagation();
