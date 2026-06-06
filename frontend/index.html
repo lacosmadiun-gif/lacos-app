@@ -1799,7 +1799,7 @@
       border-radius: 10px;
       padding: 4px;
       min-width: 140px;
-      z-index: 1000;
+      z-index: 21100;
       box-shadow: var(--shadow-lg);
       display: none;
     }
@@ -3223,6 +3223,7 @@
               <button class="ord-tab" onclick="setPoFilter('confirmed')">Confirmed</button>
               <button class="ord-tab" onclick="setPoFilter('partial')">Sebagian Diterima</button>
               <button class="ord-tab" onclick="setPoFilter('closed')">Selesai</button>
+              <button class="ord-tab" onclick="setPoFilter('voided')">Dibatalkan</button>
               <div style="margin-left:auto;flex-shrink:0;display:flex;gap:6px;align-items:center">
                 <input class="inp" id="po-from" type="date" style="font-size:11px;padding:5px 8px;width:120px;box-sizing:border-box" oninput="rPengadaan()" title="Dari tanggal">
                 <input class="inp" id="po-to" type="date" style="font-size:11px;padding:5px 8px;width:120px;box-sizing:border-box" oninput="rPengadaan()" title="Sampai tanggal">
@@ -6568,6 +6569,8 @@
             <div class="mbd" id="mo-po-detail-body" style="overflow-y:auto;flex:1"></div>
             <div class="mft">
               <button class="btn btn-ghost" onclick="cModal('mo-po-detail')">Tutup</button>
+              <button class="btn btn-danger" id="mo-po-detail-void-btn" onclick="if(_poDetailId) voidPO(_poDetailId)"
+                style="display:none">Void PO</button>
               <button class="btn btn-acc" id="mo-po-detail-gr-btn" onclick="openGRFromDetail()"
                 style="display:none">Terima Barang</button>
             </div>
@@ -18518,6 +18521,7 @@
             confirmed: { label: 'Confirmed', color: 'var(--info)', bg: 'rgba(79,163,224,.12)' },
             partial: { label: 'Sebagian Diterima', color: 'var(--warning)', bg: 'rgba(251,146,60,.12)' },
             closed: { label: 'Selesai', color: 'var(--success-bright)', bg: 'rgba(52,211,153,.12)' },
+            voided: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.12)' },
           };
 
           async function loadPurchases() {
@@ -18591,6 +18595,7 @@
             let items = `<div class="dot-menu-item" onclick="openPODetail('${id}');closeCtx()">${editSvg}Lihat Detail</div>`;
             if (p.status === 'draft') items += `<div class="dot-menu-item" onclick="openEditPO('${id}');closeCtx()">${editSvg}Edit</div><div class="dot-menu-item" onclick="confirmPO('${id}');closeCtx()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Konfirmasi PO</div>`;
             if (['confirmed', 'partial'].includes(p.status)) items += `<div class="dot-menu-item" onclick="openGR('${id}');closeCtx()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>Terima Barang</div>`;
+            if (p.status === 'confirmed') items += `<div class="dot-divider"></div><div class="dot-menu-item danger" onclick="voidPO('${id}');closeCtx()">${delSvg}Void PO</div>`;
             if (p.status === 'draft') items += `<div class="dot-divider"></div><div class="dot-menu-item danger" onclick="deletePO('${id}');closeCtx()">${delSvg}Hapus</div>`;
             menu.innerHTML = items;
             menu.classList.add('on');
@@ -18746,10 +18751,33 @@
             }, 'Hapus');
           }
 
+          async function voidPO(id) {
+            const p = PURCHASES.find(x => x.id === id);
+            const nomor = p?.nomor_purchase || 'PO ini';
+            showConfirm(
+              'Void PO',
+              `Void ${nomor}? PO cash akan membatalkan outflow pembelian. PO kredit akan membatalkan hutang dagang jika belum ada pembayaran. PO dengan penerimaan barang aktif harus void GR dulu.`,
+              async () => {
+                try {
+                  await api('POST', `/purchases/${id}/void`, { reason: 'Dibatalkan dari UI Pengadaan' });
+                  await Promise.all([loadPurchases(), loadHutang()]);
+                  rPengadaan();
+                  rHutang();
+                  toast('PO di-void');
+                  if (_poDetailId === id) openPODetail(id);
+                } catch (e) {
+                  toast(e.message || 'Gagal void PO', 'error');
+                }
+              },
+              'Void PO'
+            );
+          }
+
           async function openPODetail(id) {
             _poDetailId = id;
             document.getElementById('mo-po-detail-body').innerHTML = '<div style="text-align:center;padding:24px;color:var(--text3)"><span class="spinner" style="display:inline-block;margin-right:8px"></span>Memuat...</div>';
             document.getElementById('mo-po-detail-gr-btn').style.display = 'none';
+            document.getElementById('mo-po-detail-void-btn').style.display = 'none';
             oModal('mo-po-detail');
             try {
               const [po, receipts] = await Promise.all([
@@ -18759,6 +18787,8 @@
               const st = PO_STATUS[po.status] || PO_STATUS.draft;
               const sup = po.suppliers?.nama || '—';
               document.getElementById('mo-po-detail-title').textContent = `Detail PO — ${sup}`;
+              const voidedAt = po.voided_at ? new Date(po.voided_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+              const voidInfoHtml = po.status === 'voided' ? `<div style="padding:10px 12px;border:1px solid rgba(232,41,58,.28);background:rgba(232,41,58,.08);color:var(--accent2);border-radius:var(--r-sm);font-size:12px;font-weight:600;margin-bottom:12px">PO dibatalkan${voidedAt ? ` pada ${voidedAt}` : ''}${po.void_reason ? `. Alasan: ${esc(po.void_reason)}` : ''}</div>` : '';
               const itemsHtml = (po.purchase_items || []).map(i => `<tr>
           <td>${esc(i.materials?.nama || '—')}</td>
           <td class="tdr">${i.qty} ${i.materials?.u || ''}</td>
@@ -18768,13 +18798,17 @@
               // Fix #9: tampilkan tombol Void per receipt
               const receiptsHtml = (receipts || []).length ? (receipts || []).map(r => {
                 const tgl = new Date(r.received_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                const receiptStatusHtml = r.status === 'voided' ? ' <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;color:var(--accent2);background:rgba(232,41,58,.12)">Void</span>' : '';
+                const grVoidedAt = r.voided_at ? new Date(r.voided_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
                 const riHtml = (r.goods_receipt_items || []).map(ri => `<div style="font-size:11px;color:var(--text2);margin-top:2px">• ${esc(ri.materials?.nama || '—')}: ${ri.qty_received} ${ri.materials?.u || ''}</div>`).join('');
+                const canVoidReceipt = r.status === 'confirmed' && po.status !== 'voided';
                 return `<div style="padding:8px;border:1px solid var(--border);border-radius: var(--r-sm);margin-bottom:6px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
               <div style="flex:1;min-width:0">
-                <div style="font-size:12px;font-weight:600">${tgl}${r.catatan ? ' — ' + esc(r.catatan) : ''}</div>
+                <div style="font-size:12px;font-weight:600">${tgl}${r.catatan ? ' — ' + esc(r.catatan) : ''}${receiptStatusHtml}</div>
                 ${riHtml}
+                ${r.status === 'voided' ? `<div style="font-size:11px;color:var(--accent2);margin-top:4px">Dibatalkan${grVoidedAt ? ` pada ${grVoidedAt}` : ''}${r.void_reason ? `. Alasan: ${esc(r.void_reason)}` : ''}</div>` : ''}
               </div>
-              <button class="btn btn-ghost btn-sm" style="font-size:11px;color:var(--accent2);flex-shrink:0;padding:3px 10px" onclick="voidGR('${id}','${r.id}')">Void</button>
+              ${canVoidReceipt ? `<button class="btn btn-ghost btn-sm" style="font-size:11px;color:var(--accent2);flex-shrink:0;padding:3px 10px" onclick="voidGR('${id}','${r.id}')">Void</button>` : ''}
             </div>`;
               }).join('') : '<div style="font-size:12px;color:var(--text3)">Belum ada penerimaan barang.</div>';
               document.getElementById('mo-po-detail-body').innerHTML = `
@@ -18782,14 +18816,16 @@
             <div style="font-size:13px;font-weight:700;color:var(--accent)">${esc(po.nomor_purchase || '—')}</div>
             <div style="font-size:12px"><span style="color:var(--text3)">Supplier:</span> <strong>${esc(sup)}</strong></div>
             <div style="font-size:12px"><span style="color:var(--text3)">Tipe:</span> ${po.tipe === 'cash' ? 'Cash' : 'Kredit'}</div>
-            <div style="font-size:12px"><span style="color:var(--text3)">Status:</span> <span style="color:${st.color}">${st.label}</span></div>
+            <div style="font-size:12px"><span style="color:var(--text3)">Status:</span> <span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
             <div style="font-size:12px"><span style="color:var(--text3)">Total:</span> Rp ${Number(po.total_amount || 0).toLocaleString('id-ID')}</div>
           </div>
+          ${voidInfoHtml}
           <div style="font-weight:600;font-size:12px;margin-bottom:6px">Item Dipesan</div>
           <div class="tw" style="margin-bottom:16px"><table><thead><tr><th>Material</th><th class="tdr">Qty</th><th class="tdr">Harga Beli</th><th class="tdr">Subtotal</th></tr></thead><tbody>${itemsHtml}</tbody></table></div>
           <div style="font-weight:600;font-size:12px;margin-bottom:6px">Riwayat Penerimaan</div>
           ${receiptsHtml}`;
               if (['confirmed', 'partial'].includes(po.status)) document.getElementById('mo-po-detail-gr-btn').style.display = '';
+              if (po.status === 'confirmed') document.getElementById('mo-po-detail-void-btn').style.display = '';
             } catch { document.getElementById('mo-po-detail-body').innerHTML = '<div style="text-align:center;padding:24px;color:var(--accent2)">Gagal memuat detail.</div>'; }
           }
 
@@ -18810,7 +18846,7 @@
               ]);
               // Hitung qty yang sudah diterima per material
               const receivedMap = {};
-              (receipts || []).forEach(r => {
+              (receipts || []).filter(r => r.status === 'confirmed').forEach(r => {
                 (r.goods_receipt_items || []).forEach(ri => {
                   receivedMap[ri.material_id] = (receivedMap[ri.material_id] || 0) + Number(ri.qty_received);
                 });
@@ -19038,14 +19074,14 @@
             }
           }
 
-          // Fix #9: Void GR — reverse stok, hapus receipt
+          // Fix #9: Void GR — reverse stok, receipt tetap tersimpan
           async function voidGR(purchaseId, receiptId) {
             showConfirm(
               'Void Receipt',
-              'Void receipt ini? Stok akan dikurangi kembali sesuai qty yang pernah diterima. Tindakan tidak dapat dibatalkan.',
+              'Void receipt ini? Stok akan dikurangi kembali sesuai qty yang pernah diterima, sementara receipt tetap tersimpan sebagai audit trail.',
               async () => {
                 try {
-                  await api('DELETE', `/purchases/${purchaseId}/receipts/${receiptId}`);
+                  await api('DELETE', `/purchases/${purchaseId}/receipts/${receiptId}`, { reason: 'Dibatalkan dari UI Pengadaan' });
                   await Promise.all([loadPurchases(), loadAll()]);
                   rPengadaan();
                   rDB();
