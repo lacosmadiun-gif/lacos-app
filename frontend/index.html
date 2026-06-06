@@ -11471,7 +11471,10 @@
             const pct = total > 0 ? Math.round(paid / total * 100) : 0;
             // ── Flags ──
             const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
-            const lockOrdEdits = _ordSnapshot;
+            // Untuk draft order: paksa isDraft=true, reset override kalau sempat keisi 'live'
+            if (o.status === 'draft' && _ordViewOverride === 'live') _ordViewOverride = null;
+            const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : o.status === 'draft';
+            const lockOrdEdits = _ordSnapshot || !isDraft;
             const allowStatusAction = _ordModalSource !== 'pembukuan';
             const canManageAttachment = _ordModalSource !== 'pembukuan';
             const canShowDangerAction = !lockOrdEdits && _ordModalSource === 'penjualan';
@@ -11482,10 +11485,13 @@
             const ordTypeDisabled = lockOrdEdits || o.status !== 'draft' ? 'disabled' : '';
             const sisaLabel = sisa <= 0 ? 'Lunas' : idr(sisa);
             const sisaColor = sisa <= 0 ? 'var(--success)' : 'var(--danger-soft)';
-            const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : o.status === 'draft';
-            // ── Sync STATUS toggle ──
+            // ── Sync & show/hide STATUS toggle (hanya untuk order non-draft) ──
             const seg = document.getElementById('mo-ord-view-seg');
-            if (seg) seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (isDraft ? 'draft' : 'live')));
+            if (seg) {
+              seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (isDraft ? 'draft' : 'live')));
+              const toggleWrap = seg.parentElement;
+              if (toggleWrap) toggleWrap.style.display = o.status === 'draft' ? 'none' : '';
+            }
             // ── Action button computation (pre-render) ──
             let actLabel = '', actNext = '', actDisabled = false, actHint = '';
             let showAct2 = false;
