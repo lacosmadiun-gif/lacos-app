@@ -64,33 +64,67 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 
 ## Local Dev
 
-Read `memory/local_dev_supabase.md` before starting local Supabase. Short version:
+### Prerequisites
+
+- **Docker Desktop** — harus running sebelum mulai
+- **Node.js** — untuk npx
+- **wrangler** — sudah ada jika pernah deploy worker (`npm i -g wrangler`)
+- **supabase CLI** — `npm i -g supabase` atau via npx
+
+Jika Docker Desktop error saat start (dockerInference socket error):
 
 ```powershell
-# Start Supabase local from repo root
+# Kill semua proses Docker lalu hapus stale socket
+Get-Process | Where-Object { $_.Name -like "*docker*" } | Stop-Process -Force
+Remove-Item "$env:LOCALAPPDATA\Docker\run" -Recurse -Force -ErrorAction SilentlyContinue
+# Buka Docker Desktop lagi
+Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"
+```
+
+### Jalankan Local Dev (3 terminal terpisah)
+
+```powershell
+# Terminal 1 — Supabase local (dari root repo)
 npx supabase start
+# Jika ada migration baru yang belum diapply:
+npx supabase db push --local
 
-# Frontend static server
-python -m http.server 8788 --directory frontend
-
-# Worker local
+# Terminal 2 — Worker (dari folder worker/)
 cd worker
-wrangler dev --port 8787 --local
+npx wrangler dev --port 8787
+
+# Terminal 3 — Frontend (dari folder frontend/)
+cd frontend
+npx serve . -p 3000
 ```
 
-Local URLs:
+Buka **http://localhost:3000** di browser.
 
-- Frontend: `http://localhost:8788`
-- Worker: `http://localhost:8787`
-- Supabase API: `http://127.0.0.1:54321`
-- Supabase Studio: `http://127.0.0.1:54323`
+### Local URLs
 
-Dummy login:
+| Service | URL |
+|---|---|
+| Frontend | `http://localhost:3000` |
+| Worker API | `http://localhost:8787` |
+| Supabase REST | `http://127.0.0.1:54321` |
+| Supabase Studio | `http://127.0.0.1:54323` |
 
-```text
-admin@local.test
-password123
+### Login
+
 ```
+Email    : admin@local.test
+Password : password123
+```
+
+User ini punya role `admin` (akses penuh). Data dari `supabase/seed.sql` — ada dummy orders, materials, customers, dan 3 bulan data audit.
+
+### Catatan Penting
+
+- **Session hilang** jika wrangler dev di-restart — logout dan login ulang di browser
+- **CORS** — frontend di port 3000 sudah diwhitelist di worker. Port lain perlu ditambah ke `worker/index.js` di `getAllowedOrigin()`
+- **`supabase db reset`** — apply ulang semua migrations + seed dari awal (data lokal hilang)
+- **`supabase db push --local`** — apply hanya migration baru tanpa reset data
+- Supabase containers persist setelah Docker Desktop restart, tidak perlu `supabase start` ulang jika container masih ada
 
 ## Deploy
 
