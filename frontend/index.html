@@ -11556,15 +11556,18 @@
               const itDim = !!(it.panjang && it.lebar);
               const grid = _hasDim ? _dimGrid : _plainGrid;
               if (it.id === _editItemId && !lockOrdEdits) {
-                return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? `minmax(0,1fr) 52px 52px 68px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px` : `minmax(0,1fr) 70px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}56px 56px`}">
-                  <span style="font-size:12px">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
-                  ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 5px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 5px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
-                  <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
-                  <span style="font-size:10px;color:var(--text3);text-align:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
-                  ${isCS ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 6px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
-                  ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
-                  <button class="btn btn-sm btn-acc" style="padding:3px 6px;font-size:11px" onclick="saveEditOrdItem('${it.id}')">Simpan</button>
-                  <button class="btn btn-sm btn-ghost" style="padding:3px 6px;font-size:11px" onclick="cancelEditOrdItem()">Batal</button>
+                const saveSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
+                return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid}">
+                  <span style="display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden">
+                    <span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
+                    <button class="btn-icon" style="flex-shrink:0;width:18px;height:18px;color:var(--text3);font-size:15px;line-height:1" onclick="cancelEditOrdItem()" title="Batal">×</button>
+                  </span>
+                  ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
+                  <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
+                  <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
+                  ${isCS ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
+                  ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
+                  <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
                 </div>`;
               }
               const hppAmt = computeItemHppAmt(it);
