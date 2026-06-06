@@ -21,14 +21,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="./modules/order-workflow.js"></script>
-  <script src="./modules/core/app-state.js"></script>
-  <script src="./modules/core/contracts.js"></script>
-  <script src="./modules/core/diagnostics.js"></script>
-  <script src="./modules/core/api.js"></script>
-  <script src="./modules/timeline/domain.js"></script>
-  <script src="./modules/timeline/render.js"></script>
-  <script src="./modules/orders/modal-domain.js"></script>
-  <script src="./modules/orders/render.js"></script>
   <style>
     /**
  * Auth menggunakan httpOnly cookie.
@@ -7594,7 +7586,7 @@
             <div style="min-width:0;flex:1">
               <div style="font-weight:700;color:var(--accent);font-size:13px">${esc(o.nomor_order)}${tlTypeBadge}</div>
               <div style="font-size:12px;color:var(--text2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama || 'Walk-in')}</div>
-              ${o.catatan ? `<div style="font-size:11px;color:var(--text3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📝 ${esc(o.catatan)}</div>` : ''}
+              ${o.catatan ? `<div style="font-size:11px;color:var(--text3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.catatan)}</div>` : ''}
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
               ${ordBadge(o.status)}
@@ -7603,7 +7595,7 @@
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
             <span style="font-size:10px;color:var(--text3)">Update: ${updDate}</span>
-            ${o.deadline ? `<span style="font-size:10px;font-weight:700;color:${new Date(o.deadline) < new Date() ? 'var(--accent2)' : 'var(--warning)'}">🗓 ${new Date(o.deadline).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})}</span>` : ''}
+            ${o.deadline ? `<span style="font-size:10px;font-weight:700;color:${new Date(o.deadline) < new Date() ? 'var(--accent2)' : 'var(--warning)'}">${new Date(o.deadline).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})}</span>` : ''}
           </div>
         </div>`;
             }).join('');
