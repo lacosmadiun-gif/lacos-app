@@ -1079,7 +1079,7 @@
     .mini-bar-wrap { margin-top: 12px; }
     .mini-bar { display: flex; gap: 3px; height: 4px; border-radius: 2px; overflow: hidden; margin-bottom: 5px; }
     .mini-seg { height: 100%; border-radius: 2px; }
-    .mini-labels { display: flex; justify-content: space-between; }
+    .mini-labels { display: flex; gap: 3px; }
     .mini-lbl { font-size: 9px; color: var(--text3); }
     .health-card { transition: transform .15s, box-shadow .15s; }
     .health-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
@@ -9625,7 +9625,10 @@
               const n = s.keys.reduce((a,k)=>a+(counts[k]||0),0);
               return `<div class="mini-seg" style="background:${s.color};flex:${Math.max(n,0.2)}" title="${s.label}: ${n}"></div>`;
             }).join('');
-            lblEl.innerHTML = stages.map(s=>`<span class="mini-lbl">${s.label}</span>`).join('');
+            lblEl.innerHTML = stages.map(s => {
+              const n = s.keys.reduce((a,k)=>a+(counts[k]||0),0);
+              return `<span class="mini-lbl" style="flex:${Math.max(n,0.2)}">${s.label}</span>`;
+            }).join('');
           }
 
           function rDashPipeline() {
