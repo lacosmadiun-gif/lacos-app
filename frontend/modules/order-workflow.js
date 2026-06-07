@@ -9,6 +9,10 @@
     ready_for_production: { label: 'Terkirim ke Produksi', color: '#22c55e', bg: 'rgba(34,197,94,.13)' },
     in_production: { label: 'Produksi', color: '#f59e0b', bg: 'rgba(245,158,11,.13)' },
     production_done: { label: 'Produksi Selesai', color: '#4fa3e0', bg: 'rgba(79,163,224,.13)' },
+    handover_pending: { label: 'Menunggu Serah Terima', color: '#14b8a6', bg: 'rgba(20,184,166,.13)' },
+    picked_up: { label: 'Diambil Customer', color: '#10b981', bg: 'rgba(16,185,129,.13)' },
+    installation_scheduled: { label: 'Jadwal Pemasangan', color: '#38bdf8', bg: 'rgba(56,189,248,.13)' },
+    installation_done: { label: 'Pemasangan Selesai', color: '#22c55e', bg: 'rgba(34,197,94,.13)' },
     done: { label: 'Selesai', color: '#34d399', bg: 'rgba(52,211,153,.13)' },
     cancelled: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.13)' },
   };
@@ -17,7 +21,10 @@
     cs: {
       draft: { label: 'Konfirmasi Order', next: 'confirmed' },
       design_review: { label: 'Setujui Desain', next: 'design_approved' },
-      production_done: { label: 'Tandai Selesai', next: 'done' },
+      production_done: { label: 'Siap Serah Terima', next: 'handover_pending' },
+      handover_pending: { label: 'Diambil Customer', next: 'picked_up' },
+      picked_up: { label: 'Tutup Order', next: 'done' },
+      installation_done: { label: 'Tutup Order', next: 'done' },
     },
     cs_direct: {
       draft: { label: 'Konfirmasi Order', next: 'confirmed' },
@@ -32,6 +39,7 @@
     production: {
       ready_for_production: { label: 'Mulai Produksi', next: 'in_production' },
       in_production: { label: 'Selesai Produksi', next: 'production_done' },
+      installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
     },
   };
 

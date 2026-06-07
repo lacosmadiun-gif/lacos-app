@@ -1597,7 +1597,7 @@
 
     .inp {
       width: 100%;
-      /* background: var(--card2); */
+      background: var(--card2);
       border: 1px solid var(--border2);
       border-radius: var(--r-sm);
       padding: 8px 11px;
@@ -3151,70 +3151,47 @@
           <div class="ph stagger">
             <div>
               <div class="ptitle">Bahan Baku</div>
-              <div class="psub">Kelola data material & harga bahan</div>
+              <div class="psub">Kelola data material &amp; harga bahan</div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center">
-              <input class="inp" id="db-srch-input" placeholder="Cari nama, jenis, satuan…"
-                style="font-size:12px;padding:6px 12px;width:200px;box-sizing:border-box"
-                oninput="dbSrch=this.value;rDB()">
-              <button class="btn btn-acc" onclick="openAddMat()">+ Tambah Material</button>
-            </div>
+            <button class="btn btn-acc" onclick="openAddMat()">+ Tambah Material</button>
           </div>
-          <div class="g2 stagger" style="max-width: 600px">
+          <div class="g4 stagger">
             <div class="card csm">
               <div class="clbl">Total Material</div>
               <div class="sv" id="dt-tot">0</div>
-              <span class="tag tg">aktif</span>
+              <span class="tag tg" id="dt-tot-sub">aktif</span>
             </div>
             <div class="card csm">
               <div class="clbl">Tanpa Harga</div>
-              <div class="sv" id="dt-np" style="color: var(--accent2)">0</div>
+              <div class="sv" id="dt-np" style="color:var(--warning)">0</div>
+              <span class="tag" style="background:var(--warning-dim);color:var(--warning)">perlu diisi</span>
             </div>
             <div class="card csm">
               <div class="clbl">Nilai Stok</div>
-              <div class="sv" id="dt-nilai" style="font-size:14px">—</div>
+              <div class="sv" id="dt-nilai" style="font-size:16px;letter-spacing:-.5px">-</div>
+              <span class="tag tg">estimasi modal</span>
+            </div>
+            <div class="card csm">
+              <div class="clbl">Stok Rendah</div>
+              <div class="sv" id="dt-low" style="color:var(--danger-soft)">0</div>
+              <span class="tag" style="background:rgba(248,113,113,.12);color:var(--danger-soft)">di bawah minimum</span>
             </div>
           </div>
-          <div class="pills stagger" id="db-pills"></div>
-          <div class="ord-summary stagger" id="ord-summary"></div>
-
-          <div class="ord-filter-bar stagger">
-            <span class="ord-filter-label">Periode</span>
-            <div class="ord-filter-group" id="ord-period-chips">
-              <button class="ord-fchip on" onclick="setOrdPeriod(this,'bulan_ini')">Bulan Ini</button>
-              <button class="ord-fchip" onclick="setOrdPeriod(this,'bulan_lalu')">Bulan Lalu</button>
-              <button class="ord-fchip" onclick="setOrdPeriod(this,'30d')">30 Hari</button>
-              <button class="ord-fchip" onclick="setOrdPeriod(this,'all')">Semua</button>
-            </div>
-            <div class="ord-filter-sep"></div>
-            <span class="ord-filter-label">Tipe</span>
-            <div class="ord-filter-group" id="ord-tipe-chips">
-              <button class="ord-fchip on" onclick="setOrdTipe(this,'')">Semua</button>
-              <button class="ord-fchip" onclick="setOrdTipe(this,'design_prod')">Produksi</button>
-              <button class="ord-fchip" onclick="setOrdTipe(this,'direct')">Direct</button>
-            </div>
-            <div style="flex:1;min-width:12px"></div>
-            <div style="position:relative">
+          <div class="stagger" style="display:flex;align-items:center;gap:8px;margin-bottom:13px;flex-wrap:wrap">
+            <div class="pills" id="db-pills" style="margin-bottom:0;flex:1"></div>
+            <div style="position:relative;flex-shrink:0">
               <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input class="inp" id="ord-srch" placeholder="Cari nomor, pelanggan..."
-                style="font-size:11px;padding:6px 10px 6px 30px;width:190px"
-                oninput="_ordQ=this.value;_ordPage=1;loadAndRenderOrders()">
+              <input class="inp" id="db-srch-input" placeholder="Cari nama, jenis, satuan..."
+                style="font-size:12px;padding:6px 10px 6px 30px;width:200px;box-sizing:border-box"
+                oninput="dbSrch=this.value;rDB()">
             </div>
-            <select class="inp" id="ord-sort" style="font-size:11px;padding:6px 10px;width:auto"
-              onchange="_ordPage=1;loadAndRenderOrders()">
-              <option value="created_at|desc">Terbaru</option>
-              <option value="created_at|asc">Terlama</option>
-              <option value="deadline|asc">Deadline Terdekat</option>
-              <option value="updated_at|desc">Update Terakhir</option>
-            </select>
           </div>
-
           <div class="card stagger">
             <div class="tw">
               <table>
                 <thead>
                   <tr>
-                    <th style="width: 34px">#</th>
+                    <th style="width:34px">#</th>
                     <th class="sortable" onclick="sortDB('n')" id="th-n">
                       Nama Bahan <span class="sort-arrow"></span>
                     </th>
@@ -3227,13 +3204,10 @@
                     <th class="sortable" style="text-align: right" onclick="sortDB('h')" id="th-h">
                       Harga Beli <span class="sort-arrow"></span>
                     </th>
-                    <th class="sortable" style="text-align: right" onclick="sortDB('hj')" id="th-hj">
-                      Harga Jual <span class="sort-arrow"></span>
-                    </th>
                     <th>Unit</th>
                     <th style="text-align:right">Stok</th>
-                    <th style="width: 28px"></th>
-                    <th style="width: 40px"></th>
+                    <th style="width:28px"></th>
+                    <th style="width:40px"></th>
                   </tr>
                 </thead>
                 <tbody id="db-tb"></tbody>
@@ -3411,10 +3385,9 @@
               <button class="ord-tab" onclick="setTaskFilter('done')">Selesai</button>
               <button class="ord-tab" onclick="setTaskFilter('overdue')">Overdue</button>
               <button class="ord-tab" onclick="setTaskFilter('my_role')">Role Saya</button>
-                <input class="inp" id="task-srch" placeholder="Cari task…"
-                  style="font-size:11px;padding:5px 10px;width:160px;box-sizing:border-box"
-                  oninput="_taskQ=this.value;rTasks()">
-              </div>
+              <input class="inp" id="task-srch" placeholder="Cari task…"
+                style="font-size:11px;padding:5px 10px;width:160px;box-sizing:border-box;margin-left:auto"
+                oninput="_taskQ=this.value;rTasks()">
             </div>
             <div id="task-body" style="padding:8px 0"></div>
           </div>
@@ -3480,6 +3453,39 @@
               <button class="btn btn-acc" onclick="openAddOrder()">+ Buat Order</button>
             </div>
           </div>
+          <div class="ord-summary stagger" id="ord-summary"></div>
+
+          <div class="ord-filter-bar stagger">
+            <span class="ord-filter-label">Periode</span>
+            <div class="ord-filter-group" id="ord-period-chips">
+              <button class="ord-fchip on" onclick="setOrdPeriod(this,'bulan_ini')">Bulan Ini</button>
+              <button class="ord-fchip" onclick="setOrdPeriod(this,'bulan_lalu')">Bulan Lalu</button>
+              <button class="ord-fchip" onclick="setOrdPeriod(this,'30d')">30 Hari</button>
+              <button class="ord-fchip" onclick="setOrdPeriod(this,'all')">Semua</button>
+            </div>
+            <div class="ord-filter-sep"></div>
+            <span class="ord-filter-label">Tipe</span>
+            <div class="ord-filter-group" id="ord-tipe-chips">
+              <button class="ord-fchip on" onclick="setOrdTipe(this,'')">Semua</button>
+              <button class="ord-fchip" onclick="setOrdTipe(this,'design_prod')">Produksi</button>
+              <button class="ord-fchip" onclick="setOrdTipe(this,'direct')">Direct</button>
+            </div>
+            <div style="flex:1;min-width:12px"></div>
+            <div style="position:relative">
+              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="inp" id="ord-srch" placeholder="Cari nomor, pelanggan..."
+                style="font-size:11px;padding:6px 10px 6px 30px;width:190px"
+                oninput="_ordQ=this.value;_ordPage=1;loadAndRenderOrders()">
+            </div>
+            <select class="inp" id="ord-sort" style="font-size:11px;padding:6px 10px;width:auto"
+              onchange="_ordPage=1;loadAndRenderOrders()">
+              <option value="created_at|desc">Terbaru</option>
+              <option value="created_at|asc">Terlama</option>
+              <option value="deadline|asc">Deadline Terdekat</option>
+              <option value="updated_at|desc">Update Terakhir</option>
+            </select>
+          </div>
+
           <div class="card stagger">
             <div id="ord-tabs" style="display:flex;border-bottom:1px solid var(--border);padding:0 6px;overflow-x:auto">
               <button class="ord-tab on" onclick="setOrdTab('aktif')">Aktif <span class="ord-tab-count" id="otc-aktif"></span></button>
@@ -9345,7 +9351,7 @@
           const PL = {
             dash: 'Dashboard',
             calc: 'Calculator',
-            database: 'Database',
+            database: 'Bahan Baku',
             supplier: 'Supplier',
             produk: 'Produk',
             settings: 'Settings',
@@ -11717,7 +11723,7 @@
               dbSortCol = col;
               dbSortDir = 1;
             }
-            ['n', 'j', 's', 'h', 'hj'].forEach((c) => {
+            ['n', 'j', 's', 'h'].forEach((c) => {
               const el = document.getElementById('th-' + c);
               if (!el) return;
               el.classList.remove('sort-asc', 'sort-desc');
@@ -11731,10 +11737,9 @@
             if (col === 'j') return (m.j || '').toLowerCase();
             if (col === 's') return (m.s || '').toLowerCase();
             if (col === 'h') return m.h || 0;
-            if (col === 'hj') return jp(m.h) || 0;
             return 0;
           }
-          function rDB() {
+          function rDBLegacy() {
             document.getElementById('dt-tot').textContent = M.length;
             document.getElementById('dt-np').textContent = M.filter(
               (m) => !m.h,
@@ -11792,6 +11797,79 @@
                 .join('') ||
               `<tr><td colspan="10"><div class="empty"><p style="font-size:12px">Tidak ada data</p></div></td></tr>`;
           }
+          function rDB() {
+            const fisik = M.filter(m => m.j !== 'jasa');
+            const jasa = M.filter(m => m.j === 'jasa');
+            const totalEl = document.getElementById('dt-tot');
+            const totalSubEl = document.getElementById('dt-tot-sub');
+            const noPriceEl = document.getElementById('dt-np');
+            const valueEl = document.getElementById('dt-nilai');
+            const lowEl = document.getElementById('dt-low');
+            if (totalEl) totalEl.textContent = M.length;
+            if (totalSubEl) totalSubEl.textContent = `${fisik.length} fisik, ${jasa.length} jasa`;
+            if (noPriceEl) noPriceEl.textContent = M.filter(m => !m.h).length;
+            const nilaiStok = fisik.reduce((s, m) => s + (m.sq || 0) * (m.h || 0), 0);
+            if (valueEl) valueEl.textContent = 'Rp ' + Math.round(nilaiStok).toLocaleString('id-ID');
+            if (lowEl) lowEl.textContent = fisik.filter(m => m.sm > 0 && (m.sq || 0) < m.sm).length;
+
+            let list = M.filter(m => {
+              const mj = dbF === 'semua' || m.j === dbF;
+              const ms = !dbSrch || [m.n, m.j, m.s].some(v => v && v.toLowerCase().includes(dbSrch.toLowerCase()));
+              return mj && ms;
+            });
+            if (dbSortCol) list = [...list].sort((a, b) => {
+              const av = getSV(a, dbSortCol), bv = getSV(b, dbSortCol);
+              return av < bv ? -dbSortDir : av > bv ? dbSortDir : 0;
+            });
+
+            const hasK = m => (m.v1 && m.u1) || (m.v2 && m.u2);
+            document.getElementById('db-tb').innerHTML = list.map((m, i) => {
+              const idx = M.indexOf(m);
+              const isJasa = m.j === 'jasa';
+              const isLow = !isJasa && m.sm > 0 && (m.sq || 0) < m.sm;
+              const ageBadge = getStockAgeBadge(m);
+              const rid = `dbr-${m.id}`;
+              const expandBtn = hasK(m)
+                ? `<button class="dot-btn" title="Lihat konversi" onclick="toggleDbKonv(this,'${rid}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>`
+                : `<span style="width:28px;display:inline-block"></span>`;
+              const k1 = m.v1 && m.u1 ? `1 ${m.u || 'unit'} = ${m.v1} ${m.u1}` : '';
+              const k2 = m.v2 && m.u2 ? `1 ${m.u || 'unit'} = ${m.v2} ${m.u2}` : '';
+              const subRow = hasK(m)
+                ? `<tr id="${rid}" style="display:none;background:var(--card2)"><td></td><td colspan="5" style="padding:6px 10px 8px;font-size:11px;color:var(--text3)">${[k1, k2].filter(Boolean).map(k => `<span style="margin-right:16px">Konversi: ${k}</span>`).join('')}</td><td colspan="3"></td></tr>`
+                : '';
+
+              let stokCell;
+              if (isJasa) {
+                stokCell = `<td class="tdr" style="font-size:11px;color:var(--text3)">-</td>`;
+              } else {
+                const qty = m.sq != null ? (Number.isInteger(m.sq) ? m.sq : parseFloat(m.sq.toFixed(2))) : 0;
+                const qtyStr = m.sq != null ? qty + (m.u ? ' ' + m.u : '') : '-';
+                const qtyColor = isLow ? 'var(--danger-soft)' : m.sq === 0 ? 'var(--text3)' : 'var(--text)';
+                const tags = [];
+                if (isLow) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
+                if (ageBadge) tags.push(ageBadge);
+                stokCell = `<td class="tdr">
+                  <div style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px">
+                    <span style="font-weight:700;color:${qtyColor}">${qtyStr}</span>
+                    ${tags.length ? `<div style="display:flex;gap:3px;justify-content:flex-end">${tags.join('')}</div>` : ''}
+                  </div>
+                </td>`;
+              }
+
+              return `<tr>
+                <td style="color:var(--text3)">${i + 1}</td>
+                <td class="tdn">${esc(m.n)}</td>
+                <td><span class="badge ${getBadge(m.j)}">${m.j || '-'}</span></td>
+                <td>${m.s ? esc(m.s) : '<span style="color:var(--text3)">-</span>'}</td>
+                <td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--warning);font-weight:700">?</span>'}</td>
+                <td style="color:var(--text3);font-weight:600;font-size:11.5px">${m.u || '-'}</td>
+                ${stokCell}
+                <td style="text-align:center">${expandBtn}</td>
+                <td style="width:40px;text-align:center"><button class="dot-btn" onclick="openCtx(event,${idx},'mat')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></button></td>
+              </tr>${subRow}`;
+            }).join('') || `<tr><td colspan="9"><div class="empty"><p style="font-size:12px">Tidak ada data</p></div></td></tr>`;
+          }
+
           function toggleDbKonv(btn, rid) {
             const row = document.getElementById(rid);
             if (!row) return;
@@ -11809,9 +11887,9 @@
             const daysOld = Math.floor((Date.now() - new Date(ref)) / (1000 * 60 * 60 * 24));
             const highStok = material.sm && material.sq > material.sm * 1.5;
             if (daysOld > 365) {
-              return `<span style="font-size:10px;padding:2px 8px;border-radius: var(--r);background:rgba(239,68,68,.15);color:#ef4444;font-weight:600" title="Tidak ada pergerakan stok (${daysOld} hari)">Lama</span>`;
+              return `<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(239,68,68,.15);color:#ef4444" title="Tidak ada pergerakan stok (${daysOld} hari)">Lama</span>`;
             } else if (daysOld > 180 || highStok) {
-              return `<span style="font-size:10px;padding:2px 8px;border-radius: var(--r);background:var(--warning-dim);color:var(--warning);font-weight:600" title="Perlu perhatian">Tua</span>`;
+              return `<span class="tag" style="font-size:9px;padding:1px 6px;background:var(--warning-dim);color:var(--warning)" title="Perlu perhatian">Tua</span>`;
             }
             return '';
           }
@@ -12243,7 +12321,11 @@
               rOrdPagination();
             } catch (e) {
               _ordRows = [];
+              _ordTotal = 0;
+              _ordCounts = {};
               if (el) el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px;color:var(--err)">Gagal memuat order</p></div>`;
+              rOrdSummary();
+              rOrdTabCounts();
               rOrdRowCount(0);
               rOrdPagination();
             }
@@ -12351,8 +12433,14 @@
             }
             if (tag) {
               const overdueCount = _ordRows.filter(o => _ordOverdueSet.has(o.id)).length;
-              tag.style.cssText += ';font-size:10px;font-weight:700;color:var(--err);background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.2);border-radius:20px;padding:2px 10px';
               tag.style.display = overdueCount ? 'inline-flex' : 'none';
+              tag.style.fontSize = '10px';
+              tag.style.fontWeight = '700';
+              tag.style.color = 'var(--err)';
+              tag.style.background = 'rgba(220,38,38,.1)';
+              tag.style.border = '1px solid rgba(220,38,38,.2)';
+              tag.style.borderRadius = '20px';
+              tag.style.padding = '2px 10px';
               tag.textContent = `${overdueCount} deadline terlewat`;
             }
           }
@@ -12456,12 +12544,7 @@
                 deadline: new Date().toISOString().slice(0, 10),
               });
               ORDERS.unshift(saved);
-              _ordRows.unshift(saved);
-              _ordTotal += 1;
-              rOrd();
-              rOrdSummary();
-              rOrdTabCounts();
-              rOrdPagination();
+              await loadAndRenderOrders();
               await openOrd(saved.id);
               toast('Order baru dibuat: ' + saved.nomor_order);
             } catch (e) {
@@ -13316,6 +13399,8 @@
               const _dw = document.getElementById('oi-dimension-wrap'); if (_dw) _dw.style.display = 'none';
               _updOrdTotal();
               renderOrdModal();
+              rOrd();
+              rOrdSummary();
               toast('Item ditambahkan');
             } catch {
               toast('Gagal tambah item');
@@ -13353,6 +13438,8 @@
               _ojItems = setState('_ojItems', _ojItems.filter((x) => x.id !== itemId));
               _updOrdTotal();
               renderOrdModal();
+              rOrd();
+              rOrdSummary();
             } catch {
               toast('Gagal hapus item');
             }
@@ -13398,6 +13485,8 @@
               _editItemId = null;
               _updOrdTotal();
               renderOrdModal();
+              rOrd();
+              rOrdSummary();
               toast('Item diupdate');
             } catch {
               toast('Gagal simpan item');
