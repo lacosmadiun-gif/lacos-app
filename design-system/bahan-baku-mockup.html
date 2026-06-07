@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bahan Baku — Mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ── Exact copy dari webapp :root & body.light ── */
+  :root {
+    --bg: #0e0e12; --bg2: #13131a; --card: #17171f; --card2: #20202e;
+    --border: rgba(255,255,255,.09); --border2: rgba(255,255,255,.13);
+    --accent: #e8293a; --accent2: #ff5566;
+    --accent-dim: rgba(232,41,58,.13); --accent-glow: rgba(232,41,58,.28);
+    --accent-grad: linear-gradient(135deg,#e8293a,#ff5566);
+    --text: #f0f0f5; --text2: #8b8b9e; --text3: #6b6b82;
+    --green: #22c55e; --green-dim: rgba(34,197,94,.13);
+    --success: #22c55e; --success-dim: rgba(34,197,94,.13); --success-bright: #34d399;
+    --danger-soft: #f87171; --info: #4fa3e0; --info-dim: rgba(79,163,224,.13);
+    --warning: #fb923c; --warning-dim: rgba(251,146,60,.15);
+    --danger: #e8293a; --danger-dim: rgba(232,41,58,.13);
+    --shadow-sm: 0 1px 4px rgba(0,0,0,.25);
+    --shadow-md: 0 4px 14px rgba(0,0,0,.4);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,.55);
+    --font: 'Plus Jakarta Sans', sans-serif;
+    --r: 12px; --r2: 18px; --r-sm: 8px;
+  }
+  body.light {
+    --bg: #f2f2f7; --bg2: #e8e8ef; --card: #ffffff; --card2: #f0f0f8;
+    --border: rgba(0,0,0,.07); --border2: rgba(0,0,0,.12);
+    --text: #111118; --text2: #5a5a78; --text3: #9898b2;
+    --green: #16a34a; --green-dim: rgba(22,163,74,.11);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;min-height:100vh;}
+
+  /* Layout */
+  .shell{display:flex;min-height:100vh;}
+  .sidebar{width:216px;background:var(--bg2);border-right:1px solid var(--border);padding:16px 10px;flex-shrink:0;}
+  .sb-logo{font-size:15px;font-weight:800;padding:4px 10px 16px;letter-spacing:-.3px;}
+  .sb-item{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:var(--r-sm);font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;margin-bottom:1px;}
+  .sb-item.on{background:var(--accent-dim);color:var(--accent2);font-weight:700;}
+  .sb-item svg{flex-shrink:0;opacity:.7;}
+  .sb-item.on svg{opacity:1;}
+  .main{flex:1;padding:28px 32px;max-width:1060px;}
+
+  /* Page header */
+  .ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;}
+  .ptitle{font-size:24px;font-weight:800;letter-spacing:-.7px;line-height:1.1;}
+  .psub{font-size:12.5px;color:var(--text2);margin-top:3px;}
+
+  /* Buttons */
+  .btn{display:inline-flex;align-items:center;gap:6px;justify-content:center;padding:8px 14px 8px 16px;border-radius:var(--r-sm);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .16s;white-space:nowrap;line-height:1;}
+  .btn-acc{background:var(--accent-grad);color:#fff;box-shadow:0 3px 12px var(--accent-glow);}
+  .btn-acc:hover{transform:translateY(-1px);box-shadow:0 5px 16px var(--accent-glow);}
+
+  /* Stat card grid — exact dari webapp */
+  .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);}
+  .csm{border-radius:var(--r);padding:14px;}
+  .clbl{font-size:10px;color:var(--text2);font-weight:600;letter-spacing:.6px;text-transform:uppercase;}
+  .sv{font-size:24px;font-weight:800;letter-spacing:-1px;line-height:1;margin:7px 0 5px;}
+  .tag{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:700;}
+  .tg{background:var(--success-dim);color:var(--success);}
+  .tag-warn{background:var(--warning-dim);color:var(--warning);}
+  .tag-danger{background:rgba(248,113,113,.12);color:var(--danger-soft);}
+  .tag-info{background:var(--info-dim);color:var(--info);}
+  body.light .tg{background:rgba(22,163,74,.12);color:#16a34a;}
+  body.light .tag-warn{background:rgba(251,146,60,.12);color:#c2410c;}
+  body.light .tag-danger{background:rgba(239,68,68,.1);color:#dc2626;}
+
+  /* Filter pills */
+  .pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:13px;}
+  .pill{padding:4px 12px;border-radius:7px;font-size:11.5px;font-weight:600;cursor:pointer;border:1px solid var(--border2);background:var(--card2);color:var(--text2);transition:all .16s;font-family:var(--font);}
+  .pill:hover{border-color:var(--accent);color:var(--accent);}
+  .pill.on{background:var(--accent-dim);color:var(--accent2);border-color:var(--accent);}
+
+  /* Search input */
+  .inp{width:100%;border:1px solid var(--border2);border-radius:var(--r-sm);padding:8px 11px;color:var(--text);font-family:var(--font);font-size:12.5px;outline:none;transition:border-color .16s;background:transparent;}
+  .inp:focus{border-color:var(--accent);}
+  .inp::placeholder{color:var(--text3);}
+
+  /* Table */
+  .tw{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;}
+  thead th{padding:9px 13px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap;user-select:none;}
+  thead th.sortable{cursor:pointer;transition:color .15s;}
+  thead th.sortable:hover{color:var(--text2);}
+  thead th.sort-asc,thead th.sort-desc{color:var(--accent2);}
+  .sort-arrow{display:inline-flex;align-items:center;margin-left:5px;opacity:.4;vertical-align:middle;}
+  thead th.sort-asc .sort-arrow::after{content:'';display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:5px solid var(--accent2);opacity:1;}
+  thead th.sort-desc .sort-arrow::after{content:'';display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--accent2);opacity:1;}
+  thead th:not(.sort-asc):not(.sort-desc) .sort-arrow::after{content:'';display:inline-block;width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-top:-3px;opacity:.3;}
+  tbody td{padding:10px 13px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text2);vertical-align:middle;transition:background .12s;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:var(--card2);color:var(--text);}
+  .tdn{color:var(--text)!important;font-weight:600;}
+  .tdr{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;}
+
+  /* Jenis badges */
+  .badge{display:inline-block;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:600;}
+  .ba{background:rgba(71,255,212,.1);color:#47ffd4;border:1px solid rgba(71,255,212,.2);}
+  .bb{background:rgba(160,160,200,.1);color:#a0a0c8;border:1px solid rgba(160,160,200,.2);}
+  .bp{background:rgba(255,200,71,.1);color:#ffc847;border:1px solid rgba(255,200,71,.2);}
+  .bl{background:rgba(232,41,58,.1);color:#ff7080;border:1px solid rgba(232,41,58,.2);}
+  .bs{background:rgba(180,71,255,.1);color:#c070ff;border:1px solid rgba(180,71,255,.2);}
+  .bj{background:rgba(71,150,255,.1);color:#60a0ff;border:1px solid rgba(71,150,255,.2);}
+  .bg-default{background:rgba(139,139,158,.1);color:var(--text2);border:1px solid rgba(139,139,158,.2);}
+  body.light .ba{background:rgba(20,184,166,.12);color:#0d9488;}
+  body.light .bb{background:rgba(100,116,139,.12);color:#475569;}
+  body.light .bp{background:rgba(202,138,4,.12);color:#92400e;}
+  body.light .bl{background:rgba(220,38,38,.1);color:#b91c1c;}
+  body.light .bs{background:rgba(126,34,206,.1);color:#7c3aed;}
+  body.light .bj{background:rgba(37,99,235,.1);color:#1d4ed8;}
+
+  /* Dot menu button */
+  .dot-btn{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;background:transparent;border:none;color:var(--text3);}
+  .dot-btn:hover{background:var(--card2);color:var(--text2);}
+
+  /* Sub-row (konversi) */
+  .konv-row td{background:var(--card2)!important;}
+  .konv-pill{display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:2px 10px;font-size:10px;font-weight:600;color:var(--text2);margin-right:5px;}
+
+  /* Theme toggle */
+  .toggle-wrap{position:fixed;top:14px;right:18px;z-index:100;}
+  .toggle-btn{font-family:var(--font);font-size:11px;font-weight:600;padding:5px 12px;border-radius:20px;border:1px solid var(--border2);background:var(--card);color:var(--text2);cursor:pointer;}
+  .toggle-btn:hover{color:var(--text);}
+
+  /* Helper for pills row with search */
+  .filter-row{display:flex;align-items:center;gap:8px;margin-bottom:13px;flex-wrap:wrap;}
+  .filter-row .pills{margin-bottom:0;flex:1;}
+  .srch-wrap{position:relative;width:200px;flex-shrink:0;}
+  .srch-wrap svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none;}
+  .srch-inp{padding-left:30px;width:200px;font-size:11.5px;padding-top:6px;padding-bottom:6px;}
+
+  .empty-row td{text-align:center;padding:40px;color:var(--text3);font-size:12px;}
+</style>
+</head>
+<body>
+
+<div class="toggle-wrap">
+  <button class="toggle-btn" onclick="document.body.classList.toggle('light')">Light / Dark</button>
+</div>
+
+<div class="shell">
+  <!-- Sidebar stub -->
+  <div class="sidebar">
+    <div class="sb-logo">Lacos</div>
+    <div class="sb-item">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="sb-item">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Penjualan
+    </div>
+    <div class="sb-item on">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      Bahan Baku
+    </div>
+    <div class="sb-item">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      Pengadaan
+    </div>
+    <div class="sb-item">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Keuangan
+    </div>
+  </div>
+
+  <!-- Page -->
+  <div class="main">
+
+    <!-- Header -->
+    <div class="ph">
+      <div>
+        <div class="ptitle">Bahan Baku</div>
+        <div class="psub">Kelola data material &amp; harga bahan</div>
+      </div>
+      <button class="btn btn-acc">+ Tambah Material</button>
+    </div>
+
+    <!-- Summary — 4 stat cards pakai .g4 + .card.csm seperti webapp -->
+    <div class="g4">
+      <div class="card csm">
+        <div class="clbl">Total Material</div>
+        <div class="sv" id="s-tot">0</div>
+        <span class="tag tg" id="s-tot-sub">—</span>
+      </div>
+      <div class="card csm">
+        <div class="clbl">Tanpa Harga</div>
+        <div class="sv" id="s-np" style="color:var(--warning)">0</div>
+        <span class="tag tag-warn">perlu diisi</span>
+      </div>
+      <div class="card csm">
+        <div class="clbl">Nilai Stok</div>
+        <div class="sv" id="s-nilai" style="font-size:16px;letter-spacing:-.5px">—</div>
+        <span class="tag tg">estimasi modal</span>
+      </div>
+      <div class="card csm">
+        <div class="clbl">Stok Rendah</div>
+        <div class="sv" id="s-low" style="color:var(--danger-soft)">0</div>
+        <span class="tag tag-danger">di bawah minimum</span>
+      </div>
+    </div>
+
+    <!-- Filter pills + search -->
+    <div class="filter-row">
+      <div class="pills" id="db-pills"></div>
+      <div class="srch-wrap">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="inp srch-inp" id="db-q" placeholder="Cari nama, supplier…" oninput="render()">
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32px">#</th>
+              <th class="sortable" onclick="sort('n',this)">Nama Bahan <span class="sort-arrow"></span></th>
+              <th class="sortable" onclick="sort('j',this)">Jenis <span class="sort-arrow"></span></th>
+              <th class="sortable" onclick="sort('s',this)">Supplier <span class="sort-arrow"></span></th>
+              <th class="sortable" style="text-align:right" onclick="sort('h',this)">Harga Beli <span class="sort-arrow"></span></th>
+              <th>Unit</th>
+              <th style="text-align:right">Stok</th>
+              <th style="width:28px"></th>
+              <th style="width:40px"></th>
+            </tr>
+          </thead>
+          <tbody id="db-tb"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// Dummy data — jenis pakai nilai DB nyata (sesuai BADGE map di webapp)
+const DATA = [
+  { id:1,  n:'Vinyl Glossy A3+',      j:'Sticker',  s:'CV Mitra Jaya',      h:12500,  u:'lbr', sq:45,  sm:20,  updated:daysAgo(5)   },
+  { id:2,  n:'Vinyl Matte Roll 1m',   j:'Sticker',  s:'CV Mitra Jaya',      h:85000,  u:'m',   sq:8,   sm:15,  updated:daysAgo(3)   },
+  { id:3,  n:'Banner 340gsm',         j:'PVC',      s:'Toko Bahan Print',   h:22000,  u:'m',   sq:32,  sm:10,  updated:daysAgo(62)  },
+  { id:4,  n:'Banner 260gsm',         j:'PVC',      s:'Toko Bahan Print',   h:15000,  u:'m',   sq:5,   sm:20,  updated:daysAgo(8)   },
+  { id:5,  n:'Akrilik 3mm Clear',     j:'Akrilik',  s:'PT Plastindo',       h:180000, u:'lbr', sq:12,  sm:5,   updated:daysAgo(200) },
+  { id:6,  n:'Akrilik 5mm Putih',     j:'Akrilik',  s:'PT Plastindo',       h:240000, u:'lbr', sq:3,   sm:8,   updated:daysAgo(15)  },
+  { id:7,  n:'Neon Flex LED',         j:'Listrik',  s:'Toko LED Surabaya',  h:45000,  u:'m',   sq:0,   sm:10,  updated:daysAgo(14)  },
+  { id:8,  n:'Panel Besi Hollow 2mm', j:'Besi',     s:'UD Baja Prima',      h:95000,  u:'btg', sq:18,  sm:6,   updated:daysAgo(390) },
+  { id:9,  n:'Scotlite Merah',        j:'Sticker',  s:null,                 h:null,   u:'m',   sq:6,   sm:5,   updated:daysAgo(12)  },
+  { id:10, n:'Aluminium Composite',   j:'Besi',     s:'PT Alco Prima',      h:320000, u:'lbr', sq:20,  sm:10,  updated:daysAgo(380) },
+  { id:11, n:'Finishing Laminasi',    j:'Jasa',     s:'Vendor Laminasi',    h:null,   u:'m²',  sq:null,sm:null,updated:daysAgo(1)   },
+  { id:12, n:'Cetak Offset',          j:'Jasa',     s:'Rekanan Offset',     h:null,   u:'set', sq:null,sm:null,updated:daysAgo(3)   },
+  { id:13, n:'Tinta UV Cyan',         j:'Listrik',  s:'CV Inkjet Pro',      h:95000,  u:'btl', sq:7,   sm:3,   updated:daysAgo(20)  },
+  { id:14, n:'Tinta UV Magenta',      j:'Listrik',  s:'CV Inkjet Pro',      h:95000,  u:'btl', sq:2,   sm:3,   updated:daysAgo(7)   },
+  { id:15, n:'Scotlite Putih',        j:'Sticker',  s:null,                 h:null,   u:'m',   sq:9,   sm:5,   updated:daysAgo(30)  },
+];
+
+const BADGE = { Akrilik:'ba', Besi:'bb', PVC:'bp', Listrik:'bl', Sticker:'bs', Jasa:'bj' };
+
+function daysAgo(n){ return new Date(Date.now()-n*86400000).toISOString(); }
+function idrN(v){ return 'Rp '+Math.round(v).toLocaleString('id-ID'); }
+function esc(s){ return s?s.replace(/&/g,'&amp;').replace(/</g,'&lt;'):s; }
+
+function ageBadge(m){
+  if(m.j==='Jasa'||m.sq===null) return null;
+  const days=Math.floor((Date.now()-new Date(m.updated))/86400000);
+  const highStok=m.sm&&m.sq>m.sm*1.5;
+  if(days>365) return {label:'Lama',cls:'tag-danger',title:`${days} hari tidak bergerak`};
+  if(days>180||highStok) return {label:'Tua',cls:'tag-warn',title:days>180?`${days} hari`:' stok jauh di atas minimum'};
+  return null;
+}
+
+let _fJenis='semua', _sortCol='', _sortDir=1;
+let _expanded=new Set();
+
+// Build pills dari jenis yang ada di data
+function buildPills(){
+  const jenis=['semua',...[...new Set(DATA.map(m=>m.j))].sort()];
+  document.getElementById('db-pills').innerHTML=jenis.map(j=>
+    `<div class="pill${j===_fJenis?' on':''}" onclick="fDB('${j}',this)">${j==='semua'?'Semua':j}</div>`
+  ).join('');
+}
+
+function fDB(j,el){
+  _fJenis=j;
+  document.querySelectorAll('#db-pills .pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  render();
+}
+
+function sort(col,th){
+  if(_sortCol===col) _sortDir*=-1; else{_sortCol=col;_sortDir=1;}
+  document.querySelectorAll('thead th.sortable').forEach(t=>t.classList.remove('sort-asc','sort-desc'));
+  th.classList.add(_sortDir===1?'sort-asc':'sort-desc');
+  render();
+}
+
+function toggleKonv(id){
+  if(_expanded.has(id)) _expanded.delete(id); else _expanded.add(id);
+  render();
+}
+
+function render(){
+  const q=(document.getElementById('db-q')?.value||'').toLowerCase();
+  let list=DATA.filter(m=>{
+    if(_fJenis!=='semua'&&m.j!==_fJenis) return false;
+    if(q&&![m.n,m.s,m.j].some(v=>v&&v.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  if(_sortCol){
+    list=[...list].sort((a,b)=>{
+      const av=_sortCol==='h'?(a.h||0):(a[_sortCol]||'');
+      const bv=_sortCol==='h'?(b.h||0):(b[_sortCol]||'');
+      return av<bv?-_sortDir:av>bv?_sortDir:0;
+    });
+  }
+
+  // Summary (hitung dari DATA, bukan filtered)
+  document.getElementById('s-tot').textContent=DATA.length;
+  document.getElementById('s-tot-sub').textContent=DATA.filter(m=>m.j!=='Jasa').length+' fisik, '+DATA.filter(m=>m.j==='Jasa').length+' jasa';
+  document.getElementById('s-np').textContent=DATA.filter(m=>!m.h).length;
+  const nilaiStok=DATA.reduce((s,m)=>m.j==='Jasa'?s:s+(m.sq||0)*(m.h||0),0);
+  document.getElementById('s-nilai').textContent='Rp '+Math.round(nilaiStok/1000).toLocaleString('id-ID')+' rb';
+  document.getElementById('s-low').textContent=DATA.filter(m=>m.j!=='Jasa'&&m.sq!==null&&m.sm>0&&m.sq<m.sm).length;
+
+  const tb=document.getElementById('db-tb');
+  if(!list.length){
+    tb.innerHTML=`<tr class="empty-row"><td colspan="9">Tidak ada data</td></tr>`;
+    return;
+  }
+
+  tb.innerHTML=list.flatMap((m,i)=>{
+    const isJasa=m.j==='Jasa';
+    const isLow=!isJasa&&m.sm>0&&(m.sq||0)<m.sm;
+    const age=ageBadge(m);
+    // Demo: 2 item punya konversi unit
+    const hasKonv=[1,3].includes(m.id);
+    const exp=_expanded.has(m.id);
+
+    // Stok cell: qty + unit + LOW tag + age tag — no progress bar
+    let stokHtml='<td class="tdr" style="color:var(--text3)">—</td>';
+    if(!isJasa){
+      const qty=m.sq!=null?(Number.isInteger(m.sq)?m.sq:parseFloat(m.sq.toFixed(2))):0;
+      const qtyColor=isLow?'var(--danger-soft)':m.sq===0?'var(--text3)':'var(--text)';
+      const tags=[];
+      if(isLow) tags.push(`<span class="tag tag-danger">LOW</span>`);
+      if(age)   tags.push(`<span class="tag ${age.cls}" title="${age.title}">${age.label}</span>`);
+      stokHtml=`<td class="tdr">
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          <span style="font-weight:700;color:${qtyColor}">${m.sq!=null?qty+' '+(m.u||''):'—'}</span>
+          ${tags.length?`<div style="display:flex;gap:3px">${tags.join('')}</div>`:''}
+        </div>
+      </td>`;
+    }
+
+    const expandBtn=hasKonv
+      ?`<button class="dot-btn" onclick="toggleKonv(${m.id})" title="Lihat konversi">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:.15s;transform:${exp?'rotate(180deg)':''}"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>`
+      :`<span style="width:30px;display:inline-block"></span>`;
+
+    const main=`<tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td class="tdn">${esc(m.n)}</td>
+      <td><span class="badge ${BADGE[m.j]||'bg-default'}">${m.j||'—'}</span></td>
+      <td>${m.s?esc(m.s):`<span style="color:var(--text3)">—</span>`}</td>
+      <td class="tdr">${m.h?idrN(m.h):`<span style="color:var(--warning);font-weight:700">?</span>`}</td>
+      <td style="color:var(--text3);font-weight:600;font-size:11px">${m.u||'—'}</td>
+      ${stokHtml}
+      <td style="text-align:center">${expandBtn}</td>
+      <td style="text-align:center">
+        <button class="dot-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>
+        </button>
+      </td>
+    </tr>`;
+
+    const sub=(hasKonv&&exp)?`<tr class="konv-row">
+      <td></td>
+      <td colspan="7" style="padding:7px 13px 9px">
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px">Konversi Unit</div>
+        ${m.id===1?`<span class="konv-pill">1 roll = 50 lbr</span><span class="konv-pill">1 lbr = 100 cm</span>`:''}
+        ${m.id===3?`<span class="konv-pill">1 rol = 50 m</span>`:''}
+      </td>
+      <td></td>
+    </tr>`:'';
+
+    return [main,sub];
+  }).join('');
+}
+
+buildPills();
+render();
+</script>
+</body>
+</html>
