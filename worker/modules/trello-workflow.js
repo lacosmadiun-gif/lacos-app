@@ -11,6 +11,10 @@ export function getTrelloStatusConfig(env, status) {
     ready_for_production: { boardName: designBoard, listName: env.TRELLO_LIST_DONE_DESIGN || 'Done' },
     in_production: { boardName: productionBoard, listName: env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
     production_done: { boardName: productionBoard, listName: env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
+    handover_pending: { boardName: productionBoard, listName: env.TRELLO_LIST_HANDOVER || env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
+    picked_up: { boardName: productionBoard, listName: env.TRELLO_LIST_HANDOVER_DONE || env.TRELLO_LIST_HANDOVER || env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
+    installation_scheduled: { boardName: productionBoard, listName: env.TRELLO_LIST_INSTALLATION || env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
+    installation_done: { boardName: productionBoard, listName: env.TRELLO_LIST_INSTALLATION_DONE || env.TRELLO_LIST_INSTALLATION || env.TRELLO_LIST_CUTTING || 'Cutting Order List' },
     done: { boardName: productionBoard, listName: null, archive: true },
   };
   return cfg[s] || null;

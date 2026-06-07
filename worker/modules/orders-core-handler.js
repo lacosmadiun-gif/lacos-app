@@ -10,7 +10,13 @@ const STATUS_ACTIONS = {
   'design_approved→ready_for_production': 'File dikirim ke produksi',
   'ready_for_production→in_production': 'Mulai produksi',
   'in_production→production_done': 'Produksi selesai',
-  'production_done→done': 'Order selesai',
+  'production_done→handover_pending': 'Produk siap serah terima',
+  'handover_pending→picked_up': 'Produk diambil customer',
+  'handover_pending→installation_scheduled': 'Pemasangan dijadwalkan',
+  'installation_scheduled→installation_done': 'Pemasangan selesai',
+  'picked_up→done': 'Order selesai',
+  'installation_done→done': 'Order selesai',
+  'confirmed→done': 'Order direct selesai',
 };
 
 const VALID_TRANSITIONS = {
@@ -22,7 +28,11 @@ const VALID_TRANSITIONS = {
   design_approved: ['ready_for_production', 'cancelled'],
   ready_for_production: ['in_production', 'cancelled'],
   in_production: ['production_done', 'cancelled'],
-  production_done: ['done'],
+  production_done: ['handover_pending'],
+  handover_pending: ['picked_up', 'installation_scheduled'],
+  picked_up: ['done'],
+  installation_scheduled: ['installation_done'],
+  installation_done: ['done'],
   done: [],
   cancelled: [],
 };
@@ -67,6 +77,114 @@ async function insertTimeline(sbFetch, env, orderId, user, action, statusFrom, s
   return { ok: false, error: lastError };
 }
 
+function parsePositiveInt(value, fallback, max) {
+  const n = parseInt(value || '', 10);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(n, max);
+}
+
+function contentRangeTotal(headers, fallback) {
+  const range = headers?.get?.('Content-Range') || '';
+  const total = parseInt(String(range).split('/')[1] || '', 10);
+  return Number.isFinite(total) ? total : fallback;
+}
+
+function cleanSearchTerm(value) {
+  return String(value || '').trim().replace(/[*,()]/g, '').slice(0, 80);
+}
+
+function ordersStatusFilter(tab) {
+  const filters = {
+    aktif: 'status=not.in.(done,cancelled)',
+    draft: 'status=eq.draft',
+    confirmed: 'status=eq.confirmed',
+    design: 'status=in.(design_in_progress,design_review,revision_requested,design_approved)',
+    produksi: 'status=in.(ready_for_production,in_production,production_done)',
+    serah: 'status=in.(handover_pending,picked_up,installation_scheduled,installation_done)',
+    done: 'status=eq.done',
+    cancelled: 'status=eq.cancelled',
+    all: null,
+  };
+  return filters[tab] ?? filters.aktif;
+}
+
+function ordersBaseFilters(url) {
+  const parts = [];
+  const tipe = url.searchParams.get('tipe') || '';
+  const from = url.searchParams.get('from') || '';
+  const to = url.searchParams.get('to') || '';
+  const search = cleanSearchTerm(url.searchParams.get('search') || '');
+
+  if (tipe) parts.push(`order_type=eq.${encodeURIComponent(tipe)}`);
+  if (from) parts.push(`created_at=gte.${encodeURIComponent(from)}`);
+  if (to) parts.push(`created_at=lte.${encodeURIComponent(to)}T23:59:59`);
+  if (search) {
+    const q = encodeURIComponent(search);
+    parts.push(`or=(nomor_order.ilike.*${q}*,customer_nama.ilike.*${q}*)`);
+  }
+  return parts;
+}
+
+function ordersSort(url) {
+  const allowed = new Set(['created_at', 'updated_at', 'deadline', 'nomor_order']);
+  const rawSort = url.searchParams.get('sort') || 'created_at';
+  const sortBy = allowed.has(rawSort) ? rawSort : 'created_at';
+  const rawDir = String(url.searchParams.get('dir') || 'desc').toLowerCase();
+  const sortDir = rawDir === 'asc' ? 'asc' : 'desc';
+  return `${sortBy}.${sortDir}`;
+}
+
+async function enrichOrdersWithTotals(sbFetch, env, orders) {
+  if (!orders.length) return orders;
+  const ids = orders.map((o) => o.id).filter(Boolean);
+  if (!ids.length) return orders;
+  const idFilter = ids.join(',');
+  const [itemsRes, paysRes] = await Promise.all([
+    sbFetch(env, `/order_items?order_id=in.(${idFilter})&select=order_id,qty,harga_satuan`),
+    sbFetch(env, `/order_payments?order_id=in.(${idFilter})&select=order_id,nominal`),
+  ]);
+  const totalByOrder = new Map();
+  const paidByOrder = new Map();
+  if (itemsRes.ok && Array.isArray(itemsRes.data)) {
+    for (const item of itemsRes.data) {
+      const orderId = item.order_id;
+      if (!orderId) continue;
+      totalByOrder.set(orderId, (totalByOrder.get(orderId) || 0) + (Number(item.qty) || 0) * (Number(item.harga_satuan) || 0));
+    }
+  }
+  if (paysRes.ok && Array.isArray(paysRes.data)) {
+    for (const payment of paysRes.data) {
+      const orderId = payment.order_id;
+      if (!orderId) continue;
+      paidByOrder.set(orderId, (paidByOrder.get(orderId) || 0) + (Number(payment.nominal) || 0));
+    }
+  }
+  return orders.map((order) => {
+    const subtotal = totalByOrder.get(order.id) || 0;
+    const diskon = Number(order.diskon) || 0;
+    return {
+      ...order,
+      _total: subtotal * (1 - diskon / 100),
+      _paid: paidByOrder.get(order.id) || 0,
+    };
+  });
+}
+
+async function countOrdersByTabs(sbFetch, env, baseFilters) {
+  const tabs = ['aktif', 'draft', 'confirmed', 'design', 'produksi', 'serah', 'done', 'cancelled', 'all'];
+  const counts = {};
+  await Promise.all(tabs.map(async (tab) => {
+    const parts = ['select=id', 'limit=1', ...baseFilters];
+    const statusFilter = ordersStatusFilter(tab);
+    if (statusFilter) parts.push(statusFilter);
+    const res = await sbFetch(env, `/orders?${parts.join('&')}`, {
+      headers: { Prefer: 'count=exact' },
+    });
+    counts[tab] = res.ok ? contentRangeTotal(res.headers, Array.isArray(res.data) ? res.data.length : 0) : 0;
+  }));
+  return counts;
+}
+
 export function createOrdersCoreHandler({
   sbFetch,
   ok,
@@ -88,6 +206,33 @@ export function createOrdersCoreHandler({
     if (method === 'GET' && !id) {
       const url = new URL(request.url);
       const status = url.searchParams.get('status');
+      const pagedMode = ['page', 'limit', 'tab', 'tipe', 'search', 'sort', 'dir', 'from', 'to'].some((key) => url.searchParams.has(key));
+      if (pagedMode) {
+        const page = parsePositiveInt(url.searchParams.get('page'), 1, 100000);
+        const limit = parsePositiveInt(url.searchParams.get('limit'), 25, 2000);
+        const offset = (page - 1) * limit;
+        const tab = url.searchParams.get('tab') || 'aktif';
+        const baseFilters = ordersBaseFilters(url);
+        const statusFilter = ordersStatusFilter(tab);
+        const parts = [
+          'select=*',
+          `order=${ordersSort(url)}`,
+          `limit=${limit}`,
+          `offset=${offset}`,
+          ...baseFilters,
+        ];
+        if (statusFilter) parts.push(statusFilter);
+        const dataRes = await sbFetch(env, `/orders?${parts.join('&')}`, {
+          headers: { Prefer: 'count=exact' },
+        });
+        if (!dataRes.ok) return err('Gagal ambil data', 500, origin);
+        const rows = await enrichOrdersWithTotals(sbFetch, env, Array.isArray(dataRes.data) ? dataRes.data : []);
+        const total = contentRangeTotal(dataRes.headers, rows.length);
+        const includeCounts = url.searchParams.get('counts') !== '0';
+        const counts = includeCounts ? await countOrdersByTabs(sbFetch, env, baseFilters) : null;
+        return ok({ data: rows, total, page, limit, counts }, origin);
+      }
+
       let q = '/orders?order=created_at.desc';
       if (status) q += `&status=eq.${status}`;
       const { ok: queryOk, data } = await sbFetch(env, q);
@@ -158,24 +303,6 @@ export function createOrdersCoreHandler({
         const { data: chkItems } = await sbFetch(env, `/order_items?order_id=eq.${id}&select=id&limit=1`);
         if (!Array.isArray(chkItems) || chkItems.length === 0) {
           return err('Order harus memiliki minimal 1 item sebelum dikonfirmasi.', 422, origin);
-        }
-      }
-
-      // Pre-done: wajib lunas (semua tipe order)
-      if (newStatus === 'done') {
-        const [ordSnap, itemsRes, paysRes] = await Promise.all([
-          sbFetch(env, `/orders?id=eq.${id}&select=diskon`),
-          sbFetch(env, `/order_items?order_id=eq.${id}`),
-          sbFetch(env, `/order_payments?order_id=eq.${id}`),
-        ]);
-        const diskon = Array.isArray(ordSnap.data) ? (Number(ordSnap.data[0]?.diskon) || 0) : 0;
-        const items = Array.isArray(itemsRes.data) ? itemsRes.data : [];
-        const pays = Array.isArray(paysRes.data) ? paysRes.data : [];
-        const subTotal = items.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
-        const totalOrder = Math.round(subTotal * (1 - diskon / 100));
-        const totalPaid = pays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-        if (totalPaid < totalOrder) {
-          return err(`Order belum lunas. Dibayar: Rp ${totalPaid.toLocaleString('id-ID')}, total: Rp ${totalOrder.toLocaleString('id-ID')}.`, 422, origin);
         }
       }
 

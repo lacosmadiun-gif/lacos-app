@@ -9,5 +9,9 @@ export const TIMELINE_ACTIVE_STATUSES = [
   'ready_for_production',
   'in_production',
   'production_done',
+  'handover_pending',
+  'picked_up',
+  'installation_scheduled',
+  'installation_done',
 ];
 

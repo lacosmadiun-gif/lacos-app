@@ -311,7 +311,7 @@ async function sbFetch(env, path, options = {}) {
   const text = await res.text();
   let data;
   try { data = JSON.parse(text); } catch { data = text; }
-  return { ok: res.ok, status: res.status, data };
+  return { ok: res.ok, status: res.status, data, headers: res.headers };
 }
 
 const { handleOrderTimeline, handleTimelineOrders } = createTimelineHandlers({
@@ -577,9 +577,9 @@ async function handleMe(request, env, origin) {
 function resolveDefaultPermissions(role) {
   const map = {
     admin:      ['all'],
-    cs:         ['dashboard','penjualan','timeline','timeline_cs_actions','pelanggan','produk','calc','katalog'],
-    design:     ['dashboard','timeline','timeline_design_actions','produk','calc'],
-    production: ['dashboard','timeline','timeline_production_actions','pengadaan','database','supplier'],
+    cs:         ['dashboard','penjualan','timeline','timeline_cs_actions','pelanggan','produk','calc','katalog','tasks'],
+    design:     ['dashboard','timeline','timeline_design_actions','produk','calc','tasks'],
+    production: ['dashboard','timeline','timeline_production_actions','pengadaan','database','supplier','tasks'],
   };
   return map[role] || map['cs'];
 }
@@ -1404,7 +1404,9 @@ async function handleOrderItems(request, env, origin, orderId, itemId) {
     const ordStatus = Array.isArray(ordD) ? ordD[0]?.status : null;
     if (ordStatus === 'done') return err('Item tidak bisa diubah, order sudah selesai.', 422, origin);
     if (ordStatus === 'cancelled') return err('Item tidak bisa diubah, order sudah dibatalkan.', 422, origin);
-    if (ordStatus === 'production_done') return err('Item tidak bisa diubah, stok produksi sudah dipotong.', 422, origin);
+    if (['production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done'].includes(ordStatus)) {
+      return err('Item tidak bisa diubah, stok produksi sudah dipotong.', 422, origin);
+    }
   }
   if (method === 'GET') {
     const { ok: o, data } = await sbFetch(env, `/order_items?order_id=eq.${orderId}&order=created_at.asc`);

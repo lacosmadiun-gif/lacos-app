@@ -204,7 +204,7 @@ export function createFinanceHandler({
       const kas = akunKas.reduce((sum, a) => sum + a.saldo, 0);
 
       const { data: activeOrders } = await sbFetch(env,
-        `/orders?status=not.in.(done,cancelled)&select=id&limit=500`,
+        `/orders?status=not.eq.cancelled&select=id&limit=500`,
       );
       let piutangUsaha = 0;
       const activeIds = asArray<{ id: string }>(activeOrders).map(o => o.id);
