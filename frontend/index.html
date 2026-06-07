@@ -1070,6 +1070,7 @@
       grid-template-columns: 3fr 2fr;
       gap: 13px;
       margin-bottom: 16px;
+      align-items: start;
     }
     .kpi-card { transition: transform .15s, box-shadow .15s; }
     .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
@@ -1078,8 +1079,8 @@
     .kpi-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; margin-top: 8px; }
     .mini-bar-wrap { margin-top: 12px; }
     /* ── Kanban Timeline ── */
-    .kanban-col { flex: 0 0 288px; width: 288px; min-width: 288px; max-width: 288px; display: flex; flex-direction: column; gap: 8px; }
-    .kanban-col-hd { display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:var(--r-sm);border:1px solid;margin-bottom:4px; }
+    .kanban-col { flex: 0 0 304px; width: 304px; min-width: 304px; max-width: 304px; display: flex; flex-direction: column; gap: 9px; background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: var(--r2); padding: 10px; }
+    .kanban-col-hd { display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:var(--r-sm);border:1px solid;margin-bottom:2px; }
     .kanban-col-hd-l { display:flex;align-items:center;gap:8px; }
     .kanban-col-dot { width:7px;height:7px;border-radius:50%;flex-shrink:0; }
     .kanban-col-title { font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px; }
@@ -1090,13 +1091,22 @@
     .kcard-stripe { position:absolute;left:0;top:0;bottom:0;width:3px; }
     .kcard-top { display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px; }
     .kcard-nomor { font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--accent); }
-    .kcard-type { font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.06);color:var(--text3);white-space:nowrap;flex-shrink:0; }
-    .kcard-customer { font-size:12px;color:var(--text);font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .kcard-type { font-size:9px;font-weight:800;padding:2px 7px;border-radius:5px;white-space:nowrap;flex-shrink:0;border:1px solid rgba(255,255,255,.08); }
+    .kcard-customer {font-size: 14px;color:var(--text);font-weight: bold;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .kcard-note { font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px; }
+    .kcard-thumb { position:relative;height:58px;margin:8px 0;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--card2); }
+    .kcard-thumb img { width:100%;height:100%;object-fit:cover;display:block; }
+    .kcard-thumb-fb { display:none;width:100%;height:100%;align-items:center;justify-content:center;gap:5px;color:var(--text3);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px; }
+    .kcard-thumb.no-img img { display:none; }
+    .kcard-thumb.no-img .kcard-thumb-fb { display:flex; }
     .kcard-footer { display:flex;align-items:center;justify-content:space-between;gap:6px; }
-    .kcard-qbtn { font-family:var(--font);border:none;border-radius:var(--r-sm);padding:5px 10px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .12s;flex-shrink:0; }
-    .kcard-qbtn:hover { opacity:.8;transform:translateY(-1px); }
-    .kcard-dl { margin-top:10px;padding-top:10px;border-top:1px solid var(--border); }
+    .kcard-flags { margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:4px;min-height:22px; }
+    .kcard-flag {min-width: 24px;height: 24px;border-radius:5px;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:0 4px;background:var(--card2);color:var(--text3);font-size:9px;font-weight:800;line-height:1;}
+    .kcard-flag svg { width:11px;height:11px;display:block; }
+    .kcard-flag.done { color:var(--success-bright);border-color:rgba(52,211,153,.28);background:rgba(52,211,153,.1); }
+    .kcard-qbtn {font-family:var(--font);border:1px solid rgba(255,255,255,.16);border-radius:var(--r-sm);padding:5px 10px;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap;transition:all .12s;flex-shrink:0;background:var(--accent);color:#fff;/* box-shadow:0 8px 18px rgba(232,41,58,.22); */}
+    .kcard-qbtn:hover { background:var(--accent2);transform:translateY(-1px);box-shadow:0 10px 22px rgba(232,41,58,.28); }
+    .kcard-dl {margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
     .kcard-dl-row { display:flex;align-items:center;justify-content:space-between;margin-bottom:5px; }
     .kcard-dl-label { font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px; }
     .kcard-dl-date { font-size:10px;font-weight:700; }
@@ -1587,7 +1597,7 @@
 
     .inp {
       width: 100%;
-      background: var(--card2);
+      /* background: var(--card2); */
       border: 1px solid var(--border2);
       border-radius: var(--r-sm);
       padding: 8px 11px;
@@ -2177,6 +2187,100 @@
     }
 
     /* ── LIGHT MODE ── */
+    .dev-panel {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 9999;
+      width: min(320px, calc(100vw - 32px));
+      background: color-mix(in srgb, var(--card) 94%, transparent);
+      border: 1px solid var(--border2);
+      border-radius: var(--r-sm);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+    }
+
+    .dev-panel.is-collapsed {
+      width: auto;
+      min-width: 116px;
+    }
+
+    .dev-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 9px;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dev-panel.is-collapsed .dev-panel-head {
+      border-bottom: none;
+      padding-inline: 10px;
+    }
+
+    .dev-panel-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text3);
+    }
+
+    .dev-panel-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+      flex-shrink: 0;
+    }
+
+    .dev-panel-body {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px;
+    }
+
+    .dev-panel-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .dev-panel-actions .btn {
+      height: 26px;
+      justify-content: center;
+      font-size: 10px;
+      padding: 0 8px;
+      min-width: 0;
+    }
+
+    .dev-role-label {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-height: 20px;
+      border: 1px solid rgba(232,41,58,.24);
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .dev-role-label.on {
+      display: flex;
+    }
+
     body.light {
       --bg: #f2f2f7;
       --bg2: #e8e8ef;
@@ -2590,7 +2694,7 @@
           </div>
 
           <!-- Period picker — hanya mempengaruhi data finance -->
-          <div class="period-bar stagger">
+          <div class="period-bar stagger" id="d-period-bar">
             <span class="period-lbl">Finance:</span>
             <div class="period-chips">
               <button class="pchip on" onclick="setDashPeriod(this,'this_month')">Bulan Ini</button>
@@ -2601,23 +2705,23 @@
 
           <!-- Hero KPI row -->
           <div class="g3 stagger">
-            <div class="card kpi-card" style="cursor:pointer" onclick="go('penjualan')">
-              <div class="clbl">Order Aktif</div>
+            <div class="card kpi-card" id="d-kpi-1-card" style="cursor:pointer" onclick="go('penjualan')">
+              <div class="clbl" id="d-kpi-1-label">Order Aktif</div>
               <div class="kpi-val" id="d-ord-aktif" style="color:var(--info)">0</div>
-              <div class="kpi-sub">sedang berjalan</div>
+              <div class="kpi-sub" id="d-kpi-1-sub">sedang berjalan</div>
               <div class="mini-bar-wrap">
                 <div class="mini-bar" id="d-mini-bar"></div>
                 <div class="mini-labels" id="d-mini-labels"></div>
               </div>
             </div>
-            <div class="card kpi-card" style="cursor:pointer" onclick="go('keuangan')">
-              <div class="clbl">Omzet <span id="d-omzet-period-lbl">Bulan Ini</span></div>
+            <div class="card kpi-card" id="d-kpi-2-card" style="cursor:pointer" onclick="go('keuangan')">
+              <div class="clbl" id="d-kpi-2-label">Omzet <span id="d-omzet-period-lbl">Bulan Ini</span></div>
               <div class="kpi-val" id="d-omzet" style="color:var(--success-bright);font-size:24px">—</div>
               <div class="kpi-sub" id="d-omzet-sub">memuat...</div>
               <div id="d-omzet-prog-wrap" style="margin-top:12px"></div>
             </div>
-            <div class="card kpi-card" style="cursor:pointer" onclick="go('keuangan')">
-              <div class="clbl">Laba Bersih</div>
+            <div class="card kpi-card" id="d-kpi-3-card" style="cursor:pointer" onclick="go('keuangan')">
+              <div class="clbl" id="d-kpi-3-label">Laba Bersih</div>
               <div class="kpi-val" id="d-laba" style="font-size:24px">—</div>
               <div class="kpi-sub" id="d-laba-sub">memuat...</div>
               <div id="d-laba-badge"></div>
@@ -2654,11 +2758,11 @@
 
           <!-- Charts row -->
           <div class="g-chart stagger">
-            <div class="card">
+            <div class="card" id="d-trend-card">
               <div class="ch" style="margin-bottom:14px">
                 <div>
-                  <div class="ctitle">Revenue 30 Hari</div>
-                  <div class="csub">Total pemasukan harian</div>
+                  <div class="ctitle" id="d-trend-title">Revenue 30 Hari</div>
+                  <div class="csub" id="d-trend-sub">Total pemasukan harian</div>
                 </div>
                 <button class="btn btn-ghost btn-sm" onclick="go('keuangan')">Detail →</button>
               </div>
@@ -2679,8 +2783,8 @@
             <div class="card">
               <div class="ch" style="margin-bottom:14px">
                 <div>
-                  <div class="ctitle">Order Pipeline</div>
-                  <div class="csub">Distribusi status saat ini</div>
+                  <div class="ctitle" id="d-pipeline-title">Order Pipeline</div>
+                  <div class="csub" id="d-pipeline-sub">Distribusi status saat ini</div>
                 </div>
               </div>
               <div id="d-pipeline" class="pipeline"></div>
@@ -2691,8 +2795,8 @@
           <div class="card stagger" style="margin-bottom:16px">
             <div class="ch" style="margin-bottom:12px">
               <div>
-                <div class="ctitle">Order Terbaru</div>
-                <div class="csub">5 order terakhir masuk</div>
+                <div class="ctitle" id="d-orders-title">Order Terbaru</div>
+                <div class="csub" id="d-orders-sub">5 order terakhir masuk</div>
               </div>
               <button class="btn btn-ghost btn-sm" onclick="go('penjualan')">Lihat semua →</button>
             </div>
@@ -2704,7 +2808,7 @@
             <div class="card">
               <div class="ch" style="margin-bottom:12px">
                 <div>
-                  <div class="ctitle">Perlu Perhatian</div>
+                  <div class="ctitle" id="d-attn-title">Perlu Perhatian</div>
                   <div class="csub" id="d-attn-sub">—</div>
                 </div>
                 <button class="btn btn-ghost btn-sm" onclick="go('database')">Isi →</button>
@@ -2714,8 +2818,8 @@
             <div class="card">
               <div class="ch" style="margin-bottom:12px">
                 <div>
-                  <div class="ctitle">Data Ringkas</div>
-                  <div class="csub">Statistik keseluruhan</div>
+                  <div class="ctitle" id="d-stats-title">Data Ringkas</div>
+                  <div class="csub" id="d-stats-sub">Statistik keseluruhan</div>
                 </div>
               </div>
               <div id="d-stats"></div>
@@ -3072,6 +3176,39 @@
             </div>
           </div>
           <div class="pills stagger" id="db-pills"></div>
+          <div class="ord-summary stagger" id="ord-summary"></div>
+
+          <div class="ord-filter-bar stagger">
+            <span class="ord-filter-label">Periode</span>
+            <div class="ord-filter-group" id="ord-period-chips">
+              <button class="ord-fchip on" onclick="setOrdPeriod(this,'bulan_ini')">Bulan Ini</button>
+              <button class="ord-fchip" onclick="setOrdPeriod(this,'bulan_lalu')">Bulan Lalu</button>
+              <button class="ord-fchip" onclick="setOrdPeriod(this,'30d')">30 Hari</button>
+              <button class="ord-fchip" onclick="setOrdPeriod(this,'all')">Semua</button>
+            </div>
+            <div class="ord-filter-sep"></div>
+            <span class="ord-filter-label">Tipe</span>
+            <div class="ord-filter-group" id="ord-tipe-chips">
+              <button class="ord-fchip on" onclick="setOrdTipe(this,'')">Semua</button>
+              <button class="ord-fchip" onclick="setOrdTipe(this,'design_prod')">Produksi</button>
+              <button class="ord-fchip" onclick="setOrdTipe(this,'direct')">Direct</button>
+            </div>
+            <div style="flex:1;min-width:12px"></div>
+            <div style="position:relative">
+              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="inp" id="ord-srch" placeholder="Cari nomor, pelanggan..."
+                style="font-size:11px;padding:6px 10px 6px 30px;width:190px"
+                oninput="_ordQ=this.value;_ordPage=1;loadAndRenderOrders()">
+            </div>
+            <select class="inp" id="ord-sort" style="font-size:11px;padding:6px 10px;width:auto"
+              onchange="_ordPage=1;loadAndRenderOrders()">
+              <option value="created_at|desc">Terbaru</option>
+              <option value="created_at|asc">Terlama</option>
+              <option value="deadline|asc">Deadline Terdekat</option>
+              <option value="updated_at|desc">Update Terakhir</option>
+            </select>
+          </div>
+
           <div class="card stagger">
             <div class="tw">
               <table>
@@ -3274,7 +3411,6 @@
               <button class="ord-tab" onclick="setTaskFilter('done')">Selesai</button>
               <button class="ord-tab" onclick="setTaskFilter('overdue')">Overdue</button>
               <button class="ord-tab" onclick="setTaskFilter('my_role')">Role Saya</button>
-              <div style="margin-left:auto;flex-shrink:0">
                 <input class="inp" id="task-srch" placeholder="Cari task…"
                   style="font-size:11px;padding:5px 10px;width:160px;box-sizing:border-box"
                   oninput="_taskQ=this.value;rTasks()">
@@ -3345,27 +3481,24 @@
             </div>
           </div>
           <div class="card stagger">
-            <div id="ord-tabs" style="
-                  display: flex;
-                  gap: 0;
-                  border-bottom: 1px solid var(--border);
-                  align-items: center;
-                  padding-right: 12px;
-                ">
-              <button class="ord-tab on" onclick="setOrdFilter('all')">Semua</button>
-              <button class="ord-tab" onclick="setOrdFilter('draft')">Draft</button>
-              <button class="ord-tab" onclick="setOrdFilter('confirmed')">Dikonfirmasi</button>
-              <button class="ord-tab" onclick="setOrdFilter('design')">Design</button>
-              <button class="ord-tab" onclick="setOrdFilter('produksi')">Produksi</button>
-              <button class="ord-tab" onclick="setOrdFilter('done')">Selesai</button>
-              <button class="ord-tab" onclick="setOrdFilter('cancelled')">Dibatalkan</button>
-              <div style="margin-left:auto;flex-shrink:0">
-                <input class="inp" id="ord-srch" placeholder="Cari…"
-                  style="font-size:11px;padding:5px 10px;width:150px;box-sizing:border-box"
-                  oninput="_ordQ=this.value;rOrd()">
-              </div>
+            <div id="ord-tabs" style="display:flex;border-bottom:1px solid var(--border);padding:0 6px;overflow-x:auto">
+              <button class="ord-tab on" onclick="setOrdTab('aktif')">Aktif <span class="ord-tab-count" id="otc-aktif"></span></button>
+              <button class="ord-tab" onclick="setOrdTab('draft')">Draft <span class="ord-tab-count" id="otc-draft"></span></button>
+              <button class="ord-tab" onclick="setOrdTab('confirmed')">Dikonfirmasi <span class="ord-tab-count" id="otc-confirmed"></span></button>
+              <button class="ord-tab" onclick="setOrdTab('design')">Design <span class="ord-tab-count" id="otc-design"></span></button>
+              <button class="ord-tab" onclick="setOrdTab('produksi')">Produksi <span class="ord-tab-count" id="otc-produksi"></span></button>
+              <button class="ord-tab" onclick="setOrdTab('serah')">Serah Terima <span class="ord-tab-count" id="otc-serah"></span></button>
+              <button class="ord-tab" onclick="setOrdTab('done')">Selesai <span class="ord-tab-count" id="otc-done"></span></button>
+              <button class="ord-tab" onclick="setOrdTab('cancelled')">Dibatalkan <span class="ord-tab-count" id="otc-cancelled"></span></button>
+              <button class="ord-tab" onclick="setOrdTab('all')">Semua <span class="ord-tab-count" id="otc-all"></span></button>
+              
+            </div>
+            <div id="ord-row-count" style="padding:9px 16px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+              <span id="ord-row-count-txt"></span>
+              <span id="ord-overdue-tag" style="display:none"></span>
             </div>
             <div id="ord-list"></div>
+            <div id="ord-pagination" style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--border)"></div>
           </div>
         </div>
 
@@ -3696,38 +3829,34 @@
             <div class="card">
               <div class="ctitle">Akun & Status</div>
               <div class="csub" style="margin-bottom:14px">Informasi sesi dan koneksi aktif</div>
-              <div style="background:var(--card2);border-radius:10px;padding:10px 14px;margin-bottom:10px">
-                <div class="set-section-label" style="margin-bottom:4px">Email</div>
-                <div style="font-size:13px;font-weight:600" id="info-email">—</div>
-              </div>
-              <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px">
-                <div style="background:var(--card2);border-radius:10px;padding:10px 14px">
-                  <div class="set-section-label" style="margin-bottom:4px">Material</div>
-                  <div style="font-size:22px;font-weight:800" id="info-mat">0</div>
-                </div>
-                <div style="background:var(--card2);border-radius:10px;padding:10px 14px">
-                  <div class="set-section-label" style="margin-bottom:4px">Supplier</div>
-                  <div style="font-size:22px;font-weight:800" id="info-sup">0</div>
-                </div>
+              <div class="sr">
+                <div><div class="sl">Email</div></div>
+                <span id="info-email" style="font-size:12px;font-weight:600;color:var(--text2)">—</span>
               </div>
               <div class="sr">
-                <div>
-                  <div class="sl">Auth</div>
-                </div><span class="tag tg">httpOnly Cookie</span>
+                <div><div class="sl">Material</div></div>
+                <span id="info-mat" style="font-weight:700;color:var(--text)">0</span>
+              </div>
+              <div class="sr">
+                <div><div class="sl">Supplier</div></div>
+                <span id="info-sup" style="font-weight:700;color:var(--text)">0</span>
+              </div>
+              <div class="sr">
+                <div><div class="sl">Auth</div></div>
+                <span class="tag tg">httpOnly Cookie</span>
               </div>
               <div class="sr" style="border-bottom:none">
-                <div>
-                  <div class="sl">Status</div>
-                </div><span class="tag tg">Terhubung</span>
+                <div><div class="sl">Status</div></div>
+                <span class="tag tg">Terhubung</span>
               </div>
             </div>
           </div>
 
-          <!-- Import / Export -->
+          <!-- Export, Import & Tools -->
           <div class="g2 stagger">
             <div class="card">
-              <div class="ctitle">Export Database</div>
-              <div class="csub" style="margin-bottom:12px">Unduh data material ke file</div>
+              <div class="ctitle">Export &amp; Import</div>
+              <div class="csub" style="margin-bottom:12px">Unduh atau upload data material</div>
               <div style="display:flex;flex-direction:column;gap:8px">
                 <button class="btn btn-ghost" onclick="exportExcel()" style="justify-content:flex-start">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -3747,37 +3876,26 @@
                   </svg>
                   Export CSV
                 </button>
+                <label class="btn btn-ghost" style="cursor:pointer;justify-content:flex-start;width:100%">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  Import (.xlsx / .csv)
+                  <input type="file" id="import-file" accept=".xlsx,.csv" style="display:none"
+                    onchange="importFile(this)" />
+                </label>
               </div>
-              <div style="font-size:11px;color:var(--text3);margin-top:10px">Total <span id="export-count">0</span>
-                material akan diekspor</div>
-            </div>
-            <div class="card">
-              <div class="ctitle">Import Database</div>
-              <div class="csub" style="margin-bottom:12px">Upload file Excel atau CSV</div>
-              <label class="btn btn-ghost" style="cursor:pointer;justify-content:flex-start;width:100%">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                Pilih File (.xlsx / .csv)
-                <input type="file" id="import-file" accept=".xlsx,.csv" style="display:none"
-                  onchange="importFile(this)" />
-              </label>
-              <div style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.6">
-                Kolom wajib: <b style="color:var(--text2)">nama, unit</b><br>Opsional: jenis, supplier,
-                harga_beli<br>Konversi harus sepasang: vol+unit
+              <div style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.7">
+                Export: <span id="export-count">0</span> material tersimpan<br>
+                Import — wajib: <b style="color:var(--text2)">nama, unit</b> — opsional: jenis, supplier, harga_beli
               </div>
               <div id="import-status" style="margin-top:10px;font-size:12px"></div>
             </div>
-          </div>
-
-          <!-- Recalculate & Tools -->
-          <div class="g2 stagger">
             <div class="card">
               <div class="ctitle">Recalculate HPP Produk</div>
-              <div class="csub" style="margin-bottom:12px">Hitung ulang HPP semua produk dari harga material terkini
-              </div>
+              <div class="csub" style="margin-bottom:12px">Hitung ulang HPP semua produk dari harga material terkini</div>
               <button class="btn btn-acc" id="recalc-btn" onclick="recalcAllProd()">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                   <polyline points="23 4 23 10 17 10" />
@@ -3785,16 +3903,7 @@
                 </svg>
                 Recalculate Semua
               </button>
-              <div style="font-size:11px;color:var(--text3);margin-top:10px"><span id="recalc-prod-count">0</span>
-                produk tersimpan</div>
-            </div>
-            <div class="card">
-              <div class="ctitle">Riwayat Harga Material</div>
-              <div class="csub" style="margin-bottom:12px">Lacak perubahan harga beli tiap material</div>
-              <div style="font-size:12px;color:var(--text2);line-height:1.6">
-                Setiap kali harga beli diubah, perubahan dicatat otomatis. Akses via tombol ⋮ di halaman <b
-                  style="color:var(--text1)">Bahan Baku</b>.
-              </div>
+              <div style="font-size:11px;color:var(--text3);margin-top:10px"><span id="recalc-prod-count">0</span> produk tersimpan</div>
             </div>
           </div>
 
@@ -5323,6 +5432,127 @@
             border-bottom-color: var(--accent);
           }
 
+          .ord-summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0,1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+          }
+          .ord-sum-chip {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 12px 16px;
+            min-width: 0;
+          }
+          .ord-sum-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+          .ord-sum-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            color: var(--text3);
+            margin-bottom: 3px;
+          }
+          .ord-sum-val {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: -.5px;
+            line-height: 1;
+          }
+          .ord-filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 12px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 10px 14px;
+            flex-wrap: wrap;
+          }
+          .ord-filter-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            color: var(--text3);
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .ord-filter-group { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+          .ord-filter-sep { width: 1px; height: 16px; background: var(--border2); margin: 0 6px; flex-shrink: 0; }
+          .ord-fchip {
+            font-size: 11px;
+            font-weight: 600;
+            font-family: inherit;
+            padding: 4px 11px;
+            border-radius: 20px;
+            border: 1px solid transparent;
+            background: none;
+            color: var(--text3);
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+          }
+          .ord-fchip:hover { color: var(--text2); }
+          .ord-fchip.on { background: var(--card2); border-color: var(--border2); color: var(--text); }
+          .ord-tab-count {
+            font-size: 9px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 10px;
+            background: var(--card2);
+            color: var(--text3);
+            min-width: 18px;
+            text-align: center;
+            display: inline-block;
+            margin-left: 4px;
+          }
+          .ord-tab.on .ord-tab-count { background: var(--accent-dim); color: var(--accent); }
+          .ord-tipe-badge {
+            font-size: 9px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+          }
+          .ord-dl-cell { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 11px; font-weight: 600; }
+          .ord-dl-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+          .ord-dl-tag { font-size: 8px; font-weight: 800; padding: 1px 5px; border-radius: 3px; letter-spacing: .3px; }
+          .ord-pay-wrap { min-width: 80px; }
+          .ord-pay-label { font-size: 10px; font-weight: 700; margin-bottom: 4px; }
+          .ord-pay-bar { height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+          .ord-pay-fill { height: 100%; border-radius: 2px; }
+          .ord-pag-btn {
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: var(--r-sm);
+            border: 1px solid var(--border);
+            background: none;
+            color: var(--text3);
+            cursor: pointer;
+            transition: all .15s;
+            min-width: 32px;
+            text-align: center;
+          }
+          .ord-pag-btn:hover:not(:disabled) { background: var(--card2); color: var(--text); border-color: var(--border2); }
+          .ord-pag-btn.on { background: var(--card2); border-color: var(--border2); color: var(--text); font-weight: 700; }
+          .ord-pag-btn:disabled { opacity: .3; cursor: default; }
+
           /* 2.7 Responsive Penjualan */
           #ord-tabs {
             overflow-x: auto;
@@ -5333,18 +5563,29 @@
           @media (max-width: 800px) {
             #page-penjualan .ph { flex-wrap: wrap; gap: 10px; }
             #page-penjualan .ph > div:last-child { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+            .ord-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .ord-filter-bar { align-items: stretch; }
+            .ord-filter-bar #ord-srch { width: 100% !important; }
             #mo-ord .modal { width: 96vw !important; max-height: 96vh; }
             #mo-ord .mhd { flex-wrap: wrap; gap: 8px; }
           }
 
           /* ── Modal Order: Split Layout ── */
-          .od-modal-split { width: 900px !important; max-height: 92vh; overflow: hidden !important; display: flex !important; flex-direction: column !important; }
+          .od-modal-split {width: 900px !important;ma;max-height: 92vh;overflow: hidden !important;display: flex !important;flex-direction: column !important;}
           .od-split { display: grid; grid-template-columns: 1.45fr 1fr; flex: 1; min-height: 0; overflow: hidden; }
           .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
-          .od-split-rail { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: var(--bg2); border-left: 1px solid var(--border); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+          .od-split-rail {padding: 14px 16px;display: flex;flex-direction: column;gap: 10px;background: var(--bg1);border-left: 1px solid var(--border);overflow-y: auto;scrollbar-width: thin;scrollbar-color: var(--border2) transparent;}
           .od-rail-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
           .od-rail-kpi { padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); }
           .od-rail-kpi.tot { background: var(--accent-dim); border-color: rgba(232,41,58,.22); }
+          .od-snapshot-head {border: 1px solid var(--border);border-radius: var(--r-sm);background: var(--card1);padding: 12px;margin-bottom: 14px;}
+          .od-snapshot-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+          .od-snapshot-name { min-width: 0; font-size: 18px; font-weight: 800; color: var(--text); line-height: 1.2; }
+          .od-snapshot-sub { margin-top: 4px; font-size: 11px; color: var(--text3); }
+          .od-snapshot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+          .od-snapshot-info { min-width: 0; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); padding: 8px 9px; }
+          .od-snapshot-label { margin-bottom: 4px; font-size: 9px; font-weight: 800; letter-spacing: .45px; text-transform: uppercase; color: var(--text3); }
+          .od-snapshot-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--text2); }
           .od-paybar-slim { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; border: 1px solid var(--border); margin-bottom: 4px; }
           .od-paybar-slim-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,var(--success),var(--success-bright)); transition: width .4s ease; }
           .od-stage-row { display: flex; align-items: flex-start; }
@@ -5356,12 +5597,27 @@
           .od-stage-node.stg-act .od-stage-dot { background: var(--accent-dim); color: var(--accent2); border-color: rgba(232,41,58,.4); box-shadow: 0 0 0 4px var(--accent-dim); }
           .od-stage-label { font-size: 10px; font-weight: 700; color: var(--text2); }
           .od-stage-node.stg-act .od-stage-label { color: var(--text); }
-          .od-rail-footer { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+          .od-rail-card { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); padding: 10px; }
+          .od-progress-card { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); padding: 10px; }
+          .od-check-card { border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); padding: 10px; }
+          .od-check-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+          .od-check-list { display: grid; gap: 2px; }
+          .od-check-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+          .od-check-row:last-child { border-bottom: none; }
+          .od-check-row input[type="checkbox"] { flex-shrink: 0; width: 14px; height: 14px; cursor: pointer; accent-color: var(--acc); }
+          .od-check-row input[type="checkbox"]:disabled { cursor: default; opacity: .55; }
+          .od-check-title { flex: 1; min-width: 0; font-size: 12px; line-height: 1.35; }
+          .od-check-title.done { color: var(--text3); text-decoration: line-through; }
+          .od-check-meta { flex-shrink: 0; color: var(--text3); font-size: 10px; }
+          .od-check-empty { padding: 4px 0; color: var(--text3); font-size: 12px; }
+          .od-check-add { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+          .od-rail-footer { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
           .od-rail-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
           @media (max-width: 900px) {
             .od-modal-split { width: 96vw !important; }
             .od-split { grid-template-columns: 1fr; }
             .od-split-rail { border-left: none; border-top: 1px solid var(--border); max-height: 45vh; }
+            .od-snapshot-grid { grid-template-columns: 1fr; }
           }
 
           /* ── Calc satuan dimensi pills ── */
@@ -5501,6 +5757,11 @@
             border: 1px solid var(--border);
             border-radius: var(--r-sm);
             background: rgba(255, 255, 255, .02);
+          }
+          .od-acc.od-rail-card {
+            margin-bottom: 0;
+            padding: 0;
+            background: var(--card);
           }
 
           .od-acc[open] {
@@ -6981,16 +7242,15 @@
 
         <!-- CONFIRM DIALOG -->
         <!-- DEV PANEL — hapus sebelum production -->
-        <div id="dev-panel"
-          style="position:fixed;bottom:16px;right:16px;z-index:9999;background:var(--card);border:1px solid var(--border2);border-radius:10px;box-shadow: var(--shadow-md);display:none;overflow:hidden">
-          <div onclick="(function(){var b=document.getElementById('dev-body');var c=document.getElementById('dev-chevron');var collapsed=b.style.display==='none';b.style.display=collapsed?'flex':'none';c.style.transform=collapsed?'rotate(180deg)':'rotate(0deg)';})()"
-            style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px;cursor:pointer;user-select:none">
-            <span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">DEV MODE</span>
-            <svg id="dev-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" style="transition:transform .2s;transform:rotate(180deg)"><polyline points="18 15 12 9 6 15"/></svg>
+        <div id="dev-panel" class="dev-panel is-collapsed" style="display:none">
+          <div onclick="(function(){var p=document.getElementById('dev-panel');var b=document.getElementById('dev-body');var c=document.getElementById('dev-chevron');var collapsed=b.style.display==='none';b.style.display=collapsed?'flex':'none';p.classList.toggle('is-collapsed',!collapsed);c.style.transform=collapsed?'rotate(180deg)':'rotate(0deg)';})()"
+            class="dev-panel-head">
+            <span class="dev-panel-title"><span class="dev-panel-dot"></span>DEV MODE</span>
+            <svg id="dev-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" style="transition:transform .2s;transform:rotate(0deg)"><polyline points="18 15 12 9 6 15"/></svg>
           </div>
-          <div id="dev-body" style="display:flex;flex-direction:column;gap:6px;padding:0 10px 8px">
-            <div id="dev-btn-row" style="display:flex;gap:4px;flex-wrap:wrap;max-width:220px"></div>
-            <div id="dev-role-label" style="font-size:10px;color:var(--accent);text-align:center;font-weight:600"></div>
+          <div id="dev-body" class="dev-panel-body" style="display:none">
+            <div id="dev-btn-row" class="dev-panel-actions"></div>
+            <div id="dev-role-label" class="dev-role-label"></div>
           </div>
         </div>
 
@@ -7551,6 +7811,7 @@
             { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:'#4fa3e0', statuses:['confirmed'] },
             { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:'#a78bfa', statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
             { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:'#fb923c', statuses:['ready_for_production','in_production','production_done'] },
+            { key:'serah',   label:'Serah Terima', sub:'Ambil & pasang',   color:'#14b8a6', statuses:['handover_pending','picked_up','installation_scheduled','installation_done'] },
           ];
 
           function rTimeline() {
@@ -7558,7 +7819,20 @@
             if (!boardEl) return;
 
             const today = new Date(); today.setHours(0,0,0,0);
-            const TL_TYPE = { design_prod:'Design Prod', file_prod:'File Prod', retail:'Retail', direct:'Direct' };
+            const TL_STEP = {
+              confirmed: 'Antrian',
+              design_in_progress: 'Desain',
+              design_review: 'Review',
+              revision_requested: 'Revisi',
+              design_approved: 'Approved',
+              ready_for_production: 'Siap Produksi',
+              in_production: 'Produksi',
+              production_done: 'QC/Selesai',
+              handover_pending: 'Serah Terima',
+              picked_up: 'Diambil',
+              installation_scheduled: 'Jadwal Pasang',
+              installation_done: 'Pasang Selesai',
+            };
             const activeCols = TL_COLS.filter(col => TIMELINE_ORDERS.some(o => col.statuses.includes(o.status)));
             const sub = document.getElementById('timeline-sub');
             if (sub) sub.textContent = `${TIMELINE_ORDERS.length} order aktif`;
@@ -7572,6 +7846,9 @@
               const items = TIMELINE_ORDERS
                 .filter(o => col.statuses.includes(o.status))
                 .sort((a,b) => {
+                  const ua = a.updated_at ? new Date(a.updated_at).getTime() : 0;
+                  const ub = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+                  if (ua !== ub) return ub - ua;
                   const da = a.deadline ? new Date(a.deadline) : null;
                   const db = b.deadline ? new Date(b.deadline) : null;
                   if (da && db) return da - db;
@@ -7584,6 +7861,35 @@
                 const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
                 const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[o.status];
                 const sm = ORD_ST[o.status] || ORD_ST.draft;
+                const noteFlag = !!(o.has_catatan || (o.catatan && String(o.catatan).trim()));
+                const taskCount = Number(o.task_count || o.tasks_count || 0);
+                const taskDoneCount = Number(o.task_done_count || o.tasks_done_count || 0);
+                const attachmentCount = Number(o.attachment_count || o.attachments_count || 0);
+                const thumb = o.attachment_thumb || o.thumbnail || null;
+                const thumbUrl = thumb?.url || thumb?.trello_url || '';
+                const thumbName = thumb?.file_name || thumb?.name || 'Lampiran gambar';
+                const flagItems = [
+                  noteFlag ? {
+                    title: 'Ada catatan',
+                    icon: '<path d="M4 4h16v13H8l-4 4V4z"/>'
+                  } : null,
+                  taskCount > 0 ? {
+                    title: `${Math.min(taskDoneCount, taskCount)}/${taskCount} checklist selesai`,
+                    done: taskDoneCount >= taskCount,
+                    icon: '<path d="M9 11l2 2 4-5"/><path d="M5 6h14M5 18h14"/>',
+                    text: `${Math.min(taskDoneCount, taskCount)}/${taskCount}`
+                  } : null,
+                  attachmentCount > 0 ? {
+                    title: `${attachmentCount} lampiran`,
+                    icon: '<path d="M21.44 11.05l-8.49 8.49a5 5 0 0 1-7.07-7.07l9.19-9.19a3.5 3.5 0 0 1 4.95 4.95l-9.19 9.19a2 2 0 1 1-2.83-2.83l8.49-8.49"/>'
+                  } : null,
+                ].filter(Boolean);
+                const flagHtml = flagItems.length
+                  ? `<div class="kcard-flags">${flagItems.map(f => `<span class="kcard-flag ${f.done ? 'done' : ''}" title="${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${f.icon}</svg>${f.text ? `<span>${esc(f.text)}</span>` : ''}</span>`).join('')}</div>`
+                  : '';
+                const thumbHtml = thumbUrl
+                  ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" loading="lazy" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Gambar</span></div></div>`
+                  : '';
 
                 // Progressive deadline bar
                 let dlHtml = `<div class="kcard-dl"><div class="kcard-dl-track"></div></div>`;
@@ -7598,7 +7904,7 @@
                   dlHtml = `<div class="kcard-dl">
                     <div class="kcard-dl-row">
                       <span class="kcard-dl-label" style="color:${fc}">${lbl}</span>
-                      <span class="kcard-dl-date" style="color:${fc}">${dt} · ${pct}%</span>
+                      <span class="kcard-dl-date" style="color:${fc}">${dt}</span>
                     </div>
                     <div class="kcard-dl-track"><div class="kcard-dl-fill" style="width:${pct}%;background:${fc}"></div></div>
                   </div>`;
@@ -7608,13 +7914,14 @@
                   <div class="kcard-stripe" style="background:${col.color}"></div>
                   <div class="kcard-top">
                     <span class="kcard-nomor">${esc(o.nomor_order)}</span>
-                    <span class="kcard-type">${esc(TL_TYPE[o.order_type] || o.order_type)}</span>
+                    <span class="kcard-type" style="color:${sm.color};background:${sm.bg}">${esc(TL_STEP[o.status] || sm.label)}</span>
                   </div>
                   <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
                   ${o.catatan ? `<div class="kcard-note">${esc(o.catatan)}</div>` : '<div style="height:2px"></div>'}
+                  ${thumbHtml}
                   <div class="kcard-footer">
-                    <span class="ord-sbadge" style="color:${sm.color};background:${sm.bg};min-width:unset;text-align:left">${esc(sm.label)}</span>
-                    ${nxt ? `<button class="kcard-qbtn" style="background:${sm.bg};color:${sm.color}" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
+                    ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
+                    ${flagHtml}
                   </div>
                   ${dlHtml}
                 </div>`;
@@ -7634,6 +7941,38 @@
             }).join('');
           }
 
+          if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+            window.LacosTimelineDev = {
+              mockThumb(orderId, url) {
+                const targetId = orderId || TIMELINE_ORDERS[0]?.id;
+                if (!targetId) return null;
+                const i = TIMELINE_ORDERS.findIndex(o => o.id === targetId);
+                if (i < 0) return null;
+                const thumbUrl = url || 'data:image/svg+xml;utf8,' + encodeURIComponent(
+                  `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="#18181f"/><rect x="36" y="36" width="572" height="292" rx="22" fill="#24242d" stroke="#3a3a46"/><path d="M96 252l112-112 84 84 74-74 148 148H96z" fill="#e8293a"/><circle cx="470" cy="104" r="38" fill="#f59e0b"/><text x="64" y="86" fill="#f4f4f5" font-family="Arial, sans-serif" font-size="28" font-weight="700">Preview Attachment</text></svg>`
+                );
+                TIMELINE_ORDERS[i] = {
+                  ...TIMELINE_ORDERS[i],
+                  attachment_count: Math.max(1, Number(TIMELINE_ORDERS[i].attachment_count || 0)),
+                  attachment_thumb: { url: thumbUrl, file_name: 'preview-attachment.svg' },
+                };
+                setState('TIMELINE_ORDERS', TIMELINE_ORDERS);
+                rTimeline();
+                return TIMELINE_ORDERS[i];
+              },
+              clearThumb(orderId) {
+                const targetId = orderId || TIMELINE_ORDERS[0]?.id;
+                if (!targetId) return null;
+                const i = TIMELINE_ORDERS.findIndex(o => o.id === targetId);
+                if (i < 0) return null;
+                TIMELINE_ORDERS[i] = { ...TIMELINE_ORDERS[i], attachment_thumb: null };
+                setState('TIMELINE_ORDERS', TIMELINE_ORDERS);
+                rTimeline();
+                return TIMELINE_ORDERS[i];
+              },
+            };
+          }
+
           async function tlQuickAction(orderId, nextStatus) {
             // Untuk revisi request, gunakan reqRevisi dialog
             // Quick action dari timeline card
@@ -7644,18 +7983,6 @@
                 const attachments = await api('GET', `/orders/${orderId}/attachments`).catch(() => []);
                 if (!attachments || !attachments.length) {
                   toast('Upload minimal 1 foto dokumentasi produksi dulu!', 'error');
-                  return;
-                }
-              }
-              if (nextStatus === 'done') {
-                const [items, pays] = await Promise.all([
-                  api('GET', `/orders/${orderId}/items`),
-                  api('GET', `/orders/${orderId}/payments`),
-                ]);
-                const totalAmt = items.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
-                const paidAmt = pays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-                if (paidAmt < totalAmt) {
-                  toast('Pembayaran belum lunas! Harus dibayar penuh dulu.', 'warn');
                   return;
                 }
               }
@@ -8156,7 +8483,9 @@
           }
 
           // ── PENJUALAN ──
-          let _ordFilter = 'all', _ordQ = '';
+          let _ordTab = 'aktif', _ordTipe = '', _ordPeriod = 'bulan_ini', _ordQ = '', _ordPage = 1, _ordTotal = 0;
+          const ORD_PER_PAGE = 25;
+          let _ordRows = [], _ordCounts = {};
           let dbF = 'semua',
             txF = 'all',
             dbSrch = '',
@@ -8700,32 +9029,21 @@
           async function loadOrders() {
             try {
               const [ordRes, dlRes] = await Promise.allSettled([
-                api('GET', '/orders'),
+                api('GET', '/orders?tab=all&page=1&limit=2000&counts=0&sort=created_at&dir=desc'),
                 api('GET', '/deadlines'),
               ]);
-              ORDERS = setState('ORDERS', ordRes.status === 'fulfilled' ? (ordRes.value || []) : []);
+              const ordPayload = ordRes.status === 'fulfilled' ? ordRes.value : [];
+              ORDERS = setState('ORDERS', Array.isArray(ordPayload) ? ordPayload : (ordPayload?.data || []));
               if (dlRes.status === 'fulfilled') {
                 const dls = dlRes.value?.deadlines || [];
                 _ordOverdueSet = new Set(
                   dls.filter(d => d.computed_status === 'overdue').map(d => d.order_id).filter(Boolean)
                 );
               }
-              await Promise.all(ORDERS.map(async (o) => {
-                try {
-                  const [items, pays] = await Promise.all([
-                    api('GET', `/orders/${o.id}/items`),
-                    api('GET', `/orders/${o.id}/payments`),
-                  ]);
-                  const sub = (items || []).reduce((a, it) =>
-                    a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
-                  const discPct = Number(o.diskon) || 0;
-                  o._total = sub * (1 - discPct / 100);
-                  o._paid = (pays || []).reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-                } catch {
-                  o._total = Number(o._total) || 0;
-                  o._paid = Number(o._paid) || 0;
-                }
-              }));
+              ORDERS.forEach(o => {
+                o._total = Number(o._total) || 0;
+                o._paid = Number(o._paid) || 0;
+              });
             } catch { }
           }
 
@@ -9090,7 +9408,7 @@
             if (p === 'pelanggan') rCust();
             if (p === 'leads') loadLeads();
             if (p === 'penjualan') {
-              loadOrders().then(rOrd);
+              loadAndRenderOrders();
             }
             if (p === 'keuangan') {
               switchKeuTab(_finTab);
@@ -9246,6 +9564,37 @@
           }
 
           // ── CHECKLIST (per-order, di order modal) ──────────────
+          function syncTimelineOrderMeta(extra = {}) {
+            if (!_oj?.id) return;
+            const i = TIMELINE_ORDERS.findIndex(o => o.id === _oj.id);
+            if (i < 0) return;
+            TIMELINE_ORDERS[i] = { ...TIMELINE_ORDERS[i], ...extra };
+            if (document.querySelector('.page.on')?.id === 'page-timeline') rTimeline();
+          }
+
+          function syncTimelineOrderSideData() {
+            if (!_oj?.id) return;
+            const taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
+            const taskDoneCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status === 'done').length : 0;
+            const attachmentCount = Array.isArray(_ojAttachments) ? _ojAttachments.length : 0;
+            const imageAttachment = Array.isArray(_ojAttachments) ? _ojAttachments.find(a => {
+              const name = String(a.file_name || a.name || '').toLowerCase();
+              const mime = String(a.mime_type || a.type || '').toLowerCase();
+              return mime.startsWith('image/') || /\.(avif|gif|jpe?g|png|webp)$/i.test(name);
+            }) : null;
+            syncTimelineOrderMeta({
+              catatan: _oj.catatan || null,
+              has_catatan: !!(_oj.catatan && String(_oj.catatan).trim()),
+              task_count: taskCount,
+              task_done_count: taskDoneCount,
+              attachment_count: attachmentCount,
+              attachment_thumb: imageAttachment ? {
+                url: imageAttachment.trello_url || imageAttachment.url || imageAttachment.file_url || '',
+                file_name: imageAttachment.file_name || imageAttachment.name || 'Lampiran gambar',
+              } : null,
+            });
+          }
+
           async function addChecklistItem(orderId) {
             const inp = document.getElementById('ck-new-input');
             if (!inp) return;
@@ -9256,6 +9605,7 @@
             if (task?.id) {
               _ojTasks = [...(_ojTasks || []), task];
               inp.value = '';
+              syncTimelineOrderSideData();
               renderOrdModal();
             }
             inp.disabled = false;
@@ -9267,6 +9617,7 @@
               : await api('PATCH', `/tasks/${taskId}`, { status: 'todo' });
             if (updated?.id) {
               _ojTasks = _ojTasks.map(t => t.id === taskId ? updated : t);
+              syncTimelineOrderSideData();
               renderOrdModal();
             }
           }
@@ -9274,6 +9625,7 @@
           async function deleteChecklistItem(taskId) {
             await api('DELETE', `/tasks/${taskId}`);
             _ojTasks = (_ojTasks || []).filter(t => t.id !== taskId);
+            syncTimelineOrderSideData();
             renderOrdModal();
           }
 
@@ -9600,30 +9952,303 @@
             rDashFinance();
           }
 
+          function getDashRole() {
+            const role = String(_userRole || '').toLowerCase();
+            if (isAdmin()) return 'admin';
+            if (role.includes('design') || (hasPermission('timeline_design_actions') && !hasPermission('penjualan'))) return 'design';
+            if (role.includes('production') || role.includes('produksi') || (hasPermission('timeline_production_actions') && !hasPermission('penjualan'))) return 'production';
+            if (role === 'cs' || hasPermission('penjualan')) return 'cs';
+            return 'ops';
+          }
+
+          function dashCanSeeFinance(role = getDashRole()) {
+            return role === 'admin' || role === 'finance';
+          }
+
+          function setDashText(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+          }
+
+          function setDashHtml(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = value;
+          }
+
+          function setDashCard(id, { label, value, sub, color, onclick }) {
+            setDashHtml(`${id}-label`, label);
+            setDashText(id === 'd-kpi-1' ? 'd-ord-aktif' : id === 'd-kpi-2' ? 'd-omzet' : 'd-laba', value);
+            setDashText(id === 'd-kpi-1' ? 'd-kpi-1-sub' : id === 'd-kpi-2' ? 'd-omzet-sub' : 'd-laba-sub', sub);
+            const valEl = document.getElementById(id === 'd-kpi-1' ? 'd-ord-aktif' : id === 'd-kpi-2' ? 'd-omzet' : 'd-laba');
+            if (valEl && color) valEl.style.color = color;
+            const card = document.getElementById(`${id}-card`);
+            if (card && onclick) card.setAttribute('onclick', onclick);
+          }
+
+          function dashOrdersByRole(role = getDashRole()) {
+            if (role === 'design') {
+              return ORDERS.filter(o => ['confirmed','design_in_progress','design_review','revision_requested','design_approved'].includes(o.status));
+            }
+            if (role === 'production') {
+              return ORDERS.filter(o => ['ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'].includes(o.status));
+            }
+            if (role === 'cs') {
+              return ORDERS.filter(o => !['cancelled','done'].includes(o.status));
+            }
+            return ORDERS;
+          }
+
+          function dashCountStatuses(keys, orders = ORDERS) {
+            return orders.filter(o => keys.includes(o.status)).length;
+          }
+
+          function dashOutstanding() {
+            let total = 0, count = 0;
+            ORDERS.forEach(o => {
+              if (o.status === 'cancelled') return;
+              const sisa = (o._total || 0) - (o._paid || 0);
+              if (sisa > 0) { total += sisa; count++; }
+            });
+            return { total, count };
+          }
+
+          function dashOverdueCount(orders = ORDERS) {
+            if (typeof _ordOverdueSet !== 'undefined' && orders === ORDERS) return _ordOverdueSet.size;
+            const today = new Date(); today.setHours(0,0,0,0);
+            return orders.filter(o => {
+              if (!o.deadline || ['cancelled','done'].includes(o.status)) return false;
+              const d = new Date(o.deadline); d.setHours(0,0,0,0);
+              return d < today;
+            }).length;
+          }
+
+          function dashLowStockMaterials() {
+            return M.filter(m => m.j !== 'jasa' && Number(m.sm || 0) > 0 && Number(m.sq || 0) < Number(m.sm || 0));
+          }
+
+          function drawDashArea(vals, labels, emptyText = 'Belum ada data') {
+            const svgEl = document.getElementById('d-area-chart');
+            const fromEl = document.getElementById('d-spark-from');
+            const toEl = document.getElementById('d-spark-to');
+            if (!svgEl) return;
+            if (!vals.length || !vals.some(v => v > 0)) {
+              svgEl.innerHTML = `<text x="280" y="65" text-anchor="middle" font-size="12" fill="var(--text3)">${emptyText}</text>`;
+              if (fromEl) fromEl.textContent = labels[0] || '—';
+              if (toEl) toEl.textContent = labels[labels.length - 1] || '—';
+              return;
+            }
+            const max = Math.max(...vals, 1);
+            const W = 560, H = 120, pad = 8;
+            const pts = vals.map((v, i) => {
+              const x = W * i / Math.max(vals.length - 1, 1);
+              const y = H - pad - ((v / max) * (H - pad * 2));
+              return [x, y];
+            });
+            let d = `M${pts[0][0]},${pts[0][1]}`;
+            for (let i = 1; i < pts.length; i++) {
+              const [px, py] = pts[i - 1], [cx, cy] = pts[i];
+              const mx = (px + cx) / 2;
+              d += ` C${mx},${py} ${mx},${cy} ${cx},${cy}`;
+            }
+            const fillD = d + ` L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z`;
+            const grids = [H * 0.25, H * 0.5, H * 0.75].map(y =>
+              `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.04)" stroke-width="1"/>`
+            ).join('');
+            svgEl.innerHTML = `<defs>
+              <linearGradient id="d-area-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--info)" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="var(--info)" stop-opacity="0"/>
+              </linearGradient></defs>
+              ${grids}
+              <path fill="url(#d-area-grad)" d="${fillD}"/>
+              <path fill="none" stroke="var(--info)" stroke-width="2" stroke-linejoin="round" d="${d}"/>
+              <circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="var(--info)"/>`;
+            if (fromEl) fromEl.textContent = labels[0] || '—';
+            if (toEl) toEl.textContent = labels[labels.length - 1] || '—';
+          }
+
+          function rDashOperationalTrend(role = getDashRole()) {
+            const now = new Date();
+            const start = new Date(now); start.setDate(start.getDate() - 29);
+            start.setHours(0,0,0,0);
+            const orders = dashOrdersByRole(role);
+            const vals = [];
+            const labels = [];
+            for (let i = 0; i < 30; i++) {
+              const d = new Date(start); d.setDate(start.getDate() + i);
+              const key = d.toISOString().slice(0, 10);
+              vals.push(orders.filter(o => (o.created_at || '').slice(0, 10) === key).length);
+              labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
+            }
+            drawDashArea(vals, labels, 'Belum ada order baru');
+          }
+
+          function rDashRoleLayout(role = getDashRole()) {
+            const finance = dashCanSeeFinance(role);
+            const period = document.getElementById('d-period-bar');
+            if (period) period.style.display = finance ? '' : 'none';
+            const trendBtn = document.querySelector('#d-trend-card .btn');
+            const labels = {
+              admin: {
+                sub: 'Ringkasan aktivitas & data',
+                trendTitle: 'Revenue 30 Hari',
+                trendSub: 'Total pemasukan harian',
+                trendGo: 'keuangan',
+                pipelineTitle: 'Order Pipeline',
+                pipelineSub: 'Distribusi status saat ini',
+                ordersTitle: 'Order Terbaru',
+                ordersSub: '5 order terakhir masuk',
+                attnTitle: 'Perlu Perhatian',
+                statsTitle: 'Data Ringkas',
+                statsSub: 'Statistik keseluruhan',
+              },
+              cs: {
+                sub: 'Fokus order, customer, dan tagihan',
+                trendTitle: 'Order Masuk 30 Hari',
+                trendSub: 'Jumlah order baru per hari',
+                trendGo: 'penjualan',
+                pipelineTitle: 'Pipeline Order',
+                pipelineSub: 'Order aktif yang perlu dipantau',
+                ordersTitle: 'Order Aktif Terbaru',
+                ordersSub: '5 order aktif terbaru',
+                attnTitle: 'Perlu Ditagih',
+                statsTitle: 'Ringkasan CS',
+                statsSub: 'Customer dan order aktif',
+              },
+              design: {
+                sub: 'Fokus antrian desain dan revisi',
+                trendTitle: 'Beban Desain 30 Hari',
+                trendSub: 'Order desain baru per hari',
+                trendGo: 'timeline',
+                pipelineTitle: 'Pipeline Desain',
+                pipelineSub: 'Status pekerjaan desain',
+                ordersTitle: 'Prioritas Desain',
+                ordersSub: 'Order desain terbaru',
+                attnTitle: 'Brief & Revisi',
+                statsTitle: 'Ringkasan Desain',
+                statsSub: 'Antrian dan checklist desain',
+              },
+              production: {
+                sub: 'Fokus produksi, serah terima, dan material',
+                trendTitle: 'Beban Produksi 30 Hari',
+                trendSub: 'Order produksi baru per hari',
+                trendGo: 'timeline',
+                pipelineTitle: 'Pipeline Produksi & Serah Terima',
+                pipelineSub: 'Status produksi, ambil, dan pasang',
+                ordersTitle: 'Prioritas Produksi',
+                ordersSub: 'Order produksi terbaru',
+                attnTitle: 'Material Perlu Dicek',
+                statsTitle: 'Ringkasan Produksi',
+                statsSub: 'Produksi, pemasangan, dan stok',
+              },
+              ops: {
+                sub: 'Ringkasan pekerjaan Anda',
+                trendTitle: 'Order 30 Hari',
+                trendSub: 'Jumlah order baru per hari',
+                trendGo: 'timeline',
+                pipelineTitle: 'Pipeline',
+                pipelineSub: 'Status pekerjaan saat ini',
+                ordersTitle: 'Order Terbaru',
+                ordersSub: '5 order terbaru',
+                attnTitle: 'Perlu Perhatian',
+                statsTitle: 'Data Ringkas',
+                statsSub: 'Statistik pekerjaan',
+              },
+            }[role] || {};
+            const pageSub = document.querySelector('#page-dash .psub');
+            if (pageSub && labels.sub) pageSub.textContent = labels.sub;
+            setDashText('d-trend-title', labels.trendTitle || 'Order 30 Hari');
+            setDashText('d-trend-sub', labels.trendSub || 'Jumlah order baru per hari');
+            if (trendBtn) trendBtn.setAttribute('onclick', `go('${labels.trendGo || 'timeline'}')`);
+            setDashText('d-pipeline-title', labels.pipelineTitle || 'Pipeline');
+            setDashText('d-pipeline-sub', labels.pipelineSub || 'Status pekerjaan saat ini');
+            setDashText('d-orders-title', labels.ordersTitle || 'Order Terbaru');
+            setDashText('d-orders-sub', labels.ordersSub || '5 order terbaru');
+            setDashText('d-attn-title', labels.attnTitle || 'Perlu Perhatian');
+            setDashText('d-stats-title', labels.statsTitle || 'Data Ringkas');
+            setDashText('d-stats-sub', labels.statsSub || 'Statistik pekerjaan');
+            const labaBadge = document.getElementById('d-laba-badge');
+            if (labaBadge && !finance) labaBadge.innerHTML = '';
+            const progWrap = document.getElementById('d-omzet-prog-wrap');
+            if (progWrap && !finance) progWrap.innerHTML = '';
+          }
+
+          function rDashRoleKpis(role, roleOrders) {
+            if (role === 'admin') {
+              setDashCard('d-kpi-1', { label: 'Order Aktif', value: String(ORDERS.filter(o => !['cancelled','done'].includes(o.status)).length), sub: 'sedang berjalan', color: 'var(--info)', onclick: "go('penjualan')" });
+              setDashHtml('d-kpi-2-label', 'Omzet <span id="d-omzet-period-lbl">Bulan Ini</span>');
+              setDashText('d-omzet', '—');
+              setDashText('d-omzet-sub', 'memuat...');
+              setDashText('d-kpi-3-label', 'Laba Bersih');
+              setDashText('d-laba', '—');
+              setDashText('d-laba-sub', 'memuat...');
+              document.getElementById('d-kpi-2-card')?.setAttribute('onclick', "go('keuangan')");
+              document.getElementById('d-kpi-3-card')?.setAttribute('onclick', "go('keuangan')");
+              return;
+            }
+            const overdue = role === 'cs' ? dashOverdueCount() : dashOverdueCount(roleOrders);
+            if (role === 'cs') {
+              const out = dashOutstanding();
+              setDashCard('d-kpi-1', { label: 'Order Aktif', value: String(roleOrders.length), sub: 'perlu dipantau', color: 'var(--info)', onclick: "go('penjualan')" });
+              setDashCard('d-kpi-2', { label: 'Perlu Ditagih', value: idrK(out.total), sub: `${out.count} order belum lunas`, color: 'var(--warning)', onclick: "go('penjualan')" });
+              setDashCard('d-kpi-3', { label: 'Deadline Terlewat', value: String(overdue), sub: overdue ? 'butuh follow-up' : 'aman', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', onclick: "go('timeline')" });
+              return;
+            }
+            if (role === 'design') {
+              const queue = dashCountStatuses(['confirmed','design_in_progress'], ORDERS);
+              const review = dashCountStatuses(['design_review'], ORDERS);
+              const revisi = dashCountStatuses(['revision_requested'], ORDERS);
+              setDashCard('d-kpi-1', { label: 'Antrian Desain', value: String(queue), sub: 'menunggu/proses desain', color: '#a78bfa', onclick: "go('timeline')" });
+              setDashCard('d-kpi-2', { label: 'Review Desain', value: String(review), sub: 'menunggu approval', color: 'var(--warning)', onclick: "go('timeline')" });
+              setDashCard('d-kpi-3', { label: 'Revisi Diminta', value: String(revisi), sub: 'perlu dikerjakan ulang', color: revisi ? 'var(--danger-soft)' : 'var(--success-bright)', onclick: "go('timeline')" });
+              return;
+            }
+            if (role === 'production') {
+              const ready = dashCountStatuses(['ready_for_production'], ORDERS);
+              const inProd = dashCountStatuses(['in_production'], ORDERS);
+              const handover = dashCountStatuses(['production_done','handover_pending','picked_up','installation_scheduled','installation_done'], ORDERS);
+              setDashCard('d-kpi-1', { label: 'Siap Produksi', value: String(ready), sub: 'menunggu dikerjakan', color: 'var(--success)', onclick: "go('timeline')" });
+              setDashCard('d-kpi-2', { label: 'Sedang Produksi', value: String(inProd), sub: 'dalam pengerjaan', color: 'var(--warning)', onclick: "go('timeline')" });
+              setDashCard('d-kpi-3', { label: 'Serah / Pasang', value: String(handover), sub: 'QC, ambil, atau pasang', color: 'var(--info)', onclick: "go('timeline')" });
+              return;
+            }
+            setDashCard('d-kpi-1', { label: 'Pekerjaan Aktif', value: String(roleOrders.length), sub: 'perlu dipantau', color: 'var(--info)', onclick: "go('timeline')" });
+            setDashCard('d-kpi-2', { label: 'Deadline Terlewat', value: String(overdue), sub: overdue ? 'butuh follow-up' : 'aman', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', onclick: "go('timeline')" });
+            setDashCard('d-kpi-3', { label: 'Selesai', value: String(dashCountStatuses(['done'], ORDERS)), sub: 'total order selesai', color: 'var(--success-bright)', onclick: "go('timeline')" });
+          }
+
           function rDash() {
+            const role = getDashRole();
+            rDashRoleLayout(role);
             const now = new Date();
             document.getElementById('dstr').textContent =
               now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 
             // Hero: order aktif
-            const ordAktif = ORDERS.filter(o => !['cancelled','done'].includes(o.status)).length;
+            const roleOrders = dashOrdersByRole(role);
+            const ordAktif = role === 'admin'
+              ? ORDERS.filter(o => !['cancelled','done'].includes(o.status)).length
+              : roleOrders.filter(o => !['cancelled','done'].includes(o.status)).length;
             document.getElementById('d-ord-aktif').textContent = ordAktif;
+            rDashRoleKpis(role, roleOrders);
 
             // Mini pipeline bar on order aktif card
-            rDashMinBar();
+            rDashMinBar(role);
 
             // Pipeline list
-            rDashPipeline();
+            rDashPipeline(role);
 
             // Health cards (piutang + overdue from local data; hutang async)
-            rDashHealth();
+            rDashHealth(role);
 
             // Async: finance KPIs + area chart
-            rDashFinance();
+            if (dashCanSeeFinance(role)) rDashFinance();
+            else rDashOperationalTrend(role);
 
             // Recent orders table
             const ordEl = document.getElementById('d-orders');
-            if (!ORDERS.length) {
+            const recentOrders = role === 'admin' ? ORDERS : roleOrders;
+            if (!recentOrders.length) {
               ordEl.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada order</div>';
             } else {
               const stMap = {
@@ -9636,6 +10261,10 @@
                 ready_for_production: { label:'Ke Produksi',      bg:'rgba(34,197,94,.15)',   color:'#22c55e' },
                 in_production:        { label:'Produksi',         bg:'var(--warning-dim)',    color:'var(--warning)' },
                 production_done:      { label:'Produksi Selesai', bg:'var(--info-dim)',        color:'var(--info)' },
+                handover_pending:     { label:'Serah Terima',     bg:'rgba(20,184,166,.15)',  color:'#14b8a6' },
+                picked_up:            { label:'Diambil',          bg:'rgba(16,185,129,.15)',  color:'#10b981' },
+                installation_scheduled: { label:'Jadwal Pasang',  bg:'rgba(56,189,248,.15)',  color:'#38bdf8' },
+                installation_done:    { label:'Pasang Selesai',   bg:'rgba(34,197,94,.15)',   color:'#22c55e' },
                 done:                 { label:'Selesai',          bg:'rgba(16,185,129,.13)',  color:'#10b981' },
                 cancelled:            { label:'Batal',            bg:'var(--danger-dim)',     color:'var(--danger-soft)' },
               };
@@ -9646,7 +10275,7 @@
                 <div style="flex:0 0 100px;text-align:left">Tanggal</div>
                 <div style="flex:0 0 105px;text-align:right">Status</div>
               </div>`;
-              const rows = ORDERS.slice(0, 5).map(o => {
+              const rows = recentOrders.slice(0, 5).map(o => {
                 const st = stMap[o.status] || stMap.draft;
                 const tl = o.order_type === 'design_prod' ? 'Design Prod' : o.order_type === 'file_prod' ? 'File Prod' : 'Retail';
                 const dt = new Date(o.created_at).toLocaleDateString('id-ID',{day:'2-digit',month:'short'});
@@ -9665,6 +10294,41 @@
             const noPrice = M.filter(m => !m.h);
             const npEl = document.getElementById('d-noprice');
             const attnSub = document.getElementById('d-attn-sub');
+            if (role === 'cs') {
+              const needBill = ORDERS
+                .filter(o => o.status !== 'cancelled')
+                .map(o => ({ ...o, _sisa: (o._total || 0) - (o._paid || 0) }))
+                .filter(o => o._sisa > 0)
+                .sort((a,b) => b._sisa - a._sisa);
+              if (attnSub) attnSub.textContent = needBill.length ? `${needBill.length} order belum lunas` : 'Tidak ada tagihan aktif';
+              npEl.innerHTML = needBill.length
+                ? needBill.slice(0, 5).map(o => `<div class="d-alert-row" onclick="go('penjualan');setTimeout(()=>openOrd('${o.id}'),100)" style="cursor:pointer">
+                    <span style="font-size:12px;font-weight:500">${esc((o.customer_nama || o.nomor_order || 'Walk-in').slice(0, 34))}</span>
+                    <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--warning-dim);color:var(--warning)">${idrK(o._sisa)}</span>
+                  </div>`).join('')
+                : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Semua tagihan order sudah aman.</div>';
+            } else if (role === 'design') {
+              const designAttn = ORDERS
+                .filter(o => ['confirmed','design_review','revision_requested'].includes(o.status))
+                .sort((a,b) => new Date(a.deadline || '2999-12-31') - new Date(b.deadline || '2999-12-31'));
+              if (attnSub) attnSub.textContent = designAttn.length ? `${designAttn.length} order butuh perhatian desain` : 'Tidak ada blocker desain';
+              npEl.innerHTML = designAttn.length
+                ? designAttn.slice(0, 5).map(o => `<div class="d-alert-row" onclick="go('timeline')" style="cursor:pointer">
+                    <span style="font-size:12px;font-weight:500">${esc((o.nomor_order || '').slice(0, 24))}</span>
+                    <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--info-dim);color:var(--info)">${esc((ORD_ST[o.status]?.label || o.status).slice(0, 16))}</span>
+                  </div>`).join('')
+                : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Tidak ada revisi atau brief yang menunggu.</div>';
+            } else if (role === 'production') {
+              const lowStock = dashLowStockMaterials();
+              const prodAttn = lowStock.length ? lowStock : M.filter(m => !m.h);
+              if (attnSub) attnSub.textContent = lowStock.length ? `${lowStock.length} material stok rendah` : 'Stok minimum aman';
+              npEl.innerHTML = prodAttn.length
+                ? prodAttn.slice(0, 5).map(m => `<div class="d-alert-row" onclick="go('database')" style="cursor:pointer">
+                    <span style="font-size:12px;font-weight:500">${esc((m.n || '').slice(0, 34))}</span>
+                    <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--warning-dim);color:var(--warning)">${m.sq != null ? esc(String(m.sq)) : 'cek'}</span>
+                  </div>`).join('')
+                : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Material produksi aman.</div>';
+            } else {
             const parts = [];
             if (noPrice.length) parts.push(`${noPrice.length} material tanpa harga`);
             if (attnSub) attnSub.textContent = parts.length ? parts.join(' · ') : 'Semua material sudah lengkap';
@@ -9677,6 +10341,8 @@
                   <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--warning-dim);color:var(--warning)">${m.j||'—'}</span>
                 </div>`
               ).join('') + (noPrice.length > 5 ? `<div style="font-size:11px;color:var(--text3);padding:9px 0">+${noPrice.length-5} lainnya</div>` : '');
+            }
+
             }
 
             // Data Ringkas
@@ -9705,18 +10371,48 @@
             }
           }
 
-          function rDashMinBar() {
+          function rDashMiniStages(role = getDashRole()) {
+            if (role === 'design') {
+              return [
+                { keys:['confirmed'], color:'var(--info)', label:'Antrian' },
+                { keys:['design_in_progress'], color:'#a78bfa', label:'Desain' },
+                { keys:['design_review'], color:'var(--warning)', label:'Review' },
+                { keys:['revision_requested'], color:'var(--danger-soft)', label:'Revisi' },
+              ];
+            }
+            if (role === 'production') {
+              return [
+                { keys:['ready_for_production'], color:'var(--success)', label:'Siap' },
+                { keys:['in_production'], color:'var(--warning)', label:'Produksi' },
+                { keys:['production_done'], color:'var(--info)', label:'QC' },
+                { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Serah' },
+              ];
+            }
+            if (role === 'cs') {
+              return [
+                { keys:['draft'], color:'#6b7280', label:'Draft' },
+                { keys:['confirmed'], color:'var(--info)', label:'Konfirmasi' },
+                { keys:['design_in_progress','design_review','revision_requested','design_approved'], color:'#a78bfa', label:'Desain' },
+                { keys:['ready_for_production','in_production','production_done'], color:'var(--warning)', label:'Produksi' },
+                { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Serah' },
+              ];
+            }
+            return [
+              { keys:['draft'], color:'#6b7280', label:'Draft' },
+              { keys:['confirmed'], color:'var(--info)', label:'Konfirmasi' },
+              { keys:['design_in_progress','design_review','revision_requested','design_approved'], color:'#a78bfa', label:'Desain' },
+              { keys:['ready_for_production','in_production','production_done'], color:'var(--warning)', label:'Produksi' },
+              { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Serah' },
+            ];
+          }
+
+          function rDashMinBar(role = getDashRole()) {
             const barEl = document.getElementById('d-mini-bar');
             const lblEl = document.getElementById('d-mini-labels');
             if (!barEl || !lblEl) return;
-            const stages = [
-              { keys:['draft'],                                                                           color:'#6b7280',       label:'Draft' },
-              { keys:['confirmed'],                                                                       color:'var(--info)',    label:'Konfirmasi' },
-              { keys:['design_in_progress','design_review','revision_requested','design_approved'],       color:'#a78bfa',       label:'Desain' },
-              { keys:['ready_for_production','in_production','production_done'],                          color:'var(--warning)', label:'Produksi' },
-            ];
+            const stages = rDashMiniStages(role);
             const counts = {};
-            ORDERS.filter(o=>!['cancelled','done'].includes(o.status))
+            dashOrdersByRole(role).filter(o=>!['cancelled','done'].includes(o.status))
               .forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
             barEl.innerHTML = stages.map(s => {
               const n = s.keys.reduce((a,k)=>a+(counts[k]||0),0);
@@ -9730,10 +10426,10 @@
             }).join('');
           }
 
-          function rDashPipeline() {
+          function rDashPipeline(role = getDashRole()) {
             const el = document.getElementById('d-pipeline');
             if (!el) return;
-            const statusDef = [
+            const allStatusDef = [
               { key:'draft',                label:'Draft',            color:'#6b7280' },
               { key:'confirmed',            label:'Dikonfirmasi',     color:'var(--info)' },
               { key:'design_in_progress',   label:'Desain',           color:'#a78bfa' },
@@ -9743,11 +10439,21 @@
               { key:'ready_for_production', label:'Ke Produksi',      color:'#22c55e' },
               { key:'in_production',        label:'Produksi',         color:'var(--warning)' },
               { key:'production_done',      label:'Produksi Selesai', color:'var(--info)' },
+              { key:'handover_pending',     label:'Serah Terima',     color:'#14b8a6' },
+              { key:'picked_up',            label:'Diambil Customer', color:'#10b981' },
+              { key:'installation_scheduled', label:'Jadwal Pasang',  color:'#38bdf8' },
+              { key:'installation_done',    label:'Pemasangan Selesai', color:'#22c55e' },
               { key:'done',                 label:'Selesai',          color:'#10b981' },
               { key:'cancelled',            label:'Batal',            color:'var(--danger-soft)' },
             ];
+            const roleKeys = {
+              design: ['confirmed','design_in_progress','design_review','revision_requested','design_approved'],
+              production: ['ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
+              cs: ['draft','confirmed','design_in_progress','design_review','revision_requested','design_approved','ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
+            }[role];
+            const statusDef = roleKeys ? allStatusDef.filter(s => roleKeys.includes(s.key)) : allStatusDef;
             const counts = {};
-            ORDERS.forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
+            dashOrdersByRole(role).forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
             const rows = statusDef.filter(s=>counts[s.key]).map(s =>
               `<div class="ps">
                 <div class="ps-left"><div class="ps-dot" style="background:${s.color}"></div><span class="ps-name">${s.label}</span></div>
@@ -9759,11 +10465,64 @@
               : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada order</div>';
           }
 
-          function rDashHealth() {
+          function setHealthCard(cardId, { label, badge, value, sub, color, borderColor, onclick }) {
+            const card = document.getElementById(cardId);
+            if (!card) return;
+            const labelEl = card.querySelector('.hc-label');
+            const badgeEl = card.querySelector('.hc-badge');
+            const valEl = card.querySelector('.hc-val');
+            const subEl = card.querySelector('.hc-sub');
+            if (labelEl) labelEl.textContent = label;
+            if (badgeEl) badgeEl.textContent = badge;
+            if (valEl) {
+              valEl.textContent = value;
+              if (color) valEl.style.color = color;
+            }
+            if (subEl) subEl.textContent = sub;
+            card.style.borderColor = borderColor || 'var(--border)';
+            if (onclick) card.setAttribute('onclick', onclick);
+          }
+
+          function rDashHealth(role = getDashRole()) {
+            if (role === 'cs') {
+              const today = new Date();
+              const d7 = new Date(today); d7.setDate(d7.getDate() - 6);
+              const recent = ORDERS.filter(o => {
+                const d = new Date(o.created_at || 0);
+                return d >= d7;
+              }).length;
+              const out = dashOutstanding();
+              const overdue = dashOverdueCount();
+              setHealthCard('d-hutang-card', { label:'Order Baru', badge:'7 hari', value:String(recent), sub:'order masuk minggu ini', color:'var(--info)', onclick:"go('penjualan')" });
+              setHealthCard('d-piutang-card', { label:'Belum Lunas', badge:`${out.count} order`, value:idrK(out.total), sub:'perlu follow-up pembayaran', color:'var(--warning)', borderColor: out.total ? 'rgba(251,146,60,.25)' : 'var(--border)', onclick:"go('penjualan')" });
+              setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge: overdue ? `${overdue} overdue` : 'aman', value:String(overdue), sub:'order melewati tenggat stage', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', borderColor: overdue ? 'rgba(248,113,113,.25)' : 'var(--border)', onclick:"go('timeline')" });
+              return;
+            }
+            if (role === 'design') {
+              const queue = dashCountStatuses(['confirmed'], ORDERS);
+              const review = dashCountStatuses(['design_review'], ORDERS);
+              const overdue = dashOverdueCount(dashOrdersByRole(role));
+              setHealthCard('d-hutang-card', { label:'Masuk Antrian', badge:'brief', value:String(queue), sub:'siap mulai desain', color:'var(--info)', onclick:"go('timeline')" });
+              setHealthCard('d-piutang-card', { label:'Review Desain', badge:'approval', value:String(review), sub:'menunggu dicek/disetujui', color:'var(--warning)', onclick:"go('timeline')" });
+              setHealthCard('d-overdue-card', { label:'Deadline Desain', badge: overdue ? `${overdue} telat` : 'aman', value:String(overdue), sub:'pekerjaan desain lewat tenggat', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', borderColor: overdue ? 'rgba(248,113,113,.25)' : 'var(--border)', onclick:"go('timeline')" });
+              return;
+            }
+            if (role === 'production') {
+              const ready = dashCountStatuses(['ready_for_production'], ORDERS);
+              const lowStock = dashLowStockMaterials().length;
+              const handover = dashCountStatuses(['production_done','handover_pending','picked_up','installation_scheduled','installation_done'], ORDERS);
+              setHealthCard('d-hutang-card', { label:'Siap Dikerjakan', badge:'ready', value:String(ready), sub:'order menunggu produksi', color:'var(--success)', onclick:"go('timeline')" });
+              setHealthCard('d-piutang-card', { label:'Stok Rendah', badge: lowStock ? `${lowStock} item` : 'aman', value:String(lowStock), sub:'material di bawah stok minimum', color: lowStock ? 'var(--warning)' : 'var(--success-bright)', borderColor: lowStock ? 'rgba(251,146,60,.25)' : 'var(--border)', onclick:"go('database')" });
+              setHealthCard('d-overdue-card', { label:'Serah / Pemasangan', badge:'finalisasi', value:String(handover), sub:'menunggu ambil atau pasang', color:'var(--info)', onclick:"go('timeline')" });
+              return;
+            }
+            setHealthCard('d-hutang-card', { label:'Hutang Belum Lunas', badge:'—', value:'—', sub:'memuat...', color:'var(--danger-soft)', onclick:"go('pengadaan')" });
+            setHealthCard('d-piutang-card', { label:'Piutang Outstanding', badge:'—', value:'—', sub:'belum lunas dari order aktif', color:'var(--warning)', onclick:"go('penjualan')" });
+            setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge:'—', value:'—', sub:'order melewati tenggat stage', color:'var(--danger-soft)', onclick:"go('timeline')" });
             // Piutang dari data order lokal (o._total & o._paid set saat loadOrders)
             let piutangTotal = 0, piutangCount = 0;
             ORDERS.forEach(o => {
-              if (['cancelled','done'].includes(o.status)) return;
+              if (o.status === 'cancelled') return;
               const sisa = (o._total||0) - (o._paid||0);
               if (sisa > 0) { piutangTotal += sisa; piutangCount++; }
             });
@@ -10077,6 +10836,7 @@
             { key: 'timeline_cs_actions', label: 'Timeline — Aksi CS' },
             { key: 'timeline_design_actions', label: 'Timeline — Aksi Design' },
             { key: 'timeline_production_actions', label: 'Timeline — Aksi Produksi' },
+            { key: 'tasks', label: 'Checklist & Deadline Order' },
             { key: 'pelanggan', label: 'Pelanggan' },
             { key: 'keuangan', label: 'Keuangan' },
             { key: 'pengadaan', label: 'Pengadaan' },
@@ -10085,6 +10845,7 @@
             { key: 'produk', label: 'Produk' },
             { key: 'calc', label: 'Calculator' },
             { key: 'katalog', label: 'Katalog Publik' },
+            { key: 'absensi', label: 'Absensi' },
             { key: 'settings', label: 'Settings' },
             { key: 'marketing', label: 'Marketing (Leads, Portfolio, Blog, Media)' },
             { key: 'user_manager', label: 'User Manager' },
@@ -11315,6 +12076,10 @@
             ready_for_production: { label: 'Terkirim ke Produksi', color: 'var(--success)', bg: 'var(--success-dim)' },
             in_production: { label: 'Produksi', color: 'var(--warning)', bg: 'rgba(245,158,11,.13)' },
             production_done: { label: 'Produksi Selesai', color: 'var(--info)', bg: 'var(--info-dim)' },
+            handover_pending: { label: 'Menunggu Serah Terima', color: '#14b8a6', bg: 'rgba(20,184,166,.13)' },
+            picked_up: { label: 'Diambil Customer', color: '#10b981', bg: 'rgba(16,185,129,.13)' },
+            installation_scheduled: { label: 'Jadwal Pemasangan', color: '#38bdf8', bg: 'rgba(56,189,248,.13)' },
+            installation_done: { label: 'Pemasangan Selesai', color: '#22c55e', bg: 'rgba(34,197,94,.13)' },
             done: { label: 'Selesai', color: 'var(--success-bright)', bg: 'rgba(52,211,153,.13)' },
             cancelled: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.13)' },
           };
@@ -11324,7 +12089,10 @@
             cs: {
               draft: { label: 'Konfirmasi Order', next: 'confirmed' },
               design_review: { label: 'Setujui Desain', next: 'design_approved' },
-              production_done: { label: 'Tandai Selesai', next: 'done' },
+              production_done: { label: 'Siap Serah Terima', next: 'handover_pending' },
+              handover_pending: { label: 'Diambil Customer', next: 'picked_up' },
+              picked_up: { label: 'Tutup Order', next: 'done' },
+              installation_done: { label: 'Tutup Order', next: 'done' },
             },
             design: {
               confirmed: { label: 'Mulai Desain', next: 'design_in_progress' },
@@ -11335,6 +12103,7 @@
             production: {
               ready_for_production: { label: 'Mulai Produksi', next: 'in_production' },
               in_production: { label: 'Selesai Produksi', next: 'production_done' },
+              installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
             },
           };
           const CAN_CANCEL = ['draft', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved', 'ready_for_production', 'in_production'];
@@ -11358,6 +12127,8 @@
             _oj._total = sub * (1 - pct / 100);
             const i = ORDERS.findIndex((o) => o.id === _oj.id);
             if (i >= 0) ORDERS[i]._total = _oj._total;
+            const ri = _ordRows.findIndex((o) => o.id === _oj.id);
+            if (ri >= 0) _ordRows[ri]._total = _oj._total;
           }
           function setOrdFilter(f) {
             _ordFilter = f;
@@ -11373,7 +12144,7 @@
           }
           const _ORD_FILTER_GROUPS = {
             design:   ['design_in_progress','design_review','revision_requested','design_approved','ready_for_production'],
-            produksi: ['in_production','production_done'],
+            produksi: ['in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
           };
           function rOrd() {
             const group = _ORD_FILTER_GROUPS[_ordFilter];
@@ -11411,10 +12182,243 @@
                 .join('')}</tbody></table></div>`;
           }
           // ── Export Order Excel ──
+          function ordPeriodToDates(period) {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            if (period === 'bulan_ini') {
+              return { from: fmt(new Date(now.getFullYear(), now.getMonth(), 1)), to: fmt(new Date(now.getFullYear(), now.getMonth() + 1, 0)) };
+            }
+            if (period === 'bulan_lalu') {
+              return { from: fmt(new Date(now.getFullYear(), now.getMonth() - 1, 1)), to: fmt(new Date(now.getFullYear(), now.getMonth(), 0)) };
+            }
+            if (period === '30d') {
+              const from = new Date(now.getTime() - 30 * 86400000);
+              return { from: fmt(from), to: fmt(now) };
+            }
+            return { from: null, to: null };
+          }
+
+          function mergeOrdCache(rows) {
+            (rows || []).forEach(row => {
+              const i = ORDERS.findIndex(o => o.id === row.id);
+              if (i >= 0) ORDERS[i] = { ...ORDERS[i], ...row };
+              else ORDERS.push(row);
+            });
+            setState('ORDERS', ORDERS);
+          }
+
+          function syncOrdRowPatch(orderId, patch) {
+            const ri = _ordRows.findIndex(o => o.id === orderId);
+            if (ri >= 0) _ordRows[ri] = { ..._ordRows[ri], ...patch };
+            const oi = ORDERS.findIndex(o => o.id === orderId);
+            if (oi >= 0) ORDERS[oi] = { ...ORDERS[oi], ...patch };
+          }
+
+          async function loadAndRenderOrders() {
+            const el = document.getElementById('ord-list');
+            if (el) el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px;color:var(--text3)">Memuat...</p></div>`;
+            const sortVal = (document.getElementById('ord-sort')?.value || 'created_at|desc').split('|');
+            const dates = ordPeriodToDates(_ordPeriod);
+            const params = new URLSearchParams({
+              tab: _ordTab,
+              page: String(_ordPage),
+              limit: String(ORD_PER_PAGE),
+              sort: sortVal[0],
+              dir: sortVal[1] || 'desc',
+            });
+            if (_ordTipe) params.set('tipe', _ordTipe);
+            if (_ordQ) params.set('search', _ordQ);
+            if (dates.from) params.set('from', dates.from);
+            if (dates.to) params.set('to', dates.to);
+            try {
+              const res = await api('GET', `/orders?${params.toString()}`);
+              _ordRows = Array.isArray(res) ? res : (res?.data || []);
+              _ordTotal = Array.isArray(res) ? _ordRows.length : (Number(res?.total) || _ordRows.length);
+              _ordCounts = Array.isArray(res) ? {} : (res?.counts || {});
+              mergeOrdCache(_ordRows);
+              rOrd();
+              rOrdSummary();
+              rOrdTabCounts();
+              rOrdPagination();
+            } catch (e) {
+              _ordRows = [];
+              if (el) el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px;color:var(--err)">Gagal memuat order</p></div>`;
+              rOrdRowCount(0);
+              rOrdPagination();
+            }
+          }
+
+          function rOrdDeadline(o, today) {
+            if (!o.deadline) return '<span style="color:var(--text3);font-style:italic">-</span>';
+            const dl = new Date(o.deadline);
+            dl.setHours(0, 0, 0, 0);
+            const diff = Math.floor((dl - today) / 86400000);
+            const dateText = new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+            if (diff < 0) {
+              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--danger-soft)"></span><span style="color:var(--danger-soft)">${dateText}</span><span class="ord-dl-tag" style="color:var(--danger-soft);background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.25)">LEWAT</span></div>`;
+            }
+            if (diff <= 2) {
+              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--warning)"></span><span style="color:var(--warning)">${dateText}</span><span class="ord-dl-tag" style="color:var(--warning);background:rgba(251,146,60,.13);border:1px solid rgba(251,146,60,.25)">DEKAT</span></div>`;
+            }
+            return `<div class="ord-dl-cell"><span style="color:var(--text3)">${dateText}</span></div>`;
+          }
+
+          function rOrdPayment(o) {
+            const total = Number(o._total) || 0;
+            const paid = Number(o._paid) || 0;
+            const pct = total > 0 ? Math.min(100, Math.round(paid / total * 100)) : 0;
+            const label = pct >= 100 ? 'Lunas' : pct === 0 ? 'Belum Bayar' : `DP ${pct}%`;
+            const color = pct >= 100 ? '#34d399' : pct === 0 ? '#f87171' : '#4fa3e0';
+            return `<div class="ord-pay-wrap"><div class="ord-pay-label" style="color:${color}">${label}</div><div class="ord-pay-bar"><div class="ord-pay-fill" style="width:${pct}%;background:${color}"></div></div></div>`;
+          }
+
+          function rOrd() {
+            const el = document.getElementById('ord-list');
+            if (!el) return;
+            const list = _ordRows.length ? _ordRows : [];
+            if (!list.length) {
+              el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">${_ordQ ? 'Tidak ada hasil pencarian' : 'Tidak ada order'}</p></div>`;
+              rOrdRowCount(0);
+              return;
+            }
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const copyIcon = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M15 2H9a1 1 0 0 0-1 1v0a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v0a1 1 0 0 0-1-1z"/></svg>`;
+            const tipeMeta = {
+              design_prod: { label: 'Produksi', color: '#a78bfa', bg: 'rgba(167,139,250,.15)' },
+              direct: { label: 'Direct', color: '#34d399', bg: 'rgba(52,211,153,.13)' },
+            };
+            el.innerHTML = `<div class="tw"><table><thead><tr>
+              <th style="width:30px;text-align:center">#</th>
+              <th>Nomor Order</th><th>Pelanggan</th><th>Tipe</th><th>Deadline</th>
+              <th>Status</th><th>Pembayaran</th><th style="text-align:right">Total</th><th style="width:28px"></th>
+            </tr></thead><tbody>${list.map((o, i) => {
+              const offset = (_ordPage - 1) * ORD_PER_PAGE;
+              const tp = tipeMeta[o.order_type] || { label: o.order_type || '-', color: '#6b7280', bg: 'rgba(107,114,128,.13)' };
+              const overdueBadge = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--err);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
+              return `<tr onclick="openOrd('${o.id}')" style="cursor:pointer">
+                <td style="font-size:10px;color:var(--text3);text-align:center">${offset + i + 1}</td>
+                <td style="font-weight:700;color:var(--accent);white-space:nowrap;font-size:11px">${esc(o.nomor_order)}</td>
+                <td style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500">${o.customer_nama ? esc(o.customer_nama) : '<span style="color:var(--text3);font-style:italic">Walk-in</span>'}</td>
+                <td><span class="ord-tipe-badge" style="color:${tp.color};background:${tp.bg}">${tp.label}</span></td>
+                <td>${rOrdDeadline(o, today)}</td>
+                <td style="white-space:nowrap">${ordBadge(o.status)}${overdueBadge}</td>
+                <td>${rOrdPayment(o)}</td>
+                <td style="text-align:right;font-weight:700;white-space:nowrap">${o._total != null ? idr(o._total) : '-'}</td>
+                <td style="text-align:center"><button class="btn-icon" style="width:24px;height:24px;opacity:.55" onclick="event.stopPropagation();copyToClipboard('${o.nomor_order}')" title="Copy nomor order">${copyIcon}</button></td>
+              </tr>`;
+            }).join('')}</tbody></table></div>`;
+            rOrdRowCount(list.length);
+          }
+
+          function rOrdSummary() {
+            const el = document.getElementById('ord-summary');
+            if (!el) return;
+            const piutang = _ordRows.reduce((s, o) => o.status === 'cancelled' ? s : s + Math.max(0, (Number(o._total) || 0) - (Number(o._paid) || 0)), 0);
+            const chips = [
+              { label: 'Total Hasil', val: _ordTotal || _ordRows.length, color: '#4fa3e0', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
+              { label: 'Sedang Berjalan', val: _ordCounts.aktif ?? 0, color: '#fb923c', icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+              { label: 'Piutang Halaman', val: idrK(piutang), color: '#f87171', icon: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
+              { label: 'Selesai', val: _ordCounts.done ?? 0, color: '#34d399', icon: '<polyline points="20 6 9 17 4 12"/>' },
+            ];
+            el.innerHTML = chips.map(c => `
+              <div class="ord-sum-chip">
+                <div class="ord-sum-icon" style="background:${c.color}22">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c.color}" stroke-width="2">${c.icon}</svg>
+                </div>
+                <div style="min-width:0">
+                  <div class="ord-sum-label">${c.label}</div>
+                  <div class="ord-sum-val">${typeof c.val === 'number' ? c.val.toLocaleString('id-ID') : c.val}</div>
+                </div>
+              </div>`).join('');
+          }
+
+          function rOrdTabCounts() {
+            ['aktif','draft','confirmed','design','produksi','serah','done','cancelled','all'].forEach(k => {
+              const el = document.getElementById(`otc-${k}`);
+              if (el) el.textContent = _ordCounts[k] == null ? '' : String(_ordCounts[k]);
+            });
+          }
+
+          function rOrdRowCount(shown) {
+            const txt = document.getElementById('ord-row-count-txt');
+            const tag = document.getElementById('ord-overdue-tag');
+            if (txt) {
+              const start = _ordTotal > 0 ? ((_ordPage - 1) * ORD_PER_PAGE + 1) : 0;
+              const end = Math.min(_ordPage * ORD_PER_PAGE, _ordTotal);
+              txt.textContent = _ordTotal > 0 ? `Menampilkan ${start}-${end} dari ${_ordTotal} order` : `${shown} order`;
+            }
+            if (tag) {
+              const overdueCount = _ordRows.filter(o => _ordOverdueSet.has(o.id)).length;
+              tag.style.cssText += ';font-size:10px;font-weight:700;color:var(--err);background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.2);border-radius:20px;padding:2px 10px';
+              tag.style.display = overdueCount ? 'inline-flex' : 'none';
+              tag.textContent = `${overdueCount} deadline terlewat`;
+            }
+          }
+
+          function rOrdPagination() {
+            const el = document.getElementById('ord-pagination');
+            if (!el) return;
+            const totalPages = Math.max(1, Math.ceil((_ordTotal || 0) / ORD_PER_PAGE));
+            if (totalPages <= 1) { el.innerHTML = ''; return; }
+            const pages = [];
+            if (totalPages <= 7) {
+              for (let i = 1; i <= totalPages; i++) pages.push(i);
+            } else {
+              pages.push(1);
+              if (_ordPage > 3) pages.push('...');
+              for (let i = Math.max(2, _ordPage - 1); i <= Math.min(totalPages - 1, _ordPage + 1); i++) pages.push(i);
+              if (_ordPage < totalPages - 2) pages.push('...');
+              pages.push(totalPages);
+            }
+            el.innerHTML = `
+              <span style="font-size:11px;color:var(--text3)">Halaman ${_ordPage} dari ${totalPages}</span>
+              <div style="display:flex;gap:4px;align-items:center">
+                <button class="ord-pag-btn" ${_ordPage <= 1 ? 'disabled' : ''} onclick="goOrdPage(${_ordPage - 1})">Prev</button>
+                ${pages.map(p => p === '...'
+                  ? `<span style="font-size:11px;color:var(--text3);padding:0 4px">...</span>`
+                  : `<button class="ord-pag-btn${p === _ordPage ? ' on' : ''}" onclick="goOrdPage(${p})">${p}</button>`
+                ).join('')}
+                <button class="ord-pag-btn" ${_ordPage >= totalPages ? 'disabled' : ''} onclick="goOrdPage(${_ordPage + 1})">Next</button>
+              </div>`;
+          }
+
+          function goOrdPage(p) {
+            _ordPage = p;
+            loadAndRenderOrders();
+            document.getElementById('page-penjualan')?.scrollIntoView({ behavior: 'smooth' });
+          }
+
+          function setOrdTab(tab) {
+            _ordTab = tab;
+            _ordPage = 1;
+            document.querySelectorAll('#ord-tabs .ord-tab').forEach(t =>
+              t.classList.toggle('on', !!t.getAttribute('onclick')?.includes(`'${tab}'`)));
+            loadAndRenderOrders();
+          }
+
+          function setOrdPeriod(el, period) {
+            document.querySelectorAll('#ord-period-chips .ord-fchip').forEach(c => c.classList.remove('on'));
+            el.classList.add('on');
+            _ordPeriod = period;
+            _ordPage = 1;
+            loadAndRenderOrders();
+          }
+
+          function setOrdTipe(el, tipe) {
+            document.querySelectorAll('#ord-tipe-chips .ord-fchip').forEach(c => c.classList.remove('on'));
+            el.classList.add('on');
+            _ordTipe = tipe;
+            _ordPage = 1;
+            loadAndRenderOrders();
+          }
+
           function exportOrderExcel() {
-            if (!ORDERS.length) { toast('Tidak ada data order'); return; }
+            const exportRows = _ordRows.length ? _ordRows : ORDERS;
+            if (!exportRows.length) { toast('Tidak ada data order'); return; }
             const STATUS_LABEL = window.AppWorkflow?.ORDER_STATUS_META || {};
-            const rows = ORDERS.map(o => ({
+            const rows = exportRows.map(o => ({
               'No. Order':    o.nomor_order || '',
               'Pelanggan':    o.customer_nama || 'Walk-in',
               'Status':       (STATUS_LABEL[o.status]?.label) || o.status || '',
@@ -11431,7 +12435,7 @@
             XLSX.utils.book_append_sheet(wb, ws, 'Orders');
             const today = new Date().toISOString().slice(0, 10);
             XLSX.writeFile(wb, `orders_${today}.xlsx`);
-            toast('Export Excel berhasil');
+            toast('Export Excel halaman ini berhasil');
           }
 
           // ── Buat Order combobox ──
@@ -11452,7 +12456,12 @@
                 deadline: new Date().toISOString().slice(0, 10),
               });
               ORDERS.unshift(saved);
+              _ordRows.unshift(saved);
+              _ordTotal += 1;
               rOrd();
+              rOrdSummary();
+              rOrdTabCounts();
+              rOrdPagination();
               await openOrd(saved.id);
               toast('Order baru dibuat: ' + saved.nomor_order);
             } catch (e) {
@@ -11488,10 +12497,16 @@
             const fromPembukuan = opts === true || opts?.source === 'pembukuan';
             const fromTimeline = opts?.source === 'timeline';
             _oj = setState('_oj', ORDERS.find((o) => o.id === id)
+              || _ordRows.find((o) => o.id === id)
               || TIMELINE_ORDERS.find((o) => o.id === id)
               || null);
+            if (!_oj) {
+              const fetched = await api('GET', `/orders/${id}`).catch(() => null);
+              if (fetched?.id) _oj = setState('_oj', fetched);
+            }
             // Kalau order dari timeline tapi belum ada di ORDERS, sync ke ORDERS
             if (_oj && !ORDERS.find(o => o.id === id)) ORDERS.unshift(_oj);
+            if (_oj && !_ordRows.find(o => o.id === id) && document.querySelector('.page.on')?.id === 'page-penjualan') _ordRows.unshift(_oj);
             if (!_oj) return;
             _editItemId = null;
             _ordViewOverride = null;
@@ -11550,9 +12565,12 @@
           function renderOrdModal() {
             const o = _oj;
             const st = ORD_ST[o.status] || ORD_ST.draft;
+            const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
+            const isCS = hasPermission('keuangan');
+            const showFinanceValues = isCS && !isTimelineSnapshot;
             document.getElementById('mo-ord-num').textContent = o.nomor_order;
             const finBtn = document.getElementById('mo-ord-finance-btn');
-            if (finBtn) finBtn.style.visibility = hasPermission('keuangan') ? 'visible' : 'hidden';
+            if (finBtn) finBtn.style.visibility = showFinanceValues ? 'visible' : 'hidden';
             const badge = document.getElementById('mo-ord-badge');
             badge.textContent = st.label;
             badge.style.color = st.color;
@@ -11566,15 +12584,15 @@
             const sisa = total - paid;
             const pct = total > 0 ? Math.round(paid / total * 100) : 0;
             // ── Flags ──
-            const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
             // Untuk draft order: paksa isDraft=true, reset override kalau sempat keisi 'live'
             if (o.status === 'draft' && _ordViewOverride === 'live') _ordViewOverride = null;
             const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : o.status === 'draft';
             const lockOrdEdits = _ordSnapshot || !isDraft;
             const allowStatusAction = _ordModalSource !== 'pembukuan';
             const canManageAttachment = _ordModalSource !== 'pembukuan';
+            const canEditCatatan = !lockOrdEdits || isTimelineSnapshot;
+            const canEditChecklist = hasPermission('tasks') && (!lockOrdEdits || isTimelineSnapshot);
             const canShowDangerAction = !lockOrdEdits && _ordModalSource === 'penjualan';
-            const isCS = hasPermission('keuangan');
             const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
             const _hasDim = _ojItems.some(it => it.panjang && it.lebar);
             const curType = o.order_type || 'design_prod';
@@ -11586,11 +12604,11 @@
             if (seg) {
               seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (isDraft ? 'draft' : 'live')));
               const toggleWrap = seg.parentElement;
-              if (toggleWrap) toggleWrap.style.display = o.status === 'draft' ? 'none' : '';
+              if (toggleWrap) toggleWrap.style.display = (o.status === 'draft' || isTimelineSnapshot) ? 'none' : '';
             }
             // ── Action button computation (pre-render) ──
             let actLabel = '', actNext = '', actDisabled = false, actHint = '';
-            let showAct2 = false;
+            let act2Label = '', act2Next = '', act2Kind = '';
             if (allowStatusAction) {
               const _effRole = (_userRole === 'admin') ? 'cs' : _userRole;
               const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
@@ -11603,11 +12621,16 @@
                   const hasCust = o.customer_nama && o.customer_nama.trim();
                   const hasItems = _ojItems.length > 0;
                   if (!hasCust || !hasItems) { actDisabled = true; actHint = !hasCust ? 'Isi nama pelanggan dulu' : 'Tambah minimal 1 item dulu'; }
-                } else if (nxt.next === 'done') {
-                  if (paid < total) { actDisabled = true; actHint = 'Lunasi pembayaran dulu untuk menyelesaikan'; }
                 }
               }
-              showAct2 = hasPermission('penjualan') && o.status === 'design_review';
+              if (hasPermission('penjualan') && o.status === 'design_review') {
+                act2Label = 'Minta Revisi';
+                act2Kind = 'revision';
+              } else if (hasPermission('penjualan') && o.status === 'handover_pending') {
+                act2Label = 'Jadwalkan Pasang';
+                act2Next = 'installation_scheduled';
+                act2Kind = 'status';
+              }
             }
             // ── Danger action ──
             const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
@@ -11652,8 +12675,8 @@
               return (Number(it.qty) || 0) * Number(it.hpp);
             }
             const totalHpp = _ojItems.reduce((a, it) => a + computeItemHppAmt(it), 0);
-            const _dimGrid   = `minmax(0,1fr) 48px 48px 44px 44px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
-            const _plainGrid = `minmax(0,1fr) 44px 44px ${isCS ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
+            const _dimGrid   = `minmax(0,1fr) 48px 48px 44px 44px ${showFinanceValues ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
+            const _plainGrid = `minmax(0,1fr) 44px 44px ${showFinanceValues ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
             // ── Item rows ──
             const itemRows = _ojItems.map((it) => {
               const itDim = !!(it.panjang && it.lebar);
@@ -11668,8 +12691,8 @@
                   ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
                   <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
                   <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
-                  ${isCS ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
-                  ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
+                  ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
+                  ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
                   <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
                 </div>`;
               }
@@ -11683,8 +12706,8 @@
                 ${_hasDim ? `<span style="text-align:center;font-size:11px">${itDim ? it.panjang : '—'}</span><span style="text-align:center;font-size:11px">${itDim ? it.lebar : '—'}</span>` : ''}
                 <span style="text-align:center">${qtyVal}</span>
                 <span style="text-align:center;font-size:10px;color:var(--text3)">${esc(unitVal)}</span>
-                ${isCS ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
-                ${isCS && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
+                ${showFinanceValues ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
+                ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
                 <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdEdits ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
               </div>`;
             }).join('');
@@ -11704,7 +12727,7 @@
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
               <div class="od-sum-row"><span style="font-weight:600">Sisa</span><span style="font-weight:700;color:${sisaColor}">${sisaLabel}</span></div>`;
-            const finInfoHtml = isCS && _showFinanceInfo && totalHpp > 0 ? `
+            const finInfoHtml = showFinanceValues && _showFinanceInfo && totalHpp > 0 ? `
               <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">
                 <div class="od-sum-row"><span style="color:var(--text3);font-size:11px">Total HPP</span><span style="font-size:12px;color:var(--text3)">${idr(totalHpp)}</span></div>
                 <div class="od-sum-row"><span style="font-size:12px;font-weight:700;color:var(--success-bright)">Estimasi Profit</span><span style="font-size:13px;font-weight:700;color:var(--success-bright)">${idr(total - totalHpp)}</span></div>
@@ -11719,7 +12742,7 @@
               : `<div class="od-seg mini" id="pay-tipe-seg">
                   <button data-v="pelunasan" class="on" onclick="setPayTipe('pelunasan')">Pelunasan</button>
                 </div>`;
-            const payFormHtml = (isCS && !lockOrdEdits && sisa > 0) ? `
+            const payFormHtml = (showFinanceValues && !lockOrdEdits && sisa > 0) ? `
               <div>
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
                 ${_payTipeHtml}
@@ -11732,7 +12755,7 @@
               </div>` : '';
             // ── Snapshot banner ──
             const snapBannerHtml = isTimelineSnapshot
-              ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius: var(--r-sm);padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Timeline — perubahan tidak bisa dilakukan di sini.</div>`
+              ? ''
               : (_ordModalSource === 'pembukuan'
                 ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius: var(--r-sm);padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>`
                 : '');
@@ -11745,17 +12768,17 @@
               if (s?.computed_status === 'completed') return 'stg-done';
               if (['active', 'overdue', 'warning'].includes(s?.computed_status)) return 'stg-act';
               const ordSt = o.status;
-              const dDone = ['design_approved', 'ready_for_production', 'in_production', 'production_done', 'done'].includes(ordSt);
-              const pDone = ['production_done', 'done'].includes(ordSt);
+              const dDone = ['design_approved', 'ready_for_production', 'in_production', 'production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
+              const pDone = ['production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
               const dAct  = ['confirmed', 'design_in_progress', 'design_review', 'revision_requested'].includes(ordSt);
               const pAct  = ['design_approved', 'ready_for_production', 'in_production'].includes(ordSt);
               if (key === 'design')     return dDone ? 'stg-done' : dAct ? 'stg-act' : '';
               if (key === 'production') return pDone ? 'stg-done' : pAct ? 'stg-act' : '';
-              if (key === 'delivery')   return ordSt === 'done' ? 'stg-done' : '';
+              if (key === 'delivery')   return ['picked_up', 'installation_done', 'done'].includes(ordSt) ? 'stg-done' : ['production_done', 'handover_pending', 'installation_scheduled'].includes(ordSt) ? 'stg-act' : '';
               return '';
             };
             const stageTimelineHtml = `
-              <div>
+              <div class="od-progress-card">
                 <div class="od-section-title" style="margin-bottom:8px">Progres Pengerjaan</div>
                 <div class="od-stage-row">
                   ${_stageKeys.map((key, i) => {
@@ -11778,13 +12801,16 @@
             const _doneCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status === 'done').length : 0;
             const checklistItemsHtml = _taskCount
               ? _ojTasks.map(t => `
-                  <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
-                    <input type="checkbox" ${t.status==='done'?'checked':''} onchange="toggleChecklistItem('${t.id}',this.checked)" style="flex-shrink:0;cursor:pointer;width:14px;height:14px;accent-color:var(--acc)">
-                    <span style="flex:1;font-size:12px;${t.status==='done'?'text-decoration:line-through;color:var(--text3)':'color:var(--text)'}">${esc(t.title)}</span>
-                    ${t.created_by_user?.nama ? `<span style="font-size:10px;color:var(--text3);flex-shrink:0">${esc(t.created_by_user.nama)}</span>` : (t.assigned_role ? `<span style="font-size:10px;color:var(--text3);flex-shrink:0">${esc(t.assigned_role)}</span>` : '')}
-                    ${!lockOrdEdits ? `<button class="btn-icon" onclick="deleteChecklistItem('${t.id}')" style="opacity:0.35;flex-shrink:0;padding:1px" title="Hapus"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
+                  <div class="od-check-row">
+                    <input type="checkbox" ${t.status==='done'?'checked':''} ${canEditChecklist ? `onchange="toggleChecklistItem('${t.id}',this.checked)"` : 'disabled'}>
+                    <span class="od-check-title ${t.status==='done'?'done':''}">${esc(t.title)}</span>
+                    ${t.created_by_user?.nama ? `<span class="od-check-meta">${esc(t.created_by_user.nama)}</span>` : (t.assigned_role ? `<span class="od-check-meta">${esc(t.assigned_role)}</span>` : '')}
+                    ${canEditChecklist ? `<button class="btn-icon" onclick="deleteChecklistItem('${t.id}')" style="opacity:0.35;flex-shrink:0;padding:1px" title="Hapus"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
                   </div>`).join('')
-              : `<div style="font-size:12px;color:var(--text3)">Belum ada checklist item</div>`;
+              : `<div class="od-check-empty">Belum ada checklist item</div>`;
+            const checklistFormHtml = canEditChecklist
+              ? `<div class="od-check-add"><input class="inp" id="ck-new-input" placeholder="Tambah checklist..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-acc" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>`
+              : '';
             // ── Stage deadlines list (for live rail) ──
             const _sdColor2 = { overdue: 'var(--accent2)', warning: 'var(--warning)', active: 'var(--success)', completed: 'var(--text3)' };
             const _sdLabel2 = { overdue: 'Terlambat', warning: 'Segera', active: 'Aktif', completed: 'Selesai' };
@@ -11830,37 +12856,65 @@
               : '<div id="mo-ord-hint" style="display:none"></div>';
             const actBtnHtml = actLabel
               ? `<button id="mo-ord-act" class="btn btn-acc btn-lg btn-block" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="advOrdStatus('${actNext}')"`}>${actLabel}</button>` : '';
-            const act2BtnHtml = showAct2
-              ? `<button id="mo-ord-act2" class="btn btn-ghost btn-block" style="color:var(--accent2)" onclick="reqRevisi()">Minta Revisi</button>` : '';
-            const notaBtnHtml2 = hasPermission('penjualan')
+            const act2BtnHtml = act2Label
+              ? `<button id="mo-ord-act2" class="btn btn-ghost btn-block" style="${act2Kind === 'revision' ? 'color:var(--accent2)' : ''}" onclick="${act2Kind === 'revision' ? 'reqRevisi()' : `advOrdStatus('${act2Next}')`}">${act2Label}</button>` : '';
+            const notaBtnHtml2 = hasPermission('penjualan') && !isTimelineSnapshot
               ? `<button id="mo-ord-nota-btn" class="btn btn-outline btn-block" onclick="printNota()" style="display:flex;align-items:center;justify-content:center;gap:6px">${printSvg}Cetak Nota</button>` : '';
             const leftBtnHtml = _backToPembukuan
               ? `<button id="mo-ord-left-btn" class="btn btn-outline btn-block" onclick="closeOrdModal()">Kembali</button>` : '';
             const railFooterHtml = `
-              <div class="od-rail-footer">
+              <div class="od-rail-footer od-rail-card">
                 ${hintHtml}
                 ${actBtnHtml}
                 ${act2BtnHtml}
                 ${notaBtnHtml2}
                 ${leftBtnHtml}
               </div>`;
-            // ══ BUILD LEFT SIDE (main) ══
-            const mainHtml = `
-              ${snapBannerHtml}
+            const createdTxt = new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            const deadlineTxt = o.deadline
+              ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+              : 'Belum diset';
+            const orderTypeLabel = ({ design_prod: 'Produksi', direct: 'Direct', file_prod: 'File Prod', retail: 'Retail' })[curType] || curType;
+            const orderTypeSectionHtml = isTimelineSnapshot ? '' : `
               <div class="od-section">
                 <div class="od-section-title">Tipe Order</div>
                 <div class="od-seg">
                   <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<small>Full timeline</small></button>
                   <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
                 </div>
-              </div>
+              </div>`;
+            const customerSectionHtml = isTimelineSnapshot ? `
+              <div class="od-snapshot-head">
+                <div class="od-snapshot-top">
+                  <div style="min-width:0">
+                    <div class="od-section-title" style="margin-bottom:5px">Pelanggan</div>
+                    <div class="od-snapshot-name">${esc(o.customer_nama || 'Walk-in')}</div>
+                    <div class="od-snapshot-sub">${esc(o.nomor_order || '')}</div>
+                  </div>
+                  ${o.revision_count > 0 ? `<span style="font-size:10px;padding:2px 7px;border-radius:10px;background:var(--warning-dim);color:var(--warning);font-weight:700;white-space:nowrap">Revisi ${o.revision_count}x</span>` : ''}
+                </div>
+                <div class="od-snapshot-grid">
+                  <div class="od-snapshot-info">
+                    <div class="od-snapshot-label">Telepon</div>
+                    <div class="od-snapshot-val">${esc(o.customer_telp || '-')}</div>
+                  </div>
+                  <div class="od-snapshot-info">
+                    <div class="od-snapshot-label">Deadline</div>
+                    <div class="od-snapshot-val">${esc(deadlineTxt)}</div>
+                  </div>
+                  <div class="od-snapshot-info">
+                    <div class="od-snapshot-label">Tipe</div>
+                    <div class="od-snapshot-val">${esc(orderTypeLabel)}</div>
+                  </div>
+                </div>
+              </div>` : `
               <div class="od-section">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <div style="display:flex;align-items:center;gap:6px">
                     <span class="od-section-title" style="margin:0">Pelanggan</span>
                     ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : ''}
                   </div>
-                  <span style="font-size:10px;color:var(--text3)">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                  <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
                 </div>
                 <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px">
                   <div style="position:relative">
@@ -11874,7 +12928,12 @@
                   <input class="inp" id="ord-deadline-inp" type="date" value="${o.deadline || ''}"
                     onchange="saveOrdDeadline(this.value)" style="width:100%;box-sizing:border-box;font-size:12px" ${lockOrdEdits ? 'disabled' : ''}>
                 </div>
-              </div>
+              </div>`;
+            // ══ BUILD LEFT SIDE (main) ══
+            const mainHtml = `
+              ${snapBannerHtml}
+              ${orderTypeSectionHtml}
+              ${customerSectionHtml}
               <div class="od-section">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
@@ -11909,13 +12968,13 @@
                   </div>
                 </div>` : ''}
                 ${_ojItems.length
-                  ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${isCS ? '<span style="text-align:right">Subtotal</span>' : ''}${isCS && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}`
+                  ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${showFinanceValues ? '<span style="text-align:right">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}`
                   : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
               </div>
               <details class="od-acc">
                 <summary><span>Catatan</span>${o.catatan ? `<span class="od-acc-meta">${esc(o.catatan.slice(0,40))}</span>` : ''}</summary>
                 <div class="od-acc-body"><div class="od-section">
-                  <textarea class="inp" id="ord-cat-inp" rows="3" style="width:100%;box-sizing:border-box;resize:vertical" ${lockOrdEdits ? 'disabled' : `onblur="saveOrdCatatan(this.value)"`}>${esc(o.catatan || '')}</textarea>
+                  <textarea class="inp" id="ord-cat-inp" rows="3" style="width:100%;box-sizing:border-box;resize:vertical" ${canEditCatatan ? `onblur="saveOrdCatatan(this.value)"` : 'disabled'}>${esc(o.catatan || '')}</textarea>
                 </div></div>
               </details>
               <details class="od-acc">
@@ -11946,7 +13005,7 @@
             let railHtml;
             if (isDraft) {
               railHtml = `
-                <div>
+                ${showFinanceValues ? `<div>
                   <div class="od-section-title" style="margin-bottom:8px">Ringkasan</div>
                   <div class="od-rail-kpis">
                     <div class="od-rail-kpi tot"><div class="od-kpi-label">Total</div><div class="od-kpi-val">${total ? idr(total) : '—'}</div></div>
@@ -11954,22 +13013,23 @@
                     <div class="od-rail-kpi"><div class="od-kpi-label">Terbayar</div><div class="od-kpi-val" style="color:var(--success)">${idr(paid)}</div></div>
                     <div class="od-rail-kpi"><div class="od-kpi-label">Sisa</div><div class="od-kpi-val" style="color:${sisaColor}">${total ? sisaLabel : '—'}</div></div>
                   </div>
-                </div>
-                ${isCS ? `<div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>` : ''}
-                ${isCS && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                </div>` : `<div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>`}
+                ${showFinanceValues ? `<div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>` : ''}
+                ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
                 ${payFormHtml}
                 ${railFooterHtml}`;
             } else {
               railHtml = `
                 ${stageTimelineHtml}
-                <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                    <div class="od-section-title" style="margin:0">Checklist${_taskCount > 0 ? ` <span style="font-weight:400;font-size:11px;color:var(--text3)">(${_doneCount}/${_taskCount})</span>` : ''}</div>
+                <div class="od-check-card">
+                  <div class="od-check-head">
+                    <div class="od-section-title" style="margin:0">Checklist</div>
+                    ${_taskCount > 0 ? `<span style="font-size:11px;font-weight:700;color:var(--text3)">${_doneCount}/${_taskCount}</span>` : ''}
                   </div>
-                  <div>${checklistItemsHtml}</div>
-                  ${!lockOrdEdits ? `<div style="display:flex;gap:6px;margin-top:8px"><input class="inp" id="ck-new-input" placeholder="Tambah item..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')">+</button></div>` : ''}
+                  <div class="od-check-list">${checklistItemsHtml}</div>
+                  ${checklistFormHtml}
                 </div>
-                ${isCS ? `<div>
+                ${showFinanceValues ? `<div>
                   <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
                   <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
                     <span style="font-size:11px;color:var(--text3)">Pembayaran</span>
@@ -11977,13 +13037,13 @@
                   </div>
                   <div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>
                 </div>` : ''}
-                ${isCS && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
                 ${payFormHtml}
-                ${sdRows.length ? `<details class="od-acc">
+                ${sdRows.length ? `<details class="od-acc od-rail-card">
                   <summary><span>Deadline Tahapan</span></summary>
                   <div class="od-acc-body"><div class="od-section">${stageDeadlineRows || '<div style="font-size:12px;color:var(--text3)">Belum ada data deadline</div>'}</div></div>
                 </details>` : ''}
-                <details class="od-acc">
+                <details class="od-acc od-rail-card">
                   <summary><span>Riwayat</span><span class="od-acc-meta">${_ojTimeline.length} aktivitas</span></summary>
                   <div class="od-acc-body"><div class="od-section">${riwayatHtml}</div></div>
                 </details>
@@ -12117,7 +13177,12 @@
               _oj = setState('_oj', { ..._oj, ...updated });
               const idx = ORDERS.findIndex((o) => o.id === _oj.id);
               if (idx >= 0) ORDERS[idx] = _oj;
+              syncOrdRowPatch(_oj.id, {
+                customer_id: _oj.customer_id || null,
+                customer_nama: _oj.customer_nama || null,
+              });
               renderOrdModal(); // Re-evaluate button state after customer update
+              rOrd();
             } catch { }
           }
           async function saveOrdTelp(val) {
@@ -12127,6 +13192,7 @@
               _oj.customer_telp = val.trim() || null;
               const idx = ORDERS.findIndex((o) => o.id === _oj.id);
               if (idx >= 0) ORDERS[idx].customer_telp = _oj.customer_telp;
+              syncOrdRowPatch(_oj.id, { customer_telp: _oj.customer_telp });
             } catch { }
           }
           async function saveOrdDeadline(val) {
@@ -12136,7 +13202,9 @@
               _oj.deadline = val || null;
               const idx = ORDERS.findIndex((o) => o.id === _oj.id);
               if (idx >= 0) ORDERS[idx].deadline = _oj.deadline;
+              syncOrdRowPatch(_oj.id, { deadline: _oj.deadline });
               renderOrdModal();
+              rOrd();
             } catch { }
           }
           function oiPickEl(el) {
@@ -12363,7 +13431,8 @@
               _ordSnapshot = setState('_ordSnapshot', false);
               _backToPembukuan = false;
               renderOrdModal();
-              rOrd(); // Refresh order list to update payment status
+              rOrd();
+              rOrdSummary();
               toast('Pembayaran dicatat');
             } catch {
               toast('Gagal catat pembayaran');
@@ -12379,7 +13448,8 @@
               _ordSnapshot = setState('_ordSnapshot', false);
               _backToPembukuan = false;
               renderOrdModal();
-              rOrd(); // Refresh order list to update payment status
+              rOrd();
+              rOrdSummary();
             } catch {
               toast('Gagal hapus pembayaran');
             }
@@ -12390,6 +13460,8 @@
             _oj._paid = paid;
             const i = ORDERS.findIndex((o) => o.id === _oj.id);
             if (i >= 0) ORDERS[i]._paid = paid;
+            const ri = _ordRows.findIndex((o) => o.id === _oj.id);
+            if (ri >= 0) _ordRows[ri]._paid = paid;
           }
           async function saveOrdDiskon(val) {
             const pct = Math.min(100, Math.max(0, parseFloat(val) || 0));
@@ -12401,6 +13473,8 @@
               _ordSnapshot = setState('_ordSnapshot', false);
               _backToPembukuan = false;
               renderOrdModal();
+              rOrd();
+              rOrdSummary();
             } catch { }
           }
           async function saveOrdCatatan(val) {
@@ -12409,6 +13483,7 @@
               _oj.catatan = val;
               const i = ORDERS.findIndex((o) => o.id === _oj.id);
               if (i >= 0) ORDERS[i].catatan = val;
+              syncTimelineOrderSideData();
             } catch { }
           }
           async function saveOrdType(val) {
@@ -12418,7 +13493,9 @@
               _oj = setState('_oj', { ..._oj, ...updated });
               const i = ORDERS.findIndex(o => o.id === _oj.id);
               if (i >= 0) ORDERS[i].order_type = val;
+              syncOrdRowPatch(_oj.id, { order_type: val });
               renderOrdModal();
+              rOrd();
             } catch { }
           }
 
@@ -12462,6 +13539,7 @@
             try {
               await apiForm('POST', `/orders/${_oj.id}/attachments`, fd);
               await refreshOrdAttachments();
+              syncTimelineOrderSideData();
               _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
               renderOrdModal();
               toast('Lampiran diupload');
@@ -12529,6 +13607,7 @@
                 try {
                   await api('DELETE', `/orders/${_oj.id}/attachments/${attId}`);
                   await refreshOrdAttachments();
+                  syncTimelineOrderSideData();
                   _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
                   renderOrdModal();
                   toast('Lampiran dihapus');
@@ -12550,8 +13629,7 @@
                   });
                   _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
                   _oj.status = 'revision_requested';
-                  const i = ORDERS.findIndex(o => o.id === _oj.id);
-                  if (i >= 0) ORDERS[i].status = 'revision_requested';
+                  syncOrdRowPatch(_oj.id, { status: 'revision_requested', updated_at: res?.updated_at || _oj.updated_at });
                   if (fromTimeline) {
                     _ordSnapshot = setState('_ordSnapshot', true);
                     _ordModalSource = setState('_ordModalSource', 'timeline');
@@ -12563,7 +13641,7 @@
                     _backToPembukuan = false;
                   }
                   renderOrdModal();
-                  rOrd();
+                  if (document.querySelector('.page.on')?.id === 'page-penjualan') loadAndRenderOrders();
                   if (res?.warnings?.length) {
                     res.warnings.forEach(w => toast(w, 'warn'));
                   }
@@ -12611,23 +13689,11 @@
                 return;
               }
             }
-            // Validasi: order harus sudah lunas sebelum bisa selesai
-            if (next === 'done') {
-              const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
-              const discPct = _oj.diskon || 0;
-              const total = sub * (1 - discPct / 100);
-              const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-              if (paid < total) {
-                toast('Pembayaran belum lunas! Harus dibayar penuh dulu.', 'warn');
-                return;
-              }
-            }
             try {
               const res = await api('PUT', `/orders/${_oj.id}`, { status: next });
               _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
               _oj.status = next;
-              const i = ORDERS.findIndex((o) => o.id === _oj.id);
-              if (i >= 0) ORDERS[i].status = next;
+              syncOrdRowPatch(_oj.id, { status: next, updated_at: res?.updated_at || _oj.updated_at });
               // Reload stok di M array jika ada deduct
               if (next === 'in_production') loadAll().catch(() => { });
               // Tampilkan warning stok kurang
@@ -12646,7 +13712,7 @@
                 _backToPembukuan = false;
               }
               renderOrdModal();
-              rOrd();
+              if (document.querySelector('.page.on')?.id === 'page-penjualan') loadAndRenderOrders();
               toast('Status diupdate');
             } catch { /* api() sudah tampilkan error spesifik */ }
           }
@@ -12666,8 +13732,12 @@
                 try {
                   await api('DELETE', `/orders/${_oj.id}`);
                   ORDERS = setState('ORDERS', ORDERS.filter((o) => o.id !== _oj.id));
+                  _ordRows = _ordRows.filter((o) => o.id !== _oj.id);
+                  _ordTotal = Math.max(0, _ordTotal - 1);
                   cModal('mo-ord');
                   rOrd();
+                  rOrdSummary();
+                  rOrdPagination();
                   toast('Order dihapus');
                 } catch { /* api() sudah tampilkan error spesifik */ }
               },
@@ -18440,8 +19510,6 @@
               { perm: 'penjualan',   page: 'penjualan' },
               { perm: 'timeline',    page: 'timeline' },
               { perm: 'pengadaan',   page: 'pengadaan' },
-              { perm: 'tasks',       page: 'tasks' },
-              { perm: 'tasks',       page: 'deadlines' },
               { perm: 'keuangan',    page: 'keuangan' },
               { perm: 'pelanggan',   page: 'pelanggan' },
               { perm: 'database',    page: 'database' },
@@ -18463,17 +19531,24 @@
             const panel = document.getElementById('dev-panel');
             if (!isAdmin()) { panel.style.display = 'none'; return; }
             panel.style.display = 'flex';
+            const body = document.getElementById('dev-body');
+            panel.classList.toggle('is-collapsed', !body || body.style.display === 'none');
             const row = document.getElementById('dev-btn-row');
             const devRoles = (ROLES || []).filter(r => !Array.isArray(r.permissions) || !r.permissions.includes('all'));
             row.innerHTML = devRoles.map(r => `
               <button onclick="devSetRole('${esc(r.nama)}')" id="dev-btn-${esc(r.nama)}"
-                class="btn btn-sm btn-ghost" style="font-size:10px;padding:2px 8px">
+                class="btn btn-sm btn-ghost">
                 ${esc(r.nama)}
               </button>`).join('')
               + `<button onclick="devResetAdmin()" id="dev-btn-reset"
-                class="btn btn-sm btn-ghost" style="font-size:10px;padding:2px 8px;color:var(--accent)">
+                class="btn btn-sm btn-ghost" style="color:var(--accent)">
                 ↩ Admin
               </button>`;
+          }
+
+          function syncDevRoleLabel() {
+            const roleLabel = document.getElementById('dev-role-label');
+            if (roleLabel) roleLabel.classList.toggle('on', !!roleLabel.textContent.trim());
           }
 
           function devResetAdmin() {
@@ -18484,9 +19559,10 @@
             rSidebarPermissions();
             rDevPanel(); // re-render panel (reset highlight)
             document.getElementById('dev-role-label').textContent = '';
+            syncDevRoleLabel();
             const activePage = document.querySelector('.page.on')?.id;
             if (activePage === 'page-timeline') loadTimelineOrders().then(rTimeline);
-            if (activePage === 'page-penjualan') rOrd();
+            if (activePage === 'page-penjualan') loadAndRenderOrders();
             if (activePage === 'page-dash') rDash();
             if (document.getElementById('mo-ord')?.classList.contains('on')) renderOrdModal();
           }
@@ -18500,15 +19576,16 @@
             rSidebarPermissions();
             // Update dev panel label + active button
             document.getElementById('dev-role-label').textContent = _userNama;
+            syncDevRoleLabel();
             document.querySelectorAll('#dev-btn-row .btn').forEach(btn => {
               btn.className = 'btn btn-sm ' + (btn.id === 'dev-btn-' + role ? 'btn-acc' : 'btn-ghost');
-              btn.style.cssText = 'font-size:10px;padding:2px 8px';
+              btn.style.cssText = btn.id === 'dev-btn-reset' ? 'color:var(--accent)' : '';
             });
             // Re-render halaman aktif
             const activePage = document.querySelector('.page.on')?.id;
             if (activePage === 'page-timeline') loadTimelineOrders().then(rTimeline);
             else { loadTimelineOrders(); }
-            if (activePage === 'page-penjualan') rOrd();
+            if (activePage === 'page-penjualan') loadAndRenderOrders();
             else if (activePage === 'page-dash') rDash();
             if (document.getElementById('mo-ord')?.classList.contains('on')) renderOrdModal();
           }
@@ -18516,9 +19593,9 @@
           function resolveDefaultPermissionsClient(role) {
             const map = {
               admin:      ['all'],
-              cs:         ['dashboard','penjualan','timeline','timeline_cs_actions','pelanggan','keuangan','produk','calc','katalog','settings','absensi'],
-              design:     ['dashboard','timeline','timeline_design_actions','produk','calc'],
-              production: ['dashboard','timeline','timeline_production_actions','pengadaan','database','supplier'],
+              cs:         ['dashboard','penjualan','timeline','timeline_cs_actions','pelanggan','keuangan','produk','calc','katalog','settings','absensi','tasks'],
+              design:     ['dashboard','timeline','timeline_design_actions','produk','calc','tasks'],
+              production: ['dashboard','timeline','timeline_production_actions','pengadaan','database','supplier','tasks'],
             };
             return map[role] || ['dashboard'];
           }
@@ -19230,7 +20307,7 @@
                 else if (p === 'page-pelanggan') rCust();
                 else if (p === 'page-pengadaan') { loadPurchases().then(rPengadaan); loadHutang().then(rHutang); }
                 else if (p === 'page-keuangan') switchKeuTab(_finTab);
-                else if (p === 'page-penjualan') loadOrders().then(rOrd);
+                else if (p === 'page-penjualan') loadAndRenderOrders();
                 else if (p === 'page-timeline') loadTimelineOrders().then(rTimeline);
               });
             }
