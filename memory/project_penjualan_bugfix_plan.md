@@ -324,7 +324,7 @@ File kandidat:
 
 - Cancel/delete setelah stok keluar: **Opsi A** (larang langsung, minta flow koreksi manual).
 - Payment mobile: belum diputuskan apakah account_id wajib atau boleh default.
-- Order type: `design_prod / file_prod / retail / direct` (lihat CLAUDE.md).
+- Order type DB constraint: `design_prod / file_prod / retail / direct`. UI modal hanya expose `design_prod` (Produksi) dan `direct` — `file_prod`/`retail` tidak bisa dipilih dari frontend.
 - Order `done` tidak menerima payment tambahan — dikunci via status guard.
 
 ## Regression Test Wajib

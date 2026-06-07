@@ -177,7 +177,7 @@ Jangan investigate atau retry hanya karena pesan ini.
 | `products` | ❌ | guard di Worker |
 | `material_price_history` | ✅ | |
 | `customers` | ✅ | |
-| `orders` | ✅ | `order_type`: design_prod / file_prod / retail; kolom `deadline` DATE, `customer_telp` TEXT |
+| `orders` | ✅ | `order_type`: design_prod / file_prod / retail / direct (DB constraint); **UI hanya expose 2: `design_prod` (Produksi) dan `direct`** — file_prod/retail ada di DB tapi tidak bisa dipilih dari modal order; kolom `deadline` DATE, `customer_telp` TEXT |
 | `order_items` | ✅ | kolom `hpp` snapshot |
 | `order_payments` | ✅ | |
 | `pembukuan` | ✅ | `ref_id` links ke source, protected dari delete |

@@ -7,7 +7,7 @@
 ## Pending LOW Priority (dari audit 2026-05-20)
 
 Belum dikerjakan dari sesi audit:
-- **P8 VERIFY**: `order_type` DB mismatch — CLAUDE.md: `design_prod/file_prod/retail`, code: `produksi/direct` — cek kolom aktual di Supabase sebelum ubah apapun
+- **P8 RESOLVED**: `order_type` DB mismatch sudah dikonfirmasi — DB constraint punya 4 nilai (`design_prod/file_prod/retail/direct`), tapi **UI modal hanya expose 2**: `design_prod` (Produksi) dan `direct`. `file_prod`/`retail` ada di DB tapi tidak diekspos di frontend. Keputusan: biarkan begitu, cukup dokumentasi.
 - **K6**: Export Excel buku besar (tab Transaksi)
 - **K7**: `deleteAkun` pakai `confirmAction()` bukan `showConfirm()`
 - **K8**: Komparasi YoY Laba Rugi

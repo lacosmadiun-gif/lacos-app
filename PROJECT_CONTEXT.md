@@ -60,7 +60,7 @@ Collapse/expand: `toggleSidebar()`, state di `localStorage('sb-expanded')`
 | Modul | Key functions |
 |---|---|
 | Dashboard | `rDashFinance()` (omzet/laba async), sparkline 30hr, order breakdown |
-| Penjualan | `loadOrders()`, `openOrd()`, `renderOrdModal()` |
+| Penjualan | `loadOrders()`, `openOrd()`, `renderOrdModal()` — tipe order UI: `design_prod` (Produksi, full timeline) dan `direct` (langsung selesai); `file_prod`/`retail` ada di DB constraint tapi tidak diekspos di modal |
 | Timeline | `loadTimelineOrders()`, `rTimeline()`, `openOrdFromTimeline()` |
 | Pengadaan | `loadPurchases()`, `openAddPO()`, `confirmPO()`, `doConfirmPO()`, `openGR()`, `saveGR()` |
 | Hutang | `loadHutang()`, `openBayar()`, `saveBayar()` |
