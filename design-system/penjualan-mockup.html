@@ -253,7 +253,7 @@ tbody tr:last-child td{border-bottom:none}
 
     <!-- Status tabs -->
     <div class="tabs" id="status-tabs">
-      <button class="tab on" onclick="setStatus(this,'all')">Semua <span class="tab-count" id="tc-all">124</span></button>
+      <button class="tab on" onclick="setStatus(this,'aktif')">Aktif <span class="tab-count" id="tc-aktif">62</span></button>
       <button class="tab" onclick="setStatus(this,'draft')">Draft <span class="tab-count" id="tc-draft">3</span></button>
       <button class="tab" onclick="setStatus(this,'confirmed')">Dikonfirmasi <span class="tab-count" id="tc-confirmed">18</span></button>
       <button class="tab" onclick="setStatus(this,'design')">Design <span class="tab-count" id="tc-design">22</span></button>
@@ -261,6 +261,7 @@ tbody tr:last-child td{border-bottom:none}
       <button class="tab" onclick="setStatus(this,'ready')">Siap Kirim <span class="tab-count" id="tc-ready">5</span></button>
       <button class="tab" onclick="setStatus(this,'done')">Selesai <span class="tab-count" id="tc-done">58</span></button>
       <button class="tab" onclick="setStatus(this,'cancelled')">Dibatalkan <span class="tab-count" id="tc-cancelled">4</span></button>
+      <button class="tab" onclick="setStatus(this,'all')">Semua <span class="tab-count" id="tc-all">124</span></button>
     </div>
 
     <!-- Row count + overdue alert -->
@@ -319,7 +320,7 @@ tbody tr:last-child td{border-bottom:none}
 const TODAY = new Date('2026-06-07');
 const PER_PAGE = 25;
 let _page = 1;
-let _statusFilter = 'all';
+let _statusFilter = 'aktif';
 let _tipeFilter = 'all';
 let _sortCol = 'date';
 let _sortDir = 'desc';
@@ -363,6 +364,8 @@ const TIPE_META = {
 
 const STATUS_GROUPS = {
   all:       null,
+  aktif:     ['draft','confirmed','in_design','design_review','revision_requested','design_approved',
+              'ready_for_production','in_production','quality_check','production_done','ready'],
   draft:     ['draft'],
   confirmed: ['confirmed'],
   design:    ['in_design','design_review','revision_requested','design_approved'],
@@ -423,7 +426,10 @@ function render() {
     return b.created.localeCompare(a.created); // date_desc default
   });
 
-  const total = list.length + 112; // simulate 124 total
+  const total = _statusFilter === 'all' ? list.length + 112
+    : _statusFilter === 'aktif' ? list.length + 53
+    : _statusFilter === 'done' ? list.length + 54
+    : list.length; // server-side total (simulasi)
   const shown = list.length;
   const overdueCount = list.filter(o => { const d = dlInfo(o.deadline); return d.overdue; }).length;
 

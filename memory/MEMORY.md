@@ -15,6 +15,7 @@
 - [Dashboard](project_dashboard.md) — SELESAI 2026-06-06: hero KPIs, health row (hutang/piutang/overdue), SVG area chart, period picker, order pipeline
 - [Sidebar Navbar](project_sidebar.md) — SELESAI 2026-06-06: grouped nav + flyout (Untitled UI style), arsitektur JS/CSS lengkap, permission integration
 - [Phase 2 — Tasks & Deadlines](project_phase2.md) — ⚠️ OUTDATED 2026-06-06: halaman Tugas + Deadline dihapus dari navbar. Diganti checklist inline di order detail (lihat PROJECT_STATE.md sesi 2). `staff_tasks` tabel masih dipakai, sekarang dengan `trello_checklist_id` + `trello_item_id`.
+- [Penjualan Redesign Plan](project_penjualan_redesign.md) — SIAP DIKERJAKAN 2026-06-07: eliminasi N+1, server-side pagination, default tab Aktif, kolom Tipe+Deadline+Pembayaran. Mockup: `design-system/penjualan-mockup.html`. Scope: Worker orders-core-handler.js + frontend index.html.
 
 ## Webapp Desktop — Referensi
 - [Deploy Workflow](feedback_deploy_workflow.md) — urutan deploy worker → pages, jangan skip npm install
