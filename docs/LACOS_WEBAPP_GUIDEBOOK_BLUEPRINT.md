@@ -1,12 +1,12 @@
 # LACOS WebApp Guidebook Blueprint
 
 Status: Fondasi pertama
-Target output akhir: PDF guidebook + curriculum training
-Last updated: 2026-06-08
+Target output akhir: HTML interactive guidebook + PDF guidebook + curriculum training
+Last updated: 2026-06-09
 
 Dokumen ini adalah blueprint sebelum menulis guidebook final. Tujuannya supaya materi WebApp LACOS tidak sekadar menjadi rangkuman fitur, tetapi menjadi buku panduan yang bisa dipakai untuk training, SOP harian, dan pegangan operasional.
 
-Referensi penyajian/tampilan PDF dikunci di `docs/LACOS_WEBAPP_GUIDEBOOK_PRESENTATION_PLAN.md`.
+Referensi penyajian/tampilan dikunci di `docs/LACOS_WEBAPP_GUIDEBOOK_PRESENTATION_PLAN.md`.
 
 ---
 
@@ -28,18 +28,29 @@ Judul kerja:
 
 **LACOS WebApp Guidebook: SOP, User Manual, dan Training Curriculum**
 
-Format akhir:
-- PDF landscape atau portrait A4.
-- Dibuat dari source Markdown/HTML supaya mudah direvisi.
-- Versi awal tanpa terlalu banyak screenshot boleh dibuat dulu.
-- Versi final sebaiknya memakai screenshot aktual tiap modul.
+Format akhir dibuat dengan pendekatan **HTML-first**:
+
+- HTML interactive guidebook menjadi source utama untuk penyajian visual dan latihan.
+- PDF guidebook dibuat dari versi HTML yang dirender menjadi halaman statis.
+- Markdown tetap dipakai sebagai draft konten agar penulisan SOP mudah direvisi.
+- Versi awal tidak perlu banyak screenshot.
+- Visual modul/modal dibuat sebagai mock UI HTML/CSS yang menyerupai WebApp LACOS.
+- PDF menampilkan state penting dari mock UI, misalnya sebelum klik, modal terbuka, field terisi, dan hasil akhir.
 
 Rekomendasi format:
-- **Portrait A4** untuk manual dan training.
-- Cover + daftar isi + section numbering.
+- **HTML desktop-first responsive** untuk guide interaktif.
+- **Portrait A4** untuk PDF manual dan training.
+- Cover + daftar isi + section numbering untuk PDF.
+- Sidebar/top navigation untuk HTML.
 - Header: nama dokumen + bab.
-- Footer: nomor halaman + versi dokumen.
+- Footer PDF berisi nomor halaman + versi dokumen.
 - Tabel dan checklist dibuat ringkas agar tetap terbaca saat dicetak.
+
+Alasan HTML-first:
+- Bisa menampilkan modul/modal interaktif tanpa bergantung pada screenshot.
+- Bisa menjadi latihan onboarding yang lebih hidup untuk user.
+- PDF tetap bisa dibuat sebagai dokumen resmi/printable.
+- Konten SOP bisa dirawat satu kali, lalu dipakai untuk HTML dan PDF.
 
 ---
 
@@ -157,6 +168,7 @@ Isi:
 
 Visual yang disarankan:
 - Diagram alur besar dari order sampai laporan.
+- Mini interactive module map di HTML.
 
 ### Bab 2 — Role dan Hak Akses
 
@@ -193,6 +205,7 @@ Workflow utama:
 Visual yang disarankan:
 - Flowchart order.
 - Status timeline order.
+- Simulasi order bergerak dari draft sampai `done` di HTML.
 
 ### Bab 4 — Dashboard
 
@@ -293,6 +306,10 @@ Skenario:
 - Produk in-house.
 - Produk hybrid dengan jasa luar.
 - Produk makelar/beli jadi vendor.
+
+Visual interaktif yang disarankan:
+- Mock Calculator dengan field nama produk, jumlah, Daftar Bahan, Jasa Luar, HPP, margin, dan harga jual.
+- Tombol simulasi untuk menampilkan state: bahan ditambahkan, jasa luar ditambahkan, margin dipilih, order draft dibuat.
 
 Kesalahan umum:
 - Salah satuan bahan.

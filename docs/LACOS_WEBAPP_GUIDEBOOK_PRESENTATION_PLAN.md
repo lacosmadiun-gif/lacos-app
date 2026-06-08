@@ -1,16 +1,16 @@
 # LACOS WebApp Guidebook Presentation Plan
 
-Status: Step 1 locked
-Target: Menentukan penyajian/tampilan PDF sebelum isi guidebook ditulis penuh
-Last updated: 2026-06-08
+Status: Step 1 revised and locked
+Target: Menentukan penyajian/tampilan HTML interaktif dan PDF sebelum isi guidebook ditulis penuh
+Last updated: 2026-06-09
 
-Dokumen ini mengunci arah penyajian visual dan struktur PDF untuk guidebook WebApp LACOS. Referensi diambil dari contoh operations manual, SOP template, training manual, dan documentation style guide publik.
+Dokumen ini mengunci arah penyajian visual dan struktur output untuk guidebook WebApp LACOS. Referensi diambil dari contoh operations manual, SOP template, training manual, interactive training material, dan documentation style guide publik.
 
 ---
 
 ## 1. Keputusan Utama
 
-Guidebook LACOS tidak akan dibuat seperti brosur marketing. Format yang dipilih adalah:
+Guidebook LACOS tidak akan dibuat seperti brosur marketing. Format konten yang dipilih tetap:
 
 **Operations Manual + SOP Module + Training Workbook**
 
@@ -20,6 +20,17 @@ Artinya:
 - Bagian akhir punya kurikulum training, latihan, checklist, dan evaluasi role.
 
 Format ini paling cocok karena WebApp LACOS bukan hanya aplikasi input data. WebApp ini mengatur alur kerja bisnis dari estimasi, order, produksi, pengadaan, stok, pembayaran, sampai laporan.
+
+Keputusan output:
+
+**HTML interactive guidebook dulu, PDF guidebook sebagai export/resmi.**
+
+Artinya:
+- HTML menjadi media utama untuk menjelaskan modul, modal, field, dan latihan interaktif.
+- PDF tetap dibuat untuk kebutuhan resmi, arsip, print, dan user yang butuh dokumen statis.
+- Visual modul/modal dibuat sebagai mock UI HTML/CSS, bukan screenshot manual.
+- PDF mengambil state visual penting dari HTML, misalnya state awal, modal terbuka, field terisi, dan output akhir.
+- Screenshot aktual tetap boleh dipakai nanti, tetapi bukan fondasi utama.
 
 ---
 
@@ -94,6 +105,7 @@ Yang cocok untuk LACOS:
 
 Yang tidak dipakai:
 - Format flipbook interaktif sebagai requirement utama.
+- Modal/tabs interaktif langsung di PDF sebagai requirement utama.
 - Video/quiz interaktif di PDF v1.
 
 ### 2.4 Technical Writing Style
@@ -133,7 +145,7 @@ Yang tidak dipakai:
 
 ---
 
-## 3. Gaya Visual PDF yang Dipilih
+## 3. Gaya Visual Output yang Dipilih
 
 ### 3.1 Karakter Visual
 
@@ -158,7 +170,49 @@ Tidak disarankan:
 - Layout majalah yang dekoratif.
 - Banyak card besar tanpa fungsi.
 
-### 3.2 Format Halaman
+### 3.2 Format HTML Interaktif
+
+Rekomendasi:
+- Layout desktop-first dengan sidebar daftar bab.
+- Konten utama memakai lebar baca yang nyaman.
+- Area demo modul/modal berada di dalam section terkait.
+- Setiap demo punya kontrol sederhana: step, tab, tombol, atau accordion.
+- Demo tidak perlu connect ke database; cukup memakai dummy state yang realistis.
+- Field dan label mengikuti istilah UI LACOS.
+- Versi mobile boleh menyederhanakan demo menjadi accordion/stepper.
+
+Struktur HTML umum:
+
+```text
+Sidebar bab
+────────────────────────────────
+Header dokumen
+Judul bab
+Ringkasan singkat
+
+Tujuan
+Role terkait
+Kapan dipakai
+
+Demo interaktif / mock module
+Langkah kerja
+Checklist
+Kesalahan umum
+Output yang benar
+Latihan
+```
+
+Komponen interaktif yang disarankan:
+- Module preview.
+- Modal demo.
+- Field highlight.
+- Stepper workflow.
+- Accordion common mistakes.
+- Toggle state sebelum/sesudah.
+- Tooltip istilah.
+- Checklist latihan yang bisa dicentang lokal.
+
+### 3.3 Format PDF
 
 Rekomendasi:
 - A4 portrait.
@@ -186,7 +240,12 @@ Output yang benar
 Footer kecil
 ```
 
-### 3.3 Hierarki Tipografi
+PDF harus menjadi versi statis dari HTML:
+- Demo interaktif dirender menjadi beberapa state visual.
+- Tombol interaktif diganti label state, misalnya "State 1: Order Draft" dan "State 2: Modal Pembayaran".
+- Link ke versi HTML interaktif boleh ditaruh di cover atau awal bab.
+
+### 3.4 Hierarki Tipografi
 
 Rekomendasi:
 - H1 bab: besar, tebal, jelas.
@@ -210,7 +269,7 @@ Langkah Membuat Order
 3. Pilih deadline.
 ```
 
-### 3.4 Komponen Halaman
+### 3.5 Komponen Halaman
 
 Komponen wajib:
 - Chapter opener.
@@ -220,7 +279,8 @@ Komponen wajib:
 - Checklist block.
 - Common mistakes block.
 - Expected output block.
-- Screenshot placeholder.
+- Interactive demo placeholder untuk HTML.
+- Static visual state untuk PDF.
 - Table.
 - Callout note/warning/tip.
 
@@ -347,9 +407,9 @@ Checklist Kelulusan:
 
 ---
 
-## 7. Rekomendasi Urutan PDF Final
+## 7. Rekomendasi Urutan Final
 
-Urutan final yang dikunci:
+Urutan final HTML dan PDF yang dikunci:
 
 1. Cover
 2. Version history
@@ -427,6 +487,8 @@ Order tampil di tab Aktif dan memiliki customer, deadline, minimal satu item, da
 
 ## 9. Gaya Screenshot
 
+Screenshot bukan fondasi utama v1. Visual utama sebaiknya berupa mock UI HTML/CSS yang bisa interaktif di HTML dan dirender statis ke PDF.
+
 Screenshot dipakai untuk:
 - Halaman utama tiap modul.
 - Modal penting.
@@ -442,23 +504,50 @@ Aturan screenshot:
 
 Tidak perlu screenshot untuk setiap tombol kecil. Terlalu banyak screenshot akan membuat PDF berat dan cepat basi.
 
+## 10. Gaya Demo Interaktif
+
+Demo interaktif dipakai untuk:
+- Menjelaskan struktur modul.
+- Menjelaskan modal penting.
+- Melatih user membaca field.
+- Memperlihatkan perubahan state setelah aksi.
+
+Aturan demo:
+- Dummy data harus realistis, tetapi tidak memakai data customer asli.
+- Demo tidak perlu menyimpan data.
+- Demo harus jelas menyatakan output yang benar.
+- Jangan membuat demo terlalu bebas seperti aplikasi penuh; fokus ke learning path.
+- Komponen demo mengikuti visual WebApp LACOS secukupnya: field, select, modal, table, card, badge, dan button.
+
+Contoh demo prioritas:
+- Penjualan: order draft, modal pembayaran, konfirmasi order.
+- Timeline: pindah status design/produksi/finalisasi.
+- Calculator: tambah bahan, tambah jasa luar, hitung HPP, buat order.
+- Produk: simpan produk dari Calculator dan lihat produk tersimpan.
+- Bahan/Stok: lihat material, satuan, harga beli, stok minimum.
+
 ---
 
-## 10. Keputusan Final Step 1
+## 11. Keputusan Final Step 1
 
 Keputusan yang dikunci:
 
 - Format akhir adalah **SOP + User Manual + Training Curriculum**.
-- PDF memakai A4 portrait.
+- Output utama adalah **HTML interactive guidebook**.
+- Output resmi/print adalah **PDF A4 portrait** hasil export dari HTML.
 - Gaya visual putih/off-white dengan aksen merah LACOS.
 - Struktur bab tetap mengikuti alur bisnis, bukan hanya daftar fitur.
 - Setiap modul memakai template bab yang sama.
 - Setiap proses penting memakai SOP ringkas.
 - Training per role memakai learning objectives, latihan, dan checklist kelulusan.
+- Visual modul/modal dibuat sebagai mock UI HTML/CSS, bukan screenshot manual.
+- PDF memakai static state dari demo interaktif.
 - Appendix teknis dipisah dari manual user.
 
 Next step setelah ini:
 
-1. Update `LACOS_WEBAPP_GUIDEBOOK_DRAFT.md` agar mengikuti presentation plan ini.
-2. Isi bab inti dulu: Alur Bisnis Utama, Penjualan, Timeline, Calculator, Keuangan.
-3. Baru masuk screenshot dan render PDF preview.
+1. Buat skeleton HTML guidebook berdasarkan draft konten.
+2. Buat design token sederhana: warna, type, spacing, card, table, callout, button, modal.
+3. Buat demo interaktif pertama untuk Penjualan dan Calculator.
+4. Lanjut isi bab inti: Timeline, Produk, Bahan/Stok, Keuangan.
+5. Setelah HTML stabil, render static PDF preview.
