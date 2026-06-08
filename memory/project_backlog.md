@@ -36,6 +36,7 @@ Belum dikerjakan dari sesi audit:
 - Perubahan Calculator terbaru membutuhkan migration `20260608163000_allow_jasa_vendor_order_items.sql` sebelum frontend/Worker yang membuat `jasa_vendor` dipromote.
 - Urutan aman untuk perubahan yang menyentuh Calculator order flow: DB migration → Worker deploy → frontend Pages deploy.
 - Worker masih manual deploy via Wrangler; Pages frontend auto deploy dari push `main`.
+- Device saat ini tidak punya `npm`/`npx`/`supabase`/`wrangler`; lakukan migration dan Worker deploy dari device lain yang sudah punya CLI/auth.
 
 ---
 

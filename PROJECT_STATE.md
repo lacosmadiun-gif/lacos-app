@@ -15,6 +15,12 @@ This file captures the latest project state in the repo root so new agents do no
 - Migration baru: `supabase/migrations/20260608163000_allow_jasa_vendor_order_items.sql` untuk memperbolehkan `order_items.tipe = 'jasa_vendor'`.
 - Worker stock deduction melewati item jasa di BOM produk agar jasa luar tidak dianggap material stok.
 - Promotion note: apply migration sebelum frontend/Worker yang membuat `jasa_vendor` dipromote.
+- Current device note: environment ini tidak punya `npm`, `npx`, `supabase`, atau `wrangler`, jadi production deploy perlu dilakukan dari device lain yang punya CLI/auth.
+- Deploy from other device:
+  1. Pull commit terbaru dari `main`.
+  2. Apply migration `supabase/migrations/20260608163000_allow_jasa_vendor_order_items.sql` ke linked Supabase production.
+  3. Deploy Worker dari folder `worker/`.
+  4. Push `main` jika belum dipush agar Cloudflare Pages auto-deploy frontend.
 
 ### Pengadaan Redesign
 - Halaman Pengadaan memakai KPI strip 4 kartu: Total PO, Nilai PO, Hutang Aktif, dan Total Lunas.
