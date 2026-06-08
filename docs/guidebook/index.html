@@ -30,6 +30,8 @@
         <a class="nav-link" href="#materials">Bahan/Stok</a>
         <a class="nav-link" href="#procurement">Pengadaan</a>
         <a class="nav-link" href="#finance">Keuangan</a>
+        <a class="nav-link" href="#training">Training</a>
+        <a class="nav-link" href="#troubleshooting">Troubleshoot</a>
         <a class="nav-link" href="#next">Next Build</a>
       </nav>
 
@@ -731,17 +733,148 @@
         </div>
       </section>
 
+      <section id="training" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 16</div>
+            <h2>Training Curriculum</h2>
+            <p>Demo ini memperlihatkan learning path per role agar onboarding tidak hanya membaca fitur, tetapi berlatih sesuai pekerjaan harian.</p>
+          </div>
+          <span class="role-badge">Onboarding</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel" data-training-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Training</span>
+                <h3 data-training-title>CS/Admin Penjualan</h3>
+              </div>
+              <div class="segmented role-segmented" role="group" aria-label="Pilih role training">
+                <button class="active" type="button" data-training-role="cs">CS</button>
+                <button type="button" data-training-role="design">Design</button>
+                <button type="button" data-training-role="production">Produksi</button>
+                <button type="button" data-training-role="finance">Finance</button>
+                <button type="button" data-training-role="owner">Owner</button>
+              </div>
+            </div>
+
+            <div class="training-summary">
+              <div>
+                <span class="mini-label">Durasi</span>
+                <strong data-training-duration>2 hari</strong>
+              </div>
+              <div>
+                <span class="mini-label">Fokus</span>
+                <strong data-training-focus>Order dan pembayaran</strong>
+              </div>
+              <div>
+                <span class="mini-label">Output</span>
+                <strong data-training-output>Order aktif siap produksi</strong>
+              </div>
+            </div>
+
+            <div class="training-path" data-training-path>
+              <article class="training-step">
+                <span>1</span>
+                <div>
+                  <strong>Kenali alur bisnis</strong>
+                  <p>Baca Gambaran Sistem dan Alur Bisnis Utama.</p>
+                </div>
+              </article>
+              <article class="training-step">
+                <span>2</span>
+                <div>
+                  <strong>Buat order draft</strong>
+                  <p>Isi customer, item, deadline, dan catatan.</p>
+                </div>
+              </article>
+              <article class="training-step">
+                <span>3</span>
+                <div>
+                  <strong>Catat pembayaran</strong>
+                  <p>Masukkan DP dan cek sisa tagihan.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Checklist Kelulusan</h3>
+            <label><input type="checkbox"> Bisa menjelaskan alur dari order sampai laporan</label>
+            <label><input type="checkbox"> Bisa menyelesaikan latihan sesuai role</label>
+            <label><input type="checkbox"> Bisa mengenali kesalahan umum</label>
+            <label><input type="checkbox"> Bisa tahu kapan perlu eskalasi</label>
+          </aside>
+        </div>
+      </section>
+
+      <section id="troubleshooting" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 17</div>
+            <h2>Troubleshooting</h2>
+            <p>Demo ini memberi jalur cepat untuk masalah umum: data tidak muncul, order tidak bisa dikonfirmasi, HPP kosong, upload gagal, dan PDF tidak sesuai.</p>
+          </div>
+          <span class="role-badge">Quick Help</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel" data-help-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Troubleshooting</span>
+                <h3 data-help-title>Data tidak muncul</h3>
+              </div>
+              <select class="compact-select" data-help-select aria-label="Pilih masalah">
+                <option value="data">Data tidak muncul</option>
+                <option value="confirm">Order tidak bisa dikonfirmasi</option>
+                <option value="hpp">HPP tidak muncul</option>
+                <option value="upload">Upload gagal</option>
+                <option value="pdf">PDF tidak sesuai</option>
+              </select>
+            </div>
+
+            <div class="help-card">
+              <div>
+                <span class="mini-label">Gejala</span>
+                <p data-help-symptom>Halaman terbuka, tetapi tabel/card masih kosong atau loading terlalu lama.</p>
+              </div>
+              <div>
+                <span class="mini-label">Cek Pertama</span>
+                <p data-help-check>Refresh halaman, cek koneksi, lalu login ulang jika session habis.</p>
+              </div>
+              <div>
+                <span class="mini-label">Eskalasi</span>
+                <p data-help-escalate>Hubungi admin jika data tetap kosong setelah login ulang dan modul lain normal.</p>
+              </div>
+            </div>
+
+            <div class="resolution-list" data-help-steps>
+              <div class="resolution-step">1. Refresh halaman.</div>
+              <div class="resolution-step">2. Cek apakah modul lain bisa memuat data.</div>
+              <div class="resolution-step">3. Logout dan login ulang.</div>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Prinsip Bantuan</h3>
+            <p>Mulai dari validasi data minimum, cek session/koneksi, lalu eskalasi dengan informasi modul, order/customer terkait, dan aksi terakhir yang dilakukan.</p>
+          </aside>
+        </div>
+      </section>
+
       <section id="next" class="section chapter">
         <div class="chapter-kicker">Next Build</div>
         <h2>Prioritas Berikutnya</h2>
         <div class="roadmap">
           <div>
-            <strong>Training Role</strong>
-            <p>Learning path CS/Admin, Design, Production, Finance, dan Owner.</p>
-          </div>
-          <div>
             <strong>PDF Export</strong>
             <p>Print stylesheet dan static state untuk demo interaktif.</p>
+          </div>
+          <div>
+            <strong>Static State Map</strong>
+            <p>Daftar state interaktif yang perlu dirender menjadi halaman PDF.</p>
           </div>
         </div>
       </section>

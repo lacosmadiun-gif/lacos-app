@@ -562,7 +562,8 @@ th {
 }
 
 .po-summary,
-.finance-kpis {
+.finance-kpis,
+.training-summary {
   display: grid;
   gap: 12px;
   padding: 16px;
@@ -576,6 +577,53 @@ th {
 
 .finance-kpis {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.training-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.training-path {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.training-step {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+
+.training-step span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-weight: 900;
+}
+
+.training-step strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.training-step p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.role-segmented {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .product-demo-view {
@@ -712,6 +760,55 @@ tr.payable td {
 
 .report-card strong {
   font-size: 24px;
+}
+
+.report-card p,
+.help-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.compact-select {
+  min-height: 38px;
+  max-width: 260px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--text);
+  padding: 7px 10px;
+  font-weight: 750;
+}
+
+.help-card {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.help-card > div {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+
+.resolution-list {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+}
+
+.resolution-step {
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .field {
@@ -944,12 +1041,19 @@ tr.payable td {
   .calc-grid,
   .product-summary,
   .po-summary,
-  .finance-kpis {
+  .finance-kpis,
+  .training-summary,
+  .help-card {
     grid-template-columns: 1fr;
   }
 
   .product-demo-view.list .product-card {
     grid-template-columns: 1fr;
+  }
+
+  .compact-select {
+    max-width: none;
+    width: 100%;
   }
 }
 

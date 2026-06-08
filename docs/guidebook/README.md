@@ -22,6 +22,8 @@ Folder ini adalah source awal untuk guidebook interaktif WebApp LACOS.
 - Bahan Baku dan Stok.
 - Pengadaan dan Hutang.
 - Keuangan.
+- Training Curriculum.
+- Troubleshooting.
 
 ## Cara Buka
 

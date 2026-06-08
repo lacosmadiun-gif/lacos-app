@@ -470,6 +470,150 @@
     button.addEventListener("click", () => setFinanceState(button.dataset.financeState));
   });
 
+  const trainingTitle = document.querySelector("[data-training-title]");
+  const trainingDuration = document.querySelector("[data-training-duration]");
+  const trainingFocus = document.querySelector("[data-training-focus]");
+  const trainingOutput = document.querySelector("[data-training-output]");
+  const trainingPath = document.querySelector("[data-training-path]");
+
+  const trainingRoles = {
+    cs: {
+      title: "CS/Admin Penjualan",
+      duration: "2 hari",
+      focus: "Order dan pembayaran",
+      output: "Order aktif siap produksi",
+      steps: [
+        ["Kenali alur bisnis", "Baca Gambaran Sistem dan Alur Bisnis Utama."],
+        ["Buat order draft", "Isi customer, item, deadline, dan catatan."],
+        ["Catat pembayaran", "Masukkan DP dan cek sisa tagihan."]
+      ]
+    },
+    design: {
+      title: "Design",
+      duration: "1 hari",
+      focus: "Timeline design",
+      output: "File review/approved rapi",
+      steps: [
+        ["Baca order dari Timeline", "Cek catatan, lampiran, dan deadline."],
+        ["Update status design", "Pindahkan progress ke review/revisi/approved."],
+        ["Siapkan handoff", "Pastikan file final jelas untuk produksi."]
+      ]
+    },
+    production: {
+      title: "Production",
+      duration: "1 hari",
+      focus: "Produksi dan finalisasi",
+      output: "Order selesai operasional",
+      steps: [
+        ["Cek ready for production", "Mulai hanya ketika design/kebutuhan sudah aman."],
+        ["Update progress produksi", "Pindahkan status sesuai pekerjaan fisik."],
+        ["Finalisasi", "Pastikan pickup/pasang/done sesuai kondisi order."]
+      ]
+    },
+    finance: {
+      title: "Finance",
+      duration: "2 hari",
+      focus: "Pembayaran dan laporan",
+      output: "Piutang, hutang, dan laporan terbaca",
+      steps: [
+        ["Audit pembayaran order", "Cek DP, pelunasan, dan sisa tagihan."],
+        ["Kelola hutang", "Bayar hutang sesuai sisa dan akun benar."],
+        ["Baca laporan", "Validasi Laba Rugi, Arus Kas, Neraca, dan P&L Order."]
+      ]
+    },
+    owner: {
+      title: "Owner/Admin",
+      duration: "1 hari",
+      focus: "Monitoring dan audit",
+      output: "Keputusan bisnis berbasis data",
+      steps: [
+        ["Baca Dashboard", "Cek order aktif, deadline, piutang, dan hutang."],
+        ["Audit margin/HPP", "Lihat produk, calculator, dan P&L order."],
+        ["Review laporan", "Cek laporan bulanan dan masalah operasional."]
+      ]
+    }
+  };
+
+  function renderTraining(roleKey) {
+    if (!trainingTitle) return;
+    const role = trainingRoles[roleKey] || trainingRoles.cs;
+    trainingTitle.textContent = role.title;
+    trainingDuration.textContent = role.duration;
+    trainingFocus.textContent = role.focus;
+    trainingOutput.textContent = role.output;
+    trainingPath.innerHTML = role.steps.map((step, index) => (
+      `<article class="training-step"><span>${index + 1}</span><div><strong>${step[0]}</strong><p>${step[1]}</p></div></article>`
+    )).join("");
+    document.querySelectorAll("[data-training-role]").forEach((button) => {
+      button.classList.toggle("active", button.dataset.trainingRole === roleKey);
+    });
+  }
+
+  document.querySelectorAll("[data-training-role]").forEach((button) => {
+    button.addEventListener("click", () => renderTraining(button.dataset.trainingRole));
+  });
+
+  const helpSelect = document.querySelector("[data-help-select]");
+  const helpTitle = document.querySelector("[data-help-title]");
+  const helpSymptom = document.querySelector("[data-help-symptom]");
+  const helpCheck = document.querySelector("[data-help-check]");
+  const helpEscalate = document.querySelector("[data-help-escalate]");
+  const helpSteps = document.querySelector("[data-help-steps]");
+
+  const helpTopics = {
+    data: {
+      title: "Data tidak muncul",
+      symptom: "Halaman terbuka, tetapi tabel/card masih kosong atau loading terlalu lama.",
+      check: "Refresh halaman, cek koneksi, lalu login ulang jika session habis.",
+      escalate: "Hubungi admin jika data tetap kosong setelah login ulang dan modul lain normal.",
+      steps: ["Refresh halaman.", "Cek apakah modul lain bisa memuat data.", "Logout dan login ulang."]
+    },
+    confirm: {
+      title: "Order tidak bisa dikonfirmasi",
+      symptom: "Tombol confirm gagal atau order tetap berada di draft.",
+      check: "Cek customer, item, deadline, harga, dan pembayaran minimum jika diwajibkan.",
+      escalate: "Laporkan nomor order dan pesan error jika semua data minimum sudah lengkap.",
+      steps: ["Lengkapi customer dan kontak.", "Pastikan minimal satu item valid.", "Isi deadline dan ulangi confirm."]
+    },
+    hpp: {
+      title: "HPP tidak muncul",
+      symptom: "Baris bahan atau ringkasan Calculator tidak menampilkan HPP.",
+      check: "Cek bahan, qty, satuan pakai, harga beli material, dan mode Manual/Auto.",
+      escalate: "Laporkan nama bahan dan satuan jika harga beli sudah ada tetapi HPP tetap kosong.",
+      steps: ["Pilih bahan dari database material.", "Isi qty dan satuan pakai.", "Cek harga beli material di Bahan Baku."]
+    },
+    upload: {
+      title: "Upload gagal",
+      symptom: "File tidak masuk, progress berhenti, atau muncul error upload.",
+      check: "Cek ukuran file, koneksi, dan format file yang dipakai.",
+      escalate: "Kirim nama file, ukuran file, modul upload, dan waktu kejadian ke admin.",
+      steps: ["Coba file lebih kecil.", "Ganti nama file agar jelas.", "Refresh lalu upload ulang."]
+    },
+    pdf: {
+      title: "PDF tidak sesuai",
+      symptom: "Preview atau hasil PDF tidak mengikuti template yang diharapkan.",
+      check: "Cek template aktif, variable, dan data order/customer yang masuk.",
+      escalate: "Laporkan nama template dan contoh order yang hasil PDF-nya salah.",
+      steps: ["Preview ulang template.", "Cek variable wajib.", "Simpan template setelah revisi."]
+    }
+  };
+
+  function renderHelp(topicKey) {
+    if (!helpTitle) return;
+    const topic = helpTopics[topicKey] || helpTopics.data;
+    helpTitle.textContent = topic.title;
+    helpSymptom.textContent = topic.symptom;
+    helpCheck.textContent = topic.check;
+    helpEscalate.textContent = topic.escalate;
+    helpSteps.innerHTML = topic.steps.map((step, index) => (
+      `<div class="resolution-step">${index + 1}. ${step}</div>`
+    )).join("");
+  }
+
+  if (helpSelect) {
+    helpSelect.addEventListener("change", () => renderHelp(helpSelect.value));
+  }
+
   document.querySelectorAll(".learning-panel input[type='checkbox']").forEach((input, index) => {
     const key = `lacos-guide-check-${index}`;
     input.checked = localStorage.getItem(key) === "1";
@@ -514,4 +658,6 @@
   setProcurementState("draft");
   setFinanceTab("transactions");
   setFinanceState("cashflow");
+  renderTraining("cs");
+  renderHelp("data");
 })();
