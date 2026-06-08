@@ -2,19 +2,19 @@
 
 SOP, User Manual, dan Training Curriculum
 
-Status: Draft awal
+Status: Draft konten awal
 Versi: v0.1
-Last updated: 2026-06-08
+Last updated: 2026-06-09
 
 ---
 
 ## Cara Membaca Dokumen Ini
 
-Dokumen ini disusun untuk membantu user LACOS memahami cara kerja WebApp dari sisi operasional harian. Versi ini masih draft awal; isi final akan dikembangkan bertahap dari blueprint di `docs/LACOS_WEBAPP_GUIDEBOOK_BLUEPRINT.md`.
+Dokumen ini disusun untuk membantu user LACOS memahami cara kerja WebApp dari sisi operasional harian. Versi ini masih draft konten awal; isi final akan dikembangkan bertahap dari blueprint di `docs/LACOS_WEBAPP_GUIDEBOOK_BLUEPRINT.md`.
 
-Format penyajian PDF mengikuti `docs/LACOS_WEBAPP_GUIDEBOOK_PRESENTATION_PLAN.md`.
+Format penyajian HTML interaktif dan PDF mengikuti `docs/LACOS_WEBAPP_GUIDEBOOK_PRESENTATION_PLAN.md`.
 
-Dokumen final akan dibuat menjadi PDF setelah isi, screenshot, dan layout selesai direview.
+Prototype HTML interaktif ada di `docs/guidebook/index.html`. PDF final akan dibuat dari versi HTML setelah isi, visual state, dan layout selesai direview.
 
 ---
 

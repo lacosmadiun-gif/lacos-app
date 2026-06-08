@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LACOS WebApp Interactive Guidebook</title>
+  <meta name="description" content="SOP, user manual, dan training curriculum interaktif untuk WebApp LACOS.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Lewati navigasi</a>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Daftar bab">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">L</div>
+        <div>
+          <div class="brand-title">LACOS</div>
+          <div class="brand-subtitle">WebApp Guide</div>
+        </div>
+      </div>
+
+      <nav class="chapter-nav">
+        <a class="nav-link active" href="#overview">Gambaran</a>
+        <a class="nav-link" href="#workflow">Alur Bisnis</a>
+        <a class="nav-link" href="#sales">Penjualan</a>
+        <a class="nav-link" href="#calculator">Calculator</a>
+        <a class="nav-link" href="#next">Next Build</a>
+      </nav>
+
+      <div class="side-note">
+        <span class="note-label">Status</span>
+        <strong>HTML-first v0.1</strong>
+        <p>Mock UI interaktif. Tidak menyimpan data dan tidak connect ke backend.</p>
+      </div>
+    </aside>
+
+    <main id="content" class="content">
+      <header class="doc-header">
+        <div>
+          <p class="eyebrow">SOP, User Manual, dan Training Curriculum</p>
+          <h1>LACOS WebApp Guidebook</h1>
+          <p class="lead">Panduan operasional untuk menjalankan order, produksi, calculator, stok, pengadaan, pembayaran, dan laporan dengan alur yang sama.</p>
+        </div>
+        <div class="header-actions" aria-label="Aksi dokumen">
+          <button class="icon-button" type="button" data-print title="Print atau simpan PDF" aria-label="Print atau simpan PDF">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section id="overview" class="section chapter">
+        <div class="chapter-kicker">Bab 1</div>
+        <h2>Gambaran Sistem</h2>
+        <p>WebApp LACOS menghubungkan pekerjaan harian tim penjualan, design, produksi, finance, dan owner/admin. Setiap order masuk ke sistem agar status, deadline, pembayaran, HPP, dan laporan bisa dilacak.</p>
+
+        <div class="module-grid" aria-label="Modul utama">
+          <article class="module-tile">
+            <span class="module-code">01</span>
+            <h3>Penjualan</h3>
+            <p>Membuat order, mencatat DP, mengonfirmasi workflow.</p>
+          </article>
+          <article class="module-tile">
+            <span class="module-code">02</span>
+            <h3>Timeline</h3>
+            <p>Mengontrol design, produksi, finalisasi, dan done.</p>
+          </article>
+          <article class="module-tile">
+            <span class="module-code">03</span>
+            <h3>Calculator</h3>
+            <p>Menghitung HPP bahan, jasa luar, margin, dan harga jual.</p>
+          </article>
+          <article class="module-tile">
+            <span class="module-code">04</span>
+            <h3>Keuangan</h3>
+            <p>Membaca pembayaran, piutang, hutang, HPP, dan laporan.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="workflow" class="section chapter">
+        <div class="chapter-kicker">Bab 3</div>
+        <h2>Alur Bisnis Utama</h2>
+        <p>Order adalah pusat alur. Calculator membantu estimasi, Penjualan membuat order, Timeline mengontrol progress, dan Keuangan membaca dampak bisnis.</p>
+
+        <div class="flow-strip" aria-label="Workflow end-to-end">
+          <div class="flow-step active">Request</div>
+          <div class="flow-step active">Estimasi</div>
+          <div class="flow-step active">Order</div>
+          <div class="flow-step">Design</div>
+          <div class="flow-step">Produksi</div>
+          <div class="flow-step">Done</div>
+          <div class="flow-step">Finance</div>
+        </div>
+
+        <div class="callout">
+          <strong>Catatan</strong>
+          <p><code>done</code> berarti pekerjaan operasional sudah selesai. Kalau pembayaran belum lunas, order tetap menjadi piutang untuk follow-up finance.</p>
+        </div>
+      </section>
+
+      <section id="sales" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 5</div>
+            <h2>Penjualan dan Order</h2>
+            <p>Demo ini memperlihatkan order draft, modal pembayaran, dan konfirmasi order dengan dummy data.</p>
+          </div>
+          <span class="role-badge">CS/Admin</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel" data-order-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Penjualan</span>
+                <h3>Order Draft Customer</h3>
+              </div>
+              <button class="button primary" type="button" data-order-state="payment">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Catat DP
+              </button>
+            </div>
+
+            <div class="order-summary">
+              <div>
+                <span class="mini-label">No. Order</span>
+                <strong>ORD-260609-014</strong>
+              </div>
+              <div>
+                <span class="mini-label">Customer</span>
+                <strong>Rana Coffee</strong>
+              </div>
+              <div>
+                <span class="mini-label">Deadline</span>
+                <strong>13 Jun 2026</strong>
+              </div>
+              <div>
+                <span class="mini-label">Status</span>
+                <span class="status-pill" data-order-status>Draft</span>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Harga</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Neon Box Akrilik 120 x 60</td>
+                    <td>1 pcs</td>
+                    <td>Rp1.850.000</td>
+                    <td>Rp1.850.000</td>
+                  </tr>
+                  <tr>
+                    <td>Jasa pasang area Madiun</td>
+                    <td>1 jasa</td>
+                    <td>Rp250.000</td>
+                    <td>Rp250.000</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="totals-row">
+              <div>
+                <span class="mini-label">Total</span>
+                <strong>Rp2.100.000</strong>
+              </div>
+              <div>
+                <span class="mini-label">Terbayar</span>
+                <strong data-paid-total>Rp0</strong>
+              </div>
+              <div>
+                <span class="mini-label">Sisa</span>
+                <strong data-remaining-total>Rp2.100.000</strong>
+              </div>
+            </div>
+
+            <div class="demo-actions">
+              <button class="button secondary" type="button" data-order-state="draft">State Draft</button>
+              <button class="button secondary" type="button" data-order-state="payment">Modal Pembayaran</button>
+              <button class="button secondary" type="button" data-order-state="confirmed">Konfirmasi</button>
+            </div>
+
+            <div class="mock-modal" data-order-modal hidden>
+              <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="payment-title">
+                <div class="modal-head">
+                  <h4 id="payment-title">Catat Pembayaran</h4>
+                  <button class="icon-button small" type="button" data-order-state="draft" aria-label="Tutup modal">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  </button>
+                </div>
+                <label class="field">
+                  <span>Tipe Pembayaran</span>
+                  <select data-payment-type>
+                    <option>DP</option>
+                    <option>Pelunasan</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Nominal</span>
+                  <input type="text" value="Rp500.000" data-payment-amount>
+                </label>
+                <label class="field">
+                  <span>Akun</span>
+                  <select>
+                    <option>Bank BCA</option>
+                    <option>Kas Utama</option>
+                  </select>
+                </label>
+                <button class="button primary full" type="button" data-order-state="confirmed">Simpan dan Konfirmasi</button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Checklist Sebelum Konfirmasi</h3>
+            <label><input type="checkbox"> Customer dan kontak valid</label>
+            <label><input type="checkbox"> Item, qty, dan satuan sudah benar</label>
+            <label><input type="checkbox"> Deadline terisi</label>
+            <label><input type="checkbox"> DP dicatat jika sudah diterima</label>
+            <label><input type="checkbox"> Order muncul di Timeline setelah confirm</label>
+          </aside>
+        </div>
+      </section>
+
+      <section id="calculator" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 7</div>
+            <h2>Calculator</h2>
+            <p>Demo ini memperlihatkan HPP bahan, jasa luar, HPP total, modal keluar, margin, dan harga jual.</p>
+          </div>
+          <span class="role-badge">CS/Admin</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel calc-demo" data-calc-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Calculator</span>
+                <h3>Neon Box Akrilik</h3>
+              </div>
+              <span class="status-pill success" data-calc-state-label>In-house</span>
+            </div>
+
+            <div class="calc-grid">
+              <label class="field">
+                <span>Nama Produk</span>
+                <input type="text" value="Neon Box Akrilik 120 x 60">
+              </label>
+              <label class="field">
+                <span>Jumlah</span>
+                <input type="number" value="1" min="1">
+              </label>
+              <label class="field">
+                <span>Satuan Jual</span>
+                <select>
+                  <option>pcs</option>
+                  <option>set</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Daftar Bahan</th>
+                    <th>Mode</th>
+                    <th>Qty</th>
+                    <th>HPP</th>
+                  </tr>
+                </thead>
+                <tbody data-calc-lines>
+                  <tr>
+                    <td>MAG Acrylic Transparan 4 x 8</td>
+                    <td>Manual</td>
+                    <td>0.5 lbr</td>
+                    <td>Rp187.500</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="calc-actions">
+              <button class="button secondary" type="button" data-calc-step="material">Tambah Bahan</button>
+              <button class="button secondary" type="button" data-calc-step="service">Tambah Jasa Luar</button>
+              <button class="button secondary" type="button" data-calc-step="margin">Pilih Margin</button>
+              <button class="button primary" type="button" data-calc-step="order">Buat Order</button>
+            </div>
+
+            <div class="kpi-strip">
+              <div>
+                <span class="mini-label">HPP Bahan</span>
+                <strong data-kpi-material>Rp187.500</strong>
+              </div>
+              <div>
+                <span class="mini-label">HPP Jasa</span>
+                <strong data-kpi-service>Rp0</strong>
+              </div>
+              <div>
+                <span class="mini-label">HPP Total</span>
+                <strong data-kpi-total>Rp187.500</strong>
+              </div>
+              <div>
+                <span class="mini-label">Harga Jual</span>
+                <strong data-kpi-price>Rp260.000</strong>
+              </div>
+            </div>
+
+            <div class="callout compact" data-calc-output>
+              <strong>Output yang Benar</strong>
+              <p>HPP bahan sudah muncul per baris dan total HPP bisa dibaca sebelum order dibuat.</p>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Latihan Calculator</h3>
+            <ol>
+              <li>Buat simulasi produk in-house.</li>
+              <li>Tambahkan satu jasa luar vendor.</li>
+              <li>Pilih margin lalu cek harga jual.</li>
+              <li>Buat order draft dari hasil kalkulasi.</li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+
+      <section id="next" class="section chapter">
+        <div class="chapter-kicker">Next Build</div>
+        <h2>Prioritas Berikutnya</h2>
+        <div class="roadmap">
+          <div>
+            <strong>Timeline Produksi</strong>
+            <p>Stepper status design, produksi, finalisasi, pickup/pasang, dan done.</p>
+          </div>
+          <div>
+            <strong>Produk</strong>
+            <p>Mock simpan produk dari Calculator dan cek produk tersimpan.</p>
+          </div>
+          <div>
+            <strong>Bahan Baku</strong>
+            <p>Visual satuan, harga beli, stok minimum, dan riwayat harga.</p>
+          </div>
+          <div>
+            <strong>PDF Export</strong>
+            <p>Print stylesheet dan static state untuk demo interaktif.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
