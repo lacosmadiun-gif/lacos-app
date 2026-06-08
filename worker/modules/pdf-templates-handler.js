@@ -45,9 +45,13 @@ export function createPdfTemplatesHandler({ sbFetch, ok, err }) {
 
     // GET /pdf-templates (list all)
     if (!sub && method === 'GET') {
-      const { ok: o, data } = await sbFetch(env, '/pdf_templates?order=type.asc,created_at.asc&select=id,type,name,is_active,created_at,updated_at');
+      const { ok: o, data } = await sbFetch(env, '/pdf_templates?order=type.asc,created_at.asc&select=id,type,name,is_active,created_at,updated_at,html,design_json');
       if (!o) return err('Gagal ambil templates', 500, origin);
-      return ok(data || [], origin);
+      return ok((data || []).map(({ html, design_json, ...row }) => ({
+        ...row,
+        has_html: !!String(html || '').trim(),
+        has_design_json: !!design_json,
+      })), origin);
     }
 
     // POST /pdf-templates (create)

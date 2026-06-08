@@ -2157,8 +2157,9 @@
       height: 7px;
       border-radius: 50%;
       background: var(--text3);
-      display: inline-block;
-      margin-left: 6px;
+      display: block;
+      flex-shrink: 0;
+      margin-left: 0;
       transition: background 0.3s;
     }
 
@@ -2642,8 +2643,8 @@
 
     <main class="main" onclick="sbDismissFlyout()">
       <div class="topbar">
-        <span class="tb-page-name" id="pname">Dashboard</span>
         <span class="save-dot" id="save-dot"></span>
+        <span class="tb-page-name" id="pname" hidden>Dashboard</span>
         <div style="flex:1"></div>
         <div class="tb-search" onclick="gsOpen()">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -4196,10 +4197,30 @@
           <div class="ph stagger">
             <div>
               <div class="ptitle">Template Dokumen</div>
-              <div class="psub">Editor desain PDF — kustomisasi layout, warna, dan konten</div>
+              <div class="psub">Kelola format PDF aktif untuk brief, invoice, laporan produk, dan laporan keuangan</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="btn btn-ghost" onclick="loadPdfTemplates()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                  <path d="M3 21v-5h5" />
+                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                  <path d="M16 8h5V3" />
+                </svg>
+                Refresh
+              </button>
+              <button class="btn btn-acc" onclick="tplOpenNewFromFilter()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M12 5v14" />
+                  <path d="M5 12h14" />
+                </svg>
+                Template Baru
+              </button>
             </div>
           </div>
-          <div id="tpl-list-area" style="margin-top:8px;"></div>
+          <div id="tpl-list-area" style="margin-top:8px;">
+            <div class="empty"><p style="font-size:12px">Memuat template...</p></div>
+          </div>
         </div>
 
         <!-- PDF render container — template HTML injected here at generation time -->
@@ -5793,6 +5814,167 @@
           .prod-margin-warn { background: rgba(251,146,60,.13); color: var(--warning); }
           .prod-margin-low { background: rgba(248,113,113,.13); color: var(--danger-soft); }
 
+          /* Template Dokumen redesign */
+          .tpl-summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+          .tpl-metric { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 13px 16px; min-width: 0; min-height: 82px; display: flex; flex-direction: column; justify-content: space-between; }
+          .tpl-metric-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); margin-bottom: 8px; }
+          .tpl-metric-val { font-size: 20px; font-weight: 800; letter-spacing: -.5px; line-height: 1; }
+          .tpl-metric-sub { font-size: 10px; color: var(--text3); margin-top: 5px; line-height: 1.35; }
+          .tpl-filter-bar { display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 10px 14px; margin-bottom: 12px; flex-wrap: wrap; }
+          .tpl-filter-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); white-space: nowrap; flex-shrink: 0; }
+          .tpl-filter-sep { width: 1px; height: 16px; background: var(--border2); margin: 0 4px; flex-shrink: 0; }
+          .tpl-fchip { font-size: 11px; font-weight: 600; font-family: inherit; padding: 4px 11px; border-radius: 20px; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; white-space: nowrap; transition: all .15s; }
+          .tpl-fchip:hover { color: var(--text2); }
+          .tpl-fchip.on { background: var(--card2); border-color: var(--border2); color: var(--text); }
+          .tpl-search { width: 250px; height: 30px; margin-left: auto; }
+          .tpl-layout { display: grid; grid-template-columns: minmax(0,1fr) 318px; gap: 12px; align-items: start; }
+          .tpl-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; min-width: 0; }
+          .tpl-panel-head { padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+          .tpl-panel-title { font-size: 13px; font-weight: 800; letter-spacing: -.1px; }
+          .tpl-panel-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+          .tpl-type-section { border-bottom: 1px solid var(--border); }
+          .tpl-type-section:last-child { border-bottom: 0; }
+          .tpl-type-head { min-height: 58px; padding: 13px 16px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; background: rgba(255,255,255,.015); }
+          .tpl-type-title { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 800; }
+          .tpl-type-title svg { color: var(--text3); flex-shrink: 0; }
+          .tpl-type-copy { font-size: 11px; color: var(--text3); margin-top: 3px; line-height: 1.35; }
+          .tpl-type-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
+          .tpl-row { min-height: 84px; padding: 12px 16px; border-top: 1px solid var(--border); display: grid; grid-template-columns: minmax(0,1.4fr) 120px 116px 136px auto; gap: 12px; align-items: center; position: relative; }
+          .tpl-row.active::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; border-radius: 0 2px 2px 0; background: var(--success); }
+          .tpl-main { min-width: 0; padding-left: 2px; }
+          .tpl-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 5px; }
+          .tpl-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--text3); font-size: 10.5px; line-height: 1.4; }
+          .tpl-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+          .tpl-cell-label { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .55px; color: var(--text3); margin-bottom: 5px; }
+          .tpl-cell-value { font-size: 11.5px; color: var(--text2); font-weight: 650; }
+          .tpl-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
+          .tpl-badge { min-height: 22px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 20px; font-size: 10px; font-weight: 800; letter-spacing: .35px; text-transform: uppercase; white-space: nowrap; }
+          .tpl-badge .tpl-status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+          .tpl-badge-success { background: var(--success-dim); color: var(--success); }
+          .tpl-badge-warning { background: var(--warning-dim); color: var(--warning); }
+          .tpl-badge-info { background: var(--info-dim); color: var(--info); }
+          .tpl-badge-muted { background: var(--card2); color: var(--text3); border: 1px solid var(--border); }
+          .tpl-default-box { margin: 0 16px 14px; border: 1px dashed var(--border2); background: rgba(255,255,255,.018); border-radius: var(--r-sm); min-height: 76px; padding: 13px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; }
+          .tpl-default-title { font-size: 13px; font-weight: 800; }
+          .tpl-default-copy { font-size: 11.5px; color: var(--text3); margin-top: 4px; line-height: 1.45; }
+          .tpl-side-section { border-bottom: 1px solid var(--border); padding: 14px; }
+          .tpl-side-section:last-child { border-bottom: 0; }
+          .tpl-side-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .7px; color: var(--text3); margin-bottom: 10px; }
+          .tpl-doc-type { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 9px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); }
+          .tpl-doc-type:last-child { border-bottom: 0; }
+          .tpl-doc-ico { width: 28px; height: 28px; border-radius: var(--r-sm); background: var(--card2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text3); }
+          .tpl-doc-title { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .tpl-doc-sub { font-size: 10.5px; color: var(--text3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .tpl-audit-row { display: grid; grid-template-columns: 9px minmax(0,1fr); gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+          .tpl-audit-row:last-child { border-bottom: 0; }
+          .tpl-audit-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; background: var(--text3); }
+          .tpl-audit-dot.ok { background: var(--success); }
+          .tpl-audit-dot.warn { background: var(--warning); }
+          .tpl-audit-dot.info { background: var(--info); }
+          .tpl-audit-main { font-size: 11.5px; color: var(--text2); line-height: 1.45; }
+          .tpl-audit-time { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+          /* Visual Designer redesign */
+          .pdfd { position: fixed; inset: 0; z-index: 9100; display: grid; grid-template-rows: 48px 1fr 28px; background: var(--bg); color: var(--text); overflow: hidden; }
+          .pdfd * { box-sizing: border-box; }
+          .pdfd button, .pdfd input, .pdfd select, .pdfd textarea {font-family: var(--font);}
+          .pdfd-topbar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--bg2); border-bottom: 1px solid var(--border); min-width: 0; }
+          .pdfd-title-stack { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+          .pdfd-kicker { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0; color: var(--text3); line-height: 1; }
+          .pdfd-name { height: 24px; width: min(320px,28vw); min-width: 190px; border: 1px solid transparent; background: transparent; color: var(--text); border-radius: 6px; padding: 0 7px; font-size: 13px; font-weight: 800; outline: none; }
+          .pdfd-name:hover, .pdfd-name:focus { background: var(--card); border-color: var(--border2); }
+          .pdfd-spacer { flex: 1; min-width: 8px; }
+          .pdfd-sep { width: 1px; height: 18px; background: var(--border2); flex-shrink: 0; }
+          .pdfd-btn, .pdfd-icon-btn, .pdfd-chip, .pdfd-tool { border: 1px solid var(--border); background: var(--card); color: var(--text2); border-radius: 7px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; font-size: 11px; font-weight: 750; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, color .15s, box-shadow .15s; }
+          .pdfd-btn:hover, .pdfd-icon-btn:hover, .pdfd-chip:hover, .pdfd-tool:hover { background: var(--card2); border-color: var(--border2); color: var(--text); }
+          .pdfd-btn.primary { background: linear-gradient(135deg,var(--accent),var(--accent2)); border-color: rgba(255,255,255,.16); color: #fff; box-shadow: 0 3px 12px var(--accent-glow); }
+          .pdfd-btn.ghost, .pdfd-icon-btn.ghost { background: transparent; border-color: transparent; }
+          .pdfd-btn.danger { color: var(--accent2); }
+          .pdfd-icon-btn { width: 32px; padding: 0; flex-shrink: 0; }
+          .pdfd-icon { width: 15px; height: 15px; flex-shrink: 0; }
+          .pdfd-chip { min-height: 28px; background: transparent; color: var(--text3); border-color: transparent; padding: 0 9px; }
+          .pdfd-chip.on { background: var(--card2); color: var(--text); border-color: var(--border2); }
+          .pdfd-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 20px; padding: 0 7px; border-radius: 20px; background: var(--card2); color: var(--text3); font-size: 10px; font-weight: 800; white-space: nowrap; }
+          .pdfd-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px var(--success-dim); flex-shrink: 0; }
+          .pdfd-workspace { min-height: 0; display: grid; grid-template-columns: 288px minmax(520px,1fr) 330px; background: var(--bg); overflow: hidden; }
+          .pdfd-panel { min-height: 0; background: var(--bg2); display: flex; flex-direction: column; overflow: hidden; }
+          .pdfd-left { border-right: 1px solid var(--border); }
+          .pdfd-right { border-left: 1px solid var(--border); }
+          .pdfd-panel-head { min-height: 48px; padding: 9px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+          .pdfd-panel-title { min-width: 0; font-size: 13px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          .pdfd-panel-sub { margin-top: 2px; font-size: 10.5px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .pdfd-tabs { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+          .pdfd-tab { border: 1px solid transparent; background: transparent; color: var(--text3); height: 28px; padding: 0 9px; border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer; }
+          .pdfd-tab:hover { color: var(--text2); background: rgba(255,255,255,.025); }
+          .pdfd-tab.on { color: var(--text); background: var(--card2); border-color: var(--border2); }
+          .pdfd-panel-body { min-height: 0; overflow: auto; padding: 12px; }
+          .pdfd-section { margin-bottom: 16px; }
+          .pdfd-section:last-child { margin-bottom: 0; }
+          .pdfd-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0; color: var(--text3); }
+          .pdfd-grid-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+          .pdfd-tool { width: 100%; justify-content: flex-start; min-height: 38px; padding: 0 10px; background: var(--card); }
+          .pdfd-tool .pdfd-icon { color: var(--text3); }
+          .pdfd-search { width: 100%; height: 34px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); color: var(--text); outline: none; padding: 0 10px; font-size: 12px; font-weight: 600; }
+          .pdfd-search:focus { border-color: rgba(232,41,58,.45); box-shadow: 0 0 0 3px var(--accent-dim); }
+          .pdfd-card { border: 1px solid var(--border); background: var(--card); border-radius: 8px; overflow: hidden; }
+          .pdfd-row { min-height: 34px; padding: 7px 9px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 16px minmax(0,1fr) auto; gap: 8px; align-items: center; color: var(--text2); cursor: pointer; font-size: 11.5px; font-weight: 700; }
+          .pdfd-row:last-child { border-bottom: 0; }
+          .pdfd-row:hover { background: rgba(255,255,255,.025); color: var(--text); }
+          .pdfd-row.on { background: var(--accent-dim); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+          .pdfd-row.band { grid-template-columns: 10px minmax(0,1fr) auto; font-size: 10.5px; text-transform: uppercase; color: var(--text3); background: rgba(255,255,255,.018); }
+          .pdfd-row-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .pdfd-row-meta { font-family: var(--mono); font-size: 10px; color: var(--text3); }
+          .pdfd-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .75; }
+          .pdfd-main { min-width: 0; min-height: 0; display: grid; grid-template-rows: 44px 1fr; background: #202124; overflow: hidden; }
+          .pdfd-canvas-toolbar {display: flex;align-items: center;gap: 6px;min-width: 0;padding: 7px 12px;background: #15161b;border-bottom: 1px solid rgba(255,255,255,.09);color: var(--text2);}
+          .pdfd-canvas-title { min-width: 0; font-size: 11px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 0; white-space: nowrap; }
+          .pdfd-zoom-group { display: flex; align-items: center; gap: 3px; padding: 2px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); border-radius: 8px; }
+          .pdfd-zoom-label { width: 52px; text-align: center; font-size: 11px; font-weight: 800; font-family: var(--mono); color: var(--text2); }
+          .pdfd-stage { flex: 1; min-height: 0; overflow: auto; padding: 28px; background: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px), #d2d4d8; background-size: 20px 20px; display: flex; justify-content: center; align-items: flex-start; }
+          .pdfd-canvas-wrap { flex-shrink: 0; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 12px 34px rgba(0,0,0,.34)); }
+          .pdfd-page { background: #fff; color: #111827; position: relative; box-shadow: var(--shadow-sm); overflow: hidden; }
+          .pdfd-margin-guide { position: absolute; border: 1px dashed rgba(79,163,224,.35); pointer-events: none; z-index: 0; }
+          .pdfd-band { position: relative; border-bottom: 1px solid rgba(17,24,39,.1); box-sizing: border-box; overflow: visible; }
+          .pdfd-band-header { background: rgba(79,163,224,.08); }
+          .pdfd-band-detail { background: rgba(251,146,60,.08); }
+          .pdfd-band-footer { background: rgba(34,197,94,.08); }
+          .pdfd-band-custom { background: rgba(139,139,158,.08); }
+          .pdfd-band.on { outline: 2px solid var(--band-color,#4fa3e0); outline-offset: -2px; }
+          .pdfd-band-label { position: absolute; top: 0; left: 0; height: 19px; border: 0; border-bottom-right-radius: 4px; padding: 0 7px; color: #fff; background: var(--band-color,#4fa3e0); font-size: 8px; font-weight: 800; letter-spacing: 0; font-family: var(--font); cursor: pointer; z-index: 8; }
+          .pdfd-empty-band { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: rgba(0,0,0,.24); pointer-events: none; padding-top: 12px; }
+          .pdfd-resize-band { position: absolute; bottom: 0; left: 0; right: 0; height: 5px; cursor: ns-resize; z-index: 7; }
+          .pdfd-prop-body { min-height: 0; overflow: auto; padding: 12px; }
+          .pdfd-selected { border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+          .pdfd-selected-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+          .pdfd-selected-name { font-size: 13px; font-weight: 800; }
+          .pdfd-selected-kind { margin-top: 2px; font-size: 10.5px; color: var(--text3); }
+          .pdfd-badge { display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 8px; border-radius: 20px; background: var(--info-dim); color: var(--info); font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0; white-space: nowrap; }
+          .pdfd-badge.warn { background: var(--warning-dim); color: var(--warning); }
+          .pdfd-badge.ok { background: var(--success-dim); color: var(--success); }
+          .pdfd-badge.muted { background: var(--card2); color: var(--text3); border: 1px solid var(--border); }
+          .pdfd-field-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+          .pdfd-field { min-width: 0; margin-bottom: 8px; }
+          .pdfd-field.full { grid-column: 1 / -1; }
+          .pdfd-field label { display: block; margin-bottom: 5px; font-size: 9.5px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 0; }
+          .pdfd-input, .pdfd-select, .pdfd-textarea { width: 100%; min-height: 32px; border: 1px solid var(--border); background: var(--card2); color: var(--text); border-radius: 7px; outline: none; padding: 0 9px; font-size: 11.5px; font-weight: 700; }
+          .pdfd-textarea { height: 58px; padding: 7px 9px; resize: vertical; line-height: 1.4; }
+          .pdfd-input[type="color"] { padding: 2px; cursor: pointer; }
+          .pdfd-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+          .pdfd-input[type="number"]::-webkit-inner-spin-button,
+          .pdfd-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+          .pdfd-select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--text3) 50%), linear-gradient(135deg, var(--text3) 50%, transparent 50%); background-position: calc(100% - 13px) 13px, calc(100% - 8px) 13px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 24px; }
+          .pdfd-prop-group { border: 1px solid var(--border); background: var(--card); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+          .pdfd-prop-head { min-height: 38px; padding: 9px 11px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 850; }
+          .pdfd-prop-content { padding: 11px; }
+          .pdfd-align-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+          .pdfd-toggle-row { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding: 7px 0; font-size: 11.5px; font-weight: 700; color: var(--text2); }
+          .pdfd-toggle-row:last-child { border-bottom: 0; }
+          .pdfd-checkbox { width: 15px; height: 15px; accent-color: var(--accent); flex-shrink: 0; }
+          .pdfd-footerbar { display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--bg2); border-top: 1px solid var(--border); color: var(--text3); font-size: 10.5px; font-weight: 700; min-width: 0; }
+          .pdfd-footerbar .right { margin-left: auto; display: flex; align-items: center; gap: 12px; min-width: 0; }
+          .pdfd-panel-body::-webkit-scrollbar, .pdfd-prop-body::-webkit-scrollbar, .pdfd-stage::-webkit-scrollbar { width: 8px; height: 8px; }
+          .pdfd-panel-body::-webkit-scrollbar-thumb, .pdfd-prop-body::-webkit-scrollbar-thumb, .pdfd-stage::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 20px; }
+
           /* 2.7 Responsive Penjualan */
           #ord-tabs {
             overflow-x: auto;
@@ -5812,6 +5994,15 @@
             .prod-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
             .prod-filter-bar { align-items: stretch; }
             .prod-filter-bar #prod-srch { width: 100% !important; }
+            .tpl-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .tpl-filter-bar { align-items: stretch; }
+            .tpl-search { width: 100%; margin-left: 0; }
+            .tpl-layout { grid-template-columns: minmax(0,1fr); }
+            .tpl-type-head, .tpl-default-box { grid-template-columns: minmax(0,1fr); }
+            .tpl-type-actions { justify-content: flex-start; }
+            .tpl-row { grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+            .tpl-row .tpl-data-cell { display: none; }
+            .tpl-row-actions { justify-content: flex-end; }
             .keu-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
             .keu-filter-bar { align-items: stretch; }
             .keu-filter-bar #pb-search { width: 100% !important; }
@@ -15560,7 +15751,7 @@
             catch (e) { area.innerHTML = '<div style="color:var(--accent2)">Gagal memuat: ' + esc(e.message) + '</div>'; }
           }
 
-          function rPdfTemplateList() {
+          function rPdfTemplateListLegacy() {
             const area = document.getElementById('tpl-list-area');
             if (!area) return;
             const types = [
@@ -15592,6 +15783,314 @@
                 ${rows || '<div style="font-size:13px;color:var(--text3);">Belum ada template — menggunakan default bawaan.</div>'}
               </div>`;
             }).join('');
+          }
+
+          const _TPL_TYPES = [
+            { key: 'brief',            label: 'Brief Estimasi',    short: 'Brief',    sub: 'PDF estimasi produk dari landing page',             usage: 'Landing page' },
+            { key: 'invoice',          label: 'Invoice / Nota',    short: 'Invoice',  sub: 'Cetak kwitansi per order di modul Penjualan',       usage: 'Penjualan' },
+            { key: 'laporan_produk',   label: 'Laporan Produk',    short: 'Produk',   sub: 'Export PDF detail produk, dimensi, dan HPP',        usage: 'Produk' },
+            { key: 'laporan_keuangan', label: 'Laporan Keuangan',  short: 'Keuangan', sub: 'P&L, cashflow, neraca, dan P&L per order',          usage: 'Keuangan' },
+          ];
+          let _tplFilterType = 'all';
+          let _tplFilterStatus = 'all';
+          let _tplSearch = '';
+
+          function tplTypeMeta(type) {
+            return _TPL_TYPES.find(t => t.key === type) || { key: type, label: type, short: type, sub: '', usage: '-' };
+          }
+
+          function tplIcon(type) {
+            const map = {
+              brief: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v6h6"/></svg>',
+              invoice: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>',
+              laporan_produk: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg>',
+              laporan_keuangan: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l3-3 4 4 5-8"/></svg>',
+            };
+            return map[type] || map.brief;
+          }
+
+          function tplBadge(kind, label, dot = false) {
+            const cls = {
+              success: 'tpl-badge-success',
+              warning: 'tpl-badge-warning',
+              info: 'tpl-badge-info',
+              muted: 'tpl-badge-muted',
+            }[kind] || 'tpl-badge-muted';
+            return `<span class="tpl-badge ${cls}">${dot ? '<span class="tpl-status-dot"></span>' : ''}${esc(label)}</span>`;
+          }
+
+          function tplDate(v) {
+            if (!v) return '-';
+            const d = new Date(v);
+            if (Number.isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+          }
+
+          function tplModeLabel(tpl) {
+            if (tpl?.has_design_json) return 'Visual Designer';
+            if (tpl?.has_html) return 'HTML Legacy';
+            if (tpl && ('has_design_json' in tpl || 'has_html' in tpl)) return 'Kosong';
+            return 'Visual Designer';
+          }
+
+          function tplSetTypeFilter(type) {
+            _tplFilterType = type || 'all';
+            rPdfTemplateList();
+          }
+
+          function tplSetStatusFilter(status) {
+            _tplFilterStatus = status || 'all';
+            rPdfTemplateList();
+          }
+
+          function tplSetSearch(value) {
+            _tplSearch = value || '';
+            rPdfTemplateList();
+          }
+
+          function tplOpenNewFromFilter() {
+            const type = _tplFilterType && _tplFilterType !== 'all' ? _tplFilterType : 'invoice';
+            openPdfDesigner(null, type);
+          }
+
+          function tplMatchesFilters(tpl) {
+            const q = _tplSearch.trim().toLowerCase();
+            if (_tplFilterStatus === 'active' && !tpl.is_active) return false;
+            if (_tplFilterStatus === 'draft' && tpl.is_active) return false;
+            if (_tplFilterStatus === 'default') return false;
+            if (!q) return true;
+            const meta = tplTypeMeta(tpl.type);
+            return [tpl.name, meta.label, tplModeLabel(tpl)].some(v => String(v || '').toLowerCase().includes(q));
+          }
+
+          function tplRow(tpl) {
+            const meta = tplTypeMeta(tpl.type);
+            const id = esc(tpl.id);
+            const type = esc(tpl.type);
+            const status = tpl.is_active ? tplBadge('success', 'Aktif', true) : tplBadge('warning', 'Draft', true);
+            const mode = tplModeLabel(tpl);
+            const updated = tplDate(tpl.updated_at || tpl.created_at);
+            const usage = tpl.is_active ? `Dipakai ${meta.usage}` : 'Belum dipakai';
+            return `
+              <div class="tpl-row ${tpl.is_active ? 'active' : ''}">
+                <div class="tpl-main">
+                  <div class="tpl-name">${esc(tpl.name || 'Tanpa nama')}</div>
+                  <div class="tpl-meta"><span>${esc(usage)}</span><span class="tpl-dot"></span><span>${esc(meta.label)}</span></div>
+                </div>
+                <div class="tpl-data-cell">
+                  <div class="tpl-cell-label">Status</div>
+                  ${status}
+                </div>
+                <div class="tpl-data-cell">
+                  <div class="tpl-cell-label">Mode</div>
+                  <div class="tpl-cell-value">${esc(mode)}</div>
+                </div>
+                <div class="tpl-data-cell">
+                  <div class="tpl-cell-label">Update</div>
+                  <div class="tpl-cell-value">${esc(updated)}</div>
+                </div>
+                <div class="tpl-row-actions">
+                  ${!tpl.is_active ? `<button class="btn btn-sm btn-ghost" onclick="activatePdfTemplate('${id}')">Aktifkan</button>` : ''}
+                  <button class="btn-icon" title="Preview" onclick="previewPdfTemplateById('${id}','${type}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  <button class="btn-icon" title="Edit" onclick="openPdfDesigner('${id}','${type}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                  <button class="btn-icon" title="Duplicate" onclick="duplicatePdfTemplate('${id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
+                  ${tpl.is_active
+                    ? `<button class="btn-icon" disabled title="Template aktif tidak bisa dihapus"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6l-1 14H6L5 6"/><path d="M8 6V4h8v2"/></svg></button>`
+                    : `<button class="btn-icon" title="Hapus" style="color:var(--accent2)" onclick="deletePdfTemplate('${id}')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6l-1 14H6L5 6"/><path d="M8 6V4h8v2"/></svg></button>`}
+                </div>
+              </div>`;
+          }
+
+          function tplDefaultBox(t) {
+            return `
+              <div class="tpl-default-box">
+                <div>
+                  <div class="tpl-default-title">Default bawaan sedang dipakai</div>
+                  <div class="tpl-default-copy">Belum ada custom template untuk tipe ini. Generate PDF tetap berjalan lewat fallback bawaan.</div>
+                </div>
+                <button class="btn btn-sm btn-ghost" onclick="previewPdfDefault('${esc(t.key)}')">Preview Default</button>
+              </div>`;
+          }
+
+          function tplTypeSection(t, allRows) {
+            const visibleRows = allRows.filter(tplMatchesFilters);
+            const active = allRows.find(x => x.is_active);
+            const isDefaultActive = !active;
+            const showDefault = isDefaultActive && ['all', 'active', 'default'].includes(_tplFilterStatus) && (!_tplSearch || 'default bawaan'.includes(_tplSearch.toLowerCase()) || t.label.toLowerCase().includes(_tplSearch.toLowerCase()));
+            if (!visibleRows.length && !showDefault) return '';
+            const headBadge = active
+              ? tplBadge('success', 'Aktif', true)
+              : tplBadge('muted', 'Default Aktif');
+            return `
+              <div class="tpl-type-section">
+                <div class="tpl-type-head">
+                  <div>
+                    <div class="tpl-type-title">${tplIcon(t.key)}${esc(t.label)}</div>
+                    <div class="tpl-type-copy">${esc(t.sub)}</div>
+                  </div>
+                  <div class="tpl-type-actions">
+                    ${headBadge}
+                    <button class="btn btn-sm btn-ghost" onclick="openPdfDesigner(null,'${esc(t.key)}')">Template Baru</button>
+                  </div>
+                </div>
+                ${visibleRows.map(tplRow).join('')}
+                ${showDefault ? tplDefaultBox(t) : ''}
+              </div>`;
+          }
+
+          function tplSidePanel(list) {
+            const typeRows = _TPL_TYPES.map(t => {
+              const rows = list.filter(x => x.type === t.key);
+              const active = rows.find(x => x.is_active);
+              const sub = active ? active.name : 'Default bawaan';
+              const badge = active ? tplBadge('success', 'Aktif') : tplBadge('muted', 'Default');
+              return `
+                <div class="tpl-doc-type">
+                  <div class="tpl-doc-ico">${tplIcon(t.key)}</div>
+                  <div><div class="tpl-doc-title">${esc(t.short)}</div><div class="tpl-doc-sub">${esc(sub)}</div></div>
+                  ${badge}
+                </div>`;
+            }).join('');
+            return `
+              <aside class="tpl-panel">
+                <div class="tpl-panel-head">
+                  <div>
+                    <div class="tpl-panel-title">Status Tipe Dokumen</div>
+                    <div class="tpl-panel-sub">Ringkasan konfigurasi aktif</div>
+                  </div>
+                </div>
+                <div class="tpl-side-section">
+                  <div class="tpl-side-title">Tipe</div>
+                  ${typeRows}
+                </div>
+                <div class="tpl-side-section">
+                  <div class="tpl-side-title">Perhatian</div>
+                  <div class="tpl-audit-row"><span class="tpl-audit-dot ok"></span><div><div class="tpl-audit-main">Template aktif terkunci dari hapus.</div><div class="tpl-audit-time">Sesuai aturan Worker</div></div></div>
+                  <div class="tpl-audit-row"><span class="tpl-audit-dot warn"></span><div><div class="tpl-audit-main">Mode HTML Legacy ditandai kalau metadata API tersedia.</div><div class="tpl-audit-time">Tidak mengubah editor</div></div></div>
+                  <div class="tpl-audit-row"><span class="tpl-audit-dot info"></span><div><div class="tpl-audit-main">Default bawaan tampil sebagai fallback aktif.</div><div class="tpl-audit-time">Tidak tersimpan di database</div></div></div>
+                </div>
+              </aside>`;
+          }
+
+          function rPdfTemplateList() {
+            const area = document.getElementById('tpl-list-area');
+            if (!area) return;
+            const keepSearchFocus = document.activeElement?.id === 'tpl-search';
+            const list = Array.isArray(_tplList) ? _tplList : [];
+            const total = list.length;
+            const active = list.filter(x => x.is_active).length;
+            const draft = total - active;
+            const defaultActive = _TPL_TYPES.filter(t => !list.some(x => x.type === t.key && x.is_active)).length;
+            const latest = [...list].sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0))[0];
+            const typeFiltered = _TPL_TYPES.filter(t => _tplFilterType === 'all' || t.key === _tplFilterType);
+            const sections = typeFiltered.map(t => tplTypeSection(t, list.filter(x => x.type === t.key))).filter(Boolean).join('');
+            const statusBtn = s => `class="tpl-fchip ${_tplFilterStatus === s ? 'on' : ''}" onclick="tplSetStatusFilter('${s}')"`;
+            const typeBtn = t => `class="tpl-fchip ${_tplFilterType === t ? 'on' : ''}" onclick="tplSetTypeFilter('${t}')"`;
+            area.innerHTML = `
+              <div class="tpl-summary stagger">
+                <div class="tpl-metric"><div class="tpl-metric-label">Template Custom ${tplBadge('muted', String(total))}</div><div><div class="tpl-metric-val">${total}</div><div class="tpl-metric-sub">Custom template tersimpan</div></div></div>
+                <div class="tpl-metric"><div class="tpl-metric-label">Aktif ${tplBadge(active === _TPL_TYPES.length ? 'success' : 'warning', String(active))}</div><div><div class="tpl-metric-val">${active}</div><div class="tpl-metric-sub">${active + defaultActive} tipe punya fallback aktif</div></div></div>
+                <div class="tpl-metric"><div class="tpl-metric-label">Draft ${tplBadge(draft ? 'warning' : 'muted', String(draft))}</div><div><div class="tpl-metric-val">${draft}</div><div class="tpl-metric-sub">Belum dipakai untuk generate PDF</div></div></div>
+                <div class="tpl-metric"><div class="tpl-metric-label">Terakhir Update</div><div><div class="tpl-metric-val" style="font-size:18px">${latest ? tplDate(latest.updated_at || latest.created_at) : '-'}</div><div class="tpl-metric-sub">${latest ? esc(latest.name) : 'Belum ada custom template'}</div></div></div>
+              </div>
+              <div class="tpl-filter-bar stagger">
+                <span class="tpl-filter-label">Tipe</span>
+                <button ${typeBtn('all')}>Semua</button>
+                ${_TPL_TYPES.map(t => `<button ${typeBtn(t.key)}>${esc(t.short)}</button>`).join('')}
+                <span class="tpl-filter-sep"></span>
+                <span class="tpl-filter-label">Status</span>
+                <button ${statusBtn('all')}>Semua</button>
+                <button ${statusBtn('active')}>Aktif</button>
+                <button ${statusBtn('draft')}>Draft</button>
+                <button ${statusBtn('default')}>Default</button>
+                <input id="tpl-search" class="inp tpl-search" value="${esc(_tplSearch)}" oninput="tplSetSearch(this.value)" placeholder="Cari nama template..." />
+              </div>
+              <div class="tpl-layout stagger">
+                <div class="tpl-panel">
+                  <div class="tpl-panel-head">
+                    <div><div class="tpl-panel-title">Library Template</div><div class="tpl-panel-sub">Satu template aktif per tipe dokumen</div></div>
+                  </div>
+                  ${sections || '<div class="empty"><p style="font-size:12px">Tidak ada template sesuai filter.</p></div>'}
+                </div>
+                ${tplSidePanel(list)}
+              </div>`;
+            const search = document.getElementById('tpl-search');
+            if (search && keepSearchFocus) {
+              search.focus();
+              const len = search.value.length;
+              search.setSelectionRange(len, len);
+            }
+          }
+
+          function showTplPreviewModal(url, title, filename) {
+            const old = document.getElementById('tpl-preview-modal');
+            if (old) old.remove();
+            const modal = document.createElement('div');
+            modal.id = 'tpl-preview-modal';
+            modal.style.cssText = 'position:fixed;inset:0;z-index:9300;background:rgba(0,0,0,.75);display:flex;flex-direction:column;';
+            modal.innerHTML = `
+              <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--bg2);flex-shrink:0;border-bottom:1px solid var(--border);">
+                <span style="font-size:13px;font-weight:700;">${esc(title || 'Preview Template')}</span>
+                <div style="flex:1"></div>
+                <a href="${esc(url)}" download="${esc(filename || 'preview-template.pdf')}" class="btn btn-sm btn-ghost">Download</a>
+                <button id="tpl-preview-close" class="btn btn-sm btn-ghost">Tutup</button>
+              </div>
+              <iframe src="${esc(url)}" style="flex:1;border:none;width:100%;background:#fff;"></iframe>`;
+            document.body.appendChild(modal);
+            document.getElementById('tpl-preview-close').addEventListener('click', () => {
+              if (String(url).startsWith('blob:')) URL.revokeObjectURL(url);
+              modal.remove();
+            });
+          }
+
+          async function tplPreviewTemplate(tpl, type, title) {
+            const sample = JSON.parse(JSON.stringify(_TPL_SAMPLE_DATA[type] || {}));
+            if (sample.qr_url) { try { sample.qr_dataurl = await _qrToDataUrl(sample.qr_url); } catch (_) {} }
+            let design = tpl?.design_json;
+            if (typeof design === 'string') { try { design = JSON.parse(design); } catch (_) { design = null; } }
+            if (design) {
+              let blobUrl;
+              try { blobUrl = await renderDesignToPdf(design, sample, null, { preview: true }); }
+              catch (e) { toast('Preview gagal: ' + e.message, 'error'); return; }
+              showTplPreviewModal(blobUrl, title || tpl?.name, 'preview-' + type + '.pdf');
+              return;
+            }
+            const html = tpl?.html || _PDF_DEFAULT_TEMPLATES[type] || '';
+            if (!html) { toast('Template kosong', 'error'); return; }
+            _initPdfHandlebars();
+            let rendered;
+            try { rendered = Handlebars.compile(html)(sample); }
+            catch (e) { toast('Template error: ' + e.message, 'error'); return; }
+            const blob = new Blob(['<!doctype html><html><head><meta charset="UTF-8"><style>' + (tpl?.css || '') + '</style></head><body>' + rendered + '</body></html>'], { type: 'text/html' });
+            showTplPreviewModal(URL.createObjectURL(blob), title || tpl?.name || 'Default Template', 'preview-' + type + '.html');
+          }
+
+          async function previewPdfTemplateById(id, type) {
+            try {
+              const tpl = await api('GET', '/pdf-templates/' + id);
+              await tplPreviewTemplate(tpl, tpl.type || type, tpl.name);
+            } catch (e) { toast('Preview gagal: ' + e.message, 'error'); }
+          }
+
+          async function previewPdfDefault(type) {
+            await tplPreviewTemplate({ type, html: _PDF_DEFAULT_TEMPLATES[type], css: '' }, type, 'Default ' + tplTypeMeta(type).label);
+          }
+
+          async function duplicatePdfTemplate(id) {
+            try {
+              const tpl = await api('GET', '/pdf-templates/' + id);
+              const name = (tpl.name || 'Template') + ' Copy';
+              await api('POST', '/pdf-templates', {
+                type: tpl.type,
+                name,
+                html: tpl.html || '',
+                css: tpl.css || '',
+                design_json: tpl.design_json || null,
+              });
+              toast('Template diduplikasi');
+              _tplList = await api('GET', '/pdf-templates');
+              rPdfTemplateList();
+            } catch (e) { toast('Gagal duplicate: ' + e.message, 'error'); }
           }
 
           async function openPdfTemplateEditor(id, type) {
@@ -15727,6 +16226,7 @@
           let _dsDrag = null, _dsEditingId = null, _dsEditingType = null;
           let _dsPanning = false, _dsPanDrag = null;
           let _dsSnapOn = true, _dsSnap = 0.5;
+          let _dsSnapTimer = null;
 
           function _dsDefaultJson() {
             return { version: 1, pageWidth: 210, pageHeight: 297, marginTop: 15, marginBottom: 15, marginLeft: 15, marginRight: 15,
@@ -15746,18 +16246,43 @@
           }
 
           function _dsSaveSnap() {
+            if (!_dsJson) return;
+            const snap = JSON.stringify(_dsJson);
+            if (_dsHistory[_dsHistIdx] === snap) return;
             _dsHistory = _dsHistory.slice(0, _dsHistIdx + 1);
-            _dsHistory.push(JSON.stringify(_dsJson));
+            _dsHistory.push(snap);
             _dsHistIdx = _dsHistory.length - 1;
           }
 
+          function _dsQueueSnap(delay = 250) {
+            if (_dsSnapTimer) clearTimeout(_dsSnapTimer);
+            _dsSnapTimer = setTimeout(() => {
+              _dsSnapTimer = null;
+              _dsSaveSnap();
+            }, delay);
+          }
+
+          function _dsFlushSnap() {
+            if (!_dsSnapTimer) return;
+            clearTimeout(_dsSnapTimer);
+            _dsSnapTimer = null;
+            _dsSaveSnap();
+          }
+
+          function _dsClearPendingSnap() {
+            if (_dsSnapTimer) clearTimeout(_dsSnapTimer);
+            _dsSnapTimer = null;
+          }
+
           function _dsUndo() {
+            _dsFlushSnap();
             if (_dsHistIdx <= 0) return;
             _dsHistIdx--; _dsJson = JSON.parse(_dsHistory[_dsHistIdx]);
             _dsSelIds = []; _dsRenderCanvas(); _dsRenderProps();
           }
 
           function _dsRedo() {
+            _dsFlushSnap();
             if (_dsHistIdx >= _dsHistory.length - 1) return;
             _dsHistIdx++; _dsJson = JSON.parse(_dsHistory[_dsHistIdx]);
             _dsSelIds = []; _dsRenderCanvas(); _dsRenderProps();
@@ -15769,6 +16294,160 @@
 
           function _dsElLabel(t) {
             return { label: 'Teks Statis', variable: 'Variabel', line: 'Garis', rectangle: 'Kotak', image: 'Gambar', qr: 'QR Code' }[t] || t;
+          }
+
+          function _dsIcon(name) {
+            const attrs = 'class="pdfd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"';
+            const map = {
+              close: '<path d="M18 6 6 18M6 6l12 12"/>',
+              undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-1"/>',
+              redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h1"/>',
+              eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+              save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+              text: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+              variable: '<path d="M4 7V4h16v3M8 20h8"/><path d="M12 4v16"/><path d="M19 13H5"/>',
+              line: '<path d="M5 12h14"/>',
+              rectangle: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+              image: '<rect x="3" y="5" width="18" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="m21 16-5-5L5 21"/>',
+              qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M15 15h1v1h-1zM19 15h1v1h-1zM15 19h1v1h-1zM18 18h2v2h-2z"/>',
+              plus: '<path d="M12 5v14M5 12h14"/>',
+              minus: '<path d="M5 12h14"/>',
+              lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+              layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+              data: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+              alignLeft: '<path d="M4 6h16M4 12h10M4 18h14"/>',
+              alignCenter: '<path d="M4 6h16M7 12h10M5 18h14"/>',
+              alignRight: '<path d="M4 6h16M10 12h10M6 18h14"/>',
+            };
+            return `<svg ${attrs}>${map[name] || map.text}</svg>`;
+          }
+
+          function _dsBandMeta(type) {
+            return {
+              header: { label: 'HEADER', color: '#4fa3e0', hint: 'Kop dan identitas dokumen' },
+              detail: { label: 'DETAIL', color: '#fb923c', hint: 'Area isi atau loop data' },
+              footer: { label: 'FOOTER', color: '#22c55e', hint: 'Total, catatan, tanda tangan' },
+            }[type] || { label: String(type || 'BAND').toUpperCase(), color: '#8b8b9e', hint: 'Custom band' };
+          }
+
+          function _dsSwitchPane(name) {
+            document.querySelectorAll('#pdf-designer-overlay .pdfd-tab[data-pane]').forEach(btn => btn.classList.toggle('on', btn.dataset.pane === name));
+            document.querySelectorAll('#pdf-designer-overlay [data-pane-body]').forEach(pane => pane.hidden = pane.dataset.paneBody !== name);
+          }
+
+          function _dsSelectPropsMode(mode) {
+            if (mode === 'page') {
+              _dsSelIds = [];
+              _dsSelBandId = null;
+            } else if (mode === 'band') {
+              _dsSelIds = [];
+              if (!_dsSelBandId) _dsSelBandId = _dsJson?.bands?.[0]?.id || null;
+            } else if (mode === 'element' && !_dsSelIds.length) {
+              toast('Pilih elemen di canvas atau layer', 'error');
+              _dsRenderDesignerChrome();
+              return;
+            }
+            _dsRenderCanvas();
+            _dsRenderProps();
+          }
+
+          function _dsField(label, html, full = false) {
+            return `<div class="pdfd-field${full ? ' full' : ''}"><label>${label}</label>${html}</div>`;
+          }
+
+          function _dsInput(attrs = '') {
+            return `<input class="pdfd-input" ${attrs}>`;
+          }
+
+          function _dsSelect(attrs = '', optionsHtml = '') {
+            return `<select class="pdfd-select" ${attrs}>${optionsHtml}</select>`;
+          }
+
+          function _dsTextarea(attrs = '', value = '') {
+            return `<textarea class="pdfd-textarea" ${attrs}>${esc(value || '')}</textarea>`;
+          }
+
+          function _dsVarOptions(selected = '') {
+            const vars = _TPL_VARS[_dsEditingType] || [];
+            return vars.map(([k]) => `<option value="${esc(k)}"${selected === k ? ' selected' : ''}>${esc(k)}</option>`).join('');
+          }
+
+          function _dsElementIcon(type) {
+            return _dsIcon(type === 'label' ? 'text' : type);
+          }
+
+          function _dsUpdateDesignerChromeText() {
+            const zoom = document.getElementById('ds-zoom-label');
+            if (zoom) zoom.textContent = Math.round(_dsScale * 40) + '%';
+            const snap = document.getElementById('ds-snap-btn');
+            if (snap) {
+              snap.textContent = _dsSnapOn ? `Snap ${_dsSnap}mm` : 'Snap OFF';
+              snap.classList.toggle('on', _dsSnapOn);
+            }
+            const status = document.getElementById('ds-status-text');
+            if (status && _dsJson) {
+              const elCount = (_dsJson.bands || []).reduce((n, b) => n + (b.elements || []).length, 0);
+              status.textContent = `${elCount} element`;
+            }
+            const bandStatus = document.getElementById('ds-band-status');
+            if (bandStatus && _dsJson) bandStatus.textContent = `${(_dsJson.bands || []).length} band`;
+            const pagePill = document.getElementById('ds-page-size-pill');
+            if (pagePill && _dsJson) pagePill.textContent = `${_dsJson.pageWidth || 210} x ${_dsJson.pageHeight || 297} mm`;
+            const propsMode = _dsSelIds.length ? 'element' : (_dsSelBandId ? 'band' : 'page');
+            document.querySelectorAll('#pdf-designer-overlay .pdfd-tab[data-props-mode]').forEach(btn => btn.classList.toggle('on', btn.dataset.propsMode === propsMode));
+          }
+
+          function _dsRenderDesignerChrome() {
+            _dsUpdateDesignerChromeText();
+            _dsRenderLayerTree();
+            _dsRenderDataTree();
+          }
+
+          function _dsRenderLayerTree() {
+            const box = document.getElementById('ds-layer-tree');
+            if (!box || !_dsJson) return;
+            const chunks = [];
+            for (const band of (_dsJson.bands || [])) {
+              const meta = _dsBandMeta(band.type);
+              chunks.push(`<div class="pdfd-row band${(!_dsSelIds.length && _dsSelBandId === band.id) ? ' on' : ''}" onclick="_dsBandLabelClick('${band.id}',event)">
+                <span class="pdfd-dot" style="color:${meta.color}"></span>
+                <span class="pdfd-row-title">${meta.label}${band.dataSource ? ' (' + esc(band.dataSource) + ')' : ''}</span>
+                <span class="pdfd-row-meta">${+(band.height || 0)}mm</span>
+              </div>`);
+              const els = [...(band.elements || [])].reverse();
+              if (!els.length) {
+                chunks.push(`<div class="pdfd-row" onclick="_dsBandLabelClick('${band.id}',event)">
+                  <span class="pdfd-dot" style="color:var(--text3)"></span>
+                  <span class="pdfd-row-title">Belum ada elemen</span>
+                  <span class="pdfd-row-meta">empty</span>
+                </div>`);
+              }
+              els.forEach(el => {
+                const isSel = _dsSelIds.includes(el.id);
+                const label = _dsElLabel(el.type) + (el.value ? ' ' + esc(String(el.value).slice(0, 18)) : el.expression ? ' ' + esc(String(el.expression).slice(0, 18)) : '');
+                chunks.push(`<div class="pdfd-row${isSel ? ' on' : ''}" onclick="_dsLayerClick('${el.id}','${band.id}',event)">
+                  ${_dsElementIcon(el.type)}
+                  <span class="pdfd-row-title">${el.locked ? 'Locked ' : ''}${label}</span>
+                  <span class="pdfd-row-meta">${el.type}</span>
+                </div>`);
+              });
+            }
+            box.innerHTML = chunks.join('');
+          }
+
+          function _dsRenderDataTree() {
+            const box = document.getElementById('ds-data-tree');
+            if (!box) return;
+            const vars = _TPL_VARS[_dsEditingType] || [];
+            if (!vars.length) {
+              box.innerHTML = '<div class="pdfd-row"><span class="pdfd-dot"></span><span class="pdfd-row-title">Tidak ada variable</span><span class="pdfd-row-meta">0</span></div>';
+              return;
+            }
+            box.innerHTML = vars.map(([k, d]) => `<div class="pdfd-row" title="${esc(d)}">
+              <span class="pdfd-dot" style="color:${k.includes('rows') || k === 'items' || k === 'orders' || k === 'months' ? 'var(--warning)' : 'var(--info)'}"></span>
+              <span class="pdfd-row-title">{{${esc(k)}}}</span>
+              <span class="pdfd-row-meta">${k.includes('rows') || k === 'items' || k === 'orders' || k === 'months' ? 'loop' : 'field'}</span>
+            </div>`).join('');
           }
 
           async function openPdfDesigner(id, type) {
@@ -15798,55 +16477,131 @@
               document.head.appendChild(link);
             }
             const old = document.getElementById('pdf-designer-overlay');
-            if (old) old.remove();
+            if (old) _dsClose();
             const typeLabels = { brief: 'Brief Estimasi', invoice: 'Invoice / Nota', laporan_produk: 'Laporan Produk', laporan_keuangan: 'Laporan Keuangan' };
-            const pgFields = [['pageWidth','W'],['pageHeight','H'],['marginLeft','mL'],['marginRight','mR'],['marginTop','mT'],['marginBottom','mB']];
+            const typeLabel = typeLabels[type] || type || 'Template';
+            const elementTypes = ['label','variable','line','rectangle','image','qr'];
+            const quickVars = (_TPL_VARS[type] || []).slice(0, 5);
             const ov = document.createElement('div');
             ov.id = 'pdf-designer-overlay';
-            ov.style.cssText = 'position:fixed;inset:0;background:var(--bg-base);z-index:9100;display:flex;flex-direction:column;overflow:hidden;';
+            ov.className = 'pdfd';
             ov.innerHTML = `
-              <div style="display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg2);">
-                <button class="btn btn-sm btn-ghost" onclick="_dsClose()">Tutup</button>
-                <span style="color:var(--border);">|</span>
-                <span style="font-size:12px;color:var(--text3);">${esc(typeLabels[type] || type)}</span>
-                <input id="ds-name-inp" class="inp" placeholder="Nama template..." value="${esc(initName)}" style="font-size:13px;font-weight:600;max-width:220px;padding:3px 10px;">
-                <div style="flex:1;"></div>
-                <button class="btn btn-sm btn-ghost" onclick="_dsUndo()">Undo</button>
-                <button class="btn btn-sm btn-ghost" onclick="_dsRedo()">Redo</button>
-                <button class="btn btn-sm btn-ghost" onclick="_dsPreview()">Preview PDF</button>
-                <button class="btn btn-sm btn-acc" onclick="_dsSave()">Simpan</button>
-              </div>
-              <div style="display:flex;flex:1;overflow:hidden;">
-                <div id="ds-toolbar" style="width:132px;flex-shrink:0;border-right:1px solid var(--border);overflow-y:auto;padding:10px 8px;background:var(--bg2);">
-                  <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px;">Elemen</div>
-                  ${['label','variable','line','rectangle','image','qr'].map(t => `<button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;font-size:12px;margin-bottom:3px;" onclick="_dsAddEl('${t}')">${_dsElLabel(t)}</button>`).join('')}
-                  <div style="border-top:1px solid var(--border);margin:8px 0;"></div>
-                  <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px;">Zoom</div>
-                  <div style="display:flex;gap:4px;margin-bottom:4px;">
-                    <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="_dsZoomAdj(-0.25)">-</button>
-                    <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="_dsZoomAdj(0.25)">+</button>
-                  </div>
-                  <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px;">Snap (mm)</div>
-                  <div style="display:flex;gap:4px;margin-bottom:4px;align-items:center;">
-                    <button id="ds-snap-btn" class="btn btn-ghost btn-sm" style="flex:1;" onclick="_dsToggleSnap()">${_dsSnapOn?'ON':'OFF'}</button>
-                    <input type="number" id="ds-snap-val" class="inp" style="width:46px;font-size:11px;padding:2px 4px;" value="${_dsSnap}" min="0.1" step="0.1" oninput="_dsSnap=+this.value">
-                  </div>
-                  <div style="border-top:1px solid var(--border);margin:8px 0;"></div>
-                  <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px;">Halaman (mm)</div>
-                  ${pgFields.map(([f,l]) => `<div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;"><span style="font-size:10px;color:var(--text3);width:22px;flex-shrink:0;">${l}</span><input type="number" class="inp" style="flex:1;min-width:0;font-size:11px;padding:2px 6px;" value="${_dsJson[f]||0}" step="1" oninput="_dsPgProp('${f}',+this.value)"></div>`).join('')}
-                  <div style="border-top:1px solid var(--border);margin:8px 0;"></div>
-                  <button class="btn btn-ghost btn-sm" style="width:100%;font-size:11px;margin-bottom:4px;" onclick="_dsAddBand()">+ Band</button>
-                  <button class="btn btn-ghost btn-sm" style="width:100%;font-size:11px;color:var(--accent2);margin-bottom:8px;" onclick="_dsDeleteSel()">Hapus Elemen</button>
-                  <div style="border-top:1px solid var(--border);margin-bottom:8px;"></div>
-                  <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px;">File</div>
-                  <button class="btn btn-ghost btn-sm" style="width:100%;font-size:11px;margin-bottom:3px;" onclick="_dsExportJson()">Export JSON</button>
-                  <button class="btn btn-ghost btn-sm" style="width:100%;font-size:11px;" onclick="_dsImportJson()">Import JSON</button>
+              <header class="pdfd-topbar">
+                <button class="pdfd-icon-btn ghost" onclick="_dsClose()" title="Tutup">${_dsIcon('close')}</button>
+                <div class="pdfd-title-stack">
+                  <div class="pdfd-kicker">Template Dokumen / ${esc(typeLabel)}</div>
+                  <input id="ds-name-inp" class="pdfd-name" placeholder="Nama template..." value="${esc(initName)}">
                 </div>
-                <div id="ds-canvas-scroll" style="flex:1;overflow:auto;background:#d0d0d0;padding:24px;display:flex;justify-content:center;align-items:flex-start;">
-                  <div id="ds-canvas-wrap" style="flex-shrink:0;user-select:none;-webkit-user-select:none;"></div>
-                </div>
-                <div id="ds-props" style="width:228px;flex-shrink:0;border-left:1px solid var(--border);overflow-y:auto;padding:10px 12px;background:var(--bg2);"></div>
-              </div>`;
+                <span id="ds-page-size-pill" class="pdfd-pill">${(_dsJson.pageWidth || 210)} x ${(_dsJson.pageHeight || 297)} mm</span>
+                <span class="pdfd-pill">Design JSON</span>
+                <span class="pdfd-status-dot"></span>
+                <div class="pdfd-spacer"></div>
+                <button class="pdfd-icon-btn ghost" onclick="_dsUndo()" title="Undo">${_dsIcon('undo')}</button>
+                <button class="pdfd-icon-btn ghost" onclick="_dsRedo()" title="Redo">${_dsIcon('redo')}</button>
+                <div class="pdfd-sep"></div>
+                <button class="pdfd-btn ghost" onclick="_dsPreview()">${_dsIcon('eye')}<span>Preview</span></button>
+                <button class="pdfd-btn primary" onclick="_dsSave()">${_dsIcon('save')}Simpan</button>
+              </header>
+              <main class="pdfd-workspace">
+                <aside class="pdfd-panel pdfd-left">
+                  <div class="pdfd-panel-head">
+                    <div>
+                      <div class="pdfd-panel-title">Library</div>
+                      <div class="pdfd-panel-sub">Elemen, layer, dan data</div>
+                    </div>
+                    <button class="pdfd-icon-btn ghost" onclick="_dsAddBand()" title="Tambah band">${_dsIcon('plus')}</button>
+                  </div>
+                  <div class="pdfd-tabs">
+                    <button class="pdfd-tab on" data-pane="elements" onclick="_dsSwitchPane('elements')">Elemen</button>
+                    <button class="pdfd-tab" data-pane="layers" onclick="_dsSwitchPane('layers')">Layer</button>
+                    <button class="pdfd-tab" data-pane="data" onclick="_dsSwitchPane('data')">Data</button>
+                  </div>
+                  <div class="pdfd-panel-body" data-pane-body="elements">
+                    <div class="pdfd-section">
+                      <div class="pdfd-label">Elemen Dasar</div>
+                      <div class="pdfd-grid-tools">
+                        ${elementTypes.map(t => `<button class="pdfd-tool" onclick="_dsAddEl('${t}')">${_dsElementIcon(t)}${_dsElLabel(t)}</button>`).join('')}
+                      </div>
+                    </div>
+                    <div class="pdfd-section">
+                      <div class="pdfd-label">Komponen Cepat</div>
+                      <div class="pdfd-card">
+                        <div class="pdfd-row" onclick="_dsAddBand()"><span class="pdfd-dot" style="color:var(--info)"></span><span class="pdfd-row-title">Tambah band</span><span class="pdfd-row-meta">band</span></div>
+                        <div class="pdfd-row" onclick="_dsDuplicate()"><span class="pdfd-dot" style="color:var(--warning)"></span><span class="pdfd-row-title">Duplikasi seleksi</span><span class="pdfd-row-meta">Ctrl+D</span></div>
+                        <div class="pdfd-row" onclick="_dsDeleteSel()"><span class="pdfd-dot" style="color:var(--danger)"></span><span class="pdfd-row-title">Hapus elemen</span><span class="pdfd-row-meta">Del</span></div>
+                      </div>
+                    </div>
+                    <div class="pdfd-section">
+                      <div class="pdfd-label">Variabel Populer</div>
+                      <div class="pdfd-card">
+                        ${quickVars.map(([k, d]) => `<div class="pdfd-row" title="${esc(d)}"><span class="pdfd-dot" style="color:var(--info)"></span><span class="pdfd-row-title">{{${esc(k)}}}</span><span class="pdfd-row-meta">field</span></div>`).join('') || '<div class="pdfd-row"><span class="pdfd-dot"></span><span class="pdfd-row-title">Tidak ada variable</span><span class="pdfd-row-meta">0</span></div>'}
+                      </div>
+                    </div>
+                    <div class="pdfd-section">
+                      <div class="pdfd-label">File</div>
+                      <div class="pdfd-card">
+                        <div class="pdfd-row" onclick="_dsExportJson()">${_dsIcon('data')}<span class="pdfd-row-title">Export JSON</span><span class="pdfd-row-meta">file</span></div>
+                        <div class="pdfd-row" onclick="_dsImportJson()">${_dsIcon('data')}<span class="pdfd-row-title">Import JSON</span><span class="pdfd-row-meta">file</span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pdfd-panel-body" data-pane-body="layers" hidden>
+                    <div class="pdfd-section">
+                      <div class="pdfd-label">Page Tree <span id="ds-band-status">0 band</span></div>
+                      <div id="ds-layer-tree" class="pdfd-card"></div>
+                    </div>
+                  </div>
+                  <div class="pdfd-panel-body" data-pane-body="data" hidden>
+                    <div class="pdfd-section">
+                      <div class="pdfd-label">Sumber Data</div>
+                      <div id="ds-data-tree" class="pdfd-card"></div>
+                    </div>
+                  </div>
+                </aside>
+                <section class="pdfd-main">
+                  <div class="pdfd-canvas-toolbar">
+                    <span class="pdfd-canvas-title">Canvas</span>
+                    <div class="pdfd-zoom-group">
+                      <button class="pdfd-icon-btn ghost" onclick="_dsZoomAdj(-0.25)" title="Zoom out">${_dsIcon('minus')}</button>
+                      <span id="ds-zoom-label" class="pdfd-zoom-label">100%</span>
+                      <button class="pdfd-icon-btn ghost" onclick="_dsZoomAdj(0.25)" title="Zoom in">${_dsIcon('plus')}</button>
+                    </div>
+                    <button id="ds-snap-btn" class="pdfd-chip on" onclick="_dsToggleSnap()">Snap ${_dsSnap}mm</button>
+                    <input id="ds-snap-val" class="pdfd-input" style="width:64px;height:28px;min-height:28px;padding:0 7px;font-size:11px;" type="number" value="${_dsSnap}" min="0.1" step="0.1" oninput="_dsSnap=+this.value||0.5;_dsRenderDesignerChrome()">
+                    <button class="pdfd-chip" onclick="_dsFitScreen()">Fit</button>
+                    <div class="pdfd-spacer"></div>
+                    <span class="pdfd-pill">${esc(typeLabel)}</span>
+                    <span class="pdfd-pill">X/Y mm</span>
+                  </div>
+                  <div id="ds-canvas-scroll" class="pdfd-stage">
+                    <div id="ds-canvas-wrap" class="pdfd-canvas-wrap"></div>
+                  </div>
+                </section>
+                <aside class="pdfd-panel pdfd-right">
+                  <div class="pdfd-panel-head">
+                    <div>
+                      <div class="pdfd-panel-title">Properties</div>
+                      <div id="ds-props-subtitle" class="pdfd-panel-sub">Selection</div>
+                    </div>
+                    <button class="pdfd-icon-btn ghost" onclick="_dsToggleLock()" title="Lock selection">${_dsIcon('lock')}</button>
+                  </div>
+                  <div class="pdfd-tabs">
+                    <button class="pdfd-tab" data-props-mode="element" onclick="_dsSelectPropsMode('element')">Elemen</button>
+                    <button class="pdfd-tab" data-props-mode="band" onclick="_dsSelectPropsMode('band')">Band</button>
+                    <button class="pdfd-tab" data-props-mode="page" onclick="_dsSelectPropsMode('page')">Page</button>
+                  </div>
+                  <div id="ds-props" class="pdfd-prop-body"></div>
+                </aside>
+              </main>
+              <footer class="pdfd-footerbar">
+                <span>Siap</span>
+                <span id="ds-status-text">0 element</span>
+                <span>Local editor</span>
+                <span class="right">
+                  <span>${esc(typeLabel)}</span>
+                  <span>${_dsEditingId ? 'Editing template' : 'Template baru'}</span>
+                </span>
+              </footer>`;
             document.body.appendChild(ov);
             ov.addEventListener('mousemove', _dsMmove);
             ov.addEventListener('mouseup', _dsMup);
@@ -15859,6 +16614,7 @@
             dsScroll.addEventListener('mouseup', _dsCanvasMup);
             _dsRenderCanvas();
             _dsRenderProps();
+            _dsRenderDesignerChrome();
           }
 
           function _dsRenderCanvas() {
@@ -15866,19 +16622,17 @@
             if (!wrap || !_dsJson) return;
             const { pageWidth: W = 210, pageHeight: H = 297, marginLeft: mL = 15, marginTop: mT = 15, marginRight: mR = 15, marginBottom: mB = 15 } = _dsJson;
             const pxW = W * _dsScale, pxH = H * _dsScale;
-            let html = `<div style="position:relative;width:${pxW}px;min-height:${pxH}px;background:#fff;box-shadow: var(--shadow-sm);" onmousedown="_dsPageMdown(event)">`;
-            html += `<div style="position:absolute;left:${mL*_dsScale}px;top:${mT*_dsScale}px;right:${mR*_dsScale}px;bottom:${mB*_dsScale}px;border:1px dashed rgba(59,130,246,.25);pointer-events:none;z-index:0;"></div>`;
+            let html = `<div class="pdfd-page" style="width:${pxW}px;min-height:${pxH}px;" onmousedown="_dsPageMdown(event)">`;
+            html += `<div class="pdfd-margin-guide" style="left:${mL*_dsScale}px;top:${mT*_dsScale}px;right:${mR*_dsScale}px;bottom:${mB*_dsScale}px;"></div>`;
             html += `<div style="height:${mT*_dsScale}px;background:rgba(59,130,246,.03);pointer-events:none;"></div>`;
             let totalBandH = 0;
             for (const band of (_dsJson.bands || [])) {
               const bh = (band.height || 20) * _dsScale;
               const isBSel = !_dsSelIds.length && _dsSelBandId === band.id;
-              const bgMap = { header: 'rgba(59,130,246,.07)', detail: 'rgba(245,158,11,.06)', footer: 'rgba(16,185,129,.07)' };
-              const lcMap = { header: '#3b82f6', detail: '#d97706', footer: '#10b981' };
-              const bg = bgMap[band.type] || 'rgba(150,150,150,.05)';
-              const lc = lcMap[band.type] || '#888';
-              html += `<div id="dsb-${band.id}" style="position:relative;width:${pxW}px;height:${bh}px;background:${bg};border-bottom:1px solid rgba(0,0,0,.07);box-sizing:border-box;outline:${isBSel?'2px solid '+lc:'none'};outline-offset:-2px;" onclick="_dsBandClick('${band.id}',event)">`;
-              html += `<div style="position:absolute;top:0;left:0;font-size:8px;font-weight:700;padding:1px 5px;background:${lc};color:#fff;letter-spacing:.5px;pointer-events:none;z-index:2;border-bottom-right-radius:3px;">${band.type.toUpperCase()}${band.dataSource?' ('+band.dataSource+')':''}</div>`;
+              const meta = _dsBandMeta(band.type);
+              const bandClass = ['header','detail','footer'].includes(band.type) ? band.type : 'custom';
+              html += `<div id="dsb-${band.id}" class="pdfd-band pdfd-band-${bandClass}${isBSel ? ' on' : ''}" style="--band-color:${meta.color};width:${pxW}px;height:${bh}px;" onclick="_dsBandClick('${band.id}',event)">`;
+              html += `<button type="button" class="pdfd-band-label" onmousedown="_dsBandLabelClick('${band.id}',event)" title="Pilih band">${meta.label}${band.dataSource?' ('+esc(band.dataSource)+')':''}</button>`;
               for (const el of (band.elements || [])) html += _dsElDiv(el, _dsSelIds.includes(el.id), band.id, mL);
               if (_dsSelIds.length > 1 && _dsSelBandId === band.id) {
                 const selEls2 = (band.elements||[]).filter(el2 => _dsSelIds.includes(el2.id));
@@ -15907,8 +16661,8 @@
                   html += `<div style="position:absolute;left:${so_x}px;top:${so_y}px;width:${so_w}px;height:${so_h}px;border:2px solid #3b82f6;box-sizing:border-box;pointer-events:none;z-index:20;">${sHandles}</div>`;
                 }
               }
-              if (!(band.elements || []).length) html += `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:rgba(0,0,0,.22);pointer-events:none;padding-top:12px;">klik + elemen</div>`;
-              html += `<div style="position:absolute;bottom:0;left:0;right:0;height:5px;cursor:ns-resize;z-index:5;" onmousedown="_dsBandRz('${band.id}',event)"></div>`;
+              if (!(band.elements || []).length) html += `<div class="pdfd-empty-band">klik + elemen</div>`;
+              html += `<div class="pdfd-resize-band" onmousedown="_dsBandRz('${band.id}',event)"></div>`;
               html += `</div>`;
               totalBandH += bh;
             }
@@ -15916,6 +16670,7 @@
             if (rem > 0) html += `<div style="height:${rem}px;background:rgba(0,0,0,.02);pointer-events:none;"></div>`;
             html += `</div>`;
             wrap.innerHTML = html;
+            _dsUpdateDesignerChromeText();
           }
 
           function _dsElDiv(el, isSel, bandId, mL = 0) {
@@ -15948,6 +16703,7 @@
           }
 
           function _dsClose() {
+            _dsClearPendingSnap();
             document.removeEventListener('keydown', _dsKeydown);
             document.removeEventListener('keyup', _dsKeyup);
             _dsPanning = false; _dsPanDrag = null; _dsSelIds = [];
@@ -16101,6 +16857,15 @@
             else { _dsSelBandId = bandId; _dsRenderCanvas(); _dsRenderProps(); }
           }
 
+          function _dsBandLabelClick(bandId, e) {
+            e.preventDefault();
+            e.stopPropagation();
+            _dsSelIds = [];
+            _dsSelBandId = bandId;
+            _dsRenderCanvas();
+            _dsRenderProps();
+          }
+
           function _dsPageMdown(e) {
             if (_dsPanning || e.button !== 0) return;
             if (e.target.closest('[id^="dse-"]')) return;
@@ -16247,105 +17012,112 @@
           function _dsRenderProps() {
             const panel = document.getElementById('ds-props'); if (!panel) return;
             const selId = _dsSelIds[0] || null;
-            const numInp = (field, label, val, min, step) => `<div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">${label}</div><input type="number" class="inp" style="width:100%;font-size:12px;padding:3px 8px;" value="${+(val||0).toFixed(1)}" min="${min||0}" step="${step||0.5}" oninput="_dsEp('${selId}','${field}',+this.value)"></div>`;
-            const colInp = (field, label, val) => `<div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">${label}</div><input type="color" style="width:100%;height:26px;cursor:pointer;border:1px solid var(--border);border-radius:4px;padding:0 2px;" value="${val||'#000000'}" oninput="_dsEp('${selId}','${field}',this.value)"></div>`;
-            const chkInp = (field, label, val) => `<label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:6px;"><input type="checkbox" ${val?'checked':''} onchange="_dsEp('${selId}','${field}',this.checked)"><span>${label}</span></label>`;
-            const selInp = (field, label, val, opts) => `<div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">${label}</div><select class="inp" style="width:100%;font-size:12px;padding:3px 8px;" onchange="_dsEp('${selId}','${field}',this.value)">${opts.map(([v,l])=>`<option value="${v}"${val===v?' selected':''}>${l}</option>`).join('')}</select></div>`;
-
-            const activeBand = (_dsJson?.bands||[]).find(b => b.id === _dsSelBandId);
-            function layerPanel() {
-              if (!activeBand || !activeBand.elements?.length) return '';
-              const els = [...activeBand.elements].reverse();
-              return `<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px;">
-                <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px;">Layer (${activeBand.type})</div>
-                ${els.map((el, revI) => {
-                  const realIdx = activeBand.elements.length - 1 - revI;
-                  const isSel = _dsSelIds.includes(el.id);
-                  const label = _dsElLabel(el.type) + (el.value ? ' ' + esc(el.value.slice(0,12)) : el.expression ? ' ' + esc(el.expression.slice(0,12)) : '');
-                  return `<div style="display:flex;align-items:center;gap:2px;padding:2px 4px;border-radius:3px;cursor:pointer;background:${isSel?'var(--accent)':'transparent'};margin-bottom:2px;" onclick="_dsLayerClick('${el.id}','${activeBand.id}',event)">
-                    <span style="font-size:10px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:${isSel?'#fff':'var(--text1)'};">${el.locked?'[L] ':''}${label}</span>
-                    <button style="background:none;border:none;cursor:pointer;padding:0 3px;font-size:10px;line-height:1;color:${isSel?'#fff':'var(--text3)'};" onclick="event.stopPropagation();_dsLayerMove('${activeBand.id}',${realIdx},1)">↑</button>
-                    <button style="background:none;border:none;cursor:pointer;padding:0 3px;font-size:10px;line-height:1;color:${isSel?'#fff':'var(--text3)'};" onclick="event.stopPropagation();_dsLayerMove('${activeBand.id}',${realIdx},-1)">↓</button>
-                  </div>`;
-                }).join('')}
-              </div>`;
-            }
+            const activeBand = (_dsJson?.bands || []).find(b => b.id === _dsSelBandId);
+            const subtitle = document.getElementById('ds-props-subtitle');
+            const safeColor = (v, fallback) => /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? v : fallback;
+            const group = (title, content, badge = '') => `<div class="pdfd-prop-group"><div class="pdfd-prop-head"><span>${title}</span>${badge}</div><div class="pdfd-prop-content">${content}</div></div>`;
+            const selectedBox = (name, kind, badge, badgeClass = '') => `<div class="pdfd-selected"><div class="pdfd-selected-top"><div><div class="pdfd-selected-name">${name}</div><div class="pdfd-selected-kind">${kind}</div></div><span class="pdfd-badge ${badgeClass}">${badge}</span></div></div>`;
+            const numInp = (id, field, label, val, min = 0, step = 0.5) => _dsField(label, _dsInput(`type="number" value="${+(val||0).toFixed(1)}" min="${min}" step="${step}" oninput="_dsEp('${id}','${field}',+this.value)"`));
+            const colInp = (id, field, label, val, fallback = '#000000') => _dsField(label, _dsInput(`type="color" value="${safeColor(val, fallback)}" oninput="_dsEp('${id}','${field}',this.value)"`));
+            const chkInp = (id, field, label, val) => `<label class="pdfd-toggle-row"><span>${label}</span><input class="pdfd-checkbox" type="checkbox" ${val?'checked':''} onchange="_dsEp('${id}','${field}',this.checked)"></label>`;
+            const selInp = (id, field, label, val, opts) => _dsField(label, _dsSelect(`onchange="_dsEp('${id}','${field}',this.value)"`, opts.map(([v,l]) => `<option value="${esc(v)}"${val === v ? ' selected' : ''}>${esc(l)}</option>`).join('')));
+            const pageFields = () => group('Page', `<div class="pdfd-field-grid">
+              ${_dsField('Width', _dsInput(`type="number" value="${_dsJson.pageWidth || 210}" step="1" oninput="_dsPgProp('pageWidth',+this.value)"`))}
+              ${_dsField('Height', _dsInput(`type="number" value="${_dsJson.pageHeight || 297}" step="1" oninput="_dsPgProp('pageHeight',+this.value)"`))}
+              ${_dsField('Margin L', _dsInput(`type="number" value="${_dsJson.marginLeft || 0}" step="1" oninput="_dsPgProp('marginLeft',+this.value)"`))}
+              ${_dsField('Margin R', _dsInput(`type="number" value="${_dsJson.marginRight || 0}" step="1" oninput="_dsPgProp('marginRight',+this.value)"`))}
+              ${_dsField('Margin T', _dsInput(`type="number" value="${_dsJson.marginTop || 0}" step="1" oninput="_dsPgProp('marginTop',+this.value)"`))}
+              ${_dsField('Margin B', _dsInput(`type="number" value="${_dsJson.marginBottom || 0}" step="1" oninput="_dsPgProp('marginBottom',+this.value)"`))}
+            </div>`, '<span class="pdfd-badge ok">mm</span>');
+            const varsPanel = () => {
+              const vars = _TPL_VARS[_dsEditingType] || [];
+              return group('Variabel', vars.map(([k,d]) => `<div class="pdfd-row" title="${esc(d)}"><span class="pdfd-dot" style="color:var(--info)"></span><span class="pdfd-row-title">{{${esc(k)}}}</span><span class="pdfd-row-meta">${esc(d).slice(0, 12)}</span></div>`).join('') || '<div class="pdfd-row"><span class="pdfd-dot"></span><span class="pdfd-row-title">Tidak ada variable</span><span class="pdfd-row-meta">0</span></div>');
+            };
 
             if (!_dsSelIds.length) {
-              const vars = _TPL_VARS[_dsEditingType] || [];
-              let bandHtml = '';
+              let html = '';
               if (_dsSelBandId && activeBand) {
-                const bc = { header:'#3b82f6', detail:'#d97706', footer:'#10b981' }[activeBand.type] || '#888';
-                bandHtml = `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:${bc};margin-bottom:8px;">${activeBand.type.toUpperCase()}</div>
-                  <div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">Tinggi (mm)</div><input type="number" class="inp" style="width:100%;font-size:12px;padding:3px 8px;" value="${activeBand.height}" min="3" step="1" oninput="_dsBandProp('${activeBand.id}','height',+this.value)"></div>
-                  ${activeBand.type==='detail'?`<div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">Data Source</div><input type="text" class="inp" style="width:100%;font-size:12px;padding:3px 8px;" value="${esc(activeBand.dataSource||'')}" oninput="_dsBandProp('${activeBand.id}','dataSource',this.value)"></div>`:''}
-                  <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:10px;"><input type="checkbox" ${activeBand.repeatOnNewPage?'checked':''} onchange="_dsBandProp('${activeBand.id}','repeatOnNewPage',this.checked)"><span>Ulangi di halaman baru</span></label>
-                  <button class="btn btn-ghost btn-sm" style="width:100%;font-size:11px;color:var(--accent2);margin-bottom:10px;" onclick="_dsDeleteBand('${activeBand.id}')">Hapus Band</button>
-                  <div style="border-top:1px solid var(--border);margin-bottom:8px;"></div>`;
+                const meta = _dsBandMeta(activeBand.type);
+                if (subtitle) subtitle.textContent = `${meta.label} band`;
+                html += selectedBox(`${meta.label} band`, meta.hint, activeBand.dataSource || activeBand.type, activeBand.type === 'detail' ? 'warn' : 'ok');
+                html += group('Band', `<div class="pdfd-field-grid">
+                  ${_dsField('Height', _dsInput(`type="number" value="${activeBand.height}" min="3" step="1" oninput="_dsBandProp('${activeBand.id}','height',+this.value)"`))}
+                  ${activeBand.type === 'detail' ? _dsField('Data source', _dsInput(`type="text" value="${esc(activeBand.dataSource||'')}" oninput="_dsBandProp('${activeBand.id}','dataSource',this.value)"`)) : ''}
+                </div>
+                <div style="margin-top:8px;">
+                  <label class="pdfd-toggle-row"><span>Repeat on new page</span><input class="pdfd-checkbox" type="checkbox" ${activeBand.repeatOnNewPage?'checked':''} onchange="_dsBandProp('${activeBand.id}','repeatOnNewPage',this.checked)"></label>
+                  <label class="pdfd-toggle-row"><span>Keep row together</span><input class="pdfd-checkbox" type="checkbox" checked disabled></label>
+                </div>
+                <button class="pdfd-btn danger" style="width:100%;margin-top:10px;" onclick="_dsDeleteBand('${activeBand.id}')">Hapus Band</button>`, `<span class="pdfd-badge" style="background:${meta.color}22;color:${meta.color}">mm</span>`);
+              } else {
+                if (subtitle) subtitle.textContent = 'Page';
+                html += selectedBox('Page setup', 'Ukuran dan margin dokumen', 'Page', 'muted');
               }
-              panel.innerHTML = `${bandHtml}<div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:6px;">Variabel Tersedia</div>${vars.map(([k,d])=>`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px;"><code style="color:var(--accent);font-size:10px;">${k}</code><span style="color:var(--text3);font-size:10px;text-align:right;max-width:90px;">${esc(d)}</span></div>`).join('')}${layerPanel()}`;
+              panel.innerHTML = html + pageFields() + varsPanel();
+              _dsRenderDesignerChrome();
               return;
             }
 
             if (_dsSelIds.length > 1) {
-              const bs = 'background:var(--bg3);border:1px solid var(--border);border-radius:3px;cursor:pointer;padding:3px 5px;font-size:10px;color:var(--text1);';
-              let html = `<div style="font-size:10px;font-weight:700;color:var(--text3);margin-bottom:10px;">${_dsSelIds.length} elemen terpilih</div>`;
-              html += `<div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px;">Align</div>`;
-              html += `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-bottom:4px;">
-                <button style="${bs}" onclick="_dsAlign('left')" title="Rata Kiri">Kiri</button>
-                <button style="${bs}" onclick="_dsAlign('centerH')" title="Tengah H">Tgh H</button>
-                <button style="${bs}" onclick="_dsAlign('right')" title="Rata Kanan">Kanan</button>
-                <button style="${bs}" onclick="_dsAlign('top')" title="Rata Atas">Atas</button>
-                <button style="${bs}" onclick="_dsAlign('centerV')" title="Tengah V">Tgh V</button>
-                <button style="${bs}" onclick="_dsAlign('bottom')" title="Rata Bawah">Bawah</button>
-              </div>`;
-              html += `<div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:5px;margin-top:6px;">Distribute</div>`;
-              html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:8px;">
-                <button style="${bs}" onclick="_dsDistribute('h')">Horizontal</button>
-                <button style="${bs}" onclick="_dsDistribute('v')">Vertikal</button>
-              </div>`;
-              html += `<button class="btn btn-ghost btn-sm" style="width:100%;margin-bottom:4px;" onclick="_dsToggleLock()">Toggle Lock</button>`;
-              html += `<button class="btn btn-ghost btn-sm" style="width:100%;font-size:11px;color:var(--accent2);" onclick="_dsDeleteSel()">Hapus Semua</button>`;
-              panel.innerHTML = html + layerPanel();
+              if (subtitle) subtitle.textContent = `${_dsSelIds.length} element selected`;
+              let html = selectedBox(`${_dsSelIds.length} elemen terpilih`, 'Multi-selection', 'Multi', 'warn');
+              html += group('Align', `<div class="pdfd-align-grid">
+                <button class="pdfd-btn" onclick="_dsAlign('left')">Kiri</button>
+                <button class="pdfd-btn" onclick="_dsAlign('centerH')">Tgh H</button>
+                <button class="pdfd-btn" onclick="_dsAlign('right')">Kanan</button>
+                <button class="pdfd-btn" onclick="_dsAlign('top')">Atas</button>
+                <button class="pdfd-btn" onclick="_dsAlign('centerV')">Tgh V</button>
+                <button class="pdfd-btn" onclick="_dsAlign('bottom')">Bawah</button>
+              </div>`);
+              html += group('Distribute', `<div class="pdfd-field-grid">
+                <button class="pdfd-btn" onclick="_dsDistribute('h')">Horizontal</button>
+                <button class="pdfd-btn" onclick="_dsDistribute('v')">Vertikal</button>
+              </div>`);
+              html += group('Actions', `<div class="pdfd-field-grid">
+                <button class="pdfd-btn" onclick="_dsDuplicate()">Duplikasi</button>
+                <button class="pdfd-btn" onclick="_dsToggleLock()">Toggle Lock</button>
+                <button class="pdfd-btn danger" style="grid-column:1/-1;" onclick="_dsDeleteSel()">Hapus Semua</button>
+              </div>`);
+              panel.innerHTML = html;
+              _dsRenderDesignerChrome();
               return;
             }
 
-            const f = _dsFindEl(selId); if (!f) { panel.innerHTML = layerPanel(); return; }
+            const f = _dsFindEl(selId); if (!f) { panel.innerHTML = ''; _dsRenderDesignerChrome(); return; }
             const el = f.el;
-            const tc = { label:'#6366f1', variable:'#8b5cf6', line:'#64748b', rectangle:'#0ea5e9', image:'var(--warning)', qr:'#10b981' }[el.type] || '#888';
-            let html = `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:${tc};margin-bottom:8px;">${_dsElLabel(el.type)}</div>`;
-            html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;">${['x','y','w','h'].map(fd=>`<div><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">${fd.toUpperCase()} mm</div><input type="number" class="inp" style="width:100%;font-size:12px;padding:3px 6px;" value="${+(el[fd]||0).toFixed(1)}" step="0.5" oninput="_dsEp('${el.id}','${fd}',+this.value)"></div>`).join('')}</div>`;
-            const fontSel = selInp('fontFamily','Font',el.fontFamily||'helvetica',[['helvetica','Helvetica'],['times','Times'],['courier','Courier'],['plus-jakarta-sans','Plus Jakarta Sans'],['outfit','Outfit'],['fraunces','Fraunces']]);
-            const alignSel = selInp('align','Align',el.align||'left',[['left','Kiri'],['center','Tengah'],['right','Kanan']]);
+            const elName = el.value ? esc(String(el.value).slice(0, 28)) : el.expression ? '{{' + esc(String(el.expression)) + '}}' : _dsElLabel(el.type);
+            if (subtitle) subtitle.textContent = `${_dsElLabel(el.type)} - ${f.band.type}`;
+            let html = selectedBox(elName, `${_dsElLabel(el.type)} di band ${f.band.type}`, _dsElLabel(el.type), el.type === 'variable' ? 'warn' : '');
+            html += group('Layout', `<div class="pdfd-field-grid">${['x','y','w','h'].map(fd => _dsField(fd.toUpperCase(), _dsInput(`type="number" value="${+(el[fd]||0).toFixed(1)}" step="0.5" oninput="_dsEp('${el.id}','${fd}',+this.value)"`))).join('')}</div>`, '<span class="pdfd-badge ok">mm</span>');
+            const fontSel = selInp(el.id, 'fontFamily', 'Font', el.fontFamily || 'helvetica', [['helvetica','Helvetica'],['times','Times'],['courier','Courier'],['plus-jakarta-sans','Plus Jakarta Sans'],['outfit','Outfit'],['fraunces','Fraunces']]);
+            const alignSel = selInp(el.id, 'align', 'Align', el.align || 'left', [['left','Kiri'],['center','Tengah'],['right','Kanan']]);
             if (el.type === 'label') {
-              html += `<div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">Teks</div><textarea class="inp" style="width:100%;font-size:12px;padding:3px 8px;height:48px;resize:vertical;box-sizing:border-box;" oninput="_dsEp('${el.id}','value',this.value)">${esc(el.value||'')}</textarea></div>`;
-              html += fontSel + numInp('fontSize','Font Size',el.fontSize||9,5,1) + alignSel;
-              html += `<div style="display:flex;gap:10px;margin-bottom:6px;">${chkInp('bold','Bold',el.bold)}${chkInp('italic','Italic',el.italic)}${chkInp('underline','UL',el.underline)}</div>`;
-              html += colInp('color','Warna Teks',el.color||'#000000') + colInp('bgColor','BG',el.bgColor||'#ffffff');
+              html += group('Content', _dsField('Teks', _dsTextarea(`oninput="_dsEp('${el.id}','value',this.value)"`, el.value || ''), true));
+              html += group('Typography', `<div class="pdfd-field-grid">${fontSel}${numInp(el.id,'fontSize','Font Size',el.fontSize||9,5,1)}${alignSel}${colInp(el.id,'color','Warna Teks',el.color||'#000000')}</div><div>${chkInp(el.id,'bold','Bold',el.bold)}${chkInp(el.id,'italic','Italic',el.italic)}${chkInp(el.id,'underline','Underline',el.underline)}</div>`);
+              html += group('Fill', `<div class="pdfd-field-grid">${colInp(el.id,'bgColor','Background',el.bgColor||'#ffffff','#ffffff')}</div>`);
             } else if (el.type === 'variable') {
-              const vars = _TPL_VARS[_dsEditingType] || [];
-              html += `<div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">Expression</div><select class="inp" style="width:100%;font-size:12px;padding:3px 8px;" onchange="_dsEp('${el.id}','expression',this.value)">${vars.map(([k])=>`<option value="${k}"${el.expression===k?' selected':''}>${k}</option>`).join('')}</select></div>`;
-              html += fontSel + numInp('fontSize','Font Size',el.fontSize||9,5,1) + alignSel;
-              html += `<div style="display:flex;gap:10px;margin-bottom:6px;">${chkInp('bold','Bold',el.bold)}${chkInp('italic','Italic',el.italic)}</div>`;
-              html += colInp('color','Warna Teks',el.color||'#333333') + colInp('bgColor','BG',el.bgColor||'#ffffff');
+              html += group('Binding', _dsField('Expression', _dsSelect(`onchange="_dsEp('${el.id}','expression',this.value)"`, _dsVarOptions(el.expression)), true));
+              html += group('Typography', `<div class="pdfd-field-grid">${fontSel}${numInp(el.id,'fontSize','Font Size',el.fontSize||9,5,1)}${alignSel}${colInp(el.id,'color','Warna Teks',el.color||'#333333','#333333')}</div><div>${chkInp(el.id,'bold','Bold',el.bold)}${chkInp(el.id,'italic','Italic',el.italic)}</div>`);
+              html += group('Fill', `<div class="pdfd-field-grid">${colInp(el.id,'bgColor','Background',el.bgColor||'#ffffff','#ffffff')}</div>`);
             } else if (el.type === 'line') {
-              html += numInp('thickness','Ketebalan (mm)',el.thickness||0.3,0.1,0.1);
-              html += colInp('color','Warna',el.color||'#000000');
-              html += `<div style="display:flex;gap:10px;margin-bottom:6px;">${chkInp('horizontal','Horizontal',el.horizontal!==false)}</div>`;
+              html += group('Stroke', `<div class="pdfd-field-grid">${numInp(el.id,'thickness','Ketebalan',el.thickness||0.3,0.1,0.1)}${colInp(el.id,'color','Warna',el.color||'#000000')}</div><div>${chkInp(el.id,'horizontal','Horizontal',el.horizontal!==false)}</div>`);
             } else if (el.type === 'rectangle') {
-              html += colInp('fillColor','Warna Isi',el.fillColor||'#f5f5f5') + colInp('borderColor','Warna Border',el.borderColor||'#cccccc');
-              html += numInp('borderWidth','Border (mm)',el.borderWidth||0,0,0.1);
+              html += group('Style', `<div class="pdfd-field-grid">${colInp(el.id,'fillColor','Warna Isi',el.fillColor||'#f5f5f5','#f5f5f5')}${colInp(el.id,'borderColor','Warna Border',el.borderColor||'#cccccc','#cccccc')}${numInp(el.id,'borderWidth','Border',el.borderWidth||0,0,0.1)}</div>`);
             } else if (el.type === 'image') {
-              html += `<div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">URL / Base64</div><textarea class="inp" style="width:100%;font-size:10px;padding:3px 8px;height:55px;resize:vertical;box-sizing:border-box;" placeholder="data:image/... atau URL" oninput="_dsEp('${el.id}','src',this.value)">${esc(el.src||'')}</textarea></div>`;
-              html += `<button class="btn btn-ghost btn-sm" style="width:100%;margin-bottom:6px;font-size:11px;" onclick="_dsImgUp('${el.id}')">Upload dari File</button>`;
+              html += group('Image', `${_dsField('URL / Base64', _dsTextarea(`placeholder="data:image/... atau URL" oninput="_dsEp('${el.id}','src',this.value)"`, el.src || ''), true)}<button class="pdfd-btn" style="width:100%;" onclick="_dsImgUp('${el.id}')">Upload dari File</button>`);
             } else if (el.type === 'qr') {
-              const vars = _TPL_VARS[_dsEditingType] || [];
-              html += `<div style="margin-bottom:6px;"><div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:2px;">Expression (URL/dataurl)</div><select class="inp" style="width:100%;font-size:12px;padding:3px 8px;" onchange="_dsEp('${el.id}','expression',this.value)">${vars.map(([k])=>`<option value="${k}"${el.expression===k?' selected':''}>${k}</option>`).join('')}</select></div>`;
+              html += group('QR Source', _dsField('Expression', _dsSelect(`onchange="_dsEp('${el.id}','expression',this.value)"`, _dsVarOptions(el.expression)), true));
             }
-            html += `<div style="border-top:1px solid var(--border);margin:8px 0;"></div>`;
-            html += `<label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:6px;"><input type="checkbox" ${el.locked?'checked':''} onchange="_dsToggleLock()"><span>Kunci elemen</span></label>`;
-            html += `<button class="btn btn-ghost btn-sm" style="width:100%;font-size:11px;color:var(--accent2);" onclick="_dsDeleteSel()">Hapus Elemen</button>`;
-            panel.innerHTML = html + layerPanel();
+            const idx = (f.band.elements || []).findIndex(x => x.id === el.id);
+            html += group('Layer', `<div class="pdfd-field-grid">
+              <button class="pdfd-btn" onclick="_dsLayerMove('${f.band.id}',${idx},1)">Naik</button>
+              <button class="pdfd-btn" onclick="_dsLayerMove('${f.band.id}',${idx},-1)">Turun</button>
+              <button class="pdfd-btn" onclick="_dsDuplicate()">Duplikasi</button>
+              <button class="pdfd-btn" onclick="_dsToggleLock()">Toggle Lock</button>
+              <button class="pdfd-btn danger" style="grid-column:1/-1;" onclick="_dsDeleteSel()">Hapus Elemen</button>
+            </div>`);
+            panel.innerHTML = html;
+            _dsRenderDesignerChrome();
           }
 
           function _dsEp(elId, field, val) {
@@ -16353,15 +17125,17 @@
             const numFields = ['fontSize','borderWidth','thickness','x','y','w','h'];
             f.el[field] = numFields.includes(field) ? +val : val;
             _dsRenderCanvas();
+            _dsQueueSnap();
           }
 
           function _dsBandProp(bandId, field, val) {
             const band = (_dsJson?.bands||[]).find(b => b.id === bandId); if (!band) return;
             band[field] = field === 'height' ? +val : val;
             _dsRenderCanvas();
+            _dsQueueSnap();
           }
 
-          function _dsPgProp(field, val) { if (_dsJson) { _dsJson[field] = +val; _dsRenderCanvas(); } }
+          function _dsPgProp(field, val) { if (_dsJson) { _dsJson[field] = +val; _dsRenderCanvas(); _dsQueueSnap(); } }
 
           function _dsZoomAdj(delta) {
             _dsScale = Math.max(1, Math.min(12, +(_dsScale + delta).toFixed(2)));
@@ -16381,7 +17155,7 @@
             else if (type === 'qr')    { el.w = 20; el.h = 20; el.expression = 'qr_dataurl'; }
             if (!band.elements) band.elements = [];
             band.elements.push(el);
-            _dsSelElId = el.id; _dsSelBandId = bandId;
+            _dsSelIds = [el.id]; _dsSelBandId = bandId;
             _dsSaveSnap(); _dsRenderCanvas(); _dsRenderProps();
           }
 
@@ -16393,14 +17167,14 @@
             if (ds) band.dataSource = ds;
             if (!_dsJson.bands) _dsJson.bands = [];
             _dsJson.bands.push(band);
-            _dsSelBandId = band.id; _dsSelElId = null;
+            _dsSelBandId = band.id; _dsSelIds = [];
             _dsSaveSnap(); _dsRenderCanvas(); _dsRenderProps();
           }
 
           function _dsDeleteBand(bandId) {
             if (!confirm('Hapus band ini beserta semua elemennya?')) return;
             _dsJson.bands = (_dsJson.bands||[]).filter(b => b.id !== bandId);
-            _dsSelBandId = _dsJson.bands[0]?.id || null; _dsSelElId = null;
+            _dsSelBandId = _dsJson.bands[0]?.id || null; _dsSelIds = [];
             _dsSaveSnap(); _dsRenderCanvas(); _dsRenderProps();
           }
 
@@ -16448,7 +17222,7 @@
                   const parsed = JSON.parse(e.target.result);
                   if (!parsed.bands || !Array.isArray(parsed.bands)) { toast('Format JSON tidak valid', 'error'); return; }
                   _dsJson = parsed;
-                  _dsSelElId = null; _dsSelBandId = _dsJson.bands?.[0]?.id || null;
+                  _dsSelIds = []; _dsSelBandId = _dsJson.bands?.[0]?.id || null;
                   _dsSaveSnap(); _dsRenderCanvas(); _dsRenderProps();
                   toast('JSON berhasil diimpor');
                 } catch (err) { toast('Gagal parse JSON: ' + err.message, 'error'); }
@@ -16516,8 +17290,7 @@
 
           function _dsToggleSnap() {
             _dsSnapOn = !_dsSnapOn;
-            const btn = document.getElementById('ds-snap-btn');
-            if (btn) btn.textContent = _dsSnapOn ? 'ON' : 'OFF';
+            _dsRenderDesignerChrome();
           }
 
           function _dsLayerClick(elId, bandId, e) {
@@ -18606,7 +19379,7 @@
 
           // ── CUSTOM NUMBER SPINNERS ──
           function _wrapNumInp(inp) {
-            if (inp.classList.contains('spn') || inp.closest('.spin-wrap')) return;
+            if (inp.classList.contains('spn') || inp.closest('.spin-wrap') || inp.closest('.pdfd')) return;
             inp.classList.add('spn');
             const isFull = inp.classList.contains('inp');
             const w = document.createElement('div');

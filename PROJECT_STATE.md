@@ -37,6 +37,14 @@ This file captures the latest project state in the repo root so new agents do no
 - Worker tidak berubah; `/products` pass-through otomatis menerima field baru setelah migration.
 - Promotion note: apply migration sebelum frontend yang mengirim `kode_produk` dipromote.
 
+### Template Dokumen / Visual Designer
+- Halaman Template Dokumen memakai summary/filter/list baru dan tombol Refresh + Template Baru.
+- Visual Designer memakai layout full-screen tiga panel: Library, Canvas, dan Properties.
+- Properties panel memakai input layout/band/page baru dengan tab Elemen/Band/Page, layer tree, data tree, undo/redo, snap, fit screen, dan save design JSON.
+- Fix input angka di Visual Designer: field seperti Width, Height, Font Size, dan Snap tidak lagi terkena overlay formatter angka global yang membuat angka terlihat dobel/membayang.
+- Worker `GET /pdf-templates` menambahkan metadata `has_html` dan `has_design_json` tanpa mengirim isi `html`/`design_json` ke list response.
+- Scope: `frontend/index.html`, `worker/modules/pdf-templates-handler.js`; tidak ada DB schema atau migration baru.
+
 ### Timeline Label Polish
 - Kolom Kanban tahap akhir memakai label `Finalisasi`, bukan `Serah Terima` atau `Serah / Pasang`.
 - Status internal tetap sama: `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`; hanya copy UI frontend yang diganti.
