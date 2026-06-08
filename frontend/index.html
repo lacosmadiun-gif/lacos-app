@@ -6547,13 +6547,23 @@
             display: grid;
             grid-template-columns: minmax(0, 1.55fr) 134px minmax(155px, .9fr) minmax(118px, .75fr) 28px;
             gap: 8px;
-            align-items: center;
+            align-items: start;
             padding: 8px 0;
             border-bottom: 1px solid var(--border);
           }
 
           .calc-item-row:last-child {
             border-bottom: none;
+          }
+
+          .calc-item-row > .mode-toggle,
+          .calc-item-row > .calc-qty-cell {
+            margin-top: 0;
+          }
+
+          .calc-item-row > .calc-hpp-cell,
+          .calc-item-row > .btn-icon {
+            margin-top: 8px;
           }
 
           .calc-service-card .ch {
