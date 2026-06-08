@@ -738,122 +738,101 @@
     }
 
     .topbar {
-      height: 60px;
+      height: 48px;
       background: var(--bg2);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
-      padding: 0 24px;
-      gap: 12px;
+      padding: 0 16px 0 18px;
+      gap: 8px;
       flex-shrink: 0;
+      position: relative;
+      z-index: 20;
     }
-
-    .tb-brand {
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.3px;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      white-space: nowrap;
+    .tb-page-name { font-size: 13px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; flex-shrink: 0; }
+    .tb-search {
+      display: flex; align-items: center; gap: 7px;
+      height: 30px; padding: 0 10px;
+      border-radius: 8px; border: 1px solid var(--border2);
+      background: var(--card); cursor: pointer;
+      transition: border-color .15s, background .15s;
+      width: 280px; flex-shrink: 0;
     }
-
-    .tb-sep {
-      color: var(--text3);
+    .tb-search:hover { border-color: var(--border); background: var(--card2); }
+    .tb-search-hint { flex: 1; font-size: 11.5px; color: var(--text3); font-family: var(--font); white-space: nowrap; pointer-events: none; }
+    .tb-kbd { font-size: 10px; color: var(--text3); background: var(--card2); border: 1px solid var(--border2); border-radius: 4px; padding: 1px 5px; letter-spacing: .3px; flex-shrink: 0; pointer-events: none; }
+    .tb-right { display: flex; align-items: center; gap: 3px; margin-left: auto; }
+    .tb-icon-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      border: none; background: none; color: var(--text3); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s, color .15s; position: relative; flex-shrink: 0; font-family: var(--font);
     }
-
-    .tb-page {
-      color: var(--text2);
-      font-weight: 500;
+    .tb-icon-btn:hover { background: var(--card2); color: var(--text2); }
+    .tb-icon-btn.on { background: var(--card2); color: var(--text); }
+    .tb-notif-badge {
+      position: absolute; top: 5px; right: 5px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); border: 1.5px solid var(--bg2);
     }
-
-    .search {
-      flex: 1;
-      max-width: 300px;
-      margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 0 12px;
-      height: 33px;
-      transition: border-color 0.16s;
+    .tb-sep-v { width: 1px; height: 16px; background: var(--border2); margin: 0 5px; flex-shrink: 0; }
+    .tb-user-btn {
+      display: flex; align-items: center; gap: 7px;
+      padding: 3px 6px 3px 3px;
+      border-radius: 8px; border: 1px solid transparent;
+      background: none; cursor: pointer;
+      transition: background .15s, border-color .15s; flex-shrink: 0; font-family: var(--font);
     }
-
-    .search:focus-within {
-      border-color: var(--accent);
-    }
-
-    .search input {
-      background: none;
-      border: none;
-      outline: none;
-      font-family: var(--font);
-      font-size: 12px;
-      color: var(--text);
-      width: 100%;
-    }
-
-    .search input::placeholder {
-      color: var(--text3);
-    }
-
-    .tb-right {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
-
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
+    .tb-user-btn:hover, .tb-user-btn.open { background: var(--card); border-color: var(--border2); }
+    .tb-av {
+      width: 26px; height: 26px; border-radius: 7px;
       background: linear-gradient(135deg, #2d2d4a, #4a2070);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 700;
-      border: 1.5px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700;
+      border: 1.5px solid var(--border2); flex-shrink: 0;
     }
-
-    .tb-user {
-      font-size: 12.5px;
-      font-weight: 600;
-      letter-spacing: -0.2px;
+    .tb-uname { font-size: 11.5px; font-weight: 600; letter-spacing: -.1px; color: var(--text); display: block; }
+    .tb-urole { font-size: 9.5px; color: var(--text3); font-weight: 500; display: block; margin-top: 1px; }
+    .tb-chevron { color: var(--text3); transition: transform .15s; flex-shrink: 0; }
+    .tb-user-btn.open .tb-chevron { transform: rotate(180deg); }
+    .tb-dropdown {
+      position: absolute; top: calc(100% + 5px); right: 0;
+      background: var(--card); border: 1px solid var(--border2);
+      border-radius: var(--r2); box-shadow: 0 8px 24px rgba(0,0,0,.45);
+      z-index: 200; overflow: hidden;
+      animation: tbDdIn .1s ease;
     }
-
-    .tb-user span {
-      display: block;
-      font-size: 10.5px;
-      color: var(--text2);
-      font-weight: 400;
+    @keyframes tbDdIn { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:none; } }
+    .tb-dd-user { width: 210px; }
+    .tb-dd-head { padding: 13px 14px 11px; border-bottom: 1px solid var(--border); }
+    .tb-dd-fullname { font-size: 13px; font-weight: 700; margin-bottom: 1px; }
+    .tb-dd-email-text { font-size: 10.5px; color: var(--text3); margin-bottom: 7px; }
+    .tb-dd-rolebadge { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 2px 8px; border-radius: 10px; background: var(--accent-dim); color: var(--accent2); display: inline-block; }
+    .tb-dd-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 9px 14px; font-size: 12px; font-weight: 600;
+      color: var(--text2); cursor: pointer; transition: background .1s;
+      width: 100%; border: none; background: none; font-family: var(--font); text-align: left;
     }
-
-    .logout-btn {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 7px;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid var(--border2);
-      background: transparent;
-      color: var(--text2);
-      transition: all 0.16s;
-      font-family: var(--font);
-    }
-
-    .logout-btn:hover {
-      background: var(--accent-dim);
-      color: var(--accent2);
-      border-color: rgba(232, 41, 58, 0.3);
-    }
+    .tb-dd-item:hover { background: var(--card2); color: var(--text); }
+    .tb-dd-item svg { color: var(--text3); flex-shrink: 0; }
+    .tb-dd-item:hover svg { color: var(--text2); }
+    .tb-dd-sep { height: 1px; background: var(--border); margin: 2px 0; }
+    .tb-dd-danger { color: var(--accent2); }
+    .tb-dd-danger:hover { background: var(--accent-dim); color: var(--accent2); }
+    .tb-dd-danger svg, .tb-dd-danger:hover svg { color: var(--accent2); }
+    .tb-dd-notif { width: 300px; }
+    .tb-notif-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px 9px; border-bottom: 1px solid var(--border); }
+    .tb-notif-title { font-size: 12px; font-weight: 700; }
+    .tb-notif-clear { font-size: 10.5px; font-weight: 600; color: var(--text3); cursor: pointer; border: none; background: none; font-family: var(--font); padding: 0; }
+    .tb-notif-clear:hover { color: var(--text); }
+    .tb-notif-item { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .1s; }
+    .tb-notif-item:hover { background: var(--card2); }
+    .tb-notif-item:last-child { border-bottom: none; }
+    .tb-notif-ndot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+    .tb-notif-text { font-size: 11.5px; font-weight: 500; line-height: 1.5; color: var(--text); }
+    .tb-notif-meta { font-size: 10px; color: var(--text3); margin-top: 2px; }
+    .tb-notif-empty { padding: 28px 14px; text-align: center; font-size: 12px; color: var(--text3); }
 
     .content {
       flex: 1;
@@ -2628,14 +2607,6 @@
           </svg>
           <span class="ni-label">Template</span>
         </div>
-        <div class="ni" data-perm="settings" onclick="go('settings')" title="Settings">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3" />
-            <path
-              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-          <span class="ni-label">Settings</span>
-        </div>
         <div class="ni" id="sb-toggle" onclick="toggleSidebar()" title="Expand/Collapse menu">
           <svg id="sb-toggle-icon" width="16" height="16" viewBox="0 0 64 64" fill="currentColor" stroke="none">
             <path
@@ -2649,31 +2620,64 @@
 
     <main class="main" onclick="sbDismissFlyout()">
       <div class="topbar">
-        <div class="tb-brand">
-          Database App
-          <span class="tb-sep">›</span>
-          <span class="tb-page" id="pname">Dashboard</span>
-          <span class="save-dot" id="save-dot"></span>
+        <span class="tb-page-name" id="pname">Dashboard</span>
+        <span class="save-dot" id="save-dot"></span>
+        <div style="flex:1"></div>
+        <div class="tb-search" onclick="gsOpen()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <span class="tb-search-hint">Cari order, produk, customer...</span>
+          <kbd class="tb-kbd">/</kbd>
         </div>
-        <div class="search" onclick="gsOpen()" style="cursor:pointer">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.35-4.35" />
-          </svg>
-          <span style="flex:1;font-size:13px;color:var(--text3)">Cari order, produk, material...</span>
-          <kbd
-            style="font-size:10px;color:var(--text3);background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:2px 6px;pointer-events:none">/</kbd>
-        </div>
+        <div style="flex:1"></div>
         <div class="tb-right">
-          <div class="avatar" id="tb-av">AK</div>
-          <div class="tb-user"><span id="tb-email">—</span></div>
-          <button class="logout-btn" onclick="doLogout()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>Keluar
-          </button>
+          <!-- Notifikasi -->
+          <div style="position:relative">
+            <button class="tb-icon-btn" id="tb-notif-btn" onclick="toggleTbNotif()" title="Notifikasi">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="tb-notif-badge" id="tb-notif-badge" style="display:none"></span>
+            </button>
+            <div class="tb-dropdown tb-dd-notif" id="tb-dd-notif" style="display:none">
+              <div class="tb-notif-head">
+                <span class="tb-notif-title">Notifikasi</span>
+                <button class="tb-notif-clear" onclick="tbNotifClear()">Tandai dibaca</button>
+              </div>
+              <div id="tb-notif-list">
+                <div class="tb-notif-empty">Tidak ada notifikasi baru</div>
+              </div>
+            </div>
+          </div>
+          <div class="tb-sep-v"></div>
+          <!-- User menu -->
+          <div style="position:relative">
+            <button class="tb-user-btn" id="tb-user-btn" onclick="toggleTbUser()">
+              <div class="tb-av" id="tb-av">AK</div>
+              <div>
+                <span class="tb-uname" id="tb-name">—</span>
+                <span class="tb-urole" id="tb-role-label">—</span>
+              </div>
+              <svg class="tb-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="tb-dropdown tb-dd-user" id="tb-dd-user" style="display:none">
+              <div class="tb-dd-head">
+                <div class="tb-dd-fullname" id="tb-dd-fullname">—</div>
+                <div class="tb-dd-email-text" id="tb-dd-email">—</div>
+                <span class="tb-dd-rolebadge" id="tb-dd-rolebadge">—</span>
+              </div>
+              <button class="tb-dd-item" onclick="closeTbDropdowns();go('settings')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Pengaturan
+              </button>
+              <button class="tb-dd-item" id="tb-dd-usermgr" onclick="closeTbDropdowns();go('user-manager')" style="display:none">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Kelola User
+              </button>
+              <div class="tb-dd-sep"></div>
+              <button class="tb-dd-item tb-dd-danger" onclick="doLogout()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Keluar
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2845,34 +2849,65 @@
           <div class="ph stagger">
             <div>
               <div class="ptitle">Keuangan</div>
-              <div class="psub">Buku Besar &amp; Laporan Keuangan</div>
+              <div class="psub">Buku besar, akun kas &amp; bank, laporan keuangan</div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-acc" id="keu-btn-inflow" onclick="openAddInflow()">+ Pemasukan</button>
-              <button class="btn btn-acc" id="keu-btn-outflow" onclick="openAddOutflow()">+ Pengeluaran</button>
-              <button class="btn btn-ghost" id="keu-btn-akun" style="display:none" onclick="openAddAkun()">+ Tambah
+            <div style="display:none;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-acc" id="keu-btn-inflow-legacy" onclick="openAddInflow()">+ Pemasukan</button>
+              <button class="btn btn-acc" id="keu-btn-outflow-legacy" onclick="openAddOutflow()">+ Pengeluaran</button>
+              <button class="btn btn-ghost" id="keu-btn-akun-legacy" style="display:none" onclick="openAddAkun()">+ Tambah
                 Akun</button>
-              <button class="btn btn-ghost" id="keu-btn-transfer" style="display:none" onclick="openTransfer()">⇄
+              <button class="btn btn-ghost" id="keu-btn-transfer-legacy" style="display:none" onclick="openTransfer()">⇄
                 Transfer</button>
-              <button class="btn btn-acc" id="keu-btn-pdf" style="display:none" onclick="exportLaporanPDF()">Export
+              <button class="btn btn-acc" id="keu-btn-pdf-legacy" style="display:none" onclick="exportLaporanPDF()">Export
                 PDF</button>
             </div>
           </div>
 
+          <div class="keu-summary stagger" id="keu-summary">
+            <div class="keu-chip">
+              <div class="keu-chip-label">Pemasukan</div>
+              <div class="keu-chip-val" id="keu-sum-in" style="color:var(--success-bright)">-</div>
+              <div class="keu-chip-sub" id="keu-sum-period">Bulan Ini</div>
+            </div>
+            <div class="keu-chip">
+              <div class="keu-chip-label">Pengeluaran</div>
+              <div class="keu-chip-val" id="keu-sum-out" style="color:var(--danger-soft)">-</div>
+              <div class="keu-chip-sub">Bulan Ini</div>
+            </div>
+            <div class="keu-chip">
+              <div class="keu-chip-label">Net Bulan Ini</div>
+              <div class="keu-chip-val" id="keu-sum-net" style="color:var(--info)">-</div>
+              <div class="keu-chip-sub">pemasukan - pengeluaran</div>
+            </div>
+            <div class="keu-chip">
+              <div class="keu-chip-label">Total Saldo Akun</div>
+              <div class="keu-chip-val" id="keu-sum-saldo">-</div>
+              <div class="keu-chip-sub" id="keu-sum-akun-count">- akun aktif</div>
+            </div>
+          </div>
+
           <!-- Tab bar -->
-          <div id="keu-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:10px">
-            <button class="ord-tab on" data-tab="transaksi" onclick="switchKeuTab('transaksi',this)">Transaksi</button>
-            <button class="ord-tab" data-tab="akun" onclick="switchKeuTab('akun',this)">Akun</button>
-            <button class="ord-tab" data-tab="rekap" onclick="switchKeuTab('rekap',this)">Rekap</button>
-            <button class="ord-tab" data-tab="pl" onclick="switchKeuTab('pl',this)">Laba Rugi</button>
-            <button class="ord-tab" data-tab="pl-orders" onclick="switchKeuTab('pl-orders',this)">Per Order</button>
-            <button class="ord-tab" data-tab="cashflow" onclick="switchKeuTab('cashflow',this)">Arus Kas</button>
-            <button class="ord-tab" data-tab="neraca" onclick="switchKeuTab('neraca',this)">Neraca</button>
+          <div class="keu-nav stagger" id="keu-tabs">
+            <button class="keu-tab on" data-view="transaksi" onclick="switchKeuTab('transaksi',this)">Transaksi</button>
+            <button class="keu-tab" data-view="akun" onclick="switchKeuTab('akun',this)">Akun</button>
+            <div class="keu-nav-sep"></div>
+            <button class="keu-tab" data-view="laporan" onclick="switchKeuTab('laporan',this)">Laporan</button>
+            <div class="keu-nav-spacer"></div>
+            <div class="keu-nav-actions" id="nav-act-transaksi">
+              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openAddInflow()">+ Pemasukan</button>
+              <button class="btn btn-acc" style="font-size:11px;padding:6px 12px" onclick="openAddOutflow()">+ Pengeluaran</button>
+            </div>
+            <div class="keu-nav-actions" id="nav-act-akun" style="display:none">
+              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openTransfer()">Transfer</button>
+              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openAddAkun()">+ Akun</button>
+            </div>
+            <div class="keu-nav-actions" id="nav-act-laporan" style="display:none">
+              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px;display:none" id="keu-btn-pdf" onclick="exportLaporanPDF()">Export PDF</button>
+            </div>
           </div>
 
           <!-- Period filter -->
-          <div class="card stagger" id="keu-period"
-            style="display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap;margin-bottom:10px">
+          <div class="keu-filter-bar stagger" id="keu-period" style="display:none">
             <div style="display:flex;align-items:center;gap:6px">
               <label style="font-size:12px;color:var(--text3)">Dari</label>
               <input type="date" id="fin-from" class="inp" style="font-size:12px;padding:5px 8px">
@@ -2882,37 +2917,61 @@
               <input type="date" id="fin-to" class="inp" style="font-size:12px;padding:5px 8px">
             </div>
             <button class="btn" style="font-size:12px;padding:5px 14px" onclick="applyKeuPeriod()">Terapkan</button>
-            <div style="flex:1;min-width:200px;display:flex;gap:6px;flex-wrap:wrap">
-              <button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setQuickDateRange('thisMonth')">Bulan Ini</button>
-              <button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setQuickDateRange('lastMonth')">Bulan Lalu</button>
-              <button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setQuickDateRange('last30')">30 Hari</button>
-              <button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setQuickDateRange('lastQuarter')">Kuartal Ini</button>
-              <button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setQuickDateRange('thisYear')">Tahun Ini</button>
+            <div style="flex:1;min-width:200px;display:flex;gap:3px;flex-wrap:wrap">
+              <button class="keu-fchip on" data-mode="thisMonth" onclick="setKeuPeriod(this)">Bulan Ini</button>
+              <button class="keu-fchip" data-mode="lastMonth" onclick="setKeuPeriod(this)">Bulan Lalu</button>
+              <button class="keu-fchip" data-mode="last30" onclick="setKeuPeriod(this)">30 Hari</button>
+              <button class="keu-fchip" data-mode="lastQuarter" onclick="setKeuPeriod(this)">Kuartal Ini</button>
+              <button class="keu-fchip" data-mode="thisYear" onclick="setKeuPeriod(this)">Tahun Ini</button>
             </div>
           </div>
 
           <!-- Transaksi content (Buku Besar) -->
-          <div id="keu-transaksi">
-            <div class="card stagger" style="margin-bottom:14px">
+          <div id="view-transaksi">
+            <div class="card stagger" style="display:none;margin-bottom:14px">
               <div id="pb-summary"
                 style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:4px 0">
               </div>
             </div>
             <div class="card stagger">
-              <div id="pb-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border)">
-                <button class="ord-tab on" onclick="setPbFilter('semua')">Semua</button>
-                <button class="ord-tab" onclick="setPbFilter('inflow')">Inflow</button>
-                <button class="ord-tab" onclick="setPbFilter('outflow')">Outflow</button>
+              <div class="keu-filter-bar" id="keu-filter-transaksi">
+                <span class="keu-filter-label">Periode</span>
+                <div style="display:flex;gap:3px;flex-wrap:wrap">
+                  <button class="keu-fchip on" data-mode="thisMonth" onclick="setKeuPeriod(this)">Bulan Ini</button>
+                  <button class="keu-fchip" data-mode="lastMonth" onclick="setKeuPeriod(this)">Bulan Lalu</button>
+                  <button class="keu-fchip" data-mode="last30" onclick="setKeuPeriod(this)">30 Hari</button>
+                  <button class="keu-fchip" data-mode="thisYear" onclick="setKeuPeriod(this)">Tahun Ini</button>
+                </div>
+                <div class="keu-filter-sep"></div>
+                <span class="keu-filter-label">Tipe</span>
+                <div id="pb-tabs" style="display:flex;gap:3px;flex-wrap:wrap">
+                  <button class="keu-fchip on" data-filter="semua" onclick="setPbFilter('semua',this)">Semua</button>
+                  <button class="keu-fchip" data-filter="inflow" onclick="setPbFilter('inflow',this)">Inflow</button>
+                  <button class="keu-fchip" data-filter="outflow" onclick="setPbFilter('outflow',this)">Outflow</button>
+                </div>
+                <div style="flex:1;min-width:8px"></div>
+                <div class="csel" style="width:auto;min-width:140px">
+                  <input type="hidden" id="pb-account-filter" value="semua" onchange="setPbAccountFilter(this.value)">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val">Semua Akun</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd">
+                    <div class="csel-item active" data-val="semua" onclick="csPick(this)">Semua Akun</div>
+                  </div>
+                </div>
+                <input class="inp" id="pb-search" type="text" placeholder="Cari keterangan / nomor order..."
+                  oninput="setPbQ(this.value)" style="width:200px;margin:0;font-size:11px">
               </div>
               <div id="pb-kategori-tabs"
                 style="display:flex;gap:0;border-bottom:1px solid var(--border);flex-wrap:wrap;background:rgba(255,255,255,.02)">
               </div>
               <div
-                style="padding:8px 12px;border-bottom:1px solid var(--border);display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-                <input class="inp" id="pb-search" type="text" placeholder="Cari keterangan / nomor order..."
+                style="padding:8px 12px;border-bottom:1px solid var(--border);display:none;gap:12px;flex-wrap:wrap;align-items:center">
+                <input class="inp" id="pb-search-legacy" type="text" placeholder="Cari keterangan / nomor order..."
                   oninput="setPbQ(this.value)" style="flex:1;min-width:200px;margin:0">
                 <div class="csel" style="width:auto;min-width:140px">
-                  <input type="hidden" id="pb-account-filter" value="semua" onchange="setPbAccountFilter(this.value)">
+                  <input type="hidden" id="pb-account-filter-legacy" value="semua" onchange="setPbAccountFilter(this.value)">
                   <div class="csel-trigger" onclick="csToggle(this)">
                     <span class="csel-val">Semua Akun</span>
                     <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -2927,10 +2986,23 @@
           </div>
 
           <!-- Akun content -->
-          <div id="keu-akun" style="display:none"></div>
+          <div id="view-akun" style="display:none">
+            <div id="keu-akun"></div>
+          </div>
 
           <!-- Laporan content -->
-          <div id="laporan-body" style="display:none"></div>
+          <div id="view-laporan" style="display:none">
+            <div class="card stagger" style="margin-bottom:10px">
+              <div class="laporan-nav" id="laporan-tabs">
+                <button class="laporan-tab on" data-tab="pl" onclick="switchLaporanTab('pl',this)">Laba Rugi</button>
+                <button class="laporan-tab" data-tab="rekap" onclick="switchLaporanTab('rekap',this)">Rekap</button>
+                <button class="laporan-tab" data-tab="pl-orders" onclick="switchLaporanTab('pl-orders',this)">Per Order</button>
+                <button class="laporan-tab" data-tab="cashflow" onclick="switchLaporanTab('cashflow',this)">Arus Kas</button>
+                <button class="laporan-tab" data-tab="neraca" onclick="switchLaporanTab('neraca',this)">Neraca</button>
+              </div>
+            </div>
+            <div id="laporan-body"></div>
+          </div>
         </div>
 
         <!-- ABSENSI -->
@@ -3327,13 +3399,45 @@
           <div class="ph stagger">
             <div>
               <div class="ptitle">Pengadaan</div>
-              <div class="psub">Purchase Order & Penerimaan Barang</div>
+              <div class="psub">Purchase order &amp; hutang dagang supplier</div>
             </div>
-            <button class="btn btn-acc" onclick="openAddPO()">+ Buat PO</button>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost" onclick="exportPengadaan()">Export</button>
+              <button class="btn btn-acc" onclick="openAddPO()">+ Buat PO</button>
+            </div>
           </div>
-          <div class="card stagger">
+          <div class="peng-summary stagger" id="peng-summary"></div>
+          <div class="peng-sectabs stagger" id="peng-sectabs">
+            <button class="peng-sectab on" onclick="setPengView('po',this)">
+              Purchase Order
+              <span class="peng-sectab-count" id="peng-po-count"></span>
+            </button>
+            <button class="peng-sectab" onclick="setPengView('hutang',this)">
+              Hutang Dagang
+              <span class="peng-sectab-count" id="peng-hutang-count"></span>
+            </button>
+          </div>
+          <div class="peng-filter-bar stagger">
+            <span class="peng-filter-label">Status</span>
+            <div id="peng-status-chips"></div>
+            <div class="peng-filter-sep"></div>
+            <input class="inp" id="peng-month" type="month"
+              style="font-size:11px;padding:5px 9px;width:auto"
+              onchange="rPengadaan();rHutang()">
+            <div style="flex:1;min-width:12px"></div>
+            <div style="position:relative">
+              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"
+                width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input class="inp" id="peng-srch" placeholder="Cari No. PO / supplier..."
+                style="font-size:11px;padding:6px 10px 6px 30px;width:200px"
+                oninput="_poQ=this.value;_hutangQ=this.value;rPengadaan();rHutang()">
+            </div>
+          </div>
+          <div class="card stagger" id="peng-view-po">
             <div id="po-tabs"
-              style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px">
+              style="display:none;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px">
               <button class="ord-tab on" onclick="setPoFilter('all')">Semua</button>
               <button class="ord-tab" onclick="setPoFilter('draft')">Draft</button>
               <button class="ord-tab" onclick="setPoFilter('confirmed')">Confirmed</button>
@@ -3348,20 +3452,27 @@
                   oninput="_poQ=this.value;rPengadaan()">
               </div>
             </div>
+            <div id="po-row-count"
+              style="padding:9px 16px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+            </div>
             <div id="po-body" style="padding:8px 0"></div>
           </div>
           <!-- HUTANG DAGANG -->
-          <div class="card stagger" style="margin-top:16px">
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px 0">
+          <div class="card stagger" id="peng-view-hutang" style="display:none;margin-top:0">
+            <div id="peng-alert" style="display:none;margin:10px 14px 0"></div>
+            <div style="display:none;align-items:center;justify-content:space-between;padding:10px 14px 0">
               <div style="font-size:13px;font-weight:700">Hutang Dagang</div>
               <input class="inp" id="hutang-srch" placeholder="Cari supplier…" style="font-size:11px;padding:5px 10px;width:160px;box-sizing:border-box" oninput="_hutangQ=this.value;rHutang()">
             </div>
             <div id="hutang-tabs"
-              style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px;margin-top:6px">
+              style="display:none;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px;margin-top:6px">
               <button class="ord-tab on" onclick="setHutangFilter('all')">Semua</button>
               <button class="ord-tab" onclick="setHutangFilter('unpaid')">Belum Lunas</button>
               <button class="ord-tab" onclick="setHutangFilter('partial')">Sebagian</button>
               <button class="ord-tab" onclick="setHutangFilter('paid')">Lunas</button>
+            </div>
+            <div id="hutang-row-count"
+              style="padding:9px 16px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
             </div>
             <div id="hutang-body" style="padding:8px 0"></div>
           </div>
@@ -3513,45 +3624,60 @@
           <div class="ph stagger">
             <div>
               <div class="ptitle">Produk</div>
-              <div class="psub">Daftar produk yang telah dikalkulasi</div>
+              <div class="psub">Katalog produk kalkulasi, HPP, harga jual &amp; margin</div>
             </div>
-            <div style="display: flex; align-items: center; gap: 10px">
-              <input id="prod-srch" class="inp" placeholder="Cari produk…"
-                style="width: 180px; padding: 5px 10px; font-size: 12px" oninput="
-                    _prodQ = this.value;
-                    rProd();
-                  " />
-              <span id="prod-count" style="font-size: 12px; color: var(--text2)">0 produk</span>
-              <div style="
-                    display: flex;
-                    background: var(--card);
-                    border: 1px solid var(--border2);
-                    border-radius: var(--r-sm);
-                    overflow: hidden;
-                  ">
-                <button id="prod-view-grid" class="btn-icon" style="
-                      padding: 5px 9px;
-                      border-radius: 0;
-                      border: none;
-                      background: var(--accent-dim);
-                      color: var(--accent);
-                    " title="Grid" onclick="setProdView('grid')">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <rect x="3" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" />
-                    <rect x="14" y="14" width="7" height="7" rx="1" />
-                  </svg>
-                </button>
-                <button id="prod-view-list" class="btn-icon" style="padding: 5px 9px; border-radius: 0; border: none"
-                  title="List" onclick="setProdView('list')">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="3" y1="6" x2="21" y2="6" />
-                    <line x1="3" y1="12" x2="21" y2="12" />
-                    <line x1="3" y1="18" x2="21" y2="18" />
-                  </svg>
-                </button>
-              </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-sm" onclick="exportProdExcel()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Export Excel
+              </button>
+              <button class="btn btn-ghost btn-sm" onclick="go('calc')">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <rect x="4" y="2" width="16" height="20" rx="2" />
+                  <line x1="8" y1="6" x2="16" y2="6" />
+                  <line x1="8" y1="10" x2="16" y2="10" />
+                  <line x1="8" y1="14" x2="11" y2="14" />
+                </svg>
+                Buka Calculator
+              </button>
+            </div>
+          </div>
+          <div class="prod-summary stagger" id="prod-summary"></div>
+          <div class="prod-filter-bar stagger">
+            <span class="prod-filter-label">Kategori</span>
+            <div id="prod-kat-chips" style="display:flex;gap:3px;flex-wrap:wrap"></div>
+            <div class="prod-filter-sep"></div>
+            <div class="prod-view-toggle">
+              <button id="prod-view-grid" class="prod-view-btn on" onclick="setProdView('grid')" title="Grid">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                </svg>
+              </button>
+              <button id="prod-view-list" class="prod-view-btn" onclick="setProdView('list')" title="List">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                  <line x1="3" y1="18" x2="21" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <div style="flex:1;min-width:12px"></div>
+            <div style="position:relative;flex-shrink:0">
+              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"
+                width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="prod-srch" class="inp" placeholder="Cari produk atau kode..."
+                style="font-size:11px;padding:6px 10px 6px 30px;width:210px"
+                oninput="_prodQ=this.value;rProd()" />
             </div>
           </div>
           <div id="prod-cont"></div>
@@ -4085,19 +4211,21 @@
             <button class="btn btn-acc" onclick="openArticleModal()">+ Tulis Artikel</button>
           </div>
 
-          <!-- Filter kategori -->
-          <div class="stagger" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="blog-filter-bar">
-            <button class="btn btn-sm btn-ghost bf-btn bf-active" onclick="filterBlog('')" data-cat="">Semua</button>
-            <button class="btn btn-sm btn-ghost bf-btn" onclick="filterBlog('Tips & Trik')"
-              data-cat="Tips &amp; Trik">Tips &amp; Trik</button>
-            <button class="btn btn-sm btn-ghost bf-btn" onclick="filterBlog('Inspirasi')"
-              data-cat="Inspirasi">Inspirasi</button>
-            <button class="btn btn-sm btn-ghost bf-btn" onclick="filterBlog('News')" data-cat="News">News</button>
-            <button class="btn btn-sm btn-ghost bf-btn" onclick="filterBlog('Behind the Scenes')"
-              data-cat="Behind the Scenes">Behind the Scenes</button>
+          <!-- Stats strip -->
+          <div class="bl-stats stagger" id="blog-stats"></div>
+
+          <!-- Filter + search -->
+          <div class="bl-filter-bar stagger">
+            <button class="bl-fchip on" onclick="filterBlog('')" data-cat="">Semua</button>
+            <button class="bl-fchip" onclick="filterBlog('Tips & Trik')" data-cat="Tips &amp; Trik">Tips &amp; Trik</button>
+            <button class="bl-fchip" onclick="filterBlog('Inspirasi')" data-cat="Inspirasi">Inspirasi</button>
+            <button class="bl-fchip" onclick="filterBlog('News')" data-cat="News">News</button>
+            <button class="bl-fchip" onclick="filterBlog('Behind the Scenes')" data-cat="Behind the Scenes">Behind the Scenes</button>
+            <div style="flex:1"></div>
+            <input type="text" class="inp" id="blog-search" placeholder="Cari judul..." style="width:200px;height:30px;font-size:12px" oninput="filterBlog(_blogFilter,this.value)" />
           </div>
 
-          <div id="blog-list" class="stagger" style="display:flex;flex-direction:column;gap:10px">
+          <div id="blog-list" class="stagger" style="display:flex;flex-direction:column;gap:8px">
             <div style="font-size:12px;color:var(--text3)">Memuat...</div>
           </div>
         </div>
@@ -4112,15 +4240,9 @@
           </div>
 
           <!-- Tab Bar -->
-          <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px">
-            <button id="media-tab-library" onclick="switchMediaTab('library')"
-              style="padding:8px 18px;font-size:13px;font-weight:600;background:none;border:none;cursor:pointer;border-bottom:2px solid var(--accent);margin-bottom:-2px;color:var(--accent)">
-              Library
-            </button>
-            <button id="media-tab-website" onclick="switchMediaTab('website')"
-              style="padding:8px 18px;font-size:13px;font-weight:600;background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;color:var(--text3)">
-              Website Config
-            </button>
+          <div class="mtab-bar stagger">
+            <button id="media-tab-library" class="mtab-btn on" onclick="switchMediaTab('library')">Library</button>
+            <button id="media-tab-website" class="mtab-btn" onclick="switchMediaTab('website')">Website Config</button>
           </div>
 
           <!-- Tab: Library -->
@@ -4974,8 +5096,7 @@
           }
 
           /* Portfolio */
-          .pf-btn.pf-active,
-          .bf-btn.bf-active {
+          .pf-btn.pf-active {
             background: var(--accent);
             color: #fff;
           }
@@ -5018,56 +5139,36 @@
             margin-top: 10px;
           }
 
-          /* Blog list */
-          .bl-row {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 12px 14px;
-            display: flex;
-            gap: 12px;
-            align-items: flex-start;
-          }
-
-          .bl-cover {
-            width: 80px;
-            height: 60px;
-            object-fit: cover;
-            border-radius: 6px;
-            background: var(--bg2);
-            flex-shrink: 0;
-          }
-
-          .bl-body {
-            flex: 1;
-            min-width: 0;
-          }
-
-          .bl-title {
-            font-weight: 600;
-            font-size: 13px;
-            margin-bottom: 3px;
-          }
-
-          .bl-meta {
-            font-size: 11px;
-            color: var(--text3);
-            margin-bottom: 6px;
-          }
-
-          .bl-sum {
-            font-size: 12px;
-            color: var(--text2);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-          }
-
-          .bl-actions {
-            display: flex;
-            gap: 6px;
-            margin-top: 8px;
-          }
+          /* Blog redesign */
+          .bl-stats { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+          .bl-stat-chip { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 10px 16px; min-width: 80px; }
+          .bl-stat-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); margin-bottom: 4px; }
+          .bl-stat-val { font-size: 20px; font-weight: 800; letter-spacing: -.5px; line-height: 1; }
+          .bl-filter-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+          .bl-fchip { font-size: 11px; font-weight: 600; font-family: inherit; padding: 5px 12px; border-radius: 20px; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; transition: all .15s; }
+          .bl-fchip:hover { color: var(--text2); }
+          .bl-fchip.on { background: var(--card2); border-color: var(--border2); color: var(--text); }
+          .bl-row { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; transition: border-color .15s; }
+          .bl-row:hover { border-color: var(--border2); }
+          .bl-cover { width: 110px; height: 78px; object-fit: cover; border-radius: 8px; background: var(--bg2); flex-shrink: 0; }
+          .bl-body { flex: 1; min-width: 0; }
+          .bl-title { font-weight: 700; font-size: 14px; margin-bottom: 5px; line-height: 1.3; }
+          .bl-meta { font-size: 11px; color: var(--text3); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+          .bl-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+          .bl-badge--pub { background: rgba(34,197,94,.15); color: var(--green); }
+          .bl-badge--draft { background: var(--bg2); color: var(--text3); border: 1px solid var(--border); }
+          .bl-sum { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+          .bl-actions { display: flex; gap: 6px; }
+          .bl-act-btn { font-size: 11px; font-weight: 600; font-family: inherit; padding: 4px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text2); cursor: pointer; transition: all .15s; }
+          .bl-act-btn:hover { border-color: var(--border2); color: var(--text); }
+          .bl-act-btn--pub { border-color: rgba(34,197,94,.3); background: rgba(34,197,94,.08); color: var(--green); }
+          .bl-act-btn--del { border-color: transparent; background: none; color: var(--err); }
+          .bl-act-btn--del:hover { background: rgba(232,41,58,.08); border-color: transparent; }
+          /* Media tabs */
+          .mtab-bar { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+          .mtab-btn { font-family: inherit; font-size: 13px; font-weight: 600; padding: 8px 18px; background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: var(--text3); transition: color .15s; }
+          .mtab-btn:hover { color: var(--text2); }
+          .mtab-btn.on { border-bottom-color: var(--accent); color: var(--accent); }
 
           /* Markdown preview */
           .md-preview h1,
@@ -5358,6 +5459,10 @@
                 <label>Nama Produk *</label>
                 <input class="inp" id="prod-save-nama" placeholder="cth: Neonbox 1 Sisi - Oracal 100x100cm" />
               </div>
+              <div class="fld" style="margin-top:10px">
+                <label>Kode Produk (SKU)</label>
+                <input class="inp" id="prod-save-kode" placeholder="cth: NB-001" />
+              </div>
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px">
                 <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
                   <div
@@ -5559,6 +5664,98 @@
           .ord-pag-btn.on { background: var(--card2); border-color: var(--border2); color: var(--text); font-weight: 700; }
           .ord-pag-btn:disabled { opacity: .3; cursor: default; }
 
+          /* Keuangan redesign */
+          .keu-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+          .keu-chip { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
+          .keu-chip-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); margin-bottom: 6px; }
+          .keu-chip-val { font-size: 18px; font-weight: 800; letter-spacing: -.5px; line-height: 1; }
+          .keu-chip-sub { font-size: 10px; color: var(--text3); margin-top: 4px; }
+          .keu-nav { display: flex; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); padding: 5px; margin-bottom: 10px; gap: 0; flex-wrap: wrap; }
+          .keu-tab { font-family: inherit; font-size: 12px; font-weight: 600; padding: 7px 18px; border-radius: var(--r-sm); border: none; background: none; color: var(--text3); cursor: pointer; transition: all .15s; white-space: nowrap; }
+          .keu-tab:hover { color: var(--text2); }
+          .keu-tab.on { background: var(--card2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+          .keu-nav-sep { width: 1px; height: 20px; background: var(--border2); margin: 0 4px; flex-shrink: 0; }
+          .keu-nav-spacer { flex: 1; min-width: 12px; }
+          .keu-nav-actions { display: flex; gap: 6px; align-items: center; padding-left: 4px; flex-wrap: wrap; }
+          .keu-filter-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 9px 14px; flex-wrap: wrap; }
+          .card > .keu-filter-bar { margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
+          .keu-filter-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); white-space: nowrap; flex-shrink: 0; }
+          .keu-filter-sep { width: 1px; height: 16px; background: var(--border2); margin: 0 4px; flex-shrink: 0; }
+          .keu-fchip { font-size: 11px; font-weight: 600; font-family: inherit; padding: 4px 11px; border-radius: 20px; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; white-space: nowrap; transition: all .15s; }
+          .keu-fchip:hover { color: var(--text2); }
+          .keu-fchip.on { background: var(--card2); border-color: var(--border2); color: var(--text); }
+          .laporan-nav { display: flex; gap: 4px; padding: 12px 16px 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+          .laporan-tab { font-family: inherit; font-size: 11px; font-weight: 600; padding: 6px 14px; border-radius: var(--r-sm) var(--r-sm) 0 0; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+          .laporan-tab:hover { color: var(--text2); }
+          .laporan-tab.on { color: var(--text); border-bottom-color: var(--accent); }
+
+          /* Pengadaan redesign */
+          .peng-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+          .peng-sum-chip { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 16px; min-width: 0; }
+          .peng-sum-icon { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+          .peng-sum-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); margin-bottom: 3px; }
+          .peng-sum-val { font-size: 15px; font-weight: 800; letter-spacing: -.4px; line-height: 1; }
+          .peng-sum-sub { font-size: 10px; color: var(--text3); margin-top: 3px; }
+          .peng-sectabs { display: flex; gap: 6px; margin-bottom: 10px; }
+          .peng-sectab { font-family: inherit; font-size: 12px; font-weight: 700; padding: 7px 18px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--card); color: var(--text3); cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 6px; }
+          .peng-sectab.on { background: var(--accent-dim); border-color: rgba(232,41,58,.3); color: var(--accent); }
+          .peng-sectab-count { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: var(--card2); color: var(--text3); }
+          .peng-sectab.on .peng-sectab-count { background: rgba(232,41,58,.18); color: var(--accent); }
+          .peng-filter-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 10px 14px; flex-wrap: wrap; }
+          .peng-filter-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); white-space: nowrap; flex-shrink: 0; }
+          .peng-filter-sep { width: 1px; height: 16px; background: var(--border2); margin: 0 6px; flex-shrink: 0; }
+          #peng-status-chips { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+          .peng-fchip { font-size: 11px; font-weight: 600; font-family: inherit; padding: 4px 11px; border-radius: 20px; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; transition: all .15s; white-space: nowrap; }
+          .peng-fchip:hover { color: var(--text2); }
+          .peng-fchip.on { background: var(--card2); border-color: var(--border2); color: var(--text); }
+          .peng-tipe-cash { background: rgba(34,197,94,.13); color: var(--success-bright); }
+          .peng-tipe-kredit { background: rgba(251,146,60,.13); color: var(--warning); }
+          .peng-pay-wrap { min-width: 100px; }
+          .peng-pay-label { font-size: 10px; font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+          .peng-pay-bar { height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+          .peng-pay-fill { height: 100%; border-radius: 2px; }
+          .peng-alert-bar { display: flex; align-items: center; gap: 10px; background: rgba(251,146,60,.1); border: 1px solid rgba(251,146,60,.25); border-radius: var(--r); padding: 10px 16px; font-size: 12px; color: var(--warning); }
+          .peng-alert-bar strong { font-weight: 700; }
+
+          /* Produk redesign */
+          .prod-summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+          .prod-sum-chip { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 13px 16px; min-width: 0; }
+          .prod-sum-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); margin-bottom: 5px; }
+          .prod-sum-val { font-size: 20px; font-weight: 800; letter-spacing: -.5px; line-height: 1; }
+          .prod-sum-sub { font-size: 10px; color: var(--text3); margin-top: 4px; }
+          .prod-filter-bar { display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 9px 14px; margin-bottom: 12px; flex-wrap: wrap; }
+          .prod-filter-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); white-space: nowrap; flex-shrink: 0; }
+          .prod-filter-sep { width: 1px; height: 16px; background: var(--border2); margin: 0 4px; flex-shrink: 0; }
+          .prod-fchip { font-size: 11px; font-weight: 600; font-family: inherit; padding: 4px 11px; border-radius: 20px; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; transition: all .15s; white-space: nowrap; }
+          .prod-fchip:hover { color: var(--text2); }
+          .prod-fchip.on { background: var(--card2); border-color: var(--border2); color: var(--text); }
+          .prod-fchip-count { font-size: 9px; font-weight: 700; background: var(--card2); color: var(--text3); padding: 1px 5px; border-radius: 10px; margin-left: 3px; }
+          .prod-fchip.on .prod-fchip-count { background: var(--accent-dim); color: var(--accent); }
+          .prod-view-toggle { display: flex; background: var(--card); border: 1px solid var(--border2); border-radius: var(--r-sm); overflow: hidden; flex-shrink: 0; }
+          .prod-view-btn { font-family: inherit; padding: 6px 10px; border: none; background: none; color: var(--text3); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+          .prod-view-btn.on { background: var(--accent-dim); color: var(--accent); }
+          .prod-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r2); padding: 16px; cursor: pointer; transition: border-color .15s, transform .15s; }
+          .prod-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+          .prod-card-kode { font-size: 9px; font-weight: 700; color: var(--text3); background: var(--card2); padding: 2px 7px; border-radius: 6px; letter-spacing: .3px; white-space: nowrap; font-family: monospace; }
+          .prod-badge { font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+          .prod-badge-kat { background: var(--card2); color: var(--text3); }
+          .prod-badge-shop { background: rgba(34,197,94,.13); color: var(--success-bright); }
+          .prod-badge-sim { background: rgba(79,163,224,.13); color: var(--info); }
+          .prod-price-chip { background: var(--card2); border-radius: var(--r-sm); padding: 9px 10px; }
+          .prod-price-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text3); margin-bottom: 3px; }
+          .prod-price-val { font-size: 14px; font-weight: 800; letter-spacing: -.3px; }
+          .prod-margin-bar-wrap { flex: 1; height: 4px; background: var(--card2); border-radius: 2px; overflow: hidden; }
+          .prod-margin-bar { height: 100%; border-radius: 2px; }
+          .prod-card-acts { display: flex; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+          .prod-card-act { font-family: inherit; font-size: 10px; font-weight: 600; padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--border); background: none; color: var(--text3); cursor: pointer; flex: 1; text-align: center; white-space: nowrap; }
+          .prod-card-act:hover { background: var(--card2); color: var(--text); }
+          .prod-card-act-primary { background: var(--accent-dim); border-color: transparent; color: var(--accent); }
+          .prod-card-act-primary:hover { background: var(--accent); color: #fff; }
+          .prod-margin-pill { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+          .prod-margin-ok { background: rgba(34,197,94,.13); color: var(--success-bright); }
+          .prod-margin-warn { background: rgba(251,146,60,.13); color: var(--warning); }
+          .prod-margin-low { background: rgba(248,113,113,.13); color: var(--danger-soft); }
+
           /* 2.7 Responsive Penjualan */
           #ord-tabs {
             overflow-x: auto;
@@ -5572,6 +5769,16 @@
             .ord-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
             .ord-filter-bar { align-items: stretch; }
             .ord-filter-bar #ord-srch { width: 100% !important; }
+            .peng-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .peng-filter-bar { align-items: stretch; }
+            .peng-filter-bar #peng-srch { width: 100% !important; }
+            .prod-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .prod-filter-bar { align-items: stretch; }
+            .prod-filter-bar #prod-srch { width: 100% !important; }
+            .keu-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .keu-filter-bar { align-items: stretch; }
+            .keu-filter-bar #pb-search { width: 100% !important; }
+            .keu-nav-actions { width: 100%; padding-left: 0; margin-top: 6px; }
             #mo-ord .modal { width: 96vw !important; max-height: 96vh; }
             #mo-ord .mhd { flex-wrap: wrap; gap: 8px; }
           }
@@ -7723,11 +7930,13 @@
             } catch { PEMBUKUAN = []; }
           }
 
-          function setPbFilter(f) {
+          function setPbFilter(f, btn) {
             _pbFilter = f;
-            document.querySelectorAll('#pb-tabs .ord-tab').forEach(t =>
-              t.classList.toggle('on', t.getAttribute('onclick')?.includes(`'${f}'`))
-            );
+            document.querySelectorAll('#pb-tabs .ord-tab, #pb-tabs .keu-fchip').forEach(t => {
+              const match = t.dataset.filter === f || t.getAttribute('onclick')?.includes(`'${f}'`);
+              t.classList.toggle('on', match);
+            });
+            if (btn) btn.classList.add('on');
             // Reset kategori filter when switching tabs
             _pbKategoriFilter = 'semua';
             rPembukuan();
@@ -7741,13 +7950,16 @@
 
           function setPbKategoriFilter(k) { _pbKategoriFilter = k; rPembukuan(); }
           function setPbAccountFilter(a) { _pbAccountFilter = a; rPembukuan(); }
+          function dateInputLocal(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          }
 
           function setQuickDateRange(mode) {
             const today = new Date();
             let from, to;
             if (mode === 'thisMonth') {
               from = new Date(today.getFullYear(), today.getMonth(), 1);
-              to = today;
+              to = new Date(today.getFullYear(), today.getMonth() + 1, 0);
             } else if (mode === 'last30') {
               from = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
               to = today;
@@ -7763,8 +7975,8 @@
               to = new Date(today.getFullYear(), today.getMonth(), 0);
             }
             if (from && to) {
-              document.getElementById('fin-from').value = from.toISOString().split('T')[0];
-              document.getElementById('fin-to').value = to.toISOString().split('T')[0];
+              document.getElementById('fin-from').value = dateInputLocal(from);
+              document.getElementById('fin-to').value = dateInputLocal(to);
               applyKeuPeriod();
             }
           }
@@ -8786,6 +8998,36 @@
             }
           }
 
+          function closeTbDropdowns() {
+            const ddUser = document.getElementById('tb-dd-user');
+            const ddNotif = document.getElementById('tb-dd-notif');
+            const userBtn = document.getElementById('tb-user-btn');
+            const notifBtn = document.getElementById('tb-notif-btn');
+            if (ddUser) ddUser.style.display = 'none';
+            if (ddNotif) ddNotif.style.display = 'none';
+            if (userBtn) userBtn.classList.remove('open');
+            if (notifBtn) notifBtn.classList.remove('on');
+          }
+          function toggleTbUser() {
+            const dd = document.getElementById('tb-dd-user');
+            const btn = document.getElementById('tb-user-btn');
+            const isOpen = dd && dd.style.display !== 'none';
+            closeTbDropdowns();
+            if (!isOpen && dd) { dd.style.display = ''; btn.classList.add('open'); }
+          }
+          function toggleTbNotif() {
+            const dd = document.getElementById('tb-dd-notif');
+            const btn = document.getElementById('tb-notif-btn');
+            const isOpen = dd && dd.style.display !== 'none';
+            closeTbDropdowns();
+            if (!isOpen && dd) { dd.style.display = ''; btn.classList.add('on'); }
+          }
+          function tbNotifClear() {
+            const badge = document.getElementById('tb-notif-badge');
+            if (badge) badge.style.display = 'none';
+            const list = document.getElementById('tb-notif-list');
+            if (list) list.querySelectorAll('.tb-notif-ndot').forEach(d => d.style.background = 'var(--border2)');
+          }
           async function doLogout() {
             clearTimeout(refreshTimer);
             try {
@@ -8960,6 +9202,12 @@
           // close on outside click
           document.addEventListener('click', e => {
             if (!e.target.closest('.csel') && !e.target.closest('.csel-dd')) _csCloseAll();
+          });
+          document.addEventListener('click', e => {
+            if (!e.target.closest('#tb-user-btn') && !e.target.closest('#tb-dd-user') &&
+                !e.target.closest('#tb-notif-btn') && !e.target.closest('#tb-dd-notif')) {
+              closeTbDropdowns();
+            }
           });
           // ─────────────────────────────────────────────────────────────────────
 
@@ -9417,14 +9665,19 @@
               loadAndRenderOrders();
             }
             if (p === 'keuangan') {
-              switchKeuTab(_finTab);
+              switchKeuTab(_keuView || _finTab);
             }
             if (p === 'timeline') {
               loadTimelineOrders().then(rTimeline);
             }
             if (p === 'pengadaan') {
-              loadPurchases().then(rPengadaan);
-              loadHutang().then(rHutang);
+              initPengMonth();
+              setPengView('po', document.querySelector('#peng-sectabs .peng-sectab'));
+              Promise.all([loadPurchases(), loadHutang()]).then(() => {
+                rPengadaan();
+                rHutang();
+                rPengSummary();
+              });
             }
             if (p === 'absensi') {
               loadAttendance();
@@ -10945,7 +11198,8 @@
               // Update topbar jika user yang diedit adalah diri sendiri
               if (_editUserId === _currentUserId) {
                 _userNama = nama;
-                document.getElementById('tb-email').textContent = nama;
+                document.getElementById('tb-name').textContent = nama.split(' ')[0];
+                document.getElementById('tb-dd-fullname').textContent = nama;
                 document.getElementById('tb-av').textContent = nama.slice(0, 2).toUpperCase();
               }
               cModal('mo-edit-user');
@@ -16273,10 +16527,8 @@
               const btn = document.getElementById('media-tab-' + t);
               const content = document.getElementById('media-tab-content-' + t);
               if (!btn || !content) return;
-              const active = t === tab;
-              btn.style.borderBottomColor = active ? 'var(--accent)' : 'transparent';
-              btn.style.color = active ? 'var(--accent)' : 'var(--text3)';
-              content.style.display = active ? '' : 'none';
+              btn.classList.toggle('on', t === tab);
+              content.style.display = t === tab ? '' : 'none';
             });
             if (tab !== 'library') document.getElementById('media-scrubber')?.classList.remove('visible');
             if (tab === 'library') loadMedia();
@@ -17073,7 +17325,7 @@
           }
 
           // ── BLOG / ARTIKEL CMS ──
-          let ARTICLES = [], _blogFilter = '', _articleEditId = null;
+          let ARTICLES = [], _blogFilter = '', _blogQ = '', _articleEditId = null;
           let _markedLoaded = false;
 
           async function loadMarked() {
@@ -17089,42 +17341,68 @@
 
           async function loadBlog() {
             document.getElementById('blog-list').innerHTML = '<div style="font-size:12px;color:var(--text3)">Memuat...</div>';
+            document.getElementById('blog-stats').innerHTML = '';
             try {
               const data = await api('GET', '/articles');
               ARTICLES = Array.isArray(data) ? data : [];
             } catch { ARTICLES = []; }
+            _blogQ = '';
+            const searchEl = document.getElementById('blog-search');
+            if (searchEl) searchEl.value = '';
             rBlogList();
           }
 
-          function filterBlog(cat) {
-            _blogFilter = cat;
-            document.querySelectorAll('.bf-btn').forEach(b => b.classList.toggle('bf-active', b.dataset.cat === cat));
+          function filterBlog(cat, q) {
+            if (cat !== undefined) _blogFilter = cat;
+            if (q !== undefined) _blogQ = q;
+            document.querySelectorAll('.bl-fchip').forEach(b => b.classList.toggle('on', b.dataset.cat === _blogFilter));
             rBlogList();
+          }
+
+          function rBlogStats() {
+            const total = ARTICLES.length;
+            const pub = ARTICLES.filter(a => a.published).length;
+            const draft = total - pub;
+            const el = document.getElementById('blog-stats');
+            if (!el) return;
+            el.innerHTML = `
+              <div class="bl-stat-chip"><div class="bl-stat-label">Total</div><div class="bl-stat-val">${total}</div></div>
+              <div class="bl-stat-chip"><div class="bl-stat-label">Published</div><div class="bl-stat-val" style="color:var(--green)">${pub}</div></div>
+              <div class="bl-stat-chip"><div class="bl-stat-label">Draft</div><div class="bl-stat-val" style="color:var(--text3)">${draft}</div></div>
+            `;
           }
 
           function rBlogList() {
-            const list = _blogFilter ? ARTICLES.filter(a => a.kategori === _blogFilter) : ARTICLES;
+            const q = _blogQ.toLowerCase();
+            const list = ARTICLES.filter(a => {
+              if (_blogFilter && a.kategori !== _blogFilter) return false;
+              if (q && !a.judul?.toLowerCase().includes(q) && !a.ringkasan?.toLowerCase().includes(q)) return false;
+              return true;
+            });
             const el = document.getElementById('blog-list');
+            rBlogStats();
             if (!list.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3)">Belum ada artikel</div>'; return; }
             el.innerHTML = list.map(a => `
-        <div class="bl-row">
-          ${a.foto_cover ? `<img class="bl-cover" src="${a.foto_cover}" alt="" loading="lazy" onerror="this.style.display='none'" />` : '<div class="bl-cover" style="display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:10px">No img</div>'}
-          <div class="bl-body">
-            <div class="bl-title">${a.judul}</div>
-            <div class="bl-meta">
-              ${a.kategori ? `<span class="tag" style="font-size:10px">${a.kategori}</span> · ` : ''}
-              <span class="tag ${a.published ? 'tg' : ''}" style="font-size:10px;${a.published ? '' : 'opacity:0.5'}">${a.published ? 'Published' : 'Draft'}</span>
-              ${a.published_at ? ` · ${new Date(a.published_at).toLocaleDateString('id')}` : ''}
-            </div>
-            ${a.ringkasan ? `<div class="bl-sum">${a.ringkasan}</div>` : ''}
-            <div class="bl-actions">
-              <button class="btn btn-ghost btn-sm" onclick="toggleArticlePublish('${a.id}',${!a.published})">${a.published ? 'Unpublish' : 'Publish'}</button>
-              <button class="btn btn-ghost btn-sm" onclick="openArticleModal('${a.id}')">Edit</button>
-              <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteArticle('${a.id}')">Hapus</button>
-            </div>
-          </div>
-        </div>
-      `).join('');
+              <div class="bl-row">
+                ${a.foto_cover
+                  ? `<img class="bl-cover" src="${a.foto_cover}" alt="" loading="lazy" onerror="this.style.display='none'" />`
+                  : `<div class="bl-cover" style="display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:10px">No img</div>`}
+                <div class="bl-body">
+                  <div class="bl-title">${a.judul}</div>
+                  <div class="bl-meta">
+                    <span class="bl-badge ${a.published ? 'bl-badge--pub' : 'bl-badge--draft'}">${a.published ? 'Published' : 'Draft'}</span>
+                    ${a.kategori ? `<span>${a.kategori}</span>` : ''}
+                    ${a.published_at ? `<span>${new Date(a.published_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</span>` : ''}
+                  </div>
+                  ${a.ringkasan ? `<div class="bl-sum">${a.ringkasan}</div>` : ''}
+                  <div class="bl-actions">
+                    <button class="bl-act-btn${a.published ? '' : ' bl-act-btn--pub'}" onclick="toggleArticlePublish('${a.id}',${!a.published})">${a.published ? 'Unpublish' : 'Publish'}</button>
+                    <button class="bl-act-btn" onclick="openArticleModal('${a.id}')">Edit</button>
+                    <button class="bl-act-btn bl-act-btn--del" onclick="deleteArticle('${a.id}')">Hapus</button>
+                  </div>
+                </div>
+              </div>
+            `).join('');
           }
 
           // ── Autosave ──
@@ -18510,23 +18788,24 @@
           }
 
           let _prodView = 'grid',
-            _prodQ = '';
+            _prodQ = '',
+            _prodKat = '';
           function setProdView(v) {
             _prodView = v;
             const gBtn = document.getElementById('prod-view-grid');
             const lBtn = document.getElementById('prod-view-list');
-            if (gBtn) {
-              gBtn.style.background = v === 'grid' ? 'var(--accent-dim)' : '';
-              gBtn.style.color = v === 'grid' ? 'var(--accent)' : '';
-            }
-            if (lBtn) {
-              lBtn.style.background = v === 'list' ? 'var(--accent-dim)' : '';
-              lBtn.style.color = v === 'list' ? 'var(--accent)' : '';
-            }
+            gBtn?.classList.toggle('on', v === 'grid');
+            lBtn?.classList.toggle('on', v === 'list');
+            rProd();
+          }
+          function setProdKat(btn, kat) {
+            _prodKat = kat || '';
+            document.querySelectorAll('.prod-fchip').forEach(b => b.classList.remove('on'));
+            btn?.classList.add('on');
             rProd();
           }
 
-          function rProd() {
+          function _legacyRProd() {
             const cont = document.getElementById('prod-cont');
             const q = (_prodQ || '').toLowerCase().trim();
             const list = q
@@ -18606,6 +18885,196 @@
           }
 
           // ── EXPORT PDF PRODUK ──
+          function _prodMargin(p) {
+            const hpp = Number(p?.hpp || 0);
+            const hj = Number(p?.harga_jual || 0);
+            return hpp > 0 && hj > hpp ? ((hj - hpp) / hj) * 100 : null;
+          }
+          function _prodMarginClass(margin) {
+            if (margin === null) return 'prod-margin-low';
+            return margin >= 30 ? 'prod-margin-ok' : margin >= 20 ? 'prod-margin-warn' : 'prod-margin-low';
+          }
+          function _prodMarginColor(margin) {
+            if (margin === null) return 'var(--text3)';
+            return margin >= 30 ? 'var(--success-bright)' : margin >= 20 ? 'var(--warning)' : 'var(--danger-soft)';
+          }
+          function _prodDim(p) {
+            return p?.lebar && p?.tinggi ? `${p.lebar}x${p.tinggi} m` : '-';
+          }
+          function _prodAvgMarginStr(list) {
+            const margins = list.map(_prodMargin).filter(m => m !== null);
+            if (!margins.length) return '';
+            const avg = Math.round(margins.reduce((a, b) => a + b, 0) / margins.length);
+            return `Avg margin ${avg}%`;
+          }
+          function rProdSummary() {
+            const el = document.getElementById('prod-summary');
+            if (!el) return;
+            const total = PRODUCTS.length;
+            const shopCount = PRODUCTS.filter(p => p.shop_enabled).length;
+            const simCount = PRODUCTS.filter(p => p.public_enabled).length;
+            const margins = PRODUCTS.map(_prodMargin).filter(m => m !== null);
+            const avgMargin = margins.length ? Math.round(margins.reduce((a, b) => a + b, 0) / margins.length) : 0;
+            const kats = [...new Set(PRODUCTS.map(p => p.kategori).filter(Boolean))];
+            el.innerHTML = `
+    <div class="prod-sum-chip">
+      <div class="prod-sum-label">Total Produk</div>
+      <div class="prod-sum-val">${total}</div>
+      <div class="prod-sum-sub">di katalog</div>
+    </div>
+    <div class="prod-sum-chip">
+      <div class="prod-sum-label">Aktif di Shop</div>
+      <div class="prod-sum-val" style="color:var(--success-bright)">${shopCount}</div>
+      <div class="prod-sum-sub">${simCount} di simulator</div>
+    </div>
+    <div class="prod-sum-chip">
+      <div class="prod-sum-label">Avg Margin</div>
+      <div class="prod-sum-val" style="color:var(--info)">${avgMargin}%</div>
+      <div class="prod-sum-sub">dari produk bermargin</div>
+    </div>
+    <div class="prod-sum-chip">
+      <div class="prod-sum-label">Kategori</div>
+      <div class="prod-sum-val">${kats.length}</div>
+      <div class="prod-sum-sub">jenis produk</div>
+    </div>`;
+          }
+          function rProdFilterChips() {
+            const el = document.getElementById('prod-kat-chips');
+            if (!el) return;
+            const kats = [...new Set(PRODUCTS.map(p => p.kategori).filter(Boolean))].sort();
+            let html = `<button class="prod-fchip${_prodKat === '' ? ' on' : ''}" onclick="setProdKat(this,'')">Semua<span class="prod-fchip-count">${PRODUCTS.length}</span></button>`;
+            kats.forEach(k => {
+              const cnt = PRODUCTS.filter(p => p.kategori === k).length;
+              html += `<button class="prod-fchip${_prodKat === k ? ' on' : ''}" data-kat="${esc(k)}" onclick="setProdKat(this,this.dataset.kat)">${esc(k)}<span class="prod-fchip-count">${cnt}</span></button>`;
+            });
+            el.innerHTML = html;
+          }
+          function rProd() {
+            rProdSummary();
+            rProdFilterChips();
+            const cont = document.getElementById('prod-cont');
+            if (!cont) return;
+            const q = (_prodQ || '').toLowerCase().trim();
+            let list = _prodKat ? PRODUCTS.filter(p => p.kategori === _prodKat) : [...PRODUCTS];
+            if (q) {
+              list = list.filter(p =>
+                (p.nama && p.nama.toLowerCase().includes(q)) ||
+                (p.kode_produk && p.kode_produk.toLowerCase().includes(q))
+              );
+            }
+            if (!list.length) {
+              cont.innerHTML = q || _prodKat
+                ? '<div class="empty"><p style="font-size:12px">Tidak ada produk yang cocok.</p></div>'
+                : '<div class="empty"><p style="font-size:12px">Belum ada produk. Hitung di Calculator lalu klik "Simpan Produk".</p></div>';
+              return;
+            }
+            if (_prodView === 'list') {
+              cont.innerHTML = `<div class="card stagger">
+    <div style="padding:9px 16px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px">
+      <span>${list.length} produk</span>
+      <span style="color:var(--success-bright);font-weight:700">${_prodAvgMarginStr(list)}</span>
+    </div>
+    <div class="tw"><table>
+      <thead><tr>
+        <th style="width:34px">#</th>
+        <th>Nama Produk</th>
+        <th>Kode</th>
+        <th>Kategori</th>
+        <th>Dimensi</th>
+        <th class="tdr">HPP</th>
+        <th class="tdr">Harga Jual</th>
+        <th style="text-align:center">Margin</th>
+        <th style="text-align:center">Status</th>
+        <th style="width:20px"></th>
+      </tr></thead>
+      <tbody>${list.map((p, i) => {
+        const margin = _prodMargin(p);
+        const mpill = margin !== null
+          ? `<span class="prod-margin-pill ${_prodMarginClass(margin)}">${margin.toFixed(0)}%</span>`
+          : '<span style="color:var(--text3)">-</span>';
+        const badges = [
+          p.shop_enabled ? '<span class="prod-badge prod-badge-shop">Shop</span>' : '',
+          p.public_enabled ? '<span class="prod-badge prod-badge-sim">Simulator</span>' : '',
+        ].filter(Boolean).join(' ') || '<span style="color:var(--text3)">-</span>';
+        return `<tr style="cursor:pointer" onclick="openProdDetail('${p.id}')">
+          <td style="font-size:10px;color:var(--text3);text-align:center">${i + 1}</td>
+          <td class="tdn">${esc(p.nama)}</td>
+          <td style="font-size:11px;color:var(--text3);font-family:monospace">${p.kode_produk ? esc(p.kode_produk) : '-'}</td>
+          <td>${p.kategori ? `<span class="prod-badge prod-badge-kat">${esc(p.kategori)}</span>` : '<span style="color:var(--text3)">-</span>'}</td>
+          <td style="color:var(--text3);font-size:11.5px">${_prodDim(p)}</td>
+          <td class="tdr">${idrN(p.hpp)}</td>
+          <td class="tdr" style="color:var(--accent2);font-weight:600">${idrN(p.harga_jual)}</td>
+          <td style="text-align:center">${mpill}</td>
+          <td style="text-align:center">${badges}</td>
+          <td><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3)"><polyline points="9 18 15 12 9 6"/></svg></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div></div>`;
+            } else {
+              cont.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">${list.map((p) => {
+                const margin = _prodMargin(p);
+                const mcolor = _prodMarginColor(margin);
+                const mbarpct = margin !== null ? Math.min(margin, 60) / 60 * 100 : 0;
+                const shopBadge = p.shop_enabled ? '<span class="prod-badge prod-badge-shop">Shop</span>' : '';
+                const simBadge = p.public_enabled ? '<span class="prod-badge prod-badge-sim">Simulator</span>' : '';
+                const katBadge = p.kategori ? `<span class="prod-badge prod-badge-kat">${esc(p.kategori)}</span>` : '';
+                return `<div class="prod-card" onclick="openProdDetail('${p.id}')">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px">
+          <div style="font-size:13px;font-weight:700;line-height:1.4;flex:1">${esc(p.nama)}</div>
+          ${p.kode_produk ? `<span class="prod-card-kode">${esc(p.kode_produk)}</span>` : ''}
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          ${katBadge}${shopBadge}${simBadge}
+          <span style="font-size:10px;color:var(--text3)">${_prodDim(p)} / ${(p.items || []).length} bahan</span>
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px">
+          <div class="prod-price-chip">
+            <div class="prod-price-label">HPP</div>
+            <div class="prod-price-val">${idr(p.hpp)}</div>
+          </div>
+          <div class="prod-price-chip">
+            <div class="prod-price-label">Harga Jual</div>
+            <div class="prod-price-val" style="color:var(--accent2)">${idr(p.harga_jual)}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:10px;color:var(--text3);flex-shrink:0">Margin</span>
+          <div class="prod-margin-bar-wrap"><div class="prod-margin-bar" style="width:${mbarpct.toFixed(0)}%;background:${mcolor}"></div></div>
+          <span style="font-size:11px;font-weight:700;color:${mcolor};flex-shrink:0;min-width:34px;text-align:right">${margin !== null ? margin.toFixed(0) + '%' : '-'}</span>
+        </div>
+        <div class="prod-card-acts" onclick="event.stopPropagation()">
+          <button class="prod-card-act" onclick="duplikatProd('${p.id}')">Duplikat</button>
+          <button class="prod-card-act" onclick="editProdInCalc('${p.id}')">Edit Bahan</button>
+          <button class="prod-card-act prod-card-act-primary" onclick="openProdDetail('${p.id}')">Detail</button>
+        </div>
+      </div>`;
+              }).join('')}</div>`;
+            }
+          }
+          async function exportProdExcel() {
+            if (!PRODUCTS.length) { toast('Tidak ada produk', 'error'); return; }
+            if (typeof XLSX === 'undefined') return toast('Library Excel belum dimuat', 'error');
+            const rows = PRODUCTS.map(p => {
+              const margin = _prodMargin(p);
+              return {
+                'Nama Produk': p.nama || '',
+                'Kode': p.kode_produk || '',
+                'Kategori': p.kategori || '',
+                'Dimensi': _prodDim(p),
+                'HPP': p.hpp || 0,
+                'Harga Jual': p.harga_jual || 0,
+                'Margin': margin !== null ? margin.toFixed(1) + '%' : '-',
+                'Shop': p.shop_enabled ? 'Ya' : 'Tidak',
+                'Simulator': p.public_enabled ? 'Ya' : 'Tidak',
+                'Jumlah Bahan': (p.items || []).length,
+              };
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Produk');
+            XLSX.writeFile(wb, `lacos-produk-${new Date().toISOString().slice(0, 10)}.xlsx`);
+          }
+
           async function exportProdPDF(id) {
             const p = PRODUCTS.find((x) => x.id === id);
             if (!p) return;
@@ -18796,13 +19265,18 @@
             const p = PRODUCTS.find((x) => x.id === id);
             if (!p) return;
             const payload = {
-              nama: p.nama + ' (Kopi)',
+              nama: p.nama + ' (Duplikat)',
+              kategori: p.kategori,
+              kode_produk: null,
               lebar: p.lebar,
               tinggi: p.tinggi,
               hpp: p.hpp,
               harga_jual: p.harga_jual,
               jumlah_pcs: p.jumlah_pcs,
+              pricing_model: p.pricing_model,
               items: p.items,
+              shop_enabled: false,
+              public_enabled: false,
             };
             try {
               const s = await api('POST', '/products', payload);
@@ -19074,6 +19548,7 @@
             const hjDefault = Math.ceil((totalProp / (cfg.m3 < 100 ? 1 - cfg.m3 / 100 : 1)) / 500) * 500;
             _saveProdHPP = totalProp;
             document.getElementById('prod-save-nama').value = nama;
+            document.getElementById('prod-save-kode').value = _editingProdId ? (PRODUCTS.find(p => p.id === _editingProdId)?.kode_produk || '') : '';
             document.getElementById('prod-save-hpp').textContent = idr(totalProp);
             document.getElementById('prod-save-hj').value = hjDefault;
             document.getElementById('prod-save-hj-warn').style.display = 'none';
@@ -19086,6 +19561,7 @@
 
           async function doSaveProduct() {
             const nama = document.getElementById('prod-save-nama').value.trim();
+            const kode_produk = document.getElementById('prod-save-kode')?.value.trim() || null;
             const hj = parseInt(document.getElementById('prod-save-hj').value.replace(/[^0-9]/g, '')) || 0;
             if (!nama) {
               toast('Nama wajib diisi', 'error');
@@ -19113,6 +19589,7 @@
             });
             const payload = {
               nama,
+              kode_produk,
               satuan: _calcSatuanDim,
               lebar: getLebar() || null,
               tinggi: getTinggi() || null,
@@ -19192,6 +19669,7 @@
             const bahancnt = (p.items || []).length;
             document.getElementById('mo-prod-body').innerHTML = `
     ${fotoHtml}
+    ${p.kode_produk ? `<div style="font-size:10px;font-weight:700;color:var(--text3);background:var(--card2);display:inline-flex;padding:3px 8px;border-radius:8px;margin-bottom:10px;font-family:monospace">SKU ${esc(p.kode_produk)}</div>` : ''}
     ${p.kategori ? `<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);background:var(--card2);padding:3px 8px;border-radius:20px">${esc(p.kategori)}</span>${p.diskon ? `<span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span>` : ''}</div>` : p.diskon ? `<div style="margin-bottom:10px"><span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span></div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px">
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
@@ -19318,6 +19796,7 @@
             document.getElementById('mo-prod-body').innerHTML = `
     <div class="fld" style="margin-bottom:14px"><label>Nama Produk</label><input class="inp" id="prod-edit-nama" value="${esc(p.nama)}"></div>
     <div class="fld" style="margin-bottom:14px"><label>Kategori</label><input class="inp" id="prod-edit-kategori" value="${esc(p.kategori || '')}" placeholder="Contoh: Neonbox, Vandel, Gantungan Kunci..."></div>
+    <div class="fld" style="margin-bottom:14px"><label>Kode Produk (SKU)</label><input class="inp" id="prod-edit-kode" value="${esc(p.kode_produk || '')}" placeholder="Contoh: NB-001, HT-SS-001..."></div>
     <div class="fld" style="margin-bottom:14px">
       <label>Foto Produk</label>
       <div id="prod-foto-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px"></div>
@@ -19480,9 +19959,11 @@
             btn.innerHTML = '<span class="spinner"></span>Menyimpan...';
             const pricing_model = document.getElementById('prod-edit-pricing-model')?.value || p.pricing_model || 'area';
             const kategori = document.getElementById('prod-edit-kategori')?.value.trim() || null;
+            const kode_produk = document.getElementById('prod-edit-kode')?.value.trim() || null;
             const payload = {
               nama,
               kategori,
+              kode_produk,
               lebar: p.lebar,
               tinggi: p.tinggi,
               hpp: p.hpp,
@@ -19583,10 +20064,19 @@
 
           function showApp() {
             document.getElementById('app').style.display = 'flex';
-            document.getElementById('tb-email').textContent = _userNama || currentEmail;
-            document.getElementById('tb-av').textContent = (_userNama || currentEmail || 'AK')
-              .slice(0, 2)
-              .toUpperCase();
+            const _tbDisplay = _userNama || currentEmail || 'User';
+            const _tbInitials = _tbDisplay.slice(0, 2).toUpperCase();
+            document.getElementById('tb-av').textContent = _tbInitials;
+            document.getElementById('tb-name').textContent = _tbDisplay.split(' ')[0];
+            document.getElementById('tb-dd-fullname').textContent = _tbDisplay;
+            document.getElementById('tb-dd-email').textContent = currentEmail || '';
+            const _tbRoleLabel = { cs: 'Customer Service', admin: 'Admin', finance: 'Finance', owner_admin: 'Owner Admin', owner: 'Owner' }[_userRole] || _userRole || '—';
+            document.getElementById('tb-role-label').textContent = _tbRoleLabel;
+            document.getElementById('tb-dd-rolebadge').textContent = _tbRoleLabel;
+            if (_userRole === 'admin' || _userRole === 'owner_admin' || _userRole === 'owner') {
+              const el = document.getElementById('tb-dd-usermgr');
+              if (el) el.style.display = '';
+            }
             // Tampilkan/sembunyikan nav items berdasarkan role
             applyRoleNav();
             initSidebar();
@@ -19786,7 +20276,7 @@
           // ══════════════════════════════════════════════════
           // PENGADAAN (PURCHASE ORDER)
           // ══════════════════════════════════════════════════
-          let PURCHASES = [], _poFilter = 'all', _poQ = '', _poEditId = null, _poItems = [], _poDetailId = null;
+          let PURCHASES = [], _poFilter = 'all', _poQ = '', _poEditId = null, _poItems = [], _poDetailId = null, _pengView = 'po';
 
           const PO_STATUS = {
             draft: { label: 'Draft', color: '#94a3b8', bg: 'rgba(148,163,184,.12)' },
@@ -19803,7 +20293,7 @@
             } catch { PURCHASES = []; }
           }
 
-          function setPoFilter(f) {
+          function _legacySetPoFilter(f) {
             _poFilter = f;
             document.querySelectorAll('#po-tabs .ord-tab').forEach(b => {
               b.classList.toggle('on', b.getAttribute('onclick').includes(`'${f}'`));
@@ -19811,7 +20301,7 @@
             rPengadaan();
           }
 
-          function rPengadaan() {
+          function _legacyRPengadaan() {
             const q = (_poQ || '').toLowerCase();
             const poFrom = document.getElementById('po-from')?.value || '';
             const poTo = document.getElementById('po-to')?.value || '';
@@ -19840,18 +20330,220 @@
               const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID') : '—';
               const poNomor = p.nomor_purchase || '—';
               return `<tr onclick="openPODetail('${p.id}')" style="cursor:pointer">
-          <td style="font-weight:700;color:var(--accent);white-space:nowrap;display:flex;align-items:center;gap:6px">${esc(poNomor)}</td>
+          <td style="font-weight:700;color:var(--accent);white-space:nowrap">${esc(poNomor)}</td>
           <td style="font-weight:600">${esc(sup)}</td>
           <td><span class="badge">${p.tipe === 'cash' ? 'Cash' : 'Kredit'}</span></td>
           <td class="tdr" style="font-size:12px">${total}</td>
           <td><span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
           <td style="font-size:12px;color:var(--text3);white-space:nowrap">${tgl}</td>
-          <td style="text-align:center;display:flex;gap:4px;align-items:center;justify-content:flex-end">
+          <td style="text-align:center">
+            <div style="display:flex;gap:4px;align-items:center;justify-content:flex-end">
             <button class="btn-icon" style="width:20px;height:20px;opacity:.6" onclick="event.stopPropagation();copyToClipboard('${poNomor}')" title="Copy nomor PO">${copyIcon}</button>
             <button class="dot-btn" style="width:24px;height:24px" onclick="event.stopPropagation();openPoCtx(event,'${p.id}')">⋯</button>
+            </div>
           </td>
         </tr>`;
             }).join('')}</tbody></table></div>`;
+          }
+
+          function initPengMonth() {
+            const el = document.getElementById('peng-month');
+            if (!el || el.value) return;
+            const now = new Date();
+            el.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+          }
+
+          function pengMonthLabel(monthVal) {
+            if (!monthVal) return 'Semua periode';
+            const parts = monthVal.split('-').map(Number);
+            if (!parts[0] || !parts[1]) return 'Semua periode';
+            return new Date(parts[0], parts[1] - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+          }
+
+          function setPengView(view, el) {
+            _pengView = view === 'hutang' ? 'hutang' : 'po';
+            document.querySelectorAll('.peng-sectab').forEach(t => t.classList.remove('on'));
+            if (el) el.classList.add('on');
+            const isPo = _pengView === 'po';
+            const poView = document.getElementById('peng-view-po');
+            const hutangView = document.getElementById('peng-view-hutang');
+            if (poView) poView.style.display = isPo ? '' : 'none';
+            if (hutangView) hutangView.style.display = isPo ? 'none' : '';
+
+            const search = document.getElementById('peng-srch');
+            if (search) search.placeholder = isPo ? 'Cari No. PO / supplier...' : 'Cari supplier / No. PO...';
+
+            const chipsEl = document.getElementById('peng-status-chips');
+            if (chipsEl) {
+              chipsEl.innerHTML = isPo
+                ? `<button class="peng-fchip${_poFilter === 'all' ? ' on' : ''}" onclick="setPoFilter('all')">Semua</button>
+                   <button class="peng-fchip${_poFilter === 'draft' ? ' on' : ''}" onclick="setPoFilter('draft')">Draft</button>
+                   <button class="peng-fchip${_poFilter === 'confirmed' ? ' on' : ''}" onclick="setPoFilter('confirmed')">Confirmed</button>
+                   <button class="peng-fchip${_poFilter === 'partial' ? ' on' : ''}" onclick="setPoFilter('partial')">Sebagian</button>
+                   <button class="peng-fchip${_poFilter === 'closed' ? ' on' : ''}" onclick="setPoFilter('closed')">Selesai</button>
+                   <button class="peng-fchip${_poFilter === 'voided' ? ' on' : ''}" onclick="setPoFilter('voided')">Dibatalkan</button>`
+                : `<button class="peng-fchip${_hutangFilter === 'all' ? ' on' : ''}" onclick="setHutangFilter('all')">Semua</button>
+                   <button class="peng-fchip${_hutangFilter === 'unpaid' ? ' on' : ''}" onclick="setHutangFilter('unpaid')">Belum Lunas</button>
+                   <button class="peng-fchip${_hutangFilter === 'partial' ? ' on' : ''}" onclick="setHutangFilter('partial')">Sebagian</button>
+                   <button class="peng-fchip${_hutangFilter === 'paid' ? ' on' : ''}" onclick="setHutangFilter('paid')">Lunas</button>`;
+            }
+
+            if (isPo) rPengadaan();
+            else rHutang();
+          }
+
+          function setPoFilter(f) {
+            _poFilter = f;
+            const chipsEl = document.getElementById('peng-status-chips');
+            if (chipsEl) {
+              chipsEl.querySelectorAll('.peng-fchip').forEach(b => {
+                b.classList.toggle('on', b.getAttribute('onclick')?.includes(`'${f}'`));
+              });
+            }
+            rPengadaan();
+          }
+
+          function rPengSummary() {
+            const el = document.getElementById('peng-summary');
+            if (!el) return;
+            const totalPO = PURCHASES.length;
+            const nilaiPO = PURCHASES.reduce((s, p) => s + Number(p.total_amount || 0), 0);
+            const hutangAktif = HUTANG.filter(h => h.status !== 'paid').reduce((s, h) => s + Number(h.remaining_amount || 0), 0);
+            const hutangLunasRows = HUTANG.filter(h => h.status === 'paid');
+            const hutangLunas = hutangLunasRows.reduce((s, h) => s + Number(h.total_amount || 0), 0);
+
+            el.innerHTML = `
+              <div class="peng-sum-chip">
+                <div class="peng-sum-icon" style="background:var(--info-dim)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+                <div>
+                  <div class="peng-sum-label">Total PO</div>
+                  <div class="peng-sum-val">${totalPO.toLocaleString('id-ID')}</div>
+                  <div class="peng-sum-sub">terkumpul</div>
+                </div>
+              </div>
+              <div class="peng-sum-chip">
+                <div class="peng-sum-icon" style="background:rgba(148,163,184,.1)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                </div>
+                <div>
+                  <div class="peng-sum-label">Nilai PO</div>
+                  <div class="peng-sum-val" style="font-size:12px">${idrK(nilaiPO)}</div>
+                  <div class="peng-sum-sub">total pembelian</div>
+                </div>
+              </div>
+              <div class="peng-sum-chip">
+                <div class="peng-sum-icon" style="background:var(--warning-dim)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div>
+                  <div class="peng-sum-label">Hutang Aktif</div>
+                  <div class="peng-sum-val" style="font-size:12px;color:${hutangAktif > 0 ? 'var(--warning)' : 'var(--text)'}">${idrK(hutangAktif)}</div>
+                  <div class="peng-sum-sub">belum lunas</div>
+                </div>
+              </div>
+              <div class="peng-sum-chip">
+                <div class="peng-sum-icon" style="background:var(--success-dim)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success-bright)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <div>
+                  <div class="peng-sum-label">Total Lunas</div>
+                  <div class="peng-sum-val" style="font-size:12px">${idrK(hutangLunas)}</div>
+                  <div class="peng-sum-sub">${hutangLunasRows.length} hutang</div>
+                </div>
+              </div>`;
+          }
+
+          function rPengadaan() {
+            const q = (_poQ || '').toLowerCase();
+            const monthVal = document.getElementById('peng-month')?.value || '';
+            const list = PURCHASES.filter(p => {
+              if (_poFilter !== 'all' && p.status !== _poFilter) return false;
+              if (monthVal && (p.created_at || '').slice(0, 7) !== monthVal) return false;
+              if (q) {
+                const supNama = (p.suppliers?.nama || '').toLowerCase();
+                return supNama.includes(q) || (p.catatan || '').toLowerCase().includes(q) || (p.nomor_purchase || '').toLowerCase().includes(q);
+              }
+              return true;
+            });
+            const poCountEl = document.getElementById('peng-po-count');
+            if (poCountEl) poCountEl.textContent = PURCHASES.length;
+            const rcEl = document.getElementById('po-row-count');
+            if (rcEl) rcEl.innerHTML = `<span>${list.length} purchase order</span><span style="color:var(--text2);font-weight:600">${pengMonthLabel(monthVal)}</span>`;
+
+            const body = document.getElementById('po-body');
+            if (!body) return;
+            if (!list.length) {
+              body.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text3)">Belum ada Purchase Order.</div>';
+              rPengSummary();
+              return;
+            }
+
+            const copyIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M15 2H9a1 1 0 0 0-1 1v0a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v0a1 1 0 0 0-1-1z"/></svg>`;
+            const dotsIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
+            body.innerHTML = `<div class="tw"><table><thead><tr>
+        <th style="width:34px;text-align:center">#</th><th>No. PO</th><th>Supplier</th><th>Tipe</th><th class="tdr">Total</th><th>Status</th><th>Tanggal</th><th style="width:80px;text-align:center">Aksi</th>
+      </tr></thead><tbody>${list.map((p, i) => {
+              const st = PO_STATUS[p.status] || PO_STATUS.draft;
+              const sup = p.suppliers?.nama || '-';
+              const dateVal = p.created_at ? new Date(p.created_at) : null;
+              const tgl = dateVal && !Number.isNaN(dateVal.getTime()) ? dateVal.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+              const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID') : '-';
+              const poNomor = p.nomor_purchase || '-';
+              const poArg = esc(JSON.stringify(poNomor));
+              const tipeBadge = p.tipe === 'cash'
+                ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
+                : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
+              return `<tr onclick="openPODetail('${p.id}')" style="cursor:pointer">
+          <td style="font-size:10px;color:var(--text3);text-align:center">${i + 1}</td>
+          <td style="font-weight:700;color:var(--accent);white-space:nowrap;font-size:11px">${esc(poNomor)}</td>
+          <td style="font-weight:600">${esc(sup)}</td>
+          <td>${tipeBadge}</td>
+          <td class="tdr" style="font-size:12px">${total}</td>
+          <td><span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
+          <td style="font-size:12px;color:var(--text3);white-space:nowrap">${tgl}</td>
+          <td style="text-align:center">
+            <div style="display:flex;gap:4px;align-items:center;justify-content:center">
+              <button class="btn-icon" style="width:20px;height:20px;opacity:.6" onclick="event.stopPropagation();copyToClipboard(${poArg})" title="Copy nomor PO">${copyIcon}</button>
+              <button class="dot-btn" style="width:24px;height:24px" onclick="event.stopPropagation();openPoCtx(event,'${p.id}')">${dotsIcon}</button>
+            </div>
+          </td>
+        </tr>`;
+            }).join('')}</tbody></table></div>`;
+            rPengSummary();
+          }
+
+          function exportPengadaan() {
+            if (typeof XLSX === 'undefined') return toast('Library Excel belum dimuat', 'error');
+            const isHutang = _pengView === 'hutang';
+            const rows = isHutang
+              ? HUTANG.map(h => ({
+                  'Supplier': h.suppliers?.nama || '',
+                  'No. PO': PURCHASES.find(p => p.id === h.purchase_id)?.nomor_purchase || '',
+                  'Status': HUTANG_STATUS[h.status]?.label || h.status || '',
+                  'Total (Rp)': Number(h.total_amount || 0),
+                  'Dibayar (Rp)': Number(h.paid_amount || 0),
+                  'Sisa (Rp)': Number(h.remaining_amount || 0),
+                  'Dibuat': (h.created_at || '').slice(0, 10),
+                }))
+              : PURCHASES.map(p => ({
+                  'No. PO': p.nomor_purchase || '',
+                  'Supplier': p.suppliers?.nama || '',
+                  'Tipe': p.tipe || '',
+                  'Status': PO_STATUS[p.status]?.label || p.status || '',
+                  'Total (Rp)': Number(p.total_amount || 0),
+                  'Faktur Supplier': p.nomor_faktur_supplier || '',
+                  'Dibuat': (p.created_at || '').slice(0, 10),
+                  'Catatan': p.catatan || '',
+                }));
+            if (!rows.length) return toast('Tidak ada data untuk export');
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, isHutang ? 'Hutang' : 'Purchase Order');
+            const today = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `pengadaan_${isHutang ? 'hutang' : 'po'}_${today}.xlsx`);
+            toast('Export Pengadaan berhasil');
           }
 
           let _poCtxId = null;
@@ -20191,9 +20883,9 @@
           let HUTANG = [], _hutangFilter = 'all', _hutangQ = '', _hutangBayarId = null, _hutangBayarSisa = 0;
 
           const HUTANG_STATUS = {
-            unpaid: { label: 'Belum Lunas', color: 'var(--accent2)', bg: '#fef2f2' },
-            partial: { label: 'Sebagian', color: '#d97706', bg: '#fffbeb' },
-            paid: { label: 'Lunas', color: '#16a34a', bg: '#f0fdf4' },
+            unpaid: { label: 'Belum Lunas', color: 'var(--danger-soft)', bg: 'var(--danger-dim)' },
+            partial: { label: 'Sebagian', color: 'var(--warning)', bg: 'var(--warning-dim)' },
+            paid: { label: 'Lunas', color: 'var(--success-bright)', bg: 'var(--success-dim)' },
           };
 
           async function loadHutang() {
@@ -20203,7 +20895,7 @@
             } catch { HUTANG = []; }
           }
 
-          function setHutangFilter(f) {
+          function _legacySetHutangFilter(f) {
             _hutangFilter = f;
             document.querySelectorAll('#hutang-tabs .ord-tab').forEach(b => {
               b.classList.toggle('on', b.getAttribute('onclick').includes(`'${f}'`));
@@ -20211,7 +20903,7 @@
             rHutang();
           }
 
-          function rHutang() {
+          function _legacyRHutang() {
             const q = (_hutangQ || '').toLowerCase();
             let list = _hutangFilter === 'all' ? HUTANG : HUTANG.filter(h => h.status === _hutangFilter);
             // Fix #7: filter by supplier name
@@ -20250,6 +20942,108 @@
           <td>${bayarBtn}</td>
         </tr>`;
             }).join('')}</tbody></table></div>`;
+          }
+
+          function setHutangFilter(f) {
+            _hutangFilter = f;
+            const chipsEl = document.getElementById('peng-status-chips');
+            if (chipsEl) {
+              chipsEl.querySelectorAll('.peng-fchip').forEach(b => {
+                b.classList.toggle('on', b.getAttribute('onclick')?.includes(`'${f}'`));
+              });
+            }
+            rHutang();
+          }
+
+          function rHutang() {
+            const q = (_hutangQ || _poQ || '').toLowerCase();
+            const monthVal = document.getElementById('peng-month')?.value || '';
+            let list = _hutangFilter === 'all' ? HUTANG : HUTANG.filter(h => h.status === _hutangFilter);
+            if (monthVal) list = list.filter(h => (h.created_at || '').slice(0, 7) === monthVal);
+            if (q) {
+              list = list.filter(h => {
+                const sup = (h.suppliers?.nama || '').toLowerCase();
+                const po = PURCHASES.find(p => p.id === h.purchase_id);
+                return sup.includes(q) || (po?.nomor_purchase || '').toLowerCase().includes(q);
+              });
+            }
+
+            const activeHutang = HUTANG.filter(h => h.status !== 'paid');
+            const htCountEl = document.getElementById('peng-hutang-count');
+            if (htCountEl) htCountEl.textContent = activeHutang.length || HUTANG.length;
+
+            const alertEl = document.getElementById('peng-alert');
+            if (alertEl) {
+              const activeCount = activeHutang.length;
+              const outstandingTotal = activeHutang.reduce((s, h) => s + Number(h.remaining_amount || 0), 0);
+              if (outstandingTotal > 0) {
+                alertEl.style.display = 'block';
+                alertEl.innerHTML = `<div class="peng-alert-bar">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <span><strong>${activeCount} hutang aktif</strong> - total outstanding Rp ${outstandingTotal.toLocaleString('id-ID')}</span>
+                </div>`;
+              } else {
+                alertEl.style.display = 'none';
+              }
+            }
+
+            const rcEl = document.getElementById('hutang-row-count');
+            if (rcEl) {
+              const totalOutstanding = list.filter(h => h.status !== 'paid').reduce((s, h) => s + Number(h.remaining_amount || 0), 0);
+              const info = totalOutstanding > 0
+                ? `<span style="color:var(--warning);font-weight:700">Rp ${totalOutstanding.toLocaleString('id-ID')} outstanding</span>`
+                : list.length
+                  ? `<span style="color:var(--success-bright);font-weight:600">Semua lunas</span>`
+                  : `<span style="color:var(--text2);font-weight:600">${pengMonthLabel(monthVal)}</span>`;
+              rcEl.innerHTML = `<span>${list.length} hutang</span>${info}`;
+            }
+
+            const body = document.getElementById('hutang-body');
+            if (!body) return;
+            if (!list.length) {
+              body.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text3)">Tidak ada data hutang.</div>';
+              rPengSummary();
+              return;
+            }
+
+            body.innerHTML = `<div class="tw"><table><thead><tr>
+        <th style="width:34px;text-align:center">#</th><th>Supplier</th><th>No. PO</th><th class="tdr">Total</th><th class="tdr">Dibayar</th><th class="tdr">Sisa</th><th style="min-width:110px">Progress</th><th>Status</th><th style="width:80px;text-align:center">Aksi</th>
+      </tr></thead><tbody>${list.map((h, i) => {
+              const st = HUTANG_STATUS[h.status] || HUTANG_STATUS.unpaid;
+              const sup = h.suppliers?.nama || '-';
+              const total = Number(h.total_amount || 0);
+              const paid = Number(h.paid_amount || 0);
+              const sisa = Number(h.remaining_amount || 0);
+              const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+              const payLabel = pct >= 100 ? '100% lunas' : `${pct}% dibayar`;
+              const payColor = pct >= 100 ? 'var(--success-bright)' : pct > 0 ? 'var(--warning)' : 'var(--text3)';
+              const barFill = pct >= 100 ? 'var(--success-bright)' : 'var(--warning)';
+              const po = PURCHASES.find(p => p.id === h.purchase_id);
+              const poCell = po
+                ? `<span style="font-size:11px;font-weight:700;color:var(--accent);cursor:pointer" onclick="event.stopPropagation();openPODetail('${po.id}')">${esc(po.nomor_purchase || '-')}</span>`
+                : `<span style="font-size:11px;color:var(--text3)">-</span>`;
+              const supArg = esc(JSON.stringify(sup));
+              const bayarBtn = h.status !== 'paid'
+                ? `<button class="btn btn-acc" style="font-size:11px;padding:4px 12px;background:var(--success-dim);border:1px solid rgba(34,197,94,.25);color:var(--success-bright)" onclick="event.stopPropagation();openBayar('${h.id}',${supArg},${sisa})">Bayar</button>`
+                : '';
+              return `<tr onclick="openHutangDetail('${h.id}')" style="cursor:pointer;${h.status === 'paid' ? 'opacity:.55;' : ''}">
+          <td style="font-size:10px;color:var(--text3);text-align:center">${i + 1}</td>
+          <td style="font-weight:600">${esc(sup)}</td>
+          <td>${poCell}</td>
+          <td class="tdr" style="font-size:12px">Rp ${total.toLocaleString('id-ID')}</td>
+          <td class="tdr" style="font-size:12px;color:var(--text2)">Rp ${paid.toLocaleString('id-ID')}</td>
+          <td class="tdr" style="font-size:12px;font-weight:700;color:${sisa > 0 ? 'var(--warning)' : 'var(--text3)'}">Rp ${sisa.toLocaleString('id-ID')}</td>
+          <td>
+            <div class="peng-pay-wrap">
+              <div class="peng-pay-label" style="color:${payColor}">${payLabel}</div>
+              <div class="peng-pay-bar"><div class="peng-pay-fill" style="width:${pct}%;background:${barFill}"></div></div>
+            </div>
+          </td>
+          <td><span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
+          <td style="text-align:center">${bayarBtn}</td>
+        </tr>`;
+            }).join('')}</tbody></table></div>`;
+            rPengSummary();
           }
 
           async function openBayar(hutangId, supNama, sisa) {
@@ -20327,11 +21121,11 @@
                   </div>
                   <div style="flex:1;background:var(--surface);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Dibayar</div>
-                    <div style="font-size:15px;font-weight:800;color:#16a34a">Rp ${Number(hutang.paid_amount || 0).toLocaleString('id-ID')}</div>
+                    <div style="font-size:15px;font-weight:800;color:var(--success-bright)">Rp ${Number(hutang.paid_amount || 0).toLocaleString('id-ID')}</div>
                   </div>
                   <div style="flex:1;background:var(--surface);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Sisa</div>
-                    <div style="font-size:15px;font-weight:800;color:${hutang.remaining_amount > 0 ? 'var(--accent2)' : '#16a34a'}">${hutang.remaining_amount > 0 ? 'Rp ' + Number(hutang.remaining_amount).toLocaleString('id-ID') : 'Lunas'}</div>
+                    <div style="font-size:15px;font-weight:800;color:${hutang.remaining_amount > 0 ? 'var(--warning)' : 'var(--success-bright)'}">${hutang.remaining_amount > 0 ? 'Rp ' + Number(hutang.remaining_amount).toLocaleString('id-ID') : 'Lunas'}</div>
                   </div>
                 </div>
                 <div style="font-weight:600;font-size:12px;margin-bottom:8px;color:var(--text2)">Riwayat Pembayaran</div>
@@ -20394,8 +21188,14 @@
                 } else if (p === 'page-supplier') rSup();
                 else if (p === 'page-produk') rProd();
                 else if (p === 'page-pelanggan') rCust();
-                else if (p === 'page-pengadaan') { loadPurchases().then(rPengadaan); loadHutang().then(rHutang); }
-                else if (p === 'page-keuangan') switchKeuTab(_finTab);
+                else if (p === 'page-pengadaan') {
+                  Promise.all([loadPurchases(), loadHutang()]).then(() => {
+                    rPengadaan();
+                    rHutang();
+                    rPengSummary();
+                  });
+                }
+                else if (p === 'page-keuangan') switchKeuTab(_keuView || _finTab);
                 else if (p === 'page-penjualan') loadAndRenderOrders();
                 else if (p === 'page-timeline') loadTimelineOrders().then(rTimeline);
               });
@@ -20405,7 +21205,7 @@
           let _finTab = 'transaksi';
           let _finData = null;
 
-          function initFinPeriod() {
+          function _legacyInitFinPeriod() {
             const now = new Date();
             const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
             const to = now.toISOString().slice(0, 10);
@@ -20415,7 +21215,7 @@
             if (elTo && !elTo.value) elTo.value = to;
           }
 
-          function switchKeuTab(tab, btn) {
+          function _legacySwitchKeuTab(tab, btn) {
             _finTab = tab;
             _finData = null;
             document.querySelectorAll('#keu-tabs .ord-tab').forEach(b => {
@@ -20451,7 +21251,7 @@
             }
           }
 
-          function applyKeuPeriod() {
+          function _legacyApplyKeuPeriod() {
             if (_finTab === 'transaksi') {
               const from = document.getElementById('fin-from')?.value;
               const to = document.getElementById('fin-to')?.value;
@@ -20464,7 +21264,7 @@
             }
           }
 
-          async function loadKeuangan() {
+          async function _legacyLoadKeuangan() {
             const from = document.getElementById('fin-from')?.value;
             const to = document.getElementById('fin-to')?.value;
             if (!from || !to) return;
@@ -20484,7 +21284,7 @@
             }
           }
 
-          function rKeuangan() {
+          function _legacyRKeuangan() {
             const body = document.getElementById('laporan-body');
             if (!body || !_finData) return;
             if (_finTab === 'pl') body.innerHTML = rFinPL(_finData);
@@ -20495,6 +21295,191 @@
           }
 
           // ── Formatters ──────────────────────────────────────────────────────────
+          let _keuView = 'transaksi';
+
+          function initFinPeriod() {
+            const now = new Date();
+            const from = dateInputLocal(new Date(now.getFullYear(), now.getMonth(), 1));
+            const to = dateInputLocal(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+            const elFrom = document.getElementById('fin-from');
+            const elTo = document.getElementById('fin-to');
+            if (elFrom && !elFrom.value) elFrom.value = from;
+            if (elTo && !elTo.value) elTo.value = to;
+          }
+
+          function setKeuPeriod(btn) {
+            if (!btn) return;
+            const bar = btn.closest('.keu-filter-bar');
+            if (bar) {
+              bar.querySelectorAll('.keu-fchip[data-mode]').forEach(b => b.classList.remove('on'));
+              btn.classList.add('on');
+            }
+            setQuickDateRange(btn.dataset.mode);
+          }
+
+          function _keuDateRangeLabel(from, to) {
+            if (!from || !to) return 'Periode aktif';
+            if (from.slice(0, 7) === to.slice(0, 7)) {
+              const d = new Date(from + 'T00:00:00');
+              return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            }
+            return `${from} s/d ${to}`;
+          }
+
+          async function rKeuSummary(from, to) {
+            initFinPeriod();
+            const f = from || document.getElementById('fin-from')?.value;
+            const t = to || document.getElementById('fin-to')?.value;
+            const periodEl = document.getElementById('keu-sum-period');
+            if (periodEl) periodEl.textContent = _keuDateRangeLabel(f, t);
+            try {
+              const d = await api('GET', `/finance/pl?from=${f}&to=${t}`);
+              const masuk = Number(d.pendapatan || 0);
+              const keluar = Number(d.totalBeban ?? d.bebanTotal ?? 0);
+              const net = Number(d.labaBersih ?? (masuk - keluar));
+              const inEl = document.getElementById('keu-sum-in');
+              const outEl = document.getElementById('keu-sum-out');
+              const netEl = document.getElementById('keu-sum-net');
+              if (inEl) inEl.textContent = idrK(masuk);
+              if (outEl) outEl.textContent = idrK(keluar);
+              if (netEl) {
+                netEl.textContent = idrK(net);
+                netEl.style.color = net < 0 ? 'var(--danger-soft)' : 'var(--info)';
+              }
+            } catch { }
+          }
+
+          function rKeuSummaryAkun() {
+            const saldo = ACCOUNTS.reduce((s, a) => s + Number(a.saldo ?? a.saldo_awal ?? 0), 0);
+            const el = document.getElementById('keu-sum-saldo');
+            const cnt = document.getElementById('keu-sum-akun-count');
+            if (el) el.textContent = idrK(saldo);
+            if (cnt) cnt.textContent = `${ACCOUNTS.length} akun aktif`;
+          }
+
+          function switchKeuTab(tab, btn) {
+            const view = tab === 'akun' ? 'akun' : tab === 'laporan' ? 'laporan' : 'transaksi';
+            _keuView = view;
+            if (view !== 'laporan') _finTab = view;
+
+            document.querySelectorAll('#keu-tabs .keu-tab').forEach(b => {
+              b.classList.toggle('on', b.dataset.view === view);
+            });
+
+            const trans = document.getElementById('view-transaksi');
+            const akun = document.getElementById('view-akun');
+            const lap = document.getElementById('view-laporan');
+            const period = document.getElementById('keu-period');
+            if (trans) trans.style.display = view === 'transaksi' ? '' : 'none';
+            if (akun) akun.style.display = view === 'akun' ? '' : 'none';
+            if (lap) lap.style.display = view === 'laporan' ? '' : 'none';
+            if (period) period.style.display = view === 'laporan' ? 'flex' : 'none';
+
+            document.getElementById('nav-act-transaksi').style.display = view === 'transaksi' ? '' : 'none';
+            document.getElementById('nav-act-akun').style.display = view === 'akun' ? '' : 'none';
+            document.getElementById('nav-act-laporan').style.display = view === 'laporan' ? '' : 'none';
+            const pdfBtn = document.getElementById('keu-btn-pdf');
+            if (pdfBtn) pdfBtn.style.display = view === 'laporan' && _finData ? '' : 'none';
+
+            initFinPeriod();
+            const from = document.getElementById('fin-from')?.value;
+            const to = document.getElementById('fin-to')?.value;
+
+            if (view === 'transaksi') {
+              Promise.all([
+                loadPembukuan(from, to),
+                ACCOUNTS.length ? Promise.resolve() : loadAkun(),
+              ]).then(() => {
+                rPembukuan();
+                rKeuSummaryAkun();
+                rKeuSummary(from, to);
+              });
+            } else if (view === 'akun') {
+              loadAkun().then(() => {
+                rAkun();
+                rKeuSummaryAkun();
+                rKeuSummary(from, to);
+              });
+            } else {
+              const activeLapTab = document.querySelector('#laporan-tabs .laporan-tab.on')?.dataset.tab || 'pl';
+              switchLaporanTab(activeLapTab, document.querySelector(`#laporan-tabs .laporan-tab[data-tab="${activeLapTab}"]`));
+              if (!ACCOUNTS.length) loadAkun().then(rKeuSummaryAkun).catch(() => {});
+              rKeuSummary(from, to);
+            }
+          }
+
+          function switchLaporanTab(tab, btn) {
+            _keuView = 'laporan';
+            _finTab = tab || 'pl';
+            _finData = null;
+            document.querySelectorAll('#laporan-tabs .laporan-tab').forEach(b => {
+              b.classList.toggle('on', b.dataset.tab === _finTab);
+            });
+            if (btn) btn.classList.add('on');
+            const pdfBtn = document.getElementById('keu-btn-pdf');
+            if (pdfBtn) pdfBtn.style.display = 'none';
+            loadKeuangan();
+          }
+
+          function applyKeuPeriod() {
+            initFinPeriod();
+            const from = document.getElementById('fin-from')?.value;
+            const to = document.getElementById('fin-to')?.value;
+            if (_keuView === 'transaksi' || _finTab === 'transaksi') {
+              Promise.all([
+                loadPembukuan(from, to),
+                ACCOUNTS.length ? Promise.resolve() : loadAkun(),
+              ]).then(() => {
+                rPembukuan();
+                rKeuSummaryAkun();
+                rKeuSummary(from, to);
+              });
+            } else if (_keuView === 'akun' || _finTab === 'akun') {
+              loadAkun().then(() => {
+                rAkun();
+                rKeuSummaryAkun();
+                rKeuSummary(from, to);
+              });
+            } else {
+              loadKeuangan();
+              rKeuSummary(from, to);
+            }
+          }
+
+          async function loadKeuangan() {
+            const from = document.getElementById('fin-from')?.value;
+            const to = document.getElementById('fin-to')?.value;
+            if (!from || !to) return;
+            const body = document.getElementById('laporan-body');
+            if (!body) return;
+            body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3)">Memuat data...</div>';
+            try {
+              if (_finTab === 'pl' || _finTab === 'rekap')
+                _finData = await api('GET', `/finance/pl?from=${from}&to=${to}`);
+              else if (_finTab === 'pl-orders') _finData = await api('GET', `/finance/pl-orders?from=${from}&to=${to}`);
+              else if (_finTab === 'cashflow') _finData = await api('GET', `/finance/cashflow?from=${from}&to=${to}`);
+              else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?at=${to}`);
+              if (_finTab === 'rekap' && !ACCOUNTS.length) await loadAkun().catch(() => { });
+              rKeuangan();
+              rKeuSummary(from, to);
+              rKeuSummaryAkun();
+              const pdfBtn = document.getElementById('keu-btn-pdf');
+              if (pdfBtn) pdfBtn.style.display = '';
+            } catch (e) {
+              body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--err)">Gagal memuat: ${e?.message || e}</div>`;
+            }
+          }
+
+          function rKeuangan() {
+            const body = document.getElementById('laporan-body');
+            if (!body || !_finData) return;
+            if (_finTab === 'pl') body.innerHTML = rFinPL(_finData);
+            else if (_finTab === 'rekap') body.innerHTML = rFinRekap(_finData);
+            else if (_finTab === 'pl-orders') body.innerHTML = rFinPLOrders(_finData);
+            else if (_finTab === 'cashflow') body.innerHTML = rFinCashFlow(_finData);
+            else if (_finTab === 'neraca') body.innerHTML = rFinNeraca(_finData);
+          }
+
           function finRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
           function finPct(n) { return Number(n || 0).toFixed(1) + '%'; }
           function finColor(n) { return Number(n) < 0 ? 'color:var(--err)' : 'color:var(--acc)'; }
