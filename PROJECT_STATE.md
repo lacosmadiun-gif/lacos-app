@@ -1,8 +1,65 @@
 # Project State
 
-Last updated: 2026-06-06 (sesi 2)
+Last updated: 2026-06-08
 
 This file captures the latest project state in the repo root so new agents do not need to discover it from `memory/` first.
+
+## Perubahan Sesi 2026-06-08
+
+### Pengadaan Redesign
+- Halaman Pengadaan memakai KPI strip 4 kartu: Total PO, Nilai PO, Hutang Aktif, dan Total Lunas.
+- Purchase Order dan Hutang Dagang dipisah menjadi section tab; keduanya tidak lagi tampil sebagai dua card bertumpuk.
+- Filter status, month picker, dan search shared dipindah ke filter bar baru.
+- Tabel PO menambahkan row count, nomor urut, badge tipe cash/kredit, dan action cell valid tanpa `display:flex` langsung pada `<td>`.
+- Tabel Hutang menambahkan alert outstanding, row count, dan progress bar pembayaran.
+- `HUTANG_STATUS` memakai CSS vars, bukan hardcoded hex, agar aman untuk dark/light mode.
+- Export Pengadaan mengikuti view aktif: PO atau Hutang.
+- Scope frontend-only di `frontend/index.html`; tidak ada Worker, DB schema, atau migration baru.
+
+### Keuangan Redesign
+- Halaman Keuangan memakai KPI strip 4 kartu yang selalu visible: Pemasukan, Pengeluaran, Net Bulan Ini, dan Total Saldo Akun.
+- Navigasi lama 7 tab flat diganti menjadi 3 tab utama: Transaksi, Akun, dan Laporan.
+- Tombol action dipindah menjadi contextual actions di kanan nav.
+- Transaksi memakai filter bar satu baris: period chip, tipe chip, account dropdown, dan search.
+- Laporan memakai sub-tabs: Laba Rugi, Rekap, Per Order, Arus Kas, Neraca.
+- `switchKeuTab()` mengatur view utama dan `switchLaporanTab()` mengatur sub-tab laporan.
+- Scope frontend-only di `frontend/index.html`; tidak ada Worker, DB schema, atau migration baru.
+
+### Produk Redesign
+- Halaman Produk memakai KPI strip 4 kartu: Total Produk, Aktif di Shop, Avg Margin, dan Kategori.
+- Filter bar baru menambahkan chip kategori, grid/list toggle, dan search by nama atau SKU.
+- Grid card menampilkan SKU, kategori, badge Shop/Simulator, HPP, Harga Jual, margin bar, serta action Duplikat/Edit Bahan/Detail.
+- List view menampilkan kolom Kode, Kategori, Dimensi, HPP, Harga Jual, Margin, dan Status.
+- Export Excel daftar produk ditambahkan via SheetJS.
+- Modal edit info dan save dari Calculator menambahkan `kode_produk`.
+- Duplikat produk mengosongkan SKU dan mematikan Shop/Simulator agar copy tidak langsung tampil publik.
+- Migration baru: `supabase/migrations/20260608140000_add_kode_produk_kode_material.sql`.
+- Worker tidak berubah; `/products` pass-through otomatis menerima field baru setelah migration.
+- Promotion note: apply migration sebelum frontend yang mengirim `kode_produk` dipromote.
+
+## Perubahan Sesi 2026-06-07
+
+### Timeline Serah Terima + Pemasangan
+- Flow produksi tidak lagi langsung `production_done -> done`.
+- Status baru: `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`.
+- Flow normal: `production_done -> handover_pending -> picked_up -> done`.
+- Flow pemasangan: `production_done -> handover_pending -> installation_scheduled -> installation_done -> done`.
+- `done` sekarang berarti operational close, bukan syarat lunas. Order `done` yang belum lunas tetap dihitung sebagai piutang/tagihan follow-up.
+- Migration baru: `20260607120000_add_handover_installation_order_statuses.sql`.
+- Worker deploy diperlukan setelah migration apply; frontend auto-deploy setelah push ke `main`.
+
+### Penjualan Redesign
+- Halaman Penjualan memakai server-side pagination/filter/search/sort via `GET /orders?tab=...&page=...&limit=...`.
+- Worker menyertakan `_total` dan `_paid` per order dari batch `order_items` + `order_payments`, sehingga N+1 request lama di `loadOrders()` tidak dipakai untuk tabel Penjualan.
+- Frontend menjaga `ORDERS` sebagai cache global untuk dashboard/modal lama, sedangkan tabel Penjualan memakai `_ordRows` per halaman.
+- Default tab Penjualan: `Aktif`; tab baru `Serah Terima` mencakup `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`.
+- Tidak ada migration DB khusus untuk redesign Penjualan.
+
+### Bahan Baku Redesign
+- Halaman Bahan Baku memakai summary `.g4`: Total Material, Tanpa Harga, Nilai Stok, dan Stok Rendah.
+- Search dipindah ke baris filter bersama pills jenis material.
+- Tabel menghapus kolom `Harga Jual`; badge stok `LOW`, `Lama`, dan `Tua` digabung ke cell stok.
+- Perubahan frontend-only; tidak ada Worker, DB, atau migration baru.
 
 ## Perubahan Sesi 2026-06-06 (Sesi 2)
 

@@ -1,8 +1,14 @@
 # Penjualan Page Redesign — Implementation Plan
 
-> Status: SIAP DIKERJAKAN (mockup selesai 2026-06-07)
+> Status: DIIMPLEMENTASIKAN LOKAL (2026-06-07)
 > Mockup: `design-system/penjualan-mockup.html`
 > Estimasi scope: Worker + Frontend, tidak ada DB migration
+
+Catatan implementasi:
+- `GET /orders` punya mode paginated jika query berisi `page`, `limit`, `tab`, `tipe`, `search`, `sort`, `dir`, `from`, atau `to`.
+- Legacy `GET /orders` tanpa parameter paginated tetap return array supaya caller lama tidak pecah.
+- `ORDERS` di frontend tetap dipakai sebagai cache global; halaman Penjualan memakai `_ordRows` untuk rows yang sedang tampil.
+- Tab `Serah Terima` mencakup `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`.
 
 ---
 
@@ -39,7 +45,7 @@
   [search input]  [sort dropdown]
 
 [STATUS TABS dengan count badge]
-  [Aktif N]  Draft N  Dikonfirmasi N  Design N  Produksi N  Siap Kirim N  Selesai N  Dibatalkan N  Semua N
+  [Aktif N]  Draft N  Dikonfirmasi N  Design N  Produksi N  Serah Terima N  Selesai N  Dibatalkan N  Semua N
 
 [TABLE — 9 kolom]
   #  |  Nomor Order  |  Pelanggan  |  Tipe  |  Deadline  |  Status  |  Pembayaran  |  Total  |  [copy]
@@ -77,9 +83,9 @@ const STATUS_GROUPS = {
   aktif:     semua kecuali ['done','cancelled'],  // DEFAULT
   draft:     ['draft'],
   confirmed: ['confirmed'],
-  design:    ['in_design','design_review','revision_requested','design_approved'],
-  produksi:  ['ready_for_production','in_production','quality_check','production_done'],
-  ready:     ['ready'],
+  design:    ['design_in_progress','design_review','revision_requested','design_approved'],
+  produksi:  ['ready_for_production','in_production','production_done'],
+  serah:     ['handover_pending','picked_up','installation_scheduled','installation_done'],
   done:      ['done'],
   cancelled: ['cancelled'],
   all:       null,  // tidak ada filter
@@ -125,9 +131,9 @@ if (method === 'GET' && !id) {
     aktif:     'status=not.in.(done,cancelled)',
     draft:     'status=eq.draft',
     confirmed: 'status=eq.confirmed',
-    design:    'status=in.(in_design,design_review,revision_requested,design_approved)',
-    produksi:  'status=in.(ready_for_production,in_production,quality_check,production_done)',
-    ready:     'status=eq.ready',
+    design:    'status=in.(design_in_progress,design_review,revision_requested,design_approved)',
+    produksi:  'status=in.(ready_for_production,in_production,production_done)',
+    serah:     'status=in.(handover_pending,picked_up,installation_scheduled,installation_done)',
     done:      'status=eq.done',
     cancelled: 'status=eq.cancelled',
     all:       null,

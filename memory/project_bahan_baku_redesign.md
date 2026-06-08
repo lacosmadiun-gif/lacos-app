@@ -1,8 +1,14 @@
-# Bahan Baku Page Redesign — Implementation Plan
+# Bahan Baku Page Redesign - Implementation Notes
 
-> Status: SIAP DIKERJAKAN (mockup selesai 2026-06-07)
+> Status: DIIMPLEMENTASIKAN LOKAL (2026-06-07)
 > Mockup: `design-system/bahan-baku-mockup.html`
 > Scope: Frontend only — tidak ada perubahan Worker atau DB
+
+Catatan implementasi:
+- `#page-database` memakai summary `.g4` dengan card `Stok Rendah`.
+- Search dipindah ke baris filter bersama pills jenis material.
+- Kolom `Harga Jual` dihapus dari tabel; data harga jual tetap dipakai di form/kalkulator.
+- Badge `LOW`, `Lama`, dan `Tua` digabung ke cell stok.
 
 ---
 

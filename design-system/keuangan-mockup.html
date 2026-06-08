@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keuangan Mockup — Lacos</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root,[data-theme="dark"]{
+  --bg:#0e0e12;--bg2:#13131a;--card:#17171f;--card2:#20202e;
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.13);
+  --accent:#e8293a;--accent2:#ff5566;--accent-dim:rgba(232,41,58,.13);
+  --text:#f0f0f5;--text2:#8b8b9e;--text3:#6b6b82;
+  --success:#22c55e;--success-dim:rgba(34,197,94,.13);--success-bright:#34d399;
+  --info:#4fa3e0;--info-dim:rgba(79,163,224,.13);
+  --warning:#fb923c;--warning-dim:rgba(251,146,60,.15);
+  --danger-soft:#f87171;--danger-dim:rgba(248,113,113,.13);
+  --shadow-md:0 4px 20px rgba(0,0,0,.45);
+  --r:12px;--r2:18px;--r-sm:8px;
+}
+[data-theme="light"]{
+  --bg:#f2f2f7;--bg2:#e8e8ef;--card:#ffffff;--card2:#f0f0f8;
+  --border:rgba(0,0,0,.07);--border2:rgba(0,0,0,.12);
+  --accent:#e8293a;--accent2:#d41f30;--accent-dim:rgba(232,41,58,.09);
+  --text:#1a1a2e;--text2:#5a5a78;--text3:#9898b2;
+  --success:#16a34a;--success-dim:rgba(22,163,74,.11);--success-bright:#059669;
+  --info:#2563eb;--info-dim:rgba(37,99,235,.11);
+  --warning:#d97706;--warning-dim:rgba(217,119,6,.13);
+  --danger-soft:#ef4444;--danger-dim:rgba(239,68,68,.1);
+  --shadow-md:0 4px 20px rgba(20,20,50,.15);
+}
+
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg2);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 24px}
+.theme-toggle{position:fixed;top:20px;right:20px;background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:6px 14px;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;font-family:inherit;z-index:100}
+
+.btn{font-family:inherit;font-size:12px;font-weight:600;padding:8px 16px;border-radius:var(--r-sm);border:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;line-height:1}
+.btn-ghost{background:var(--card);border:1px solid var(--border2);color:var(--text2)}
+.btn-ghost:hover{color:var(--text)}
+.btn-acc{background:var(--accent);color:#fff}
+.btn-green{background:var(--success-dim);border:1px solid rgba(34,197,94,.25);color:var(--success-bright)}
+.btn-blue{background:var(--info-dim);border:1px solid rgba(79,163,224,.25);color:var(--info)}
+
+/* Page header */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
+.ptitle{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.psub{font-size:12px;color:var(--text3);margin-top:3px}
+
+/* Summary strip */
+.keu-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.keu-chip{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.keu-chip-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:6px}
+.keu-chip-val{font-size:18px;font-weight:800;letter-spacing:-.5px;line-height:1}
+.keu-chip-sub{font-size:10px;color:var(--text3);margin-top:4px}
+.keu-chip-delta{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;margin-top:6px}
+.delta-up{background:rgba(34,197,94,.13);color:var(--success-bright)}
+.delta-dn{background:rgba(248,113,113,.13);color:var(--danger-soft)}
+
+/* Card */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+
+/* Tab + filter row */
+.keu-nav{display:flex;align-items:center;gap:0;background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:6px;margin-bottom:10px}
+.keu-tab{font-family:inherit;font-size:12px;font-weight:600;padding:7px 18px;border-radius:var(--r-sm);border:none;background:none;color:var(--text3);cursor:pointer;transition:all .15s;white-space:nowrap}
+.keu-tab:hover{color:var(--text2)}
+.keu-tab.on{background:var(--card2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.keu-nav-sep{width:1px;height:20px;background:var(--border2);margin:0 4px;flex-shrink:0}
+.keu-nav-spacer{flex:1}
+.keu-nav-actions{display:flex;gap:6px;align-items:center;padding-left:8px}
+
+/* Filter bar */
+.filter-bar{display:flex;align-items:center;gap:6px;margin-bottom:10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;flex-wrap:wrap}
+.filter-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);white-space:nowrap;flex-shrink:0}
+.filter-sep{width:1px;height:16px;background:var(--border2);margin:0 6px;flex-shrink:0}
+.fchip{font-size:11px;font-weight:600;font-family:inherit;padding:4px 11px;border-radius:20px;border:1px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap}
+.fchip.on{background:var(--card2);border-color:var(--border2);color:var(--text)}
+.filter-spacer{flex:1;min-width:8px}
+.search-wrap{position:relative;flex-shrink:0}
+.search-inp{font-family:inherit;font-size:11px;background:var(--card2);border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 10px 6px 30px;color:var(--text);outline:none;width:190px}
+.search-inp::placeholder{color:var(--text3)}
+.search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+.sel-inp{font-family:inherit;font-size:11px;background:var(--card2);border:1px solid var(--border);border-radius:var(--r-sm);padding:5px 9px;color:var(--text2);cursor:pointer;outline:none;flex-shrink:0}
+
+/* Transaction table */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{cursor:pointer;transition:background .1s}
+tbody tr:hover{background:rgba(255,255,255,.025)}
+[data-theme="light"] tbody tr:hover{background:rgba(0,0,0,.025)}
+tbody td{padding:10px 12px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+.tdr{text-align:right}
+
+.tx-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;display:inline-block;margin-right:6px}
+.tx-in{color:var(--success-bright);font-weight:700}
+.tx-out{color:var(--danger-soft);font-weight:700}
+.tx-cat{font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;display:inline-block}
+.row-count{padding:9px 16px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+
+/* Akun cards */
+.akun-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px}
+.akun-card{background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.akun-type{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.akun-type-dot{width:6px;height:6px;border-radius:50%}
+.akun-nama{font-size:13px;font-weight:700;margin-bottom:12px}
+.akun-saldo-label{font-size:10px;color:var(--text3);margin-bottom:3px}
+.akun-saldo{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.akun-actions{display:flex;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.akun-btn{font-family:inherit;font-size:10px;font-weight:600;padding:5px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:none;color:var(--text3);cursor:pointer;flex:1;text-align:center}
+.akun-btn:hover{background:var(--card);color:var(--text)}
+.akun-add{display:flex;align-items:center;justify-content:center;gap:8px;background:none;border:1px dashed var(--border2);border-radius:var(--r);padding:16px;color:var(--text3);cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;width:100%;transition:all .15s}
+.akun-add:hover{border-color:var(--text2);color:var(--text2)}
+
+/* Laporan sub-tabs */
+.laporan-nav{display:flex;gap:4px;padding:14px 16px 0;border-bottom:1px solid var(--border);overflow-x:auto}
+.laporan-tab{font-family:inherit;font-size:11px;font-weight:600;padding:6px 14px;border-radius:var(--r-sm) var(--r-sm) 0 0;border:1px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.laporan-tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.laporan-tab:hover{color:var(--text2)}
+
+/* P&L section */
+.pl-wrap{padding:16px}
+.pl-section{margin-bottom:16px}
+.pl-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--card2);border-radius:var(--r-sm);margin-bottom:4px}
+.pl-head-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)}
+.pl-head-val{font-size:14px;font-weight:800}
+.pl-row{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid var(--border);font-size:12px}
+.pl-row:last-child{border-bottom:none}
+.pl-row-label{color:var(--text2)}
+.pl-row-val{font-weight:600}
+.pl-total{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--card2);border-radius:var(--r-sm);margin-top:8px}
+.pl-total-label{font-size:12px;font-weight:700}
+.pl-total-val{font-size:18px;font-weight:800}
+
+/* Pagination */
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--border)}
+.pag-info{font-size:11px;color:var(--text3)}
+.pag-controls{display:flex;align-items:center;gap:4px}
+.pag-btn{font-family:inherit;font-size:11px;font-weight:600;padding:5px 10px;border-radius:var(--r-sm);border:1px solid var(--border);background:none;color:var(--text3);cursor:pointer;min-width:32px;text-align:center}
+.pag-btn.on{background:var(--card2);border-color:var(--border2);color:var(--text);font-weight:700}
+.pag-btn:disabled{opacity:.3;cursor:default}
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" onclick="document.documentElement.setAttribute('data-theme',document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')">Tema</button>
+
+<div class="wrap">
+
+  <!-- Page Header -->
+  <div class="ph">
+    <div>
+      <div class="ptitle">Keuangan</div>
+      <div class="psub">Buku besar, akun kas &amp; bank, laporan keuangan</div>
+    </div>
+  </div>
+
+  <!-- Summary KPI -->
+  <div class="keu-summary">
+    <div class="keu-chip">
+      <div class="keu-chip-label">Pemasukan</div>
+      <div class="keu-chip-val" style="color:var(--success-bright)">Rp 28,4jt</div>
+      <div class="keu-chip-sub">Juni 2026</div>
+      <div class="keu-chip-delta delta-up">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+        +12% vs bulan lalu
+      </div>
+    </div>
+    <div class="keu-chip">
+      <div class="keu-chip-label">Pengeluaran</div>
+      <div class="keu-chip-val" style="color:var(--danger-soft)">Rp 18,1jt</div>
+      <div class="keu-chip-sub">Juni 2026</div>
+      <div class="keu-chip-delta delta-dn">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
+        +8% vs bulan lalu
+      </div>
+    </div>
+    <div class="keu-chip">
+      <div class="keu-chip-label">Net Bulan Ini</div>
+      <div class="keu-chip-val" style="color:var(--info)">Rp 10,3jt</div>
+      <div class="keu-chip-sub">pemasukan - pengeluaran</div>
+      <div class="keu-chip-delta delta-up">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>
+        +18% vs bulan lalu
+      </div>
+    </div>
+    <div class="keu-chip">
+      <div class="keu-chip-label">Total Saldo Akun</div>
+      <div class="keu-chip-val">Rp 54,2jt</div>
+      <div class="keu-chip-sub">3 akun aktif</div>
+      <div class="keu-chip-delta" style="background:var(--card2);color:var(--text3)">kas + bank</div>
+    </div>
+  </div>
+
+  <!-- Nav bar: tabs + actions (kontekstual) -->
+  <div class="keu-nav" id="keu-nav">
+    <button class="keu-tab on" onclick="switchTab('transaksi',this)">Transaksi</button>
+    <button class="keu-tab" onclick="switchTab('akun',this)">Akun</button>
+    <div class="keu-nav-sep"></div>
+    <button class="keu-tab" onclick="switchTab('laporan',this)">Laporan</button>
+    <div class="keu-nav-spacer"></div>
+    <!-- Aksi kontekstual per tab -->
+    <div class="keu-nav-actions" id="nav-actions-transaksi">
+      <button class="btn btn-green" style="font-size:11px;padding:6px 12px">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Pemasukan
+      </button>
+      <button class="btn btn-acc" style="font-size:11px;padding:6px 12px">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Pengeluaran
+      </button>
+    </div>
+    <div class="keu-nav-actions" id="nav-actions-akun" style="display:none">
+      <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        Transfer
+      </button>
+      <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Tambah Akun
+      </button>
+    </div>
+    <div class="keu-nav-actions" id="nav-actions-laporan" style="display:none">
+      <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== TRANSAKSI VIEW ===== -->
+  <div id="view-transaksi">
+
+    <!-- Filter bar: periode + type + kategori + search + akun -->
+    <div class="filter-bar">
+      <span class="filter-label">Periode</span>
+      <div style="display:flex;gap:3px">
+        <button class="fchip on">Bulan Ini</button>
+        <button class="fchip">Bulan Lalu</button>
+        <button class="fchip">30 Hari</button>
+        <button class="fchip">Tahun Ini</button>
+      </div>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Tipe</span>
+      <div style="display:flex;gap:3px">
+        <button class="fchip on">Semua</button>
+        <button class="fchip" style="color:var(--success-bright)">Inflow</button>
+        <button class="fchip" style="color:var(--danger-soft)">Outflow</button>
+      </div>
+      <div class="filter-spacer"></div>
+      <select class="sel-inp">
+        <option>Semua Akun</option>
+        <option>Kas Operasional</option>
+        <option>BRI Tabungan</option>
+        <option>BCA Giro</option>
+      </select>
+      <div class="search-wrap">
+        <svg class="search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="search-inp" type="text" placeholder="Cari keterangan / no. order…">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-count">
+        <span>47 transaksi</span>
+        <span style="display:flex;gap:16px">
+          <span style="color:var(--success-bright);font-weight:700">+ Rp 28.400.000</span>
+          <span style="color:var(--danger-soft);font-weight:700">- Rp 18.100.000</span>
+        </span>
+      </div>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:34px">#</th>
+              <th>Tanggal</th>
+              <th>Keterangan</th>
+              <th>Kategori</th>
+              <th>Akun</th>
+              <th class="tdr">Nominal</th>
+              <th style="width:28px"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-size:10px;color:var(--text3);text-align:center">1</td>
+              <td style="font-size:11px;color:var(--text3);white-space:nowrap">07 Jun 2026</td>
+              <td>
+                <div style="font-weight:600;font-size:12px">Pembayaran Order #ORD-2026-088</div>
+                <div style="font-size:10px;color:var(--text3)">Neonbox Akrilik — CV Maju Bersama</div>
+              </td>
+              <td><span class="tx-cat" style="background:var(--success-dim);color:var(--success-bright)">penjualan</span></td>
+              <td style="font-size:11px;color:var(--text2)">BRI Tabungan</td>
+              <td class="tdr tx-in">+ Rp 3.200.000</td>
+              <td style="text-align:center">
+                <button style="background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;border-radius:4px">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size:10px;color:var(--text3);text-align:center">2</td>
+              <td style="font-size:11px;color:var(--text3);white-space:nowrap">07 Jun 2026</td>
+              <td>
+                <div style="font-weight:600;font-size:12px">Beli Akrilik 5mm — CV Berkah Makmur</div>
+                <div style="font-size:10px;color:var(--text3)">PO-2026-028</div>
+              </td>
+              <td><span class="tx-cat" style="background:rgba(148,163,184,.12);color:#94a3b8">pembelian bahan</span></td>
+              <td style="font-size:11px;color:var(--text2)">Kas Operasional</td>
+              <td class="tdr tx-out">- Rp 2.150.000</td>
+              <td style="text-align:center">
+                <button style="background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;border-radius:4px">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size:10px;color:var(--text3);text-align:center">3</td>
+              <td style="font-size:11px;color:var(--text3);white-space:nowrap">06 Jun 2026</td>
+              <td>
+                <div style="font-weight:600;font-size:12px">DP Order #ORD-2026-087</div>
+                <div style="font-size:10px;color:var(--text3)">Huruf Timbul Stainless — Toko Mitra</div>
+              </td>
+              <td><span class="tx-cat" style="background:var(--success-dim);color:var(--success-bright)">penjualan</span></td>
+              <td style="font-size:11px;color:var(--text2)">BCA Giro</td>
+              <td class="tdr tx-in">+ Rp 5.000.000</td>
+              <td style="text-align:center">
+                <button style="background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;border-radius:4px">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size:10px;color:var(--text3);text-align:center">4</td>
+              <td style="font-size:11px;color:var(--text3);white-space:nowrap">05 Jun 2026</td>
+              <td>
+                <div style="font-weight:600;font-size:12px">Gaji Karyawan — Juni 2026</div>
+                <div style="font-size:10px;color:var(--text3)">3 karyawan</div>
+              </td>
+              <td><span class="tx-cat" style="background:var(--warning-dim);color:var(--warning)">gaji</span></td>
+              <td style="font-size:11px;color:var(--text2)">BRI Tabungan</td>
+              <td class="tdr tx-out">- Rp 7.500.000</td>
+              <td style="text-align:center">
+                <button style="background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;border-radius:4px">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size:10px;color:var(--text3);text-align:center">5</td>
+              <td style="font-size:11px;color:var(--text3);white-space:nowrap">04 Jun 2026</td>
+              <td>
+                <div style="font-weight:600;font-size:12px">Bayar Hutang — PT Neon Supply</div>
+                <div style="font-size:10px;color:var(--text3)">Cicilan PO-2026-026</div>
+              </td>
+              <td><span class="tx-cat" style="background:var(--danger-dim);color:var(--danger-soft)">bayar hutang</span></td>
+              <td style="font-size:11px;color:var(--text2)">Kas Operasional</td>
+              <td class="tdr tx-out">- Rp 2.000.000</td>
+              <td style="text-align:center">
+                <button style="background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;border-radius:4px">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size:10px;color:var(--text3);text-align:center">6</td>
+              <td style="font-size:11px;color:var(--text3);white-space:nowrap">03 Jun 2026</td>
+              <td>
+                <div style="font-weight:600;font-size:12px">Lunas Order #ORD-2026-081</div>
+                <div style="font-size:10px;color:var(--text3)">Spanduk Banner — Percetakan Jaya</div>
+              </td>
+              <td><span class="tx-cat" style="background:var(--success-dim);color:var(--success-bright)">penjualan</span></td>
+              <td style="font-size:11px;color:var(--text2)">BCA Giro</td>
+              <td class="tdr tx-in">+ Rp 1.800.000</td>
+              <td style="text-align:center">
+                <button style="background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;border-radius:4px">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span class="pag-info">Menampilkan 1–25 dari 47</span>
+        <div class="pag-controls">
+          <button class="pag-btn" disabled>Prev</button>
+          <button class="pag-btn on">1</button>
+          <button class="pag-btn">2</button>
+          <button class="pag-btn">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== AKUN VIEW ===== -->
+  <div id="view-akun" style="display:none">
+    <div class="card">
+      <div class="akun-grid">
+        <div class="akun-card">
+          <div class="akun-type">
+            <div class="akun-type-dot" style="background:var(--warning)"></div>
+            KAS
+          </div>
+          <div class="akun-nama">Kas Operasional</div>
+          <div class="akun-saldo-label">Saldo saat ini</div>
+          <div class="akun-saldo">Rp 8.250.000</div>
+          <div class="akun-actions">
+            <button class="akun-btn">Mutasi</button>
+            <button class="akun-btn">Edit</button>
+          </div>
+        </div>
+        <div class="akun-card">
+          <div class="akun-type">
+            <div class="akun-type-dot" style="background:var(--info)"></div>
+            BANK
+          </div>
+          <div class="akun-nama">BRI Tabungan</div>
+          <div class="akun-saldo-label">Saldo saat ini</div>
+          <div class="akun-saldo">Rp 32.100.000</div>
+          <div class="akun-actions">
+            <button class="akun-btn">Mutasi</button>
+            <button class="akun-btn">Edit</button>
+          </div>
+        </div>
+        <div class="akun-card">
+          <div class="akun-type">
+            <div class="akun-type-dot" style="background:var(--info)"></div>
+            BANK
+          </div>
+          <div class="akun-nama">BCA Giro</div>
+          <div class="akun-saldo-label">Saldo saat ini</div>
+          <div class="akun-saldo">Rp 13.850.000</div>
+          <div class="akun-actions">
+            <button class="akun-btn">Mutasi</button>
+            <button class="akun-btn">Edit</button>
+          </div>
+        </div>
+        <button class="akun-add">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Tambah Akun
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LAPORAN VIEW ===== -->
+  <div id="view-laporan" style="display:none">
+
+    <!-- Filter periode untuk laporan -->
+    <div class="filter-bar" style="margin-bottom:10px">
+      <span class="filter-label">Periode</span>
+      <div style="display:flex;gap:3px">
+        <button class="fchip on">Bulan Ini</button>
+        <button class="fchip">Bulan Lalu</button>
+        <button class="fchip">Kuartal Ini</button>
+        <button class="fchip">Tahun Ini</button>
+      </div>
+      <div class="filter-sep"></div>
+      <input type="date" class="sel-inp" value="2026-06-01">
+      <span style="font-size:11px;color:var(--text3)">s/d</span>
+      <input type="date" class="sel-inp" value="2026-06-30">
+    </div>
+
+    <div class="card">
+      <div class="laporan-nav">
+        <button class="laporan-tab on" onclick="switchLaporan('pl',this)">Laba Rugi</button>
+        <button class="laporan-tab" onclick="switchLaporan('rekap',this)">Rekap</button>
+        <button class="laporan-tab" onclick="switchLaporan('per-order',this)">Per Order</button>
+        <button class="laporan-tab" onclick="switchLaporan('cashflow',this)">Arus Kas</button>
+        <button class="laporan-tab" onclick="switchLaporan('neraca',this)">Neraca</button>
+      </div>
+
+      <!-- Laba Rugi -->
+      <div id="lap-pl" class="pl-wrap">
+        <div class="pl-section">
+          <div class="pl-head">
+            <span class="pl-head-label">Pendapatan</span>
+            <span class="pl-head-val" style="color:var(--success-bright)">Rp 28.400.000</span>
+          </div>
+          <div class="pl-row"><span class="pl-row-label">Penjualan Produksi</span><span class="pl-row-val">Rp 22.100.000</span></div>
+          <div class="pl-row"><span class="pl-row-label">Penjualan Direct</span><span class="pl-row-val">Rp 6.300.000</span></div>
+        </div>
+        <div class="pl-section">
+          <div class="pl-head">
+            <span class="pl-head-label">HPP</span>
+            <span class="pl-head-val" style="color:var(--danger-soft)">Rp 11.200.000</span>
+          </div>
+          <div class="pl-row"><span class="pl-row-label">Bahan Baku</span><span class="pl-row-val">Rp 8.900.000</span></div>
+          <div class="pl-row"><span class="pl-row-label">Jasa Outsource</span><span class="pl-row-val">Rp 2.300.000</span></div>
+        </div>
+        <div class="pl-section">
+          <div class="pl-head">
+            <span class="pl-head-label">Beban Operasional</span>
+            <span class="pl-head-val" style="color:var(--danger-soft)">Rp 9.500.000</span>
+          </div>
+          <div class="pl-row"><span class="pl-row-label">Gaji Karyawan</span><span class="pl-row-val">Rp 7.500.000</span></div>
+          <div class="pl-row"><span class="pl-row-label">Sewa & Utilitas</span><span class="pl-row-val">Rp 1.200.000</span></div>
+          <div class="pl-row"><span class="pl-row-label">Lain-lain</span><span class="pl-row-val">Rp 800.000</span></div>
+        </div>
+        <div class="pl-total">
+          <span class="pl-total-label">Laba Bersih</span>
+          <span class="pl-total-val" style="color:var(--success-bright)">Rp 7.700.000</span>
+        </div>
+        <div style="margin-top:6px;text-align:right;font-size:11px;color:var(--text3)">Margin bersih: <strong style="color:var(--info)">27,1%</strong></div>
+      </div>
+
+      <!-- Rekap, Per Order, Cashflow, Neraca (hidden) -->
+      <div id="lap-rekap" style="display:none;padding:32px;text-align:center;color:var(--text3);font-size:12px">Rekap periode — tabel ringkasan per kategori</div>
+      <div id="lap-per-order" style="display:none;padding:32px;text-align:center;color:var(--text3);font-size:12px">Laba/rugi per order individual</div>
+      <div id="lap-cashflow" style="display:none;padding:32px;text-align:center;color:var(--text3);font-size:12px">Arus kas masuk &amp; keluar per periode</div>
+      <div id="lap-neraca" style="display:none;padding:32px;text-align:center;color:var(--text3);font-size:12px">Neraca aset &amp; kewajiban</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function switchTab(tab, el) {
+  document.querySelectorAll('.keu-tab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  ['transaksi','akun','laporan'].forEach(v => {
+    document.getElementById('view-'+v).style.display = v===tab ? '' : 'none';
+    const a = document.getElementById('nav-actions-'+v);
+    if (a) a.style.display = v===tab ? '' : 'none';
+  });
+}
+function switchLaporan(tab, el) {
+  document.querySelectorAll('.laporan-tab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  ['pl','rekap','per-order','cashflow','neraca'].forEach(v => {
+    document.getElementById('lap-'+v).style.display = v===tab ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

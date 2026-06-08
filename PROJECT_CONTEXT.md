@@ -60,7 +60,7 @@ Collapse/expand: `toggleSidebar()`, state di `localStorage('sb-expanded')`
 | Modul | Key functions |
 |---|---|
 | Dashboard | `rDashFinance()` (omzet/laba async), sparkline 30hr, order breakdown |
-| Penjualan | `loadOrders()`, `openOrd()`, `renderOrdModal()` — tipe order UI: `design_prod` (Produksi, full timeline) dan `direct` (langsung selesai); `file_prod`/`retail` ada di DB constraint tapi tidak diekspos di modal |
+| Penjualan | `loadAndRenderOrders()`, `loadOrders()`, `openOrd()`, `renderOrdModal()` — tabel Penjualan pakai server-side pagination; `ORDERS` tetap cache global; tipe order UI: `design_prod` (Produksi, full timeline) dan `direct` (langsung selesai); `file_prod`/`retail` ada di DB constraint tapi tidak diekspos di modal |
 | Timeline | `loadTimelineOrders()`, `rTimeline()`, `openOrdFromTimeline()` |
 | Pengadaan | `loadPurchases()`, `openAddPO()`, `confirmPO()`, `doConfirmPO()`, `openGR()`, `saveGR()` |
 | Hutang | `loadHutang()`, `openBayar()`, `saveBayar()` |
@@ -168,10 +168,13 @@ Body: `{fontKey, text, heightCm}` → returns `{ledCm, wCm, hCm}`
 ```
 draft → confirmed → design_in_progress → design_review → [revision_requested →
 design_in_progress →] design_approved → ready_for_production → in_production →
-production_done → done
+production_done → handover_pending → picked_up → done
+                                      └→ installation_scheduled → installation_done → done
 ```
 
-Role gates: CS (confirm, approve/revisi, done), Design (in_progress → review, approved → ready), Production (ready → in_production → done)
+Role gates: CS (confirm, approve/revisi, serah-terima/pickup, close), Design (in_progress → review, approved → ready), Production (ready → in_production → production_done, installation_scheduled → installation_done)
+
+`done` is operational close, not a payment gate. Unpaid/partial closed orders remain finance piutang for follow-up.
 
 ---
 

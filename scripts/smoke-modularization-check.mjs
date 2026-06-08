@@ -14,13 +14,9 @@ const mustExist = [
   path.join(root, 'worker', 'modules', 'http.js'),
   path.join(root, 'worker', 'modules', 'trello-workflow.js'),
   path.join(root, 'worker', 'modules', 'contracts.js'),
+  path.join(root, 'frontend', 'modules', 'order-workflow.js'),
   path.join(root, 'frontend', 'modules', 'core', 'app-state.js'),
-  path.join(root, 'frontend', 'modules', 'core', 'contracts.js'),
-  path.join(root, 'frontend', 'modules', 'core', 'api.js'),
-  path.join(root, 'frontend', 'modules', 'timeline', 'domain.js'),
-  path.join(root, 'frontend', 'modules', 'timeline', 'render.js'),
-  path.join(root, 'frontend', 'modules', 'orders', 'modal-domain.js'),
-  path.join(root, 'frontend', 'modules', 'orders', 'render.js'),
+  path.join(root, 'frontend', 'index.html'),
 ];
 
 async function assertExists(path) {
@@ -50,22 +46,14 @@ async function main() {
     frontendIndex,
     workerRouter,
     workerContracts,
-    coreApi,
-    timelineDomain,
-    timelineRender,
-    ordersDomain,
-    ordersRender,
+    frontendAppState,
   ] = await Promise.all([
     fs.readFile(path.join(root, 'worker', 'modules', 'workflow.js'), 'utf8'),
     fs.readFile(path.join(root, 'frontend', 'modules', 'order-workflow.js'), 'utf8'),
     fs.readFile(path.join(root, 'frontend', 'index.html'), 'utf8'),
     fs.readFile(path.join(root, 'worker', 'modules', 'router-compose.js'), 'utf8'),
     fs.readFile(path.join(root, 'worker', 'modules', 'contracts.js'), 'utf8'),
-    fs.readFile(path.join(root, 'frontend', 'modules', 'core', 'api.js'), 'utf8'),
-    fs.readFile(path.join(root, 'frontend', 'modules', 'timeline', 'domain.js'), 'utf8'),
-    fs.readFile(path.join(root, 'frontend', 'modules', 'timeline', 'render.js'), 'utf8'),
-    fs.readFile(path.join(root, 'frontend', 'modules', 'orders', 'modal-domain.js'), 'utf8'),
-    fs.readFile(path.join(root, 'frontend', 'modules', 'orders', 'render.js'), 'utf8'),
+    fs.readFile(path.join(root, 'frontend', 'modules', 'core', 'app-state.js'), 'utf8'),
   ]);
 
   const workerStatuses = extractStatusesFromWorker(workerWorkflow);
@@ -77,29 +65,25 @@ async function main() {
   }
 
   const requiredIncludes = [
+    './modules/order-workflow.js',
     './modules/core/app-state.js',
-    './modules/core/api.js',
-    './modules/timeline/domain.js',
-    './modules/timeline/render.js',
-    './modules/orders/modal-domain.js',
-    './modules/orders/render.js',
   ];
   const missingIncludes = requiredIncludes.filter((inc) => !frontendIndex.includes(inc));
   if (missingIncludes.length) {
     throw new Error(`Index missing module includes: ${missingIncludes.join(', ')}`);
   }
 
-  const frontendModuleContents = [
-    coreApi,
-    timelineDomain,
-    timelineRender,
-    ordersDomain,
-    ordersRender,
-  ].join('\n');
-
-  // Check that each module still exposes its expected browser global.
-  const requiredAdapters = ['AppCore', 'AppTimeline', 'AppTimelineRender', 'AppOrders', 'AppOrderRender'];
-  const missingAdapters = requiredAdapters.filter((needle) => !frontendModuleContents.includes(needle));
+  // Check that the remaining frontend helper modules still expose expected browser globals.
+  const requiredAdapters = [
+    { name: 'AppWorkflow', content: frontendWorkflow },
+    { name: 'ORDER_STATUS_META', content: frontendWorkflow },
+    { name: 'ORDER_NEXT_MAP', content: frontendWorkflow },
+    { name: 'AppState', content: frontendAppState },
+    { name: 'createStore', content: frontendAppState },
+  ];
+  const missingAdapters = requiredAdapters
+    .filter(({ name, content }) => !content.includes(name))
+    .map(({ name }) => name);
   if (missingAdapters.length) {
     throw new Error(`Index missing adapter usage: ${missingAdapters.join(', ')}`);
   }

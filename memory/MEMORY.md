@@ -15,8 +15,18 @@
 - [Dashboard](project_dashboard.md) — SELESAI 2026-06-06: hero KPIs, health row (hutang/piutang/overdue), SVG area chart, period picker, order pipeline
 - [Sidebar Navbar](project_sidebar.md) — SELESAI 2026-06-06: grouped nav + flyout (Untitled UI style), arsitektur JS/CSS lengkap, permission integration
 - [Phase 2 — Tasks & Deadlines](project_phase2.md) — ⚠️ OUTDATED 2026-06-06: halaman Tugas + Deadline dihapus dari navbar. Diganti checklist inline di order detail (lihat PROJECT_STATE.md sesi 2). `staff_tasks` tabel masih dipakai, sekarang dengan `trello_checklist_id` + `trello_item_id`.
-- [Penjualan Redesign Plan](project_penjualan_redesign.md) — SIAP DIKERJAKAN 2026-06-07: eliminasi N+1, server-side pagination, default tab Aktif, kolom Tipe+Deadline+Pembayaran. Mockup: `design-system/penjualan-mockup.html`. Scope: Worker orders-core-handler.js + frontend index.html.
-- [Bahan Baku Redesign Plan](project_bahan_baku_redesign.md) — SIAP DIKERJAKAN 2026-06-07: summary g2→g4 + card Stok Rendah, pills+search satu baris, hapus kolom Harga Jual, age badge inline ke stok cell. Mockup: `design-system/bahan-baku-mockup.html`. Scope: frontend index.html only.
+- [Penjualan Redesign](project_penjualan_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-07: eliminasi N+1, server-side pagination, default tab Aktif, kolom Tipe+Deadline+Pembayaran. Mockup: `design-system/penjualan-mockup.html`. Scope: Worker orders-core-handler.js + frontend index.html.
+- [Bahan Baku Redesign](project_bahan_baku_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-07: summary g2→g4 + card Stok Rendah, pills+search satu baris, hapus kolom Harga Jual, age badge inline ke stok cell. Mockup: `design-system/bahan-baku-mockup.html`. Scope: frontend index.html only.
+- [Pengadaan Redesign](project_pengadaan_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-08: KPI strip 4 kartu, section tabs PO|Hutang, filter bar terpisah, progress bar hutang, alert outstanding, fix HUTANG_STATUS hardcoded hex. Mockup: `design-system/pengadaan-mockup.html`. Scope: frontend index.html only.
+- [Keuangan Redesign](project_keuangan_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-08: 4 KPI chips selalu visible, 3 tab utama (Transaksi|Akun|Laporan), contextual actions di nav, chip period, sub-tabs Laporan. Mockup: `design-system/keuangan-mockup.html`. Scope: frontend index.html only.
+- [Produk Redesign](project_produk_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-08: summary strip 4 KPI, filter kategori chips, margin% + color coding, kode_produk SKU, duplikat product, Export Excel, list view + margin pill. Mockup: `design-system/produk-mockup.html`. DB: `20260608140000_add_kode_produk_kode_material.sql`.
+
+## Webapp Desktop — Modul Pajak
+- [Tax Antisipasi](project_tax_antisipasi.md) — SIAP DIKERJAKAN 2026-06-08: MVP data capture PPh 23 — NPWP di customer/supplier, tab Pajak di order detail, tab Pajak di Keuangan, tabel tax_withholding. Bukan Coretax/PPN/period lock.
+- [Taxation Module Full](project_tax_module.md) — DESAIN SELESAI (FigJam), DEFER: schema 6 tabel baru + 4 tabel kolom tambahan, 19 API routes, workflow Coretax, period lock + audit log. Kerjakan setelah ada orang pajak.
+
+## Webapp Desktop — Arsitektur & Keputusan Desain
+- [Order Cost Model](project_order_cost_model.md) — 3 model bisnis Lacos (in-house/hybrid/makelar), keputusan input lewat Calculator bukan order detail, scope implementasi, dan alasan skip financial reporting diferensiasi untuk sekarang (2026-06-08)
 
 ## Webapp Desktop — Referensi
 - [Deploy Workflow](feedback_deploy_workflow.md) — urutan deploy worker → pages, jangan skip npm install
