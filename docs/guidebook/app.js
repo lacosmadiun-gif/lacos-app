@@ -294,6 +294,182 @@
     button.addEventListener("click", () => setMaterialState(button.dataset.materialState));
   });
 
+  const procurementStatus = document.querySelector("[data-procurement-status]");
+  const procurementNodes = [...document.querySelectorAll("[data-procurement-state]")].filter((el) => el.classList.contains("po-node"));
+  const procurementLines = document.querySelector("[data-procurement-lines]");
+  const procurementOutput = document.querySelector("[data-procurement-output] p");
+  const poType = document.querySelector("[data-po-type]");
+  const poReceived = document.querySelector("[data-po-received]");
+  const poDebt = document.querySelector("[data-po-debt]");
+  const procurementOrder = ["draft", "confirmed", "received", "payable", "paid"];
+
+  const procurementStates = {
+    draft: {
+      status: "Draft PO",
+      type: "Credit",
+      received: "0 item",
+      debt: fmt(0),
+      output: "PO masih draft. Supplier, item, qty, dan tipe cash/credit harus dicek sebelum confirm.",
+      rows: [["MAG Acrylic Transparan 4 x 8", "10 lbr", "0 lbr", "Draft", ""]]
+    },
+    confirmed: {
+      status: "Confirmed",
+      type: "Credit",
+      received: "0 item",
+      debt: fmt(4350000),
+      output: "PO credit yang sudah confirmed membuat hutang supplier dan menunggu goods receipt.",
+      rows: [["MAG Acrylic Transparan 4 x 8", "10 lbr", "0 lbr", "Menunggu barang", "payable"]]
+    },
+    received: {
+      status: "Partial",
+      type: "Credit",
+      received: "6 item",
+      debt: fmt(4350000),
+      output: "Goods receipt menambah stok sesuai qty diterima. PO tetap partial jika belum semua barang masuk.",
+      rows: [["MAG Acrylic Transparan 4 x 8", "10 lbr", "6 lbr", "Partial receipt", "received"]]
+    },
+    payable: {
+      status: "Hutang Aktif",
+      type: "Credit",
+      received: "10 item",
+      debt: fmt(4350000),
+      output: "Barang sudah diterima dan hutang aktif harus masuk daftar follow-up Finance.",
+      rows: [["MAG Acrylic Transparan 4 x 8", "10 lbr", "10 lbr", "Closed / unpaid", "payable"]]
+    },
+    paid: {
+      status: "Paid",
+      type: "Credit",
+      received: "10 item",
+      debt: fmt(0),
+      output: "Pembayaran hutang menurunkan saldo akun dan menutup sisa hutang, bukan menjadi beban Laba Rugi.",
+      rows: [["MAG Acrylic Transparan 4 x 8", "10 lbr", "10 lbr", "Closed / paid", "received"]]
+    }
+  };
+
+  function setProcurementState(stateKey) {
+    if (!procurementStatus) return;
+    const state = procurementStates[stateKey] || procurementStates.draft;
+    const activeIndex = procurementOrder.indexOf(stateKey);
+
+    procurementStatus.textContent = state.status;
+    procurementStatus.classList.toggle("success", stateKey === "paid");
+    procurementStatus.classList.toggle("warning", stateKey === "payable" || stateKey === "received");
+    poType.textContent = state.type;
+    poReceived.textContent = state.received;
+    poDebt.textContent = state.debt;
+    procurementOutput.textContent = state.output;
+
+    procurementNodes.forEach((node) => {
+      const index = procurementOrder.indexOf(node.dataset.procurementState);
+      node.classList.toggle("active", index === activeIndex);
+      node.classList.toggle("done", index < activeIndex);
+    });
+
+    procurementLines.innerHTML = state.rows.map((row) => (
+      `<tr class="${row[4]}"><td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td><td>${row[3]}</td></tr>`
+    )).join("");
+  }
+
+  document.querySelectorAll("[data-procurement-state]").forEach((button) => {
+    button.addEventListener("click", () => setProcurementState(button.dataset.procurementState));
+  });
+
+  const financePanel = document.querySelector("[data-finance-panel]");
+  const financeOutput = document.querySelector("[data-finance-output] p");
+  const financeIncome = document.querySelector("[data-finance-income]");
+  const financeExpense = document.querySelector("[data-finance-expense]");
+  const financeNet = document.querySelector("[data-finance-net]");
+  const financeBalance = document.querySelector("[data-finance-balance]");
+
+  const financeTabs = {
+    transactions: {
+      html: `
+        <div class="ledger-list">
+          <div class="ledger-row inflow"><span>DP ORD-260609-014</span><strong>+${fmt(500000)}</strong></div>
+          <div class="ledger-row outflow"><span>Bayar hutang Supplier Akrilik</span><strong>-${fmt(2000000)}</strong></div>
+          <div class="ledger-row outflow"><span>HPP penjualan order done</span><strong>-${fmt(512500)}</strong></div>
+        </div>
+      `,
+      output: "Tab Transaksi dipakai untuk audit uang masuk/keluar dan sumber auto-entry."
+    },
+    accounts: {
+      html: `
+        <div class="ledger-list">
+          <div class="ledger-row"><span>Bank BCA</span><strong>${fmt(24700000)}</strong></div>
+          <div class="ledger-row"><span>Kas Utama</span><strong>${fmt(4200000)}</strong></div>
+          <div class="ledger-row"><span>Bank Mandiri</span><strong>${fmt(2800000)}</strong></div>
+        </div>
+      `,
+      output: "Tab Akun dipakai untuk cek saldo kas/bank dan transfer antar akun."
+    },
+    reports: {
+      html: `
+        <div class="report-card">
+          <span class="mini-label">Laba Bersih Bulan Ini</span>
+          <strong>${fmt(9350000)}</strong>
+          <p>Omzet dikurangi HPP penjualan dan beban lain. Pembelian bahan baku dan bayar hutang tidak dihitung sebagai beban langsung.</p>
+        </div>
+      `,
+      output: "Tab Laporan dipakai owner/admin untuk membaca Laba Rugi, P&L order, Arus Kas, dan Neraca."
+    }
+  };
+
+  const financeStates = {
+    payment: {
+      income: 19100000,
+      expense: 9250000,
+      balance: 32200000,
+      output: "Pembayaran order menambah inflow dan mengurangi sisa tagihan customer."
+    },
+    cashflow: {
+      income: 18600000,
+      expense: 9250000,
+      balance: 31700000,
+      output: "Arus Kas membaca uang masuk dan keluar berdasarkan tanggal transaksi."
+    },
+    pl: {
+      income: 18600000,
+      expense: 9250000,
+      balance: 31700000,
+      output: "Laba Rugi hanya memasukkan HPP penjualan dan beban operasional, bukan pembelian bahan baku sebagai asset purchase."
+    },
+    orderpl: {
+      income: 2100000,
+      expense: 512500,
+      balance: 31700000,
+      output: "P&L Order membaca pendapatan, HPP, laba, dan margin untuk satu order."
+    }
+  };
+
+  function setFinanceTab(tabKey) {
+    if (!financePanel) return;
+    const tab = financeTabs[tabKey] || financeTabs.transactions;
+    financePanel.innerHTML = tab.html;
+    financeOutput.textContent = tab.output;
+    document.querySelectorAll("[data-finance-tab]").forEach((button) => {
+      button.classList.toggle("active", button.dataset.financeTab === tabKey);
+    });
+  }
+
+  function setFinanceState(stateKey) {
+    if (!financeOutput) return;
+    const state = financeStates[stateKey] || financeStates.cashflow;
+    const net = state.income - state.expense;
+    financeIncome.textContent = fmt(state.income);
+    financeExpense.textContent = fmt(state.expense);
+    financeNet.textContent = fmt(net);
+    financeBalance.textContent = fmt(state.balance);
+    financeOutput.textContent = state.output;
+  }
+
+  document.querySelectorAll("[data-finance-tab]").forEach((button) => {
+    button.addEventListener("click", () => setFinanceTab(button.dataset.financeTab));
+  });
+
+  document.querySelectorAll("[data-finance-state]").forEach((button) => {
+    button.addEventListener("click", () => setFinanceState(button.dataset.financeState));
+  });
+
   document.querySelectorAll(".learning-panel input[type='checkbox']").forEach((input, index) => {
     const key = `lacos-guide-check-${index}`;
     input.checked = localStorage.getItem(key) === "1";
@@ -335,4 +511,7 @@
   setProductView("grid");
   setProductState("saved");
   setMaterialState("safe");
+  setProcurementState("draft");
+  setFinanceTab("transactions");
+  setFinanceState("cashflow");
 })();

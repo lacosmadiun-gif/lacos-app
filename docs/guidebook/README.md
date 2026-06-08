@@ -20,6 +20,8 @@ Folder ini adalah source awal untuk guidebook interaktif WebApp LACOS.
 - Timeline Produksi.
 - Produk.
 - Bahan Baku dan Stok.
+- Pengadaan dan Hutang.
+- Keuangan.
 
 ## Cara Buka
 

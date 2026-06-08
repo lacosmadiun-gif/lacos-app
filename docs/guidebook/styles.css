@@ -449,7 +449,16 @@ th {
   overflow-x: auto;
 }
 
-.timeline-node {
+.po-flow {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(110px, 1fr));
+  gap: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.timeline-node,
+.po-node {
   min-height: 44px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -458,13 +467,15 @@ th {
   font-weight: 850;
 }
 
-.timeline-node.active {
+.timeline-node.active,
+.po-node.active {
   border-color: rgba(232, 41, 58, .3);
   background: var(--accent-soft);
   color: var(--accent-2);
 }
 
-.timeline-node.done {
+.timeline-node.done,
+.po-node.done {
   border-color: rgba(21, 128, 61, .26);
   background: var(--success-soft);
   color: var(--success);
@@ -550,6 +561,23 @@ th {
   border-bottom: 1px solid var(--line);
 }
 
+.po-summary,
+.finance-kpis {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-2);
+}
+
+.po-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.finance-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .product-demo-view {
   display: grid;
   gap: 12px;
@@ -629,6 +657,61 @@ tr.low-stock td {
 
 tr.price-updated td {
   background: var(--accent-soft);
+}
+
+tr.received td {
+  background: var(--success-soft);
+}
+
+tr.payable td {
+  background: var(--warning-soft);
+}
+
+.finance-panel {
+  padding: 16px;
+}
+
+.ledger-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ledger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+
+.ledger-row span {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.ledger-row.inflow strong {
+  color: var(--success);
+}
+
+.ledger-row.outflow strong {
+  color: var(--accent-2);
+}
+
+.report-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+
+.report-card strong {
+  font-size: 24px;
 }
 
 .field {
@@ -859,7 +942,9 @@ tr.price-updated td {
   .totals-row,
   .kpi-strip,
   .calc-grid,
-  .product-summary {
+  .product-summary,
+  .po-summary,
+  .finance-kpis {
     grid-template-columns: 1fr;
   }
 

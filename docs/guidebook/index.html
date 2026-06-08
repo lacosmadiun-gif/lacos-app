@@ -28,6 +28,8 @@
         <a class="nav-link" href="#timeline">Timeline</a>
         <a class="nav-link" href="#products">Produk</a>
         <a class="nav-link" href="#materials">Bahan/Stok</a>
+        <a class="nav-link" href="#procurement">Pengadaan</a>
+        <a class="nav-link" href="#finance">Keuangan</a>
         <a class="nav-link" href="#next">Next Build</a>
       </nav>
 
@@ -77,6 +79,16 @@
             <span class="module-code">04</span>
             <h3>Keuangan</h3>
             <p>Membaca pembayaran, piutang, hutang, HPP, dan laporan.</p>
+          </article>
+          <article class="module-tile">
+            <span class="module-code">05</span>
+            <h3>Pengadaan</h3>
+            <p>Mengelola PO, goods receipt, dan hutang supplier.</p>
+          </article>
+          <article class="module-tile">
+            <span class="module-code">06</span>
+            <h3>Bahan Baku</h3>
+            <p>Menjaga harga beli, satuan, stok minimum, dan mutasi.</p>
           </article>
         </div>
       </section>
@@ -547,18 +559,182 @@
         </div>
       </section>
 
+      <section id="procurement" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 10</div>
+            <h2>Pengadaan dan Hutang</h2>
+            <p>Demo ini memperlihatkan PO cash/credit, penerimaan barang, hutang supplier, dan pembayaran hutang.</p>
+          </div>
+          <span class="role-badge">Admin / Finance</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel" data-procurement-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Pengadaan</span>
+                <h3>PO-260609-008 — Supplier Akrilik</h3>
+              </div>
+              <span class="status-pill" data-procurement-status>Draft PO</span>
+            </div>
+
+            <div class="po-flow" aria-label="Alur purchase order">
+              <button class="po-node active" type="button" data-procurement-state="draft">Draft</button>
+              <button class="po-node" type="button" data-procurement-state="confirmed">Confirm</button>
+              <button class="po-node" type="button" data-procurement-state="received">Goods Receipt</button>
+              <button class="po-node" type="button" data-procurement-state="payable">Hutang</button>
+              <button class="po-node" type="button" data-procurement-state="paid">Paid</button>
+            </div>
+
+            <div class="po-summary">
+              <div>
+                <span class="mini-label">Tipe PO</span>
+                <strong data-po-type>Credit</strong>
+              </div>
+              <div>
+                <span class="mini-label">Nilai PO</span>
+                <strong>Rp4.350.000</strong>
+              </div>
+              <div>
+                <span class="mini-label">Diterima</span>
+                <strong data-po-received>0 item</strong>
+              </div>
+              <div>
+                <span class="mini-label">Sisa Hutang</span>
+                <strong data-po-debt>Rp0</strong>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty Order</th>
+                    <th>Qty Terima</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody data-procurement-lines>
+                  <tr>
+                    <td>MAG Acrylic Transparan 4 x 8</td>
+                    <td>10 lbr</td>
+                    <td>0 lbr</td>
+                    <td>Draft</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="demo-actions">
+              <button class="button secondary" type="button" data-procurement-state="draft">Draft PO</button>
+              <button class="button secondary" type="button" data-procurement-state="confirmed">Confirm PO</button>
+              <button class="button secondary" type="button" data-procurement-state="received">Goods Receipt</button>
+              <button class="button secondary" type="button" data-procurement-state="payable">Buat Hutang</button>
+              <button class="button primary" type="button" data-procurement-state="paid">Bayar Hutang</button>
+            </div>
+
+            <div class="callout compact" data-procurement-output>
+              <strong>Output yang Benar</strong>
+              <p>PO credit yang sudah confirmed membuat hutang. Goods receipt menambah stok material sesuai qty diterima.</p>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Catatan Akuntansi</h3>
+            <p>Pembelian bahan baku adalah asset purchase. Pembayaran hutang adalah liability payment. Keduanya tidak otomatis menjadi beban Laba Rugi.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="finance" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 11</div>
+            <h2>Keuangan</h2>
+            <p>Demo ini memperlihatkan pembayaran order, transaksi, akun, dan laporan yang dibaca owner/admin.</p>
+          </div>
+          <span class="role-badge">Finance / Owner</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel" data-finance-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Keuangan</span>
+                <h3>Ringkasan Juni 2026</h3>
+              </div>
+              <div class="segmented" role="group" aria-label="Tab keuangan">
+                <button class="active" type="button" data-finance-tab="transactions">Transaksi</button>
+                <button type="button" data-finance-tab="accounts">Akun</button>
+                <button type="button" data-finance-tab="reports">Laporan</button>
+              </div>
+            </div>
+
+            <div class="finance-kpis">
+              <div>
+                <span class="mini-label">Pemasukan</span>
+                <strong data-finance-income>Rp18.600.000</strong>
+              </div>
+              <div>
+                <span class="mini-label">Pengeluaran</span>
+                <strong data-finance-expense>Rp9.250.000</strong>
+              </div>
+              <div>
+                <span class="mini-label">Net</span>
+                <strong data-finance-net>Rp9.350.000</strong>
+              </div>
+              <div>
+                <span class="mini-label">Saldo Akun</span>
+                <strong data-finance-balance>Rp31.700.000</strong>
+              </div>
+            </div>
+
+            <div class="finance-panel" data-finance-panel>
+              <div class="ledger-list">
+                <div class="ledger-row inflow">
+                  <span>DP ORD-260609-014</span>
+                  <strong>+Rp500.000</strong>
+                </div>
+                <div class="ledger-row outflow">
+                  <span>Bayar hutang Supplier Akrilik</span>
+                  <strong>-Rp2.000.000</strong>
+                </div>
+                <div class="ledger-row outflow">
+                  <span>HPP penjualan order done</span>
+                  <strong>-Rp512.500</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="demo-actions">
+              <button class="button secondary" type="button" data-finance-state="payment">Pembayaran Order</button>
+              <button class="button secondary" type="button" data-finance-state="cashflow">Arus Kas</button>
+              <button class="button secondary" type="button" data-finance-state="pl">Laba Rugi</button>
+              <button class="button primary" type="button" data-finance-state="orderpl">P&amp;L Order</button>
+            </div>
+
+            <div class="callout compact" data-finance-output>
+              <strong>Output yang Benar</strong>
+              <p>Finance bisa membedakan pembayaran customer, pembayaran hutang, HPP penjualan, dan laporan laba.</p>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Checklist Finance</h3>
+            <label><input type="checkbox"> Pembayaran customer masuk akun benar</label>
+            <label><input type="checkbox"> Hutang supplier terbayar sesuai sisa</label>
+            <label><input type="checkbox"> HPP muncul saat order operational close</label>
+            <label><input type="checkbox"> Laporan bulan berjalan masuk akal</label>
+          </aside>
+        </div>
+      </section>
+
       <section id="next" class="section chapter">
         <div class="chapter-kicker">Next Build</div>
         <h2>Prioritas Berikutnya</h2>
         <div class="roadmap">
-          <div>
-            <strong>Pengadaan</strong>
-            <p>PO cash/credit, goods receipt, hutang, dan pembayaran supplier.</p>
-          </div>
-          <div>
-            <strong>Keuangan</strong>
-            <p>Transaksi, akun, laporan, P&L order, arus kas, dan neraca.</p>
-          </div>
           <div>
             <strong>Training Role</strong>
             <p>Learning path CS/Admin, Design, Production, Finance, dan Owner.</p>
