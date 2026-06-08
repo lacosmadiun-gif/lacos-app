@@ -18,6 +18,12 @@
 | Quick action | `tlQuickAction()` advance status tanpa buka modal |
 | Role key | `cs_direct` untuk direct orders (skip design/production tabs) |
 
+## Catatan Label 2026-06-08
+
+- Tahap akhir Kanban ditampilkan sebagai `Finalisasi`, bukan `Serah Terima` / `Serah Pasang`.
+- Key internal tetap `serah` dan status internal tetap `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`.
+- Stage rail order detail memakai label `Finalisasi` untuk stage `delivery`; nama stage DB tidak diubah.
+
 ## Gap Yang Sudah Difix ✅
 
 | ID | Prioritas | Deskripsi | Status |

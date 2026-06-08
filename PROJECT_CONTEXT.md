@@ -172,7 +172,7 @@ production_done → handover_pending → picked_up → done
                                       └→ installation_scheduled → installation_done → done
 ```
 
-Role gates: CS (confirm, approve/revisi, serah-terima/pickup, close), Design (in_progress → review, approved → ready), Production (ready → in_production → production_done, installation_scheduled → installation_done)
+Role gates: CS (confirm, approve/revisi, finalisasi/pickup, close), Design (in_progress → review, approved → ready), Production (ready → in_production → production_done, installation_scheduled → installation_done)
 
 `done` is operational close, not a payment gate. Unpaid/partial closed orders remain finance piutang for follow-up.
 

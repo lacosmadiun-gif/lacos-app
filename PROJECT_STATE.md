@@ -37,9 +37,16 @@ This file captures the latest project state in the repo root so new agents do no
 - Worker tidak berubah; `/products` pass-through otomatis menerima field baru setelah migration.
 - Promotion note: apply migration sebelum frontend yang mengirim `kode_produk` dipromote.
 
+### Timeline Label Polish
+- Kolom Kanban tahap akhir memakai label `Finalisasi`, bukan `Serah Terima` atau `Serah / Pasang`.
+- Status internal tetap sama: `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`; hanya copy UI frontend yang diganti.
+- Penjualan tab `serah` juga tampil sebagai `Finalisasi`.
+- Stage rail order detail mengganti label tahap `Kirim/Pengiriman` menjadi `Finalisasi`.
+- Scope frontend-only di `frontend/index.html` dan `frontend/modules/order-workflow.js`; tidak ada DB schema atau migration baru.
+
 ## Perubahan Sesi 2026-06-07
 
-### Timeline Serah Terima + Pemasangan
+### Timeline Finalisasi + Pemasangan
 - Flow produksi tidak lagi langsung `production_done -> done`.
 - Status baru: `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`.
 - Flow normal: `production_done -> handover_pending -> picked_up -> done`.
@@ -52,7 +59,7 @@ This file captures the latest project state in the repo root so new agents do no
 - Halaman Penjualan memakai server-side pagination/filter/search/sort via `GET /orders?tab=...&page=...&limit=...`.
 - Worker menyertakan `_total` dan `_paid` per order dari batch `order_items` + `order_payments`, sehingga N+1 request lama di `loadOrders()` tidak dipakai untuk tabel Penjualan.
 - Frontend menjaga `ORDERS` sebagai cache global untuk dashboard/modal lama, sedangkan tabel Penjualan memakai `_ordRows` per halaman.
-- Default tab Penjualan: `Aktif`; tab baru `Serah Terima` mencakup `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`.
+- Default tab Penjualan: `Aktif`; tab `Finalisasi` mencakup `handover_pending`, `picked_up`, `installation_scheduled`, `installation_done`.
 - Tidak ada migration DB khusus untuk redesign Penjualan.
 
 ### Bahan Baku Redesign
