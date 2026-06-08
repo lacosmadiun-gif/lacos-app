@@ -6561,9 +6561,22 @@
             margin-top: 0;
           }
 
-          .calc-item-row > .calc-hpp-cell,
+          .calc-item-row > .calc-hpp-cell {
+            margin-top: 2px;
+          }
+
           .calc-item-row > .btn-icon {
             margin-top: 8px;
+          }
+
+          .calc-item-row .mc-trigger,
+          .calc-item-row .mode-toggle,
+          .calc-item-row .spin-wrap,
+          .calc-item-row .spin-wrap input,
+          .calc-item-row .csel-trigger {
+            box-sizing: border-box;
+            height: 42px;
+            min-height: 42px;
           }
 
           .calc-service-card .ch {
@@ -6619,7 +6632,7 @@
             display: grid;
             grid-template-columns: minmax(0, 1fr) 78px;
             gap: 6px;
-            align-items: center;
+            align-items: start;
           }
 
           .calc-qty-cell .inp {
