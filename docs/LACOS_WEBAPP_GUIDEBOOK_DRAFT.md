@@ -108,23 +108,87 @@ Menjelaskan peran masing-masing user dan batasan kerja di dalam sistem.
 
 Menjelaskan alur kerja end-to-end dari customer minta harga sampai order selesai dan terbaca di laporan.
 
-### Alur Ringkas
+### Dipakai Oleh
 
-1. Customer meminta estimasi.
-2. CS/Admin membuat kalkulasi di Calculator.
-3. Estimasi disimpan sebagai produk atau langsung dibuat menjadi order.
-4. Order dilengkapi dengan customer, deadline, item, catatan, dan pembayaran.
-5. Order dikonfirmasi.
-6. Design memproses order.
-7. Produksi menjalankan order.
-8. Order masuk finalisasi.
-9. Customer pickup atau pemasangan selesai.
-10. Order ditutup sebagai `done`.
-11. Finance membaca pembayaran, piutang, HPP, dan laba.
+Semua role. Bab ini menjadi peta utama sebelum user belajar modul satu per satu.
 
-### Catatan Penting
+### Kapan Dipakai
 
-`done` berarti pekerjaan operasional sudah selesai. Order yang sudah `done` tetapi belum lunas tetap menjadi piutang untuk follow-up finance.
+- Saat onboarding user baru.
+- Saat mengecek kenapa order belum bergerak.
+- Saat audit order yang datanya tidak lengkap.
+- Saat menyamakan cara kerja CS/Admin, Design, Production, Finance, dan Owner.
+
+### Konsep Utama
+
+| Konsep | Penjelasan |
+|---|---|
+| Order adalah pusat alur | Semua pekerjaan customer sebaiknya berujung ke order agar status, deadline, pembayaran, HPP, dan laporan terbaca. |
+| Calculator adalah alat estimasi | Calculator dipakai untuk menghitung HPP, jasa luar, margin, harga jual, dan bisa menjadi sumber awal produk/order. |
+| Timeline adalah kontrol produksi | Setelah order dikonfirmasi, progress design, produksi, dan finalisasi dipantau dari Timeline. |
+| Keuangan membaca dampak bisnis | Pembayaran, piutang, HPP, hutang, dan laba harus konsisten agar laporan owner akurat. |
+| `done` bukan berarti lunas | `done` berarti pekerjaan operasional selesai. Jika pembayaran belum lunas, order tetap perlu follow-up finance. |
+
+### Workflow End-to-End
+
+1. Customer meminta harga, produksi, atau jasa tertentu.
+2. CS/Admin mengumpulkan kebutuhan minimum: nama customer, item, ukuran, jumlah, deadline, dan catatan khusus.
+3. CS/Admin membuka Calculator jika harga/HPP perlu dihitung.
+4. Estimasi dari Calculator dipakai untuk menentukan harga jual.
+5. Jika item akan dipakai berulang, estimasi disimpan menjadi produk.
+6. Jika item langsung dipesan customer, estimasi dibuat menjadi order draft atau dimasukkan ke order.
+7. CS/Admin melengkapi order: customer, item, deadline, catatan, lampiran, diskon, dan pembayaran awal jika ada.
+8. CS/Admin mengecek ulang ringkasan total, HPP, dan sisa pembayaran.
+9. Order dikonfirmasi setelah data minimum aman.
+10. Design menerima pekerjaan dari Timeline jika order membutuhkan proses design.
+11. Design mengunggah atau memperbarui lampiran, lalu memindahkan status sesuai progress.
+12. Production menjalankan pekerjaan setelah file/design siap atau order siap produksi.
+13. Production memperbarui status produksi sampai finalisasi, pickup, pemasangan, atau pengiriman selesai.
+14. CS/Admin atau Production menutup order sebagai `done` ketika pekerjaan operasional selesai.
+15. Finance mengecek pembayaran, piutang, transaksi, HPP, hutang, dan laporan.
+16. Owner/Admin membaca dashboard dan laporan untuk monitoring bisnis.
+
+### Handoff Antar Role
+
+| Dari | Ke | Syarat Handoff |
+|---|---|---|
+| Customer | CS/Admin | Kebutuhan customer sudah dicatat dengan jelas. |
+| CS/Admin | Design | Order sudah dikonfirmasi dan file/catatan design tersedia jika dibutuhkan. |
+| Design | Production | Design sudah approved atau status internal sudah siap produksi. |
+| Production | CS/Admin | Produksi selesai dan order siap pickup, pasang, atau kirim. |
+| CS/Admin | Finance | Pembayaran, sisa tagihan, dan status order sudah jelas. |
+| Finance | Owner/Admin | Laporan pembayaran, piutang, hutang, dan laba sudah bisa dibaca. |
+
+### Checklist Sebelum Order Masuk Produksi
+
+- Customer sudah dipilih atau dibuat.
+- Nomor kontak customer valid.
+- Item order sudah jelas.
+- Ukuran, jumlah, dan satuan sudah benar.
+- Deadline sudah terisi.
+- Catatan produksi/design sudah masuk jika ada.
+- Lampiran sudah masuk jika dibutuhkan.
+- Harga jual sudah disetujui.
+- Pembayaran awal sudah dicatat jika customer membayar DP.
+- Order sudah dikonfirmasi.
+
+### Kesalahan Umum
+
+| Kesalahan | Dampak | Cara Menghindari |
+|---|---|---|
+| Order dibuat tanpa deadline | Timeline sulit diprioritaskan. | Isi deadline sebelum order dikonfirmasi. |
+| Item belum detail | Design/produksi perlu tanya ulang. | Catat ukuran, jumlah, satuan, bahan, dan catatan khusus. |
+| HPP belum dicek | Margin bisa salah. | Gunakan Calculator untuk item yang perlu estimasi biaya. |
+| Pembayaran tidak dicatat | Piutang dan cashflow tidak akurat. | Catat DP/pelunasan saat pembayaran diterima. |
+| Order ditutup padahal belum selesai | Laporan operasional bias. | Gunakan `done` hanya ketika pekerjaan benar-benar selesai. |
+
+### Output yang Benar
+
+Di akhir alur, sistem harus menampilkan order dengan status yang benar, item lengkap, pembayaran terbaca, HPP masuk akal, dan laporan finance/owner bisa dipakai tanpa rekonsiliasi manual besar.
+
+### Latihan Training
+
+Buat satu simulasi order dari customer baru: mulai dari estimasi harga di Calculator, buat order draft, catat DP, konfirmasi order, pindahkan status di Timeline, lalu tutup order sebagai `done`.
 
 ---
 
@@ -141,15 +205,107 @@ Draft isi:
 
 ## 5. Penjualan dan Order
 
-Draft isi:
-- Membuat order.
-- Mengisi customer.
-- Menambah item.
-- Mengatur deadline.
-- Mencatat pembayaran.
-- Mengonfirmasi order.
-- Membaca ringkasan order.
-- Checklist sebelum order dikonfirmasi.
+### Tujuan Bab
+
+Membantu CS/Admin membuat order yang rapi, bisa diproses tim produksi, dan bisa dibaca oleh finance.
+
+### Dipakai Oleh
+
+CS/Admin, Owner/Admin, Finance, dan role lain yang perlu membaca detail order.
+
+### Kapan Dipakai
+
+- Saat ada customer melakukan pemesanan.
+- Saat customer membayar DP atau pelunasan.
+- Saat order perlu dikonfirmasi agar masuk workflow.
+- Saat tim perlu mengecek detail item, deadline, status, atau sisa pembayaran.
+
+### Istilah Penting
+
+| Istilah | Arti Praktis |
+|---|---|
+| Draft | Order sudah dibuat tetapi belum resmi masuk workflow produksi. |
+| Confirmed | Order sudah dikonfirmasi dan siap masuk Timeline. |
+| Direct | Order langsung tanpa workflow produksi kompleks. |
+| Produksi | Order membutuhkan proses design/produksi/finalisasi. |
+| DP | Pembayaran awal customer. |
+| Pelunasan | Pembayaran akhir untuk menutup sisa tagihan. |
+| Diskon | Potongan harga pada order. |
+| Item | Produk, material, jasa, atau custom line yang dijual ke customer. |
+| Lampiran | File referensi, bukti, desain, atau dokumen pendukung order. |
+
+### SOP Membuat Order Draft
+
+1. Buka modul Penjualan.
+2. Pilih tombol untuk membuat order baru.
+3. Pilih customer yang sudah ada atau buat customer baru.
+4. Isi nomor kontak customer jika belum tersedia.
+5. Isi deadline order.
+6. Pilih tipe order sesuai kebutuhan: produksi atau direct.
+7. Tambahkan item order.
+8. Isi nama item, jumlah, satuan, harga, dan catatan jika dibutuhkan.
+9. Tambahkan lampiran jika customer memberi file referensi.
+10. Cek ringkasan subtotal, diskon, total, pembayaran, dan sisa tagihan.
+11. Simpan order sebagai draft jika data belum final.
+
+### SOP Menambah Item Order
+
+1. Buka order yang sedang dibuat atau diedit.
+2. Pilih jenis item yang sesuai: produk, material, jasa, atau custom.
+3. Isi jumlah dan satuan.
+4. Pastikan harga jual sesuai kesepakatan.
+5. Isi catatan item jika ada detail produksi penting.
+6. Cek ulang total order setelah item ditambahkan.
+
+### SOP Mencatat Pembayaran
+
+1. Buka order terkait.
+2. Pilih bagian pembayaran.
+3. Pilih tipe pembayaran: DP, pelunasan, atau pembayaran lain yang tersedia.
+4. Isi nominal sesuai uang yang benar-benar diterima.
+5. Pilih akun/metode pembayaran jika tersedia.
+6. Simpan pembayaran.
+7. Cek apakah total terbayar dan sisa tagihan sudah berubah sesuai transaksi.
+
+### SOP Mengonfirmasi Order
+
+1. Pastikan customer, kontak, item, harga, deadline, dan catatan sudah benar.
+2. Pastikan DP sudah dicatat jika order mensyaratkan DP.
+3. Pastikan lampiran masuk jika diperlukan untuk design/produksi.
+4. Pilih aksi konfirmasi order.
+5. Cek status order setelah konfirmasi.
+6. Buka Timeline untuk memastikan order muncul pada workflow yang sesuai.
+
+### Checklist Sebelum Order Dikonfirmasi
+
+- Customer benar.
+- Kontak customer bisa dihubungi.
+- Deadline terisi.
+- Semua item order lengkap.
+- Jumlah dan satuan tidak tertukar.
+- Harga jual sudah disetujui.
+- Diskon benar jika ada.
+- DP sudah dicatat jika ada.
+- Catatan produksi/design jelas.
+- Lampiran sudah masuk jika dibutuhkan.
+
+### Kesalahan Umum
+
+| Kesalahan | Dampak | Cara Menghindari |
+|---|---|---|
+| Salah pilih customer | Riwayat order dan piutang bisa tercampur. | Cek nama dan kontak sebelum simpan. |
+| Deadline kosong | Order tidak bisa diprioritaskan. | Isi deadline sebelum konfirmasi. |
+| Jumlah item salah | Harga, HPP, dan produksi ikut salah. | Cek jumlah dan satuan di ringkasan. |
+| DP tidak dicatat | Sisa tagihan tidak akurat. | Catat pembayaran segera setelah uang diterima. |
+| Konfirmasi terlalu cepat | Design/produksi menerima data belum lengkap. | Pakai checklist sebelum konfirmasi. |
+
+### Output yang Benar
+
+Order yang benar harus punya customer, item, deadline, total harga, status pembayaran, dan status workflow yang jelas. Setelah dikonfirmasi, order harus bisa dibaca oleh Timeline dan Finance tanpa perlu tanya ulang data dasar.
+
+### Latihan Training
+
+Buat order draft untuk customer simulasi dengan dua item berbeda. Tambahkan DP, cek sisa pembayaran, konfirmasi order, lalu pastikan order muncul di Timeline.
 
 ---
 
@@ -169,17 +325,98 @@ Draft isi:
 
 ## 7. Calculator
 
-Draft isi:
-- Kapan memakai Calculator.
-- Input nama produk, satuan, dimensi, dan jumlah.
-- Daftar Bahan.
-- Mode Manual vs Auto.
-- Jasa Luar.
-- HPP Bahan, HPP Jasa, HPP Total.
-- Modal Keluar.
-- Margin.
-- Simpan Produk.
-- Buat Order.
+### Tujuan Bab
+
+Membantu user menghitung HPP, modal keluar, jasa luar, margin, dan harga jual sebelum menyimpan produk atau membuat order.
+
+### Dipakai Oleh
+
+CS/Admin, Owner/Admin, dan user yang bertanggung jawab membuat estimasi harga.
+
+### Kapan Dipakai
+
+- Saat customer meminta harga produk custom.
+- Saat produk baru belum punya template harga.
+- Saat item memakai kombinasi bahan internal dan jasa vendor.
+- Saat ingin menyimpan hasil kalkulasi menjadi produk.
+- Saat ingin langsung membuat order dari estimasi.
+
+### Istilah Penting
+
+| Istilah | Arti Praktis |
+|---|---|
+| HPP Bahan | Biaya bahan internal yang dipakai untuk item. |
+| HPP Jasa | Biaya jasa luar/vendor untuk item. |
+| HPP Total | Total HPP bahan dan jasa. |
+| Modal Keluar | Uang/biaya yang perlu keluar untuk menjalankan item. |
+| Manual | Qty bahan diisi sendiri oleh user. |
+| Auto | Qty bahan dihitung otomatis dari ukuran/konfigurasi jika formula tersedia. |
+| Jasa Luar | Biaya vendor/outsource/beli jadi yang masuk ke HPP tetapi tidak mengurangi stok bahan internal. |
+| Margin | Selisih target keuntungan di atas HPP. |
+| Simpan Produk | Menyimpan kalkulasi menjadi template produk. |
+| Buat Order | Membuat order draft dari hasil kalkulasi. |
+
+### SOP Estimasi In-House
+
+1. Buka modul Calculator.
+2. Isi nama produk atau nama pekerjaan.
+3. Isi satuan jual, ukuran, dimensi, dan jumlah pcs sesuai kebutuhan.
+4. Tambahkan bahan pada Daftar Bahan.
+5. Pilih bahan dari data material yang tersedia.
+6. Pilih mode qty: Manual atau Auto.
+7. Jika Manual, isi qty dan satuan pakai dengan teliti.
+8. Jika Auto, pastikan ukuran/dimensi produk sudah benar agar formula tidak salah.
+9. Cek HPP per baris pada Daftar Bahan.
+10. Cek HPP Bahan, HPP Total, dan Modal Keluar.
+11. Pilih atau isi margin.
+12. Cek harga jual akhir sebelum menyimpan atau membuat order.
+
+### SOP Estimasi Hybrid dengan Jasa Luar
+
+1. Isi data produk dan jumlah pcs.
+2. Tambahkan semua bahan internal yang dipakai LACOS.
+3. Tambahkan Jasa Luar untuk biaya vendor/outsource.
+4. Isi nama jasa luar dengan jelas, misalnya `Cutting Vendor`, `Print Vendor`, atau `Beli Jadi`.
+5. Isi biaya jasa luar sesuai satuan yang dipakai.
+6. Cek HPP Bahan, HPP Jasa, HPP Total, dan Modal Keluar.
+7. Pastikan margin dihitung dari total biaya yang benar.
+8. Simpan produk atau buat order jika estimasi sudah disetujui.
+
+### SOP Estimasi Makelar / Beli Jadi
+
+1. Isi nama item yang akan dijual.
+2. Isi jumlah pcs.
+3. Kosongkan Daftar Bahan jika tidak memakai bahan internal LACOS.
+4. Tambahkan Jasa Luar sebagai biaya beli/vendor.
+5. Isi harga beli atau biaya vendor.
+6. Tambahkan margin.
+7. Cek harga jual akhir.
+8. Buat order atau simpan produk jika item akan dipakai lagi.
+
+### SOP Simpan Produk
+
+1. Pastikan nama produk jelas dan tidak ambigu.
+2. Pastikan bahan, jasa luar, HPP, dan harga jual sudah benar.
+3. Pilih aksi Simpan Produk.
+4. Isi SKU/kode produk jika tersedia.
+5. Pilih kategori produk.
+6. Tentukan apakah produk perlu tampil di Shop atau Simulator jika fitur tersebut dipakai.
+7. Simpan.
+8. Buka modul Produk untuk mengecek hasil penyimpanan.
+
+### SOP Buat Order dari Calculator
+
+1. Pastikan kalkulasi sudah final.
+2. Pilih aksi Buat Order.
+3. Setelah order draft terbuka, lengkapi customer.
+4. Isi deadline.
+5. Cek item hasil Calculator di order.
+6. Tambahkan pembayaran jika customer sudah membayar.
+7. Konfirmasi order jika semua data sudah siap.
+
+### Catatan Admin
+
+Baris Jasa Luar tidak mengurangi stok bahan internal. Untuk production deploy, fitur item jasa luar perlu didukung schema dan Worker yang sesuai agar order, HPP, dan laporan konsisten.
 
 ### Checklist Calculator
 
@@ -191,6 +428,24 @@ Draft isi:
 - HPP total masuk akal.
 - Harga jual lebih besar dari HPP.
 - Jika membuat order, customer dan deadline dilengkapi setelah order terbuka.
+
+### Kesalahan Umum
+
+| Kesalahan | Dampak | Cara Menghindari |
+|---|---|---|
+| Salah input satuan | HPP bahan bisa terlalu kecil atau terlalu besar. | Cek satuan pakai pada setiap baris bahan. |
+| Jumlah pcs lupa diubah | HPP total dan harga jual tidak sesuai order. | Isi jumlah pcs sebelum membaca hasil akhir. |
+| Jasa luar dimasukkan sebagai bahan | Stok internal bisa ikut terpengaruh. | Masukkan vendor/outsource lewat Jasa Luar. |
+| Hanya melihat harga jual, bukan HPP | Margin bisa terlihat aman padahal salah biaya. | Cek HPP Bahan, HPP Jasa, HPP Total, dan Modal Keluar. |
+| Langsung buat order tanpa cek customer/deadline | Order masuk workflow dengan data kurang. | Lengkapi order draft sebelum konfirmasi. |
+
+### Output yang Benar
+
+Calculator yang benar harus menghasilkan HPP bahan, HPP jasa, HPP total, modal keluar, margin, dan harga jual yang bisa dijelaskan. Jika dibuat menjadi order, item harus terbawa ke order draft dengan nilai yang konsisten.
+
+### Latihan Training
+
+Buat tiga simulasi kalkulasi: satu produk in-house dengan bahan internal, satu produk hybrid dengan bahan dan jasa luar, dan satu item beli jadi yang hanya memakai jasa luar. Simpan salah satu sebagai produk dan buat satu order draft dari hasil Calculator.
 
 ---
 
