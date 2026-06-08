@@ -6,6 +6,8 @@ Last updated: 2026-06-08
 
 Dokumen ini adalah blueprint sebelum menulis guidebook final. Tujuannya supaya materi WebApp LACOS tidak sekadar menjadi rangkuman fitur, tetapi menjadi buku panduan yang bisa dipakai untuk training, SOP harian, dan pegangan operasional.
 
+Referensi penyajian/tampilan PDF dikunci di `docs/LACOS_WEBAPP_GUIDEBOOK_PRESENTATION_PLAN.md`.
+
 ---
 
 ## 1. Tujuan Dokumen Final

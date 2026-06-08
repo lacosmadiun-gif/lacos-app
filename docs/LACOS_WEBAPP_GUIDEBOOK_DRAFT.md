@@ -12,6 +12,8 @@ Last updated: 2026-06-08
 
 Dokumen ini disusun untuk membantu user LACOS memahami cara kerja WebApp dari sisi operasional harian. Versi ini masih draft awal; isi final akan dikembangkan bertahap dari blueprint di `docs/LACOS_WEBAPP_GUIDEBOOK_BLUEPRINT.md`.
 
+Format penyajian PDF mengikuti `docs/LACOS_WEBAPP_GUIDEBOOK_PRESENTATION_PLAN.md`.
+
 Dokumen final akan dibuat menjadi PDF setelah isi, screenshot, dan layout selesai direview.
 
 ---
