@@ -472,10 +472,10 @@ insert into public.orders (id, nomor_order, customer_id, customer_nama, customer
   ('52000005-0000-0000-0000-000000000001', 'INV-20260523-001', '11000000-0000-0000-0000-000000000002', 'PT Kreatif Mandiri', '081200000002', 'design_prod', 'design_approved', '2026-06-12', 'Neon sign huruf script outdoor', '2026-05-23T09:00:00+07', '2026-06-04T15:00:00+07'),
   ('52000005-0000-0000-0000-000000000002', 'INV-20260522-001', '11000000-0000-0000-0000-000000000004', 'Bengkel Motor Sejahtera', '081200000004', 'design_prod', 'design_approved', '2026-06-13', 'Stiker cutting body motor custom', '2026-05-22T09:00:00+07', '2026-06-05T10:00:00+07');
 
--- === PRODUKSI — ready_for_production ===
+-- === PRODUKSI — design_approved (siap produksi) ===
 insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
-  ('52000006-0000-0000-0000-000000000001', 'INV-20260520-001', '11000000-0000-0000-0000-000000000005', 'Apotek Sehat Prima', '081200000005', 'design_prod', 'ready_for_production', '2026-06-09', 'Neon box apotek 120x60', '2026-05-20T09:00:00+07', '2026-06-04T09:00:00+07'),
-  ('52000006-0000-0000-0000-000000000002', 'INV-20260519-001', '11000000-0000-0000-0000-000000000006', 'Klinik Gigi Senyum Indah', '081200000006', 'design_prod', 'ready_for_production', '2026-06-10', 'Signage pintu akrilik cermin', '2026-05-19T09:00:00+07', '2026-06-03T16:00:00+07');
+  ('52000006-0000-0000-0000-000000000001', 'INV-20260520-001', '11000000-0000-0000-0000-000000000005', 'Apotek Sehat Prima', '081200000005', 'design_prod', 'design_approved', '2026-06-09', 'Neon box apotek 120x60', '2026-05-20T09:00:00+07', '2026-06-04T09:00:00+07'),
+  ('52000006-0000-0000-0000-000000000002', 'INV-20260519-001', '11000000-0000-0000-0000-000000000006', 'Klinik Gigi Senyum Indah', '081200000006', 'design_prod', 'design_approved', '2026-06-10', 'Signage pintu akrilik cermin', '2026-05-19T09:00:00+07', '2026-06-03T16:00:00+07');
 
 -- === PRODUKSI — in_production ===
 insert into public.orders (id, nomor_order, customer_id, customer_nama, customer_telp, order_type, status, deadline, catatan, created_at, updated_at) values
