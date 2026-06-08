@@ -1059,6 +1059,28 @@
     .mini-bar-wrap { margin-top: 12px; }
     /* ── Kanban Timeline ── */
     .kanban-col { flex: 0 0 304px; width: 304px; min-width: 304px; max-width: 304px; display: flex; flex-direction: column; gap: 9px; background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: var(--r2); padding: 10px; }
+    /* ── Timeline Calendar View ── */
+    .tl-cal { overflow-x:auto; border:1px solid var(--border); border-radius:var(--r2); background:var(--card); }
+    .tl-cal-head { display:flex; position:sticky; top:0; z-index:4; background:var(--card); border-bottom:1px solid var(--border); }
+    .tl-cal-label-col { flex-shrink:0; width:190px; min-width:190px; padding:10px 14px; border-right:1px solid var(--border); font-size:10px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.6px; display:flex; align-items:flex-end; }
+    .tl-cal-dates { display:flex; }
+    .tl-cal-day { text-align:center; padding:8px 0 6px; border-right:1px solid var(--border2); flex-shrink:0; }
+    .tl-cal-day-name { font-size:10px; color:var(--text3); font-weight:600; margin-bottom:2px; }
+    .tl-cal-day-num { font-size:13px; font-weight:700; color:var(--text2); }
+    .tl-cal-day.today .tl-cal-day-num { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:var(--acc); color:#fff; font-size:12px; }
+    .tl-cal-day.weekend { background:rgba(255,255,255,.02); }
+    .tl-cal-body { position:relative; }
+    .tl-cal-row { display:flex; border-bottom:1px solid var(--border2); align-items:center; min-height:46px; }
+    .tl-cal-row:hover .tl-cal-row-info { background:var(--surface); }
+    .tl-cal-row-info { flex-shrink:0; width:190px; min-width:190px; padding:6px 14px; border-right:1px solid var(--border); height:100%; display:flex; flex-direction:column; justify-content:center; gap:2px; }
+    .tl-cal-row-track { flex:1; position:relative; height:46px; }
+    .tl-cal-bar { position:absolute; top:9px; height:28px; border-radius:6px; display:flex; align-items:center; padding:0 9px; font-size:11px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; z-index:2; transition:filter .15s; box-shadow:0 1px 4px rgba(0,0,0,.25); }
+    .tl-cal-bar:hover { filter:brightness(1.12); }
+    .tl-cal-today-line { position:absolute; top:0; bottom:0; width:2px; background:var(--acc); z-index:3; pointer-events:none; opacity:.7; }
+    .tl-cal-today-line::before { content:''; position:absolute; top:0; left:50%; transform:translateX(-50%); width:8px; height:8px; border-radius:50%; background:var(--acc); }
+    .tl-cal-empty-row { height:46px; flex:1; background:repeating-linear-gradient(90deg,transparent,transparent calc(var(--dw) - 1px),var(--border2) calc(var(--dw) - 1px),var(--border2) var(--dw)); }
+    .tl-cal-month-marker { position:absolute; top:0; bottom:0; width:1px; background:var(--border); z-index:1; pointer-events:none; }
+    .tl-cal-month-label { position:absolute; top:0; font-size:9px; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.4px; background:var(--card); padding:0 4px; border-radius:3px; }
     .kanban-col-hd { display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:var(--r-sm);border:1px solid;margin-bottom:2px; }
     .kanban-col-hd-l { display:flex;align-items:center;gap:8px; }
     .kanban-col-dot { width:7px;height:7px;border-radius:50%;flex-shrink:0; }
@@ -2838,10 +2860,25 @@
               <div class="ptitle">Timeline</div>
               <div class="psub" id="timeline-sub">Antrian pekerjaan</div>
             </div>
-            <button class="btn btn-ghost btn-sm" id="tl-refresh-btn" onclick="refreshTimelineNowGuarded()"
-              title="Refresh Timeline">↻ Refresh</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="od-segctl" id="tl-view-seg">
+                <button data-v="kanban" class="on" onclick="setTlView('kanban')">Kanban</button>
+                <button data-v="calendar" onclick="setTlView('calendar')">Kalender</button>
+              </div>
+              <div id="tl-cal-nav" style="display:none;align-items:center;gap:6px">
+                <button class="btn btn-ghost btn-sm" onclick="tlNavDate(-1)" style="padding:4px 8px">‹</button>
+                <span id="tl-cal-range" style="font-size:12px;font-weight:600;color:var(--text);min-width:150px;text-align:center"></span>
+                <button class="btn btn-ghost btn-sm" onclick="tlNavDate(1)" style="padding:4px 8px">›</button>
+                <div class="od-segctl" style="margin-left:2px">
+                  <button data-p="week" class="on" onclick="setTlPeriod('week')">2 Minggu</button>
+                  <button data-p="month" onclick="setTlPeriod('month')">Bulan</button>
+                </div>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="tl-refresh-btn" onclick="refreshTimelineNowGuarded()" title="Refresh">↻</button>
+            </div>
           </div>
           <div id="kanban-board" style="display:flex;gap:14px;padding:0 20px 32px;overflow-x:auto;align-items:flex-start"></div>
+          <div id="tl-calendar" style="display:none;padding:0 20px 32px"></div>
         </div>
 
         <!-- KEUANGAN -->
@@ -8033,6 +8070,7 @@
           ];
 
           function rTimeline() {
+            if (_tlView === 'calendar') { rTimelineCalendar(); return; }
             const boardEl = document.getElementById('kanban-board');
             if (!boardEl) return;
 
@@ -8157,6 +8195,168 @@
                 ${cards}
               </div>`;
             }).join('');
+          }
+
+          // ── TIMELINE CALENDAR VIEW ────────────────────────────
+          let _tlView = 'kanban';
+          let _calStart = null; // Monday of visible range
+          let _calPeriod = 'week'; // 'week' (14 days) | 'month' (30 days)
+
+          function _initCalStart() {
+            const t = new Date(); t.setHours(0,0,0,0);
+            const diff = t.getDay() === 0 ? -6 : 1 - t.getDay();
+            _calStart = new Date(t.getTime() + diff * 86400000);
+          }
+
+          function setTlView(v) {
+            _tlView = v;
+            document.querySelectorAll('#tl-view-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+            const kb = document.getElementById('kanban-board');
+            const cal = document.getElementById('tl-calendar');
+            const nav = document.getElementById('tl-cal-nav');
+            if (kb)  kb.style.display  = v === 'kanban' ? 'flex' : 'none';
+            if (cal) cal.style.display = v === 'calendar' ? 'block' : 'none';
+            if (nav) nav.style.display = v === 'calendar' ? 'flex' : 'none';
+            if (v === 'calendar') rTimelineCalendar();
+          }
+
+          function setTlPeriod(p) {
+            _calPeriod = p;
+            document.querySelectorAll('#tl-cal-nav .od-segctl button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+            rTimelineCalendar();
+          }
+
+          function tlNavDate(dir) {
+            if (!_calStart) _initCalStart();
+            const days = _calPeriod === 'month' ? 30 : 14;
+            _calStart = new Date(_calStart.getTime() + dir * days * 86400000);
+            rTimelineCalendar();
+          }
+
+          function rTimelineCalendar() {
+            const container = document.getElementById('tl-calendar');
+            if (!container) return;
+            if (!_calStart) _initCalStart();
+
+            const DAY_W   = _calPeriod === 'month' ? 34 : 52;
+            const DAYS    = _calPeriod === 'month' ? 30 : 14;
+            const today   = new Date(); today.setHours(0,0,0,0);
+            const LABEL_W = 190;
+            const ROW_H   = 46;
+
+            const dates = Array.from({ length: DAYS }, (_, i) =>
+              new Date(_calStart.getTime() + i * 86400000)
+            );
+
+            // Range label
+            const fmtD = d => d.toLocaleDateString('id-ID', { day:'numeric', month:'short' });
+            const rangeEl = document.getElementById('tl-cal-range');
+            if (rangeEl) rangeEl.textContent = `${fmtD(dates[0])} – ${fmtD(dates[dates.length-1])}`;
+
+            // Status → col color
+            const STATUS_COL = {};
+            TL_COLS.forEach(col => col.statuses.forEach(s => { STATUS_COL[s] = col.color; }));
+            const DAY_NAMES = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+
+            // Day headers + month group markers
+            const monthMarkers = []; // { idx, label }
+            let lastMonth = -1;
+            const dayHeaders = dates.map((d, i) => {
+              const isToday   = d.getTime() === today.getTime();
+              const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+              const m = d.getMonth();
+              if (m !== lastMonth) { monthMarkers.push({ idx: i, label: d.toLocaleDateString('id-ID', { month:'long', year:'numeric' }) }); lastMonth = m; }
+              return `<div class="tl-cal-day${isToday?' today':''}${isWeekend?' weekend':''}" style="width:${DAY_W}px;min-width:${DAY_W}px">
+                <div class="tl-cal-day-name" style="font-size:${DAY_W<40?'9':'10'}px">${DAY_NAMES[d.getDay()]}</div>
+                <div class="tl-cal-day-num" style="font-size:${DAY_W<40?'11':'13'}px">${isToday
+                  ? `<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:11px">${d.getDate()}</span>`
+                  : d.getDate()}</div>
+              </div>`;
+            }).join('');
+
+            // Today line
+            const todayIdx = dates.findIndex(d => d.getTime() === today.getTime());
+            const todayLine = todayIdx >= 0
+              ? `<div class="tl-cal-today-line" style="left:${LABEL_W + todayIdx * DAY_W + Math.floor(DAY_W/2)}px"></div>`
+              : '';
+
+            // Month separator lines in body
+            const monthLinesHtml = monthMarkers.map(m =>
+              m.idx === 0 ? '' :
+              `<div class="tl-cal-month-marker" style="left:${LABEL_W + m.idx * DAY_W}px"></div>
+               <div class="tl-cal-month-label" style="left:${LABEL_W + m.idx * DAY_W + 4}px">${m.label}</div>`
+            ).join('');
+
+            // Grid column lines behind rows
+            const colLinesHtml = dates.map((d, i) => {
+              const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+              return isWeekend
+                ? `<div style="position:absolute;top:0;bottom:0;left:${LABEL_W + i * DAY_W}px;width:${DAY_W}px;background:rgba(255,255,255,.015);pointer-events:none;z-index:0"></div>`
+                : '';
+            }).join('');
+
+            // Orders
+            const orders = TIMELINE_ORDERS.length ? TIMELINE_ORDERS : [];
+            const firstDate = dates[0];
+            const lastDate  = dates[dates.length - 1];
+
+            const rowsHtml = orders.map(o => {
+              const color  = STATUS_COL[o.status] || '#64748b';
+              const sm     = ORD_ST[o.status] || ORD_ST.draft;
+              const start  = o.created_at ? (() => { const d = new Date(o.created_at); d.setHours(0,0,0,0); return d; })() : null;
+              const end    = o.deadline   ? (() => { const d = new Date(o.deadline);   d.setHours(0,0,0,0); return d; })() : null;
+
+              let barHtml = '';
+              if (start || end) {
+                const s = start || firstDate;
+                const e = end   || lastDate;
+                const realS = Math.round((s.getTime() - firstDate.getTime()) / 86400000);
+                const realE = Math.round((e.getTime() - firstDate.getTime()) / 86400000);
+                if (realE >= 0 && realS < DAYS) {
+                  const clampS = Math.max(0, realS);
+                  const clampE = Math.min(DAYS - 1, realE);
+                  const barLeft  = clampS * DAY_W + 2;
+                  const barWidth = Math.max(DAY_W - 4, (clampE - clampS + 1) * DAY_W - 4);
+                  const overdue  = end && end < today && o.status !== 'done' && o.status !== 'cancelled';
+                  const barColor = overdue ? '#ef4444' : color;
+                  const cutLeft  = realS < 0;
+                  const cutRight = realE >= DAYS;
+                  barHtml = `<div class="tl-cal-bar" onclick="openOrdFromTimeline('${o.id}')"
+                    style="left:${barLeft}px;width:${barWidth}px;background:${barColor};${cutLeft?'border-radius:0 6px 6px 0':''}${cutRight?';border-radius:6px 0 0 6px':''}"
+                    title="${esc(o.nomor_order)} · ${esc(o.customer_nama||'')}${end?' · Deadline: '+fmtD(end):''}">
+                    <span style="overflow:hidden;text-overflow:ellipsis">${esc(o.nomor_order)}</span>
+                    ${DAY_W >= 40 ? `<span style="opacity:.65;margin-left:5px;font-weight:400;font-size:10px;overflow:hidden;text-overflow:ellipsis">${esc(o.customer_nama||'')}</span>` : ''}
+                  </div>`;
+                }
+              }
+
+              return `<div class="tl-cal-row">
+                <div class="tl-cal-row-info" style="cursor:pointer" onclick="openOrdFromTimeline('${o.id}')">
+                  <div style="font-size:11px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.nomor_order)}</div>
+                  <div style="font-size:10px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama||'—')}</div>
+                  <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;color:${sm.color};background:${sm.bg};margin-top:1px;display:inline-block">${sm.label}</span>
+                </div>
+                <div class="tl-cal-row-track" style="width:${DAYS * DAY_W}px">${barHtml}</div>
+              </div>`;
+            }).join('');
+
+            const emptyMsg = !orders.length
+              ? `<div class="empty" style="padding:40px 0"><p style="font-size:12px">Tidak ada order aktif</p></div>`
+              : '';
+
+            container.innerHTML = `<div class="tl-cal">
+              <div class="tl-cal-head">
+                <div class="tl-cal-label-col">Order</div>
+                <div class="tl-cal-dates">${dayHeaders}</div>
+              </div>
+              <div class="tl-cal-body" style="position:relative">
+                ${colLinesHtml}
+                ${todayLine}
+                ${monthLinesHtml}
+                ${rowsHtml}
+                ${emptyMsg}
+              </div>
+            </div>`;
           }
 
           if (['localhost', '127.0.0.1'].includes(location.hostname)) {
