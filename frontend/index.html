@@ -3120,6 +3120,15 @@
                 </svg>
                 Bersihkan
               </button>
+              <button class="btn btn-ghost btn-sm" onclick="createOrderFromCalc()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 2h9l5 5v15H6z" />
+                  <path d="M14 2v6h6" />
+                  <path d="M9 15h6" />
+                  <path d="M12 12v6" />
+                </svg>
+                Buat Order
+              </button>
               <button class="btn btn-acc btn-sm" onclick="saveAsProduct()">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
@@ -3142,6 +3151,10 @@
                   <div class="fld" style="margin:0">
                     <label>Satuan</label>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-top:2px" id="calc-sat-pills"></div>
+                  </div>
+                  <div class="fld" style="margin:0;width:82px">
+                    <label>Jumlah</label>
+                    <input type="number" class="inp" id="calc-pcs" value="1" min="1" step="1" oninput="uCalc()" />
                   </div>
                   <div id="calc-dimensi-wrap" class="calc-dim-wrap">
                     <div class="fld">
@@ -3181,6 +3194,28 @@
                   <span></span>
                 </div>
                 <div id="c-rows"></div>
+              </div>
+
+              <div class="calc-card calc-service-card" style="margin-top:12px">
+                <div class="ch">
+                  <div>
+                    <div class="ctitle">Jasa Luar</div>
+                    <div class="csub">Biaya vendor, cutting, finishing, atau pekerjaan outsource per pcs.</div>
+                  </div>
+                  <button class="btn btn-acc btn-sm" onclick="addJasaRow()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    Tambah Jasa
+                  </button>
+                </div>
+                <div class="calc-service-head">
+                  <span>Deskripsi</span>
+                  <span style="text-align:right">Biaya / pcs</span>
+                  <span></span>
+                </div>
+                <div id="c-jasa-rows"></div>
               </div>
             </div>
 
@@ -3223,7 +3258,7 @@
               <div class="calc-card">
                 <div class="calc-stat-grid">
                   <div class="calc-stat">
-                    <div class="k">HPP / pcs</div>
+                    <div class="k">HPP Total / pcs</div>
                     <div class="v" id="o-hpp-pcs">Rp 0</div>
                     <div class="s" id="o-hpp-area" style="display:none">
                       <span id="o-hpp-m2">Rp 0</span> /m²<br>
@@ -3232,9 +3267,19 @@
                     <div class="s" id="o-hpp-noarea">cost proporsional</div>
                   </div>
                   <div class="calc-stat">
+                    <div class="k">HPP Bahan</div>
+                    <div class="v" id="o-hpp-bahan">Rp 0</div>
+                    <div class="s">bahan terpakai</div>
+                  </div>
+                  <div class="calc-stat">
+                    <div class="k">HPP Jasa</div>
+                    <div class="v" id="o-hpp-jasa">Rp 0</div>
+                    <div class="s">jasa luar per pcs</div>
+                  </div>
+                  <div class="calc-stat">
                     <div class="k">Modal Keluar</div>
                     <div class="v" id="o-beli-pcs">Rp 0</div>
-                    <div class="s">pembelian bahan penuh</div>
+                    <div class="s">bahan penuh + jasa</div>
                   </div>
                 </div>
                 <div class="calc-total-row">
@@ -5521,6 +5566,19 @@
                 <label>Kode Produk (SKU)</label>
                 <input class="inp" id="prod-save-kode" placeholder="cth: NB-001" />
               </div>
+              <div class="fld" style="margin-top:10px">
+                <label>Kategori</label>
+                <input class="inp" id="prod-save-kategori" placeholder="cth: Neonbox, Huruf Timbul, Merchandise" />
+              </div>
+              <div class="fld" style="margin-top:10px">
+                <label>Model Harga</label>
+                <select class="inp" id="prod-save-pricing-model">
+                  <option value="area">Area (harga per m²)</option>
+                  <option value="pcs">Per Pcs (harga satuan)</option>
+                  <option value="letter">Huruf / Letter</option>
+                  <option value="neon">Neon Sign</option>
+                </select>
+              </div>
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px">
                 <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
                   <div
@@ -5542,6 +5600,16 @@
                 <div style="font-size:11px;color:var(--text3);margin-top:3px" id="prod-save-hj-fmt"></div>
                 <div style="font-size:11px;color:var(--accent2);margin-top:4px;display:none" id="prod-save-hj-warn">
                   Harga jual harus lebih dari HPP</div>
+              </div>
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px">
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);background:var(--card2);border:1px solid var(--border);border-radius: var(--r-sm);padding:9px">
+                  <input type="checkbox" id="prod-save-shop" style="width:15px;height:15px">
+                  Tampil di Shop
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);background:var(--card2);border:1px solid var(--border);border-radius: var(--r-sm);padding:9px">
+                  <input type="checkbox" id="prod-save-public" style="width:15px;height:15px">
+                  Aktif di Simulator
+                </label>
               </div>
             </div>
             <div class="mft">
@@ -6488,6 +6556,42 @@
             border-bottom: none;
           }
 
+          .calc-service-card .ch {
+            align-items: center;
+          }
+
+          .calc-service-head,
+          .calc-service-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(132px, .32fr) 28px;
+            gap: 8px;
+            align-items: center;
+          }
+
+          .calc-service-head {
+            padding: 0 0 8px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text3);
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+          }
+
+          .calc-service-row {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+          }
+
+          .calc-service-row:last-child {
+            border-bottom: none;
+          }
+
+          .calc-service-row .inp {
+            font-size: 12px;
+            padding: 6px 8px;
+          }
+
           .calc-mat-cell {
             min-width: 0;
           }
@@ -6733,11 +6837,14 @@
           @media (max-width: 820px) {
             .calc-product-band,
             .calc-row-head,
-            .calc-item-row {
+            .calc-item-row,
+            .calc-service-head,
+            .calc-service-row {
               grid-template-columns: minmax(0, 1fr);
             }
 
-            .calc-row-head {
+            .calc-row-head,
+            .calc-service-head {
               display: none;
             }
 
@@ -10034,6 +10141,7 @@
             if (p === 'calc') {
               rCalcSatuanPills();
               rCalc();
+              rCalcJasa();
               uCalc();
             }
             if (p === 'database') {
@@ -11669,7 +11777,9 @@
           // ── CALCULATOR (new) ──
           // State
           let calcRows = [],
+            calcJasaRows = [],
             calcRId = 0,
+            calcJasaId = 0,
             TEMPLATES = [],
             calcHeroMarginIdx = 2,
             _editingProdId = null; // produk yang sedang di-edit dari modul Produk
@@ -11682,6 +11792,14 @@
           };
           let _calcSatuanDim = 'cm²'; // 'cm²'|'m²'|'mm²'|satuan string (non-area)
 
+          function normCalcUnit(unit) {
+            return String(unit || '').replace(/\u00c2/g, '').replace(/²/g, '2').replace(/¹/g, '1').trim();
+          }
+          function isAreaUnit(unit) { return normCalcUnit(unit) === 'cm2'; }
+          function isLengthUnit(unit) {
+            const u = normCalcUnit(unit);
+            return u === 'cm1' || u === 'mtr1';
+          }
           function isAreaDim() { return !!AREA_DIMS[_calcSatuanDim]; }
           function getLebar() {
             return parseFloat(document.getElementById('calc-lebar').value) || 0;
@@ -11695,7 +11813,10 @@
             return getLuas() * AREA_DIMS[_calcSatuanDim].f;
           }
           function getLuasM2() { return getLuasCm2() / 10000; }
-          function getPcs() { return 1; }
+          function getPcs() {
+            const pcs = parseInt(document.getElementById('calc-pcs')?.value, 10) || 1;
+            return Math.max(1, pcs);
+          }
           function setCalcHeroMargin(idx) {
             calcHeroMarginIdx = idx;
             uCalc();
@@ -11793,6 +11914,10 @@
 
             const qty = parseFloat(r.qty) || 0;
             const unitBeli = mat.u; // satuan beli ke supplier
+            const rowSat = normCalcUnit(r.satuan);
+            const matUnit = normCalcUnit(mat.u);
+            const matUnit1 = normCalcUnit(mat.u1);
+            const matUnit2 = normCalcUnit(mat.u2);
 
             let prop = 0,
               beli = 0,
@@ -11801,16 +11926,16 @@
 
             // ── SATUAN BTG/LBR/ROLL/MTR¹ (satuan beli langsung) ──
             // Cek dulu sebelum SATUAN_LENGTH karena mtr¹ bisa jadi satuan beli langsung (bukan turunan)
-            if (r.satuan === mat.u) {
+            if (rowSat === matUnit) {
               prop = qty * hj;
               beli = prop;
               qtyBeli = qty;
               qtyBeliSat = qty + ' ' + unitBeli;
 
               // ── SATUAN AREA (cm²) → dari lbr ──
-            } else if (SATUAN_AREA.includes(r.satuan)) {
+            } else if (isAreaUnit(r.satuan)) {
               const vol =
-                mat.u1 === r.satuan ? mat.v1 : mat.u2 === r.satuan ? mat.v2 : null;
+                matUnit1 === rowSat ? mat.v1 : matUnit2 === rowSat ? mat.v2 : null;
               if (vol && vol > 0) {
                 prop = (qty / vol) * hj; // proporsional
                 qtyBeli = Math.ceil(qty / vol); // beli lbr penuh
@@ -11824,15 +11949,15 @@
               }
 
               // ── SATUAN LENGTH (cm¹, mtr¹) → turunan dari btg/roll ──
-            } else if (SATUAN_LENGTH.includes(r.satuan)) {
+            } else if (isLengthUnit(r.satuan)) {
               // normalisasi ke cm
-              const qtyCm = r.satuan === 'mtr¹' ? qty * 100 : qty;
+              const qtyCm = rowSat === 'mtr1' ? qty * 100 : qty;
               // vol per btg dalam cm — cari dari konversi yang available
               let volBtgCm = 0;
-              if (mat.u2 === 'cm¹' && mat.v2) volBtgCm = mat.v2;
-              else if (mat.u1 === 'cm¹' && mat.v1) volBtgCm = mat.v1;
-              else if (mat.u1 === 'mtr¹' && mat.v1) volBtgCm = mat.v1 * 100;
-              else if (mat.u2 === 'mtr¹' && mat.v2) volBtgCm = mat.v2 * 100;
+              if (matUnit2 === 'cm1' && mat.v2) volBtgCm = mat.v2;
+              else if (matUnit1 === 'cm1' && mat.v1) volBtgCm = mat.v1;
+              else if (matUnit1 === 'mtr1' && mat.v1) volBtgCm = mat.v1 * 100;
+              else if (matUnit2 === 'mtr1' && mat.v2) volBtgCm = mat.v2 * 100;
               if (volBtgCm > 0) {
                 prop = (qtyCm / volBtgCm) * hj;
                 qtyBeli = Math.ceil(qtyCm / volBtgCm);
@@ -11847,9 +11972,9 @@
               // ── EXACT (pcs, job, mnt, pak, box) ──
             } else {
               const hargaPcs =
-                mat.u1 === r.satuan && mat.v1
+                matUnit1 === rowSat && mat.v1
                   ? hj / mat.v1
-                  : mat.u2 === r.satuan && mat.v2
+                  : matUnit2 === rowSat && mat.v2
                     ? hj / mat.v2
                     : hj;
               prop = qty * hargaPcs;
@@ -11859,6 +11984,88 @@
             }
 
             return { prop, beli, qtyBeli, qtyBeliSat, hargaPerSat: hj, unitBeli };
+          }
+
+          function parseCalcMoney(val) {
+            if (typeof val === 'number') return val || 0;
+            return parseInt(String(val || '').replace(/[^0-9]/g, ''), 10) || 0;
+          }
+
+          function isCalcJasaItem(it) {
+            return it?.item_type === 'jasa' || it?.tipe === 'jasa_vendor';
+          }
+
+          function splitCalcItems(items = []) {
+            const bahan = [];
+            const jasa = [];
+            (Array.isArray(items) ? items : []).forEach((it) => {
+              if (isCalcJasaItem(it)) {
+                jasa.push({
+                  id: calcJasaId++,
+                  deskripsi: it.deskripsi || it.nama || '',
+                  nominal: it.nominal ?? it.snap_prop ?? it.hpp ?? 0,
+                });
+              } else {
+                bahan.push({ ...it, id: calcRId++ });
+              }
+            });
+            return { bahan, jasa };
+          }
+
+          function calcJasaTotal() {
+            return calcJasaRows.reduce((s, r) => s + parseCalcMoney(r.nominal), 0);
+          }
+
+          function getCalcTotals() {
+            let bahanProp = 0,
+              bahanBeli = 0;
+            const breakdown = [];
+            calcRows.forEach((r) => {
+              const c = calcRowCosts(r);
+              bahanProp += c.prop || 0;
+              bahanBeli += c.beli || 0;
+              if (r.nama && r.qty) breakdown.push({ ...r, ...c });
+            });
+            const jasa = calcJasaTotal();
+            return {
+              bahanProp,
+              bahanBeli,
+              jasa,
+              hpp: bahanProp + jasa,
+              modal: bahanBeli + jasa,
+              breakdown,
+            };
+          }
+
+          function serializeCalcItems() {
+            return [
+              ...calcRows.map(({ id, ...r }) => {
+                const c = calcRowCosts(r);
+                const mat = M.find((x) => x.n === r.nama);
+                return {
+                  ...r,
+                  item_type: 'material',
+                  material_id: mat?.id || r.material_id || r.ref_id || null,
+                  snap_prop: c.prop || 0,
+                  snap_beli: c.beli || 0,
+                  snap_qty_beli: c.qtyBeliSat || '—',
+                };
+              }),
+              ...calcJasaRows
+                .filter((r) => (r.deskripsi || '').trim() || parseCalcMoney(r.nominal) > 0)
+                .map(({ id, deskripsi, nominal }) => ({
+                  item_type: 'jasa',
+                  nama: (deskripsi || '').trim() || 'Jasa luar',
+                  deskripsi: (deskripsi || '').trim() || 'Jasa luar',
+                  nominal: parseCalcMoney(nominal),
+                  qty: 1,
+                  satuan: 'job',
+                  mode: 'manual',
+                  snap_prop: parseCalcMoney(nominal),
+                  snap_beli: parseCalcMoney(nominal),
+                  snap_qty_beli: '1 job',
+                })),
+            ];
           }
 
           function addRow() {
@@ -11871,19 +12078,38 @@
             });
             rCalc();
           }
+          function addJasaRow(desc = '', nominal = '') {
+            calcJasaRows.push({
+              id: calcJasaId++,
+              deskripsi: desc,
+              nominal,
+            });
+            rCalcJasa();
+            uCalc();
+          }
           function removeRow(id) {
             calcRows = calcRows.filter((r) => r.id !== id);
             rCalc();
             uCalc();
           }
+          function removeJasaRow(id) {
+            calcJasaRows = calcJasaRows.filter((r) => r.id !== id);
+            rCalcJasa();
+            uCalc();
+          }
           function clrCalc() {
             calcRows = [];
+            calcJasaRows = [];
+            _editingProdId = null;
             _tmplEditId = null;
             ['calc-nama', 'calc-lebar', 'calc-tinggi'].forEach(
               (id) => (document.getElementById(id).value = ''),
             );
+            const pcsEl = document.getElementById('calc-pcs');
+            if (pcsEl) pcsEl.value = 1;
             onDimensiChange();
             rCalc();
+            rCalcJasa();
             uCalc();
           }
           function onRowMat(id, val) {
@@ -11893,7 +12119,7 @@
             const mat = M.find((x) => x.n === val);
             if (mat) {
               r.satuan = mat.u1 || mat.u;
-              if (SATUAN_AREA.includes(r.satuan) && getLuasCm2() > 0) {
+              if (isAreaUnit(r.satuan) && getLuasCm2() > 0) {
                 r.mode = 'auto';
                 r.qty = getLuasCm2();
               } else r.mode = 'manual';
@@ -11914,17 +12140,29 @@
             const r = calcRows.find((r) => r.id === id);
             if (!r) return;
             r.qty = val;
+            updateCalcRowCost(id);
             uCalc();
           }
           function onRowSatuan(id, val) {
             const r = calcRows.find((r) => r.id === id);
             if (!r) return;
             r.satuan = val;
-            if (SATUAN_AREA.includes(val) && getLuasCm2() > 0) {
+            if (isAreaUnit(val) && getLuasCm2() > 0) {
               r.mode = 'auto';
               r.qty = getLuasCm2();
             }
             rCalc();
+            uCalc();
+          }
+          function onJasaDesc(id, val) {
+            const r = calcJasaRows.find((r) => r.id === id);
+            if (!r) return;
+            r.deskripsi = val;
+          }
+          function onJasaNominal(id, val) {
+            const r = calcJasaRows.find((r) => r.id === id);
+            if (!r) return;
+            r.nominal = val;
             uCalc();
           }
 
@@ -12052,7 +12290,7 @@
                 const hppSub = costs.beli
                   ? `Modal ${idrN(costs.beli)}${costs.qtyBeliSat ? ' | ' + costs.qtyBeliSat : ''}`
                   : 'Belum dihitung';
-                return `<div class="calc-item-row">
+                return `<div class="calc-item-row" id="calc-row-${r.id}">
       <div class="calc-mat-cell">
         <div class="mat-combo">
           <div class="mc-trigger" id="mc-t-c-${r.id}" onclick="mcToggle('c',${r.id},event)">
@@ -12067,14 +12305,14 @@
         <button class="mode-btn ${isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'auto')" title="Qty mengikuti luas produk" ${!isAreaDim() ? 'disabled' : ''}>Auto</button>
       </div>
       <div class="calc-qty-cell">
-        <input type="number" class="inp" style="${isAuto ? 'background:var(--card2);color:var(--text3)' : ''}"
+        <input type="number" class="inp" id="calc-row-qty-${r.id}" style="${isAuto ? 'background:var(--card2);color:var(--text3)' : ''}"
           value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''}
           oninput="onRowQty(${r.id},this.value)">
-        <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
+        <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val" id="calc-row-sat-${r.id}">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
       </div>
       <div class="calc-hpp-cell">
-        <div class="calc-hpp-val">${costs.prop ? idrN(costs.prop) : '-'}</div>
-        <div class="calc-hpp-sub">${esc(hppSub)}</div>
+        <div class="calc-hpp-val" id="calc-row-hpp-${r.id}">${costs.prop ? idrN(costs.prop) : '-'}</div>
+        <div class="calc-hpp-sub" id="calc-row-hpp-sub-${r.id}">${esc(hppSub)}</div>
       </div>
       <button class="btn-icon" onclick="removeRow(${r.id})" style="color:var(--accent2)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -12084,18 +12322,58 @@
               .join('');
           }
 
+          function updateCalcRowCost(id) {
+            const r = calcRows.find((x) => x.id === id);
+            if (!r) return;
+            const qtyEl = document.getElementById(`calc-row-qty-${id}`);
+            if (qtyEl) r.qty = qtyEl.value;
+            const satEl = document.getElementById(`calc-row-sat-${id}`);
+            const satText = (satEl?.textContent || '').trim();
+            if (satText && satText !== '-') r.satuan = satText;
+            const costs = calcRowCosts(r);
+            const hppEl = document.getElementById(`calc-row-hpp-${id}`);
+            const subEl = document.getElementById(`calc-row-hpp-sub-${id}`);
+            if (hppEl) hppEl.textContent = costs.prop ? idrN(costs.prop) : '-';
+            if (subEl) {
+              subEl.textContent = costs.beli
+                ? `Modal ${idrN(costs.beli)}${costs.qtyBeliSat ? ' | ' + costs.qtyBeliSat : ''}`
+                : 'Belum dihitung';
+            }
+          }
+
+          function syncCalcRowCosts() {
+            calcRows.forEach((r) => updateCalcRowCost(r.id));
+          }
+
+          function rCalcJasa() {
+            const cont = document.getElementById('c-jasa-rows');
+            if (!cont) return;
+            if (!calcJasaRows.length) {
+              cont.innerHTML =
+                '<div class="empty"><p style="font-size:12px">Belum ada jasa luar. Tambahkan jika ada biaya vendor/outsource.</p></div>';
+              return;
+            }
+            cont.innerHTML = calcJasaRows
+              .map((r) => `<div class="calc-service-row">
+                <input class="inp" value="${esc(r.deskripsi || '')}" placeholder="Cutting laser, jasa fabrikasi, beli jadi vendor..."
+                  oninput="onJasaDesc(${r.id},this.value)">
+                <input class="inp" type="text" inputmode="numeric" value="${r.nominal || ''}" placeholder="0"
+                  style="text-align:right;font-variant-numeric:tabular-nums" oninput="onJasaNominal(${r.id},this.value)">
+                <button class="btn-icon" onclick="removeJasaRow(${r.id})" style="color:var(--accent2)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>`)
+              .join('');
+          }
+
           function uCalc() {
             const pcs = getPcs(),
               luasM2 = getLuasM2();
-            let totalProp = 0,
-              totalBeli = 0;
-            const breakdown = [];
-            calcRows.forEach((r) => {
-              const c = calcRowCosts(r);
-              totalProp += c.prop || 0;
-              totalBeli += c.beli || 0;
-              if (r.nama && r.qty) breakdown.push({ ...r, ...c });
-            });
+            syncCalcRowCosts();
+            const totals = getCalcTotals();
+            const totalProp = totals.hpp;
+            const totalBeli = totals.modal;
+            const breakdown = totals.breakdown;
             const m1f = cfg.m1 < 100 ? 1 - cfg.m1 / 100 : 1,
               m2f = cfg.m2 < 100 ? 1 - cfg.m2 / 100 : 1,
               m3f = cfg.m3 < 100 ? 1 - cfg.m3 / 100 : 1;
@@ -12114,6 +12392,10 @@
 
             // HPP & Modal
             document.getElementById('o-hpp-pcs').textContent = idr(totalProp);
+            const hppBahanEl = document.getElementById('o-hpp-bahan');
+            const hppJasaEl = document.getElementById('o-hpp-jasa');
+            if (hppBahanEl) hppBahanEl.textContent = idr(totals.bahanProp);
+            if (hppJasaEl) hppJasaEl.textContent = idr(totals.jasa);
             // /m² dan /cm² — compact, tampil dalam satu wrap saat area aktif
             const showCm2 = hppCm2 != null && isAreaDim();
             const areaWrap = document.getElementById('o-hpp-area');
@@ -12192,12 +12474,15 @@
 
             // Breakdown — kolom: Nama Bahan > Qty Beli > Qty Pakai > Cost Prop > Cost Beli
             const bd = document.getElementById('c-breakdown');
-            if (!breakdown.length) {
+            const jasaBreakdown = calcJasaRows
+              .map((r) => ({ nama: (r.deskripsi || '').trim() || 'Jasa luar', nominal: parseCalcMoney(r.nominal) }))
+              .filter((r) => r.nominal > 0 || r.nama !== 'Jasa luar');
+            if (!breakdown.length && !jasaBreakdown.length) {
               bd.innerHTML =
-                '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada bahan terisi.</div>';
+                '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada bahan atau jasa terisi.</div>';
               return;
             }
-            bd.innerHTML = breakdown
+            const bahanHtml = breakdown
               .map((r) => {
                 const pct = totalProp > 0 ? Math.round(((r.prop || 0) / totalProp) * 100) : 0;
                 const qtyPakai = r.qty ? Number(r.qty).toLocaleString('id-ID') + ' ' + r.satuan : '-';
@@ -12212,6 +12497,20 @@
     </div>`;
               })
               .join('');
+            const jasaHtml = jasaBreakdown
+              .map((r) => {
+                const pct = totalProp > 0 ? Math.round((r.nominal / totalProp) * 100) : 0;
+                const nama = r.nama.length > 42 ? r.nama.slice(0, 39) + '...' : r.nama;
+                return `<div class="calc-bd-row">
+      <div>
+        <div class="calc-bd-name">${esc(nama)}</div>
+        <div class="calc-bd-meta">Jasa luar | biaya per pcs</div>
+      </div>
+      <div class="calc-bd-amt">${idr(r.nominal)}<small>${pct}% | modal ${idr(r.nominal)}</small></div>
+    </div>`;
+              })
+              .join('');
+            bd.innerHTML = bahanHtml + jasaHtml;
           }
 
           // ── TEMPLATES ──
@@ -12237,8 +12536,11 @@
                 '<div class="empty"><p style="font-size:12px">Belum ada template.</p></div>';
             } else {
               cont.innerHTML = TEMPLATES.map(
-                (t) =>
-                  `<div class="tmpl-item"><div><div class="tmpl-name">${esc(t.nama)}</div><div class="tmpl-meta">${t.lebar && t.tinggi ? t.lebar + '×' + t.tinggi + ' cm · ' : ''}${(t.items || []).length} bahan · ${new Date(t.updated_at || t.created_at).toLocaleDateString('id-ID')}</div></div><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="loadTemplate('${t.id}')">Load</button><button class="btn btn-ghost btn-sm" onclick="dupTemplate('${t.id}')">Duplikat</button><button class="btn btn-danger btn-sm" onclick="delTemplate('${t.id}')">Hapus</button></div></div>`,
+                (t) => {
+                  const bahanCount = (t.items || []).filter((it) => !isCalcJasaItem(it)).length;
+                  const jasaCount = (t.items || []).filter((it) => isCalcJasaItem(it)).length;
+                  return `<div class="tmpl-item"><div><div class="tmpl-name">${esc(t.nama)}</div><div class="tmpl-meta">${t.lebar && t.tinggi ? t.lebar + '×' + t.tinggi + ' cm · ' : ''}${bahanCount} bahan${jasaCount ? ' · ' + jasaCount + ' jasa' : ''} · ${new Date(t.updated_at || t.created_at).toLocaleDateString('id-ID')}</div></div><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="loadTemplate('${t.id}')">Load</button><button class="btn btn-ghost btn-sm" onclick="dupTemplate('${t.id}')">Duplikat</button><button class="btn btn-danger btn-sm" onclick="delTemplate('${t.id}')">Hapus</button></div></div>`;
+                },
               ).join('');
             }
             oModal('mo-tmpl');
@@ -12250,8 +12552,13 @@
             document.getElementById('calc-nama').value = t.nama || '';
             document.getElementById('calc-lebar').value = t.lebar || '';
             document.getElementById('calc-tinggi').value = t.tinggi || '';
-            calcRows = (t.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            const pcsEl = document.getElementById('calc-pcs');
+            if (pcsEl) pcsEl.value = t.jumlah_pcs || 1;
+            const split = splitCalcItems(t.items || []);
+            calcRows = split.bahan;
+            calcJasaRows = split.jasa;
             onDimensiChange();
+            rCalcJasa();
             cModal('mo-tmpl');
             toast('Template dimuat');
           }
@@ -12262,8 +12569,13 @@
             document.getElementById('calc-nama').value = (t.nama || '') + ' - Copy';
             document.getElementById('calc-lebar').value = t.lebar || '';
             document.getElementById('calc-tinggi').value = t.tinggi || '';
-            calcRows = (t.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            const pcsEl = document.getElementById('calc-pcs');
+            if (pcsEl) pcsEl.value = t.jumlah_pcs || 1;
+            const split = splitCalcItems(t.items || []);
+            calcRows = split.bahan;
+            calcJasaRows = split.jasa;
             onDimensiChange();
+            rCalcJasa();
             cModal('mo-tmpl');
             toast('Duplikat — edit lalu simpan');
           }
@@ -12275,14 +12587,21 @@
             // Load data produk ke state calculator
             _editingProdId = prodId;
             _tmplEditId = null;
-            calcRows = (p.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            const split = splitCalcItems(p.items || []);
+            calcRows = split.bahan;
+            calcJasaRows = split.jasa;
             document.getElementById('calc-nama').value = p.nama || '';
             document.getElementById('calc-lebar').value = p.lebar || '';
             document.getElementById('calc-tinggi').value = p.tinggi || '';
+            const pcsEl = document.getElementById('calc-pcs');
+            if (pcsEl) pcsEl.value = p.jumlah_pcs || 1;
             // Set satuan dimensi kalau ada
             if (p.satuan) {
               _calcSatuanDim = p.satuan;
             }
+            rCalcSatuanPills();
+            onDimensiChange();
+            rCalcJasa();
             // Tutup modal produk & navigate ke calculator
             cModal('mo-prod-detail');
             go('calc');
@@ -12318,7 +12637,7 @@
               lebar: getLebar() || null,
               tinggi: getTinggi() || null,
               jumlah_pcs: getPcs(),
-              items: calcRows.map(({ id, ...r }) => r),
+              items: serializeCalcItems(),
             };
             try {
               // Jika nama berubah dari template yang di-load → buat baru, bukan update
@@ -20067,8 +20386,8 @@
               ],
               bahan_rows: (p.items || []).map(r => ({
                 nama: r.nama || '—',
-                qty_beli: r.snap_qty_beli || '—',
-                qty_pakai: r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
+                qty_beli: isCalcJasaItem(r) ? '1 job' : (r.snap_qty_beli || '—'),
+                qty_pakai: isCalcJasaItem(r) ? 'Jasa luar' : (r.qty ? r.qty + ' ' + (r.satuan || '') : '—'),
                 cost_prop: r.snap_prop != null ? _m(r.snap_prop) : '—',
                 cost_beli: r.snap_beli != null ? _m(r.snap_beli) : '—',
               })),
@@ -20176,7 +20495,7 @@
             if (p.items && p.items.length) {
               doc.setFontSize(10);
               doc.setFont(undefined, 'bold');
-              doc.text('Breakdown Bahan', 14, y);
+              doc.text('Breakdown Bahan & Jasa', 14, y);
               y += 3;
               const totalProp = (p.items || []).reduce(
                 (s, r) => s + (r.snap_prop || 0),
@@ -20189,8 +20508,8 @@
                 ],
                 body: (p.items || []).map((r) => [
                   r.nama || '—',
-                  r.snap_qty_beli || '—',
-                  r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
+                  isCalcJasaItem(r) ? '1 job' : (r.snap_qty_beli || '—'),
+                  isCalcJasaItem(r) ? 'Jasa luar' : (r.qty ? r.qty + ' ' + (r.satuan || '') : '—'),
                   r.snap_prop != null
                     ? 'Rp ' + Math.round(r.snap_prop).toLocaleString('id-ID')
                     : '—',
@@ -20282,6 +20601,17 @@
               }
               let totalProp = 0;
               const items = p.items.map((r) => {
+                if (isCalcJasaItem(r)) {
+                  const jasa = parseCalcMoney(r.nominal ?? r.snap_prop ?? r.hpp);
+                  totalProp += jasa;
+                  return {
+                    ...r,
+                    item_type: 'jasa',
+                    snap_prop: jasa,
+                    snap_beli: jasa,
+                    snap_qty_beli: r.snap_qty_beli || '1 job',
+                  };
+                }
                 const c = calcRowCosts(r);
                 totalProp += c.prop || 0;
                 return {
@@ -20508,20 +20838,27 @@
           }
 
           function saveAsProduct() {
-            if (!calcRows.length) {
-              toast('Tambahkan bahan dulu', 'error');
+            const totals = getCalcTotals();
+            if (!calcRows.length && !calcJasaRows.length) {
+              toast('Tambahkan bahan atau jasa dulu', 'error');
               return;
             }
             const nama = document.getElementById('calc-nama').value.trim();
-            let totalProp = 0;
-            calcRows.forEach((r) => {
-              const c = calcRowCosts(r);
-              totalProp += c.prop || 0;
-            });
-            const hjDefault = Math.ceil((totalProp / (cfg.m3 < 100 ? 1 - cfg.m3 / 100 : 1)) / 500) * 500;
+            const totalProp = totals.hpp;
+            if (totalProp <= 0) {
+              toast('HPP belum terhitung', 'error');
+              return;
+            }
             _saveProdHPP = totalProp;
+            const existing = _editingProdId ? PRODUCTS.find(p => p.id === _editingProdId) : null;
+            const hjCalc = Math.ceil((totalProp / (cfg.m3 < 100 ? 1 - cfg.m3 / 100 : 1)) / 500) * 500;
+            const hjDefault = existing?.harga_jual > totalProp ? Math.round(existing.harga_jual) : hjCalc;
             document.getElementById('prod-save-nama').value = nama;
-            document.getElementById('prod-save-kode').value = _editingProdId ? (PRODUCTS.find(p => p.id === _editingProdId)?.kode_produk || '') : '';
+            document.getElementById('prod-save-kode').value = existing?.kode_produk || '';
+            document.getElementById('prod-save-kategori').value = existing?.kategori || '';
+            document.getElementById('prod-save-pricing-model').value = existing?.pricing_model || (_calcSatuanDim === 'pcs' ? 'pcs' : 'area');
+            document.getElementById('prod-save-shop').checked = !!existing?.shop_enabled;
+            document.getElementById('prod-save-public').checked = !!existing?.public_enabled;
             document.getElementById('prod-save-hpp').textContent = idr(totalProp);
             document.getElementById('prod-save-hj').value = hjDefault;
             document.getElementById('prod-save-hj-warn').style.display = 'none';
@@ -20535,6 +20872,10 @@
           async function doSaveProduct() {
             const nama = document.getElementById('prod-save-nama').value.trim();
             const kode_produk = document.getElementById('prod-save-kode')?.value.trim() || null;
+            const kategori = document.getElementById('prod-save-kategori')?.value.trim() || null;
+            const pricing_model = document.getElementById('prod-save-pricing-model')?.value || 'area';
+            const shop_enabled = !!document.getElementById('prod-save-shop')?.checked;
+            const public_enabled = !!document.getElementById('prod-save-public')?.checked;
             const hj = parseInt(document.getElementById('prod-save-hj').value.replace(/[^0-9]/g, '')) || 0;
             if (!nama) {
               toast('Nama wajib diisi', 'error');
@@ -20547,22 +20888,14 @@
             const btn = document.getElementById('prod-save-btn');
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner"></span>Menyimpan...';
-            let totalProp = 0,
-              totalBeli = 0;
-            const items = calcRows.map(({ id, ...r }) => {
-              const c = calcRowCosts(r);
-              totalProp += c.prop || 0;
-              totalBeli += c.beli || 0;
-              return {
-                ...r,
-                snap_prop: c.prop || 0,
-                snap_beli: c.beli || 0,
-                snap_qty_beli: c.qtyBeliSat || '—',
-              };
-            });
+            const totals = getCalcTotals();
+            const totalProp = totals.hpp;
+            const items = serializeCalcItems();
             const payload = {
               nama,
               kode_produk,
+              kategori,
+              pricing_model,
               satuan: _calcSatuanDim,
               lebar: getLebar() || null,
               tinggi: getTinggi() || null,
@@ -20570,6 +20903,8 @@
               harga_jual: hj,
               jumlah_pcs: getPcs(),
               items,
+              shop_enabled,
+              public_enabled,
             };
             try {
               if (_editingProdId) {
@@ -20590,6 +20925,104 @@
             }
             btn.disabled = false;
             btn.textContent = 'Simpan Produk';
+          }
+
+          function getCalcActivePrice() {
+            const totals = getCalcTotals();
+            const margins = [cfg.m1, cfg.m2, cfg.m3];
+            const activeMarginIdx = Math.min(Math.max(calcHeroMarginIdx || 2, 1), 3);
+            const margin = margins[activeMarginIdx - 1] || 0;
+            const factor = margin < 100 ? 1 - margin / 100 : 1;
+            return factor > 0 ? totals.hpp / factor : totals.hpp;
+          }
+
+          async function createOrderFromCalc() {
+            const nama = document.getElementById('calc-nama')?.value.trim();
+            const totals = getCalcTotals();
+            const pcs = getPcs();
+            if (!nama) {
+              toast('Nama produk wajib diisi', 'error');
+              return;
+            }
+            if (!calcRows.length && !calcJasaRows.length) {
+              toast('Tambahkan bahan atau jasa dulu', 'error');
+              return;
+            }
+            if (totals.hpp <= 0) {
+              toast('HPP belum terhitung', 'error');
+              return;
+            }
+            const btn = document.querySelector('[onclick="createOrderFromCalc()"]');
+            if (btn) {
+              btn.disabled = true;
+              btn.innerHTML = '<span class="spinner"></span>Membuat...';
+            }
+            let createdOrderId = null;
+            try {
+              const order = await api('POST', '/orders', {
+                status: 'draft',
+                order_type: 'design_prod',
+                diskon: 0,
+                customer_id: null,
+                customer_nama: null,
+                catatan: `Dibuat dari Calculator: HPP bahan ${idr(totals.bahanProp)}, jasa ${idr(totals.jasa)}.`,
+                deadline: new Date().toISOString().slice(0, 10),
+              });
+              createdOrderId = order.id;
+              const activePrice = Math.round(getCalcActivePrice());
+              await api('POST', `/orders/${order.id}/items`, {
+                tipe: 'custom',
+                ref_id: null,
+                nama,
+                qty: pcs,
+                satuan: 'pcs',
+                harga_satuan: activePrice,
+                hpp: 0,
+              });
+              for (const r of calcRows) {
+                const c = calcRowCosts(r);
+                const mat = M.find((x) => x.n === r.nama);
+                if (!mat || !r.nama || !r.qty || c.prop <= 0) continue;
+                await api('POST', `/orders/${order.id}/items`, {
+                  tipe: 'material',
+                  ref_id: mat.id,
+                  material_id: mat.id,
+                  nama: r.nama,
+                  qty: (parseFloat(r.qty) || 0) * pcs,
+                  satuan: r.satuan || null,
+                  harga_satuan: 0,
+                  hpp: mat.h || c.hargaPerSat || 0,
+                });
+              }
+              for (const r of calcJasaRows) {
+                const nominal = parseCalcMoney(r.nominal);
+                const desc = (r.deskripsi || '').trim();
+                if (!desc && nominal <= 0) continue;
+                await api('POST', `/orders/${order.id}/items`, {
+                  tipe: 'jasa_vendor',
+                  ref_id: null,
+                  nama: desc || 'Jasa luar',
+                  qty: pcs,
+                  satuan: 'job',
+                  harga_satuan: 0,
+                  hpp: nominal,
+                });
+              }
+              ORDERS.unshift(order);
+              await loadAndRenderOrders();
+              await openOrd(order.id);
+              toast('Order draft dibuat dari Calculator');
+            } catch (e) {
+              if (createdOrderId) {
+                await api('DELETE', `/orders/${createdOrderId}`).catch(() => {});
+              }
+              toast('Gagal membuat order: ' + (e.message || ''), 'error');
+            } finally {
+              if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z" /><path d="M14 2v6h6" /><path d="M9 15h6" /><path d="M12 12v6" /></svg>Buat Order`;
+              }
+            }
           }
 
           // Detail & Edit produk

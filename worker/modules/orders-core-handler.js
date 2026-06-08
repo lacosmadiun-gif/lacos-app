@@ -361,6 +361,7 @@ export function createOrdersCoreHandler({
             const bom = Array.isArray(product?.items) ? product.items : [];
             const multiplier = Number(item.qty) || 1;
             for (const row of bom) {
+              if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
               const mat = matById.get(row.material_id || row.ref_id) || matByName.get((row.nama || '').toLowerCase());
               if (!mat) continue;
               addNeed(mat, convertQtyToBase((Number(row.qty) || 0) * multiplier, row.satuan, mat));
@@ -527,4 +528,3 @@ export function createOrdersCoreHandler({
     return err('Method tidak diizinkan', 405, origin);
   };
 }
-

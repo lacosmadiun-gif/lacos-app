@@ -6,6 +6,16 @@ This file captures the latest project state in the repo root so new agents do no
 
 ## Perubahan Sesi 2026-06-08
 
+### Calculator Cost Model
+- Calculator menambahkan input `Jumlah`, section `Jasa Luar`, dan ringkasan HPP terpisah: HPP Bahan, HPP Jasa, HPP Total, serta Modal Keluar.
+- HPP pada baris `Daftar Bahan` sekarang update langsung saat qty diketik; tidak perlu pindah modul/page untuk memicu render ulang.
+- Simpan Produk dari Calculator menyimpan bahan dengan `item_type: 'material'` dan jasa dengan `item_type: 'jasa'` di `products.items`.
+- Modal Simpan Produk dari Calculator menambahkan Kategori, Model Harga, toggle Shop, dan toggle Simulator.
+- Calculator menambahkan tombol `Buat Order` yang membuat draft order dari kalkulasi: satu item custom untuk harga jual, item material untuk kebutuhan stok/HPP, dan item `jasa_vendor` untuk biaya jasa luar.
+- Migration baru: `supabase/migrations/20260608163000_allow_jasa_vendor_order_items.sql` untuk memperbolehkan `order_items.tipe = 'jasa_vendor'`.
+- Worker stock deduction melewati item jasa di BOM produk agar jasa luar tidak dianggap material stok.
+- Promotion note: apply migration sebelum frontend/Worker yang membuat `jasa_vendor` dipromote.
+
 ### Pengadaan Redesign
 - Halaman Pengadaan memakai KPI strip 4 kartu: Total PO, Nilai PO, Hutang Aktif, dan Total Lunas.
 - Purchase Order dan Hutang Dagang dipisah menjadi section tab; keduanya tidak lagi tampil sebagai dua card bertumpuk.

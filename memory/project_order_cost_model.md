@@ -1,6 +1,6 @@
 # Order Cost Model — Keputusan Desain & Rencana Implementasi
 
-> Status: DISKUSI SELESAI, BELUM DIIMPLEMENTASI (2026-06-08)
+> Status: DIIMPLEMENTASIKAN LOKAL (2026-06-08)
 > Referensi: percakapan sesi 2026-06-07 s/d 2026-06-08
 
 ---
@@ -39,6 +39,11 @@ Row-based input di bawah section Bahan:
 - Bisa tambah multiple baris (laser cutting, finishing, powder coat, dll)
 - Mode makelar = materials dikosongkan, jasa luar diisi satu baris = harga beli vendor
 
+Status implementasi lokal:
+- `frontend/index.html` menambahkan state `calcJasaRows`, renderer `rCalcJasa()`, helper `getCalcTotals()`, dan serializer `serializeCalcItems()`.
+- HPP baris bahan update langsung saat qty diketik via `updateCalcRowCost()`.
+- Input `Jumlah` menentukan total HPP dan jumlah item saat membuat order.
+
 Display output calculator:
 ```
 HPP Bahan       Rp 820.000
@@ -70,7 +75,7 @@ Untuk `products.items` (JSONB): tambah field `item_type: 'jasa'` pada jasa items
 
 Untuk `order_items.tipe`: kolom sudah ada (existing values: `'produk'`, `'material'`).
 - Untuk jasa items dari calculator: gunakan `tipe = 'jasa_vendor'`
-- Tidak perlu ALTER TABLE
+- Update implementasi: migration aktif lama masih punya CHECK constraint `order_items.tipe IN ('produk','material','custom')`, jadi perlu migration kecil untuk allow `jasa_vendor`.
 
 ---
 
@@ -111,9 +116,10 @@ Field `item_type` belum ada — perlu ditambahkan saat save dari calculator.
 
 Catatan: user sudah input jasa seperti "Jasa Fabrikasi", "Cutting CNC", "Cutting Laser CO2" sebagai manual items di JSONB — tapi belum ada tanda pembeda dari bahan.
 
-### `order_items.tipe` — sudah ada, tidak perlu migrasi
+### `order_items.tipe` — perlu migration constraint
 - Nilai existing: `'produk'` (4 rows), `'material'` (1 row)
-- Untuk jasa: tambah nilai `'jasa_vendor'` — kolom sudah NOT NULL tapi menerima text bebas
+- Untuk jasa: tambah nilai `'jasa_vendor'`
+- Migration lokal: `supabase/migrations/20260608163000_allow_jasa_vendor_order_items.sql`
 
 ---
 
@@ -123,8 +129,9 @@ Catatan: user sudah input jasa seperti "Jasa Fabrikasi", "Cutting CNC", "Cutting
 |---|---|
 | `frontend/index.html` | Calculator: tambah section Jasa Luar, update HPP calc, tombol Buat Order |
 | `worker/modules/orders-core-handler.js` | Terima HPP pre-filled dari calculator saat POST order |
+| `supabase/migrations/20260608163000_allow_jasa_vendor_order_items.sql` | Allow `order_items.tipe = 'jasa_vendor'` |
 
-Tidak ada DB migration. Tidak ada perubahan modul keuangan.
+Tidak ada perubahan modul keuangan.
 
 ---
 
