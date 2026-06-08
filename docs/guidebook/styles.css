@@ -306,6 +306,11 @@ th {
   color: var(--success);
 }
 
+.status-pill.warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
 .module-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -407,7 +412,8 @@ th {
 .demo-actions,
 .calc-actions,
 .kpi-strip,
-.calc-grid {
+.calc-grid,
+.product-summary {
   display: grid;
   gap: 12px;
   padding: 16px;
@@ -433,6 +439,196 @@ th {
 
 .calc-grid {
   grid-template-columns: minmax(220px, 1.5fr) repeat(2, minmax(130px, 1fr));
+}
+
+.timeline-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(110px, 1fr));
+  gap: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.timeline-node {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  color: var(--muted);
+  font-weight: 850;
+}
+
+.timeline-node.active {
+  border-color: rgba(232, 41, 58, .3);
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+
+.timeline-node.done {
+  border-color: rgba(21, 128, 61, .26);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.timeline-card {
+  margin: 0 16px 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+
+.timeline-card p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.timeline-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.timeline-meta span {
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.checklist-block {
+  display: grid;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.check-row {
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.check-row.done {
+  border-color: rgba(21, 128, 61, .22);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.segmented button {
+  min-height: 34px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 12px;
+  font-weight: 850;
+}
+
+.segmented button.active {
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+
+.product-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.product-demo-view {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.product-demo-view.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.product-demo-view.list {
+  grid-template-columns: 1fr;
+}
+
+.product-demo-view.list .product-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.product-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+}
+
+.product-card.saved {
+  border-color: rgba(21, 128, 61, .24);
+}
+
+.product-card h3 {
+  margin: 10px 0 4px;
+  font-size: 17px;
+}
+
+.product-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.price-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.price-pair strong {
+  color: var(--text);
+}
+
+.margin-bar {
+  height: 7px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.margin-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--success);
+}
+
+tr.low-stock td {
+  background: var(--warning-soft);
+}
+
+tr.price-updated td {
+  background: var(--accent-soft);
 }
 
 .field {
@@ -658,10 +854,16 @@ th {
 
   .module-grid,
   .roadmap,
+  .product-demo-view.grid,
   .order-summary,
   .totals-row,
   .kpi-strip,
-  .calc-grid {
+  .calc-grid,
+  .product-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .product-demo-view.list .product-card {
     grid-template-columns: 1fr;
   }
 }
@@ -675,6 +877,7 @@ th {
   .header-actions,
   .demo-actions,
   .calc-actions,
+  .timeline-track button,
   .skip-link {
     display: none;
   }

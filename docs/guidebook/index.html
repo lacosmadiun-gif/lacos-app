@@ -25,6 +25,9 @@
         <a class="nav-link" href="#workflow">Alur Bisnis</a>
         <a class="nav-link" href="#sales">Penjualan</a>
         <a class="nav-link" href="#calculator">Calculator</a>
+        <a class="nav-link" href="#timeline">Timeline</a>
+        <a class="nav-link" href="#products">Produk</a>
+        <a class="nav-link" href="#materials">Bahan/Stok</a>
         <a class="nav-link" href="#next">Next Build</a>
       </nav>
 
@@ -334,21 +337,231 @@
         </div>
       </section>
 
+      <section id="timeline" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 6</div>
+            <h2>Timeline Produksi</h2>
+            <p>Demo ini memperlihatkan order bergerak dari design, produksi, finalisasi, sampai operational close.</p>
+          </div>
+          <span class="role-badge">Design / Production</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel timeline-demo" data-timeline-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Timeline</span>
+                <h3>ORD-260609-014 — Rana Coffee</h3>
+              </div>
+              <span class="status-pill" data-timeline-status>Design</span>
+            </div>
+
+            <div class="timeline-track" aria-label="Status timeline order">
+              <button class="timeline-node active" type="button" data-timeline-step="design">Design</button>
+              <button class="timeline-node" type="button" data-timeline-step="review">Review</button>
+              <button class="timeline-node" type="button" data-timeline-step="production">Produksi</button>
+              <button class="timeline-node" type="button" data-timeline-step="handover">Finalisasi</button>
+              <button class="timeline-node" type="button" data-timeline-step="done">Done</button>
+            </div>
+
+            <div class="timeline-card">
+              <div>
+                <span class="mini-label">Tahap Aktif</span>
+                <strong data-timeline-title>Design in Progress</strong>
+              </div>
+              <p data-timeline-copy>Tim design mengerjakan file sesuai catatan order dan lampiran customer.</p>
+              <div class="timeline-meta">
+                <span data-timeline-owner>Owner: Design</span>
+                <span data-timeline-next>Next: kirim review</span>
+              </div>
+            </div>
+
+            <div class="checklist-block">
+              <div class="check-row done">File referensi customer masuk</div>
+              <div class="check-row" data-timeline-check>Arah design sudah dikonfirmasi</div>
+              <div class="check-row" data-timeline-check>Produksi belum mulai sebelum approval</div>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Output yang Benar</h3>
+            <p>Order hanya pindah tahap jika syarat handoff sudah jelas. Status <code>done</code> dipakai untuk operational close, bukan bukti lunas.</p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="products" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 8</div>
+            <h2>Produk</h2>
+            <p>Demo ini memperlihatkan hasil simpan produk dari Calculator, status Shop/Simulator, SKU, HPP, harga jual, dan margin.</p>
+          </div>
+          <span class="role-badge">Admin / Owner</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel" data-product-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Produk</span>
+                <h3>Daftar Produk</h3>
+              </div>
+              <div class="segmented" role="group" aria-label="Mode tampilan produk">
+                <button class="active" type="button" data-product-view="grid">Grid</button>
+                <button type="button" data-product-view="list">List</button>
+              </div>
+            </div>
+
+            <div class="product-summary">
+              <div>
+                <span class="mini-label">Total Produk</span>
+                <strong>128</strong>
+              </div>
+              <div>
+                <span class="mini-label">Shop</span>
+                <strong data-shop-count>42 aktif</strong>
+              </div>
+              <div>
+                <span class="mini-label">Avg Margin</span>
+                <strong>34%</strong>
+              </div>
+            </div>
+
+            <div class="product-demo-view grid" data-product-view-panel>
+              <article class="product-card saved">
+                <span class="status-pill success">Tersimpan</span>
+                <h3>Neon Box Akrilik 120 x 60</h3>
+                <p>SKU: NB-ACR-12060</p>
+                <div class="price-pair">
+                  <span>HPP Rp512.500</span>
+                  <strong>Jual Rp790.000</strong>
+                </div>
+                <div class="margin-bar"><span style="width:35%"></span></div>
+              </article>
+              <article class="product-card">
+                <span class="status-pill">Draft</span>
+                <h3>Huruf Timbul Stainless</h3>
+                <p>SKU belum diisi</p>
+                <div class="price-pair">
+                  <span>HPP Rp1.200.000</span>
+                  <strong>Jual Rp1.850.000</strong>
+                </div>
+                <div class="margin-bar"><span style="width:35%"></span></div>
+              </article>
+            </div>
+
+            <div class="demo-actions">
+              <button class="button secondary" type="button" data-product-state="draft">State Draft</button>
+              <button class="button secondary" type="button" data-product-state="saved">Simpan Produk</button>
+              <button class="button secondary" type="button" data-product-state="shop">Aktifkan Shop</button>
+            </div>
+
+            <div class="callout compact" data-product-output>
+              <strong>Output yang Benar</strong>
+              <p>Produk tersimpan membawa nama, SKU, HPP, harga jual, margin, dan status publikasi yang jelas.</p>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Checklist Produk</h3>
+            <label><input type="checkbox"> Nama produk tidak ambigu</label>
+            <label><input type="checkbox"> SKU/kode produk terisi</label>
+            <label><input type="checkbox"> HPP dan harga jual masuk akal</label>
+            <label><input type="checkbox"> Shop/Simulator aktif hanya jika siap tampil publik</label>
+          </aside>
+        </div>
+      </section>
+
+      <section id="materials" class="section chapter">
+        <div class="section-heading">
+          <div>
+            <div class="chapter-kicker">Bab 9</div>
+            <h2>Bahan Baku dan Stok</h2>
+            <p>Demo ini memperlihatkan material, satuan, harga beli, stok minimum, dan risiko stok rendah.</p>
+          </div>
+          <span class="role-badge">Admin / Production</span>
+        </div>
+
+        <div class="demo-layout">
+          <div class="demo-panel" data-material-demo>
+            <div class="demo-toolbar">
+              <div>
+                <span class="mini-label">Demo Bahan Baku</span>
+                <h3>Material Aktif</h3>
+              </div>
+              <span class="status-pill" data-material-alert>Stok Aman</span>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Material</th>
+                    <th>Satuan</th>
+                    <th>Harga Beli</th>
+                    <th>Stok</th>
+                    <th>Minimum</th>
+                  </tr>
+                </thead>
+                <tbody data-material-lines>
+                  <tr>
+                    <td>MAG Acrylic Transparan 4 x 8</td>
+                    <td>lbr</td>
+                    <td>Rp375.000</td>
+                    <td>12</td>
+                    <td>4</td>
+                  </tr>
+                  <tr>
+                    <td>Vinyl Translucent</td>
+                    <td>m2</td>
+                    <td>Rp75.000</td>
+                    <td>18</td>
+                    <td>8</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="demo-actions">
+              <button class="button secondary" type="button" data-material-state="safe">Stok Aman</button>
+              <button class="button secondary" type="button" data-material-state="low">Stok Rendah</button>
+              <button class="button secondary" type="button" data-material-state="price">Update Harga</button>
+            </div>
+
+            <div class="callout compact" data-material-output>
+              <strong>Output yang Benar</strong>
+              <p>Material punya satuan pakai, harga beli, stok, dan minimum yang bisa dipakai Calculator dan produksi.</p>
+            </div>
+          </div>
+
+          <aside class="learning-panel">
+            <h3>Kesalahan Umum</h3>
+            <ol>
+              <li>Satuan beli dan satuan pakai tertukar.</li>
+              <li>Harga beli lama tidak diperbarui.</li>
+              <li>Jasa vendor dianggap stok fisik.</li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+
       <section id="next" class="section chapter">
         <div class="chapter-kicker">Next Build</div>
         <h2>Prioritas Berikutnya</h2>
         <div class="roadmap">
           <div>
-            <strong>Timeline Produksi</strong>
-            <p>Stepper status design, produksi, finalisasi, pickup/pasang, dan done.</p>
+            <strong>Pengadaan</strong>
+            <p>PO cash/credit, goods receipt, hutang, dan pembayaran supplier.</p>
           </div>
           <div>
-            <strong>Produk</strong>
-            <p>Mock simpan produk dari Calculator dan cek produk tersimpan.</p>
+            <strong>Keuangan</strong>
+            <p>Transaksi, akun, laporan, P&L order, arus kas, dan neraca.</p>
           </div>
           <div>
-            <strong>Bahan Baku</strong>
-            <p>Visual satuan, harga beli, stok minimum, dan riwayat harga.</p>
+            <strong>Training Role</strong>
+            <p>Learning path CS/Admin, Design, Production, Finance, dan Owner.</p>
           </div>
           <div>
             <strong>PDF Export</strong>

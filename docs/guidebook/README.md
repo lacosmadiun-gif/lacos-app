@@ -11,6 +11,16 @@ Folder ini adalah source awal untuk guidebook interaktif WebApp LACOS.
 - `styles.css` - design token, layout, komponen, responsive, dan print style dasar.
 - `app.js` - state demo Penjualan, Calculator, active nav, print action, dan checklist lokal.
 
+## Cakupan Prototype
+
+- Gambaran Sistem.
+- Alur Bisnis Utama.
+- Penjualan dan Order.
+- Calculator.
+- Timeline Produksi.
+- Produk.
+- Bahan Baku dan Stok.
+
 ## Cara Buka
 
 Buka langsung:
