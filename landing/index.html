@@ -3681,13 +3681,6 @@
       tabsEl.style.display = cats && cats.length ? 'flex' : 'none';
     }
 
-    // renderProductCards: null guard (shop-grid does not exist on homepage)
-    function renderProductCards(products) {
-      const grid = document.getElementById('shop-grid');
-      if (!grid) return;
-      grid.innerHTML = (products || []).map(p => buildShopCardHome(p)).join('');
-    }
-
     // =============================================================================
     // INIT
     // =============================================================================
