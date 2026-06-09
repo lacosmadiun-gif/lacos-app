@@ -78,10 +78,11 @@ function isKnownRoute(pathname) {
 // Map URL path → static HTML file path in ASSETS
 function staticPathForRoute(pathname) {
   const clean = normalizedPath(pathname);
-  if (clean === '/')         return '/index.html';
-  if (clean === '/media')    return '/media/index.html';
-  if (isLayananRoute(clean)) return `${clean}.html`;
-  if (ROUTE_META[clean])     return `${clean}.html`;
+  if (clean === '/')                              return '/index.html';
+  if (clean === '/media')                         return '/media/index.html';
+  if (/^\/media\/[^/]+$/.test(clean))            return '/media/article.html';
+  if (isLayananRoute(clean))                      return `${clean}.html`;
+  if (ROUTE_META[clean])                          return `${clean}.html`;
   return '/index.html';
 }
 
