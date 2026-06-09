@@ -21,15 +21,15 @@ Rebuild `landing/` dari SPA monolith (`landing/index.html` 5940 baris) menjadi s
 | `landing/assets/css/main.css` | **DONE** | 742 baris. Extracted dari monolith + tambahan CSS layanan & footer 4-kolom |
 | `landing/assets/js/main.js` | **DONE** | 302 baris. Shared functions. Beberapa fungsi sengaja akan di-override di index.html (lihat catatan di bawah) |
 | `landing/index.html` | **DONE** | 5941→3732 baris. Style block removed, SPA pages removed, footer 4-col, Layanan section, main.js linked, function overrides added |
-| `landing/portfolio.html` | **BELUM** | |
-| `landing/shop.html` | **BELUM** | |
-| `landing/kontak.html` | **BELUM** | |
-| `landing/media/index.html` | **BELUM** | |
-| `landing/layanan/neon-box.html` | **BELUM** | |
-| `landing/layanan/huruf-timbul.html` | **BELUM** | |
-| `landing/layanan/banner-spanduk.html` | **BELUM** | |
-| `landing/layanan/stiker-cutting.html` | **BELUM** | |
-| `landing/layanan/akrilik.html` | **BELUM** | |
+| `landing/portfolio.html` | **DONE** | Full grid, brand filter pills, ?brand= URL param, lightbox |
+| `landing/shop.html` | **DONE** | Show/hide panel product detail, filter + search |
+| `landing/kontak.html` | **DONE** | Info panel + WhatsApp CTA form |
+| `landing/media/index.html` | **DONE** | 2-col portal (main grid + sidebar), real href links |
+| `landing/layanan/neon-box.html` | **DONE** | Hero, pros, FAQ, CTA |
+| `landing/layanan/huruf-timbul.html` | **DONE** | Hero, pros, FAQ, CTA |
+| `landing/layanan/banner-spanduk.html` | **DONE** | Hero, pros, FAQ, CTA |
+| `landing/layanan/stiker-cutting.html` | **DONE** | Hero, pros, FAQ, CTA |
+| `landing/layanan/akrilik.html` | **DONE** | Hero, pros, FAQ, CTA |
 | `landing/sitemap.xml` | **BELUM** | Update setelah semua page jadi |
 
 ## Catatan main.js — Fungsi yang Harus Di-Override di index.html
