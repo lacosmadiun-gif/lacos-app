@@ -61,9 +61,28 @@ function normalizedPath(pathname) {
   return (pathname || '/').replace(/\/+$/, '') || '/';
 }
 
+const LAYANAN_SLUGS = new Set([
+  'neon-box', 'huruf-timbul', 'banner-spanduk', 'stiker-cutting', 'akrilik',
+]);
+
+function isLayananRoute(path) {
+  const m = path.match(/^\/layanan\/([a-z0-9-]+)$/);
+  return !!(m && LAYANAN_SLUGS.has(m[1]));
+}
+
 function isKnownRoute(pathname) {
   const clean = normalizedPath(pathname);
-  return clean === '/' || Boolean(ROUTE_META[clean]) || /^\/media\/[^/]+$/.test(clean);
+  return clean === '/' || Boolean(ROUTE_META[clean]) || /^\/media\/[^/]+$/.test(clean) || isLayananRoute(clean);
+}
+
+// Map URL path → static HTML file path in ASSETS
+function staticPathForRoute(pathname) {
+  const clean = normalizedPath(pathname);
+  if (clean === '/')         return '/index.html';
+  if (clean === '/media')    return '/media/index.html';
+  if (isLayananRoute(clean)) return `${clean}.html`;
+  if (ROUTE_META[clean])     return `${clean}.html`;
+  return '/index.html';
 }
 
 function notFoundResponse() {
@@ -118,17 +137,22 @@ function applySpaMeta(html, pathname) {
 }
 
 async function serveSpa(request, env, pathname) {
-  const indexRequest = new Request(new URL('/index.html', request.url).toString(), {
+  const clean    = normalizedPath(pathname);
+  const isSpa    = clean === '/';  // only homepage uses applySpaMeta (SPA with dynamic content)
+  const filePath = staticPathForRoute(pathname);
+
+  const fileRequest = new Request(new URL(filePath, request.url).toString(), {
     headers: request.headers,
     method: request.method,
   });
-  const res = await env.ASSETS.fetch(indexRequest);
+  const res  = await env.ASSETS.fetch(fileRequest);
   const html = await res.text();
-  return new Response(applySpaMeta(html, pathname), {
+
+  return new Response(isSpa ? applySpaMeta(html, pathname) : html, {
     status: res.status,
     headers: {
       'Content-Type': 'text/html;charset=utf-8',
-      'Cache-Control': pathname === '/' ? 'public,max-age=300' : 'no-store',
+      'Cache-Control': isSpa ? 'public,max-age=300' : 'no-store',
       'X-Robots-Tag': 'index, follow',
     },
   });
@@ -136,11 +160,16 @@ async function serveSpa(request, env, pathname) {
 
 async function serveSitemap() {
   const staticPages = [
-    { loc: BASE + '/',          changefreq: 'weekly',  priority: '1.0' },
-    { loc: BASE + '/portfolio', changefreq: 'weekly',  priority: '0.8' },
-    { loc: BASE + '/media',     changefreq: 'daily',   priority: '0.8' },
-    { loc: BASE + '/shop',      changefreq: 'weekly',  priority: '0.7' },
-    { loc: BASE + '/kontak',    changefreq: 'monthly', priority: '0.7' },
+    { loc: BASE + '/',                        changefreq: 'weekly',  priority: '1.0' },
+    { loc: BASE + '/portfolio',               changefreq: 'weekly',  priority: '0.9' },
+    { loc: BASE + '/media',                   changefreq: 'daily',   priority: '0.8' },
+    { loc: BASE + '/shop',                    changefreq: 'weekly',  priority: '0.9' },
+    { loc: BASE + '/kontak',                  changefreq: 'monthly', priority: '0.7' },
+    { loc: BASE + '/layanan/neon-box',        changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/huruf-timbul',    changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/banner-spanduk',  changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/stiker-cutting',  changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/akrilik',         changefreq: 'monthly', priority: '0.8' },
   ];
 
   let articles = [];
