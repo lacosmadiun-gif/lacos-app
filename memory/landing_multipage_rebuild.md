@@ -1,6 +1,6 @@
 # Landing Multipage Rebuild
 
-Last updated: 2026-06-09
+Last updated: 2026-06-10
 
 ## Tujuan
 
@@ -20,7 +20,7 @@ Rebuild `landing/` dari SPA monolith (`landing/index.html` 5940 baris) menjadi s
 |---|---|---|
 | `landing/assets/css/main.css` | **DONE** | 742 baris. Extracted dari monolith + tambahan CSS layanan & footer 4-kolom |
 | `landing/assets/js/main.js` | **DONE** | 302 baris. Shared functions. Beberapa fungsi sengaja akan di-override di index.html (lihat catatan di bawah) |
-| `landing/index.html` | **BELUM** | Next task |
+| `landing/index.html` | **DONE** | 5941→3732 baris. Style block removed, SPA pages removed, footer 4-col, Layanan section, main.js linked, function overrides added |
 | `landing/portfolio.html` | **BELUM** | |
 | `landing/shop.html` | **BELUM** | |
 | `landing/kontak.html` | **BELUM** | |
@@ -109,6 +109,66 @@ initReveal();
 - GA: `GT-K58MM6M` + `G-1B05M2SMNS`
 - Base URL: `https://lacosindonesia.com`
 - `NEON_HARGA_PER_CM = 2100`, `NEON_MIN_CM = 100`
+
+## Execution Plan — index.html (Approach: Surgical Edit via PowerShell)
+
+### Kenapa PowerShell, bukan rewrite
+- File baru ~3500 baris. Generate 3500 baris = ~20k output tokens → melebihi limit.
+- Solusi: modifikasi file ORIGINAL via PowerShell (server-side, tidak pakai output tokens besar).
+
+### Step 1 — PowerShell script (1 Bash call)
+Atomik, handle semua perubahan besar:
+
+**HTML changes:**
+1. Remove `<style>...</style>` 2173 baris → replace dengan `<link rel="stylesheet" href="/assets/css/main.css">`
+2. Fix nav logo: hapus `onclick="goPage('home')"`, wrap img dalam `<a href="/">`
+3. Add `style="display:none"` ke `<div id="float-share">`
+4. Fix 3 tombol SPA → `<a href>`:
+   - `goPage('media')` → `<a href="/media">`
+   - `goPage('portfolio')` → `<a href="/portfolio">`
+   - `goPage('shop')` → `<a href="/shop">`
+5. Remove SPA page divs: dari `<!-- SHOP PAGE` sampai tepat sebelum `<!-- FOOTER` (pakai regex `(?s)`)
+6. Replace old 1-kolom footer → 4-kolom `.footer-inner` footer
+
+**JS inline script changes:**
+7. Remove 5 const/let yang redeclaration dari main.js:
+   - `const API = ...`
+   - `const _scriptLoads = {}`
+   - `let _pendingBrief = false`
+   - `let _pendingWaMsg = null`
+   - `let _lbImgs = [], _lbIdx = 0`
+8. Remove `links.forEach(link => { link.addEventListener('click', e => { e.preventDefault(); ...goPage...` — ini BREAK nav!
+9. Remove `initPageFromUrl()` dari init sequence (line ~5907)
+10. Add `<script src="/assets/js/main.js"></script>` sebelum `<script>` inline
+
+### Step 2 — Edit calls (4-5 calls, each small)
+Setelah PowerShell selesai, gunakan Edit tool untuk content baru:
+
+1. **Insert Layanan section** setelah brands marquee (5 `.layanan-card` dengan SVG icon)
+2. **Override functions** di bagian atas inline script (tambahkan setelah `<script>`):
+   - `loadSiteSettings()` — endpoint benar
+   - `loadBrandLogos()` — endpoint benar
+   - `renderBrandLogoMarquee()` — gunakan pfData
+   - `renderMediaHome()` — real `<a href>` links
+   - `handleUpload()` — hapus dead element refs
+   - `buildCatTabs()` — null check
+   - `renderProductCards()` — null check
+   - `filterPortfolioByBrand()` — redirect ke `/portfolio?brand=`
+   - `initReviewsScroll()` — no-op
+3. **Add stubs** setelah overrides:
+   - `function goPage(id) {}`
+   - `function goBack() { history.back(); }`
+   - `function openArticle(slug) { location.href = '/media/' + encodeURIComponent(slug); }`
+   - `function openProductDetail(id) { location.href = '/shop'; }`
+4. **Replace old init sequence** (baris `initPageFromUrl()` sudah dihapus di Step 1, ini pastikan Reviews IIFE ada)
+
+### Step 3 — Verify + commit
+- Cek line count
+- Cek tidak ada `const API` redeclaration
+- Cek Layanan section ada
+- git add + commit + push
+
+---
 
 ## Original index.html Reference Lines
 
