@@ -227,7 +227,7 @@ section { padding: 100px 0; }
   padding: 18px 0; background: var(--bg-panel);
   border-bottom: 1px solid var(--border); border-top: 1px solid var(--border);
 }
-.brands-track { display: inline-flex; gap: 60px; align-items: center; animation: scrollBrands 35s linear infinite; }
+.brands-track { display: inline-flex; gap: 60px; align-items: center; }
 .brand-logo-item { display: flex; align-items: center; justify-content: center; height: 40px; width: 140px; flex-shrink: 0; }
 .brand-logo-item img { max-height: 36px; max-width: 120px; width: auto; height: auto; object-fit: contain; }
 @keyframes scrollBrands { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
@@ -250,8 +250,6 @@ section { padding: 100px 0; }
   }
   .reviews-col { animation: none !important; transform: none !important; }
 }
-/* Brand marquee always scrolls — override reduced-motion for this element */
-.brands-track { animation: scrollBrands 35s linear infinite !important; }
 
 .sim-wrapper { display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: start; }
 

@@ -163,7 +163,6 @@
     rel="stylesheet">
 
   <link rel="stylesheet" href="/assets/css/main.css">
-  <style>.brands-track{animation:scrollBrands 35s linear infinite!important;}</style>
 </head>
 
 <body>
@@ -3572,7 +3571,6 @@
         if (!_brandLogosLanding.length) { if (wrap) wrap.style.display = 'none'; return; }
         const activeBrandSlugs = new Set();
         pfData.forEach(p => (p.brand_slugs || []).forEach(slug => activeBrandSlugs.add(slug)));
-        // Duplikasi untuk infinite scroll seamless
         const items = _brandLogosLanding.map(l => {
           const slug = l.portfolio_slug || '';
           const click = slug && activeBrandSlugs.has(slug)
@@ -3582,8 +3580,24 @@
           return `<div class="brand-logo-item" ${click} title="${label}"><img src="${l.url}" alt="${label}" loading="lazy" decoding="async"></div>`;
         }).join('');
         track.innerHTML = items + items;
-        track.style.animation = 'scrollBrands 35s linear infinite';
         if (wrap) wrap.style.display = '';
+        let pos = 0;
+        let paused = false;
+        let halfWidth = 0;
+        if (wrap) {
+          wrap.addEventListener('mouseenter', () => { paused = true; });
+          wrap.addEventListener('mouseleave', () => { paused = false; });
+        }
+        function tickMarquee() {
+          if (!halfWidth) halfWidth = track.scrollWidth / 2;
+          if (!paused && halfWidth > 0) {
+            pos -= 0.5;
+            if (-pos >= halfWidth) pos = 0;
+            track.style.transform = 'translateX(' + pos + 'px)';
+          }
+          requestAnimationFrame(tickMarquee);
+        }
+        requestAnimationFrame(tickMarquee);
     }
 
     // =============================================================================
