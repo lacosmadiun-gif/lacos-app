@@ -77,6 +77,9 @@
       .wiz-dot .wd-label { font-size: 9px; }
       .wiz-nav .btn { flex: 1; text-align: center; }
     }
+    .template-card img { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:8px; margin-bottom:8px; display:block; }
+    .tc-desc { font-size:12px; color:var(--gray-muted); margin:4px 0 0; line-height:1.4; font-family:var(--font-main); font-weight:400; letter-spacing:0; text-transform:none; }
+    .tc-price { font-size:12px; font-weight:700; color:var(--red); display:block; margin-top:6px; }
   </style>
 </head>
 
@@ -222,7 +225,8 @@
           <div class="wiz-step" id="wiz-step-3">
             <div class="form-group" id="sim-variant-field" style="display:none;">
               <label>Spesifikasi / Tipe</label>
-              <select id="sim-variant" onchange="onVariantChange()"></select>
+              <select id="sim-variant" onchange="onVariantChange()" style="display:none;"></select>
+              <div id="sim-variant-cards" class="option-cards"></div>
             </div>
             <!-- Global option preview (shared across all groups) -->
             <div id="sim-preview">
@@ -244,6 +248,7 @@
 
           <!-- STEP 4: Hasil Estimasi -->
           <div class="wiz-step" id="wiz-step-4">
+            <div id="wiz-recap"></div>
             <div class="sim-result" id="sim-result">
               <h3>Estimasi Harga</h3>
               <div style="font-size:11px;color:#888;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;">Total Estimasi</div>
@@ -287,6 +292,26 @@
             <button class="btn btn-red" id="wiz-next" onclick="wizNext()">Lanjut</button>
           </div>
 
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST -->
+  <section style="background:var(--bg-panel);padding:60px 0;">
+    <div class="container">
+      <div class="pros-grid">
+        <div class="pro-item reveal">
+          <h4>Harga Final Dikonfirmasi</h4>
+          <p>Estimasi ini belum mengikat. Harga final dikonfirmasi setelah konsultasi desain dan survey lapangan.</p>
+        </div>
+        <div class="pro-item reveal reveal-d1">
+          <h4>Produksi In-House</h4>
+          <p>Dikerjakan langsung di workshop LACOS, Madiun. Tidak ada subkon — kontrol kualitas penuh dari bahan baku hingga pemasangan.</p>
+        </div>
+        <div class="pro-item reveal reveal-d2">
+          <h4>Garansi Material &amp; Pasang</h4>
+          <p>Setiap produk bergaransi. Jika ada kerusakan dalam masa garansi, kami tangani tanpa biaya tambahan.</p>
         </div>
       </div>
     </div>
@@ -365,6 +390,28 @@
       reader.readAsDataURL(file);
     }
 
+    function _buildBriefSummary() {
+      const p = catProd.find(x => x.id === selProd);
+      if (!p) return '';
+      const model = p.pricing_model || 'area';
+      let dim = '';
+      if (model === 'area') {
+        const w = document.getElementById('width')?.value;
+        const h = document.getElementById('height')?.value;
+        if (w && h) dim = ' ' + w + '\xD7' + h + 'cm';
+      } else if (model === 'pcs') {
+        const q = document.getElementById('qty')?.value;
+        if (q) dim = ' ' + q + 'pcs';
+      } else if (model === 'letter') {
+        const tx = _letterRows.filter(r => r.text).map(r => r.text).join(', ');
+        if (tx) dim = ' — "' + tx + '"';
+      } else if (model === 'neon') {
+        const tx = document.getElementById('neon-text')?.value;
+        if (tx) dim = ' — "' + tx + '"';
+      }
+      const total = document.getElementById('total')?.innerText || '';
+      return p.nama + dim + ' — Estimasi ' + total;
+    }
     async function downloadBriefAndOrder() {
       if (!selProd || !selVar) { showToast('Harap pilih produk dan varian terlebih dahulu.', 'warning'); return; }
       if (document.getElementById('total').innerText === 'Rp —') {
@@ -372,6 +419,8 @@
         return;
       }
       _pendingBrief = true;
+      const briefEl = document.getElementById('orderBrief');
+      if (briefEl && !briefEl.value) briefEl.value = _buildBriefSummary();
       openModal('brief');
     }
 
@@ -1253,6 +1302,12 @@
       liveCalc();
     }
 
+    const _PROD_DESC = {
+      area:   'Signage kotak dengan backboard. Ukuran custom, harga per luas area.',
+      pcs:    'Dipesan per buah. Ideal untuk kebutuhan satuan atau massal.',
+      letter: 'Huruf timbul mandiri tanpa backboard. Harga per huruf.',
+      neon:   'LED neon flex untuk teks atau logo. Cahaya soft, tahan lama.',
+    };
     function renderProductCards(list) {
       const grid = document.getElementById('template-grid');
       grid.innerHTML = '';
@@ -1260,7 +1315,21 @@
         const card = document.createElement('div');
         card.className = 'template-card'; if (i === 0) card.classList.add('active');
         card.dataset.id = p.id;
-        card.innerHTML = `<h4>${p.nama}</h4>`;
+        const model = p.pricing_model || 'area';
+        const firstV = p.variants?.[0];
+        let priceStr = '';
+        if (firstV) {
+          if (model === 'pcs')         priceStr = 'Mulai ' + rupiah(firstV.harga_per_pcs || 0) + '/pcs';
+          else if (model === 'letter') priceStr = 'Mulai ' + rupiah(firstV.harga_per_m2 || 0) + '/cm';
+          else if (model === 'neon')   priceStr = 'Mulai ' + rupiah(firstV.harga_per_pcs || 0) + '/cm';
+          else                         priceStr = 'Mulai ' + rupiah(firstV.harga_per_m2 || 0) + '/m²';
+        }
+        card.innerHTML = `
+          ${p.foto_url ? `<img src="${p.foto_url}" alt="${p.nama}" loading="lazy">` : ''}
+          <h4>${p.nama}</h4>
+          <p class="tc-desc">${_PROD_DESC[model] || ''}</p>
+          ${priceStr ? `<span class="tc-price">${priceStr}</span>` : ''}
+        `;
         card.addEventListener('click', () => { pickProd(p.id); });
         grid.appendChild(card);
       });
@@ -1383,6 +1452,30 @@
           if (minEl && firstV.min_order > 1) minEl.textContent = `Minimum order: ${firstV.min_order} pcs`;
         }
       } else { vField.style.display = 'none'; }
+      // Render variant cards
+      const vcEl = document.getElementById('sim-variant-cards');
+      if (vcEl) {
+        vcEl.innerHTML = '';
+        if (p && p.variants && p.variants.length > 1 && !isLetter) {
+          p.variants.forEach(v => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'option-card' + (v.id === selVar ? ' active' : '');
+            btn.dataset.id = v.id;
+            let addTxt = '';
+            if (isPcs)       addTxt = `<span class="opt-price">${rupiah(v.harga_per_pcs || 0)}/pcs</span>`;
+            else if (isNeon) addTxt = `<span class="opt-price">${rupiah(v.harga_per_pcs || 0)}/cm</span>`;
+            else             addTxt = `<span class="opt-price">${rupiah(v.harga_per_m2 || 0)}/m²</span>`;
+            btn.innerHTML = `<span class="opt-name">${v.nama}</span>${addTxt}`;
+            btn.addEventListener('click', () => {
+              document.getElementById('sim-variant').value = v.id;
+              _syncVariantCards(v.id);
+              onVariantChange();
+            });
+            vcEl.appendChild(btn);
+          });
+        }
+      }
       _showRateHint();
     }
     // ── Option Groups ─────────────────────────────────────────────────────────
@@ -1606,7 +1699,7 @@
       if (shortV) {
         const p = catProd.find(x => x.id === prodId);
         const fullV = _resolveId(shortV, p?.variants || []);
-        if (fullV) { document.getElementById('sim-variant').value = fullV; selVar = fullV; }
+        if (fullV) { document.getElementById('sim-variant').value = fullV; selVar = fullV; _syncVariantCards(fullV); }
       }
       const rowsRaw = params.get('rows');
       const qty = params.get('q'), w = params.get('w'), h = params.get('h');
@@ -1660,6 +1753,11 @@
         const minEl = document.getElementById('sim-min-order');
         if (minEl) minEl.textContent = v?.min_order > 1 ? `Minimum order: ${v.min_order} pcs` : '';
       }
+    }
+    function _syncVariantCards(id) {
+      document.querySelectorAll('#sim-variant-cards .option-card').forEach(c => {
+        c.classList.toggle('active', c.dataset.id === id);
+      });
     }
 
     async function loadCatalog() {
@@ -1814,8 +1912,39 @@
         const note = document.getElementById('wiz-no-options');
         if (note) note.style.display = noOpts ? '' : 'none';
       }
-      if (n === 4) calculate();
+      if (n === 4) { renderWizRecap(); calculate(); }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderWizRecap() {
+      const el = document.getElementById('wiz-recap');
+      if (!el) return;
+      const p = catProd.find(x => x.id === selProd);
+      if (!p) { el.innerHTML = ''; return; }
+      const model = p.pricing_model || 'area';
+      const v = p.variants?.find(x => x.id === selVar);
+      let dim = '';
+      if (model === 'area') {
+        const w = document.getElementById('width')?.value;
+        const h = document.getElementById('height')?.value;
+        if (w && h) dim = w + ' \xD7 ' + h + ' cm';
+      } else if (model === 'pcs') {
+        const q = document.getElementById('qty')?.value;
+        if (q) dim = q + ' pcs';
+      } else if (model === 'letter') {
+        _syncLetterRowsFromDom();
+        dim = _letterRows.filter(r => r.text).map(r => '"' + r.text + '" ' + r.tinggi + 'cm').join(', ');
+      } else if (model === 'neon') {
+        const tx = document.getElementById('neon-text')?.value;
+        const nh = document.getElementById('neon-height')?.value;
+        dim = _neonMode === 'logo' ? 'Logo custom' : (tx ? '"' + tx + '" ' + nh + 'cm' : '');
+      }
+      const opts = [...document.querySelectorAll('#sim-option-groups .option-card.active')]
+        .filter(c => c.dataset.isNone !== '1')
+        .map(c => c.dataset.nama || c.querySelector('.opt-name')?.textContent || '')
+        .filter(Boolean);
+      const parts = [p.nama, dim, v && p.variants.length > 1 ? v.nama : '', ...opts].filter(Boolean);
+      el.innerHTML = '<div style="padding:12px 16px;background:var(--bg-panel);border-radius:10px;border:1px solid var(--border);margin-bottom:16px;font-size:13px;color:var(--gray-muted);line-height:1.6;"><strong style="color:var(--white);font-size:14px;">' + parts[0] + '</strong><br>' + parts.slice(1).join(' \xB7 ') + '</div>';
     }
 
     function updateWizUI() {
