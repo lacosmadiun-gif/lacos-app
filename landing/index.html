@@ -3520,15 +3520,7 @@
       const src = (isMobile && _siteSettings.hero_video_mobile_url)
         ? _siteSettings.hero_video_mobile_url
         : (_siteSettings.hero_video_url || '');
-      // Set R2 poster first — shown for reduced-motion users AND as video placeholder
       if (_siteSettings.hero_poster_url) vid.poster = _siteSettings.hero_poster_url;
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        // Respect preference: show poster only, no video playback
-        vid.removeAttribute('autoplay');
-        vid.removeAttribute('src');
-        vid.load();
-        return;
-      }
       if (src) {
         if (vid.src !== src) { vid.src = src; vid.load(); }
         vid.play().catch(() => {});
