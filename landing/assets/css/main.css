@@ -248,7 +248,8 @@ section { padding: 100px 0; }
     animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
     scroll-behavior: auto !important; transition-duration: 0.001ms !important;
   }
-  .brands-track, .reviews-col { animation: none !important; transform: none !important; }
+  .reviews-col { animation: none !important; transform: none !important; }
+  .brands-track { animation: scrollBrands 35s linear infinite !important; }
 }
 
 .sim-wrapper { display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: start; }
