@@ -267,15 +267,9 @@
     <!-- HERO -->
     <section class="hero" style="padding:0;">
       <video id="hero-video-el" autoplay loop muted playsinline class="hero-video"
+        src="https://videos.pexels.com/video-files/20507422/20507422-hd_1920_1080_30fps.mp4"
+        poster="https://images.unsplash.com/photo-1565374790-43e0d44b8c80?w=1280&q=60&fm=webp"
         preload="none" fetchpriority="low"></video>
-      <script>
-        (function(){
-          const conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-          const slow=conn&&(conn.saveData||['slow-2g','2g','3g'].includes(conn.effectiveType));
-          const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if(slow||reduce){ const v=document.getElementById('hero-video-el'); v.removeAttribute('autoplay'); v.removeAttribute('src'); }
-        })();
-      </script>
       <div class="hero-overlay"></div>
       <div class="container">
         <div class="hero-content">
