@@ -33,6 +33,10 @@ const ROUTE_META = {
     title: 'Kontak LACOS Indonesia | Konsultasi Signage & Neon Box Madiun',
     desc: 'Hubungi LACOS Indonesia untuk konsultasi neon box, papan nama toko, huruf timbul, signage, dan branding visual di Madiun.',
   },
+  '/estimasi': {
+    title: 'Estimasi Harga Neon Box, Huruf Timbul & Signage Online | LACOS Madiun',
+    desc: 'Hitung estimasi harga neon box, huruf timbul, banner, dan akrilik secara instan. Pilih produk, masukkan ukuran, dapatkan estimasi harga dan brief PDF.',
+  },
 };
 
 function canonicalPath(pathname) {
@@ -166,6 +170,7 @@ async function serveSitemap() {
     { loc: BASE + '/media',                   changefreq: 'daily',   priority: '0.8' },
     { loc: BASE + '/shop',                    changefreq: 'weekly',  priority: '0.9' },
     { loc: BASE + '/kontak',                  changefreq: 'monthly', priority: '0.7' },
+    { loc: BASE + '/estimasi',                changefreq: 'monthly', priority: '0.8' },
     { loc: BASE + '/layanan/neon-box',        changefreq: 'monthly', priority: '0.8' },
     { loc: BASE + '/layanan/huruf-timbul',    changefreq: 'monthly', priority: '0.8' },
     { loc: BASE + '/layanan/banner-spanduk',  changefreq: 'monthly', priority: '0.8' },
@@ -661,6 +666,11 @@ export async function onRequest({ request, env }) {
 
   if (url.hostname === 'www.lacosindonesia.com') {
     return Response.redirect(`${BASE}${url.pathname}${url.search}`, 301);
+  }
+
+  // Deep link lama (QR di PDF brief) menunjuk ke /?p=... — simulator sekarang di /estimasi
+  if (path === '/' && url.searchParams.has('p')) {
+    return Response.redirect(`${BASE}/estimasi${url.search}`, 301);
   }
 
   if (isKnownBadUnitPath(path)) {
