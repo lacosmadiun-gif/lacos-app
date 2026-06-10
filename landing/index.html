@@ -3650,24 +3650,6 @@
       location.href = '/portfolio' + (slug ? '?brand=' + encodeURIComponent(slug) : '');
     }
 
-    // renderMediaHome: use real <a href> links instead of openArticle() SPA call
-    function renderMediaHome(articles) {
-      const grid = document.getElementById('media-grid-home');
-      if (!grid) return;
-      grid.innerHTML = (articles || []).slice(0, 3).map(a => {
-        const slug = encodeURIComponent(a.slug || a.id);
-        const img = a.cover_url || a.foto_url || '';
-        return `<a href="/media/${slug}" class="media-card">
-          ${img ? `<div class="media-card-thumb"><img src="${img}" alt="${a.judul || ''}" loading="lazy" decoding="async"></div>` : ''}
-          <div class="media-card-body">
-            <p class="media-card-cat">${a.kategori || 'Artikel'}</p>
-            <h3 class="media-card-title">${a.judul || ''}</h3>
-            <p class="media-card-excerpt">${a.excerpt || a.ringkasan || ''}</p>
-          </div>
-        </a>`;
-      }).join('');
-    }
-
     // handleUpload: remove dead element refs (pdf-img-ref etc. no longer exist)
     function handleUpload(type, inputEl) {
       const file = inputEl && inputEl.files && inputEl.files[0];
