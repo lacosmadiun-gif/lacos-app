@@ -3606,45 +3606,6 @@
     function openArticle(slug) { location.href = '/media/' + encodeURIComponent(slug); }
     function openProductDetail(id) { location.href = '/shop'; }
 
-    // loadSiteSettings: use correct endpoint /public/site-settings
-    // Fallback: kalau hero_video_url kosong / fetch gagal → sembunyikan video,
-    // hero-overlay gradient tetap tampil (bukan kotak hitam).
-    async function loadSiteSettings() {
-      const v = document.getElementById('hero-video-el');
-      try {
-        const r = await fetch(API + '/public/site-settings');
-        if (!r.ok) { if (v) v.style.display = 'none'; return; }
-        const d = await r.json();
-        const url = d.hero_video_url;
-        if (v) {
-          if (url) { v.src = url; }
-          else { v.style.display = 'none'; }
-        }
-      } catch (_) {
-        if (v) v.style.display = 'none';
-      }
-    }
-
-    // loadBrandLogos: use correct endpoint /public/brand-logos
-    async function loadBrandLogos() {
-      const track = document.getElementById('brands-track');
-      if (!track) return;
-      try {
-        const r = await fetch(API + '/public/brand-logos');
-        if (!r.ok) return;
-        const brands = await r.json();
-        window._brandLogosLanding = brands;
-        // API /public/brand-logos pakai field `url` (bukan `logo_url`)
-        const logos = brands.filter(b => b.url || b.logo_url).slice(0, 16);
-        if (!logos.length) return;
-        // Konten di-dobel supaya animasi scrollBrands (translateX 0 → -50%) loop mulus
-        const html = logos.map(b =>
-          `<div class="brand-logo-item"><img src="${b.url || b.logo_url}" alt="${b.nama || ''}" loading="lazy" decoding="async"></div>`
-        ).join('');
-        track.innerHTML = html + html;
-      } catch (_) {}
-    }
-
     // filterPortfolioByBrand: redirect to /portfolio page (no SPA)
     function filterPortfolioByBrand(slug) {
       location.href = '/portfolio' + (slug ? '?brand=' + encodeURIComponent(slug) : '');
