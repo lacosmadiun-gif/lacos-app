@@ -3582,6 +3582,7 @@
           return `<div class="brand-logo-item" ${click} title="${label}"><img src="${l.url}" alt="${label}" loading="lazy" decoding="async"></div>`;
         }).join('');
         track.innerHTML = items + items;
+        track.style.animation = 'scrollBrands 35s linear infinite';
         if (wrap) wrap.style.display = '';
     }
 
