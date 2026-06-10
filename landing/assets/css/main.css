@@ -24,7 +24,9 @@ body {
   overflow-x: hidden;
   scroll-behavior: smooth;
   line-height: 1.6;
+  animation: pageFadeIn 0.35s ease-out;
 }
+@keyframes pageFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 a { text-decoration: none; color: inherit; }
 
@@ -134,6 +136,7 @@ nav {
   -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px);
   border-bottom: 1px solid var(--border); transition: 0.4s;
 }
+nav.scrolled { background: rgba(7,7,7,0.97); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 
 .nav-wrap { display: flex; justify-content: space-between; align-items: center; height: 80px; }
 
@@ -557,6 +560,17 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
   box-shadow: 0 10px 30px rgba(37,211,102,0.4); animation: pulseWA 2s infinite;
 }
 .wa-bubble svg { width: 32px; height: 32px; fill: #fff; }
+
+/* Back to top — bottom 96px supaya tidak nutup .wa-bubble */
+#back-to-top {
+  position: fixed; bottom: 96px; right: 24px; width: 44px; height: 44px;
+  border-radius: 50%; border: 1px solid var(--border); background: var(--bg-panel);
+  color: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center;
+  opacity: 0; visibility: hidden; transform: translateY(8px); transition: 0.25s; z-index: 999;
+}
+#back-to-top.show { opacity: 1; visibility: visible; transform: translateY(0); }
+#back-to-top:hover { border-color: var(--red); color: var(--red); }
+
 @keyframes pulseWA {
   0%   { box-shadow: 0 0 0 0 rgba(37,211,102,0.6); }
   70%  { box-shadow: 0 0 0 20px rgba(37,211,102,0); }

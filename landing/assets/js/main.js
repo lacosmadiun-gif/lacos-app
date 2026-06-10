@@ -265,34 +265,85 @@ async function loadBrandLogos() {
     if (!brands.length) return;
     const logos = brands.filter(b => b.logo_url).slice(0, 16);
     if (!logos.length) return;
-    const doubled = [...logos, ...logos];
-    track.innerHTML = doubled.map(b =>
+    // Konten di-dobel supaya animasi scrollBrands (translateX 0 → -50%) loop mulus
+    const html = logos.map(b =>
       `<div class="brand-logo-item"><img src="${b.logo_url}" alt="${b.nama || ''}" loading="lazy" decoding="async"></div>`
     ).join('');
+    track.innerHTML = html + html;
   } catch (_) {}
 }
 
+// Brands marquee: pause-on-hover (track element persists, innerHTML replacement aman)
+(function() {
+  const wrap = document.getElementById('brands-marquee-wrap');
+  const track = document.getElementById('brands-track');
+  if (wrap && track) {
+    wrap.addEventListener('mouseenter', () => track.style.animationPlayState = 'paused');
+    wrap.addEventListener('mouseleave', () => track.style.animationPlayState = 'running');
+  }
+})();
+
 // ── Reviews infinite scroll ───────────────────────────────────────────────────
 function initReviewsScroll() {
-  const cols = document.querySelectorAll('.reviews-col');
+  const wrap = document.getElementById('rv-wrap');
+  if (!wrap) return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const cols = [0, 1, 2].map(i => document.getElementById('rv-col-' + i)).filter(Boolean);
   if (!cols.length) return;
-  const speeds = [0.4, 0.28, 0.34];
-  const positions = Array.from(cols).map(() => 0);
-  let lastTime = null;
-  function tick(ts) {
-    if (!lastTime) lastTime = ts;
-    const dt = Math.min(ts - lastTime, 50);
-    lastTime = ts;
-    cols.forEach((col, i) => {
-      const maxScroll = col.scrollHeight / 2;
-      positions[i] += speeds[i] * dt * 0.06;
-      if (positions[i] >= maxScroll) positions[i] -= maxScroll;
-      col.style.transform = `translateY(-${positions[i]}px)`;
-    });
+  const speeds = [0.40, 0.62, 0.50];
+  const pos = cols.map(() => 0);
+  let paused = false;
+  wrap.addEventListener('mouseenter', () => paused = true);
+  wrap.addEventListener('mouseleave', () => paused = false);
+  function tick() {
+    if (!paused) {
+      cols.forEach((col, i) => {
+        pos[i] -= speeds[i];
+        const half = col.scrollHeight / 2;
+        if (-pos[i] >= half) pos[i] = 0;
+        col.style.transform = 'translateY(' + pos[i] + 'px)';
+      });
+    }
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
 }
+
+// ── Reading progress bar ─────────────────────────────────────────────────────
+(function() {
+  const bar = document.getElementById('reading-progress');
+  if (!bar) return;
+  function update() {
+    const doc = document.documentElement;
+    const scrolled = doc.scrollTop || document.body.scrollTop;
+    const total = doc.scrollHeight - doc.clientHeight;
+    bar.style.width = (total > 0 ? Math.min(scrolled / total * 100, 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+
+// ── Nav scrolled state ───────────────────────────────────────────────────────
+(function() {
+  const nav = document.querySelector('nav');
+  if (!nav) return;
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 80);
+  }, { passive: true });
+})();
+
+// ── Back to top button ───────────────────────────────────────────────────────
+(function() {
+  const btn = document.createElement('button');
+  btn.id = 'back-to-top';
+  btn.setAttribute('aria-label', 'Kembali ke atas');
+  btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>';
+  btn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.body.appendChild(btn);
+  window.addEventListener('scroll', () => {
+    btn.classList.toggle('show', window.scrollY > 400);
+  }, { passive: true });
+})();
 
 // ── Init on DOM ready ─────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {

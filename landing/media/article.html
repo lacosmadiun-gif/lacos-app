@@ -192,6 +192,8 @@
       const date = a.published_at
         ? new Date(a.published_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
         : '';
+      const words = ((a.konten || '') + ' ' + (a.ringkasan || '')).trim().split(/\s+/).filter(Boolean).length;
+      const readMin = Math.max(1, Math.round(words / 200));
       const articleUrl = 'https://lacosindonesia.com/media/' + encodeURIComponent(slug);
       const waText = encodeURIComponent('Baca artikel ini: ' + a.judul + ' — ' + articleUrl);
 
@@ -239,6 +241,7 @@
         <div class="article-meta">
           ${a.kategori ? `<span class="article-cat">${esc(a.kategori)}</span>` : ''}
           ${date ? `<span class="article-date">${date}</span>` : ''}
+          <span class="article-date">${readMin} menit baca</span>
         </div>
         <h1 class="article-title">${esc(a.judul)}</h1>
         ${a.ringkasan ? `<p class="article-lead">${esc(a.ringkasan)}</p>` : ''}
