@@ -268,7 +268,6 @@
     <section class="hero" style="padding:0;">
       <video id="hero-video-el" autoplay loop muted playsinline class="hero-video"
         src="https://videos.pexels.com/video-files/20507422/20507422-hd_1920_1080_30fps.mp4"
-        poster="https://images.unsplash.com/photo-1565374790-43e0d44b8c80?w=1280&q=60&fm=webp"
         preload="none" fetchpriority="low"></video>
       <div class="hero-overlay"></div>
       <div class="container">
@@ -3517,18 +3516,19 @@
     function _applyHeroVideo() {
       const vid = document.getElementById('hero-video-el');
       if (!vid) return;
+      const isMobile = window.innerWidth <= 768;
+      const src = (isMobile && _siteSettings.hero_video_mobile_url)
+        ? _siteSettings.hero_video_mobile_url
+        : (_siteSettings.hero_video_url || '');
+      // Set R2 poster first — shown for reduced-motion users AND as video placeholder
+      if (_siteSettings.hero_poster_url) vid.poster = _siteSettings.hero_poster_url;
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        // Respect preference: show poster only, no video playback
         vid.removeAttribute('autoplay');
         vid.removeAttribute('src');
         vid.load();
         return;
       }
-      const isMobile = window.innerWidth <= 768;
-      const src = (isMobile && _siteSettings.hero_video_mobile_url)
-        ? _siteSettings.hero_video_mobile_url
-        : (_siteSettings.hero_video_url || '');
-      // Set poster untuk LCP — tampil instant sebelum video di-decode
-      if (_siteSettings.hero_poster_url) vid.poster = _siteSettings.hero_poster_url;
       if (src) {
         if (vid.src !== src) { vid.src = src; vid.load(); }
         vid.play().catch(() => {});
