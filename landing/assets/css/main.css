@@ -249,8 +249,9 @@ section { padding: 100px 0; }
     scroll-behavior: auto !important; transition-duration: 0.001ms !important;
   }
   .reviews-col { animation: none !important; transform: none !important; }
-  .brands-track { animation: scrollBrands 35s linear infinite !important; }
 }
+/* Brand marquee always scrolls — override reduced-motion for this element */
+.brands-track { animation: scrollBrands 35s linear infinite !important; }
 
 .sim-wrapper { display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: start; }
 
