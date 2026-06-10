@@ -1,6 +1,6 @@
 # Brief: Landing Page — Fix Animasi & UI/UX Polish
 
-> Status: BELUM DIKERJAKAN. Update file ini setiap selesai 1 step (ubah `[ ]` jadi `[x]`).
+> Status: SELESAI (commit 8e6e1f4, pushed ke origin/main 2026-06-10). Update file ini setiap selesai 1 step (ubah `[ ]` jadi `[x]`).
 > Worker file ini adalah single source of truth — kalau context window habis, baca file ini dan lanjut dari step yang belum dicentang.
 
 ## Konteks Proyek
@@ -227,7 +227,7 @@ Cek apakah rules berikut ADA. Kalau belum, tambahkan:
 3. Pastikan tidak ada `const`/`let` redeclaration baru di inline script
 4. Cek file HTML lain (`portfolio.html`, `shop.html`, `kontak.html`, `media/index.html`, 5 layanan) tetap load `main.js` → fitur baru (progress bar, back-to-top, nav scrolled) otomatis aktif di semua
 
-## STEP 11 — [ ] Commit + push
+## STEP 11 — [x] Commit + push (8e6e1f4)
 
 ```
 git add landing/
