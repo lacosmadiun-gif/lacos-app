@@ -58,6 +58,8 @@ function getAllowedOrigin(request, env) {
     'https://www.lacosindonesia.com',
     'http://localhost:3000',    // frontend serve (npx serve)
     'http://127.0.0.1:3000',
+    'http://localhost:5500',    // frontend serve (npx serve --listen 5500)
+    'http://127.0.0.1:5500',
     'http://localhost:8788',
     'http://127.0.0.1:8788',
     'http://localhost:9000',    // Quasar dev server (mobile browser dev)
