@@ -331,7 +331,43 @@ export function createFinanceHandler({
             }),
           });
           if (!saved) return err('Gagal buat akun', 500, origin);
-          return ok(Array.isArray(data) ? data[0] : data, origin);
+          const newAccount = (Array.isArray(data) ? data[0] : data) as Record<string, unknown>;
+
+          // Auto-create COA entry dan link ke akun baru
+          let coaWarning: string | null = null;
+          try {
+            const [parentRes, existRes] = await Promise.all([
+              sbFetch(env, '/chart_of_accounts?kode=eq.1-1100&select=id&limit=1'),
+              sbFetch(env, '/chart_of_accounts?kode=like.1-11*&is_header=eq.false&select=kode&order=kode.desc&limit=20'),
+            ]);
+            const parentId = Array.isArray(parentRes.data) && parentRes.data[0]
+              ? (parentRes.data[0] as Record<string, string>).id : null;
+            const maxSeq = (Array.isArray(existRes.data) ? existRes.data as Record<string, string>[] : [])
+              .reduce((m, c) => {
+                const match = c.kode?.match(/^1-11(\d+)$/);
+                const n = match ? parseInt(match[1], 10) : 0;
+                return n > m ? n : m;
+              }, 0);
+            const newKode = `1-11${String(maxSeq + 1).padStart(2, '0')}`;
+            const { ok: coaSaved } = await sbFetch(env, '/chart_of_accounts', {
+              method: 'POST',
+              body: JSON.stringify({
+                kode: newKode,
+                nama: body.nama,
+                tipe: 'asset',
+                normal_balance: 'debit',
+                parent_id: parentId,
+                linked_account_id: newAccount.id,
+                is_system: false,
+                is_header: false,
+              }),
+            });
+            if (!coaSaved) coaWarning = 'Akun dibuat, tapi COA entry gagal. Link manual dari tab COA.';
+          } catch {
+            coaWarning = 'Akun dibuat, tapi COA entry gagal. Link manual dari tab COA.';
+          }
+
+          return ok({ ...newAccount, coa_warning: coaWarning }, origin);
         }
         return err('Method tidak diizinkan', 405, origin);
       }

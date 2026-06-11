@@ -9053,12 +9053,13 @@
               if (_akunEditId) {
                 await api('PUT', `/finance/accounts/${_akunEditId}`, { nama, tipe, saldo_awal });
               } else {
-                await api('POST', '/finance/accounts', { nama, tipe, saldo_awal });
+                const res = await api('POST', '/finance/accounts', { nama, tipe, saldo_awal });
+                if (res?.coa_warning) toast(res.coa_warning, 'warn');
               }
               cModal('mo-akun');
               await loadAkun();
               rAkun();
-              toast(_akunEditId ? 'Akun diperbarui' : 'Akun ditambahkan');
+              toast(_akunEditId ? 'Akun diperbarui' : 'Akun ditambahkan + COA entry dibuat');
             } catch { toast('Gagal simpan akun'); }
           }
 
