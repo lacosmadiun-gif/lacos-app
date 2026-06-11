@@ -3082,89 +3082,94 @@
           </div>
 
           <!-- Modal: Jurnal Manual -->
-          <div class="modal-overlay" id="modal-manual-journal" style="display:none" onclick="if(event.target===this)closeManualJournal()">
-            <div class="modal" style="max-width:640px;width:95vw">
-              <div class="modal-title">Buat Jurnal Manual</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
-                <div>
-                  <div class="field-label">Tanggal</div>
-                  <input type="date" id="jm-tanggal" class="field-input">
+          <div class="overlay" id="modal-manual-journal" onclick="if(event.target===this)cModal('modal-manual-journal')">
+            <div class="modal" style="width:620px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
+              <div class="mhd">
+                <span class="mtitle">Buat Jurnal Manual</span>
+                <button class="btn-icon" onclick="cModal('modal-manual-journal')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              </div>
+              <div class="mbd" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                  <div>
+                    <label class="lbl">Tanggal</label>
+                    <input type="date" id="jm-tanggal" class="inp">
+                  </div>
+                  <div>
+                    <label class="lbl">Memo / Keterangan</label>
+                    <input type="text" id="jm-memo" class="inp" placeholder="Deskripsi jurnal">
+                  </div>
                 </div>
                 <div>
-                  <div class="field-label">Memo / Keterangan</div>
-                  <input type="text" id="jm-memo" class="field-input" placeholder="Deskripsi jurnal">
+                  <label class="lbl" style="margin-bottom:8px">Baris Jurnal</label>
+                  <div style="overflow-x:auto">
+                    <table style="width:100%;border-collapse:collapse;min-width:460px">
+                      <thead>
+                        <tr style="border-bottom:1px solid var(--border)">
+                          <th style="text-align:left;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600">Akun COA</th>
+                          <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600;width:130px">Debit</th>
+                          <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600;width:130px">Kredit</th>
+                          <th style="width:28px"></th>
+                        </tr>
+                      </thead>
+                      <tbody id="jm-lines"></tbody>
+                    </table>
+                  </div>
+                  <button onclick="addJmLine()" class="btn btn-ghost" style="font-size:11px;padding:5px 12px;margin-top:8px">+ Tambah Baris</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:16px;padding:10px 12px;background:var(--bg2);border-radius:var(--r1);font-size:12px">
+                  <span><span style="color:var(--text3)">Debit:</span> <span id="jm-total-debit" style="font-weight:700">Rp 0</span></span>
+                  <span><span style="color:var(--text3)">Kredit:</span> <span id="jm-total-kredit" style="font-weight:700">Rp 0</span></span>
+                  <span id="jm-balance-status" style="font-size:11px;margin-left:auto"></span>
                 </div>
               </div>
-              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;letter-spacing:.5px">Baris Jurnal</div>
-              <div style="overflow-x:auto">
-                <table style="width:100%;border-collapse:collapse;min-width:460px">
-                  <thead>
-                    <tr style="border-bottom:1px solid var(--border)">
-                      <th style="text-align:left;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600">Akun COA</th>
-                      <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600;width:130px">Debit</th>
-                      <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600;width:130px">Kredit</th>
-                      <th style="width:28px"></th>
-                    </tr>
-                  </thead>
-                  <tbody id="jm-lines"></tbody>
-                </table>
-              </div>
-              <button onclick="addJmLine()" class="btn btn-ghost" style="font-size:11px;padding:5px 12px;margin-top:8px">+ Tambah Baris</button>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-                <div style="font-size:12px">
-                  <span style="color:var(--text3)">Debit:</span> <span id="jm-total-debit" style="font-weight:700">Rp 0</span>
-                  &nbsp;&nbsp;
-                  <span style="color:var(--text3)">Kredit:</span> <span id="jm-total-kredit" style="font-weight:700">Rp 0</span>
-                  &nbsp;&nbsp;
-                  <span id="jm-balance-status" style="font-size:11px"></span>
-                </div>
-                <div style="display:flex;gap:8px">
-                  <button class="btn btn-ghost" onclick="closeManualJournal()">Batal</button>
-                  <button class="btn btn-acc" id="jm-save-btn" onclick="saveManualJournal()">Simpan</button>
-                </div>
+              <div class="mft">
+                <button class="btn btn-ghost" onclick="cModal('modal-manual-journal')">Batal</button>
+                <button class="btn btn-acc" id="jm-save-btn" onclick="saveManualJournal()">Simpan</button>
               </div>
             </div>
           </div>
 
           <!-- Modal: Tambah COA -->
-          <div class="modal-overlay" id="modal-add-coa" style="display:none" onclick="if(event.target===this)closeAddCoa()">
-            <div class="modal" style="max-width:500px;width:95vw">
-              <div class="modal-title">Tambah Akun Baru</div>
-
-              <div class="field-label" style="margin-bottom:6px">Tipe Akun</div>
-              <div id="coa-tipe-pills" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
-                <button class="keu-fchip" data-tipe="asset"     onclick="selectCoaTipe('asset',this)">Asset</button>
-                <button class="keu-fchip" data-tipe="liability" onclick="selectCoaTipe('liability',this)">Liabilitas</button>
-                <button class="keu-fchip" data-tipe="equity"    onclick="selectCoaTipe('equity',this)">Ekuitas</button>
-                <button class="keu-fchip" data-tipe="revenue"   onclick="selectCoaTipe('revenue',this)">Pendapatan</button>
-                <button class="keu-fchip on" data-tipe="expense"   onclick="selectCoaTipe('expense',this)">Beban</button>
+          <div class="overlay" id="modal-add-coa" onclick="if(event.target===this)cModal('modal-add-coa')">
+            <div class="modal" style="width:460px">
+              <div class="mhd">
+                <span class="mtitle">Tambah Akun Baru</span>
+                <button class="btn-icon" onclick="cModal('modal-add-coa')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
               </div>
-
-              <div style="display:grid;gap:10px">
+              <div class="mbd" style="display:flex;flex-direction:column;gap:14px">
                 <div>
-                  <div class="field-label">Grup / Parent</div>
-                  <select id="coa-parent" class="field-input">
+                  <label class="lbl">Tipe Akun</label>
+                  <div id="coa-tipe-pills" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                    <button class="keu-fchip" data-tipe="asset"     onclick="selectCoaTipe('asset',this)">Asset</button>
+                    <button class="keu-fchip" data-tipe="liability" onclick="selectCoaTipe('liability',this)">Liabilitas</button>
+                    <button class="keu-fchip" data-tipe="equity"    onclick="selectCoaTipe('equity',this)">Ekuitas</button>
+                    <button class="keu-fchip" data-tipe="revenue"   onclick="selectCoaTipe('revenue',this)">Pendapatan</button>
+                    <button class="keu-fchip on" data-tipe="expense" onclick="selectCoaTipe('expense',this)">Beban</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="lbl">Grup / Parent</label>
+                  <select id="coa-parent" class="inp">
                     <option value="">(Tanpa parent — akun level atas)</option>
                   </select>
                 </div>
                 <div>
-                  <div class="field-label">Nama Akun</div>
-                  <input type="text" id="coa-nama" class="field-input" placeholder="mis. Biaya Dekorasi Kantor" autocomplete="off">
+                  <label class="lbl">Nama Akun</label>
+                  <input type="text" id="coa-nama" class="inp" placeholder="mis. Biaya Dekorasi Kantor" autocomplete="off">
                 </div>
                 <div>
-                  <div class="field-label">Kode Akun</div>
-                  <input type="text" id="coa-kode" class="field-input" placeholder="5-3013" autocomplete="off">
-                  <div id="coa-kode-hint" style="font-size:11px;color:var(--text3);margin-top:4px"></div>
+                  <label class="lbl">Kode Akun</label>
+                  <input type="text" id="coa-kode" class="inp" placeholder="5-xxxx" autocomplete="off">
+                  <div id="coa-kode-hint" style="font-size:11px;color:var(--text3);margin-top:5px"></div>
                 </div>
-                <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--bg2);border-radius:8px">
-                  <span style="font-size:12px;color:var(--text3)">Normal Balance:</span>
-                  <span id="coa-nb-badge" style="font-size:12px;font-weight:700;padding:2px 10px;border-radius:10px"></span>
+                <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg2);border-radius:var(--r1)">
+                  <span style="font-size:12px;color:var(--text3)">Normal Balance</span>
+                  <span id="coa-nb-badge" style="font-size:12px;font-weight:700;padding:2px 10px;border-radius:10px;margin-left:auto"></span>
                   <input type="hidden" id="coa-normal-balance" value="debit">
                 </div>
               </div>
-
-              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
-                <button class="btn btn-ghost" onclick="closeAddCoa()">Batal</button>
+              <div class="mft">
+                <button class="btn btn-ghost" onclick="cModal('modal-add-coa')">Batal</button>
                 <button class="btn btn-acc" onclick="saveAddCoa()">Simpan Akun</button>
               </div>
             </div>
@@ -22684,18 +22689,18 @@
             document.getElementById('jm-lines').innerHTML = '';
             addJmLine(); addJmLine();
             updateJmTotals();
-            document.getElementById('modal-manual-journal').style.display = 'flex';
+            oModal('modal-manual-journal');
           }
 
-          function closeManualJournal() { document.getElementById('modal-manual-journal').style.display = 'none'; }
+          function closeManualJournal() { cModal('modal-manual-journal'); }
 
           function addJmLine() {
             const opts = (_coaList||[]).filter(c=>!c.is_header).map(c=>'<option value="'+c.id+'">'+c.kode+' - '+c.nama+'</option>').join('');
             const tr = document.createElement('tr');
             tr.innerHTML =
-              '<td style="padding:4px 6px"><select class="field-input" style="font-size:12px;padding:5px 6px" onchange="updateJmTotals()"><option value="">-- Pilih Akun --</option>'+opts+'</select></td>'+
-              '<td style="padding:4px 6px"><input type="number" class="field-input jm-debit" style="font-size:12px;padding:5px 6px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-kredit\').value=\'\';updateJmTotals()"></td>'+
-              '<td style="padding:4px 6px"><input type="number" class="field-input jm-kredit" style="font-size:12px;padding:5px 6px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-debit\').value=\'\';updateJmTotals()"></td>'+
+              '<td style="padding:4px 6px"><select class="inp jm-coa" style="font-size:12px;padding:5px 8px;height:34px" onchange="updateJmTotals()"><option value="">-- Pilih Akun --</option>'+opts+'</select></td>'+
+              '<td style="padding:4px 6px"><input type="number" class="inp jm-debit" style="font-size:12px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-kredit\').value=\'\';updateJmTotals()"></td>'+
+              '<td style="padding:4px 6px"><input type="number" class="inp jm-kredit" style="font-size:12px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-debit\').value=\'\';updateJmTotals()"></td>'+
               '<td style="padding:4px 2px"><button onclick="this.closest(\'tr\').remove();updateJmTotals()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:2px 4px">&times;</button></td>';
             document.getElementById('jm-lines').appendChild(tr);
           }
@@ -22836,11 +22841,11 @@
             _updateCoaBadge('expense');
             _updateCoaParentOpts('expense');
             _updateCoaKodeHint('expense');
-            document.getElementById('modal-add-coa').style.display = 'flex';
+            oModal('modal-add-coa');
             setTimeout(() => document.getElementById('coa-nama')?.focus(), 80);
           }
 
-          function closeAddCoa() { document.getElementById('modal-add-coa').style.display = 'none'; }
+          function closeAddCoa() { cModal('modal-add-coa'); }
 
           function updateCoaNormalBalance() { _updateCoaBadge(_coaActiveTipe); }
 
