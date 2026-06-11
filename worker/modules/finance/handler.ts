@@ -428,7 +428,28 @@ export function createFinanceHandler({
           }),
         });
         if (!saved) return err('Gagal buat akun COA', 500, origin);
-        return ok(Array.isArray(data) ? data[0] : data, origin);
+        const newCoa = Array.isArray(data) ? data[0] : data;
+
+        // Auto-create accounts entry untuk COA leaf node di bawah Kas & Setara Kas (1-11xx)
+        if (!body.is_header && body.kode.match(/^1-11\d+$/)) {
+          const nl = body.nama.toLowerCase();
+          const acctTipe = /\b(bank|bca|bri|mandiri|bni|btn|rekening|jatim|jago|jenius|neo|seabank)\b/.test(nl) ? 'bank'
+            : /\b(ovo|gopay|dana|shopee|linkaja|wallet|dompet)\b/.test(nl) ? 'ewallet'
+            : 'kas';
+          const { data: acctData } = await sbFetch(env, '/accounts', {
+            method: 'POST',
+            body: JSON.stringify({ nama: body.nama, tipe: acctTipe, saldo_awal: 0 }),
+          });
+          const acct = Array.isArray(acctData) ? acctData[0] : acctData;
+          if (acct?.id) {
+            await sbFetch(env, `/chart_of_accounts?id=eq.${newCoa.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ linked_account_id: acct.id }),
+            });
+          }
+        }
+
+        return ok(newCoa, origin);
       }
 
       // PUT /finance/coa/:id
