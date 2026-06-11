@@ -239,6 +239,22 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         return err('Gagal update status void purchase', 500, origin);
       }
 
+      // Reverse journal entry yang dibuat saat purchase confirm
+      const { data: jes } = await sbFetch(env, `/journal_entries?source_type=eq.purchase&source_id=eq.${purchaseId}&select=id&limit=1`);
+      const jeId = Array.isArray(jes) && jes.length ? jes[0].id : null;
+      if (jeId) {
+        const { data: jLines } = await sbFetch(env, `/journal_lines?journal_entry_id=eq.${jeId}&select=coa_id,debit,kredit`);
+        if (Array.isArray(jLines) && jLines.length) {
+          createJournalEntry(sbFetch, env, {
+            tanggal: new Date().toISOString().slice(0, 10),
+            memo: `Reversal Void PO – ${purchase.supplier_nama || purchase.supplier_id || '-'}`,
+            source_type: 'purchase',
+            source_id: purchaseId,
+            lines: jLines.map(l => ({ coa_id: l.coa_id, debit: Number(l.kredit) || 0, kredit: Number(l.debit) || 0 })),
+          }).catch(e => console.warn('[journal] purchase void reversal gagal:', e.message));
+        }
+      }
+
       return ok(Array.isArray(data) ? data[0] : data, origin);
     }
 

@@ -22228,7 +22228,7 @@
                 _finData = await api('GET', `/finance/pl?from=${from}&to=${to}`);
               else if (_finTab === 'pl-orders') _finData = await api('GET', `/finance/pl-orders?from=${from}&to=${to}`);
               else if (_finTab === 'cashflow') _finData = await api('GET', `/finance/cashflow?from=${from}&to=${to}`);
-              else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?at=${to}`);
+              else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?to=${to}&from=${to.slice(0,4)+'-01-01'}`);
               if (_finTab === 'rekap' && !ACCOUNTS.length) await loadAkun().catch(() => { });
               rKeuangan();
             } catch (e) {
@@ -22416,7 +22416,7 @@
                 _finData = await api('GET', `/finance/rekap-pos-akun?from=${from}&to=${to}`);
               else if (_finTab === 'pl-orders') _finData = await api('GET', `/finance/pl-orders?from=${from}&to=${to}`);
               else if (_finTab === 'cashflow') _finData = await api('GET', `/finance/cashflow?from=${from}&to=${to}`);
-              else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?at=${to}`);
+              else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?to=${to}&from=${to.slice(0,4)+'-01-01'}`);
               if (_finTab === 'rekap' && !ACCOUNTS.length) await loadAkun().catch(() => { });
               rKeuangan();
               rKeuSummary(from, to);
@@ -23034,46 +23034,54 @@
 
           // ── Neraca ───────────────────────────────────────────────────────────────
           function rFinNeraca(d) {
-            const row = (label, val, isBold, accent) => {
-              const s = isBold
+            const row = (label, val, isBold, accent, indent) => {
+              const base = isBold
                 ? `border-top:2px solid var(--border);padding:12px 16px;font-weight:800;font-size:14px`
-                : `border-bottom:1px solid var(--border);padding:8px 16px;font-size:13px`;
-              return `<tr><td style="${s}">${label}</td><td style="${s};text-align:right;${accent || ''}">${finRp(val)}</td></tr>`;
+                : `border-bottom:1px solid var(--border);padding:8px ${indent ? '16px 8px 28px' : '16px'};font-size:13px`;
+              return `<tr><td style="${base};color:${isBold?'var(--text)':'var(--text2)'}">${label}</td><td style="${base};text-align:right;${accent||''}">${finRp(val)}</td></tr>`;
             };
             const sectionHdr = label => `<div style="padding:10px 16px 4px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">${label}</div>`;
+            const selisihAbs = Math.abs(d.selisih || 0);
+            const balanced = selisihAbs < 1;
+            const balanceNote = balanced
+              ? `<div style="padding:8px 16px;font-size:12px;color:var(--green);font-weight:600">Neraca seimbang</div>`
+              : `<div style="padding:8px 16px;font-size:12px;color:var(--err);font-weight:600">Selisih: ${finRp(selisihAbs)} — ada transaksi yang belum tercatat di jurnal</div>`;
             return `
-        <div style="font-size:12px;color:var(--text3);text-align:right;margin-bottom:6px">Per tanggal: ${d.tanggal}</div>
-        <div class="card stagger" style="margin-bottom:10px">
-          ${sectionHdr('Aset')}
-          <table style="width:100%;border-collapse:collapse">
-            <tbody>
-              ${row('Kas &amp; Setara Kas', d.aset.kas)}
-              ${(d.aset.akunKas || []).map(a =>
-              `<tr><td style="padding:4px 16px 4px 28px;font-size:12px;color:var(--text2);border-bottom:1px solid var(--border)">↳ ${a.nama} <span style="color:var(--text3)">(${a.tipe})</span></td><td style="padding:4px 16px;text-align:right;font-size:12px;color:var(--text2);border-bottom:1px solid var(--border)">${finRp(a.saldo)}</td></tr>`
-            ).join('')}
-              ${row('Piutang Usaha', d.aset.piutangUsaha)}
-              ${row('Persediaan', d.aset.persediaan)}
-              ${row('Total Aset', d.aset.totalAset, true, 'color:var(--acc)')}
-            </tbody>
-          </table>
-        </div>
-        <div class="card stagger" style="margin-bottom:10px">
-          ${sectionHdr('Liabilitas')}
-          <table style="width:100%;border-collapse:collapse">
-            <tbody>
-              ${row('Hutang Dagang', d.liabilitas.hutangDagang)}
-              ${row('Total Liabilitas', d.liabilitas.totalLiabilitas, true, 'color:var(--err)')}
-            </tbody>
-          </table>
-        </div>
-        <div class="card stagger">
-          ${sectionHdr('Ekuitas')}
-          <table style="width:100%;border-collapse:collapse">
-            <tbody>
-              ${row('Modal / Ekuitas Bersih', d.ekuitas.modal)}
-              ${row('Total Ekuitas', d.ekuitas.totalEkuitas, true)}
-            </tbody>
-          </table>
+        <div style="font-size:12px;color:var(--text3);text-align:right;margin-bottom:6px">Per tanggal: ${d.tanggal} &nbsp;|&nbsp; Laba periode: ${finRp(d.laba_periode)}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start">
+          <div>
+            <div class="card stagger">
+              ${sectionHdr('Aset')}
+              <table style="width:100%;border-collapse:collapse">
+                <tbody>
+                  ${(d.aset||[]).map(a => row(a.nama, a.saldo, false, '', true)).join('')}
+                  ${row('Total Aset', d.total_aset, true, 'color:var(--acc)')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="card stagger" style="margin-bottom:10px">
+              ${sectionHdr('Liabilitas')}
+              <table style="width:100%;border-collapse:collapse">
+                <tbody>
+                  ${(d.liabilitas||[]).map(l => row(l.nama, l.saldo, false, '', true)).join('')}
+                  ${row('Total Liabilitas', d.total_liabilitas, true, 'color:var(--err)')}
+                </tbody>
+              </table>
+            </div>
+            <div class="card stagger">
+              ${sectionHdr('Ekuitas')}
+              <table style="width:100%;border-collapse:collapse">
+                <tbody>
+                  ${(d.ekuitas||[]).map(e => row(e.nama, e.saldo, false, '', true)).join('')}
+                  ${row('Laba Periode', d.laba_periode, false, 'color:var(--acc)')}
+                  ${row('Total Liabilitas + Ekuitas', d.total_liabilitas_ekuitas, true)}
+                </tbody>
+              </table>
+              ${balanceNote}
+            </div>
+          </div>
         </div>`;
           }
 

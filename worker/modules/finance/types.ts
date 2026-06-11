@@ -172,3 +172,24 @@ export interface NeracaReport {
     totalEkuitas: number;
   };
 }
+
+// ── Neraca from journal COA ───────────────────────────────────────────────────
+
+export interface NeracaLineItem {
+  kode:  string;
+  nama:  string;
+  saldo: number;
+}
+
+export interface NeracaCoaReport {
+  tanggal:                  string;
+  aset:                     NeracaLineItem[];
+  liabilitas:               NeracaLineItem[];
+  ekuitas:                  NeracaLineItem[];
+  laba_periode:             number;
+  total_aset:               number;
+  total_liabilitas:         number;
+  total_ekuitas:            number;
+  total_liabilitas_ekuitas: number;
+  selisih:                  number;
+}

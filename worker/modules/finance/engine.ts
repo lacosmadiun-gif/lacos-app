@@ -12,6 +12,8 @@ import type {
   CashFlowMonth,
   CashFlowReport,
   NeracaReport,
+  NeracaCoaReport,
+  NeracaLineItem,
   AkunSaldo,
 } from './types.js';
 
@@ -210,5 +212,100 @@ export function buildNeraca(
     aset:       { kas, akunKas, piutangUsaha, persediaan, totalAset },
     liabilitas: { hutangDagang, totalLiabilitas },
     ekuitas:    { modal, totalEkuitas: modal },
+  };
+}
+
+// ── P&L Aggregate from Journal ────────────────────────────────────────────────
+
+type JournalSummary = {
+  coa_kode: string;
+  coa_tipe: string;
+  total_debit: number;
+  total_kredit: number;
+};
+
+export function buildPLAggregateFromJournal(
+  period: Period,
+  summaries: JournalSummary[],
+): PLAggregate {
+  let pendapatan = 0;
+  let bebanHPP   = 0;
+  let bebanLain  = 0;
+
+  for (const l of summaries) {
+    if (l.coa_tipe === 'revenue') {
+      pendapatan += l.total_kredit - l.total_debit;
+    } else if (l.coa_tipe === 'expense') {
+      const net = l.total_debit - l.total_kredit;
+      // 5-1001 (HPP Penjualan) and 5-1002 (Biaya Material) = production/COGS
+      if (l.coa_kode === '5-1001' || l.coa_kode === '5-1002') {
+        bebanHPP += net;
+      } else {
+        bebanLain += net;
+      }
+    }
+  }
+
+  const totalBeban = bebanHPP + bebanLain;
+  return {
+    period,
+    pendapatan,
+    bebanHPP,
+    bebanLain,
+    totalBeban,
+    labaBersih: pendapatan - totalBeban,
+    entries: { inflow: [], outflow: [] },
+  };
+}
+
+// ── Neraca from Journal COA ───────────────────────────────────────────────────
+
+type NeracaSummary = {
+  coa_kode:     string;
+  coa_tipe:     string;
+  coa_nama:     string;
+  total_debit:  number;
+  total_kredit: number;
+};
+
+export function buildNeracaFromJournal(
+  tanggal: string,
+  cumulative: NeracaSummary[],
+  labaPeriode: number,
+): NeracaCoaReport {
+  const aset:      NeracaLineItem[] = [];
+  const liabilitas: NeracaLineItem[] = [];
+  const ekuitas:   NeracaLineItem[] = [];
+
+  for (const l of cumulative) {
+    if (l.coa_tipe === 'asset') {
+      aset.push({ kode: l.coa_kode, nama: l.coa_nama, saldo: l.total_debit - l.total_kredit });
+    } else if (l.coa_tipe === 'liability') {
+      liabilitas.push({ kode: l.coa_kode, nama: l.coa_nama, saldo: l.total_kredit - l.total_debit });
+    } else if (l.coa_tipe === 'equity') {
+      ekuitas.push({ kode: l.coa_kode, nama: l.coa_nama, saldo: l.total_kredit - l.total_debit });
+    }
+  }
+
+  aset.sort((a, b)       => a.kode.localeCompare(b.kode));
+  liabilitas.sort((a, b) => a.kode.localeCompare(b.kode));
+  ekuitas.sort((a, b)    => a.kode.localeCompare(b.kode));
+
+  const total_aset               = aset.reduce((s, x)      => s + x.saldo, 0);
+  const total_liabilitas         = liabilitas.reduce((s, x) => s + x.saldo, 0);
+  const total_ekuitas            = ekuitas.reduce((s, x)    => s + x.saldo, 0);
+  const total_liabilitas_ekuitas = total_liabilitas + total_ekuitas + labaPeriode;
+
+  return {
+    tanggal,
+    aset,
+    liabilitas,
+    ekuitas,
+    laba_periode:             labaPeriode,
+    total_aset,
+    total_liabilitas,
+    total_ekuitas,
+    total_liabilitas_ekuitas,
+    selisih: total_aset - total_liabilitas_ekuitas,
   };
 }

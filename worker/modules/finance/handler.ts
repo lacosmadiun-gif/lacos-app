@@ -1,9 +1,9 @@
 import {
-  buildPLAggregate,
   buildOrderPL,
   buildPLPerOrderReport,
   buildCashFlow,
-  buildNeraca,
+  buildPLAggregateFromJournal,
+  buildNeracaFromJournal,
 } from './engine.js';
 import type {
   SbFetch,
@@ -91,6 +91,59 @@ async function computeAccountBalances(
   }));
 }
 
+type JournalLineSummaryRow = {
+  coa_id:       string;
+  coa_kode:     string;
+  coa_tipe:     string;
+  coa_nama:     string;
+  total_debit:  number;
+  total_kredit: number;
+};
+
+// from=null means "from inception" (cumulative balance sheet view)
+async function fetchJournalLineSums(
+  sbFetch: SbFetch,
+  env: unknown,
+  from: string | null,
+  to: string,
+): Promise<JournalLineSummaryRow[]> {
+  const dateQ = from
+    ? `tanggal=gte.${from}&tanggal=lte.${to}T23:59:59`
+    : `tanggal=lte.${to}T23:59:59`;
+  const { data: jeData } = await sbFetch(env, `/journal_entries?${dateQ}&select=id&limit=5000`);
+  const jeIds = asArray<{ id: string }>(jeData).map(j => j.id);
+  if (!jeIds.length) return [];
+
+  const { data: lineData } = await sbFetch(
+    env,
+    `/journal_lines?journal_entry_id=in.(${jeIds.join(',')})&select=coa_id,debit,kredit&limit=20000`,
+  );
+  const lines = asArray<{ coa_id: string; debit: number | string; kredit: number | string }>(lineData);
+  if (!lines.length) return [];
+
+  const coaDebit  = new Map<string, number>();
+  const coaKredit = new Map<string, number>();
+  for (const l of lines) {
+    coaDebit.set(l.coa_id,  (coaDebit.get(l.coa_id)  || 0) + num(l.debit));
+    coaKredit.set(l.coa_id, (coaKredit.get(l.coa_id) || 0) + num(l.kredit));
+  }
+
+  const coaIds = [...coaDebit.keys()];
+  const { data: coaData } = await sbFetch(
+    env,
+    `/chart_of_accounts?id=in.(${coaIds.join(',')})&select=id,kode,tipe,nama&limit=500`,
+  );
+
+  return asArray<{ id: string; kode: string; tipe: string; nama: string }>(coaData).map(c => ({
+    coa_id:       c.id,
+    coa_kode:     c.kode,
+    coa_tipe:     c.tipe,
+    coa_nama:     c.nama,
+    total_debit:  coaDebit.get(c.id)  || 0,
+    total_kredit: coaKredit.get(c.id) || 0,
+  }));
+}
+
 // ── Factory ───────────────────────────────────────────────────────────────────
 
 async function fetchPLOrders(
@@ -165,12 +218,8 @@ export function createFinanceHandler({
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
-      const [{ inflows, outflows }, plOrders] = await Promise.all([
-        fetchLedger(sbFetch, env, period.from, period.to),
-        fetchPLOrders(sbFetch, env, period.from, period.to),
-      ]);
-      const orderHpp = plOrders.reduce((s, o) => s + o.hpp, 0);
-      return ok(buildPLAggregate(period, inflows, outflows, orderHpp), origin);
+      const summaries = await fetchJournalLineSums(sbFetch, env, period.from, period.to);
+      return ok(buildPLAggregateFromJournal(period, summaries), origin);
     }
 
     if (sub0 === 'pl-orders') {
@@ -197,48 +246,23 @@ export function createFinanceHandler({
 
     if (sub0 === 'neraca') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
-      const at = url.searchParams.get('at') || new Date().toISOString().slice(0, 10);
+      const to   = url.searchParams.get('to')   || new Date().toISOString().slice(0, 10);
+      const from = url.searchParams.get('from') || `${to.slice(0, 4)}-01-01`;
 
-      // Compute account balances first (includes saldo_awal + all transactions)
-      const akunKas = await computeAccountBalances(sbFetch, env);
-      const kas = akunKas.reduce((sum, a) => sum + a.saldo, 0);
+      // Cumulative balances up to 'to' (for aset/liabilitas/ekuitas)
+      // Period P&L from 'from' to 'to' (for laba_periode)
+      const [cumulative, plSummaries] = await Promise.all([
+        fetchJournalLineSums(sbFetch, env, null, to),
+        fetchJournalLineSums(sbFetch, env, from, to),
+      ]);
 
-      const { data: activeOrders } = await sbFetch(env,
-        `/orders?status=not.eq.cancelled&select=id&limit=500`,
-      );
-      let piutangUsaha = 0;
-      const activeIds = asArray<{ id: string }>(activeOrders).map(o => o.id);
-      if (activeIds.length) {
-        const ids = activeIds.join(',');
-        const [{ data: piItems }, { data: piPays }] = await Promise.all([
-          sbFetch(env, `/order_items?order_id=in.(${ids})&select=order_id,qty,harga_satuan`),
-          sbFetch(env, `/order_payments?order_id=in.(${ids})&select=order_id,nominal`),
-        ]);
-        type PiItem = { order_id: string; qty: number | string; harga_satuan: number | string };
-        type PiPay  = { order_id: string; nominal: number | string };
-        const totalByOrder = new Map<string, number>();
-        const paidByOrder  = new Map<string, number>();
-        for (const it of asArray<PiItem>(piItems))
-          totalByOrder.set(it.order_id, (totalByOrder.get(it.order_id) || 0) + num(it.qty) * num(it.harga_satuan));
-        for (const p of asArray<PiPay>(piPays))
-          paidByOrder.set(p.order_id, (paidByOrder.get(p.order_id) || 0) + num(p.nominal));
-        for (const [ordId, total] of totalByOrder) {
-          const remaining = total - (paidByOrder.get(ordId) || 0);
-          if (remaining > 0) piutangUsaha += remaining;
-        }
-      }
+      const labaPeriode = plSummaries.reduce((s, l) => {
+        if (l.coa_tipe === 'revenue') return s + (l.total_kredit - l.total_debit);
+        if (l.coa_tipe === 'expense') return s - (l.total_debit - l.total_kredit);
+        return s;
+      }, 0);
 
-      const { data: mats } = await sbFetch(env, `/materials?select=stok_qty,harga_beli&limit=2000`);
-      const persediaan = asArray<{ stok_qty: number | string; harga_beli: number | string }>(mats)
-        .reduce((s, m) => s + num(m.stok_qty) * num(m.harga_beli), 0);
-
-      const { data: hutangList } = await sbFetch(env,
-        `/hutang?status=not.eq.paid&select=total_amount,paid_amount&limit=1000`,
-      );
-      const hutangDagang = asArray<{ total_amount: number | string; paid_amount: number | string }>(hutangList)
-        .reduce((s, h) => s + Math.max(0, num(h.total_amount) - num(h.paid_amount)), 0);
-
-      return ok(buildNeraca(at, kas, piutangUsaha, persediaan, hutangDagang, akunKas), origin);
+      return ok(buildNeracaFromJournal(to, cumulative, labaPeriode), origin);
     }
 
     // ── Accounts ──────────────────────────────────────────────────────────────
