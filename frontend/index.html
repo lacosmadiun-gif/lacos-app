@@ -9304,49 +9304,6 @@
             '127.0.0.1',
             'http://127.0.0.1:5500/',
           ].includes(location.hostname);
-          window.addEventListener('DOMContentLoaded', async () => {
-            let isLoggedIn = false;
-
-            // Step 1: coba refresh token
-            const refreshResult = await doRefresh();
-            if (refreshResult === 'ok') {
-              isLoggedIn = true;
-            } else {
-              // Step 2: refresh gagal → fallback cek /auth/me
-              // Access token masih bisa valid (15 menit) meski refresh token bermasalah
-              try {
-                const meRes = await fetch(WORKER_URL + '/auth/me', { credentials: 'include' });
-                if (meRes.ok) {
-                  const meData = await meRes.json();
-                  currentEmail = meData.email;
-                  _currentUserId = meData.userId || meData.id || '';
-                  _userRole = meData.role || 'cs';
-                  _userNama = meData.nama || meData.email;
-                  _userPermissions = meData.permissions || _DEFAULT_PERMISSIONS[_userRole] || ['dashboard'];
-                  isLoggedIn = true;
-                }
-              } catch { }
-            }
-
-            if (isLoggedIn) {
-              document.getElementById('login-page').classList.remove('on');
-              document.getElementById('app-loader')?.classList.remove('hide');
-              try {
-                await loadAll();
-                showApp();
-                startRefreshTimer();
-              } catch (e) {
-                console.error('Load error:', e);
-                showLogin();
-              }
-              document.getElementById('app-loader')?.classList.add('hide');
-              return;
-            }
-
-            // Benar-benar tidak login → show login
-            document.getElementById('login-page').classList.add('on');
-          });
-
           // ── AUTH ──
           function togglePwEye() {
             const inp = document.getElementById('l-pass');
