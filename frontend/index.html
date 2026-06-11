@@ -3128,46 +3128,44 @@
 
           <!-- Modal: Tambah COA -->
           <div class="modal-overlay" id="modal-add-coa" style="display:none" onclick="if(event.target===this)closeAddCoa()">
-            <div class="modal" style="max-width:480px;width:95vw">
-              <div class="modal-title">Tambah Akun COA</div>
+            <div class="modal" style="max-width:500px;width:95vw">
+              <div class="modal-title">Tambah Akun Baru</div>
+
+              <div class="field-label" style="margin-bottom:6px">Tipe Akun</div>
+              <div id="coa-tipe-pills" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+                <button class="keu-fchip" data-tipe="asset"     onclick="selectCoaTipe('asset',this)">Asset</button>
+                <button class="keu-fchip" data-tipe="liability" onclick="selectCoaTipe('liability',this)">Liabilitas</button>
+                <button class="keu-fchip" data-tipe="equity"    onclick="selectCoaTipe('equity',this)">Ekuitas</button>
+                <button class="keu-fchip" data-tipe="revenue"   onclick="selectCoaTipe('revenue',this)">Pendapatan</button>
+                <button class="keu-fchip on" data-tipe="expense"   onclick="selectCoaTipe('expense',this)">Beban</button>
+              </div>
+
               <div style="display:grid;gap:10px">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                  <div>
-                    <div class="field-label">Kode Akun</div>
-                    <input type="text" id="coa-kode" class="field-input" placeholder="misal: 5-3013">
-                  </div>
-                  <div>
-                    <div class="field-label">Tipe</div>
-                    <select id="coa-tipe" class="field-input" onchange="updateCoaNormalBalance()">
-                      <option value="asset">Asset</option>
-                      <option value="liability">Liability</option>
-                      <option value="equity">Equity</option>
-                      <option value="revenue">Revenue</option>
-                      <option value="expense" selected>Expense</option>
-                    </select>
-                  </div>
+                <div>
+                  <div class="field-label">Grup / Parent</div>
+                  <select id="coa-parent" class="field-input">
+                    <option value="">(Tanpa parent — akun level atas)</option>
+                  </select>
                 </div>
                 <div>
                   <div class="field-label">Nama Akun</div>
-                  <input type="text" id="coa-nama" class="field-input" placeholder="Nama akun">
+                  <input type="text" id="coa-nama" class="field-input" placeholder="mis. Biaya Dekorasi Kantor" autocomplete="off">
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                  <div>
-                    <div class="field-label">Normal Balance</div>
-                    <select id="coa-normal-balance" class="field-input">
-                      <option value="debit">Debit</option>
-                      <option value="kredit">Kredit</option>
-                    </select>
-                  </div>
-                  <div>
-                    <div class="field-label">Posisi (urutan)</div>
-                    <input type="number" id="coa-urutan" class="field-input" value="0">
-                  </div>
+                <div>
+                  <div class="field-label">Kode Akun</div>
+                  <input type="text" id="coa-kode" class="field-input" placeholder="5-3013" autocomplete="off">
+                  <div id="coa-kode-hint" style="font-size:11px;color:var(--text3);margin-top:4px"></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--bg2);border-radius:8px">
+                  <span style="font-size:12px;color:var(--text3)">Normal Balance:</span>
+                  <span id="coa-nb-badge" style="font-size:12px;font-weight:700;padding:2px 10px;border-radius:10px"></span>
+                  <input type="hidden" id="coa-normal-balance" value="debit">
                 </div>
               </div>
-              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+
+              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
                 <button class="btn btn-ghost" onclick="closeAddCoa()">Batal</button>
-                <button class="btn btn-acc" onclick="saveAddCoa()">Simpan</button>
+                <button class="btn btn-acc" onclick="saveAddCoa()">Simpan Akun</button>
               </div>
             </div>
           </div>
@@ -22787,29 +22785,77 @@
             catch(e) { alert('Gagal hapus: ' + (e?.message||e)); }
           }
 
+          const _coaTipePrefix = { asset:'1-', liability:'2-', equity:'3-', revenue:'4-', expense:'5-' };
+          const _coaTipeLabel  = { asset:'Asset', liability:'Liabilitas', equity:'Ekuitas', revenue:'Pendapatan', expense:'Beban' };
+          let _coaActiveTipe   = 'expense';
+
+          function _updateCoaBadge(tipe) {
+            const isDebit = ['asset','expense'].includes(tipe);
+            const nb = document.getElementById('coa-normal-balance');
+            const badge = document.getElementById('coa-nb-badge');
+            if (nb) nb.value = isDebit ? 'debit' : 'kredit';
+            if (badge) {
+              badge.textContent = isDebit ? 'Debit' : 'Kredit';
+              badge.style.background = isDebit ? 'var(--blue)22' : 'var(--orange)22';
+              badge.style.color = isDebit ? 'var(--blue)' : 'var(--orange)';
+            }
+          }
+
+          function _updateCoaParentOpts(tipe) {
+            const sel = document.getElementById('coa-parent');
+            if (!sel) return;
+            const opts = (_coaList || []).filter(c => c.tipe === tipe && c.is_header)
+              .map(c => `<option value="${c.id}">${c.kode} — ${c.nama}</option>`).join('');
+            sel.innerHTML = '<option value="">(Tanpa parent — akun level atas)</option>' + opts;
+          }
+
+          function _updateCoaKodeHint(tipe) {
+            const hint = document.getElementById('coa-kode-hint');
+            const inp  = document.getElementById('coa-kode');
+            const prefix = _coaTipePrefix[tipe] || '';
+            if (hint) hint.textContent = `Gunakan awalan ${prefix}xxxx untuk ${_coaTipeLabel[tipe]||tipe}`;
+            if (inp && !inp.value) inp.placeholder = prefix + 'xxxx';
+          }
+
+          function selectCoaTipe(tipe, btn) {
+            _coaActiveTipe = tipe;
+            document.querySelectorAll('#coa-tipe-pills .keu-fchip').forEach(b => b.classList.toggle('on', b === btn));
+            _updateCoaBadge(tipe);
+            _updateCoaParentOpts(tipe);
+            _updateCoaKodeHint(tipe);
+            const inp = document.getElementById('coa-kode');
+            if (inp) { inp.value = ''; inp.placeholder = (_coaTipePrefix[tipe]||'') + 'xxxx'; }
+          }
+
           function openAddCoa() {
-            ['coa-kode','coa-nama'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
-            document.getElementById('coa-tipe').value = 'expense';
-            document.getElementById('coa-normal-balance').value = 'debit';
-            document.getElementById('coa-urutan').value = '0';
+            document.getElementById('coa-kode').value = '';
+            document.getElementById('coa-nama').value = '';
+            _coaActiveTipe = 'expense';
+            document.querySelectorAll('#coa-tipe-pills .keu-fchip').forEach(b =>
+              b.classList.toggle('on', b.dataset.tipe === 'expense'));
+            _updateCoaBadge('expense');
+            _updateCoaParentOpts('expense');
+            _updateCoaKodeHint('expense');
             document.getElementById('modal-add-coa').style.display = 'flex';
+            setTimeout(() => document.getElementById('coa-nama')?.focus(), 80);
           }
 
           function closeAddCoa() { document.getElementById('modal-add-coa').style.display = 'none'; }
 
-          function updateCoaNormalBalance() {
-            const nb = document.getElementById('coa-normal-balance');
-            if (nb) nb.value = ['asset','expense'].includes(document.getElementById('coa-tipe')?.value) ? 'debit' : 'kredit';
-          }
+          function updateCoaNormalBalance() { _updateCoaBadge(_coaActiveTipe); }
 
           async function saveAddCoa() {
-            const kode   = document.getElementById('coa-kode').value.trim();
-            const nama   = document.getElementById('coa-nama').value.trim();
-            const tipe   = document.getElementById('coa-tipe').value;
-            const normal = document.getElementById('coa-normal-balance').value;
-            const urutan = Number(document.getElementById('coa-urutan').value)||0;
-            if (!kode||!nama) { alert('Kode dan Nama wajib diisi'); return; }
-            try { await api('POST', '/finance/coa', { kode, nama, tipe, normal_balance: normal, urutan }); closeAddCoa(); loadCoa(); }
+            const kode     = document.getElementById('coa-kode').value.trim();
+            const nama     = document.getElementById('coa-nama').value.trim();
+            const normal   = document.getElementById('coa-normal-balance').value;
+            const parentId = document.getElementById('coa-parent').value || null;
+            if (!kode) { alert('Kode akun wajib diisi'); document.getElementById('coa-kode').focus(); return; }
+            if (!nama) { alert('Nama akun wajib diisi'); document.getElementById('coa-nama').focus(); return; }
+            try {
+              await api('POST', '/finance/coa', { kode, nama, tipe: _coaActiveTipe, normal_balance: normal, parent_id: parentId });
+              closeAddCoa();
+              loadCoa();
+            }
             catch(e) { alert('Gagal: ' + (e?.message||e)); }
           }
 
