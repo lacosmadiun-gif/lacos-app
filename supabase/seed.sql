@@ -555,3 +555,97 @@ insert into public.outflow (tanggal, nominal, keterangan, kategori, account_id, 
   ('2026-06-02T09:00:00+07', 350000, 'Beli lem dan aksesori produksi', 'pembelian_bahan_baku', '40000000-0000-0000-0000-000000000001', '2026-06-02T09:00:00+07'),
   ('2026-06-03T13:00:00+07', 200000, 'Bensin operasional',             null,                   '40000000-0000-0000-0000-000000000001', '2026-06-03T13:00:00+07'),
   ('2026-06-05T10:00:00+07', 450000, 'Beli vinyl Oracal restock',      'pembelian_bahan_baku', '40000000-0000-0000-0000-000000000002', '2026-06-05T10:00:00+07');
+
+
+-- â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- JOURNAL ENTRIES + LINES (data demo double-entry COA)
+-- UUID prefix 6e: journal_entries | 6e11: journal_lines
+-- COA id via subquery (kode) agar tidak hardcode UUID migration
+-- â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+INSERT INTO public.journal_entries (id, nomor, tanggal, memo, source_type, created_at) VALUES
+  -- Mei 2026
+  ('6e000000-0000-0000-0000-000000000001','JE-202605-001','2026-05-01','DP order banner retail (Kas Kecil)','order_payment','2026-05-01T10:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000002','JE-202605-002','2026-05-05','Gaji karyawan April 2026','manual','2026-05-05T09:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000003','JE-202605-003','2026-05-06','Tagihan listrik dan PDAM','manual','2026-05-06T09:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000004','JE-202605-004','2026-05-10','DP order signage Haji Agus (Kas Kecil)','order_payment','2026-05-10T10:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000005','JE-202605-005','2026-05-13','DP neon box Lacos (Bank BCA)','order_payment','2026-05-13T10:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000006','JE-202605-006','2026-05-18','Pembelian vinyl Oracal (kredit)','purchase','2026-05-18T09:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000007','JE-202605-007','2026-05-19','Pelunasan banner retail','order_payment','2026-05-19T14:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000008','JE-202605-008','2026-05-24','Lunas order direct walk-in','order_payment','2026-05-24T14:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000009','JE-202605-009','2026-05-27','Pelunasan neon box (Bank BCA)','order_payment','2026-05-27T14:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000010','JE-202605-010','2026-05-29','Pengakuan pendapatan DP - order signage selesai','order_done','2026-05-29T15:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000011','JE-202605-011','2026-05-30','Bayar hutang supplier vinyl Oracal','hutang_payment','2026-05-30T10:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000012','JE-202605-012','2026-05-31','Biaya internet bulan Mei','manual','2026-05-31T09:00:00+07:00'),
+  -- Juni 2026
+  ('6e000000-0000-0000-0000-000000000013','JE-202606-001','2026-06-01','DP INV-20260601-001 (Bank BCA)','order_payment','2026-06-01T10:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000014','JE-202606-002','2026-06-02','DP INV-20260602-001 (Bank BCA)','order_payment','2026-06-02T11:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000015','JE-202606-003','2026-06-02','Beli aksesori produksi (Kas Kecil)','purchase','2026-06-02T09:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000016','JE-202606-004','2026-06-03','Bensin operasional Juni','manual','2026-06-03T13:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000017','JE-202606-005','2026-06-04','Pemasukan lain-lain (Kas Kecil)','manual','2026-06-04T09:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000018','JE-202606-006','2026-06-05','Pelunasan banner walk-in (Kas Kecil)','order_payment','2026-06-05T14:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000019','JE-202606-007','2026-06-05','Beli vinyl Oracal restock (Bank BCA)','purchase','2026-06-05T10:00:00+07:00'),
+  ('6e000000-0000-0000-0000-000000000020','JE-202606-008','2026-06-05','Gaji karyawan Mei 2026','manual','2026-06-05T09:00:00+07:00');
+
+INSERT INTO public.journal_lines (id, journal_entry_id, coa_id, debit, kredit) VALUES
+  -- JE-202605-001: DP banner retail 840rb (Kas Kecil masuk â†’ Uang Muka Customer)
+  ('6e110000-0000-0000-0000-000000000001','6e000000-0000-0000-0000-000000000001',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),840000,0),
+  ('6e110000-0000-0000-0000-000000000002','6e000000-0000-0000-0000-000000000001',(SELECT id FROM chart_of_accounts WHERE kode='2-1001'),0,840000),
+  -- JE-202605-002: Gaji April 8jt (Beban Gaji â†’ Kas Kecil keluar)
+  ('6e110000-0000-0000-0000-000000000003','6e000000-0000-0000-0000-000000000002',(SELECT id FROM chart_of_accounts WHERE kode='5-4001'),8000000,0),
+  ('6e110000-0000-0000-0000-000000000004','6e000000-0000-0000-0000-000000000002',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),0,8000000),
+  -- JE-202605-003: Listrik & PDAM 850rb (Beban Listrik â†’ Kas Kecil)
+  ('6e110000-0000-0000-0000-000000000005','6e000000-0000-0000-0000-000000000003',(SELECT id FROM chart_of_accounts WHERE kode='5-3006'),850000,0),
+  ('6e110000-0000-0000-0000-000000000006','6e000000-0000-0000-0000-000000000003',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),0,850000),
+  -- JE-202605-004: DP signage 1.4jt (Kas Kecil masuk â†’ Uang Muka)
+  ('6e110000-0000-0000-0000-000000000007','6e000000-0000-0000-0000-000000000004',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),1400000,0),
+  ('6e110000-0000-0000-0000-000000000008','6e000000-0000-0000-0000-000000000004',(SELECT id FROM chart_of_accounts WHERE kode='2-1001'),0,1400000),
+  -- JE-202605-005: DP neon box 2.6jt (Bank BCA masuk â†’ Uang Muka)
+  ('6e110000-0000-0000-0000-000000000009','6e000000-0000-0000-0000-000000000005',(SELECT id FROM chart_of_accounts WHERE kode='1-1102'),2600000,0),
+  ('6e110000-0000-0000-0000-000000000010','6e000000-0000-0000-0000-000000000005',(SELECT id FROM chart_of_accounts WHERE kode='2-1001'),0,2600000),
+  -- JE-202605-006: Beli vinyl kredit 3.2jt (Biaya Material â†’ Hutang Usaha)
+  ('6e110000-0000-0000-0000-000000000011','6e000000-0000-0000-0000-000000000006',(SELECT id FROM chart_of_accounts WHERE kode='5-1002'),3200000,0),
+  ('6e110000-0000-0000-0000-000000000012','6e000000-0000-0000-0000-000000000006',(SELECT id FROM chart_of_accounts WHERE kode='2-1002'),0,3200000),
+  -- JE-202605-007: Pelunasan banner retail 840rb (Kas masuk â†’ Pendapatan Retail)
+  ('6e110000-0000-0000-0000-000000000013','6e000000-0000-0000-0000-000000000007',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),840000,0),
+  ('6e110000-0000-0000-0000-000000000014','6e000000-0000-0000-0000-000000000007',(SELECT id FROM chart_of_accounts WHERE kode='4-1001'),0,840000),
+  -- JE-202605-008: Lunas walk-in 360rb (Kas masuk â†’ Pendapatan Retail)
+  ('6e110000-0000-0000-0000-000000000015','6e000000-0000-0000-0000-000000000008',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),360000,0),
+  ('6e110000-0000-0000-0000-000000000016','6e000000-0000-0000-0000-000000000008',(SELECT id FROM chart_of_accounts WHERE kode='4-1001'),0,360000),
+  -- JE-202605-009: Pelunasan neon box 2.6jt (BCA masuk â†’ Pendapatan Project)
+  ('6e110000-0000-0000-0000-000000000017','6e000000-0000-0000-0000-000000000009',(SELECT id FROM chart_of_accounts WHERE kode='1-1102'),2600000,0),
+  ('6e110000-0000-0000-0000-000000000018','6e000000-0000-0000-0000-000000000009',(SELECT id FROM chart_of_accounts WHERE kode='4-1002'),0,2600000),
+  -- JE-202605-010: Pengakuan DP signage â†’ Pendapatan Project 1.4jt (Uang Muka clear)
+  ('6e110000-0000-0000-0000-000000000019','6e000000-0000-0000-0000-000000000010',(SELECT id FROM chart_of_accounts WHERE kode='2-1001'),1400000,0),
+  ('6e110000-0000-0000-0000-000000000020','6e000000-0000-0000-0000-000000000010',(SELECT id FROM chart_of_accounts WHERE kode='4-1002'),0,1400000),
+  -- JE-202605-011: Bayar hutang vinyl 3.2jt (Hutang Usaha â†’ Kas Kecil)
+  ('6e110000-0000-0000-0000-000000000021','6e000000-0000-0000-0000-000000000011',(SELECT id FROM chart_of_accounts WHERE kode='2-1002'),3200000,0),
+  ('6e110000-0000-0000-0000-000000000022','6e000000-0000-0000-0000-000000000011',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),0,3200000),
+  -- JE-202605-012: Internet 350rb (Beban Internet â†’ Kas Kecil)
+  ('6e110000-0000-0000-0000-000000000023','6e000000-0000-0000-0000-000000000012',(SELECT id FROM chart_of_accounts WHERE kode='5-3007'),350000,0),
+  ('6e110000-0000-0000-0000-000000000024','6e000000-0000-0000-0000-000000000012',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),0,350000),
+  -- JE-202606-001: DP INV-20260601 1.4jt (Bank BCA masuk â†’ Uang Muka)
+  ('6e110000-0000-0000-0000-000000000025','6e000000-0000-0000-0000-000000000013',(SELECT id FROM chart_of_accounts WHERE kode='1-1102'),1400000,0),
+  ('6e110000-0000-0000-0000-000000000026','6e000000-0000-0000-0000-000000000013',(SELECT id FROM chart_of_accounts WHERE kode='2-1001'),0,1400000),
+  -- JE-202606-002: DP INV-20260602 750rb (Bank BCA masuk â†’ Uang Muka)
+  ('6e110000-0000-0000-0000-000000000027','6e000000-0000-0000-0000-000000000014',(SELECT id FROM chart_of_accounts WHERE kode='1-1102'),750000,0),
+  ('6e110000-0000-0000-0000-000000000028','6e000000-0000-0000-0000-000000000014',(SELECT id FROM chart_of_accounts WHERE kode='2-1001'),0,750000),
+  -- JE-202606-003: Beli aksesori 350rb (Biaya Material â†’ Kas Kecil)
+  ('6e110000-0000-0000-0000-000000000029','6e000000-0000-0000-0000-000000000015',(SELECT id FROM chart_of_accounts WHERE kode='5-1002'),350000,0),
+  ('6e110000-0000-0000-0000-000000000030','6e000000-0000-0000-0000-000000000015',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),0,350000),
+  -- JE-202606-004: Bensin 200rb (Biaya BBM â†’ Kas Kecil)
+  ('6e110000-0000-0000-0000-000000000031','6e000000-0000-0000-0000-000000000016',(SELECT id FROM chart_of_accounts WHERE kode='5-3004'),200000,0),
+  ('6e110000-0000-0000-0000-000000000032','6e000000-0000-0000-0000-000000000016',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),0,200000),
+  -- JE-202606-005: Pemasukan lain-lain 850rb (Kas Kecil masuk â†’ Pendapatan Lain-lain)
+  ('6e110000-0000-0000-0000-000000000033','6e000000-0000-0000-0000-000000000017',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),850000,0),
+  ('6e110000-0000-0000-0000-000000000034','6e000000-0000-0000-0000-000000000017',(SELECT id FROM chart_of_accounts WHERE kode='4-9001'),0,850000),
+  -- JE-202606-006: Pelunasan banner walk-in 2.8jt (Kas masuk â†’ Pendapatan Retail)
+  ('6e110000-0000-0000-0000-000000000035','6e000000-0000-0000-0000-000000000018',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),2800000,0),
+  ('6e110000-0000-0000-0000-000000000036','6e000000-0000-0000-0000-000000000018',(SELECT id FROM chart_of_accounts WHERE kode='4-1001'),0,2800000),
+  -- JE-202606-007: Beli vinyl BCA 450rb (Biaya Material â†’ Bank BCA)
+  ('6e110000-0000-0000-0000-000000000037','6e000000-0000-0000-0000-000000000019',(SELECT id FROM chart_of_accounts WHERE kode='5-1002'),450000,0),
+  ('6e110000-0000-0000-0000-000000000038','6e000000-0000-0000-0000-000000000019',(SELECT id FROM chart_of_accounts WHERE kode='1-1102'),0,450000),
+  -- JE-202606-008: Gaji Mei 8.5jt (Beban Gaji â†’ Kas Kecil)
+  ('6e110000-0000-0000-0000-000000000039','6e000000-0000-0000-0000-000000000020',(SELECT id FROM chart_of_accounts WHERE kode='5-4001'),8500000,0),
+  ('6e110000-0000-0000-0000-000000000040','6e000000-0000-0000-0000-000000000020',(SELECT id FROM chart_of_accounts WHERE kode='1-1101'),0,8500000);
+
