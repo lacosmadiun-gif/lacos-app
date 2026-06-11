@@ -1,4 +1,11 @@
 import { validateDeps } from './contracts.js';
+import { createJournalEntry } from './journal-helper.js';
+
+async function resolveAccountCoa(sbFetch, env, accountId) {
+  if (!accountId) return '1-1101';
+  const { data } = await sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`);
+  return (Array.isArray(data) && data[0]?.kode) ? data[0].kode : '1-1101';
+}
 
 async function generatePurchaseNumber(sbFetch, env) {
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -511,6 +518,19 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
             if (!outflowOk) return err('Gagal buat outflow pembelian', 500, origin);
             const outflow = Array.isArray(outflowData) ? outflowData[0] : outflowData;
             createdOutflowId = outflow?.id || null;
+
+            // Journal: DEBIT Biaya Material, KREDIT Kas/Bank
+            const tgl = new Date().toISOString().slice(0, 10);
+            resolveAccountCoa(sbFetch, env, accountId).then(kasCoa => createJournalEntry(sbFetch, env, {
+              tanggal: tgl,
+              memo: `Pembelian Bahan Baku – ${supNama}`,
+              source_type: 'purchase',
+              source_id: purchaseId,
+              lines: [
+                { coa_kode: '5-1002', debit: totalAmount, kredit: 0 },
+                { coa_kode: kasCoa,   debit: 0, kredit: totalAmount },
+              ],
+            })).catch(e => console.warn('[journal] purchase cash gagal:', e.message));
           }
         } else if (oldPurchase.tipe === 'credit') {
           // Hutang: idempotency check sudah ada sebelumnya, dipertahankan
@@ -529,6 +549,18 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
             if (!hutangOk) return err('Gagal buat hutang dagang', 500, origin);
             const hutang = Array.isArray(hutangData) ? hutangData[0] : hutangData;
             createdHutangId = hutang?.id || null;
+
+            // Journal: DEBIT Biaya Material, KREDIT Hutang Usaha
+            createJournalEntry(sbFetch, env, {
+              tanggal: new Date().toISOString().slice(0, 10),
+              memo: `Pembelian Kredit – ${supNama}`,
+              source_type: 'purchase',
+              source_id: purchaseId,
+              lines: [
+                { coa_kode: '5-1002', debit: totalAmount, kredit: 0 },
+                { coa_kode: '2-1002', debit: 0, kredit: totalAmount },
+              ],
+            }).catch(e => console.warn('[journal] purchase credit gagal:', e.message));
           }
         }
       }

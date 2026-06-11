@@ -2928,6 +2928,8 @@
           <div class="keu-nav stagger" id="keu-tabs">
             <button class="keu-tab on" data-view="transaksi" onclick="switchKeuTab('transaksi',this)">Transaksi</button>
             <button class="keu-tab" data-view="akun" onclick="switchKeuTab('akun',this)">Akun</button>
+            <button class="keu-tab" data-view="jurnal" onclick="switchKeuTab('jurnal',this)">Jurnal</button>
+            <button class="keu-tab" data-view="coa" onclick="switchKeuTab('coa',this)">COA</button>
             <div class="keu-nav-sep"></div>
             <button class="keu-tab" data-view="laporan" onclick="switchKeuTab('laporan',this)">Laporan</button>
             <div class="keu-nav-spacer"></div>
@@ -2938,6 +2940,12 @@
             <div class="keu-nav-actions" id="nav-act-akun" style="display:none">
               <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openTransfer()">Transfer</button>
               <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openAddAkun()">+ Akun</button>
+            </div>
+            <div class="keu-nav-actions" id="nav-act-jurnal" style="display:none">
+              <button class="btn btn-acc" style="font-size:11px;padding:6px 12px" onclick="openManualJournal()">+ Jurnal Manual</button>
+            </div>
+            <div class="keu-nav-actions" id="nav-act-coa" style="display:none">
+              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openAddCoa()">+ Akun COA</button>
             </div>
             <div class="keu-nav-actions" id="nav-act-laporan" style="display:none">
               <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px;display:none" id="keu-btn-pdf" onclick="exportLaporanPDF()">Export PDF</button>
@@ -3028,18 +3036,140 @@
             <div id="keu-akun"></div>
           </div>
 
+          <!-- Jurnal content -->
+          <div id="view-jurnal" style="display:none">
+            <div class="card stagger" style="margin-bottom:10px">
+              <div class="keu-filter-bar" style="flex-wrap:wrap;gap:8px">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <label style="font-size:12px;color:var(--text3)">Dari</label>
+                  <input type="date" id="jurnal-from" class="inp" style="font-size:12px;padding:5px 8px">
+                </div>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <label style="font-size:12px;color:var(--text3)">Sampai</label>
+                  <input type="date" id="jurnal-to" class="inp" style="font-size:12px;padding:5px 8px">
+                </div>
+                <button class="btn" style="font-size:12px;padding:5px 14px" onclick="loadJurnal()">Terapkan</button>
+                <div style="display:flex;gap:4px;flex-wrap:wrap">
+                  <button class="keu-fchip on" data-src="" onclick="setJurnalFilter(this,'')">Semua</button>
+                  <button class="keu-fchip" data-src="order_payment" onclick="setJurnalFilter(this,'order_payment')">Pembayaran</button>
+                  <button class="keu-fchip" data-src="purchase" onclick="setJurnalFilter(this,'purchase')">Pembelian</button>
+                  <button class="keu-fchip" data-src="hutang_payment" onclick="setJurnalFilter(this,'hutang_payment')">Bayar Hutang</button>
+                  <button class="keu-fchip" data-src="manual" onclick="setJurnalFilter(this,'manual')">Manual</button>
+                </div>
+              </div>
+            </div>
+            <div class="card stagger" id="jurnal-list"><div style="padding:32px;text-align:center;color:var(--text3)">Pilih periode lalu klik Terapkan</div></div>
+          </div>
+
+          <!-- COA content -->
+          <div id="view-coa" style="display:none">
+            <div class="card stagger" id="coa-tree"><div style="padding:32px;text-align:center;color:var(--text3)">Memuat Chart of Accounts...</div></div>
+          </div>
+
           <!-- Laporan content -->
           <div id="view-laporan" style="display:none">
             <div class="card stagger" style="margin-bottom:10px">
               <div class="laporan-nav" id="laporan-tabs">
                 <button class="laporan-tab on" data-tab="pl" onclick="switchLaporanTab('pl',this)">Laba Rugi</button>
                 <button class="laporan-tab" data-tab="rekap" onclick="switchLaporanTab('rekap',this)">Rekap</button>
+                <button class="laporan-tab" data-tab="rekap-pos-akun" onclick="switchLaporanTab('rekap-pos-akun',this)">Pos Akun</button>
                 <button class="laporan-tab" data-tab="pl-orders" onclick="switchLaporanTab('pl-orders',this)">Per Order</button>
                 <button class="laporan-tab" data-tab="cashflow" onclick="switchLaporanTab('cashflow',this)">Arus Kas</button>
                 <button class="laporan-tab" data-tab="neraca" onclick="switchLaporanTab('neraca',this)">Neraca</button>
               </div>
             </div>
             <div id="laporan-body"></div>
+          </div>
+
+          <!-- Modal: Jurnal Manual -->
+          <div class="modal-overlay" id="modal-manual-journal" style="display:none" onclick="if(event.target===this)closeManualJournal()">
+            <div class="modal" style="max-width:640px;width:95vw">
+              <div class="modal-title">Buat Jurnal Manual</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+                <div>
+                  <div class="field-label">Tanggal</div>
+                  <input type="date" id="jm-tanggal" class="field-input">
+                </div>
+                <div>
+                  <div class="field-label">Memo / Keterangan</div>
+                  <input type="text" id="jm-memo" class="field-input" placeholder="Deskripsi jurnal">
+                </div>
+              </div>
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;letter-spacing:.5px">Baris Jurnal</div>
+              <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;min-width:460px">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border)">
+                      <th style="text-align:left;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600">Akun COA</th>
+                      <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600;width:130px">Debit</th>
+                      <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600;width:130px">Kredit</th>
+                      <th style="width:28px"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="jm-lines"></tbody>
+                </table>
+              </div>
+              <button onclick="addJmLine()" class="btn btn-ghost" style="font-size:11px;padding:5px 12px;margin-top:8px">+ Tambah Baris</button>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+                <div style="font-size:12px">
+                  <span style="color:var(--text3)">Debit:</span> <span id="jm-total-debit" style="font-weight:700">Rp 0</span>
+                  &nbsp;&nbsp;
+                  <span style="color:var(--text3)">Kredit:</span> <span id="jm-total-kredit" style="font-weight:700">Rp 0</span>
+                  &nbsp;&nbsp;
+                  <span id="jm-balance-status" style="font-size:11px"></span>
+                </div>
+                <div style="display:flex;gap:8px">
+                  <button class="btn btn-ghost" onclick="closeManualJournal()">Batal</button>
+                  <button class="btn btn-acc" id="jm-save-btn" onclick="saveManualJournal()">Simpan</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal: Tambah COA -->
+          <div class="modal-overlay" id="modal-add-coa" style="display:none" onclick="if(event.target===this)closeAddCoa()">
+            <div class="modal" style="max-width:480px;width:95vw">
+              <div class="modal-title">Tambah Akun COA</div>
+              <div style="display:grid;gap:10px">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                  <div>
+                    <div class="field-label">Kode Akun</div>
+                    <input type="text" id="coa-kode" class="field-input" placeholder="misal: 5-3013">
+                  </div>
+                  <div>
+                    <div class="field-label">Tipe</div>
+                    <select id="coa-tipe" class="field-input" onchange="updateCoaNormalBalance()">
+                      <option value="asset">Asset</option>
+                      <option value="liability">Liability</option>
+                      <option value="equity">Equity</option>
+                      <option value="revenue">Revenue</option>
+                      <option value="expense" selected>Expense</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label">Nama Akun</div>
+                  <input type="text" id="coa-nama" class="field-input" placeholder="Nama akun">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                  <div>
+                    <div class="field-label">Normal Balance</div>
+                    <select id="coa-normal-balance" class="field-input">
+                      <option value="debit">Debit</option>
+                      <option value="kredit">Kredit</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div class="field-label">Posisi (urutan)</div>
+                    <input type="number" id="coa-urutan" class="field-input" value="0">
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+                <button class="btn btn-ghost" onclick="closeAddCoa()">Batal</button>
+                <button class="btn btn-acc" onclick="saveAddCoa()">Simpan</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -9300,13 +9430,6 @@
                 showLogin();
               }
               document.getElementById('app-loader')?.classList.add('hide');
-              return;
-            }
-
-            if (DEV_MODE) {
-              console.warn('DEV MODE aktif');
-              document.getElementById('login-page').classList.remove('on');
-              showApp();
               return;
             }
 
@@ -22331,26 +22454,25 @@
           }
 
           function switchKeuTab(tab, btn) {
-            const view = tab === 'akun' ? 'akun' : tab === 'laporan' ? 'laporan' : 'transaksi';
+            const VIEWS = ['transaksi', 'akun', 'jurnal', 'coa', 'laporan'];
+            const view = VIEWS.includes(tab) ? tab : 'transaksi';
             _keuView = view;
-            if (view !== 'laporan') _finTab = view;
+            if (!['laporan'].includes(view)) _finTab = view;
 
             document.querySelectorAll('#keu-tabs .keu-tab').forEach(b => {
               b.classList.toggle('on', b.dataset.view === view);
             });
 
-            const trans = document.getElementById('view-transaksi');
-            const akun = document.getElementById('view-akun');
-            const lap = document.getElementById('view-laporan');
+            VIEWS.forEach(v => {
+              const el = document.getElementById(`view-${v}`);
+              if (el) el.style.display = v === view ? '' : 'none';
+              const act = document.getElementById(`nav-act-${v}`);
+              if (act) act.style.display = v === view ? '' : 'none';
+            });
+
             const period = document.getElementById('keu-period');
-            if (trans) trans.style.display = view === 'transaksi' ? '' : 'none';
-            if (akun) akun.style.display = view === 'akun' ? '' : 'none';
-            if (lap) lap.style.display = view === 'laporan' ? '' : 'none';
             if (period) period.style.display = view === 'laporan' ? 'flex' : 'none';
 
-            document.getElementById('nav-act-transaksi').style.display = view === 'transaksi' ? '' : 'none';
-            document.getElementById('nav-act-akun').style.display = view === 'akun' ? '' : 'none';
-            document.getElementById('nav-act-laporan').style.display = view === 'laporan' ? '' : 'none';
             const pdfBtn = document.getElementById('keu-btn-pdf');
             if (pdfBtn) pdfBtn.style.display = view === 'laporan' && _finData ? '' : 'none';
 
@@ -22373,6 +22495,11 @@
                 rKeuSummaryAkun();
                 rKeuSummary(from, to);
               });
+            } else if (view === 'jurnal') {
+              initJurnalPeriod();
+              loadJurnal();
+            } else if (view === 'coa') {
+              loadCoa();
             } else {
               const activeLapTab = document.querySelector('#laporan-tabs .laporan-tab.on')?.dataset.tab || 'pl';
               switchLaporanTab(activeLapTab, document.querySelector(`#laporan-tabs .laporan-tab[data-tab="${activeLapTab}"]`));
@@ -22429,6 +22556,8 @@
             try {
               if (_finTab === 'pl' || _finTab === 'rekap')
                 _finData = await api('GET', `/finance/pl?from=${from}&to=${to}`);
+              else if (_finTab === 'rekap-pos-akun')
+                _finData = await api('GET', `/finance/rekap-pos-akun?from=${from}&to=${to}`);
               else if (_finTab === 'pl-orders') _finData = await api('GET', `/finance/pl-orders?from=${from}&to=${to}`);
               else if (_finTab === 'cashflow') _finData = await api('GET', `/finance/cashflow?from=${from}&to=${to}`);
               else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?at=${to}`);
@@ -22448,6 +22577,7 @@
             if (!body || !_finData) return;
             if (_finTab === 'pl') body.innerHTML = rFinPL(_finData);
             else if (_finTab === 'rekap') body.innerHTML = rFinRekap(_finData);
+            else if (_finTab === 'rekap-pos-akun') body.innerHTML = rFinRekapPosAkun(_finData);
             else if (_finTab === 'pl-orders') body.innerHTML = rFinPLOrders(_finData);
             else if (_finTab === 'cashflow') body.innerHTML = rFinCashFlow(_finData);
             else if (_finTab === 'neraca') body.innerHTML = rFinNeraca(_finData);
@@ -22456,6 +22586,282 @@
           function finRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
           function finPct(n) { return Number(n || 0).toFixed(1) + '%'; }
           function finColor(n) { return Number(n) < 0 ? 'color:var(--err)' : 'color:var(--acc)'; }
+
+
+          // === JURNAL ===
+
+          let _jurnalSrcFilter = '';
+          let _coaList = [];
+
+          function initJurnalPeriod() {
+            const f = document.getElementById('jurnal-from');
+            const t = document.getElementById('jurnal-to');
+            if (f && !f.value) {
+              const now = new Date();
+              f.value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-01';
+            }
+            if (t && !t.value) t.value = new Date().toISOString().slice(0,10);
+          }
+
+          function setJurnalFilter(btn, src) {
+            _jurnalSrcFilter = src;
+            document.querySelectorAll('#view-jurnal .keu-fchip').forEach(b => b.classList.toggle('on', b === btn));
+            loadJurnal();
+          }
+
+          async function loadJurnal() {
+            const from = document.getElementById('jurnal-from')?.value;
+            const to   = document.getElementById('jurnal-to')?.value;
+            const el   = document.getElementById('jurnal-list');
+            if (!el) return;
+            el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text3)">Memuat...</div>';
+            try {
+              let q = '/finance/journal?from=' + from + '&to=' + to;
+              if (_jurnalSrcFilter) q += '&source_type=' + _jurnalSrcFilter;
+              const data = await api('GET', q);
+              el.innerHTML = rJurnal(Array.isArray(data) ? data : []);
+            } catch(e) {
+              el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--err)">Gagal: ' + (e?.message||e) + '</div>';
+            }
+          }
+
+          function rJurnal(entries) {
+            if (!entries.length) return '<div style="padding:32px;text-align:center;color:var(--text3)">Tidak ada data jurnal untuk periode ini.</div>';
+            const srcLabel = { order_payment:'Pembayaran', purchase:'Pembelian', hutang_payment:'Bayar Hutang', transfer:'Transfer', manual:'Manual' };
+            const srcColor = { order_payment:'var(--green)', purchase:'var(--orange)', hutang_payment:'var(--blue)', manual:'var(--acc)' };
+            const badge = s => { const col = srcColor[s]||'var(--text3)'; return '<span style="font-size:10px;background:'+col+'22;color:'+col+';padding:2px 7px;border-radius:10px;font-weight:600">'+(srcLabel[s]||s)+'</span>'; };
+            const rows = entries.map((je,i) => {
+              const totalD = (je.lines||[]).reduce((s,l)=>s+Number(l.debit||0),0);
+              const rowId  = 'jrow-' + i;
+              const lhInner = (je.lines||[]).map(l =>
+                '<tr style="background:var(--bg2)">'+
+                '<td style="padding:4px 14px 4px 30px;font-size:11px;color:var(--text3)">'+(l.chart_of_accounts?.kode||'-')+'</td>'+
+                '<td style="padding:4px 14px;font-size:11px">'+(l.chart_of_accounts?.nama||'-')+'</td>'+
+                '<td style="padding:4px 14px;font-size:11px;color:var(--text2)">'+(l.keterangan||'')+'</td>'+
+                '<td></td>'+
+                '<td style="padding:4px 14px;text-align:right;font-size:11px;color:var(--blue)">'+(l.debit>0?finRp(l.debit):'')+'</td>'+
+                '<td style="padding:4px 14px;text-align:right;font-size:11px;color:var(--orange)">'+(l.kredit>0?finRp(l.kredit):'')+'</td>'+
+                '</tr>'
+              ).join('');
+              const delBtn = je.source_type==='manual' ? '<div style="padding:6px 14px 8px"><button class="btn" style="font-size:11px;padding:3px 10px;color:var(--err);border-color:var(--err)" onclick="event.stopPropagation();deleteJournal(\''+je.id+'\')">Hapus Jurnal</button></div>' : '';
+              return '<tr onclick="var r=document.getElementById(\''+rowId+'\');r.style.display=r.style.display===\'none\'?\'\':\\\'none\'" style="cursor:pointer;border-bottom:1px solid var(--border)" onmouseenter="this.style.background=\'var(--surface)\'" onmouseleave="this.style.background=\'\'">'+
+                '<td style="padding:9px 14px;font-size:12px;color:var(--text2);white-space:nowrap">'+(je.tanggal||'-')+'</td>'+
+                '<td style="padding:9px 14px;font-size:12px;font-weight:600;font-family:monospace">'+(je.nomor||'-')+'</td>'+
+                '<td style="padding:9px 14px;font-size:12px">'+(je.memo||'-')+'</td>'+
+                '<td style="padding:9px 14px">'+badge(je.source_type)+'</td>'+
+                '<td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700">'+finRp(totalD)+'</td>'+
+                '<td style="padding:9px 14px;text-align:center;font-size:14px;color:var(--text3)">&#9660;</td>'+
+                '</tr>'+
+                '<tr id="'+rowId+'" style="display:none"><td colspan="6" style="padding:0">'+
+                '<table style="width:100%;border-collapse:collapse">'+
+                '<thead><tr style="border-bottom:1px solid var(--border)">'+
+                '<th style="padding:4px 30px;font-size:10px;color:var(--text3);text-align:left">Kode</th>'+
+                '<th style="padding:4px 14px;font-size:10px;color:var(--text3);text-align:left">Nama Akun</th>'+
+                '<th style="padding:4px 14px;font-size:10px;color:var(--text3);text-align:left">Ket.</th>'+
+                '<th></th><th style="padding:4px 14px;font-size:10px;color:var(--text3);text-align:right">Debit</th>'+
+                '<th style="padding:4px 14px;font-size:10px;color:var(--text3);text-align:right">Kredit</th>'+
+                '</tr></thead><tbody>'+lhInner+'</tbody></table>'+delBtn+'</td></tr>';
+            }).join('');
+            return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:520px">'+
+              '<thead><tr style="border-bottom:2px solid var(--border)">'+
+              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Tanggal</th>'+
+              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Nomor</th>'+
+              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Memo</th>'+
+              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Tipe</th>'+
+              '<th style="padding:8px 14px;text-align:right;font-size:11px;color:var(--text3)">Total Debit</th>'+
+              '<th style="padding:8px 14px;width:30px"></th>'+
+              '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+          }
+
+          async function deleteJournal(id) {
+            if (!confirm('Hapus jurnal manual ini?')) return;
+            try { await api('DELETE', '/finance/journal/' + id); loadJurnal(); }
+            catch(e) { alert('Gagal hapus: ' + (e?.message||e)); }
+          }
+
+          async function openManualJournal() {
+            if (!_coaList.length) { try { _coaList = await api('GET', '/finance/coa'); } catch {} }
+            document.getElementById('jm-tanggal').value = new Date().toISOString().slice(0,10);
+            document.getElementById('jm-memo').value = '';
+            document.getElementById('jm-lines').innerHTML = '';
+            addJmLine(); addJmLine();
+            updateJmTotals();
+            document.getElementById('modal-manual-journal').style.display = 'flex';
+          }
+
+          function closeManualJournal() { document.getElementById('modal-manual-journal').style.display = 'none'; }
+
+          function addJmLine() {
+            const opts = (_coaList||[]).filter(c=>!c.is_header).map(c=>'<option value="'+c.id+'">'+c.kode+' - '+c.nama+'</option>').join('');
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td style="padding:4px 6px"><select class="field-input" style="font-size:12px;padding:5px 6px" onchange="updateJmTotals()"><option value="">-- Pilih Akun --</option>'+opts+'</select></td>'+
+              '<td style="padding:4px 6px"><input type="number" class="field-input jm-debit" style="font-size:12px;padding:5px 6px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-kredit\').value=\'\';updateJmTotals()"></td>'+
+              '<td style="padding:4px 6px"><input type="number" class="field-input jm-kredit" style="font-size:12px;padding:5px 6px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-debit\').value=\'\';updateJmTotals()"></td>'+
+              '<td style="padding:4px 2px"><button onclick="this.closest(\'tr\').remove();updateJmTotals()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:2px 4px">&times;</button></td>';
+            document.getElementById('jm-lines').appendChild(tr);
+          }
+
+          function updateJmTotals() {
+            let d = 0, k = 0;
+            document.querySelectorAll('#jm-lines tr').forEach(r => {
+              d += Number(r.querySelector('.jm-debit')?.value||0);
+              k += Number(r.querySelector('.jm-kredit')?.value||0);
+            });
+            const dEl = document.getElementById('jm-total-debit');
+            const kEl = document.getElementById('jm-total-kredit');
+            const bal = document.getElementById('jm-balance-status');
+            const sb  = document.getElementById('jm-save-btn');
+            if (dEl) dEl.textContent = finRp(d);
+            if (kEl) kEl.textContent = finRp(k);
+            const ok = Math.abs(d-k) < 0.01 && d > 0;
+            if (bal) { bal.textContent = ok ? 'Seimbang' : (d||k) ? 'Selisih: '+finRp(Math.abs(d-k)) : ''; bal.style.color = ok ? 'var(--green)' : 'var(--err)'; }
+            if (sb) sb.disabled = !ok;
+          }
+
+          async function saveManualJournal() {
+            const tanggal = document.getElementById('jm-tanggal').value;
+            const memo    = document.getElementById('jm-memo').value.trim();
+            const lines = []; let valid = true;
+            document.querySelectorAll('#jm-lines tr').forEach(r => {
+              const coa_id = r.querySelector('select')?.value;
+              const debit  = Number(r.querySelector('.jm-debit')?.value||0);
+              const kredit = Number(r.querySelector('.jm-kredit')?.value||0);
+              if (!coa_id) { valid = false; return; }
+              lines.push({ coa_id, debit, kredit });
+            });
+            if (!valid) { alert('Semua baris harus memilih akun COA'); return; }
+            const td = lines.reduce((s,l)=>s+l.debit,0);
+            const tk = lines.reduce((s,l)=>s+l.kredit,0);
+            if (Math.abs(td-tk) > 0.01) { alert('Debit dan kredit harus seimbang'); return; }
+            try {
+              await api('POST', '/finance/journal', { tanggal, memo: memo||null, lines });
+              closeManualJournal(); loadJurnal();
+            } catch(e) { alert('Gagal simpan: ' + (e?.message||e)); }
+          }
+
+          // === COA ===
+
+          async function loadCoa() {
+            const el = document.getElementById('coa-tree');
+            if (!el) return;
+            el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text3)">Memuat...</div>';
+            try { _coaList = await api('GET', '/finance/coa'); el.innerHTML = rCoa(_coaList); }
+            catch(e) { el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--err)">Gagal: '+(e?.message||e)+'</div>'; }
+          }
+
+          function rCoa(list) {
+            if (!list.length) return '<div style="padding:32px;text-align:center;color:var(--text3)">Belum ada akun.</div>';
+            const tL = { asset:'Asset', liability:'Liabilitas', equity:'Ekuitas', revenue:'Pendapatan', expense:'Beban' };
+            const tC = { asset:'var(--blue)', liability:'var(--orange)', equity:'var(--acc)', revenue:'var(--green)', expense:'var(--err)' };
+            const badge = t => { const col = tC[t]||'var(--text3)'; return '<span style="font-size:10px;background:'+col+'22;color:'+col+';padding:2px 7px;border-radius:10px;font-weight:600">'+(tL[t]||t)+'</span>'; };
+            const getDepth = (item, all) => { let d=0,c=item; while(c.parent_id){c=all.find(a=>a.id===c.parent_id)||{};d++;if(d>6)break;} return d; };
+            const rows = list.map(c => {
+              const dep = getDepth(c, list);
+              const pad = 14 + dep * 18;
+              const hdr = c.is_header ? 'font-weight:700;background:var(--bg2);border-top:1px solid var(--border)' : 'color:var(--text2)';
+              const del = c.is_system
+                ? '<span style="font-size:10px;color:var(--text3)">Sistem</span>'
+                : '<button onclick="deleteCoa(\''+c.id+'\',\''+c.nama.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:2px 6px">&times;</button>';
+              return '<tr style="border-bottom:1px solid var(--border)">'+
+                '<td style="padding:7px 14px;font-size:12px;font-family:monospace;padding-left:'+pad+'px;'+hdr+'">'+c.kode+'</td>'+
+                '<td style="padding:7px 14px;font-size:12px;padding-left:'+pad+'px;'+hdr+'">'+c.nama+'</td>'+
+                '<td style="padding:7px 14px">'+(c.is_header?'':badge(c.tipe))+'</td>'+
+                '<td style="padding:7px 14px;font-size:11px;color:var(--text3)">'+(c.is_header?'':(c.normal_balance==='debit'?'D':'K'))+'</td>'+
+                '<td style="padding:7px 6px;text-align:right">'+del+'</td>'+
+                '</tr>';
+            }).join('');
+            return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:400px">'+
+              '<thead><tr style="border-bottom:2px solid var(--border)">'+
+              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Kode</th>'+
+              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Nama Akun</th>'+
+              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Tipe</th>'+
+              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Normal</th>'+
+              '<th style="padding:8px 14px;width:60px"></th>'+
+              '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+          }
+
+          async function deleteCoa(id, nama) {
+            if (!confirm('Hapus akun "'+nama+'"?')) return;
+            try { await api('DELETE', '/finance/coa/' + id); loadCoa(); }
+            catch(e) { alert('Gagal hapus: ' + (e?.message||e)); }
+          }
+
+          function openAddCoa() {
+            ['coa-kode','coa-nama'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
+            document.getElementById('coa-tipe').value = 'expense';
+            document.getElementById('coa-normal-balance').value = 'debit';
+            document.getElementById('coa-urutan').value = '0';
+            document.getElementById('modal-add-coa').style.display = 'flex';
+          }
+
+          function closeAddCoa() { document.getElementById('modal-add-coa').style.display = 'none'; }
+
+          function updateCoaNormalBalance() {
+            const nb = document.getElementById('coa-normal-balance');
+            if (nb) nb.value = ['asset','expense'].includes(document.getElementById('coa-tipe')?.value) ? 'debit' : 'kredit';
+          }
+
+          async function saveAddCoa() {
+            const kode   = document.getElementById('coa-kode').value.trim();
+            const nama   = document.getElementById('coa-nama').value.trim();
+            const tipe   = document.getElementById('coa-tipe').value;
+            const normal = document.getElementById('coa-normal-balance').value;
+            const urutan = Number(document.getElementById('coa-urutan').value)||0;
+            if (!kode||!nama) { alert('Kode dan Nama wajib diisi'); return; }
+            try { await api('POST', '/finance/coa', { kode, nama, tipe, normal_balance: normal, urutan }); closeAddCoa(); loadCoa(); }
+            catch(e) { alert('Gagal: ' + (e?.message||e)); }
+          }
+
+          // === Rekap Per Pos Akun (journal-based) ===
+
+          function rFinRekapPosAkun(d) {
+            const rows = d?.rows || [];
+            if (!rows.length) return '<div class="card stagger" style="padding:32px;text-align:center;color:var(--text3)">Belum ada data jurnal untuk periode ini.</div>';
+            const tO = ['revenue','expense','asset','liability','equity'];
+            const tL = { revenue:'Pendapatan', expense:'Beban', asset:'Aset', liability:'Liabilitas', equity:'Ekuitas' };
+            const tC = { revenue:'var(--green)', expense:'var(--err)', asset:'var(--blue)', liability:'var(--orange)', equity:'var(--acc)' };
+            const sections = tO.map(tipe => {
+              const items = rows.filter(r=>r.tipe===tipe);
+              if (!items.length) return '';
+              const tD = items.reduce((s,r)=>s+Number(r.total_debit||0),0);
+              const tK = items.reduce((s,r)=>s+Number(r.total_kredit||0),0);
+              const ns = items.reduce((s,r)=>s+Number(r.saldo||0),0);
+              const col = tC[tipe];
+              return '<div class="card stagger" style="margin-bottom:10px">'+
+                '<div style="padding:10px 16px 8px;display:flex;align-items:center;gap:8px">'+
+                '<span style="font-size:11px;font-weight:700;text-transform:uppercase;background:'+col+'22;color:'+col+';padding:3px 10px;border-radius:10px">'+tL[tipe]+'</span>'+
+                '<span style="font-size:12px;font-weight:700;margin-left:auto">'+finRp(ns)+'</span></div>'+
+                '<table style="width:100%;border-collapse:collapse">'+
+                '<thead><tr style="border-bottom:1px solid var(--border);border-top:1px solid var(--border)">'+
+                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:left">Kode</th>'+
+                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:left">Nama Akun</th>'+
+                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:right">Debit</th>'+
+                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:right">Kredit</th>'+
+                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:right">Saldo</th>'+
+                '</tr></thead><tbody>'+
+                items.map(r =>
+                  '<tr style="border-bottom:1px solid var(--border)">'+
+                  '<td style="padding:7px 16px;font-size:11px;font-family:monospace;color:var(--text3)">'+r.kode+'</td>'+
+                  '<td style="padding:7px 16px;font-size:12px">'+r.nama+'</td>'+
+                  '<td style="padding:7px 16px;font-size:12px;text-align:right">'+(r.total_debit?finRp(r.total_debit):'-')+'</td>'+
+                  '<td style="padding:7px 16px;font-size:12px;text-align:right">'+(r.total_kredit?finRp(r.total_kredit):'-')+'</td>'+
+                  '<td style="padding:7px 16px;font-size:12px;font-weight:700;text-align:right">'+finRp(r.saldo)+'</td>'+
+                  '</tr>'
+                ).join('')+
+                '<tr style="border-top:2px solid var(--border)">'+
+                '<td colspan="2" style="padding:8px 16px;font-size:12px;font-weight:700;color:var(--text3)">Total '+tL[tipe]+'</td>'+
+                '<td style="padding:8px 16px;font-size:12px;font-weight:700;text-align:right">'+finRp(tD)+'</td>'+
+                '<td style="padding:8px 16px;font-size:12px;font-weight:700;text-align:right">'+finRp(tK)+'</td>'+
+                '<td style="padding:8px 16px;font-size:12px;font-weight:800;text-align:right">'+finRp(ns)+'</td>'+
+                '</tr></tbody></table></div>';
+            }).join('');
+            const per = d?.period ? d.period.from + ' s/d ' + d.period.to : '';
+            return '<div class="card stagger" style="padding:12px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between">'+
+              '<div style="font-size:13px;font-weight:700">Rekap Per Pos Akun (Jurnal)</div>'+
+              '<div style="font-size:11px;color:var(--text3)">'+per+'</div></div>'+sections;
+          }
+
 
           // ── Laba Rugi Aggregate ──────────────────────────────────────────────────
           function rFinPL(d) {

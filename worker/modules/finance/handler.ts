@@ -360,6 +360,203 @@ export function createFinanceHandler({
       return err('Method tidak diizinkan', 405, origin);
     }
 
+    // ── Chart of Accounts ─────────────────────────────────────────────────────
+
+    if (sub0 === 'coa') {
+      // GET /finance/coa — list all
+      if (!sub1 && method === 'GET') {
+        const { data } = await sbFetch(env, '/chart_of_accounts?order=urutan.asc,kode.asc');
+        return ok(asArray(data), origin);
+      }
+
+      // POST /finance/coa — create new
+      if (!sub1 && method === 'POST') {
+        type CoaBody = { kode: string; nama: string; tipe: string; normal_balance: string; parent_id?: string; linked_account_id?: string; urutan?: number; is_header?: boolean };
+        const body = await request.json() as CoaBody;
+        if (!body.kode || !body.nama || !body.tipe || !body.normal_balance)
+          return err('kode, nama, tipe, normal_balance wajib', 400, origin);
+        const { data: dupl } = await sbFetch(env, `/chart_of_accounts?kode=eq.${body.kode}&select=id`);
+        if (Array.isArray(dupl) && dupl.length) return err(`Kode ${body.kode} sudah dipakai`, 400, origin);
+        const { data, ok: saved } = await sbFetch(env, '/chart_of_accounts', {
+          method: 'POST',
+          body: JSON.stringify({
+            kode:              body.kode,
+            nama:              body.nama,
+            tipe:              body.tipe,
+            normal_balance:    body.normal_balance,
+            parent_id:         body.parent_id || null,
+            linked_account_id: body.linked_account_id || null,
+            urutan:            body.urutan || 0,
+            is_header:         body.is_header || false,
+            is_system:         false,
+          }),
+        });
+        if (!saved) return err('Gagal buat akun COA', 500, origin);
+        return ok(Array.isArray(data) ? data[0] : data, origin);
+      }
+
+      // PUT /finance/coa/:id
+      if (sub1 && method === 'PUT') {
+        type CoaPatch = { nama?: string; parent_id?: string; linked_account_id?: string; urutan?: number; is_header?: boolean };
+        const body = await request.json() as CoaPatch;
+        const patch: Record<string, unknown> = {};
+        if (body.nama              !== undefined) patch.nama              = body.nama;
+        if (body.parent_id         !== undefined) patch.parent_id         = body.parent_id;
+        if (body.linked_account_id !== undefined) patch.linked_account_id = body.linked_account_id;
+        if (body.urutan            !== undefined) patch.urutan            = body.urutan;
+        if (body.is_header         !== undefined) patch.is_header         = body.is_header;
+        const { data, ok: saved } = await sbFetch(env, `/chart_of_accounts?id=eq.${sub1}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patch),
+        });
+        if (!saved) return err('Gagal update COA', 500, origin);
+        return ok(Array.isArray(data) ? data[0] : data, origin);
+      }
+
+      // DELETE /finance/coa/:id — reject if is_system or has journal_lines
+      if (sub1 && method === 'DELETE') {
+        const { data: coaRow } = await sbFetch(env, `/chart_of_accounts?id=eq.${sub1}&select=is_system,kode`);
+        const coa = Array.isArray(coaRow) ? coaRow[0] : null;
+        if (!coa) return err('Akun tidak ditemukan', 404, origin);
+        if ((coa as { is_system: boolean }).is_system) return err('Akun sistem tidak bisa dihapus', 400, origin);
+        const { data: usedLines } = await sbFetch(env, `/journal_lines?coa_id=eq.${sub1}&select=id&limit=1`);
+        if (Array.isArray(usedLines) && usedLines.length) return err('Akun sudah dipakai di jurnal, tidak bisa dihapus', 400, origin);
+        const { ok: deleted } = await sbFetch(env, `/chart_of_accounts?id=eq.${sub1}`, { method: 'DELETE' });
+        if (!deleted) return err('Gagal hapus COA', 500, origin);
+        return ok({ ok: true }, origin);
+      }
+    }
+
+    // ── Journal Entries ───────────────────────────────────────────────────────
+
+    if (sub0 === 'journal') {
+
+      // GET /finance/journal — list with optional filter
+      if (!sub1 && method === 'GET') {
+        const from        = url.searchParams.get('from');
+        const to          = url.searchParams.get('to');
+        const sourceType  = url.searchParams.get('source_type');
+        let q = '/journal_entries?order=tanggal.desc,created_at.desc&limit=500';
+        if (from) q += `&tanggal=gte.${from}`;
+        if (to)   q += `&tanggal=lte.${to}`;
+        if (sourceType) q += `&source_type=eq.${sourceType}`;
+        const { data: entries } = await sbFetch(env, q);
+        const list = asArray<{ id: string }>(entries);
+        if (!list.length) return ok([], origin);
+
+        const ids = list.map((e: { id: string }) => e.id).join(',');
+        const { data: lines } = await sbFetch(env,
+          `/journal_lines?journal_entry_id=in.(${ids})&select=id,journal_entry_id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama)`,
+        );
+        const linesByEntry = new Map<string, unknown[]>();
+        for (const l of asArray<{ journal_entry_id: string }>(lines)) {
+          if (!linesByEntry.has(l.journal_entry_id)) linesByEntry.set(l.journal_entry_id, []);
+          linesByEntry.get(l.journal_entry_id)!.push(l);
+        }
+        const result = list.map((e: { id: string }) => ({ ...e, lines: linesByEntry.get(e.id) || [] }));
+        return ok(result, origin);
+      }
+
+      // POST /finance/journal — create manual journal
+      if (!sub1 && method === 'POST') {
+        type JBody = { tanggal?: string; memo?: string; lines: Array<{ coa_id: string; debit?: number; kredit?: number; keterangan?: string }> };
+        const body = await request.json() as JBody;
+        if (!body.lines || body.lines.length < 2) return err('Minimal 2 baris jurnal', 400, origin);
+        const totalD = body.lines.reduce((s, l) => s + (Number(l.debit)  || 0), 0);
+        const totalK = body.lines.reduce((s, l) => s + (Number(l.kredit) || 0), 0);
+        if (Math.abs(totalD - totalK) > 0.001) return err(`Jurnal tidak balance: debit ${totalD} != kredit ${totalK}`, 400, origin);
+
+        const tanggal = body.tanggal || new Date().toISOString().slice(0, 10);
+        const ym = tanggal.slice(0, 7).replace('-', '');
+        const { data: existing } = await sbFetch(env, `/journal_entries?nomor=like.JE-${ym}-*&select=id`);
+        const seq = String(((Array.isArray(existing) ? existing.length : 0)) + 1).padStart(3, '0');
+        const { data: entry, ok: entryOk } = await sbFetch(env, '/journal_entries', {
+          method: 'POST',
+          body: JSON.stringify({ nomor: `JE-${ym}-${seq}`, tanggal, memo: body.memo || null, source_type: 'manual' }),
+        });
+        if (!entryOk) return err('Gagal buat jurnal', 500, origin);
+        const je = Array.isArray(entry) ? entry[0] : entry;
+
+        const lineRows = body.lines.map(l => ({
+          journal_entry_id: je.id,
+          coa_id:           l.coa_id,
+          debit:            Number(l.debit)  || 0,
+          kredit:           Number(l.kredit) || 0,
+          keterangan:       l.keterangan || null,
+        }));
+        const { ok: linesOk } = await sbFetch(env, '/journal_lines', {
+          method: 'POST',
+          body: JSON.stringify(lineRows),
+        });
+        if (!linesOk) {
+          await sbFetch(env, `/journal_entries?id=eq.${je.id}`, { method: 'DELETE' });
+          return err('Gagal simpan baris jurnal', 500, origin);
+        }
+        return ok(je, origin);
+      }
+
+      // GET /finance/journal/:id — single with lines
+      if (sub1 && method === 'GET') {
+        const { data } = await sbFetch(env, `/journal_entries?id=eq.${sub1}`);
+        const je = Array.isArray(data) ? data[0] : null;
+        if (!je) return err('Jurnal tidak ditemukan', 404, origin);
+        const { data: lines } = await sbFetch(env,
+          `/journal_lines?journal_entry_id=eq.${sub1}&select=id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama)`,
+        );
+        return ok({ ...je, lines: asArray(lines) }, origin);
+      }
+
+      // DELETE /finance/journal/:id — only manual entries
+      if (sub1 && method === 'DELETE') {
+        const { data } = await sbFetch(env, `/journal_entries?id=eq.${sub1}&select=source_type`);
+        const je = Array.isArray(data) ? data[0] : null;
+        if (!je) return err('Jurnal tidak ditemukan', 404, origin);
+        if ((je as { source_type: string }).source_type !== 'manual')
+          return err('Hanya jurnal manual yang bisa dihapus', 400, origin);
+        await sbFetch(env, `/journal_entries?id=eq.${sub1}`, { method: 'DELETE' });
+        return ok({ ok: true }, origin);
+      }
+    }
+
+    // ── Rekap Per Pos Akun (dari journal_lines) ───────────────────────────────
+
+    if (sub0 === 'rekap-pos-akun') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+
+      const { data: coas } = await sbFetch(env, '/chart_of_accounts?is_header=eq.false&order=urutan.asc');
+      const { data: entries } = await sbFetch(env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}&select=id`,
+      );
+      const entryIds = asArray<{ id: string }>(entries).map((e: { id: string }) => e.id);
+
+      type RekapRow = { kode: string; nama: string; tipe: string; total_debit: number; total_kredit: number; saldo: number };
+      const rows: RekapRow[] = [];
+
+      if (entryIds.length) {
+        const { data: lines } = await sbFetch(env,
+          `/journal_lines?journal_entry_id=in.(${entryIds.join(',')})&select=coa_id,debit,kredit`,
+        );
+        const sumByCoa = new Map<string, { debit: number; kredit: number }>();
+        for (const l of asArray<{ coa_id: string; debit: number | string; kredit: number | string }>(lines)) {
+          const s = sumByCoa.get(l.coa_id) || { debit: 0, kredit: 0 };
+          s.debit  += num(l.debit);
+          s.kredit += num(l.kredit);
+          sumByCoa.set(l.coa_id, s);
+        }
+
+        for (const coa of asArray<{ id: string; kode: string; nama: string; tipe: string; normal_balance: string }>(coas)) {
+          const s = sumByCoa.get(coa.id);
+          if (!s) continue;
+          const saldo = coa.normal_balance === 'debit' ? s.debit - s.kredit : s.kredit - s.debit;
+          rows.push({ kode: coa.kode, nama: coa.nama, tipe: coa.tipe, total_debit: s.debit, total_kredit: s.kredit, saldo });
+        }
+      }
+
+      return ok({ period, rows }, origin);
+    }
+
     return err('Endpoint tidak ditemukan', 404, origin);
   };
 }

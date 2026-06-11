@@ -1,4 +1,11 @@
 import { validateDeps } from './contracts.js';
+import { createJournalEntry } from './journal-helper.js';
+
+async function resolveAccountCoa(sbFetch, env, accountId) {
+  if (!accountId) return '1-1101';
+  const { data } = await sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`);
+  return (Array.isArray(data) && data[0]?.kode) ? data[0].kode : '1-1101';
+}
 
 export function createHutangHandler({ sbFetch, ok, err, respond }) {
   validateDeps('createHutangHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
@@ -111,6 +118,19 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
             body: JSON.stringify({ outflow_id: outflow.id }),
           });
         }
+
+        // Journal: DEBIT Hutang Usaha, KREDIT Kas/Bank
+        resolveAccountCoa(sbFetch, env, body.account_id).then(kasCoa => createJournalEntry(sbFetch, env, {
+          tanggal: paidDate,
+          memo: `Bayar Hutang – ${supNama}`,
+          source_type: 'hutang_payment',
+          source_id: payment?.id || null,
+          lines: [
+            { coa_kode: '2-1002', debit: amount, kredit: 0 },
+            { coa_kode: kasCoa,   debit: 0, kredit: amount },
+          ],
+        })).catch(e => console.warn('[journal] hutang_payment gagal:', e.message));
+
         return respond({ ...payment, outflow_id: outflow?.id || payment?.outflow_id || null, ...recalc }, 201, origin);
       }
       if (method === 'DELETE') {
