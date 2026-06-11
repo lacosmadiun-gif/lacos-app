@@ -2892,8 +2892,7 @@
             <div style="display:none;gap:8px;flex-wrap:wrap">
               <button class="btn btn-acc" id="keu-btn-inflow-legacy" onclick="openAddInflow()">+ Pemasukan</button>
               <button class="btn btn-acc" id="keu-btn-outflow-legacy" onclick="openAddOutflow()">+ Pengeluaran</button>
-              <button class="btn btn-ghost" id="keu-btn-akun-legacy" style="display:none" onclick="openAddAkun()">+ Tambah
-                Akun</button>
+
               <button class="btn btn-ghost" id="keu-btn-transfer-legacy" style="display:none" onclick="openTransfer()">⇄
                 Transfer</button>
               <button class="btn btn-acc" id="keu-btn-pdf-legacy" style="display:none" onclick="exportLaporanPDF()">Export
@@ -2939,7 +2938,6 @@
             </div>
             <div class="keu-nav-actions" id="nav-act-akun" style="display:none">
               <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openTransfer()">Transfer</button>
-              <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openAddAkun()">+ Akun</button>
             </div>
             <div class="keu-nav-actions" id="nav-act-jurnal" style="display:none">
               <button class="btn btn-acc" style="font-size:11px;padding:6px 12px" onclick="openManualJournal()">+ Jurnal Manual</button>
@@ -9022,15 +9020,6 @@
             } catch {
               list.innerHTML = '<div style="padding:16px;color:var(--err)">Gagal memuat transfer.</div>';
             }
-          }
-
-          function openAddAkun() {
-            _akunEditId = null;
-            document.getElementById('mo-akun-title').textContent = 'Tambah Akun';
-            document.getElementById('ak-nama').value = '';
-            csSetVal('ak-tipe', 'kas');
-            document.getElementById('ak-saldo').value = '';
-            oModal('mo-akun');
           }
 
           function openEditAkun(id) {
