@@ -22607,12 +22607,13 @@
 
           function rCoa(list) {
             if (!list.length) return '<div style="padding:32px;text-align:center;color:var(--text3)">Belum ada akun.</div>';
+            const sorted = [...list].sort((a, b) => a.kode.localeCompare(b.kode));
             const tL = { asset:'Asset', liability:'Liabilitas', equity:'Ekuitas', revenue:'Pendapatan', expense:'Beban' };
             const tC = { asset:'var(--blue)', liability:'var(--orange)', equity:'var(--acc)', revenue:'var(--green)', expense:'var(--err)' };
             const badge = t => { const col = tC[t]||'var(--text3)'; return '<span style="font-size:10px;background:'+col+'22;color:'+col+';padding:2px 7px;border-radius:10px;font-weight:600">'+(tL[t]||t)+'</span>'; };
             const getDepth = (item, all) => { let d=0,c=item; while(c.parent_id){c=all.find(a=>a.id===c.parent_id)||{};d++;if(d>6)break;} return d; };
-            const rows = list.map(c => {
-              const dep = getDepth(c, list);
+            const rows = sorted.map(c => {
+              const dep = getDepth(c, sorted);
               const pad = 14 + dep * 18;
               const hdr = c.is_header ? 'font-weight:700;background:var(--bg2);border-top:1px solid var(--border)' : 'color:var(--text2)';
               const del = c.is_system
