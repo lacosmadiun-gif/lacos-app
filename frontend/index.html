@@ -1757,6 +1757,7 @@
     }
     .csel-search-inp::placeholder { color: var(--text3); }
     .csel-search-inp:focus { border-color: var(--accent); }
+    .csel-grp { padding: 6px 12px 3px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); pointer-events: none; }
 
     .mhd {
       padding: 18px 20px;
@@ -22539,6 +22540,7 @@
             document.getElementById('jm-tanggal').value = new Date().toISOString().slice(0,10);
             document.getElementById('jm-memo').value = '';
             document.getElementById('jm-lines').innerHTML = '';
+            _jmLineIdx = 0;
             addJmLine(); addJmLine();
             updateJmTotals();
             oModal('modal-manual-journal');
@@ -22546,15 +22548,56 @@
 
           function closeManualJournal() { cModal('modal-manual-journal'); }
 
+          let _jmLineIdx = 0;
+          const _coaTipeLabel = { asset:'Aset', liability:'Liabilitas', equity:'Ekuitas', revenue:'Pendapatan', expense:'Beban' };
+          const _coaTipeOrder = ['asset','liability','equity','revenue','expense'];
+
+          function _buildJmCoaDropdown(id) {
+            const sorted = [...(_coaList||[])].filter(c => !c.is_header).sort((a,b) => a.kode.localeCompare(b.kode));
+            const all    = [...(_coaList||[])].sort((a,b) => a.kode.localeCompare(b.kode));
+            const getDepth = c => { let d=0,x=c; while(x.parent_id){x=all.find(a=>a.id===x.parent_id)||{};d++;if(d>6)break;} return d; };
+            const chev = `<svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+            const searchBar = `<div class="csel-search-wrap"><input class="csel-search-inp" placeholder="Cari akun..." oninput="jmCoaSearch(this)" onclick="event.stopPropagation()"></div>`;
+            let items = '', lastTipe = null;
+            for (const c of sorted) {
+              if (c.tipe !== lastTipe) {
+                items += `<div class="csel-grp">${_coaTipeLabel[c.tipe]||c.tipe}</div>`;
+                lastTipe = c.tipe;
+              }
+              const dep = Math.max(0, getDepth(c) - 1);
+              const pl  = 12 + dep * 14;
+              items += `<div class="csel-item" data-val="${c.id}" style="padding-left:${pl}px" onclick="csPick(this)">${c.kode} – ${c.nama}</div>`;
+            }
+            return `<div class="csel" style="width:100%"><input type="hidden" id="${id}" class="jm-coa-val" value=""><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val ph">— Pilih Akun —</span>${chev}</div><div class="csel-dd">${searchBar}${items}</div></div>`;
+          }
+
+          function jmCoaSearch(inp) {
+            const q = inp.value.toLowerCase();
+            const dd = inp.closest('.csel-dd');
+            let grp = null, grpVisible = false;
+            dd.querySelectorAll('.csel-grp, .csel-item').forEach(el => {
+              if (el.classList.contains('csel-grp')) {
+                if (grp) grp.style.display = grpVisible ? '' : 'none';
+                grp = el; grpVisible = false;
+              } else {
+                const show = !q || el.textContent.toLowerCase().includes(q);
+                el.style.display = show ? '' : 'none';
+                if (show) grpVisible = true;
+              }
+            });
+            if (grp) grp.style.display = grpVisible ? '' : 'none';
+          }
+
           function addJmLine() {
-            const opts = (_coaList||[]).filter(c=>!c.is_header).map(c=>'<option value="'+c.id+'">'+c.kode+' - '+c.nama+'</option>').join('');
+            const id = 'jm-coa-' + (_jmLineIdx++);
             const tr = document.createElement('tr');
             tr.innerHTML =
-              '<td style="padding:4px 6px"><select class="inp jm-coa" style="font-size:12px;padding:5px 8px;height:34px" onchange="updateJmTotals()"><option value="">-- Pilih Akun --</option>'+opts+'</select></td>'+
+              '<td style="padding:4px 6px">'+_buildJmCoaDropdown(id)+'</td>'+
               '<td style="padding:4px 6px"><input type="number" class="inp jm-debit" style="font-size:12px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-kredit\').value=\'\';updateJmTotals()"></td>'+
               '<td style="padding:4px 6px"><input type="number" class="inp jm-kredit" style="font-size:12px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-debit\').value=\'\';updateJmTotals()"></td>'+
               '<td style="padding:4px 2px"><button onclick="this.closest(\'tr\').remove();updateJmTotals()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:2px 4px">&times;</button></td>';
             document.getElementById('jm-lines').appendChild(tr);
+            CSEL_ONCHANGE[id] = () => updateJmTotals();
           }
 
           function updateJmTotals() {
@@ -22579,7 +22622,7 @@
             const memo    = document.getElementById('jm-memo').value.trim();
             const lines = []; let valid = true;
             document.querySelectorAll('#jm-lines tr').forEach(r => {
-              const coa_id = r.querySelector('select')?.value;
+              const coa_id = r.querySelector('input.jm-coa-val')?.value;
               const debit  = Number(r.querySelector('.jm-debit')?.value||0);
               const kredit = Number(r.querySelector('.jm-kredit')?.value||0);
               if (!coa_id) { valid = false; return; }
