@@ -113,6 +113,7 @@ async function submitOrder() {
   if (waEl) waEl.value = '';
   if (briefEl) briefEl.value = '';
   if (btn) { btn.textContent = 'Kirim Permintaan'; btn.disabled = false; }
+  if (typeof gtag !== 'undefined') gtag('event', 'generate_lead', { method: 'order_form' });
   const doingBrief = _pendingBrief;
   const waMsg = _pendingWaMsg;
   closeModal();
