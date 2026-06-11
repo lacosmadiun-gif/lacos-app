@@ -1,4 +1,5 @@
 import { validateDeps } from './contracts.js';
+import { createJournalEntry } from './journal-helper.js';
 
 const STATUS_ACTIONS = {
   'draft→confirmed': 'Order dikonfirmasi',
@@ -463,6 +464,28 @@ export function createOrdersCoreHandler({
         if (!tl.ok) warnings.push('Riwayat status gagal dicatat');
       }
 
+      // Revenue recognition saat order done: DEBIT Uang Muka Customer → KREDIT Pendapatan
+      if (newStatus === 'done' && oldStatus !== 'done') {
+        const { data: existingJe } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&select=id&limit=1`);
+        if (!Array.isArray(existingJe) || existingJe.length === 0) {
+          const { data: dpPayments } = await sbFetch(env, `/order_payments?order_id=eq.${id}&tipe=eq.dp&select=nominal`);
+          const sumDp = (Array.isArray(dpPayments) ? dpPayments : []).reduce((s, p) => s + (Number(p.nominal) || 0), 0);
+          if (sumDp > 0) {
+            const orderType = oldOrderType || updated?.order_type || 'direct';
+            const revenueCoa = ['design_prod', 'file_prod'].includes(orderType) ? '4-1002' : '4-1001';
+            createJournalEntry(sbFetch, env, {
+              tanggal: new Date().toISOString().slice(0, 10),
+              memo: `Pengakuan Pendapatan — ${oldNomorOrder || updated?.nomor_order || id}`,
+              source_type: 'order_done',
+              source_id: id,
+              lines: [
+                { coa_kode: '2-1001', debit: sumDp, kredit: 0 },
+                { coa_kode: revenueCoa, debit: 0, kredit: sumDp },
+              ],
+            }).catch(e => console.warn('[journal] order_done gagal:', e.message));
+          }
+        }
+      }
 
       if (newStatus && oldStatus !== newStatus) {
         // Saat pertama kali confirmed: auto-create Trello card jika belum ada
