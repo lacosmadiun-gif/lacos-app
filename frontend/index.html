@@ -8768,16 +8768,16 @@
               if (r.kategori) {
                 keteranganCell += `<span style="margin-left:6px;font-size:10px;color:var(--text3);background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(r.kategori)}</span>`;
               }
-              const sourceBadge = isInflow
-                ? `<span style="margin-left:6px;font-size:10px;color:${r.ref_id ? 'var(--success-bright)' : 'var(--text3)'};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${r.ref_id ? 'Penjualan' : 'Manual'}</span>`
-                : '';
+              const _srcBadgeLabel = { order_payment:'Penjualan', purchase:'Pembelian', hutang_payment:'Bayar Hutang', manual:'Manual' };
+              const _srcBadgeColor = r.source_type === 'manual' ? 'var(--text3)' : 'var(--success-bright)';
+              const sourceBadge = `<span style="margin-left:6px;font-size:10px;color:${_srcBadgeColor};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${_srcBadgeLabel[r.source_type] || r.source_type || 'Manual'}</span>`;
               keteranganCell += sourceBadge;
               const dt = new Date(r.tanggal || r.created_at);
               const dateStr = dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
               const timeStr = dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-              const canDelete = !r.ref_id; // Entry manual (tanpa ref_id) bisa dihapus, sourced entries tidak
+              const canDelete = r.source_type === 'manual';
               const deleteBtn = canDelete
-                ? `<button class="btn-icon" style="width:24px;height:24px;opacity:.5" onclick="delPbEntry('${r.id}','${r.tipe}')" title="Hapus">${xS}</button>`
+                ? `<button class="btn-icon" style="width:24px;height:24px;opacity:.5" onclick="delPbEntry('${r.id}')" title="Hapus">${xS}</button>`
                 : `<button class="btn-icon" style="width:24px;height:24px;opacity:.2;cursor:not-allowed" title="Hapus dari sumbernya" disabled>${xS}</button>`;
               return `<tr>
               <td style="color:var(--text3);font-size:11px">${i + 1}</td>
@@ -8790,10 +8790,10 @@
             }).join('')}</tbody></table></div>`;
           }
 
-          async function delPbEntry(id, tipe) {
+          async function delPbEntry(id) {
             showConfirm('Hapus Catatan', 'Hapus entri ini dari buku besar? Data pembayaran di order tidak terpengaruh.', async () => {
               try {
-                await api('DELETE', `/pembukuan/${id}?tipe=${tipe}`);
+                await api('DELETE', `/pembukuan/${id}`);
                 PEMBUKUAN = PEMBUKUAN.filter(r => r.id !== id);
                 rPembukuan();
                 toast('Catatan dihapus');
@@ -22471,13 +22471,13 @@
                 '</tr>'
               ).join('');
               const delBtn = je.source_type==='manual' ? '<div style="padding:6px 14px 8px"><button class="btn" style="font-size:11px;padding:3px 10px;color:var(--err);border-color:var(--err)" onclick="event.stopPropagation();deleteJournal(\''+je.id+'\')">Hapus Jurnal</button></div>' : '';
-              return '<tr onclick="var r=document.getElementById(\''+rowId+'\');r.style.display=r.style.display===\'none\'?\'\':\\\'none\'" style="cursor:pointer;border-bottom:1px solid var(--border)" onmouseenter="this.style.background=\'var(--surface)\'" onmouseleave="this.style.background=\'\'">'+
+              return '<tr onclick="toggleJeRow(\''+rowId+'\')" style="cursor:pointer;border-bottom:1px solid var(--border)" onmouseenter="this.style.background=\'var(--surface)\'" onmouseleave="this.style.background=\'\'">'+
                 '<td style="padding:9px 14px;font-size:12px;color:var(--text2);white-space:nowrap">'+(je.tanggal||'-')+'</td>'+
                 '<td style="padding:9px 14px;font-size:12px;font-weight:600;font-family:monospace">'+(je.nomor||'-')+'</td>'+
                 '<td style="padding:9px 14px;font-size:12px">'+(je.memo||'-')+'</td>'+
                 '<td style="padding:9px 14px">'+badge(je.source_type)+'</td>'+
                 '<td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700">'+finRp(totalD)+'</td>'+
-                '<td style="padding:9px 14px;text-align:center;font-size:14px;color:var(--text3)">&#9660;</td>'+
+                '<td style="padding:9px 14px;text-align:center;color:var(--text3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></td>'+
                 '</tr>'+
                 '<tr id="'+rowId+'" style="display:none"><td colspan="6" style="padding:0">'+
                 '<table style="width:100%;border-collapse:collapse">'+
@@ -22498,6 +22498,11 @@
               '<th style="padding:8px 14px;text-align:right;font-size:11px;color:var(--text3)">Total Debit</th>'+
               '<th style="padding:8px 14px;width:30px"></th>'+
               '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+          }
+
+          function toggleJeRow(id) {
+            const r = document.getElementById(id);
+            if (r) r.style.display = r.style.display === 'none' ? '' : 'none';
           }
 
           async function deleteJournal(id) {
