@@ -2334,6 +2334,14 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
       }
     }
 
+    // ── ATTACHMENT IMAGE PROXY (public, UUID-secured) ────────────────────────
+    // <img src> requests carry no auth header; UUIDs (orderId+attId) are the
+    // only gate needed for thumbnail images.
+    {
+      const m = path.match(/^\/orders\/([^/]+)\/attachments\/([^/]+)\/image$/);
+      if (m && request.method === 'GET') return handleAttachmentImage(request, env, origin, m[1], m[2]);
+    }
+
     // ── PROTECTED ROUTES ─────────────────────────────────────────────────────
     const user = await requireAuth(request, env);
     if (!user) {
