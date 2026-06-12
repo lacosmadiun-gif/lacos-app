@@ -7509,6 +7509,11 @@
                   <button data-v="live" onclick="setOrdView('live')">Berjalan (pantau)</button>
                 </div>
               </div>
+              <button class="btn-icon" id="mo-ord-tax-btn" onclick="toggleTaxMode()" title="Mode perpajakan" style="display:none;width:28px;height:28px;align-items:center;justify-content:center;color:var(--text3)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>
+                </svg>
+              </button>
               <button class="btn-icon" id="mo-ord-close-btn" onclick="closeOrdModal()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                   <line x1="18" y1="6" x2="6" y2="18"/>
@@ -13519,6 +13524,7 @@
             _ojStageDeadlines = stDeadlineRes.status === 'fulfilled' ? (stDeadlineRes.value || null) : null;
             _updOrdTotal();
             _updOrdPaid();
+            _ordTaxMode = !!((_oj?.tax_ppn) || (_oj?.tax_pph));
             renderOrdModal();
             oModal('mo-ord');
           }
@@ -13537,7 +13543,8 @@
             _oiRef = null,
             _payTipe = 'dp',
             _editItemId = null,
-            _showFinanceInfo = false;
+            _showFinanceInfo = false,
+            _ordTaxMode = false;
           function renderOrdModal() {
             const o = _oj;
             const st = ORD_ST[o.status] || ORD_ST.draft;
@@ -13547,6 +13554,11 @@
             document.getElementById('mo-ord-num').textContent = o.nomor_order;
             const finBtn = document.getElementById('mo-ord-finance-btn');
             if (finBtn) finBtn.style.visibility = showFinanceValues ? 'visible' : 'hidden';
+            const taxBtn = document.getElementById('mo-ord-tax-btn');
+            if (taxBtn) {
+              taxBtn.style.display = showFinanceValues ? 'flex' : 'none';
+              taxBtn.style.color = _ordTaxMode ? 'var(--blue)' : 'var(--text3)';
+            }
             const badge = document.getElementById('mo-ord-badge');
             badge.textContent = st.label;
             badge.style.color = st.color;
@@ -13703,13 +13715,13 @@
             ).join('');
             // ── Summary HTML (for rail) ──
             const hasTax = taxPpn || taxPph;
-            const taxRowsHtml = !lockOrdEdits
-              ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)"><input type="checkbox" id="ord-tax-ppn"${taxPpn ? ' checked' : ''} style="accent-color:var(--blue);cursor:pointer">PPN 11%</span><span style="color:var(--blue)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)"><input type="checkbox" id="ord-tax-pph"${taxPph ? ' checked' : ''} style="accent-color:var(--orange);cursor:pointer">PPh 23 2%</span><span style="color:var(--orange)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
-              : `${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN 11%</span><span style="color:var(--blue)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--orange)">-${idr(pphAmount)}</span></div>` : ''}`;
+            const showTaxSection = _ordTaxMode && (!lockOrdEdits || hasTax);
+            const taxRowsHtml = !showTaxSection ? '' : !lockOrdEdits
+              ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)"><input type="checkbox" id="ord-tax-ppn"${taxPpn ? ' checked' : ''} style="accent-color:var(--blue);cursor:pointer">PPN 11%</span><span style="color:var(--blue)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)"><input type="checkbox" id="ord-tax-pph"${taxPph ? ' checked' : ''} style="accent-color:var(--orange);cursor:pointer">PPh 23 2%</span><span style="color:var(--orange)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
+              : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN 11%</span><span style="color:var(--blue)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--orange)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
               ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<input id="ord-disc-input" type="number" min="0" max="100" step="any" value="${discPct}" class="spn" style="width:44px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--surface);color:var(--text);font-family:var(--font)">%</span><span style="color:var(--danger-soft)">${discPct > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discPct > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon (${discPct}%)</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
-              ${hasTax ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
@@ -14679,6 +14691,10 @@
             );
           }
 
+          function toggleTaxMode() {
+            _ordTaxMode = !_ordTaxMode;
+            renderOrdModal();
+          }
           function toggleFinanceInfo() {
             _showFinanceInfo = !_showFinanceInfo;
             // Update icon
