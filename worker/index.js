@@ -50,20 +50,14 @@ const LOGIN_WINDOW_SEC   = 60 * 15;          // per 15 menit
 // ─────────────────────────────────────────────────────────────────────────────
 function getAllowedOrigin(request, env) {
   const origin = request.headers.get('Origin') || '';
+  // Semua localhost diizinkan — di production tidak ada request dari localhost
+  if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) return origin;
   const allowed = [
     'https://database-app-csk-dt8.pages.dev',
     'https://staging.database-app-csk-dt8.pages.dev',
     'https://app.lacosindonesia.com',
     'https://lacosindonesia.com',
     'https://www.lacosindonesia.com',
-    'http://localhost:3000',    // frontend serve (npx serve)
-    'http://127.0.0.1:3000',
-    'http://localhost:5500',    // frontend serve (npx serve --listen 5500)
-    'http://127.0.0.1:5500',
-    'http://localhost:8788',
-    'http://127.0.0.1:8788',
-    'http://localhost:9000',    // Quasar dev server (mobile browser dev)
-    'http://localhost:9001',    // Quasar dev server fallback port
     'https://localhost',        // Capacitor Android (androidScheme: 'https')
     'capacitor://localhost',    // Capacitor iOS / fallback
   ].filter(Boolean);
