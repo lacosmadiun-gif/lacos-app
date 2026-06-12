@@ -8214,6 +8214,7 @@
             _ojPays = APP_STATE?.get('_ojPays', []),
             _ordSnapshot = APP_STATE?.get('_ordSnapshot', false); // true saat buka dari buku besar (read-only)
           let _ordModalSource = APP_STATE?.get('_ordModalSource', 'penjualan'); // penjualan | timeline | pembukuan
+          let _ojDocs = [];
           let _ojTasks = [];
           let _ojStageDeadlines = null;
           let _ordOverdueSet = new Set();
@@ -13477,11 +13478,16 @@
               _backToPembukuan = false;
             }
             if (!ACCOUNTS.length) await loadAkun().catch(() => { });
-            const [itemsRes, paysRes, timelineRes, attRes, tasksRes, stDeadlineRes] = await Promise.allSettled([
+            const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes, stDeadlineRes] = await Promise.allSettled([
               api('GET', `/orders/${id}/items`),
               api('GET', `/orders/${id}/payments`),
               api('GET', `/orders/${id}/timeline`),
               fetch(WORKER_URL + `/orders/${id}/attachments`, { credentials: 'include' }).then(async (r) => {
+                if (!r.ok) return [];
+                const d = await r.json().catch(() => []);
+                return Array.isArray(d) ? d : [];
+              }),
+              fetch(WORKER_URL + `/orders/${id}/documents?type=sph`, { credentials: 'include' }).then(async (r) => {
                 if (!r.ok) return [];
                 const d = await r.json().catch(() => []);
                 return Array.isArray(d) ? d : [];
@@ -13493,6 +13499,7 @@
             _ojPays = setState('_ojPays', paysRes.status === 'fulfilled' ? (paysRes.value || []) : []);
             _ojTimeline = timelineRes.status === 'fulfilled' ? (timelineRes.value || []) : [];
             _ojAttachments = attRes.status === 'fulfilled' ? (attRes.value || []) : [];
+            _ojDocs = docsRes.status === 'fulfilled' ? (Array.isArray(docsRes.value) ? docsRes.value : []) : [];
             _ojTasks = tasksRes.status === 'fulfilled' ? (Array.isArray(tasksRes.value) ? tasksRes.value : []) : [];
             _ojStageDeadlines = stDeadlineRes.status === 'fulfilled' ? (stDeadlineRes.value || null) : null;
             _updOrdTotal();
@@ -13812,8 +13819,15 @@
               ? `<button id="mo-ord-act" class="btn btn-acc btn-lg btn-block" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="advOrdStatus('${actNext}')"`}>${actLabel}</button>` : '';
             const act2BtnHtml = act2Label
               ? `<button id="mo-ord-act2" class="btn btn-ghost btn-block" style="${act2Kind === 'revision' ? 'color:var(--accent2)' : ''}" onclick="${act2Kind === 'revision' ? 'reqRevisi()' : `advOrdStatus('${act2Next}')`}">${act2Label}</button>` : '';
+            const lastSphDoc = Array.isArray(_ojDocs) ? _ojDocs.find(d => d.doc_type === 'sph') : null;
+            const nextSphVersion = (Number(lastSphDoc?.version) || 0) + 1;
+            const sphBtnHtml = hasPermission('penjualan') && !isTimelineSnapshot
+              ? `<button id="mo-ord-sph-btn" class="btn btn-outline btn-block" onclick="printSPH()" style="display:flex;align-items:center;justify-content:center;gap:6px">${printSvg}Buat SPH v${nextSphVersion}</button>` : '';
             const notaBtnHtml2 = hasPermission('penjualan') && !isTimelineSnapshot
               ? `<button id="mo-ord-nota-btn" class="btn btn-outline btn-block" onclick="printNota()" style="display:flex;align-items:center;justify-content:center;gap:6px">${printSvg}Cetak Nota</button>` : '';
+            const sphDocHintHtml = lastSphDoc
+              ? `<div style="font-size:10px;color:var(--text3);text-align:center">SPH terakhir: ${esc(lastSphDoc.doc_number || ('V' + lastSphDoc.version))}</div>`
+              : '';
             const leftBtnHtml = _backToPembukuan
               ? `<button id="mo-ord-left-btn" class="btn btn-outline btn-block" onclick="closeOrdModal()">Kembali</button>` : '';
             const railFooterHtml = `
@@ -13821,6 +13835,8 @@
                 ${hintHtml}
                 ${actBtnHtml}
                 ${act2BtnHtml}
+                ${sphBtnHtml}
+                ${sphDocHintHtml}
                 ${notaBtnHtml2}
                 ${leftBtnHtml}
               </div>`;
@@ -14706,33 +14722,98 @@
           }
 
           // ── NOTA / FAKTUR PDF ──
-          async function printNota() {
-            if (!_oj) return;
-            const _m = (n) => n == null ? '-' : 'Rp ' + Math.round(n).toLocaleString('id-ID');
-            const fmtDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-            const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
+          function _orderDocMoney(n) {
+            return n == null ? '-' : 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+          }
+          function _orderDocDate(d) {
+            const date = d ? new Date(d) : new Date();
+            if (Number.isNaN(date.getTime())) return '-';
+            return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+          }
+          function _orderDocFileName(name) {
+            return String(name || 'LACOS-Dokumen').replace(/[\\/:*?"<>|]/g, '-');
+          }
+          function buildOrderPdfData(docType = 'invoice') {
+            if (!_oj) return null;
+            const sub = _ojItems.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
             const discPct = _oj.diskon || 0, discNom = sub * discPct / 100;
             const total = sub - discNom;
             const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
             const sisa = total - paid;
-            const data = {
+            const validUntil = _oj.deadline ? new Date(_oj.deadline) : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+            const items = _ojItems.map((it, idx) => {
+              const qty = Number(it.qty) || 0;
+              const harga = Number(it.harga_satuan) || 0;
+              return {
+                no: idx + 1,
+                nama: it.nama || '',
+                deskripsi: it.nama || '',
+                qty,
+                satuan: it.satuan || 'pcs',
+                harga: _orderDocMoney(harga),
+                harga_satuan: _orderDocMoney(harga),
+                subtotal: _orderDocMoney(qty * harga),
+                panjang: it.panjang || '',
+                lebar: it.lebar || '',
+                jumlah: it.jumlah || '',
+              };
+            });
+            return {
+              doc_type: docType,
               nomor_order: _oj.nomor_order || '',
+              nomor_sph: '',
               customer_nama: _oj.customer_nama || 'Walk-in',
               customer_telp: _oj.customer_telp || '',
-              tanggal_order: fmtDate(_oj.created_at),
+              tanggal_order: _orderDocDate(_oj.created_at),
+              tanggal_sph: _orderDocDate(new Date()),
+              berlaku_sampai: _orderDocDate(validUntil),
               status: sisa <= 0 ? 'Lunas' : paid > 0 ? 'DP' : 'Belum Bayar',
-              items: _ojItems.map(it => ({ nama: it.nama || '', qty: it.qty, satuan: it.satuan || 'pcs', harga: _m(it.harga_satuan), subtotal: _m(it.qty * it.harga_satuan) })),
-              subtotal: _m(sub),
+              items,
+              subtotal: _orderDocMoney(sub),
               diskon_pct: discPct,
-              diskon_nom: discPct > 0 ? _m(discNom) : null,
-              total: _m(total),
-              dp: _m(paid),
-              sisa: _m(sisa),
+              diskon_nom: discPct > 0 ? _orderDocMoney(discNom) : null,
+              total: _orderDocMoney(total),
+              dp: _orderDocMoney(paid),
+              sisa: _orderDocMoney(sisa),
               catatan: _oj.catatan || '',
-              operator: '',
-              payments: _ojPays.map(p => ({ tipe: p.tipe, nominal: _m(p.nominal) })),
+              operator: currentEmail || '',
+              payments: _ojPays.map(p => ({ tipe: p.tipe, nominal: _orderDocMoney(p.nominal) })),
+              terms: [
+                'Harga berlaku sampai tanggal yang tercantum pada dokumen.',
+                'Harga dapat berubah jika spesifikasi, material, atau quantity berubah.',
+                'Produksi dimulai setelah desain, spesifikasi, dan pembayaran awal disetujui.',
+              ],
             };
+          }
+          async function printNota() {
+            if (!_oj) return;
+            const data = buildOrderPdfData('invoice');
             await generatePdf('invoice', data, 'Nota-' + _oj.nomor_order + '.pdf', _printNotaLegacy);
+          }
+          async function printSPH() {
+            if (!_oj) return;
+            if (!_ojItems.length) {
+              toast('Tambahkan item dulu sebelum membuat SPH', 'error');
+              return;
+            }
+            const data = buildOrderPdfData('sph');
+            let saved;
+            try {
+              saved = await api('POST', `/orders/${_oj.id}/documents`, {
+                doc_type: 'sph',
+                title: 'Surat Penawaran Harga',
+                data,
+              });
+            } catch {
+              return;
+            }
+            if (!saved) return;
+            _ojDocs = [saved, ...(_ojDocs || []).filter(d => d.id !== saved.id)];
+            renderOrdModal();
+            const pdfData = saved.data || data;
+            const docNumber = saved.doc_number || pdfData.doc_number || pdfData.nomor_sph || ('SPH-' + (_oj.nomor_order || 'ORDER'));
+            toast(`${docNumber} disimpan`);
+            await generatePdf('sph', pdfData, _orderDocFileName(docNumber) + '.pdf');
           }
           function _printNotaLegacy() {
             if (!_oj) return;
@@ -15707,6 +15788,8 @@
 
             invoice: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:28px;border-bottom:2px solid #111;margin-bottom:28px;"><div><div style="font-size:32px;font-weight:900;letter-spacing:-1px;">NOTA</div><div style="font-size:12px;color:#888;margin-top:6px;text-transform:uppercase;letter-spacing:1px;">LACOS Premium Manufacturing</div></div><div style="text-align:right;font-size:13px;color:#555;"><div style="margin-bottom:4px;">No. Order: <strong style="color:#111;">{{nomor_order}}</strong></div><div style="margin-bottom:4px;">Tanggal: <strong style="color:#111;">{{tanggal_order}}</strong></div><div>Operator: {{operator}}</div></div></div><div style="background:#f5f5f5;border-radius: var(--r-sm);padding:18px 22px;margin-bottom:28px;"><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Kepada</div><div style="font-size:20px;font-weight:700;">{{customer_nama}}</div>{{#if customer_telp}}<div style="font-size:13px;color:#666;margin-top:4px;">{{customer_telp}}</div>{{/if}}</div><table style="width:100%;border-collapse:collapse;margin-bottom:24px;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 14px;text-align:left;border-radius:6px 0 0 6px;">Item</th><th style="padding:10px 14px;text-align:center;">Qty</th><th style="padding:10px 14px;text-align:right;">Harga Sat.</th><th style="padding:10px 14px;text-align:right;border-radius:0 6px 6px 0;">Subtotal</th></tr></thead><tbody>{{#each items}}<tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;font-weight:500;">{{nama}}</td><td style="padding:10px 14px;text-align:center;color:#666;">{{qty}} {{satuan}}</td><td style="padding:10px 14px;text-align:right;color:#666;">{{harga}}</td><td style="padding:10px 14px;text-align:right;font-weight:600;">{{subtotal}}</td></tr>{{/each}}</tbody></table><div style="display:flex;justify-content:flex-end;margin-bottom:28px;"><div style="width:260px;"><div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>Subtotal</span><span>{{subtotal}}</span></div>{{#if dp}}<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>DP Dibayar</span><span>- {{dp}}</span></div>{{/if}}<div style="display:flex;justify-content:space-between;padding:10px 0;font-size:15px;font-weight:700;"><span>Sisa Bayar</span><span>{{sisa}}</span></div><div style="text-align:center;margin-top:6px;">{{#ifEq status "Lunas"}}<div style="background:#16a34a;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">LUNAS</div>{{/ifEq}}{{#ifEq status "Belum Bayar"}}<div style="background:#dc2626;color:#fff;padding:6px 20px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;letter-spacing:1px;">BELUM LUNAS</div>{{/ifEq}}</div></div></div>{{#if catatan}}<div style="padding:14px 18px;background:#fffbeb;border-radius: var(--r-sm);border-left:3px solid var(--warning);font-size:13px;color:#666;margin-bottom:28px;"><strong>Catatan:</strong> {{catatan}}</div>{{/if}}<div style="padding-top:20px;border-top:1px solid #eee;display:flex;justify-content:space-between;align-items:center;"><div style="font-size:12px;color:#aaa;">Terima kasih atas kepercayaan Anda.</div><div style="font-size:22px;font-weight:900;color:#111;letter-spacing:-.5px;">LACOS</div></div></div>`,
 
+            sph: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:46px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:22px;border-bottom:3px solid #111;margin-bottom:26px;"><div><div style="font-size:11px;color:#777;text-transform:uppercase;letter-spacing:1.4px;margin-bottom:8px;">Surat Penawaran Harga</div><div style="font-size:34px;font-weight:900;letter-spacing:-.8px;">SPH</div><div style="font-size:13px;color:#555;margin-top:6px;">LACOS Indonesia</div></div><div style="text-align:right;font-size:12px;color:#555;line-height:1.7;"><div>No. SPH: <strong style="color:#111;">{{nomor_sph}}</strong></div><div>No. Order: <strong style="color:#111;">{{nomor_order}}</strong></div><div>Tanggal: <strong style="color:#111;">{{tanggal_sph}}</strong></div><div>Berlaku sampai: <strong style="color:#111;">{{berlaku_sampai}}</strong></div></div></div><div style="display:flex;gap:18px;margin-bottom:26px;"><div style="flex:1;background:#f6f7f9;border-radius:10px;padding:16px 18px;"><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Kepada</div><div style="font-size:19px;font-weight:800;">{{customer_nama}}</div>{{#if customer_telp}}<div style="font-size:13px;color:#666;margin-top:4px;">{{customer_telp}}</div>{{/if}}</div><div style="width:230px;background:#111;color:#fff;border-radius:10px;padding:16px 18px;"><div style="font-size:10px;color:#bbb;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Total Penawaran</div><div style="font-size:22px;font-weight:900;">{{total}}</div></div></div><table style="width:100%;border-collapse:collapse;margin-bottom:24px;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 12px;text-align:center;border-radius:7px 0 0 7px;width:38px;">No</th><th style="padding:10px 12px;text-align:left;">Deskripsi</th><th style="padding:10px 12px;text-align:center;">Qty</th><th style="padding:10px 12px;text-align:right;">Harga</th><th style="padding:10px 12px;text-align:right;border-radius:0 7px 7px 0;">Subtotal</th></tr></thead><tbody>{{#each items}}<tr style="border-bottom:1px solid #eee;"><td style="padding:10px 12px;text-align:center;color:#777;">{{no}}</td><td style="padding:10px 12px;font-weight:600;">{{deskripsi}}</td><td style="padding:10px 12px;text-align:center;color:#666;">{{qty}} {{satuan}}</td><td style="padding:10px 12px;text-align:right;color:#666;">{{harga}}</td><td style="padding:10px 12px;text-align:right;font-weight:700;">{{subtotal}}</td></tr>{{/each}}</tbody></table><div style="display:flex;justify-content:flex-end;margin-bottom:24px;"><div style="width:280px;"><div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>Subtotal</span><span>{{subtotal}}</span></div>{{#if diskon_nom}}<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:13px;color:#555;"><span>Diskon {{diskon_pct}}%</span><span>- {{diskon_nom}}</span></div>{{/if}}<div style="display:flex;justify-content:space-between;padding:11px 0;font-size:16px;font-weight:900;"><span>Total</span><span>{{total}}</span></div></div></div>{{#if catatan}}<div style="padding:13px 16px;background:#fffbeb;border-left:3px solid #f59e0b;border-radius:8px;font-size:13px;color:#555;margin-bottom:22px;"><strong>Catatan:</strong> {{catatan}}</div>{{/if}}<div style="display:flex;gap:22px;margin-top:24px;"><div style="flex:1;"><div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;">Syarat dan Ketentuan</div><ul style="margin:0;padding-left:17px;font-size:12px;color:#555;line-height:1.7;">{{#each terms}}<li>{{this}}</li>{{/each}}</ul></div><div style="width:190px;text-align:center;"><div style="font-size:12px;color:#777;margin-bottom:46px;">Hormat kami,</div><div style="font-size:18px;font-weight:900;">LACOS</div><div style="font-size:11px;color:#777;margin-top:4px;">{{created_by}}</div></div></div></div>`,
+
             laporan_produk: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;"><div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Laporan Produk</div><div style="font-size:28px;font-weight:800;letter-spacing:-.5px;">{{produk_nama}}</div></div><div style="text-align:right;"><div style="font-size:12px;color:#888;">Dicetak: {{tanggal_cetak}}</div><div style="font-size:22px;font-weight:900;color:#111;margin-top:8px;">LACOS</div></div></div><table style="width:100%;border-collapse:collapse;margin-bottom:28px;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.5px;"><th style="padding:10px 14px;text-align:left;">Dimensi</th><th style="padding:10px 14px;text-align:center;">Jumlah PCS</th><th style="padding:10px 14px;text-align:right;">HPP / pcs</th><th style="padding:10px 14px;text-align:right;">Harga Jual / pcs</th></tr></thead><tbody><tr style="border-bottom:2px solid #111;font-weight:700;font-size:15px;"><td style="padding:12px 14px;">{{dimensi}}</td><td style="padding:12px 14px;text-align:center;">{{jumlah_pcs}}</td><td style="padding:12px 14px;text-align:right;">{{hpp}}</td><td style="padding:12px 14px;text-align:right;">{{harga_jual}}</td></tr></tbody></table><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:8px;">Harga Jual per Margin</div><table style="width:100%;border-collapse:collapse;margin-bottom:28px;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;"><th style="padding:8px 14px;text-align:left;">Margin</th><th style="padding:8px 14px;text-align:center;">Persentase</th><th style="padding:8px 14px;text-align:right;">Harga Jual / pcs</th></tr></thead><tbody>{{#each margin_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:9px 14px;">{{label}}</td><td style="padding:9px 14px;text-align:center;">{{persen}}</td><td style="padding:9px 14px;text-align:right;font-weight:600;">{{harga}}</td></tr>{{/each}}</tbody></table>{{#if bahan_rows}}<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:8px;">Breakdown Bahan</div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#f5f5f5;font-size:11px;color:#888;text-transform:uppercase;"><th style="padding:8px 14px;text-align:left;">Bahan</th><th style="padding:8px 14px;text-align:right;">Qty Beli</th><th style="padding:8px 14px;text-align:right;">Qty Pakai</th><th style="padding:8px 14px;text-align:right;">Cost Prop</th><th style="padding:8px 14px;text-align:right;">Cost Beli</th></tr></thead><tbody>{{#each bahan_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:9px 14px;">{{nama}}</td><td style="padding:9px 14px;text-align:right;color:#666;">{{qty_beli}}</td><td style="padding:9px 14px;text-align:right;color:#666;">{{qty_pakai}}</td><td style="padding:9px 14px;text-align:right;">{{cost_prop}}</td><td style="padding:9px 14px;text-align:right;font-weight:600;">{{cost_beli}}</td></tr>{{/each}}</tbody></table>{{/if}}</div>`,
 
             laporan_keuangan: `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;"><div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:24px;border-bottom:2px solid #111;margin-bottom:28px;"><div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Laporan Keuangan</div><div style="font-size:24px;font-weight:800;">{{#ifEq laporan_type "pl"}}Laba / Rugi{{/ifEq}}{{#ifEq laporan_type "pl-orders"}}P&amp;L per Order{{/ifEq}}{{#ifEq laporan_type "cashflow"}}Arus Kas{{/ifEq}}{{#ifEq laporan_type "neraca"}}Neraca{{/ifEq}}</div><div style="font-size:14px;color:#666;margin-top:4px;">Periode: {{periode}}</div></div><div style="text-align:right;"><div style="font-size:22px;font-weight:900;color:#111;">LACOS</div><div style="font-size:12px;color:#888;margin-top:4px;">Dicetak: {{tanggal_cetak}}</div></div></div>{{#ifEq laporan_type "pl"}}<table style="width:100%;border-collapse:collapse;"><tr style="background:#f5f5f5;"><th colspan="2" style="padding:10px 14px;text-align:left;font-size:12px;color:#888;text-transform:uppercase;letter-spacing:1px;">Pendapatan</th></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;">Total Pendapatan</td><td style="padding:10px 14px;text-align:right;font-weight:600;">{{pendapatan}}</td></tr><tr style="background:#f5f5f5;"><th colspan="2" style="padding:10px 14px;text-align:left;font-size:12px;color:#888;text-transform:uppercase;letter-spacing:1px;">Beban</th></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;">HPP Penjualan</td><td style="padding:10px 14px;text-align:right;">{{beban_hpp}}</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;">Pembelian Bahan Baku</td><td style="padding:10px 14px;text-align:right;">{{beban_pembelian}}</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;">Pembayaran Hutang</td><td style="padding:10px 14px;text-align:right;">{{beban_hutang}}</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;">Beban Lain-lain</td><td style="padding:10px 14px;text-align:right;">{{beban_lain}}</td></tr><tr style="border-top:2px solid #111;"><td style="padding:10px 14px;font-weight:700;">Total Beban</td><td style="padding:10px 14px;text-align:right;font-weight:700;">{{total_beban}}</td></tr><tr style="background:#111;color:#fff;"><td style="padding:12px 14px;font-weight:700;font-size:15px;">Laba Bersih</td><td style="padding:12px 14px;text-align:right;font-weight:700;font-size:15px;">{{laba_bersih}}</td></tr></table>{{/ifEq}}{{#ifEq laporan_type "pl-orders"}}<table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;"><th style="padding:9px 10px;text-align:left;">No. Order</th><th style="padding:9px 10px;text-align:left;">Customer</th><th style="padding:9px 10px;text-align:left;">Tanggal</th><th style="padding:9px 10px;text-align:right;">Pendapatan</th><th style="padding:9px 10px;text-align:right;">HPP</th><th style="padding:9px 10px;text-align:right;">Laba</th><th style="padding:9px 10px;text-align:right;">Margin</th></tr></thead><tbody>{{#each orders}}<tr style="border-bottom:1px solid #eee;font-size:12px;"><td style="padding:8px 10px;font-weight:600;">{{nomor}}</td><td style="padding:8px 10px;">{{customer}}</td><td style="padding:8px 10px;color:#888;">{{tanggal}}</td><td style="padding:8px 10px;text-align:right;">{{pendapatan}}</td><td style="padding:8px 10px;text-align:right;color:#888;">{{hpp}}</td><td style="padding:8px 10px;text-align:right;font-weight:600;">{{laba}}</td><td style="padding:8px 10px;text-align:right;color:#888;">{{margin_pct}}</td></tr>{{/each}}</tbody><tfoot><tr style="background:#f5f5f5;font-weight:700;"><td colspan="3" style="padding:10px;">Total</td><td style="padding:10px;text-align:right;">{{total_omzet}}</td><td style="padding:10px;text-align:right;">{{total_hpp}}</td><td style="padding:10px;text-align:right;">{{total_laba}}</td><td></td></tr></tfoot></table>{{/ifEq}}{{#ifEq laporan_type "cashflow"}}<table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;"><th style="padding:9px 14px;text-align:left;">Bulan</th><th style="padding:9px 14px;text-align:right;">Inflow</th><th style="padding:9px 14px;text-align:right;">Outflow</th><th style="padding:9px 14px;text-align:right;">Net</th><th style="padding:9px 14px;text-align:right;">Saldo Kumulatif</th></tr></thead><tbody>{{#each months}}<tr style="border-bottom:1px solid #eee;"><td style="padding:9px 14px;font-weight:500;">{{label}}</td><td style="padding:9px 14px;text-align:right;color:#16a34a;">{{inflow}}</td><td style="padding:9px 14px;text-align:right;color:#dc2626;">{{outflow}}</td><td style="padding:9px 14px;text-align:right;font-weight:600;">{{net}}</td><td style="padding:9px 14px;text-align:right;">{{saldo}}</td></tr>{{/each}}</tbody><tfoot><tr style="background:#f5f5f5;font-weight:700;"><td style="padding:10px 14px;">Total</td><td style="padding:10px 14px;text-align:right;color:#16a34a;">{{total_inflow}}</td><td style="padding:10px 14px;text-align:right;color:#dc2626;">{{total_outflow}}</td><td style="padding:10px 14px;text-align:right;">{{net_total}}</td><td></td></tr></tfoot></table>{{/ifEq}}{{#ifEq laporan_type "neraca"}}<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;"><div><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:12px;">Aset</div><table style="width:100%;border-collapse:collapse;"><tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">Kas &amp; Bank</td><td style="padding:8px 0;text-align:right;font-weight:600;">{{kas}}</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">Piutang Usaha</td><td style="padding:8px 0;text-align:right;">{{piutang}}</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">Persediaan Bahan</td><td style="padding:8px 0;text-align:right;">{{persediaan}}</td></tr><tr style="border-top:2px solid #111;"><td style="padding:10px 0;font-weight:700;">Total Aset</td><td style="padding:10px 0;text-align:right;font-weight:700;">{{total_aset}}</td></tr></table></div><div><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:12px;">Liabilitas &amp; Ekuitas</div><table style="width:100%;border-collapse:collapse;"><tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">Hutang Dagang</td><td style="padding:8px 0;text-align:right;">{{hutang_dagang}}</td></tr><tr style="border-bottom:2px solid #111;"><td style="padding:8px 0;font-weight:700;">Total Liabilitas</td><td style="padding:8px 0;text-align:right;font-weight:700;">{{total_liabilitas}}</td></tr><tr><td style="padding:12px 0 8px;">Ekuitas / Modal</td><td style="padding:12px 0 8px;text-align:right;font-weight:700;">{{ekuitas}}</td></tr></table></div></div>{{/ifEq}}</div>`,
@@ -15715,6 +15798,7 @@
           const _TPL_SAMPLE_DATA = {
             brief: { produk: 'Neon Sign LED', varian: 'Flex LED', finishing: 'Tanpa Finishing', dimensi: '60 cm \xd7 30 cm', panjang_led: '1.50 m', backboard: 'Kotak', total: 'Rp 1.500.000', tanggal: 'Senin, 19 Mei 2026', nomor: 'LCS-123456', qr_dataurl: '', catatan: 'Estimasi otomatis berdasarkan konfigurasi produk yang dipilih.', rows: [{ label: 'Kategori Produk', value: 'Neon Sign LED' }, { label: 'Dimensi', value: '60 cm \xd7 30 cm' }, { label: 'Panjang LED', value: '1.50 m' }] },
             invoice: { nomor_order: 'ORD-001', customer_nama: 'PT. Maju Jaya', customer_telp: '081234567890', tanggal_order: '19 Mei 2026', status: 'Lunas', operator: 'Admin', items: [{ nama: 'Neon Sign LED', qty: 1, satuan: 'pcs', harga: 'Rp 1.500.000', subtotal: 'Rp 1.500.000' }, { nama: 'Channel Letter', qty: 1, satuan: 'pcs', harga: 'Rp 2.000.000', subtotal: 'Rp 2.000.000' }], subtotal: 'Rp 3.500.000', dp: 'Rp 1.000.000', sisa: 'Rp 2.500.000', catatan: 'Pengerjaan 7-10 hari kerja.' },
+            sph: { nomor_sph: 'SPH-ORD-001-V1', nomor_order: 'ORD-001', customer_nama: 'PT. Maju Jaya', customer_telp: '081234567890', tanggal_sph: '19 Mei 2026', berlaku_sampai: '02 Juni 2026', created_by: 'Admin', items: [{ no: 1, deskripsi: 'Neon Sign LED', qty: 1, satuan: 'pcs', harga: 'Rp 1.500.000', subtotal: 'Rp 1.500.000' }, { no: 2, deskripsi: 'Channel Letter', qty: 1, satuan: 'pcs', harga: 'Rp 2.000.000', subtotal: 'Rp 2.000.000' }], subtotal: 'Rp 3.500.000', diskon_pct: 0, diskon_nom: null, total: 'Rp 3.500.000', catatan: 'Pengerjaan 7-10 hari kerja.', terms: ['Harga berlaku sampai tanggal yang tercantum.', 'Produksi dimulai setelah desain dan DP disetujui.'] },
             laporan_produk: { produk_nama: 'Neon Sign LED', tanggal_cetak: '19 Mei 2026', dimensi: '—', jumlah_pcs: 1, hpp: 'Rp 800.000', harga_jual: 'Rp 1.200.000', margin_rows: [{ label: 'Margin #1', persen: '30%', harga: 'Rp 1.143.000' }, { label: 'Margin #2', persen: '35%', harga: 'Rp 1.231.000' }], bahan_rows: [{ nama: 'Flex LED 5050', qty_beli: '1 roll', qty_pakai: '1.50 m', cost_prop: 'Rp 400.000', cost_beli: 'Rp 350.000' }] },
             laporan_keuangan: { laporan_type: 'pl', periode: 'Mei 2026', tanggal_cetak: '19 Mei 2026', operator: 'Admin', pendapatan: 'Rp 15.000.000', beban_hpp: 'Rp 6.000.000', beban_pembelian: 'Rp 1.500.000', beban_hutang: 'Rp 500.000', beban_lain: 'Rp 200.000', total_beban: 'Rp 8.200.000', laba_bersih: 'Rp 6.800.000', orders: [], months: [], kas: 'Rp 10.000.000', piutang: 'Rp 2.000.000', persediaan: 'Rp 3.000.000', hutang_dagang: 'Rp 1.500.000', total_aset: 'Rp 15.000.000', total_liabilitas: 'Rp 1.500.000', ekuitas: 'Rp 13.500.000' },
           };
@@ -15722,6 +15806,7 @@
           const _TPL_VARS = {
             brief: [['produk','Kategori produk'],['varian','Varian material'],['finishing','Finishing'],['dimensi','Dimensi'],['panjang_led','Panjang LED (neon)'],['backboard','Backboard (neon)'],['total','Total harga'],['tanggal','Tanggal cetak'],['nomor','No. dokumen'],['qr_dataurl','QR image dataurl'],['catatan','Catatan'],['rows','Array {label,value}']],
             invoice: [['nomor_order','No. order'],['customer_nama','Nama customer'],['customer_telp','Telepon'],['tanggal_order','Tanggal'],['status','Lunas / Belum Bayar'],['items','Array {nama,qty,satuan,harga,subtotal}'],['subtotal','Subtotal'],['dp','DP dibayar'],['sisa','Sisa bayar'],['catatan','Catatan'],['operator','Operator']],
+            sph: [['nomor_sph','No. SPH'],['nomor_order','No. order'],['customer_nama','Nama customer'],['customer_telp','Telepon'],['tanggal_sph','Tanggal SPH'],['berlaku_sampai','Berlaku sampai'],['items','Array {no,deskripsi,qty,satuan,harga,subtotal}'],['subtotal','Subtotal'],['diskon_pct','Diskon %'],['diskon_nom','Diskon nominal'],['total','Total penawaran'],['catatan','Catatan'],['terms','Array syarat'],['created_by','Dibuat oleh']],
             laporan_produk: [['produk_nama','Nama produk'],['tanggal_cetak','Tanggal cetak'],['dimensi','Dimensi'],['jumlah_pcs','Jumlah PCS'],['hpp','HPP per pcs'],['harga_jual','Harga jual per pcs'],['margin_rows','Array {label,persen,harga}'],['bahan_rows','Array {nama,qty_beli,qty_pakai,cost_prop,cost_beli}']],
             laporan_keuangan: [['laporan_type','pl/pl-orders/cashflow/neraca'],['periode','Periode'],['tanggal_cetak','Tanggal cetak'],['pendapatan','Pendapatan (pl)'],['beban_hpp','Beban HPP (pl)'],['beban_pembelian','Beban pembelian (pl)'],['beban_hutang','Beban hutang (pl)'],['beban_lain','Beban lain (pl)'],['total_beban','Total beban (pl)'],['laba_bersih','Laba bersih (pl)'],['orders','Array orders (pl-orders)'],['months','Array bulan (cashflow)'],['kas','Kas (neraca)'],['piutang','Piutang (neraca)'],['persediaan','Persediaan (neraca)'],['hutang_dagang','Hutang dagang (neraca)'],['ekuitas','Ekuitas (neraca)']],
           };
@@ -15984,6 +16069,7 @@
             const types = [
               { key: 'brief',            label: 'Brief Estimasi',    sub: 'Landing page — PDF estimasi produk' },
               { key: 'invoice',          label: 'Invoice / Nota',    sub: 'Cetak kwitansi per order (Penjualan)' },
+              { key: 'sph',              label: 'SPH',               sub: 'Surat penawaran harga per order' },
               { key: 'laporan_produk',   label: 'Laporan Produk',    sub: 'Export PDF detail dan HPP produk' },
               { key: 'laporan_keuangan', label: 'Laporan Keuangan',  sub: 'P&L, Cashflow, Neraca (Keuangan)' },
             ];
@@ -16015,6 +16101,7 @@
           const _TPL_TYPES = [
             { key: 'brief',            label: 'Brief Estimasi',    short: 'Brief',    sub: 'PDF estimasi produk dari landing page',             usage: 'Landing page' },
             { key: 'invoice',          label: 'Invoice / Nota',    short: 'Invoice',  sub: 'Cetak kwitansi per order di modul Penjualan',       usage: 'Penjualan' },
+            { key: 'sph',              label: 'SPH',               short: 'SPH',      sub: 'Surat penawaran harga dari draft order',            usage: 'Penjualan' },
             { key: 'laporan_produk',   label: 'Laporan Produk',    short: 'Produk',   sub: 'Export PDF detail produk, dimensi, dan HPP',        usage: 'Produk' },
             { key: 'laporan_keuangan', label: 'Laporan Keuangan',  short: 'Keuangan', sub: 'P&L, cashflow, neraca, dan P&L per order',          usage: 'Keuangan' },
           ];
@@ -16030,6 +16117,7 @@
             const map = {
               brief: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v6h6"/></svg>',
               invoice: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>',
+              sph: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>',
               laporan_produk: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg>',
               laporan_keuangan: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l3-3 4 4 5-8"/></svg>',
             };
@@ -16328,7 +16416,7 @@
               try { const t = await api('GET', '/pdf-templates/' + id); initHtml = t.html || initHtml; initCss = t.css || ''; initName = t.name || ''; }
               catch (e) { toast('Gagal load template: ' + e.message, 'error'); return; }
             }
-            const typeLabels = { brief: 'Brief Estimasi', invoice: 'Invoice / Nota', laporan_produk: 'Laporan Produk', laporan_keuangan: 'Laporan Keuangan' };
+            const typeLabels = { brief: 'Brief Estimasi', invoice: 'Invoice / Nota', sph: 'SPH', laporan_produk: 'Laporan Produk', laporan_keuangan: 'Laporan Keuangan' };
             const vars = _TPL_VARS[type] || [];
             const overlay = document.createElement('div');
             overlay.id = 'tpl-editor-overlay';
@@ -16705,7 +16793,7 @@
             }
             const old = document.getElementById('pdf-designer-overlay');
             if (old) _dsClose();
-            const typeLabels = { brief: 'Brief Estimasi', invoice: 'Invoice / Nota', laporan_produk: 'Laporan Produk', laporan_keuangan: 'Laporan Keuangan' };
+            const typeLabels = { brief: 'Brief Estimasi', invoice: 'Invoice / Nota', sph: 'SPH', laporan_produk: 'Laporan Produk', laporan_keuangan: 'Laporan Keuangan' };
             const typeLabel = typeLabels[type] || type || 'Template';
             const elementTypes = ['label','variable','line','rectangle','image','qr'];
             const quickVars = (_TPL_VARS[type] || []).slice(0, 5);

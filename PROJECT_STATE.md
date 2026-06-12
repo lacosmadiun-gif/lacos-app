@@ -1,8 +1,20 @@
 # Project State
 
-Last updated: 2026-06-08
+Last updated: 2026-06-12
 
 This file captures the latest project state in the repo root so new agents do not need to discover it from `memory/` first.
+
+## Perubahan Sesi 2026-06-12
+
+### SPH Draft Generation
+- Modal order Penjualan menambahkan tombol `Buat SPH vN` di rail action, terpisah dari `Cetak Nota`.
+- SPH dibuat manual dari order saat ini, bukan otomatis saat draft dibuat.
+- Setiap generate SPH menyimpan snapshot/version di tabel baru `order_documents` melalui endpoint Worker `GET/POST /orders/:id/documents`.
+- Nomor dokumen dibuat Worker dengan format `SPH-{nomor_order}-V{version}` agar versi tidak bergantung pada data order terbaru.
+- Visual Designer/PDF Template menambahkan tipe `sph`, sample data, variable list, icon, dan fallback template bawaan.
+- Migration baru: `supabase/migrations/20260612075842_add_order_documents_for_sph.sql`.
+- Scope: `frontend/index.html`, `worker/index.js`, `worker/modules/router-compose.js`, `worker/modules/order-documents-handler.js`, dan migration Supabase.
+- Promotion note: apply migration terlebih dahulu, lalu deploy Worker, baru deploy/push frontend.
 
 ## Perubahan Sesi 2026-06-08
 

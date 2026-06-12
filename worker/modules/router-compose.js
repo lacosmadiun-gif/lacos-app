@@ -11,6 +11,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleOrderTimeline,
     handleOrderAttachments,
     handleOrderTrelloCard,
+    handleOrderDocuments,
     handleOrderPayments,
     handleOrderItems,
     handleOrders,
@@ -67,6 +68,9 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const trelloCardMatch = path.match(/^\/orders\/([^/]+)\/trello-card$/);
   if (trelloCardMatch) return handleOrderTrelloCard(request, env, origin, trelloCardMatch[1]);
+
+  const orderDocMatch = path.match(/^\/orders\/([^/]+)\/documents(?:\/([^/]+))?$/);
+  if (orderDocMatch) return handleOrderDocuments(request, env, origin, orderDocMatch[1], orderDocMatch[2], user);
 
   const payMatch = path.match(/^\/orders\/([^/]+)\/payments$/);
   if (payMatch) return handleOrderPayments(request, env, origin, payMatch[1], ctx);
