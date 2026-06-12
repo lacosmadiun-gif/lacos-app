@@ -21306,7 +21306,7 @@
               _currentUserId = data.userId || data.id || '';
               _userNama = data.nama || data.email;
               _userRole = data.role || 'cs';
-              _userPerms = data.permissions || [];
+              _userPermissions = data.permissions || _DEFAULT_PERMISSIONS[data.role || 'cs'] || ['dashboard'];
             }
 
             // ── Init all static date pickers ──
