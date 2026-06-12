@@ -14378,7 +14378,16 @@
             const hargaInp = document.getElementById(`ei-harga-${itemId}`);
             if (hargaInp) {
               const harga = parseFloat(hargaInp.value);
-              if (!isNaN(harga) && harga >= 0) payload.harga_satuan = harga;
+              if (!isNaN(harga) && harga >= 0) {
+                if (!isDimItem) {
+                  const hppUnit = Number(it?.hpp) || 0;
+                  if (hppUnit > 0 && harga < hppUnit) {
+                    toast(`Harga di bawah HPP (${idr(hppUnit)})`);
+                    return;
+                  }
+                }
+                payload.harga_satuan = harga;
+              }
             }
             try {
               const saved = await api('PUT', `/orders/${_oj.id}/items/${itemId}`, payload);
