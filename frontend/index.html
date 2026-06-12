@@ -13716,8 +13716,9 @@
             // ── Summary HTML (for rail) ──
             const hasTax = taxPpn || taxPph;
             const showTaxSection = _ordTaxMode && (!lockOrdEdits || hasTax);
+            const _taxPill = (field, label, active, color) => `<button onclick="saveOrdTax('${field}',${!active})" style="background:${active ? `var(${color})` : 'var(--surface)'};border:1px solid ${active ? `var(${color})` : 'var(--border2)'};color:${active ? '#fff' : 'var(--text2)'};border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;line-height:1.4">${label}</button>`;
             const taxRowsHtml = !showTaxSection ? '' : !lockOrdEdits
-              ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)"><input type="checkbox" id="ord-tax-ppn"${taxPpn ? ' checked' : ''} style="accent-color:var(--blue);cursor:pointer">PPN 11%</span><span style="color:var(--blue)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)"><input type="checkbox" id="ord-tax-pph"${taxPph ? ' checked' : ''} style="accent-color:var(--orange);cursor:pointer">PPh 23 2%</span><span style="color:var(--orange)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
+              ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span>${_taxPill('tax_ppn', 'PPN 11%', taxPpn, '--blue')}</span><span style="color:var(--blue)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span>${_taxPill('tax_pph', 'PPh 23 2%', taxPph, '--orange')}</span><span style="color:var(--orange)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
               : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN 11%</span><span style="color:var(--blue)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--orange)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
@@ -13859,13 +13860,27 @@
               ? `<button id="mo-ord-act2" class="btn btn-ghost btn-block" style="${act2Kind === 'revision' ? 'color:var(--accent2)' : ''}" onclick="${act2Kind === 'revision' ? 'reqRevisi()' : `advOrdStatus('${act2Next}')`}">${act2Label}</button>` : '';
             const lastSphDoc = Array.isArray(_ojDocs) ? _ojDocs.find(d => d.doc_type === 'sph') : null;
             const nextSphVersion = (Number(lastSphDoc?.version) || 0) + 1;
-            const sphBtnHtml = hasPermission('penjualan') && !isTimelineSnapshot
-              ? `<button id="mo-ord-sph-btn" class="btn btn-outline btn-block" onclick="printSPH()" style="display:flex;align-items:center;justify-content:center;gap:6px">${printSvg}Review SPH v${nextSphVersion}</button>` : '';
-            const notaBtnHtml2 = hasPermission('penjualan') && !isTimelineSnapshot
-              ? `<button id="mo-ord-nota-btn" class="btn btn-outline btn-block" onclick="printNota()" style="display:flex;align-items:center;justify-content:center;gap:6px">${printSvg}Cetak Nota</button>` : '';
+            const docBtnStyle = 'height:31px;padding:0 8px;font-size:11px;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0';
+            const canCreateDocs = hasPermission('penjualan') && !isTimelineSnapshot;
             const sphDocHintHtml = lastSphDoc
-              ? `<div style="font-size:10px;color:var(--text3);text-align:center">SPH terakhir: ${esc(lastSphDoc.doc_number || ('V' + lastSphDoc.version))}</div>`
-              : '';
+              ? `SPH: ${esc(lastSphDoc.doc_number || ('V' + lastSphDoc.version))}`
+              : `SPH berikutnya: v${nextSphVersion}`;
+            const spkDisabled = isDraft;
+            const spkBtnAttrs = spkDisabled
+              ? `disabled title="SPK dibuat setelah order dikonfirmasi" style="opacity:.45;cursor:not-allowed;${docBtnStyle}"`
+              : `onclick="toast('Generator SPK belum aktif', 'warn')" style="${docBtnStyle}"`;
+            const docActionsHtml = canCreateDocs ? `
+              <div class="od-rail-card" style="padding:10px;display:grid;gap:8px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <div class="od-section-title" style="margin:0">Dokumen</div>
+                  <div style="font-size:10px;color:var(--text3);white-space:nowrap">${sphDocHintHtml}</div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+                  <button id="mo-ord-sph-btn" class="btn btn-outline" onclick="printSPH()" style="${docBtnStyle}">${printSvg}<span>SPH</span></button>
+                  <button id="mo-ord-spk-btn" class="btn btn-outline" ${spkBtnAttrs}>${printSvg}<span>SPK</span></button>
+                  <button id="mo-ord-nota-btn" class="btn btn-outline" onclick="printNota()" style="${docBtnStyle}">${printSvg}<span>Nota</span></button>
+                </div>
+              </div>` : '';
             const leftBtnHtml = _backToPembukuan
               ? `<button id="mo-ord-left-btn" class="btn btn-outline btn-block" onclick="closeOrdModal()">Kembali</button>` : '';
             const railFooterHtml = `
@@ -13873,9 +13888,7 @@
                 ${hintHtml}
                 ${actBtnHtml}
                 ${act2BtnHtml}
-                ${sphBtnHtml}
-                ${sphDocHintHtml}
-                ${notaBtnHtml2}
+                ${docActionsHtml}
                 ${leftBtnHtml}
               </div>`;
             const createdTxt = new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -14064,10 +14077,6 @@
             // ── Post-render ──
             const discInput = document.getElementById('ord-disc-input');
             if (discInput) { discInput.disabled = !!lockOrdEdits; discInput.onchange = () => saveOrdDiskon(discInput.value); }
-            const taxPpnCb = document.getElementById('ord-tax-ppn');
-            if (taxPpnCb) taxPpnCb.onchange = () => saveOrdTax('tax_ppn', taxPpnCb.checked);
-            const taxPphCb = document.getElementById('ord-tax-pph');
-            if (taxPphCb) taxPphCb.onchange = () => saveOrdTax('tax_pph', taxPphCb.checked);
             if (hasDPPayment && _payTipe === 'dp') _payTipe = 'pelunasan';
             else if (!hasDPPayment && _payTipe === 'pelunasan') _payTipe = 'dp';
             else if (_payTipe !== 'dp' && _payTipe !== 'lunas' && _payTipe !== 'pelunasan') _payTipe = !hasDPPayment ? 'dp' : 'pelunasan';
