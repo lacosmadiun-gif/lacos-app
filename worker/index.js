@@ -1889,6 +1889,36 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
   return err('Method tidak diizinkan', 405, origin);
 }
 
+async function handleAttachmentImage(request, env, origin, orderId, attachmentId) {
+  const q = `/order_attachments?id=eq.${attachmentId}&order_id=eq.${orderId}&is_deleted=eq.false&select=trello_url,mime_type,file_name&limit=1`;
+  const res = await sbFetch(env, q);
+  const att = res.ok && Array.isArray(res.data) ? res.data[0] : null;
+  if (!att?.trello_url) return err('Lampiran tidak ditemukan', 404, origin);
+
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
+
+  const sep = att.trello_url.includes('?') ? '&' : '?';
+  let imgRes;
+  try {
+    imgRes = await fetch(`${att.trello_url}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`);
+  } catch {
+    return err('Gagal fetch gambar', 502, origin);
+  }
+  if (!imgRes.ok) return err('Gambar tidak dapat diakses', 502, origin);
+
+  const ct = imgRes.headers.get('Content-Type') || att.mime_type || 'image/jpeg';
+  return new Response(imgRes.body, {
+    status: 200,
+    headers: {
+      'Content-Type': ct,
+      'Cache-Control': 'private, max-age=3600',
+      'Access-Control-Allow-Origin': origin || '*',
+    },
+  });
+}
+
 async function handleOrderTrelloCard(request, env, origin, orderId) {
   if (request.method !== 'PUT') return err('Method tidak diizinkan', 405, origin);
   let body;
@@ -2329,6 +2359,7 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         handleCustomers,
         handleOrderTimeline,
         handleOrderAttachments,
+        handleAttachmentImage,
         handleOrderTrelloCard,
         handleOrderDocuments,
         handleOrderPayments,

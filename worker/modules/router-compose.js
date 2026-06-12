@@ -32,6 +32,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleLeads,
     handleTasks,
     handleDeadlines,
+    handleAttachmentImage,
   } = handlers;
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
@@ -62,6 +63,9 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const timelineMatch = path.match(/^\/orders\/([^/]+)\/timeline$/);
   if (timelineMatch) return handleOrderTimeline(request, env, origin, timelineMatch[1]);
+
+  const attImageMatch = path.match(/^\/orders\/([^/]+)\/attachments\/([^/]+)\/image$/);
+  if (attImageMatch && request.method === 'GET') return handleAttachmentImage(request, env, origin, attImageMatch[1], attImageMatch[2]);
 
   const attMatch = path.match(/^\/orders\/([^/]+)\/attachments(?:\/([^/]+))?$/);
   if (attMatch) return handleOrderAttachments(request, env, origin, attMatch[1], attMatch[2], user);

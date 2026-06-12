@@ -8394,7 +8394,9 @@
                 const taskDoneCount = Number(o.task_done_count || o.tasks_done_count || 0);
                 const attachmentCount = Number(o.attachment_count || o.attachments_count || 0);
                 const thumb = o.attachment_thumb || o.thumbnail || null;
-                const thumbUrl = thumb?.url || thumb?.trello_url || '';
+                const thumbUrl = thumb?.id
+                  ? `${WORKER_URL}/orders/${o.id}/attachments/${thumb.id}/image`
+                  : (thumb?.url || thumb?.trello_url || '');
                 const thumbName = thumb?.file_name || thumb?.name || 'Lampiran gambar';
                 const flagItems = [
                   noteFlag ? {
@@ -10254,7 +10256,10 @@
               task_done_count: taskDoneCount,
               attachment_count: attachmentCount,
               attachment_thumb: imageAttachment ? {
-                url: imageAttachment.trello_url || imageAttachment.url || imageAttachment.file_url || '',
+                id: imageAttachment.id,
+                url: imageAttachment.id
+                  ? `${WORKER_URL}/orders/${_oj.id}/attachments/${imageAttachment.id}/image`
+                  : (imageAttachment.trello_url || imageAttachment.url || ''),
                 file_name: imageAttachment.file_name || imageAttachment.name || 'Lampiran gambar',
               } : null,
             });
@@ -15256,10 +15261,10 @@
             const docNumber = saved.doc_number || pdfData.nomor_spk || ('SPK-' + (_oj.nomor_order || 'ORDER'));
             toast(`${docNumber} disimpan`);
             const imageAtts = (_ojAttachments || []).filter(a =>
-              a.trello_url && (/\.(png|jpe?g|webp|gif)$/i.test(a.file_name || '') || /^image\//i.test(a.mime_type || ''))
+              a.id && a.trello_url && (/\.(png|jpe?g|webp|gif)$/i.test(a.file_name || '') || /^image\//i.test(a.mime_type || ''))
             );
             await generatePdf('spk', pdfData, _orderDocFileName(docNumber) + '.pdf', null,
-              imageAtts.length ? { extraImages: imageAtts.map(a => ({ url: a.trello_url, name: a.file_name })) } : {}
+              imageAtts.length ? { extraImages: imageAtts.map(a => ({ url: `${WORKER_URL}/orders/${_oj.id}/attachments/${a.id}/image`, name: a.file_name })) } : {}
             );
             return saved;
           }
