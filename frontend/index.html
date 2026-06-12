@@ -7495,33 +7495,25 @@
             </div>
             <div class="mbd">
               <div class="fld">
-                <label>Qty / Satuan / Harga Satuan <span style="color:var(--text3);font-weight:400">(opsional — otomatis
-                    hitung nominal)</span></label>
-                <div style="display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);gap:6px">
-                  <input class="inp" id="of-qty" type="number" min="0" placeholder="Qty" oninput="calcOfNominal()"
-                    style="margin:0" />
-                  <input class="inp" id="of-satuan" placeholder="pcs, kg, m²..." style="margin:0" />
-                  <div class="rp-wrap" style="margin:0"><span class="rp-prefix">Rp</span><input class="inp" id="of-harga" type="number" min="0" placeholder="Harga/unit"
-                    oninput="calcOfNominal()" style="margin:0" /></div>
-                </div>
-              </div>
-              <div class="fld">
                 <label>Nominal *</label>
                 <div class="rp-wrap"><span class="rp-prefix">Rp</span><input class="inp" id="of-nominal" type="number" min="0" placeholder="0" /></div>
               </div>
               <div class="fld">
-                <label>Kategori</label>
-                <input class="inp" id="of-kategori" placeholder="Operasional, Bahan Baku, Gaji, dll" list="of-kat-list"
-                  autocomplete="off" oninput="onOfKategoriChange()" />
-                <datalist id="of-kat-list">
-                  <option value="Bahan Baku" />
-                  <option value="Operasional" />
-                  <option value="Gaji" />
-                  <option value="Transportasi" />
-                  <option value="Peralatan" />
-                  <option value="Kerugian Material" />
-                  <option value="Lain-lain" />
-                </datalist>
+                <label>Akun Beban *</label>
+                <div class="csel">
+                  <input type="hidden" id="of-coa" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih kategori pengeluaran —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+              </div>
+              <div class="fld">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:400">
+                  <input type="checkbox" id="of-is-kerugian" onchange="onOfIsKerugianChange()" style="width:auto;margin:0">
+                  Catat mutasi stok (kerugian material)
+                </label>
               </div>
               <div class="fld" id="of-kerugian-wrap" style="display:none">
                 <label>Material Rusak *</label>
@@ -7579,19 +7571,19 @@
             </div>
             <div class="mbd">
               <div class="fld">
-                <label>Qty / Satuan / Harga Satuan <span style="color:var(--text3);font-weight:400">(opsional — otomatis
-                    hitung nominal)</span></label>
-                <div style="display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,1fr);gap:6px">
-                  <input class="inp" id="if-qty" type="number" min="0" placeholder="Qty" oninput="calcIfNominal()"
-                    style="margin:0" />
-                  <input class="inp" id="if-satuan" placeholder="pcs, kg, m²..." style="margin:0" />
-                  <div class="rp-wrap" style="margin:0"><span class="rp-prefix">Rp</span><input class="inp" id="if-harga" type="number" min="0" placeholder="Harga/unit"
-                    oninput="calcIfNominal()" style="margin:0" /></div>
-                </div>
-              </div>
-              <div class="fld">
                 <label>Nominal *</label>
                 <div class="rp-wrap"><span class="rp-prefix">Rp</span><input class="inp" id="if-nominal" type="number" min="0" placeholder="0" /></div>
+              </div>
+              <div class="fld">
+                <label>Akun Pendapatan <span style="color:var(--text3);font-weight:400">(opsional)</span></label>
+                <div class="csel">
+                  <input type="hidden" id="if-coa" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Default: Pendapatan Lain-lain —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
               </div>
               <div class="fld">
                 <label>Keterangan</label>
@@ -8832,19 +8824,12 @@
             });
           }
 
-          function calcOfNominal() {
-            const qty = parseFloat(document.getElementById('of-qty').value) || 0;
-            const harga = parseFloat(document.getElementById('of-harga').value) || 0;
-            if (qty > 0 && harga > 0) document.getElementById('of-nominal').value = qty * harga;
-          }
-
-          function onOfKategoriChange() {
-            const v = (document.getElementById('of-kategori').value || '').trim().toLowerCase();
+          function onOfIsKerugianChange() {
+            const checked = document.getElementById('of-is-kerugian').checked;
             const wrap = document.getElementById('of-kerugian-wrap');
             if (!wrap) return;
-            const isKerugian = v === 'kerugian material';
-            wrap.style.display = isKerugian ? '' : 'none';
-            if (!isKerugian) {
+            wrap.style.display = checked ? '' : 'none';
+            if (!checked) {
               csSetVal('of-mat-id', '');
               document.getElementById('of-kerugian-qty').value = '';
               document.getElementById('of-kerugian-satuan').value = '';
@@ -8861,26 +8846,20 @@
             }
           }
 
-          function calcIfNominal() {
-            const qty = parseFloat(document.getElementById('if-qty').value) || 0;
-            const harga = parseFloat(document.getElementById('if-harga').value) || 0;
-            if (qty > 0 && harga > 0) document.getElementById('if-nominal').value = qty * harga;
-          }
-
           async function openAddOutflow() {
             if (!ACCOUNTS.length) await loadAkun();
-            document.getElementById('of-qty').value = '';
-            document.getElementById('of-satuan').value = '';
-            document.getElementById('of-harga').value = '';
+            await loadCoaTree();
             document.getElementById('of-nominal').value = '';
-            document.getElementById('of-kategori').value = '';
             document.getElementById('of-keterangan').value = '';
             document.getElementById('of-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('of-is-kerugian').checked = false;
             document.getElementById('of-kerugian-qty').value = '';
             document.getElementById('of-kerugian-satuan').value = '';
             document.getElementById('of-kerugian-wrap').style.display = 'none';
             _populateAccountSelects('of-account');
             csSetVal('of-account', '');
+            csSetVal('of-coa', '');
+            csSetOptions('of-coa', COA_EXPENSE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })), '');
             csSetOptions('of-mat-id', M.map(m => ({ val: m.id, label: `${m.n}${m.u ? ' · ' + m.u : ''}` })), '');
             CSEL_ONCHANGE['of-mat-id'] = () => calcKerugianNominal();
             oModal('mo-outflow');
@@ -8889,17 +8868,15 @@
           async function saveOutflow() {
             const nominal = parseFloat(document.getElementById('of-nominal').value) || 0;
             if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
-            const kategori = document.getElementById('of-kategori').value.trim() || null;
+            const coa_kode = csVal('of-coa') || null;
+            if (!coa_kode) { toast('Pilih akun beban'); return; }
             const keterangan = document.getElementById('of-keterangan').value.trim() || null;
             const account_id = csVal('of-account') || null;
-            const qty = parseFloat(document.getElementById('of-qty').value) || null;
-            const satuan = document.getElementById('of-satuan').value.trim() || null;
-            const harga_per_unit = parseFloat(document.getElementById('of-harga').value) || null;
             const dateStr = document.getElementById('of-tanggal').value || new Date().toISOString().slice(0, 10);
             const now = new Date();
             const tanggal = new Date(`${dateStr}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`).toISOString();
 
-            const isKerugian = (kategori || '').toLowerCase() === 'kerugian material';
+            const isKerugian = document.getElementById('of-is-kerugian').checked;
             const kerugianMatId = isKerugian ? csVal('of-mat-id') : null;
             const kerugianQty = isKerugian ? (parseFloat(document.getElementById('of-kerugian-qty').value) || 0) : 0;
             if (isKerugian && (!kerugianMatId || kerugianQty <= 0)) {
@@ -8907,7 +8884,7 @@
             }
 
             try {
-              const saved = await api('POST', '/pembukuan', { tipe: 'outflow', nominal, kategori, keterangan, tanggal, account_id, qty, satuan, harga_per_unit });
+              const saved = await api('POST', '/pembukuan', { tipe: 'outflow', nominal, coa_kode, keterangan, tanggal, account_id });
               if (isKerugian && kerugianMatId) {
                 await api('POST', '/stok-mutasi', { material_id: kerugianMatId, qty_delta: -kerugianQty, tipe: 'kerugian', keterangan: keterangan || 'Kerugian material' });
                 const mat = M.find(m => m.id === kerugianMatId);
@@ -8924,36 +8901,45 @@
           // ── INFLOW ────────────────────────────────────────────────────────────────
           async function openAddInflow() {
             if (!ACCOUNTS.length) await loadAkun();
-            document.getElementById('if-qty').value = '';
-            document.getElementById('if-satuan').value = '';
-            document.getElementById('if-harga').value = '';
+            await loadCoaTree();
             document.getElementById('if-nominal').value = '';
             document.getElementById('if-keterangan').value = '';
             document.getElementById('if-tanggal').value = new Date().toISOString().slice(0, 10);
             _populateAccountSelects('if-account');
             csSetVal('if-account', '');
+            csSetVal('if-coa', '');
+            csSetOptions('if-coa', COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })), '');
             oModal('mo-inflow');
           }
 
           async function saveInflow() {
             const nominal = parseFloat(document.getElementById('if-nominal').value) || 0;
             if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
+            const coa_kode = csVal('if-coa') || null;
             const keterangan = document.getElementById('if-keterangan').value.trim() || null;
             const account_id = csVal('if-account') || null;
-            const qty = parseFloat(document.getElementById('if-qty').value) || null;
-            const satuan = document.getElementById('if-satuan').value.trim() || null;
-            const harga_per_unit = parseFloat(document.getElementById('if-harga').value) || null;
             const dateStr = document.getElementById('if-tanggal').value || new Date().toISOString().slice(0, 10);
             const now = new Date();
             const tanggal = new Date(`${dateStr}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`).toISOString();
             try {
-              const saved = await api('POST', '/pembukuan', { tipe: 'inflow', nominal, keterangan, tanggal, account_id, qty, satuan, harga_per_unit });
+              const saved = await api('POST', '/pembukuan', { tipe: 'inflow', nominal, coa_kode, keterangan, tanggal, account_id });
               PEMBUKUAN.unshift({ ...saved, tipe: 'inflow' });
               PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
               cModal('mo-inflow');
               rPembukuan();
               toast('Pemasukan dicatat');
             } catch { toast('Gagal simpan pemasukan'); }
+          }
+
+          // ── COA ───────────────────────────────────────────────────────────────────
+          let COA_EXPENSE = [];
+          let COA_REVENUE = [];
+          async function loadCoaTree() {
+            if (COA_EXPENSE.length && COA_REVENUE.length) return;
+            const all = await api('GET', '/finance/coa');
+            const list = Array.isArray(all) ? all : [];
+            COA_EXPENSE = list.filter(c => c.tipe === 'expense' && !c.is_header);
+            COA_REVENUE = list.filter(c => c.tipe === 'revenue' && !c.is_header);
           }
 
           // ── AKUN ──────────────────────────────────────────────────────────────────
@@ -19418,7 +19404,7 @@
           // ── RP PREFIX AUTO-APPLY ──
           // ID field yang pasti currency
           const RP_FIELD_IDS = new Set([
-            'pay-nom','bayar-amount','of-nominal','of-harga','if-nominal','if-harga',
+            'pay-nom','bayar-amount','of-nominal','if-nominal',
             'tr-nominal','ak-saldo','mh','finishing-harga','variant-harga-m2','variant-harga-pcs',
           ]);
           // Keyword di label/placeholder yang mengindikasikan currency

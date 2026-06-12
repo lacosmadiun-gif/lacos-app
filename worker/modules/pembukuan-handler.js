@@ -130,10 +130,11 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
       const keterangan = body.keterangan || (tipeBody === 'inflow' ? 'Penerimaan kas manual' : 'Pengeluaran kas manual');
       const tanggal    = (body.tanggal || new Date().toISOString()).slice(0, 10);
 
-      const kasKode = await resolveAccountCoa(sbFetch, env, body.account_id || null);
-      const lines   = tipeBody === 'inflow'
-        ? [{ coa_kode: kasKode, debit: nominal, kredit: 0 }, { coa_kode: '4-9001', debit: 0, kredit: nominal }]
-        : [{ coa_kode: '5-3004', debit: nominal, kredit: 0 }, { coa_kode: kasKode, debit: 0, kredit: nominal }];
+      const kasKode   = await resolveAccountCoa(sbFetch, env, body.account_id || null);
+      const contraCoa = body.coa_kode || (tipeBody === 'inflow' ? '4-9001' : '5-3004');
+      const lines     = tipeBody === 'inflow'
+        ? [{ coa_kode: kasKode,   debit: nominal, kredit: 0 }, { coa_kode: contraCoa, debit: 0, kredit: nominal }]
+        : [{ coa_kode: contraCoa, debit: nominal, kredit: 0 }, { coa_kode: kasKode,   debit: 0, kredit: nominal }];
 
       const jeId = await createJournalEntry(sbFetch, env, {
         tanggal,
