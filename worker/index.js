@@ -1839,29 +1839,7 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
     if (!ins.ok) {
       return err('Upload ke Trello berhasil, tapi simpan metadata lampiran gagal. Cek struktur tabel order_attachments.', 500, origin);
     }
-    let saved = Array.isArray(ins.data) ? ins.data[0] : ins.data;
-
-    // Dual-upload ke R2 agar thumbnail bisa diakses langsung tanpa auth.
-    // Trello private-board download URLs hanya bisa diakses via browser session
-    // (cookie), bukan key/token — R2 public URL tidak ada constraint itu.
-    if (saved?.id && env.MEDIA_BUCKET && env.R2_PUBLIC_URL) {
-      try {
-        const safeName = (file.name || 'lampiran').replace(/[^a-zA-Z0-9._\-]/g, '_').slice(0, 200);
-        const r2Key = `order-attachments/${orderId}/${saved.id}/${safeName}`;
-        await env.MEDIA_BUCKET.put(r2Key, await file.arrayBuffer(), {
-          httpMetadata: { contentType: file.type || 'application/octet-stream' },
-        });
-        const r2Url = `${env.R2_PUBLIC_URL.replace(/\/$/, '')}/${r2Key}`;
-        await sbFetch(env, `/order_attachments?id=eq.${saved.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ url: r2Url }),
-        });
-        saved = { ...saved, url: r2Url };
-      } catch (e) {
-        console.error('[r2-upload-failed]', e?.message || e);
-        // Non-fatal — Trello is still primary attachment storage
-      }
-    }
+    const saved = Array.isArray(ins.data) ? ins.data[0] : ins.data;
 
     await insertTimeline(
       env,
