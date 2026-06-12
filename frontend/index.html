@@ -1800,6 +1800,8 @@
     .dp-mc{padding:8px 2px;border-radius:6px;font-size:11.5px;text-align:center;cursor:pointer;color:var(--text2);border:none;background:none;font-family:var(--font);transition:background .1s,color .1s}
     .dp-mc:hover{background:var(--card2);color:var(--text)}
     .dp-mc.dp-mc-on{background:var(--accent-dim);color:var(--accent);font-weight:700}
+    #dp-cal.dp-mo .dp-nav,#dp-cal.dp-mo .dp-daynames,#dp-cal.dp-mo .dp-grid{display:none}
+    #dp-cal.dp-mo .dp-cal-inner{min-height:170px}
 
     .mhd {
       padding: 18px 20px;
@@ -3540,9 +3542,7 @@
             <span class="peng-filter-label">Status</span>
             <div id="peng-status-chips"></div>
             <div class="peng-filter-sep"></div>
-            <input class="inp" id="peng-month" type="month"
-              style="font-size:11px;padding:5px 9px;width:auto"
-              onchange="rPengadaan();rHutang()">
+            <div class="dp-wrap" id="peng-month-wrap"><div class="dp-trigger" id="peng-month-trigger" onclick="dpToggle('peng-month')" style="min-width:120px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="peng-month-label">Semua Bulan</span></div><input type="hidden" id="peng-month"></div>
             <div style="flex:1;min-width:12px"></div>
             <div style="position:relative">
               <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"
@@ -11942,7 +11942,7 @@
 
           function dpInit(id, opts = {}) {
             const now = new Date();
-            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || 'Pilih tanggal', onChange: opts.onChange || null, disabled: opts.disabled || false };
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || 'Pilih tanggal', onChange: opts.onChange || null, disabled: opts.disabled || false, monthOnly: opts.monthOnly || false };
             _dpMakeReactive(id);
           }
 
@@ -11952,7 +11952,7 @@
             const now = new Date();
             const existing = _DP[id];
             const initSel = hidden.value || (existing ? existing.sel : null) || null;
-            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false };
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false, monthOnly: opts.monthOnly || (existing ? existing.monthOnly : false) };
             if (initSel) {
               const [y,m] = initSel.split('-').map(Number);
               _DP[id].vY = y; _DP[id].vM = m - 1; _DP[id].sel = initSel;
@@ -11999,7 +11999,9 @@
 
           function _dpFmtDisp(ds) {
             if (!ds) return '';
-            const [y,m,d] = ds.split('-');
+            const parts = ds.split('-');
+            if (parts.length === 2) return `${_BULAN[parseInt(parts[1])-1]} ${parts[0]}`;
+            const [y,m,d] = parts;
             return `${parseInt(d)} ${_BULAN[parseInt(m)-1]} ${y}`;
           }
           function _dpTodayStr() { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -12011,17 +12013,24 @@
             _dpClose();
             _dpActiveId = id;
             const s = _DP[id];
-            if (s.sel) { const [y,m]=s.sel.split('-').map(Number); s.vY=y; s.vM=m-1; }
-            _dpRenderDayNames();
-            _dpRenderNav();
-            _dpRenderGrid();
-            _dpCal.classList.add('dp-open');
-            document.getElementById('dp-my').classList.remove('dp-my-open');
+            if (s.sel) { const parts=s.sel.split('-').map(Number); s.vY=parts[0]; s.vM=parts[1]-1; }
+            if (s.monthOnly) {
+              s.myY = s.vY;
+              _dpCal.classList.add('dp-open','dp-mo');
+              document.getElementById('dp-my').classList.add('dp-my-open');
+              _dpRenderMy();
+            } else {
+              _dpRenderDayNames();
+              _dpRenderNav();
+              _dpRenderGrid();
+              _dpCal.classList.add('dp-open');
+              document.getElementById('dp-my').classList.remove('dp-my-open');
+            }
             // Position portal below trigger
             const tr = document.getElementById(id + '-trigger') || document.getElementById(id + '-wrap');
             if (tr) {
               const r = tr.getBoundingClientRect();
-              const calW = 284, calH = 330;
+              const calW = 284, calH = s.monthOnly ? 230 : 330;
               let top = r.bottom + 6, left = r.left;
               if (left + calW > window.innerWidth - 8) left = window.innerWidth - calW - 8;
               if (top + calH > window.innerHeight - 8) top = r.top - calH - 6;
@@ -12034,7 +12043,7 @@
           }
 
           function _dpClose() {
-            _dpCal.classList.remove('dp-open');
+            _dpCal.classList.remove('dp-open','dp-mo');
             if (_dpActiveId) {
               const trig = document.getElementById(_dpActiveId + '-trigger');
               if (trig) trig.classList.remove('open');
@@ -12092,8 +12101,13 @@
             if (!_dpActiveId) return;
             const s = _DP[_dpActiveId];
             s.vM = m; s.vY = s.myY;
-            document.getElementById('dp-my').classList.remove('dp-my-open');
-            _dpRenderNav(); _dpRenderGrid();
+            if (s.monthOnly) {
+              s.sel = s.vY + '-' + String(m + 1).padStart(2, '0');
+              _dpConfirm();
+            } else {
+              document.getElementById('dp-my').classList.remove('dp-my-open');
+              _dpRenderNav(); _dpRenderGrid();
+            }
           }
 
           function _dpPickYear(y) {
@@ -21318,6 +21332,7 @@
              'jm-tanggal'].forEach(id => dpInit(id));
             dpInit('po-from', { onChange: () => rPengadaan() });
             dpInit('po-to',   { onChange: () => rPengadaan() });
+            dpInit('peng-month', { monthOnly: true, ph: 'Semua Bulan', onChange: () => { rPengadaan(); rHutang(); } });
 
             async function bootApp() {
               document.getElementById('loader-txt').textContent = 'Memuat data...';
