@@ -16373,6 +16373,223 @@
             laporan_keuangan: [['laporan_type','pl/pl-orders/cashflow/neraca'],['periode','Periode'],['tanggal_cetak','Tanggal cetak'],['pendapatan','Pendapatan (pl)'],['beban_hpp','Beban HPP (pl)'],['beban_pembelian','Beban pembelian (pl)'],['beban_hutang','Beban hutang (pl)'],['beban_lain','Beban lain (pl)'],['total_beban','Total beban (pl)'],['laba_bersih','Laba bersih (pl)'],['orders','Array orders (pl-orders)'],['months','Array bulan (cashflow)'],['kas','Kas (neraca)'],['piutang','Piutang (neraca)'],['persediaan','Persediaan (neraca)'],['hutang_dagang','Hutang dagang (neraca)'],['ekuitas','Ekuitas (neraca)']],
           };
 
+          _PDF_DEFAULT_TEMPLATES.laporan_keuangan = `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:44px;box-sizing:border-box;"><div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:22px;border-bottom:2px solid #111;margin-bottom:24px;"><div><div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Laporan Keuangan</div><div style="font-size:24px;font-weight:800;">{{#ifEq laporan_type "pl"}}Laba Rugi{{/ifEq}}{{#ifEq laporan_type "rekap"}}Rekap Keuangan{{/ifEq}}{{#ifEq laporan_type "rekap-pos-akun"}}Rekap Pos Akun{{/ifEq}}{{#ifEq laporan_type "pl-orders"}}P&amp;L per Order{{/ifEq}}{{#ifEq laporan_type "cashflow"}}Arus Kas{{/ifEq}}{{#ifEq laporan_type "neraca"}}Neraca{{/ifEq}}</div><div style="font-size:13px;color:#666;margin-top:5px;">{{periode}}</div></div><div style="text-align:right;"><div style="font-size:22px;font-weight:900;color:#111;">LACOS</div><div style="font-size:12px;color:#888;margin-top:4px;">Dicetak: {{tanggal_cetak}}</div>{{#if operator}}<div style="font-size:11px;color:#999;margin-top:4px;">{{operator}}</div>{{/if}}</div></div>{{#ifEq laporan_type "pl"}}<table style="width:100%;border-collapse:collapse;"><tr style="background:#f5f5f5;"><th colspan="2" style="padding:10px 14px;text-align:left;font-size:12px;color:#888;text-transform:uppercase;letter-spacing:1px;">Pendapatan</th></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;">Total Pendapatan</td><td style="padding:10px 14px;text-align:right;font-weight:600;">{{pendapatan}}</td></tr><tr style="background:#f5f5f5;"><th colspan="2" style="padding:10px 14px;text-align:left;font-size:12px;color:#888;text-transform:uppercase;letter-spacing:1px;">Beban</th></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;">HPP Penjualan</td><td style="padding:10px 14px;text-align:right;">{{beban_hpp}}</td></tr><tr style="border-bottom:1px solid #eee;"><td style="padding:10px 14px;">Beban Lain-lain</td><td style="padding:10px 14px;text-align:right;">{{beban_lain}}</td></tr><tr style="border-top:2px solid #111;"><td style="padding:10px 14px;font-weight:700;">Total Beban</td><td style="padding:10px 14px;text-align:right;font-weight:700;">{{total_beban}}</td></tr><tr style="background:#111;color:#fff;"><td style="padding:12px 14px;font-weight:700;font-size:15px;">Laba Bersih</td><td style="padding:12px 14px;text-align:right;font-weight:700;font-size:15px;">{{laba_bersih}}</td></tr></table>{{/ifEq}}{{#ifEq laporan_type "rekap"}}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;"><div style="background:#f8fafc;padding:14px;border-radius:8px;"><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.7px;">Total Masuk</div><div style="font-size:18px;font-weight:800;color:#16a34a;margin-top:5px;">{{total_masuk}}</div></div><div style="background:#f8fafc;padding:14px;border-radius:8px;"><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.7px;">Total Keluar</div><div style="font-size:18px;font-weight:800;color:#dc2626;margin-top:5px;">{{total_keluar}}</div></div><div style="background:#111;color:#fff;padding:14px;border-radius:8px;"><div style="font-size:10px;color:#bbb;text-transform:uppercase;letter-spacing:.7px;">Net</div><div style="font-size:18px;font-weight:800;margin-top:5px;">{{net}}</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;"><div><div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:9px;">Pengeluaran per Kategori</div><table style="width:100%;border-collapse:collapse;">{{#each rekap_kategori}}<tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">{{kategori}}</td><td style="padding:8px 0;text-align:right;font-weight:600;">{{nominal}}</td><td style="padding:8px 0;text-align:right;color:#888;width:50px;">{{pct}}</td></tr>{{/each}}</table></div><div><div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:9px;">Penerimaan per Akun</div><table style="width:100%;border-collapse:collapse;">{{#each rekap_akun}}<tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">{{akun}}</td><td style="padding:8px 0;text-align:right;font-weight:600;">{{nominal}}</td><td style="padding:8px 0;text-align:right;color:#888;width:50px;">{{pct}}</td></tr>{{/each}}</table></div></div>{{/ifEq}}{{#ifEq laporan_type "rekap-pos-akun"}}{{#each pos_akun_groups}}<div style="margin-bottom:20px;"><div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:8px;">{{tipe}}</div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;"><th style="padding:8px 10px;text-align:left;">Kode</th><th style="padding:8px 10px;text-align:left;">Akun</th><th style="padding:8px 10px;text-align:right;">Debit</th><th style="padding:8px 10px;text-align:right;">Kredit</th><th style="padding:8px 10px;text-align:right;">Saldo</th></tr></thead><tbody>{{#each rows}}<tr style="border-bottom:1px solid #eee;font-size:12px;"><td style="padding:7px 10px;color:#777;">{{kode}}</td><td style="padding:7px 10px;">{{nama}}</td><td style="padding:7px 10px;text-align:right;">{{debit}}</td><td style="padding:7px 10px;text-align:right;">{{kredit}}</td><td style="padding:7px 10px;text-align:right;font-weight:600;">{{saldo}}</td></tr>{{/each}}</tbody><tfoot><tr style="background:#f5f5f5;font-weight:700;"><td colspan="2" style="padding:8px 10px;">Total {{tipe}}</td><td style="padding:8px 10px;text-align:right;">{{total_debit}}</td><td style="padding:8px 10px;text-align:right;">{{total_kredit}}</td><td style="padding:8px 10px;text-align:right;">{{total_saldo}}</td></tr></tfoot></table></div>{{/each}}{{/ifEq}}{{#ifEq laporan_type "pl-orders"}}<table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;"><th style="padding:9px 10px;text-align:left;">No. Order</th><th style="padding:9px 10px;text-align:left;">Customer</th><th style="padding:9px 10px;text-align:left;">Tanggal</th><th style="padding:9px 10px;text-align:right;">Pendapatan</th><th style="padding:9px 10px;text-align:right;">HPP</th><th style="padding:9px 10px;text-align:right;">Laba</th><th style="padding:9px 10px;text-align:right;">Margin</th></tr></thead><tbody>{{#each orders}}<tr style="border-bottom:1px solid #eee;font-size:12px;"><td style="padding:8px 10px;font-weight:600;">{{nomor}}</td><td style="padding:8px 10px;">{{customer}}</td><td style="padding:8px 10px;color:#888;">{{tanggal}}</td><td style="padding:8px 10px;text-align:right;">{{pendapatan}}</td><td style="padding:8px 10px;text-align:right;color:#888;">{{hpp}}</td><td style="padding:8px 10px;text-align:right;font-weight:600;">{{laba}}</td><td style="padding:8px 10px;text-align:right;color:#888;">{{margin_pct}}</td></tr>{{/each}}</tbody><tfoot><tr style="background:#f5f5f5;font-weight:700;"><td colspan="3" style="padding:10px;">Total</td><td style="padding:10px;text-align:right;">{{total_omzet}}</td><td style="padding:10px;text-align:right;">{{total_hpp}}</td><td style="padding:10px;text-align:right;">{{total_laba}}</td><td style="padding:10px;text-align:right;">{{avg_margin}}</td></tr></tfoot></table>{{/ifEq}}{{#ifEq laporan_type "cashflow"}}<table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;"><th style="padding:9px 14px;text-align:left;">Bulan</th><th style="padding:9px 14px;text-align:right;">Inflow</th><th style="padding:9px 14px;text-align:right;">Outflow</th><th style="padding:9px 14px;text-align:right;">Net</th><th style="padding:9px 14px;text-align:right;">Saldo Kumulatif</th></tr></thead><tbody>{{#each months}}<tr style="border-bottom:1px solid #eee;"><td style="padding:9px 14px;font-weight:500;">{{label}}</td><td style="padding:9px 14px;text-align:right;color:#16a34a;">{{inflow}}</td><td style="padding:9px 14px;text-align:right;color:#dc2626;">{{outflow}}</td><td style="padding:9px 14px;text-align:right;font-weight:600;">{{net}}</td><td style="padding:9px 14px;text-align:right;">{{saldo}}</td></tr>{{/each}}</tbody><tfoot><tr style="background:#f5f5f5;font-weight:700;"><td style="padding:10px 14px;">Total</td><td style="padding:10px 14px;text-align:right;color:#16a34a;">{{total_inflow}}</td><td style="padding:10px 14px;text-align:right;color:#dc2626;">{{total_outflow}}</td><td style="padding:10px 14px;text-align:right;">{{net_total}}</td><td></td></tr></tfoot></table>{{/ifEq}}{{#ifEq laporan_type "neraca"}}<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;"><div><div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:10px;">Aset</div><table style="width:100%;border-collapse:collapse;">{{#each aset_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">{{nama}}</td><td style="padding:8px 0;text-align:right;">{{saldo}}</td></tr>{{/each}}<tr style="border-top:2px solid #111;"><td style="padding:10px 0;font-weight:700;">Total Aset</td><td style="padding:10px 0;text-align:right;font-weight:700;">{{total_aset}}</td></tr></table></div><div><div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:10px;">Liabilitas</div><table style="width:100%;border-collapse:collapse;margin-bottom:22px;">{{#each liabilitas_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">{{nama}}</td><td style="padding:8px 0;text-align:right;">{{saldo}}</td></tr>{{/each}}<tr style="border-top:2px solid #111;"><td style="padding:10px 0;font-weight:700;">Total Liabilitas</td><td style="padding:10px 0;text-align:right;font-weight:700;">{{total_liabilitas}}</td></tr></table><div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:10px;">Ekuitas</div><table style="width:100%;border-collapse:collapse;">{{#each ekuitas_rows}}<tr style="border-bottom:1px solid #eee;"><td style="padding:8px 0;">{{nama}}</td><td style="padding:8px 0;text-align:right;">{{saldo}}</td></tr>{{/each}}<tr style="border-top:2px solid #111;"><td style="padding:10px 0;font-weight:700;">Laba Periode</td><td style="padding:10px 0;text-align:right;font-weight:700;">{{laba_periode}}</td></tr><tr style="background:#f5f5f5;"><td style="padding:10px 0;font-weight:700;">Total Liabilitas + Ekuitas</td><td style="padding:10px 0;text-align:right;font-weight:700;">{{total_liabilitas_ekuitas}}</td></tr></table>{{#if balance_note}}<div style="margin-top:10px;font-size:12px;color:#666;">{{balance_note}}</div>{{/if}}</div></div>{{/ifEq}}</div>`;
+          _TPL_SAMPLE_DATA.laporan_keuangan = {
+            laporan_type: 'pl',
+            finTab: 'pl',
+            judul: 'Laporan Laba Rugi',
+            periode: 'Mei 2026',
+            tanggal_cetak: '19 Mei 2026',
+            operator: 'Admin',
+            pendapatan: 'Rp 15.000.000',
+            beban_hpp: 'Rp 6.000.000',
+            beban_pembelian: 'Rp 0',
+            beban_hutang: 'Rp 0',
+            beban_lain: 'Rp 200.000',
+            total_beban: 'Rp 6.200.000',
+            laba_bersih: 'Rp 8.800.000',
+            total_masuk: 'Rp 15.000.000',
+            total_keluar: 'Rp 6.200.000',
+            net: 'Rp 8.800.000',
+            rekap_kategori: [
+              { kategori: 'HPP Penjualan', nominal: 'Rp 6.000.000', pct: '96.8%' },
+              { kategori: 'Beban Lain-lain', nominal: 'Rp 200.000', pct: '3.2%' },
+            ],
+            rekap_akun: [
+              { akun: 'Kas Utama', nominal: 'Rp 10.000.000', pct: '66.7%' },
+              { akun: 'Bank BCA', nominal: 'Rp 5.000.000', pct: '33.3%' },
+            ],
+            pos_akun_rows: [
+              { tipe: 'Pendapatan', kode: '4-1001', nama: 'Pendapatan Penjualan', debit: 'Rp 0', kredit: 'Rp 15.000.000', saldo: 'Rp 15.000.000' },
+              { tipe: 'Beban', kode: '5-1001', nama: 'HPP Penjualan', debit: 'Rp 6.000.000', kredit: 'Rp 0', saldo: 'Rp 6.000.000' },
+            ],
+            pos_akun_groups: [
+              { tipe: 'Pendapatan', total_debit: 'Rp 0', total_kredit: 'Rp 15.000.000', total_saldo: 'Rp 15.000.000', rows: [{ kode: '4-1001', nama: 'Pendapatan Penjualan', debit: 'Rp 0', kredit: 'Rp 15.000.000', saldo: 'Rp 15.000.000' }] },
+              { tipe: 'Beban', total_debit: 'Rp 6.000.000', total_kredit: 'Rp 0', total_saldo: 'Rp 6.000.000', rows: [{ kode: '5-1001', nama: 'HPP Penjualan', debit: 'Rp 6.000.000', kredit: 'Rp 0', saldo: 'Rp 6.000.000' }] },
+            ],
+            orders: [{ nomor: 'ORD-001', customer: 'PT. Maju Jaya', tanggal: '2026-05-19', pendapatan: 'Rp 3.500.000', hpp: 'Rp 1.800.000', laba: 'Rp 1.700.000', laba_kotor: 'Rp 1.700.000', margin: '48.6%', margin_pct: '48.6%' }],
+            pl_orders: [{ nomor: 'ORD-001', customer: 'PT. Maju Jaya', selesai: '2026-05-19', tanggal: '2026-05-19', pendapatan: 'Rp 3.500.000', hpp: 'Rp 1.800.000', laba: 'Rp 1.700.000', laba_kotor: 'Rp 1.700.000', margin: '48.6%', margin_pct: '48.6%' }],
+            total_pendapatan: 'Rp 15.000.000',
+            total_omzet: 'Rp 15.000.000',
+            total_hpp: 'Rp 6.000.000',
+            total_laba: 'Rp 9.000.000',
+            total_laba_kotor: 'Rp 9.000.000',
+            avg_margin: '60.0%',
+            months: [{ label: 'Mei 2026', periode: 'Mei 2026', inflow: 'Rp 15.000.000', outflow: 'Rp 6.200.000', net: 'Rp 8.800.000', saldo: 'Rp 8.800.000' }],
+            cashflow_months: [{ label: 'Mei 2026', periode: 'Mei 2026', inflow: 'Rp 15.000.000', outflow: 'Rp 6.200.000', net: 'Rp 8.800.000', saldo: 'Rp 8.800.000' }],
+            total_inflow: 'Rp 15.000.000',
+            total_outflow: 'Rp 6.200.000',
+            total_net: 'Rp 8.800.000',
+            net_total: 'Rp 8.800.000',
+            kas: 'Rp 10.000.000',
+            aset_kas: 'Rp 10.000.000',
+            piutang: 'Rp 2.000.000',
+            aset_piutang: 'Rp 2.000.000',
+            persediaan: 'Rp 3.000.000',
+            aset_persediaan: 'Rp 3.000.000',
+            total_aset: 'Rp 15.000.000',
+            hutang_dagang: 'Rp 1.500.000',
+            total_liabilitas: 'Rp 1.500.000',
+            modal: 'Rp 13.500.000',
+            ekuitas: 'Rp 13.500.000',
+            total_ekuitas: 'Rp 13.500.000',
+            laba_periode: 'Rp 8.800.000',
+            total_liabilitas_ekuitas: 'Rp 23.800.000',
+            balance_note: 'Contoh data preview.',
+            aset_rows: [{ kode: '1-1101', nama: 'Kas Utama', saldo: 'Rp 10.000.000' }, { kode: '1-1201', nama: 'Piutang Usaha', saldo: 'Rp 2.000.000' }, { kode: '1-1301', nama: 'Persediaan Bahan', saldo: 'Rp 3.000.000' }],
+            liabilitas_rows: [{ kode: '2-1001', nama: 'Hutang Dagang', saldo: 'Rp 1.500.000' }],
+            ekuitas_rows: [{ kode: '3-1001', nama: 'Modal Pemilik', saldo: 'Rp 13.500.000' }],
+          };
+          _TPL_VARS.laporan_keuangan = [
+            ['laporan_type','pl / rekap / rekap-pos-akun / pl-orders / cashflow / neraca'],
+            ['finTab','Alias tipe laporan aktif'],
+            ['judul','Judul laporan'],
+            ['periode','Periode laporan'],
+            ['tanggal_cetak','Tanggal cetak'],
+            ['operator','Operator'],
+            ['pendapatan','Pendapatan (PL)'],
+            ['beban_hpp','HPP Penjualan (PL)'],
+            ['beban_pembelian','Alias lama pembelian bahan baku (legacy)'],
+            ['beban_hutang','Alias lama bayar hutang (legacy)'],
+            ['beban_lain','Beban lain (PL)'],
+            ['total_beban','Total beban (PL)'],
+            ['laba_bersih','Laba bersih (PL)'],
+            ['total_masuk','Total masuk (Rekap)'],
+            ['total_keluar','Total keluar (Rekap)'],
+            ['net','Net masuk-keluar (Rekap)'],
+            ['rekap_kategori','Array {kategori,nominal,pct}'],
+            ['rekap_akun','Array {akun,nominal,pct}'],
+            ['pos_akun_rows','Array flat Pos Akun'],
+            ['pos_akun_groups','Array grouped Pos Akun'],
+            ['orders','Array orders (alias lama Per Order)'],
+            ['pl_orders','Array orders (alias baru Per Order)'],
+            ['total_pendapatan','Total pendapatan Per Order'],
+            ['total_omzet','Alias total pendapatan Per Order'],
+            ['total_hpp','Total HPP Per Order'],
+            ['total_laba','Total laba Per Order'],
+            ['total_laba_kotor','Total laba kotor Per Order'],
+            ['avg_margin','Margin rata-rata Per Order'],
+            ['months','Array bulan (alias lama Arus Kas)'],
+            ['cashflow_months','Array bulan (alias baru Arus Kas)'],
+            ['total_inflow','Total inflow Arus Kas'],
+            ['total_outflow','Total outflow Arus Kas'],
+            ['net_total','Net total Arus Kas'],
+            ['total_net','Alias net total Arus Kas'],
+            ['kas','Kas (alias lama Neraca)'],
+            ['aset_kas','Kas (alias baru Neraca)'],
+            ['piutang','Piutang (alias lama Neraca)'],
+            ['aset_piutang','Piutang (alias baru Neraca)'],
+            ['persediaan','Persediaan (alias lama Neraca)'],
+            ['aset_persediaan','Persediaan (alias baru Neraca)'],
+            ['total_aset','Total aset Neraca'],
+            ['aset_rows','Array aset Neraca'],
+            ['hutang_dagang','Hutang dagang Neraca'],
+            ['total_liabilitas','Total liabilitas Neraca'],
+            ['liabilitas_rows','Array liabilitas Neraca'],
+            ['ekuitas','Ekuitas (alias lama Neraca)'],
+            ['modal','Modal Neraca'],
+            ['total_ekuitas','Total ekuitas Neraca'],
+            ['ekuitas_rows','Array ekuitas Neraca'],
+            ['laba_periode','Laba periode Neraca'],
+            ['total_liabilitas_ekuitas','Total liabilitas + ekuitas Neraca'],
+            ['balance_note','Catatan balance Neraca'],
+          ];
+
+          const _FIN_PDF_TEMPLATE_TYPES = [
+            { key: 'laporan_keuangan_laba_rugi', finTab: 'pl', label: 'Laporan Laba Rugi', short: 'Laba Rugi', sub: 'Template PDF khusus sub-tab Laba Rugi', usage: 'Keuangan' },
+            { key: 'laporan_keuangan_rekap', finTab: 'rekap', label: 'Rekap Keuangan', short: 'Rekap', sub: 'Template PDF khusus sub-tab Rekap', usage: 'Keuangan' },
+            { key: 'laporan_keuangan_pos_akun', finTab: 'rekap-pos-akun', label: 'Rekap Pos Akun', short: 'Pos Akun', sub: 'Template PDF khusus sub-tab Pos Akun', usage: 'Keuangan' },
+            { key: 'laporan_keuangan_per_order', finTab: 'pl-orders', label: 'Laba Rugi per Order', short: 'Per Order', sub: 'Template PDF khusus sub-tab Per Order', usage: 'Keuangan' },
+            { key: 'laporan_keuangan_arus_kas', finTab: 'cashflow', label: 'Laporan Arus Kas', short: 'Arus Kas', sub: 'Template PDF khusus sub-tab Arus Kas', usage: 'Keuangan' },
+            { key: 'laporan_keuangan_neraca', finTab: 'neraca', label: 'Neraca', short: 'Neraca', sub: 'Template PDF khusus sub-tab Neraca', usage: 'Keuangan' },
+          ];
+          const _FIN_PDF_TEMPLATE_BY_TAB = Object.fromEntries(_FIN_PDF_TEMPLATE_TYPES.map(t => [t.finTab, t.key]));
+          const _FIN_PDF_COMMON_VARS = [
+            ['laporan_type','Tipe laporan aktif'],
+            ['finTab','Alias tipe laporan aktif'],
+            ['judul','Judul laporan'],
+            ['periode','Periode laporan'],
+            ['tanggal_cetak','Tanggal cetak'],
+            ['operator','Operator'],
+          ];
+          const _FIN_PDF_TYPE_VARS = {
+            laporan_keuangan_laba_rugi: [
+              ..._FIN_PDF_COMMON_VARS,
+              ['pendapatan','Pendapatan'],
+              ['beban_hpp','HPP Penjualan'],
+              ['beban_lain','Beban lain'],
+              ['total_beban','Total beban'],
+              ['laba_bersih','Laba bersih'],
+              ['beban_pembelian','Alias lama pembelian bahan baku (legacy)'],
+              ['beban_hutang','Alias lama bayar hutang (legacy)'],
+            ],
+            laporan_keuangan_rekap: [
+              ..._FIN_PDF_COMMON_VARS,
+              ['total_masuk','Total masuk'],
+              ['total_keluar','Total keluar'],
+              ['net','Net masuk-keluar'],
+              ['rekap_kategori','Array {kategori,nominal,pct}'],
+              ['rekap_akun','Array {akun,nominal,pct}'],
+            ],
+            laporan_keuangan_pos_akun: [
+              ..._FIN_PDF_COMMON_VARS,
+              ['rows','Alias flat Pos Akun'],
+              ['pos_akun_rows','Array flat Pos Akun'],
+              ['pos_akun_groups','Array grouped Pos Akun'],
+            ],
+            laporan_keuangan_per_order: [
+              ..._FIN_PDF_COMMON_VARS,
+              ['orders','Array orders'],
+              ['pl_orders','Alias array orders'],
+              ['total_pendapatan','Total pendapatan'],
+              ['total_omzet','Alias total pendapatan'],
+              ['total_hpp','Total HPP'],
+              ['total_laba','Total laba'],
+              ['total_laba_kotor','Total laba kotor'],
+              ['avg_margin','Margin rata-rata'],
+            ],
+            laporan_keuangan_arus_kas: [
+              ..._FIN_PDF_COMMON_VARS,
+              ['months','Array bulan'],
+              ['cashflow_months','Alias array bulan'],
+              ['total_inflow','Total inflow'],
+              ['total_outflow','Total outflow'],
+              ['net_total','Net total'],
+              ['total_net','Alias net total'],
+            ],
+            laporan_keuangan_neraca: [
+              ..._FIN_PDF_COMMON_VARS,
+              ['kas','Kas (alias lama)'],
+              ['aset_kas','Kas'],
+              ['piutang','Piutang (alias lama)'],
+              ['aset_piutang','Piutang'],
+              ['persediaan','Persediaan (alias lama)'],
+              ['aset_persediaan','Persediaan'],
+              ['aset_rows','Array aset'],
+              ['total_aset','Total aset'],
+              ['hutang_dagang','Hutang dagang'],
+              ['liabilitas_rows','Array liabilitas'],
+              ['total_liabilitas','Total liabilitas'],
+              ['ekuitas','Ekuitas (alias lama)'],
+              ['modal','Modal'],
+              ['ekuitas_rows','Array ekuitas'],
+              ['total_ekuitas','Total ekuitas'],
+              ['laba_periode','Laba periode'],
+              ['total_liabilitas_ekuitas','Total liabilitas + ekuitas'],
+              ['balance_note','Catatan balance'],
+            ],
+          };
+          for (const meta of _FIN_PDF_TEMPLATE_TYPES) {
+            const sample = JSON.parse(JSON.stringify(_TPL_SAMPLE_DATA.laporan_keuangan));
+            sample.laporan_type = meta.finTab;
+            sample.finTab = meta.finTab;
+            sample.judul = meta.label;
+            if (!sample.rows) sample.rows = sample.pos_akun_rows || [];
+            _PDF_DEFAULT_TEMPLATES[meta.key] = _PDF_DEFAULT_TEMPLATES.laporan_keuangan;
+            _TPL_SAMPLE_DATA[meta.key] = sample;
+            _TPL_VARS[meta.key] = _FIN_PDF_TYPE_VARS[meta.key] || _TPL_VARS.laporan_keuangan;
+          }
+
           _PDF_DEFAULT_TEMPLATES.sph = `<div style="background:#fff;color:#070707;width:800px;min-height:1131px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:28px 34px 36px;box-sizing:border-box;position:relative;font-size:11px;">
             <div style="height:122px;background:#d40000;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px 0 52px;box-sizing:border-box;margin-bottom:22px;">
               <div style="display:flex;align-items:center;gap:28px;">
@@ -16783,7 +17000,7 @@
 
             // Path 2: html Handlebars (existing template)
             let html = tpl?.html || null;
-            if (!html) { if (fallbackFn) { fallbackFn(); return; } html = _PDF_DEFAULT_TEMPLATES[type] || ''; }
+            if (!html) { if (fallbackFn) { await fallbackFn(); return; } html = _PDF_DEFAULT_TEMPLATES[type] || ''; }
             if (!html) { toast('Tidak ada template untuk ' + type, 'error'); return; }
             _initPdfHandlebars();
             if (data.qr_url) { try { data.qr_dataurl = await _qrToDataUrl(data.qr_url); } catch (_) {} }
@@ -16840,7 +17057,8 @@
               { key: 'invoice',          label: 'Invoice / Nota',    sub: 'Cetak kwitansi per order (Penjualan)' },
               { key: 'sph',              label: 'SPH',               sub: 'Surat penawaran harga per order' },
               { key: 'laporan_produk',   label: 'Laporan Produk',    sub: 'Export PDF detail dan HPP produk' },
-              { key: 'laporan_keuangan', label: 'Laporan Keuangan',  sub: 'P&L, Cashflow, Neraca (Keuangan)' },
+              { key: 'laporan_keuangan', label: 'Laporan Keuangan',  sub: 'Laba rugi, rekap, pos akun, arus kas, neraca, dan per order' },
+              ..._FIN_PDF_TEMPLATE_TYPES.map(({ key, label, sub }) => ({ key, label, sub })),
             ];
             area.innerHTML = types.map(t => {
               const typeTemplates = _tplList.filter(x => x.type === t.key);
@@ -16873,7 +17091,8 @@
             { key: 'sph',              label: 'SPH',               short: 'SPH',      sub: 'Surat penawaran harga dari draft order',            usage: 'Penjualan' },
             { key: 'spk',              label: 'SPK',               short: 'SPK',      sub: 'Surat perintah kerja untuk tim produksi',           usage: 'Penjualan' },
             { key: 'laporan_produk',   label: 'Laporan Produk',    short: 'Produk',   sub: 'Export PDF detail produk, dimensi, dan HPP',        usage: 'Produk' },
-            { key: 'laporan_keuangan', label: 'Laporan Keuangan',  short: 'Keuangan', sub: 'P&L, cashflow, neraca, dan P&L per order',          usage: 'Keuangan' },
+            { key: 'laporan_keuangan', label: 'Laporan Keuangan',  short: 'Keuangan', sub: 'Laba rugi, rekap, pos akun, arus kas, neraca, dan per order', usage: 'Keuangan' },
+            ..._FIN_PDF_TEMPLATE_TYPES.map(({ key, label, short, sub, usage }) => ({ key, label, short, sub, usage })),
           ];
           let _tplFilterType = 'all';
           let _tplFilterStatus = 'all';
@@ -16891,6 +17110,7 @@
               laporan_produk: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73L13 2.27a2 2 0 0 0-2 0L4 6.27A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg>',
               laporan_keuangan: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l3-3 4 4 5-8"/></svg>',
             };
+            if (type && String(type).startsWith('laporan_keuangan_')) return map.laporan_keuangan;
             return map[type] || map.brief;
           }
 
@@ -17186,7 +17406,7 @@
               try { const t = await api('GET', '/pdf-templates/' + id); initHtml = t.html || initHtml; initCss = t.css || ''; initName = t.name || ''; }
               catch (e) { toast('Gagal load template: ' + e.message, 'error'); return; }
             }
-            const typeLabels = { brief: 'Brief Estimasi', invoice: 'Invoice / Nota', sph: 'SPH', laporan_produk: 'Laporan Produk', laporan_keuangan: 'Laporan Keuangan' };
+            const typeLabel = tplTypeMeta(type).label || type;
             const vars = _TPL_VARS[type] || [];
             const overlay = document.createElement('div');
             overlay.id = 'tpl-editor-overlay';
@@ -17194,7 +17414,7 @@
             overlay.innerHTML = `
               <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg-panel);">
                 <button class="btn btn-ghost btn-sm" onclick="closePdfTemplateEditor()">&#8592; Kembali</button>
-                <span style="font-size:12px;color:var(--text3);">${esc(typeLabels[type] || type)}</span>
+                <span style="font-size:12px;color:var(--text3);">${esc(typeLabel)}</span>
                 <span style="color:var(--border);">|</span>
                 <input id="tpl-name-inp" class="inp" placeholder="Nama template..." value="${esc(initName)}" style="font-size:14px;font-weight:600;max-width:260px;padding:4px 10px;">
                 <div style="flex:1;"></div>
@@ -17313,11 +17533,24 @@
           let _dsSnapOn = true, _dsSnap = 0.5;
           let _dsSnapTimer = null;
 
-          function _dsDefaultJson() {
+          function _dsDefaultDataSource(type) {
+            const map = {
+              laporan_produk: 'margin_rows',
+              laporan_keuangan_laba_rugi: 'rekap_kategori',
+              laporan_keuangan_rekap: 'rekap_kategori',
+              laporan_keuangan_pos_akun: 'pos_akun_rows',
+              laporan_keuangan_per_order: 'orders',
+              laporan_keuangan_arus_kas: 'months',
+              laporan_keuangan_neraca: 'aset_rows',
+            };
+            return map[type] || 'items';
+          }
+
+          function _dsDefaultJson(type) {
             return { version: 1, pageWidth: 210, pageHeight: 297, marginTop: 15, marginBottom: 15, marginLeft: 15, marginRight: 15,
               bands: [
                 { id: 'b_hdr', type: 'header', height: 50, elements: [] },
-                { id: 'b_dtl', type: 'detail', height: 8, dataSource: 'items', elements: [] },
+                { id: 'b_dtl', type: 'detail', height: 8, dataSource: _dsDefaultDataSource(type), elements: [] },
                 { id: 'b_ftr', type: 'footer', height: 25, elements: [] },
               ] };
           }
@@ -17520,6 +17753,10 @@
             box.innerHTML = chunks.join('');
           }
 
+          function _tplVarLooksArray(k) {
+            return /(^items$|^orders$|^months$|_rows$|_groups$|^rows$|^pl_orders$|^cashflow_months$|^rekap_)/.test(String(k || ''));
+          }
+
           function _dsRenderDataTree() {
             const box = document.getElementById('ds-data-tree');
             if (!box) return;
@@ -17528,11 +17765,14 @@
               box.innerHTML = '<div class="pdfd-row"><span class="pdfd-dot"></span><span class="pdfd-row-title">Tidak ada variable</span><span class="pdfd-row-meta">0</span></div>';
               return;
             }
-            box.innerHTML = vars.map(([k, d]) => `<div class="pdfd-row" title="${esc(d)}">
-              <span class="pdfd-dot" style="color:${k.includes('rows') || k === 'items' || k === 'orders' || k === 'months' ? 'var(--warning)' : 'var(--info)'}"></span>
+            box.innerHTML = vars.map(([k, d]) => {
+              const isLoop = _tplVarLooksArray(k);
+              return `<div class="pdfd-row" title="${esc(d)}">
+              <span class="pdfd-dot" style="color:${isLoop ? 'var(--warning)' : 'var(--info)'}"></span>
               <span class="pdfd-row-title">{{${esc(k)}}}</span>
-              <span class="pdfd-row-meta">${k.includes('rows') || k === 'items' || k === 'orders' || k === 'months' ? 'loop' : 'field'}</span>
-            </div>`).join('');
+              <span class="pdfd-row-meta">${isLoop ? 'loop' : 'field'}</span>
+            </div>`;
+            }).join('');
           }
 
           async function openPdfDesigner(id, type) {
@@ -17543,10 +17783,10 @@
               try {
                 const t = await api('GET', '/pdf-templates/' + id);
                 initName = t.name || '';
-                _dsJson = t.design_json ? (typeof t.design_json === 'string' ? JSON.parse(t.design_json) : t.design_json) : _dsDefaultJson();
+                _dsJson = t.design_json ? (typeof t.design_json === 'string' ? JSON.parse(t.design_json) : t.design_json) : _dsDefaultJson(type);
               } catch (e) { toast('Gagal load: ' + e.message, 'error'); return; }
             } else {
-              _dsJson = _dsDefaultJson();
+              _dsJson = _dsDefaultJson(type);
             }
             _dsSelBandId = _dsJson.bands?.[0]?.id || null;
             _dsHistory = [JSON.stringify(_dsJson)]; _dsHistIdx = 0;
@@ -17563,8 +17803,7 @@
             }
             const old = document.getElementById('pdf-designer-overlay');
             if (old) _dsClose();
-            const typeLabels = { brief: 'Brief Estimasi', invoice: 'Invoice / Nota', sph: 'SPH', laporan_produk: 'Laporan Produk', laporan_keuangan: 'Laporan Keuangan' };
-            const typeLabel = typeLabels[type] || type || 'Template';
+            const typeLabel = tplTypeMeta(type).label || type || 'Template';
             const elementTypes = ['label','variable','line','rectangle','image','qr'];
             const quickVars = (_TPL_VARS[type] || []).slice(0, 5);
             const ov = document.createElement('div');
@@ -24208,37 +24447,245 @@
           }
 
           // ── PDF Export ───────────────────────────────────────────────────────────
+          const _FIN_PDF_TITLES = {
+            pl: 'Laporan Laba Rugi',
+            rekap: 'Rekap Keuangan',
+            'rekap-pos-akun': 'Rekap Pos Akun',
+            'pl-orders': 'Laba Rugi per Order',
+            cashflow: 'Laporan Arus Kas',
+            neraca: 'Neraca',
+          };
+          const _FIN_COA_TYPE_LABELS = { revenue: 'Pendapatan', expense: 'Beban', asset: 'Aset', liability: 'Liabilitas', equity: 'Ekuitas' };
+
+          function _finPdfNum(v) { return Number(v || 0) || 0; }
+          function _finPdfPct(part, total) { return _finPdfNum(total) > 0 ? ((_finPdfNum(part) / _finPdfNum(total)) * 100).toFixed(1) + '%' : '0.0%'; }
+          function _finPdfRows(v) { return Array.isArray(v) ? v : []; }
+          function _finPdfCoaType(tipe) { return _FIN_COA_TYPE_LABELS[tipe] || tipe || '-'; }
+          function _finPdfLineRow(row) {
+            const saldo = _finPdfNum(row?.saldo);
+            return { kode: row?.kode || '', nama: row?.nama || '-', saldo_raw: saldo, saldo: finRp(saldo) };
+          }
+          function _finPdfSumRows(rows, predicate) {
+            return rows.filter(predicate).reduce((s, r) => s + _finPdfNum(r.saldo_raw), 0);
+          }
+
+          function _buildLaporanPdfData(d, from, to) {
+            const tab = _finTab || 'pl';
+            const periodText = tab === 'neraca' ? `Per tanggal: ${d?.tanggal || to || '-'}` : `${from || '-'} s/d ${to || '-'}`;
+            const pendapatanRaw = _finPdfNum(d?.pendapatan ?? d?.totalPendapatan);
+            const bebanHppRaw = _finPdfNum(d?.bebanHPP);
+            const bebanLainRaw = _finPdfNum(d?.bebanLain);
+            const totalBebanRaw = _finPdfNum(d?.totalBeban ?? (bebanHppRaw + bebanLainRaw));
+            const labaBersihRaw = _finPdfNum(d?.labaBersih ?? (pendapatanRaw - totalBebanRaw));
+            const rekapKategori = [
+              { kategori: 'HPP Penjualan', raw: bebanHppRaw },
+              { kategori: 'Beban Lain-lain', raw: bebanLainRaw },
+            ].filter(r => r.raw || totalBebanRaw === 0).map(r => ({
+              kategori: r.kategori,
+              nominal: finRp(r.raw),
+              nominal_raw: r.raw,
+              pct: _finPdfPct(r.raw, totalBebanRaw),
+            }));
+
+            const byAccount = new Map();
+            for (const e of _finPdfRows(d?.entries?.inflow)) {
+              const key = e.account_id || '__none__';
+              byAccount.set(key, (byAccount.get(key) || 0) + _finPdfNum(e.nominal));
+            }
+            const accountNames = Object.fromEntries((ACCOUNTS || []).map(a => [a.id, `${a.nama}${a.tipe ? ' (' + a.tipe + ')' : ''}`]));
+            let rekapAkun = [...byAccount.entries()].sort((a, b) => b[1] - a[1]).map(([accountId, raw]) => ({
+              akun: accountId === '__none__' ? 'Belum terhubung akun' : (accountNames[accountId] || 'Akun tidak dikenal'),
+              nominal: finRp(raw),
+              nominal_raw: raw,
+              pct: _finPdfPct(raw, pendapatanRaw),
+            }));
+            if (!rekapAkun.length && pendapatanRaw > 0) rekapAkun = [{ akun: 'Total Penerimaan', nominal: finRp(pendapatanRaw), nominal_raw: pendapatanRaw, pct: '100.0%' }];
+
+            const posRows = _finPdfRows(d?.rows).map(r => {
+              const debitRaw = _finPdfNum(r.total_debit);
+              const kreditRaw = _finPdfNum(r.total_kredit);
+              const saldoRaw = _finPdfNum(r.saldo);
+              return {
+                tipe: r.tipe || '',
+                tipe_label: _finPdfCoaType(r.tipe),
+                kode: r.kode || '',
+                nama: r.nama || '-',
+                debit_raw: debitRaw,
+                kredit_raw: kreditRaw,
+                saldo_raw: saldoRaw,
+                debit: finRp(debitRaw),
+                kredit: finRp(kreditRaw),
+                saldo: finRp(saldoRaw),
+              };
+            });
+            const posTypeOrder = ['revenue', 'expense', 'asset', 'liability', 'equity'];
+            const extraPosTypes = [...new Set(posRows.map(r => r.tipe).filter(t => t && !posTypeOrder.includes(t)))];
+            const posGroups = [...posTypeOrder, ...extraPosTypes].map(tipe => {
+              const rows = posRows.filter(r => r.tipe === tipe);
+              if (!rows.length) return null;
+              const totalDebit = rows.reduce((s, r) => s + r.debit_raw, 0);
+              const totalKredit = rows.reduce((s, r) => s + r.kredit_raw, 0);
+              const totalSaldo = rows.reduce((s, r) => s + r.saldo_raw, 0);
+              return {
+                tipe: _finPdfCoaType(tipe),
+                tipe_key: tipe,
+                rows,
+                total_debit: finRp(totalDebit),
+                total_debit_raw: totalDebit,
+                total_kredit: finRp(totalKredit),
+                total_kredit_raw: totalKredit,
+                total_saldo: finRp(totalSaldo),
+                total_saldo_raw: totalSaldo,
+              };
+            }).filter(Boolean);
+
+            const orders = _finPdfRows(d?.orders).map(o => {
+              const pendapatan = _finPdfNum(o.pendapatan);
+              const hpp = _finPdfNum(o.hpp);
+              const laba = _finPdfNum(o.labaKotor ?? o.laba);
+              const margin = _finPdfNum(o.marginPct ?? o.margin_pct);
+              const tanggal = o.tanggalSelesai || o.selesai || o.tanggal || '-';
+              return {
+                order_id: o.orderId || o.id || '',
+                nomor: o.nomorOrder || o.nomor || o.nomor_order || '-',
+                customer: o.customerNama || o.customer || o.customer_nama || '-',
+                selesai: tanggal,
+                tanggal,
+                pendapatan_raw: pendapatan,
+                hpp_raw: hpp,
+                laba_raw: laba,
+                pendapatan: finRp(pendapatan),
+                hpp: finRp(hpp),
+                laba: finRp(laba),
+                laba_kotor: finRp(laba),
+                margin: finPct(margin),
+                margin_pct: finPct(margin),
+              };
+            });
+
+            const months = _finPdfRows(d?.months).map(m => {
+              const inflow = _finPdfNum(m.inflow);
+              const outflow = _finPdfNum(m.outflow);
+              const net = _finPdfNum(m.net);
+              const saldo = _finPdfNum(m.runningBalance ?? m.saldo);
+              return {
+                period: m.period || '',
+                label: m.label || m.periode || m.period || '-',
+                periode: m.label || m.periode || m.period || '-',
+                inflow_raw: inflow,
+                outflow_raw: outflow,
+                net_raw: net,
+                saldo_raw: saldo,
+                inflow: finRp(inflow),
+                outflow: finRp(outflow),
+                masuk: finRp(inflow),
+                keluar: finRp(outflow),
+                net: finRp(net),
+                saldo: finRp(saldo),
+                running_balance: finRp(saldo),
+              };
+            });
+
+            const asetOld = d && !Array.isArray(d.aset) && typeof d.aset === 'object' ? d.aset : null;
+            const liabilitasOld = d && !Array.isArray(d.liabilitas) && typeof d.liabilitas === 'object' ? d.liabilitas : null;
+            const ekuitasOld = d && !Array.isArray(d.ekuitas) && typeof d.ekuitas === 'object' ? d.ekuitas : null;
+            let asetRows = Array.isArray(d?.aset) ? d.aset.map(_finPdfLineRow) : [
+              { kode: '1-1100', nama: 'Kas & Setara Kas', saldo_raw: _finPdfNum(asetOld?.kas), saldo: finRp(asetOld?.kas) },
+              { kode: '1-1200', nama: 'Piutang Usaha', saldo_raw: _finPdfNum(asetOld?.piutangUsaha), saldo: finRp(asetOld?.piutangUsaha) },
+              { kode: '1-1300', nama: 'Persediaan Bahan', saldo_raw: _finPdfNum(asetOld?.persediaan), saldo: finRp(asetOld?.persediaan) },
+            ].filter(r => r.saldo_raw);
+            let liabilitasRows = Array.isArray(d?.liabilitas) ? d.liabilitas.map(_finPdfLineRow) : [
+              { kode: '2-1000', nama: 'Hutang Dagang', saldo_raw: _finPdfNum(liabilitasOld?.hutangDagang), saldo: finRp(liabilitasOld?.hutangDagang) },
+            ].filter(r => r.saldo_raw);
+            let ekuitasRows = Array.isArray(d?.ekuitas) ? d.ekuitas.map(_finPdfLineRow) : [
+              { kode: '3-1000', nama: 'Modal / Ekuitas Bersih', saldo_raw: _finPdfNum(ekuitasOld?.modal), saldo: finRp(ekuitasOld?.modal) },
+            ].filter(r => r.saldo_raw);
+            const totalAsetRaw = _finPdfNum(d?.total_aset ?? asetOld?.totalAset ?? asetRows.reduce((s, r) => s + r.saldo_raw, 0));
+            const totalLiabilitasRaw = _finPdfNum(d?.total_liabilitas ?? liabilitasOld?.totalLiabilitas ?? liabilitasRows.reduce((s, r) => s + r.saldo_raw, 0));
+            const totalEkuitasRaw = _finPdfNum(d?.total_ekuitas ?? ekuitasOld?.totalEkuitas ?? ekuitasRows.reduce((s, r) => s + r.saldo_raw, 0));
+            const labaPeriodeRaw = _finPdfNum(d?.laba_periode);
+            const totalLiabEkuitasRaw = _finPdfNum(d?.total_liabilitas_ekuitas ?? (totalLiabilitasRaw + totalEkuitasRaw + labaPeriodeRaw));
+            const selisihRaw = _finPdfNum(d?.selisih ?? (totalAsetRaw - totalLiabEkuitasRaw));
+            if (!asetRows.length && totalAsetRaw) asetRows = [{ kode: '', nama: 'Total Aset', saldo_raw: totalAsetRaw, saldo: finRp(totalAsetRaw) }];
+            if (!liabilitasRows.length && totalLiabilitasRaw) liabilitasRows = [{ kode: '', nama: 'Total Liabilitas', saldo_raw: totalLiabilitasRaw, saldo: finRp(totalLiabilitasRaw) }];
+            if (!ekuitasRows.length && totalEkuitasRaw) ekuitasRows = [{ kode: '', nama: 'Total Ekuitas', saldo_raw: totalEkuitasRaw, saldo: finRp(totalEkuitasRaw) }];
+
+            const kasRaw = asetOld?.kas ?? _finPdfSumRows(asetRows, r => /^1-11/.test(String(r.kode || '')) || /kas|bank|rekening|tunai|cash|wallet|dompet|bca|bri|mandiri|bni|dana|gopay|ovo|shopee|linkaja/i.test(String(r.nama || '')));
+            const piutangRaw = asetOld?.piutangUsaha ?? _finPdfSumRows(asetRows, r => /^1-12/.test(String(r.kode || '')) || /piutang/i.test(String(r.nama || '')));
+            const persediaanRaw = asetOld?.persediaan ?? _finPdfSumRows(asetRows, r => /^1-13/.test(String(r.kode || '')) || /persediaan|stok|inventory|bahan/i.test(String(r.nama || '')));
+            const hutangRaw = liabilitasOld?.hutangDagang ?? (_finPdfSumRows(liabilitasRows, r => /hutang|utang/i.test(String(r.nama || ''))) || totalLiabilitasRaw);
+            const modalRaw = ekuitasOld?.modal ?? totalEkuitasRaw;
+            const balanceNote = tab === 'neraca'
+              ? (Math.abs(selisihRaw) < 1 ? 'Neraca seimbang' : `Selisih: ${finRp(Math.abs(selisihRaw))} - ada transaksi yang belum tercatat di jurnal`)
+              : '';
+
+            return {
+              laporan_type: tab,
+              finTab: tab,
+              judul: _FIN_PDF_TITLES[tab] || 'Laporan Keuangan',
+              periode: periodText,
+              tanggal_cetak: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
+              operator: currentEmail || _userNama || '',
+              pendapatan: finRp(pendapatanRaw), pendapatan_raw: pendapatanRaw,
+              beban_hpp: finRp(bebanHppRaw), beban_hpp_raw: bebanHppRaw,
+              beban_pembelian: finRp(d?.bebanPembelian), beban_pembelian_raw: _finPdfNum(d?.bebanPembelian),
+              beban_hutang: finRp(d?.bebanHutang), beban_hutang_raw: _finPdfNum(d?.bebanHutang),
+              beban_lain: finRp(bebanLainRaw), beban_lain_raw: bebanLainRaw,
+              total_beban: finRp(totalBebanRaw), total_beban_raw: totalBebanRaw,
+              laba_bersih: finRp(labaBersihRaw), laba_bersih_raw: labaBersihRaw,
+              total_masuk: finRp(pendapatanRaw), total_masuk_raw: pendapatanRaw,
+              total_keluar: finRp(totalBebanRaw), total_keluar_raw: totalBebanRaw,
+              net: finRp(labaBersihRaw), net_raw: labaBersihRaw,
+              rekap_kategori: rekapKategori,
+              rekap_akun: rekapAkun,
+              rows: posRows,
+              pos_akun_rows: posRows,
+              pos_akun_groups: posGroups,
+              orders,
+              pl_orders: orders,
+              total_pendapatan: finRp(d?.totalPendapatan), total_pendapatan_raw: _finPdfNum(d?.totalPendapatan),
+              total_omzet: finRp(d?.totalPendapatan),
+              total_hpp: finRp(d?.totalHpp), total_hpp_raw: _finPdfNum(d?.totalHpp),
+              total_laba: finRp(d?.totalLabaKotor), total_laba_raw: _finPdfNum(d?.totalLabaKotor),
+              total_laba_kotor: finRp(d?.totalLabaKotor), total_laba_kotor_raw: _finPdfNum(d?.totalLabaKotor),
+              avg_margin: finPct(d?.avgMarginPct),
+              months,
+              cashflow_months: months,
+              total_inflow: finRp(d?.totalInflow), total_inflow_raw: _finPdfNum(d?.totalInflow),
+              total_outflow: finRp(d?.totalOutflow), total_outflow_raw: _finPdfNum(d?.totalOutflow),
+              total_net: finRp(d?.totalNet), total_net_raw: _finPdfNum(d?.totalNet),
+              net_total: finRp(d?.totalNet), net_total_raw: _finPdfNum(d?.totalNet),
+              kas: finRp(kasRaw), aset_kas: finRp(kasRaw),
+              piutang: finRp(piutangRaw), aset_piutang: finRp(piutangRaw),
+              persediaan: finRp(persediaanRaw), aset_persediaan: finRp(persediaanRaw),
+              total_aset: finRp(totalAsetRaw), total_aset_raw: totalAsetRaw,
+              aset: asetRows,
+              aset_rows: asetRows,
+              hutang_dagang: finRp(hutangRaw), hutang_dagang_raw: hutangRaw,
+              total_liabilitas: finRp(totalLiabilitasRaw), total_liabilitas_raw: totalLiabilitasRaw,
+              liabilitas: liabilitasRows,
+              liabilitas_rows: liabilitasRows,
+              modal: finRp(modalRaw), modal_raw: modalRaw,
+              ekuitas: finRp(modalRaw),
+              total_ekuitas: finRp(totalEkuitasRaw), total_ekuitas_raw: totalEkuitasRaw,
+              ekuitas_rows: ekuitasRows,
+              laba_periode: finRp(labaPeriodeRaw), laba_periode_raw: labaPeriodeRaw,
+              total_liabilitas_ekuitas: finRp(totalLiabEkuitasRaw), total_liabilitas_ekuitas_raw: totalLiabEkuitasRaw,
+              selisih: finRp(selisihRaw), selisih_raw: selisihRaw,
+              balance_note: balanceNote,
+            };
+          }
+
           async function exportLaporanPDF() {
             if (!_finData) { toast('Muat data dulu sebelum export.', 'error'); return; }
             const from = document.getElementById('fin-from')?.value || '';
             const to = document.getElementById('fin-to')?.value || '';
-            const titles = { pl: 'Laporan Laba Rugi', 'pl-orders': 'Laba Rugi per Order', cashflow: 'Laporan Arus Kas', neraca: 'Neraca' };
-            const d = _finData;
-            const data = {
-              finTab: _finTab,
-              judul: titles[_finTab] || 'Laporan Keuangan',
-              periode: _finTab === 'neraca' ? `Per tanggal: ${d.tanggal}` : `${from} s/d ${to}`,
-              tanggal_cetak: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
-              pendapatan: finRp(d.pendapatan), beban_hpp: finRp(d.bebanHPP),
-              beban_pembelian: finRp(d.bebanPembelian), beban_hutang: finRp(d.bebanHutang),
-              beban_lain: finRp(d.bebanLain), total_beban: finRp(d.totalBeban), laba_bersih: finRp(d.labaBersih),
-              pl_orders: (d.orders || []).map(o => ({
-                nomor: o.nomorOrder, customer: o.customerNama, selesai: o.tanggalSelesai || '-',
-                pendapatan: finRp(o.pendapatan), hpp: finRp(o.hpp), laba_kotor: finRp(o.labaKotor), margin: finPct(o.marginPct),
-              })),
-              total_pendapatan: finRp(d.totalPendapatan), total_hpp: finRp(d.totalHpp),
-              total_laba_kotor: finRp(d.totalLabaKotor), avg_margin: finPct(d.avgMarginPct),
-              cashflow_months: (d.months || []).map(m => ({
-                periode: m.label, masuk: finRp(m.inflow), keluar: finRp(m.outflow), net: finRp(m.net), saldo: finRp(m.runningBalance),
-              })),
-              total_inflow: finRp(d.totalInflow), total_outflow: finRp(d.totalOutflow), total_net: finRp(d.totalNet),
-              aset_kas: finRp(d.aset?.kas), aset_piutang: finRp(d.aset?.piutangUsaha),
-              aset_persediaan: finRp(d.aset?.persediaan), total_aset: finRp(d.aset?.totalAset),
-              hutang_dagang: finRp(d.liabilitas?.hutangDagang), total_liabilitas: finRp(d.liabilitas?.totalLiabilitas),
-              modal: finRp(d.ekuitas?.modal), total_ekuitas: finRp(d.ekuitas?.totalEkuitas),
-            };
+            const data = _buildLaporanPdfData(_finData, from, to);
+            const pdfType = _FIN_PDF_TEMPLATE_BY_TAB[_finTab] || 'laporan_keuangan';
             const fname = `laporan-${_finTab}-${new Date().toISOString().slice(0, 10)}.pdf`;
-            await generatePdf('laporan_keuangan', data, fname, _exportLaporanPDFLegacy);
+            await generatePdf(pdfType, data, fname, async () => {
+              await generatePdf('laporan_keuangan', data, fname, _exportLaporanPDFLegacy);
+            });
           }
           async function _exportLaporanPDFLegacy() {
             if (!_finData) { toast('Muat data dulu sebelum export.', 'error'); return; }
@@ -24250,72 +24697,116 @@
             const from = document.getElementById('fin-from')?.value || '';
             const to = document.getElementById('fin-to')?.value || '';
 
-            const titles = { pl: 'Laporan Laba Rugi', 'pl-orders': 'Laba Rugi per Order', cashflow: 'Laporan Arus Kas', neraca: 'Neraca' };
+            const pdfData = _buildLaporanPdfData(_finData, from, to);
             doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('Lacos WebApp', margin, y); y += 7;
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(titles[_finTab] || 'Laporan Keuangan', margin, y); y += 5;
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text(pdfData.judul || 'Laporan Keuangan', margin, y); y += 5;
             doc.setFontSize(8);
-            doc.text(_finTab === 'neraca' ? `Per tanggal: ${_finData.tanggal}` : `Periode: ${from} s/d ${to}`, margin, y); y += 5;
+            doc.text(pdfData.periode || `Periode: ${from} s/d ${to}`, margin, y); y += 5;
             doc.setDrawColor(180); doc.line(margin, y, margin + W, y); y += 5;
 
             if (_finTab === 'pl') {
-              const d = _finData;
               doc.autoTable({
                 startY: y, margin: { left: margin, right: margin },
                 body: [
                   [{ content: 'PENDAPATAN', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }],
-                  ['Total Penerimaan', finRp(d.pendapatan)],
+                  ['Total Penerimaan', pdfData.pendapatan],
                   [{ content: 'BEBAN', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }],
-                  ['HPP Penjualan', finRp(d.bebanHPP)],
-                  ['Pembelian Bahan Baku', finRp(d.bebanPembelian)],
-                  ['Bayar Hutang Dagang', finRp(d.bebanHutang)],
-                  ['Beban Lainnya', finRp(d.bebanLain)],
-                  ['Total Beban', finRp(d.totalBeban)],
-                  [{ content: 'LABA BERSIH', styles: { fontStyle: 'bold' } }, { content: finRp(d.labaBersih), styles: { fontStyle: 'bold', halign: 'right' } }],
+                  ['HPP Penjualan', pdfData.beban_hpp],
+                  ['Beban Lainnya', pdfData.beban_lain],
+                  ['Total Beban', pdfData.total_beban],
+                  [{ content: 'LABA BERSIH', styles: { fontStyle: 'bold' } }, { content: pdfData.laba_bersih, styles: { fontStyle: 'bold', halign: 'right' } }],
                 ],
                 theme: 'plain', styles: { fontSize: 10, cellPadding: 3 },
                 columnStyles: { 1: { halign: 'right' } },
               });
+            } else if (_finTab === 'rekap') {
+              doc.autoTable({
+                startY: y, margin: { left: margin, right: margin },
+                body: [
+                  ['Total Masuk', pdfData.total_masuk],
+                  ['Total Keluar', pdfData.total_keluar],
+                  [{ content: 'NET', styles: { fontStyle: 'bold' } }, { content: pdfData.net, styles: { fontStyle: 'bold', halign: 'right' } }],
+                ],
+                theme: 'striped', styles: { fontSize: 10, cellPadding: 3 },
+                columnStyles: { 1: { halign: 'right' } },
+              });
+              y = (doc.lastAutoTable?.finalY || y) + 8;
+              doc.autoTable({
+                startY: y, margin: { left: margin, right: margin },
+                head: [['Pengeluaran per Kategori', 'Nominal', '%']],
+                body: pdfData.rekap_kategori.map(r => [r.kategori, r.nominal, r.pct]),
+                theme: 'striped', styles: { fontSize: 9, cellPadding: 2.5 },
+                headStyles: { fillColor: [50, 50, 50] },
+                columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
+              });
+              y = (doc.lastAutoTable?.finalY || y) + 8;
+              doc.autoTable({
+                startY: y, margin: { left: margin, right: margin },
+                head: [['Penerimaan per Akun', 'Nominal', '%']],
+                body: pdfData.rekap_akun.map(r => [r.akun, r.nominal, r.pct]),
+                theme: 'striped', styles: { fontSize: 9, cellPadding: 2.5 },
+                headStyles: { fillColor: [50, 50, 50] },
+                columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
+              });
+            } else if (_finTab === 'rekap-pos-akun') {
+              const body = [];
+              for (const group of pdfData.pos_akun_groups) {
+                body.push([{ content: group.tipe, colSpan: 5, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }]);
+                for (const r of group.rows) body.push([r.kode, r.nama, r.debit, r.kredit, r.saldo]);
+                body.push([
+                  { content: 'Total ' + group.tipe, colSpan: 2, styles: { fontStyle: 'bold' } },
+                  { content: group.total_debit, styles: { fontStyle: 'bold', halign: 'right' } },
+                  { content: group.total_kredit, styles: { fontStyle: 'bold', halign: 'right' } },
+                  { content: group.total_saldo, styles: { fontStyle: 'bold', halign: 'right' } },
+                ]);
+              }
+              doc.autoTable({
+                startY: y, margin: { left: margin, right: margin },
+                head: [['Kode', 'Nama Akun', 'Debit', 'Kredit', 'Saldo']],
+                body,
+                theme: 'plain', styles: { fontSize: 8, cellPadding: 2 },
+                headStyles: { fillColor: [50, 50, 50] },
+                columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
+              });
             } else if (_finTab === 'pl-orders') {
-              const d = _finData;
               doc.autoTable({
                 startY: y, margin: { left: margin, right: margin },
                 head: [['Order', 'Pelanggan', 'Selesai', 'Pendapatan', 'HPP', 'Laba Kotor', 'Margin']],
-                body: d.orders.map(o => [o.nomorOrder, o.customerNama, o.tanggalSelesai || '-', finRp(o.pendapatan), finRp(o.hpp), finRp(o.labaKotor), finPct(o.marginPct)]),
-                foot: [['TOTAL', '', '', finRp(d.totalPendapatan), finRp(d.totalHpp), finRp(d.totalLabaKotor), finPct(d.avgMarginPct)]],
+                body: pdfData.orders.map(o => [o.nomor, o.customer, o.selesai, o.pendapatan, o.hpp, o.laba_kotor, o.margin]),
+                foot: [['TOTAL', '', '', pdfData.total_pendapatan, pdfData.total_hpp, pdfData.total_laba_kotor, pdfData.avg_margin]],
                 theme: 'striped', styles: { fontSize: 8, cellPadding: 2 },
                 headStyles: { fillColor: [50, 50, 50] }, footStyles: { fillColor: [220, 220, 220], fontStyle: 'bold' },
                 columnStyles: { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } },
               });
             } else if (_finTab === 'cashflow') {
-              const d = _finData;
               doc.autoTable({
                 startY: y, margin: { left: margin, right: margin },
                 head: [['Periode', 'Masuk', 'Keluar', 'Net', 'Saldo Kumulatif']],
-                body: d.months.map(m => [m.label, finRp(m.inflow), finRp(m.outflow), finRp(m.net), finRp(m.runningBalance)]),
-                foot: [['TOTAL', finRp(d.totalInflow), finRp(d.totalOutflow), finRp(d.totalNet), '']],
+                body: pdfData.months.map(m => [m.label, m.inflow, m.outflow, m.net, m.saldo]),
+                foot: [['TOTAL', pdfData.total_inflow, pdfData.total_outflow, pdfData.net_total, '']],
                 theme: 'striped', styles: { fontSize: 9, cellPadding: 3 },
                 headStyles: { fillColor: [50, 50, 50] }, footStyles: { fillColor: [220, 220, 220], fontStyle: 'bold' },
                 columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
               });
             } else if (_finTab === 'neraca') {
-              const d = _finData;
+              const body = [
+                [{ content: 'ASET', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }],
+                ...pdfData.aset_rows.map(r => [r.nama, r.saldo]),
+                [{ content: 'Total Aset', styles: { fontStyle: 'bold' } }, { content: pdfData.total_aset, styles: { fontStyle: 'bold', halign: 'right' } }],
+                [{ content: '', colSpan: 2 }],
+                [{ content: 'LIABILITAS', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }],
+                ...pdfData.liabilitas_rows.map(r => [r.nama, r.saldo]),
+                [{ content: 'Total Liabilitas', styles: { fontStyle: 'bold' } }, { content: pdfData.total_liabilitas, styles: { fontStyle: 'bold', halign: 'right' } }],
+                [{ content: '', colSpan: 2 }],
+                [{ content: 'EKUITAS', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }],
+                ...pdfData.ekuitas_rows.map(r => [r.nama, r.saldo]),
+                ['Laba Periode', pdfData.laba_periode],
+                [{ content: 'Total Liabilitas + Ekuitas', styles: { fontStyle: 'bold' } }, { content: pdfData.total_liabilitas_ekuitas, styles: { fontStyle: 'bold', halign: 'right' } }],
+                [{ content: pdfData.balance_note || '', colSpan: 2, styles: { textColor: Math.abs(pdfData.selisih_raw || 0) < 1 ? [22, 163, 74] : [220, 38, 38] } }],
+              ];
               doc.autoTable({
                 startY: y, margin: { left: margin, right: margin },
-                body: [
-                  [{ content: 'ASET', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }],
-                  ['Kas & Setara Kas', finRp(d.aset.kas)],
-                  ['Piutang Usaha', finRp(d.aset.piutangUsaha)],
-                  ['Persediaan', finRp(d.aset.persediaan)],
-                  [{ content: 'Total Aset', styles: { fontStyle: 'bold' } }, { content: finRp(d.aset.totalAset), styles: { fontStyle: 'bold', halign: 'right' } }],
-                  [{ content: '', colSpan: 2 }],
-                  [{ content: 'LIABILITAS', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }],
-                  ['Hutang Dagang', finRp(d.liabilitas.hutangDagang)],
-                  [{ content: 'Total Liabilitas', styles: { fontStyle: 'bold' } }, { content: finRp(d.liabilitas.totalLiabilitas), styles: { fontStyle: 'bold', halign: 'right' } }],
-                  [{ content: '', colSpan: 2 }],
-                  [{ content: 'EKUITAS', colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }],
-                  ['Modal / Ekuitas Bersih', finRp(d.ekuitas.modal)],
-                  [{ content: 'Total Ekuitas', styles: { fontStyle: 'bold' } }, { content: finRp(d.ekuitas.totalEkuitas), styles: { fontStyle: 'bold', halign: 'right' } }],
-                ],
+                body,
                 theme: 'plain', styles: { fontSize: 10, cellPadding: 3 },
                 columnStyles: { 1: { halign: 'right' } },
               });
