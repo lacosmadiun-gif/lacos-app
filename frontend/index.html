@@ -1759,6 +1759,48 @@
     .csel-search-inp:focus { border-color: var(--accent); }
     .csel-grp { padding: 6px 12px 3px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); pointer-events: none; }
 
+    /* ── Date Picker ── */
+    .dp-wrap{position:relative;display:inline-block}
+    .dp-trigger{display:flex;align-items:center;gap:7px;padding:0 11px;height:36px;min-width:130px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r-sm);cursor:pointer;font-family:var(--font);font-size:12.5px;color:var(--text);transition:border-color .15s,box-shadow .15s;user-select:none;white-space:nowrap}
+    .dp-trigger:hover{border-color:rgba(255,255,255,.22)}
+    .dp-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,41,58,.1)}
+    .dp-ico{color:var(--text3);flex-shrink:0;transition:color .15s}
+    .dp-trigger.open .dp-ico{color:var(--accent)}
+    .dp-val{flex:1;overflow:hidden;text-overflow:ellipsis}
+    .dp-val.ph{color:var(--text3)}
+    #dp-cal{position:fixed;z-index:99999;display:none;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);box-shadow:0 8px 32px rgba(0,0,0,.6);width:284px;overflow:hidden}
+    #dp-cal.dp-open{display:block;animation:dpIn .12s ease}
+    @keyframes dpIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+    .dp-cal-inner{padding:12px;position:relative}
+    .dp-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+    .dp-nav-btn{width:28px;height:28px;border-radius:6px;border:none;cursor:pointer;background:var(--card2);color:var(--text2);display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s}
+    .dp-nav-btn:hover{background:var(--accent-dim);color:var(--accent)}
+    .dp-nav-title{font-size:13px;font-weight:700;color:var(--text);cursor:pointer;padding:4px 8px;border-radius:6px;transition:background .12s;user-select:none}
+    .dp-nav-title:hover{background:var(--card2)}
+    .dp-daynames{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
+    .dp-dn{text-align:center;font-size:10px;font-weight:700;color:var(--text3);padding:3px 0;letter-spacing:.04em}
+    .dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+    .dp-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:12.5px;cursor:pointer;position:relative;color:var(--text);border:none;background:transparent;font-family:var(--font);transition:background .1s,color .1s}
+    .dp-cell:hover:not(.dp-other){background:var(--card2)}
+    .dp-cell.dp-other{color:var(--text3);opacity:.3;pointer-events:none}
+    .dp-cell.dp-today{color:var(--accent);font-weight:700}
+    .dp-cell.dp-today::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent)}
+    .dp-cell.dp-sel{background:var(--accent)!important;color:#fff!important;font-weight:700}
+    .dp-cell.dp-sel.dp-today::after{background:rgba(255,255,255,.6)}
+    .dp-cal-footer{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--border)}
+    .dp-btn-c{flex:1;padding:7px;border:1px solid var(--border2);border-radius:var(--r-sm);background:transparent;color:var(--text2);font-family:var(--font);font-size:12px;cursor:pointer;transition:border-color .12s,color .12s}
+    .dp-btn-c:hover{color:var(--text);border-color:rgba(255,255,255,.2)}
+    .dp-btn-ok{flex:2;padding:7px;border:none;border-radius:var(--r-sm);background:var(--accent);color:#fff;font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:opacity .12s}
+    .dp-btn-ok:hover{opacity:.88}
+    .dp-my{position:absolute;inset:0;background:var(--card);border-radius:var(--r);z-index:2;padding:12px;display:none;flex-direction:column;gap:8px}
+    .dp-my.dp-my-open{display:flex;animation:dpIn .1s ease}
+    .dp-my-nav{display:flex;align-items:center;justify-content:space-between}
+    .dp-my-title{font-size:13px;font-weight:700;color:var(--text)}
+    .dp-my-grid,.dp-yr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+    .dp-mc{padding:8px 2px;border-radius:6px;font-size:11.5px;text-align:center;cursor:pointer;color:var(--text2);border:none;background:none;font-family:var(--font);transition:background .1s,color .1s}
+    .dp-mc:hover{background:var(--card2);color:var(--text)}
+    .dp-mc.dp-mc-on{background:var(--accent-dim);color:var(--accent);font-weight:700}
+
     .mhd {
       padding: 18px 20px;
       border-bottom: 1px solid var(--border);
@@ -2955,11 +2997,11 @@
           <div class="keu-filter-bar stagger" id="keu-period" style="display:none">
             <div style="display:flex;align-items:center;gap:6px">
               <label style="font-size:12px;color:var(--text3)">Dari</label>
-              <input type="date" id="fin-from" class="inp" style="font-size:12px;padding:5px 8px">
+              <div class="dp-wrap" id="fin-from-wrap"><div class="dp-trigger" id="fin-from-trigger" onclick="dpToggle('fin-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="fin-from-label">Dari</span></div><input type="hidden" id="fin-from"></div>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
               <label style="font-size:12px;color:var(--text3)">Sampai</label>
-              <input type="date" id="fin-to" class="inp" style="font-size:12px;padding:5px 8px">
+              <div class="dp-wrap" id="fin-to-wrap"><div class="dp-trigger" id="fin-to-trigger" onclick="dpToggle('fin-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="fin-to-label">Sampai</span></div><input type="hidden" id="fin-to"></div>
             </div>
             <button class="btn" style="font-size:12px;padding:5px 14px" onclick="applyKeuPeriod()">Terapkan</button>
             <div style="flex:1;min-width:200px;display:flex;gap:3px;flex-wrap:wrap">
@@ -3041,11 +3083,11 @@
               <div class="keu-filter-bar" style="flex-wrap:wrap;gap:8px">
                 <div style="display:flex;align-items:center;gap:6px">
                   <label style="font-size:12px;color:var(--text3)">Dari</label>
-                  <input type="date" id="jurnal-from" class="inp" style="font-size:12px;padding:5px 8px">
+                  <div class="dp-wrap" id="jurnal-from-wrap"><div class="dp-trigger" id="jurnal-from-trigger" onclick="dpToggle('jurnal-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="jurnal-from-label">Dari</span></div><input type="hidden" id="jurnal-from"></div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px">
                   <label style="font-size:12px;color:var(--text3)">Sampai</label>
-                  <input type="date" id="jurnal-to" class="inp" style="font-size:12px;padding:5px 8px">
+                  <div class="dp-wrap" id="jurnal-to-wrap"><div class="dp-trigger" id="jurnal-to-trigger" onclick="dpToggle('jurnal-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="jurnal-to-label">Sampai</span></div><input type="hidden" id="jurnal-to"></div>
                 </div>
                 <button class="btn" style="font-size:12px;padding:5px 14px" onclick="loadJurnal()">Terapkan</button>
                 <div style="display:flex;gap:4px;flex-wrap:wrap">
@@ -3112,7 +3154,7 @@
               style="display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-bottom:1px solid var(--border)">
               <div id="att-date-wrap" style="display:flex;align-items:center;gap:6px">
                 <label style="font-size:12px;color:var(--text3)">Tanggal</label>
-                <input type="date" id="att-date" class="inp" style="font-size:12px;padding:5px 8px">
+                <div class="dp-wrap" id="att-date-wrap2"><div class="dp-trigger" id="att-date-trigger" onclick="dpToggle('att-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="att-date-label">Pilih tanggal</span></div><input type="hidden" id="att-date"></div>
               </div>
               <div id="att-month-wrap" style="display:none;align-items:center;gap:6px">
                 <label style="font-size:12px;color:var(--text3)">Bulan</label>
@@ -3120,9 +3162,9 @@
               </div>
               <div id="att-range-wrap" style="display:none;align-items:center;gap:6px;flex-wrap:wrap">
                 <label style="font-size:12px;color:var(--text3)">Dari</label>
-                <input type="date" id="att-from" class="inp" style="font-size:12px;padding:5px 8px">
+                <div class="dp-wrap" id="att-from-wrap"><div class="dp-trigger" id="att-from-trigger" onclick="dpToggle('att-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="att-from-label">Dari</span></div><input type="hidden" id="att-from"></div>
                 <label style="font-size:12px;color:var(--text3)">Sampai</label>
-                <input type="date" id="att-to" class="inp" style="font-size:12px;padding:5px 8px">
+                <div class="dp-wrap" id="att-to-wrap"><div class="dp-trigger" id="att-to-trigger" onclick="dpToggle('att-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="att-to-label">Sampai</span></div><input type="hidden" id="att-to"></div>
               </div>
               <button class="btn" style="font-size:12px;padding:5px 14px" onclick="loadAttendance()">Terapkan</button>
               <div id="att-summary" style="margin-left:auto;font-size:12px;color:var(--text3)"></div>
@@ -3522,8 +3564,8 @@
               <button class="ord-tab" onclick="setPoFilter('closed')">Selesai</button>
               <button class="ord-tab" onclick="setPoFilter('voided')">Dibatalkan</button>
               <div style="margin-left:auto;flex-shrink:0;display:flex;gap:6px;align-items:center">
-                <input class="inp" id="po-from" type="date" style="font-size:11px;padding:5px 8px;width:120px;box-sizing:border-box" oninput="rPengadaan()" title="Dari tanggal">
-                <input class="inp" id="po-to" type="date" style="font-size:11px;padding:5px 8px;width:120px;box-sizing:border-box" oninput="rPengadaan()" title="Sampai tanggal">
+                <div class="dp-wrap" id="po-from-wrap"><div class="dp-trigger" id="po-from-trigger" onclick="dpToggle('po-from')" style="min-width:110px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="po-from-label">Dari</span></div><input type="hidden" id="po-from"></div>
+                <div class="dp-wrap" id="po-to-wrap"><div class="dp-trigger" id="po-to-trigger" onclick="dpToggle('po-to')" style="min-width:110px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="po-to-label">Sampai</span></div><input type="hidden" id="po-to"></div>
                 <input class="inp" id="po-srch" placeholder="Cari…"
                   style="font-size:11px;padding:5px 10px;width:130px;box-sizing:border-box"
                   oninput="_poQ=this.value;rPengadaan()">
@@ -7285,7 +7327,7 @@
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
                 <div class="fld">
                   <label>Tanggal Terima</label>
-                  <input type="date" class="inp" id="gr-date" />
+                  <div class="dp-wrap" id="gr-date-wrap"><div class="dp-trigger" id="gr-date-trigger" onclick="dpToggle('gr-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="gr-date-label">Pilih tanggal</span></div><input type="hidden" id="gr-date"></div>
                 </div>
                 <div class="fld">
                   <label>Catatan</label>
@@ -7349,7 +7391,7 @@
                 <div class="csel-dd"></div>
               </div>
               <label class="lbl">Tanggal Bayar</label>
-              <input class="inp" id="bayar-date" type="date" style="margin-bottom:10px" />
+              <div class="dp-wrap" id="bayar-date-wrap" style="margin-bottom:10px;display:block"><div class="dp-trigger" id="bayar-date-trigger" onclick="dpToggle('bayar-date')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="bayar-date-label">Pilih tanggal</span></div><input type="hidden" id="bayar-date"></div>
               <label class="lbl">Catatan</label>
               <input class="inp" id="bayar-catatan" placeholder="Opsional" style="margin-bottom:0" />
             </div>
@@ -7536,7 +7578,7 @@
               </div>
               <div class="fld">
                 <label>Tanggal</label>
-                <input class="inp" id="of-tanggal" type="date" />
+                <div class="dp-wrap" id="of-tanggal-wrap" style="display:block"><div class="dp-trigger" id="of-tanggal-trigger" onclick="dpToggle('of-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="of-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="of-tanggal"></div>
               </div>
               <div class="fld">
                 <label>Akun <span style="color:var(--text3);font-weight:400">(opsional)</span></label>
@@ -7591,7 +7633,7 @@
               </div>
               <div class="fld">
                 <label>Tanggal</label>
-                <input class="inp" id="if-tanggal" type="date" />
+                <div class="dp-wrap" id="if-tanggal-wrap" style="display:block"><div class="dp-trigger" id="if-tanggal-trigger" onclick="dpToggle('if-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="if-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="if-tanggal"></div>
               </div>
               <div class="fld">
                 <label>Akun <span style="color:var(--text3);font-weight:400">(opsional)</span></label>
@@ -7698,7 +7740,7 @@
               </div>
               <div class="fld">
                 <label>Tanggal</label>
-                <input class="inp" id="tr-tanggal" type="date" />
+                <div class="dp-wrap" id="tr-tanggal-wrap" style="display:block"><div class="dp-trigger" id="tr-tanggal-trigger" onclick="dpToggle('tr-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="tr-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="tr-tanggal"></div>
               </div>
               <div class="fld">
                 <label>Keterangan <span style="color:var(--text3);font-weight:400">(opsional)</span></label>
@@ -11864,6 +11906,254 @@
             uCalc();
           }
 
+          // ── DATE PICKER (singleton portal) ──
+          const _DP = {};   // id → { vY, vM, sel, myMode, myY, ph, onChange, disabled }
+          let _dpActiveId = null;
+          const _BULAN  = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+          const _BULAN3 = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+          const _HARI   = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+
+          const _dpCal = (() => {
+            const el = document.createElement('div');
+            el.id = 'dp-cal';
+            el.innerHTML = `
+              <div class="dp-cal-inner">
+                <div class="dp-my" id="dp-my">
+                  <div class="dp-my-nav">
+                    <button class="dp-nav-btn" onclick="_dpMyNavY(-1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2L3 6l4 4"/></svg></button>
+                    <span class="dp-my-title" id="dp-my-title"></span>
+                    <button class="dp-nav-btn" onclick="_dpMyNavY(1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 2l4 4-4 4"/></svg></button>
+                  </div>
+                  <div class="dp-my-grid" id="dp-my-grid"></div>
+                  <div class="dp-yr-grid" id="dp-yr-grid"></div>
+                </div>
+                <div class="dp-nav" id="dp-nav"></div>
+                <div class="dp-daynames" id="dp-daynames"></div>
+                <div class="dp-grid" id="dp-grid"></div>
+              </div>
+              <div class="dp-cal-footer">
+                <button class="dp-btn-c" onclick="_dpCancel()">Batal</button>
+                <button class="dp-btn-ok" onclick="_dpConfirm()">Pilih</button>
+              </div>`;
+            document.body.appendChild(el);
+            return el;
+          })();
+
+          function dpInit(id, opts = {}) {
+            const now = new Date();
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || 'Pilih tanggal', onChange: opts.onChange || null, disabled: opts.disabled || false };
+            _dpMakeReactive(id);
+          }
+
+          function dpInitFromEl(id, opts = {}) {
+            const hidden = document.getElementById(id);
+            if (!hidden) return;
+            const now = new Date();
+            const existing = _DP[id];
+            const initSel = hidden.value || (existing ? existing.sel : null) || null;
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false };
+            if (initSel) {
+              const [y,m] = initSel.split('-').map(Number);
+              _DP[id].vY = y; _DP[id].vM = m - 1; _DP[id].sel = initSel;
+              _dpSyncLabel(id, initSel);
+            } else {
+              _dpSyncLabel(id, null);
+            }
+            _dpMakeReactive(id);
+          }
+
+          function _dpMakeReactive(id) {
+            const el = document.getElementById(id);
+            if (!el || el._dpReactive) return;
+            el._dpReactive = true;
+            const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+            Object.defineProperty(el, 'value', {
+              get() { return proto.get.call(this); },
+              set(v) { proto.set.call(this, v); _dpSyncLabel(id, v); if (_DP[id]) _DP[id].sel = v || null; },
+              configurable: true,
+            });
+          }
+
+          function dpVal(id) { return (document.getElementById(id) || {}).value || ''; }
+
+          function dpSetVal(id, ds) {
+            const el = document.getElementById(id);
+            if (el) el.value = ds;  // triggers reactive setter
+          }
+
+          function _dpSyncLabel(id, ds) {
+            const lbl = document.getElementById(id + '-label');
+            const tr  = document.getElementById(id + '-trigger');
+            if (!lbl) return;
+            if (ds) {
+              lbl.textContent = _dpFmtDisp(ds);
+              lbl.classList.remove('ph');
+              if (tr) tr.classList.add('dp-has-val');
+            } else {
+              lbl.textContent = (_DP[id] || {}).ph || 'Pilih tanggal';
+              lbl.classList.add('ph');
+              if (tr) tr.classList.remove('dp-has-val');
+            }
+          }
+
+          function _dpFmtDisp(ds) {
+            if (!ds) return '';
+            const [y,m,d] = ds.split('-');
+            return `${parseInt(d)} ${_BULAN[parseInt(m)-1]} ${y}`;
+          }
+          function _dpTodayStr() { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+          function _dpFmt(d)     { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+          function dpToggle(id) {
+            if (!_DP[id] || _DP[id].disabled) return;
+            if (_dpActiveId === id && _dpCal.classList.contains('dp-open')) { _dpClose(); return; }
+            _dpClose();
+            _dpActiveId = id;
+            const s = _DP[id];
+            if (s.sel) { const [y,m]=s.sel.split('-').map(Number); s.vY=y; s.vM=m-1; }
+            _dpRenderDayNames();
+            _dpRenderNav();
+            _dpRenderGrid();
+            _dpCal.classList.add('dp-open');
+            document.getElementById('dp-my').classList.remove('dp-my-open');
+            // Position portal below trigger
+            const tr = document.getElementById(id + '-trigger') || document.getElementById(id + '-wrap');
+            if (tr) {
+              const r = tr.getBoundingClientRect();
+              const calW = 284, calH = 330;
+              let top = r.bottom + 6, left = r.left;
+              if (left + calW > window.innerWidth - 8) left = window.innerWidth - calW - 8;
+              if (top + calH > window.innerHeight - 8) top = r.top - calH - 6;
+              _dpCal.style.top = top + 'px';
+              _dpCal.style.left = left + 'px';
+            }
+            // mark trigger open
+            const trig = document.getElementById(id + '-trigger');
+            if (trig) trig.classList.add('open');
+          }
+
+          function _dpClose() {
+            _dpCal.classList.remove('dp-open');
+            if (_dpActiveId) {
+              const trig = document.getElementById(_dpActiveId + '-trigger');
+              if (trig) trig.classList.remove('open');
+              _dpActiveId = null;
+            }
+          }
+
+          function _dpCancel() { _dpClose(); }
+
+          function _dpConfirm() {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            if (s.sel) {
+              const hidden = document.getElementById(_dpActiveId);
+              if (hidden) { const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'); proto.set.call(hidden, s.sel); }
+              _dpSyncLabel(_dpActiveId, s.sel);
+              if (s.onChange) s.onChange(s.sel);
+              // fire native input event so existing oninput handlers work
+              const el = document.getElementById(_dpActiveId);
+              if (el) el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            _dpClose();
+          }
+
+          function _dpNavMonth(dir) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            let m = s.vM + dir, y = s.vY;
+            if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+            s.vM = m; s.vY = y;
+            _dpRenderNav(); _dpRenderGrid();
+          }
+
+          function _dpPickCell(ds) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            s.sel = ds;
+            _dpRenderGrid();
+          }
+
+          function _dpOpenMy() {
+            if (!_dpActiveId) return;
+            _DP[_dpActiveId].myY = _DP[_dpActiveId].vY;
+            document.getElementById('dp-my').classList.add('dp-my-open');
+            _dpRenderMy();
+          }
+
+          function _dpMyNavY(dir) {
+            if (!_dpActiveId) return;
+            _DP[_dpActiveId].myY += dir;
+            _dpRenderMy();
+          }
+
+          function _dpPickMonth(m) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            s.vM = m; s.vY = s.myY;
+            document.getElementById('dp-my').classList.remove('dp-my-open');
+            _dpRenderNav(); _dpRenderGrid();
+          }
+
+          function _dpPickYear(y) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            s.vY = y; s.myY = y;
+            document.getElementById('dp-my').classList.remove('dp-my-open');
+            _dpRenderNav(); _dpRenderGrid();
+          }
+
+          function _dpRenderDayNames() {
+            document.getElementById('dp-daynames').innerHTML = _HARI.map(h => `<div class="dp-dn">${h}</div>`).join('');
+          }
+
+          function _dpRenderNav() {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            document.getElementById('dp-nav').innerHTML = `
+              <button class="dp-nav-btn" onclick="_dpNavMonth(-1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2L3 6l4 4"/></svg></button>
+              <span class="dp-nav-title" onclick="_dpOpenMy()">${_BULAN[s.vM]} ${s.vY}</span>
+              <button class="dp-nav-btn" onclick="_dpNavMonth(1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 2l4 4-4 4"/></svg></button>`;
+          }
+
+          function _dpRenderGrid() {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            const { vY:y, vM:m, sel } = s;
+            const todayS = _dpTodayStr();
+            const first = new Date(y,m,1).getDay();
+            const total = new Date(y,m+1,0).getDate();
+            const prevT = new Date(y,m,0).getDate();
+            let html = '';
+            for (let i=first-1;i>=0;i--) html += `<button class="dp-cell dp-other" tabindex="-1">${prevT-i}</button>`;
+            for (let d=1;d<=total;d++) {
+              const ds = y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+              let cls = 'dp-cell';
+              if (ds===todayS) cls+=' dp-today';
+              if (ds===sel) cls+=' dp-sel';
+              html += `<button class="${cls}" onclick="_dpPickCell('${ds}')">${d}</button>`;
+            }
+            const rem = 42-(first+total);
+            for (let d=1;d<=rem;d++) html += `<button class="dp-cell dp-other" tabindex="-1">${d}</button>`;
+            document.getElementById('dp-grid').innerHTML = html;
+          }
+
+          function _dpRenderMy() {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            document.getElementById('dp-my-title').textContent = s.myY;
+            document.getElementById('dp-my-grid').innerHTML = _BULAN3.map((b,i)=>`<button class="dp-mc${i===s.vM&&s.myY===s.vY?' dp-mc-on':''}" onclick="_dpPickMonth(${i})">${b}</button>`).join('');
+            const yBase = s.myY;
+            document.getElementById('dp-yr-grid').innerHTML = [-3,-2,-1,0,1,2,3].map(d=>`<button class="dp-mc${d===0?' dp-mc-on':''}" onclick="_dpPickYear(${yBase+d})" style="font-size:11px">${yBase+d}</button>`).join('');
+          }
+
+          // close on outside click
+          document.addEventListener('click', e => {
+            if (_dpCal.classList.contains('dp-open') && !e.target.closest('#dp-cal') && !e.target.closest('.dp-trigger') && !e.target.closest('.dp-wrap')) {
+              _dpClose();
+            }
+          }, true);
+
           // ── MATERIAL SEARCHABLE COMBOBOX (singleton portal) ──
           // Satu elemen dropdown permanen di body — tidak perlu appendChild tiap buka
           const _mcDD = (() => {
@@ -13589,8 +13879,7 @@
                   </div>
                   <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
                     onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-                  <input class="inp" id="ord-deadline-inp" type="date" value="${o.deadline || ''}"
-                    onchange="saveOrdDeadline(this.value)" style="width:100%;box-sizing:border-box;font-size:12px" ${lockOrdEdits ? 'disabled' : ''}>
+                  <div class="dp-wrap" id="ord-deadline-inp-wrap" style="display:block"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')" style="width:100%;${lockOrdEdits?'opacity:.5;pointer-events:none':''}"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih deadline'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
                 </div>
               </div>`;
             // ══ BUILD LEFT SIDE (main) ══
@@ -13716,6 +14005,8 @@
             // ── SET innerHTML ──
             document.getElementById('mo-ord-main').innerHTML = mainHtml;
             document.getElementById('mo-ord-rail').innerHTML = railHtml;
+            // ── Post-render date picker ──
+            dpInitFromEl('ord-deadline-inp', { ph: 'Pilih deadline', disabled: lockOrdEdits, onChange: v => saveOrdDeadline(v) });
             // ── Post-render ──
             const discInput = document.getElementById('ord-disc-input');
             if (discInput) { discInput.disabled = !!lockOrdEdits; discInput.onchange = () => saveOrdDiskon(discInput.value); }
@@ -20930,6 +21221,16 @@
               _userPerms = data.permissions || [];
             }
 
+            // ── Init all static date pickers ──
+            ['fin-from','fin-to','jurnal-from','jurnal-to',
+             'att-date','att-from','att-to',
+             'po-from','po-to',
+             'gr-date','bayar-date',
+             'of-tanggal','if-tanggal','tr-tanggal',
+             'jm-tanggal'].forEach(id => dpInit(id));
+            dpInit('po-from', { onChange: () => rPengadaan() });
+            dpInit('po-to',   { onChange: () => rPengadaan() });
+
             async function bootApp() {
               document.getElementById('loader-txt').textContent = 'Memuat data...';
               await loadAll();
@@ -23317,7 +23618,7 @@
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
                 <div>
                   <label class="lbl">Tanggal</label>
-                  <input type="date" id="jm-tanggal" class="inp">
+                  <div class="dp-wrap" id="jm-tanggal-wrap" style="display:block"><div class="dp-trigger" id="jm-tanggal-trigger" onclick="dpToggle('jm-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="jm-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="jm-tanggal"></div>
                 </div>
                 <div>
                   <label class="lbl">Memo / Keterangan</label>
