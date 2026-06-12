@@ -49,11 +49,11 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
         const name = String(attachment.file_name || '').toLowerCase();
         const mime = String(attachment.mime_type || '').toLowerCase();
         const isImage = mime.startsWith('image/') || /\.(avif|gif|jpe?g|png|webp)$/i.test(name);
-        const url = attachment.trello_url || attachment.url || null;
-        if (isImage && url && !attachmentThumbs.has(attachment.order_id)) {
+        const hasAnyUrl = attachment.url || attachment.trello_url;
+        if (isImage && hasAnyUrl && !attachmentThumbs.has(attachment.order_id)) {
           attachmentThumbs.set(attachment.order_id, {
             id: attachment.id,
-            url,
+            url: attachment.url || null,  // R2 public URL — no auth needed
             file_name: attachment.file_name || 'Lampiran gambar',
           });
         }

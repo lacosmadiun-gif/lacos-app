@@ -1801,7 +1801,8 @@
     .dp-mc:hover{background:var(--card2);color:var(--text)}
     .dp-mc.dp-mc-on{background:var(--accent-dim);color:var(--accent);font-weight:700}
     #dp-cal.dp-mo .dp-nav,#dp-cal.dp-mo .dp-daynames,#dp-cal.dp-mo .dp-grid{display:none}
-    #dp-cal.dp-mo .dp-cal-inner{min-height:170px}
+    #dp-cal.dp-mo .dp-cal-inner{min-height:0}
+    #dp-cal.dp-mo .dp-my{position:static;inset:auto;padding:0;border-radius:0}
 
     .mhd {
       padding: 18px 20px;
@@ -8394,9 +8395,8 @@
                 const taskDoneCount = Number(o.task_done_count || o.tasks_done_count || 0);
                 const attachmentCount = Number(o.attachment_count || o.attachments_count || 0);
                 const thumb = o.attachment_thumb || o.thumbnail || null;
-                const thumbUrl = thumb?.id
-                  ? `${WORKER_URL}/orders/${o.id}/attachments/${thumb.id}/image`
-                  : (thumb?.url || thumb?.trello_url || '');
+                const thumbUrl = thumb?.url                                                         // R2 URL — no auth needed
+                  || (thumb?.id ? `${WORKER_URL}/orders/${o.id}/attachments/${thumb.id}/image` : ''); // proxy fallback for old attachments
                 const thumbName = thumb?.file_name || thumb?.name || 'Lampiran gambar';
                 const flagItems = [
                   noteFlag ? {
@@ -10257,9 +10257,7 @@
               attachment_count: attachmentCount,
               attachment_thumb: imageAttachment ? {
                 id: imageAttachment.id,
-                url: imageAttachment.id
-                  ? `${WORKER_URL}/orders/${_oj.id}/attachments/${imageAttachment.id}/image`
-                  : (imageAttachment.trello_url || imageAttachment.url || ''),
+                url: imageAttachment.url || null,  // R2 URL if available; proxy fallback computed in render
                 file_name: imageAttachment.file_name || imageAttachment.name || 'Lampiran gambar',
               } : null,
             });
@@ -12042,7 +12040,8 @@
             const tr = document.getElementById(id + '-trigger') || document.getElementById(id + '-wrap');
             if (tr) {
               const r = tr.getBoundingClientRect();
-              const calW = 284, calH = s.monthOnly ? 230 : 330;
+              const calW = _dpCal.offsetWidth || 284;
+              const calH = _dpCal.offsetHeight || (s.monthOnly ? 286 : 330);
               let top = r.bottom + 6, left = r.left;
               if (left + calW > window.innerWidth - 8) left = window.innerWidth - calW - 8;
               if (top + calH > window.innerHeight - 8) top = r.top - calH - 6;
@@ -12126,6 +12125,11 @@
             if (!_dpActiveId) return;
             const s = _DP[_dpActiveId];
             s.vY = y; s.myY = y;
+            if (s.monthOnly) {
+              s.sel = s.vY + '-' + String(s.vM + 1).padStart(2, '0');
+              _dpRenderMy();
+              return;
+            }
             document.getElementById('dp-my').classList.remove('dp-my-open');
             _dpRenderNav(); _dpRenderGrid();
           }
