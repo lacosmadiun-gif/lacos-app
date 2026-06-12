@@ -485,6 +485,39 @@ export function createOrdersCoreHandler({
             }).catch(e => console.warn('[journal] order_done gagal:', e.message));
           }
         }
+
+        // Tax journals: PPN + PPh 23
+        const taxPpnDone = !!(updated?.tax_ppn);
+        const taxPphDone = !!(updated?.tax_pph);
+        if (taxPpnDone || taxPphDone) {
+          const { data: itemsDone } = await sbFetch(env, `/order_items?order_id=eq.${id}&select=qty,harga_satuan`);
+          const subDone = (Array.isArray(itemsDone) ? itemsDone : []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
+          const dppDone = subDone * (1 - (Number(updated?.diskon) || 0) / 100);
+          const orderTypeDone = oldOrderType || updated?.order_type || 'direct';
+          const revCoaDone = ['design_prod', 'file_prod'].includes(orderTypeDone) ? '4-1002' : '4-1001';
+          const nomorDone = oldNomorOrder || updated?.nomor_order || id;
+          const todayDone = new Date().toISOString().slice(0, 10);
+          if (taxPpnDone && dppDone > 0) {
+            const ppnAmt = Math.round(dppDone * 0.11);
+            const { data: exPpn } = await sbFetch(env, `/journal_entries?source_type=eq.order_ppn&source_id=eq.${id}&select=id&limit=1`);
+            if (!Array.isArray(exPpn) || exPpn.length === 0) {
+              createJournalEntry(sbFetch, env, {
+                tanggal: todayDone, memo: `PPN 11% — ${nomorDone}`, source_type: 'order_ppn', source_id: id,
+                lines: [{ coa_kode: revCoaDone, debit: ppnAmt, kredit: 0 }, { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
+              }).catch(e => console.warn('[journal] order_ppn gagal:', e.message));
+            }
+          }
+          if (taxPphDone && dppDone > 0) {
+            const pphAmt = Math.round(dppDone * 0.02);
+            const { data: exPph } = await sbFetch(env, `/journal_entries?source_type=eq.order_pph&source_id=eq.${id}&select=id&limit=1`);
+            if (!Array.isArray(exPph) || exPph.length === 0) {
+              createJournalEntry(sbFetch, env, {
+                tanggal: todayDone, memo: `PPh 23 2% — ${nomorDone}`, source_type: 'order_pph', source_id: id,
+                lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, { coa_kode: revCoaDone, debit: 0, kredit: pphAmt }],
+              }).catch(e => console.warn('[journal] order_pph gagal:', e.message));
+            }
+          }
+        }
       }
 
       if (newStatus && oldStatus !== newStatus) {
