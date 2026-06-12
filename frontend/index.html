@@ -15069,7 +15069,7 @@
             return saved;
           }
           function printSPK() { openSPKReview(); }
-          function openSPKReview() {
+          async function openSPKReview() {
             if (!_oj) return;
             if (!_ojItems.length) { toast('Tambahkan item dulu sebelum membuat SPK', 'error'); return; }
             const base = buildOrderPdfData('spk');
@@ -15090,6 +15090,26 @@
                 spesifikasi: it.spesifikasi || '',
               })),
             };
+            // Auto-populate kebutuhan material dari BOM produk
+            if (!PRODUCTS?.length) { try { await loadProducts(); } catch (_) {} }
+            const matMap = new Map();
+            for (const ojItem of _ojItems) {
+              if (ojItem.tipe !== 'produk' || !ojItem.ref_id) continue;
+              const prod = (PRODUCTS || []).find(p => p.id === ojItem.ref_id);
+              if (!prod?.items?.length) continue;
+              const orderQty = Number(ojItem.qty) || 1;
+              for (const bahan of prod.items) {
+                const nama = (bahan.nama || '').trim();
+                if (!nama) continue;
+                const qtyBeli = (Number(bahan.snap_qty_beli) || Number(bahan.qty) || 0) * orderQty;
+                const satuan = bahan.satuan || 'pcs';
+                if (matMap.has(nama)) { matMap.get(nama).qty += qtyBeli; }
+                else { matMap.set(nama, { nama, qty: qtyBeli, satuan }); }
+              }
+            }
+            if (matMap.size) {
+              _spkDraftData.kebutuhan_material = [...matMap.values()].map((m, i) => ({ ...m, no: i + 1 }));
+            }
             const lastSpk = (_ojDocs || []).find(d => d.doc_type === 'spk');
             if (lastSpk?.data) {
               const prev = lastSpk.data;
