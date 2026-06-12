@@ -15090,8 +15090,22 @@
                 spesifikasi: it.spesifikasi || '',
               })),
             };
+            const lastSpk = (_ojDocs || []).find(d => d.doc_type === 'spk');
+            if (lastSpk?.data) {
+              const prev = lastSpk.data;
+              if (prev.catatan_produksi) _spkDraftData.catatan_produksi = prev.catatan_produksi;
+              if (prev.kebutuhan_material?.length) _spkDraftData.kebutuhan_material = prev.kebutuhan_material;
+              _spkDraftData.items = _spkDraftData.items.map((it, idx) => {
+                const pi = prev.items?.[idx] || {};
+                const prevSpec = pi.spesifikasi || (Array.isArray(pi.specification) ? pi.specification.join('\n') : '');
+                return prevSpec ? { ...it, spesifikasi: prevSpec, specification: prevSpec.split('\n').filter(Boolean) } : it;
+              });
+            }
             const old = document.getElementById('mo-spk-review');
             if (old) old.remove();
+            const matRowsHtml = _spkDraftData.kebutuhan_material.length
+              ? _spkDraftData.kebutuhan_material.map(m => `<div class="spk-mat-row" style="display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center"><input class="inp spk-mat-nama-input" value="${esc(m.nama || '')}" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" value="${esc(String(m.qty ?? ''))}" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" value="${esc(m.satuan || 'pcs')}" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--err)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`).join('')
+              : `<div class="spk-mat-empty" style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada material. Klik "+ Tambah" untuk menambahkan.</div>`;
             const itemsHtml = _spkDraftData.items.map((item, idx) => `
               <div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;background:var(--card2)">
                 <div style="display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px;margin-bottom:8px">
@@ -15138,7 +15152,7 @@
                       <button class="btn btn-sm btn-ghost" type="button" onclick="addSpkMatRow()">+ Tambah</button>
                     </div>
                     <div id="spk-mat-list" style="display:grid;gap:6px">
-                      <div class="spk-mat-empty" style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada material. Klik "+ Tambah" untuk menambahkan.</div>
+                      ${matRowsHtml}
                     </div>
                   </div>
                   <div class="fld" style="margin:0">
