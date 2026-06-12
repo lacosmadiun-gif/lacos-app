@@ -8221,6 +8221,7 @@
           let _ordModalSource = APP_STATE?.get('_ordModalSource', 'penjualan'); // penjualan | timeline | pembukuan
           let _ojDocs = [];
           let _sphDraftData = null;
+          let _spkDraftData = null;
           let _ojTasks = [];
           let _ojStageDeadlines = null;
           let _ordOverdueSet = new Set();
@@ -13868,7 +13869,7 @@
             const spkDisabled = isDraft;
             const spkBtnAttrs = spkDisabled
               ? `disabled title="SPK dibuat setelah order dikonfirmasi" style="opacity:.45;cursor:not-allowed;${docBtnStyle}"`
-              : `onclick="toast('Generator SPK belum aktif', 'warn')" style="${docBtnStyle}"`;
+              : `onclick="printSPK()" style="${docBtnStyle}"`;
             const docActionsHtml = canCreateDocs ? `
               <div class="od-rail-card" style="padding:10px;display:grid;gap:8px">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -15067,6 +15068,86 @@
             await generatePdf('sph', pdfData, _orderDocFileName(docNumber) + '.pdf');
             return saved;
           }
+          function printSPK() { openSPKReview(); }
+          function openSPKReview() {
+            if (!_oj) return;
+            if (!_ojItems.length) { toast('Tambahkan item dulu sebelum membuat SPK', 'error'); return; }
+            const base = buildOrderPdfData('spk');
+            const deadline = _oj.deadline
+              ? new Date(_oj.deadline + 'T00:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
+              : 'Belum ditetapkan';
+            _spkDraftData = {
+              ...base,
+              deadline,
+              tanggal_spk: _orderDocDate(new Date()),
+              nomor_spk: '',
+              catatan_produksi: _oj.catatan || '',
+              items: base.items.map(it => ({
+                ...it,
+                dimensi: (it.panjang && it.lebar) ? `${it.panjang}×${it.lebar} cm` : '—',
+              })),
+            };
+            const old = document.getElementById('mo-spk-review');
+            if (old) old.remove();
+            const overlay = document.createElement('div');
+            overlay.className = 'overlay';
+            overlay.id = 'mo-spk-review';
+            overlay.innerHTML = `
+              <div class="modal" style="width:min(480px,94vw)">
+                <div class="mhd">
+                  <span class="mtitle">Generate SPK</span>
+                  <button class="btn-icon" onclick="closeSPKReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                </div>
+                <div class="mbd">
+                  <div style="font-size:12px;color:var(--text3);margin-bottom:14px">SPK akan dibuat dari data order saat ini. Deadline diambil dari tanggal deadline order.</div>
+                  <div class="fld">
+                    <label>Deadline</label>
+                    <input class="inp" value="${esc(deadline)}" readonly style="color:var(--text3);background:var(--surface)">
+                  </div>
+                  <div class="fld">
+                    <label>Catatan Produksi <span style="font-weight:400;color:var(--text3)">(opsional)</span></label>
+                    <textarea class="inp" id="spk-catatan" rows="3" placeholder="Instruksi khusus untuk tim produksi...">${esc(_spkDraftData.catatan_produksi)}</textarea>
+                  </div>
+                </div>
+                <div class="mft">
+                  <button class="btn btn-ghost" onclick="closeSPKReview()">Batal</button>
+                  <button class="btn btn-acc" id="spk-save-btn" onclick="saveSPKReview()">Buat &amp; Cetak SPK</button>
+                </div>
+              </div>`;
+            document.body.appendChild(overlay);
+            oModal('mo-spk-review');
+          }
+          function closeSPKReview() {
+            cModal('mo-spk-review');
+            setTimeout(() => document.getElementById('mo-spk-review')?.remove(), 120);
+          }
+          async function saveSPKReview() {
+            const btn = document.getElementById('spk-save-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+            try {
+              const data = JSON.parse(JSON.stringify(_spkDraftData || {}));
+              data.catatan_produksi = document.getElementById('spk-catatan')?.value.trim() || '';
+              const saved = await saveSPKDocument(data);
+              if (saved) closeSPKReview();
+            } finally {
+              if (btn) { btn.disabled = false; btn.textContent = 'Buat & Cetak SPK'; }
+            }
+          }
+          async function saveSPKDocument(data) {
+            let saved;
+            try {
+              saved = await api('POST', `/orders/${_oj.id}/documents`, { doc_type: 'spk', title: 'Surat Perintah Kerja', data });
+            } catch { return; }
+            if (!saved) return;
+            _ojDocs = [saved, ...(_ojDocs || []).filter(d => d.id !== saved.id)];
+            renderOrdModal();
+            const pdfData = saved.data || data;
+            const docNumber = saved.doc_number || pdfData.nomor_spk || ('SPK-' + (_oj.nomor_order || 'ORDER'));
+            toast(`${docNumber} disimpan`);
+            await generatePdf('spk', pdfData, _orderDocFileName(docNumber) + '.pdf');
+            return saved;
+          }
+
           function _printNotaLegacy() {
             if (!_oj) return;
             const { jsPDF } = window.jspdf;
@@ -16170,6 +16251,61 @@
           _TPL_SAMPLE_DATA.sph = { nomor_sph: '002/LCS-ANZ/02/2025', nomor_order: 'ORD-001', company_name: 'Lacos Advertising', company_tagline: 'Langgeng Cipto Sejahtera', company_email: 'lacosmadiun@gmail.com', company_address_lines: ['Jl. Panti Karya No. 11, Taman', 'Mojorejo Madiun, 63139'], company_phone: '081803390888', recipient_title: 'Yth. Bapak/Ibu', recipient_role: 'Pimpinan ANZIA MART', recipient_place: 'di-tempat', customer_nama: 'ANZIA MART', tanggal_sph: '6 Feb 2025', perihal: 'Penawaran Harga', project_name: 'Neonbox', intro_lines: ['Bersama ini kami sampaikan Surat Penawaran untuk Signage sesuai permintaan yang kami terima.', 'Berikut Penawaran dan Spesifikasi Pekerjaan tersebut:'], items: [{ no: 1, nama_item: 'Neonbox Akrilik', deskripsi: 'Neonbox Akrilik', specification: ['Dimensi 120cm * 90cm', 'Material Utama', 'Akrilik Susu', 'Finishing Sticker UV Print', 'Satu Sisi', 'Penebalan return Stainless Steel'], qty: 1, satuan: 'pcs', harga: 'Rp 3.240.000', subtotal: 'Rp 3.240.000' }], subtotal: 'Rp 3.240.000', diskon_pct: 0, diskon_nom: null, total: 'Rp 3.240.000', catatan: '', closing_lines: ['Demikian Surat Penawaran ini kami sampaikan untuk pertimbangan Bapak/Ibu. Kami berharap penawaran ini disetujui dan dapat terjalin kerja sama yang saling menguntungkan.', 'Kami siap memberikan layanan terbaik. Terima kasih atas kesempatan dan kepercayaan yang diberikan.'], terms: [] };
           _TPL_VARS.sph = [['nomor_sph','No. SPH'],['nomor_order','No. order'],['company_name','Nama perusahaan'],['company_tagline','Tagline perusahaan'],['company_email','Email footer'],['company_address_lines','Array alamat footer'],['company_phone','Telepon footer'],['recipient_title','Yth. / penerima'],['recipient_role','Jabatan / perusahaan'],['recipient_place','Tempat penerima'],['customer_nama','Nama customer'],['tanggal_sph','Tanggal SPH'],['perihal','Perihal'],['project_name','Nama proyek / subjek'],['intro_lines','Array paragraf pembuka'],['items','Array {no,nama_item,specification,qty,satuan,harga,subtotal}'],['subtotal','Subtotal'],['diskon_pct','Diskon %'],['diskon_nom','Diskon nominal'],['total','Grand total'],['catatan','Catatan'],['closing_lines','Array paragraf penutup'],['created_by','Dibuat oleh']];
 
+          _PDF_DEFAULT_TEMPLATES.spk = `<div style="background:#fff;color:#111;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding:48px;box-sizing:border-box;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:22px;border-bottom:3px solid #111;margin-bottom:28px;">
+              <div>
+                <div style="font-size:11px;color:#777;text-transform:uppercase;letter-spacing:1.4px;margin-bottom:8px;">Surat Perintah Kerja</div>
+                <div style="font-size:34px;font-weight:900;letter-spacing:-.8px;">SPK</div>
+                <div style="font-size:13px;color:#555;margin-top:6px;">LACOS Indonesia</div>
+              </div>
+              <div style="text-align:right;font-size:12px;color:#555;line-height:1.9;">
+                <div>No. SPK: <strong style="color:#111;">{{nomor_spk}}</strong></div>
+                <div>No. Order: <strong style="color:#111;">{{nomor_order}}</strong></div>
+                <div>Tanggal: <strong style="color:#111;">{{tanggal_spk}}</strong></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:18px;margin-bottom:26px;">
+              <div style="flex:1;background:#f6f7f9;border-radius:10px;padding:16px 18px;">
+                <div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Customer</div>
+                <div style="font-size:19px;font-weight:800;">{{customer_nama}}</div>
+              </div>
+              <div style="width:210px;background:#111;color:#fff;border-radius:10px;padding:16px 18px;">
+                <div style="font-size:10px;color:#bbb;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Deadline</div>
+                <div style="font-size:18px;font-weight:900;">{{deadline}}</div>
+              </div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
+              <thead>
+                <tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.5px;">
+                  <th style="padding:10px 12px;text-align:center;width:36px;border-radius:7px 0 0 7px;">No</th>
+                  <th style="padding:10px 12px;text-align:left;">Deskripsi</th>
+                  <th style="padding:10px 12px;text-align:center;white-space:nowrap;">Dimensi</th>
+                  <th style="padding:10px 12px;text-align:center;">Qty</th>
+                  <th style="padding:10px 12px;text-align:left;border-radius:0 7px 7px 0;">Spesifikasi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{#each items}}<tr style="border-bottom:1px solid #eee;vertical-align:top;">
+                  <td style="padding:10px 12px;text-align:center;color:#777;">{{no}}</td>
+                  <td style="padding:10px 12px;font-weight:600;">{{deskripsi}}</td>
+                  <td style="padding:10px 12px;text-align:center;color:#555;white-space:nowrap;">{{dimensi}}</td>
+                  <td style="padding:10px 12px;text-align:center;color:#666;">{{qty}} {{satuan}}</td>
+                  <td style="padding:10px 12px;font-size:11px;color:#555;line-height:1.6;">{{#each specification}}<div>{{this}}</div>{{/each}}</td>
+                </tr>{{/each}}
+              </tbody>
+            </table>
+            {{#if catatan_produksi}}<div style="padding:14px 18px;background:#fff8f0;border-radius:8px;border-left:3px solid #f59e0b;font-size:13px;color:#555;margin-bottom:26px;"><strong>Catatan Produksi:</strong> {{catatan_produksi}}</div>{{/if}}
+            <div style="display:flex;justify-content:flex-end;padding-top:20px;border-top:1px solid #eee;">
+              <div style="text-align:center;width:190px;">
+                <div style="font-size:12px;color:#777;margin-bottom:46px;">Disiapkan oleh,</div>
+                <div style="font-size:18px;font-weight:900;">LACOS</div>
+                <div style="font-size:11px;color:#777;margin-top:4px;">{{created_by}}</div>
+              </div>
+            </div>
+          </div>`;
+          _TPL_SAMPLE_DATA.spk = { nomor_spk: 'SPK-ORD-001-V1', nomor_order: 'ORD-001', customer_nama: 'PT. Maju Jaya', tanggal_spk: '19 Mei 2026', deadline: '26 Mei 2026', created_by: 'Admin', catatan_produksi: 'Warna sesuai referensi. Cek proof sebelum produksi.', items: [{ no: 1, deskripsi: 'Neon Sign LED', dimensi: '60×30 cm', qty: 1, satuan: 'pcs', specification: ['Akrilik Susu 3mm', 'LED Strip 5050 Putih', 'Rangka Besi 1.5mm'] }] };
+          _TPL_VARS.spk = [['nomor_spk','No. SPK'],['nomor_order','No. order'],['customer_nama','Nama customer'],['tanggal_spk','Tanggal SPK'],['deadline','Deadline produksi'],['items','Array {no,deskripsi,dimensi,qty,satuan,specification}'],['catatan_produksi','Catatan / instruksi produksi'],['created_by','Dibuat oleh']];
+
           function _initPdfHandlebars() {
             if (!window.Handlebars || Handlebars.__lacos_init) return;
             Handlebars.__lacos_init = true;
@@ -16461,6 +16597,7 @@
             { key: 'brief',            label: 'Brief Estimasi',    short: 'Brief',    sub: 'PDF estimasi produk dari landing page',             usage: 'Landing page' },
             { key: 'invoice',          label: 'Invoice / Nota',    short: 'Invoice',  sub: 'Cetak kwitansi per order di modul Penjualan',       usage: 'Penjualan' },
             { key: 'sph',              label: 'SPH',               short: 'SPH',      sub: 'Surat penawaran harga dari draft order',            usage: 'Penjualan' },
+            { key: 'spk',              label: 'SPK',               short: 'SPK',      sub: 'Surat perintah kerja untuk tim produksi',           usage: 'Penjualan' },
             { key: 'laporan_produk',   label: 'Laporan Produk',    short: 'Produk',   sub: 'Export PDF detail produk, dimensi, dan HPP',        usage: 'Produk' },
             { key: 'laporan_keuangan', label: 'Laporan Keuangan',  short: 'Keuangan', sub: 'P&L, cashflow, neraca, dan P&L per order',          usage: 'Keuangan' },
           ];

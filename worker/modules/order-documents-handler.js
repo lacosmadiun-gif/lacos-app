@@ -3,7 +3,7 @@ import { validateDeps } from './contracts.js';
 export function createOrderDocumentsHandler({ sbFetch, ok, err, respond, insertTimeline }) {
   validateDeps('createOrderDocumentsHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
 
-  const ALLOWED_DOC_TYPES = new Set(['sph']);
+  const ALLOWED_DOC_TYPES = new Set(['sph', 'spk']);
 
   function cleanDocType(value) {
     const type = String(value || 'sph').trim().toLowerCase();
