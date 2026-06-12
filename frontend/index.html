@@ -15268,7 +15268,7 @@
               a.id && a.trello_url && (/\.(png|jpe?g|webp|gif)$/i.test(a.file_name || '') || /^image\//i.test(a.mime_type || ''))
             );
             await generatePdf('spk', pdfData, _orderDocFileName(docNumber) + '.pdf', null,
-              imageAtts.length ? { extraImages: imageAtts.map(a => ({ url: `${WORKER_URL}/orders/${_oj.id}/attachments/${a.id}/image`, name: a.file_name })) } : {}
+              imageAtts.length ? { extraImages: imageAtts.map(a => ({ url: a.url || `${WORKER_URL}/orders/${_oj.id}/attachments/${a.id}/image`, name: a.file_name })) } : {}
             );
             return saved;
           }

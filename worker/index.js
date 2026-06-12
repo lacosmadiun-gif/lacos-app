@@ -1890,7 +1890,7 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
 }
 
 async function handleAttachmentImage(request, env, origin, orderId, attachmentId) {
-  const q = `/order_attachments?id=eq.${attachmentId}&order_id=eq.${orderId}&is_deleted=eq.false&select=trello_url,mime_type,file_name&limit=1`;
+  const q = `/order_attachments?id=eq.${attachmentId}&order_id=eq.${orderId}&is_deleted=eq.false&select=trello_url,trello_attachment_id,mime_type,file_name&limit=1`;
   const res = await sbFetch(env, q);
   const att = res.ok && Array.isArray(res.data) ? res.data[0] : null;
   if (!att?.trello_url) return err('Lampiran tidak ditemukan', 404, origin);
@@ -1899,14 +1899,32 @@ async function handleAttachmentImage(request, env, origin, orderId, attachmentId
   const token = env.TRELLO_API_TOKEN;
   if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
 
-  const sep = att.trello_url.includes('?') ? '&' : '?';
-  let imgRes;
+  // Normalise: trello.com and api.trello.com are equivalent for API calls
+  const apiUrl = att.trello_url.replace('https://trello.com/', 'https://api.trello.com/');
+  const sep = apiUrl.includes('?') ? '&' : '?';
+  let imgRes = null;
+  let trelloStatus = 0;
+
+  // Attempt 1: key+token as query params (standard Trello REST auth)
   try {
-    imgRes = await fetch(`${att.trello_url}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`);
-  } catch {
-    return err('Gagal fetch gambar', 502, origin);
+    imgRes = await fetch(`${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`);
+    trelloStatus = imgRes.status;
+  } catch { imgRes = null; }
+
+  // Attempt 2: OAuth Authorization header (preferred by some Atlassian endpoints)
+  if (!imgRes?.ok) {
+    try {
+      imgRes = await fetch(apiUrl, {
+        headers: { 'Authorization': `OAuth oauth_consumer_key="${key}", oauth_token="${token}"` },
+      });
+      trelloStatus = imgRes.status;
+    } catch { imgRes = null; }
   }
-  if (!imgRes.ok) return err('Gambar tidak dapat diakses', 502, origin);
+
+  if (!imgRes?.ok) {
+    console.error('[attachment-proxy]', trelloStatus, att.trello_url?.substring(0, 100));
+    return err(`Gambar tidak dapat diakses (Trello: ${trelloStatus})`, 502, origin);
+  }
 
   const ct = imgRes.headers.get('Content-Type') || att.mime_type || 'image/jpeg';
   return new Response(imgRes.body, {
