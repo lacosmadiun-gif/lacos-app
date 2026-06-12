@@ -15082,31 +15082,68 @@
               tanggal_spk: _orderDocDate(new Date()),
               nomor_spk: '',
               catatan_produksi: _oj.catatan || '',
+              kebutuhan_material: [],
               items: base.items.map(it => ({
                 ...it,
                 dimensi: (it.panjang && it.lebar) ? `${it.panjang}×${it.lebar} cm` : '—',
+                specification: it.specification || [],
+                spesifikasi: it.spesifikasi || '',
               })),
             };
             const old = document.getElementById('mo-spk-review');
             if (old) old.remove();
+            const itemsHtml = _spkDraftData.items.map((item, idx) => `
+              <div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;background:var(--card2)">
+                <div style="display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px;margin-bottom:8px">
+                  <div class="fld" style="margin:0">
+                    <label>Nama Item</label>
+                    <input class="inp" value="${esc(item.nama || item.deskripsi || '')}" disabled style="width:100%;box-sizing:border-box;opacity:.75">
+                  </div>
+                  <div class="fld" style="margin:0">
+                    <label>Qty</label>
+                    <input class="inp" value="${esc(String(item.qty) + ' ' + (item.satuan || 'pcs'))}" disabled style="width:100%;box-sizing:border-box;opacity:.75">
+                  </div>
+                </div>
+                <div class="fld" style="margin:0">
+                  <label>Spesifikasi</label>
+                  <textarea class="inp" id="spk-item-spec-${idx}" rows="4" style="width:100%;box-sizing:border-box;resize:vertical;line-height:1.5" placeholder="Tulis satu spesifikasi per baris">${esc(item.spesifikasi || (Array.isArray(item.specification) ? item.specification.join('\n') : ''))}</textarea>
+                </div>
+              </div>`).join('');
             const overlay = document.createElement('div');
             overlay.className = 'overlay';
             overlay.id = 'mo-spk-review';
             overlay.innerHTML = `
-              <div class="modal" style="width:min(480px,94vw)">
+              <div class="modal" style="width:min(720px,94vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd">
                   <span class="mtitle">Generate SPK</span>
                   <button class="btn-icon" onclick="closeSPKReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                 </div>
-                <div class="mbd">
-                  <div style="font-size:12px;color:var(--text3);margin-bottom:14px">SPK akan dibuat dari data order saat ini. Deadline diambil dari tanggal deadline order.</div>
-                  <div class="fld">
-                    <label>Deadline</label>
-                    <input class="inp" value="${esc(deadline)}" readonly style="color:var(--text3);background:var(--surface)">
+                <div class="mbd" style="overflow-y:auto;flex:1">
+                  <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Deadline diambil dari tanggal deadline order. Spec disimpan di snapshot SPK, tidak mengubah data order.</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+                    <div class="fld" style="margin:0">
+                      <label>Deadline</label>
+                      <input class="inp" value="${esc(deadline)}" readonly style="color:var(--text3);background:var(--surface);width:100%;box-sizing:border-box">
+                    </div>
+                    <div class="fld" style="margin:0">
+                      <label>No. Order</label>
+                      <input class="inp" value="${esc(_oj.nomor_order || '')}" readonly style="color:var(--text3);background:var(--surface);width:100%;box-sizing:border-box">
+                    </div>
                   </div>
-                  <div class="fld">
+                  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px">Spesifikasi per Item</div>
+                  <div style="display:grid;gap:8px;margin-bottom:14px">${itemsHtml}</div>
+                  <div style="margin-bottom:14px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                      <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)">Kebutuhan Material</span>
+                      <button class="btn btn-sm btn-ghost" type="button" onclick="addSpkMatRow()">+ Tambah</button>
+                    </div>
+                    <div id="spk-mat-list" style="display:grid;gap:6px">
+                      <div class="spk-mat-empty" style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada material. Klik "+ Tambah" untuk menambahkan.</div>
+                    </div>
+                  </div>
+                  <div class="fld" style="margin:0">
                     <label>Catatan Produksi <span style="font-weight:400;color:var(--text3)">(opsional)</span></label>
-                    <textarea class="inp" id="spk-catatan" rows="3" placeholder="Instruksi khusus untuk tim produksi...">${esc(_spkDraftData.catatan_produksi)}</textarea>
+                    <textarea class="inp" id="spk-catatan" rows="2" style="width:100%;box-sizing:border-box;resize:vertical" placeholder="Instruksi khusus untuk tim produksi...">${esc(_spkDraftData.catatan_produksi)}</textarea>
                   </div>
                 </div>
                 <div class="mft">
@@ -15121,11 +15158,51 @@
             cModal('mo-spk-review');
             setTimeout(() => document.getElementById('mo-spk-review')?.remove(), 120);
           }
+          function addSpkMatRow() {
+            const list = document.getElementById('spk-mat-list');
+            if (!list) return;
+            list.querySelector('.spk-mat-empty')?.remove();
+            const row = document.createElement('div');
+            row.className = 'spk-mat-row';
+            row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center';
+            row.innerHTML = `<input class="inp spk-mat-nama-input" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--err)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+            list.appendChild(row);
+          }
+          function removeSpkMatRow(btn) {
+            const row = btn.closest('.spk-mat-row');
+            const list = document.getElementById('spk-mat-list');
+            if (!row || !list) return;
+            row.remove();
+            if (!list.querySelectorAll('.spk-mat-row').length) {
+              const hint = document.createElement('div');
+              hint.className = 'spk-mat-empty';
+              hint.style.cssText = 'font-size:11px;color:var(--text3);padding:4px 0';
+              hint.textContent = 'Belum ada material. Klik "+ Tambah" untuk menambahkan.';
+              list.appendChild(hint);
+            }
+          }
+          function _collectSpkMat() {
+            const result = [];
+            let no = 1;
+            document.querySelectorAll('#spk-mat-list .spk-mat-row').forEach(row => {
+              const nama = row.querySelector('.spk-mat-nama-input')?.value.trim() || '';
+              const qty = parseFloat(row.querySelector('.spk-mat-qty-input')?.value) || 0;
+              const satuan = row.querySelector('.spk-mat-satuan-input')?.value.trim() || 'pcs';
+              if (nama) result.push({ no: no++, nama, qty, satuan });
+            });
+            return result;
+          }
           async function saveSPKReview() {
             const btn = document.getElementById('spk-save-btn');
             if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
             try {
               const data = JSON.parse(JSON.stringify(_spkDraftData || {}));
+              data.items = data.items.map((it, idx) => {
+                const specText = document.getElementById(`spk-item-spec-${idx}`)?.value || '';
+                const lines = specText.split('\n').map(s => s.trim()).filter(Boolean);
+                return { ...it, specification: lines, spesifikasi: lines.join('\n') };
+              });
+              data.kebutuhan_material = _collectSpkMat();
               data.catatan_produksi = document.getElementById('spk-catatan')?.value.trim() || '';
               const saved = await saveSPKDocument(data);
               if (saved) closeSPKReview();
@@ -15144,7 +15221,12 @@
             const pdfData = saved.data || data;
             const docNumber = saved.doc_number || pdfData.nomor_spk || ('SPK-' + (_oj.nomor_order || 'ORDER'));
             toast(`${docNumber} disimpan`);
-            await generatePdf('spk', pdfData, _orderDocFileName(docNumber) + '.pdf');
+            const imageAtts = (_ojAttachments || []).filter(a =>
+              a.trello_url && (/\.(png|jpe?g|webp|gif)$/i.test(a.file_name || '') || /^image\//i.test(a.mime_type || ''))
+            );
+            await generatePdf('spk', pdfData, _orderDocFileName(docNumber) + '.pdf', null,
+              imageAtts.length ? { extraImages: imageAtts.map(a => ({ url: a.trello_url, name: a.file_name })) } : {}
+            );
             return saved;
           }
 
@@ -16274,6 +16356,7 @@
                 <div style="font-size:18px;font-weight:900;">{{deadline}}</div>
               </div>
             </div>
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:8px;">Spesifikasi Produksi</div>
             <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
               <thead>
                 <tr style="background:#111;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.5px;">
@@ -16290,11 +16373,49 @@
                   <td style="padding:10px 12px;font-weight:600;">{{deskripsi}}</td>
                   <td style="padding:10px 12px;text-align:center;color:#555;white-space:nowrap;">{{dimensi}}</td>
                   <td style="padding:10px 12px;text-align:center;color:#666;">{{qty}} {{satuan}}</td>
-                  <td style="padding:10px 12px;font-size:11px;color:#555;line-height:1.6;">{{#each specification}}<div>{{this}}</div>{{/each}}</td>
+                  <td style="padding:10px 12px;font-size:11px;color:#555;line-height:1.7;">{{#each specification}}<div>— {{this}}</div>{{/each}}</td>
                 </tr>{{/each}}
               </tbody>
             </table>
-            {{#if catatan_produksi}}<div style="padding:14px 18px;background:#fff8f0;border-radius:8px;border-left:3px solid #f59e0b;font-size:13px;color:#555;margin-bottom:26px;"><strong>Catatan Produksi:</strong> {{catatan_produksi}}</div>{{/if}}
+            {{#if kebutuhan_material}}<div style="margin-bottom:24px;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:8px;">Kebutuhan Material</div>
+              <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                  <tr style="background:#f6f7f9;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#555;">
+                    <th style="padding:8px 12px;text-align:center;width:36px;">No</th>
+                    <th style="padding:8px 12px;text-align:left;">Material / Bahan</th>
+                    <th style="padding:8px 12px;text-align:center;width:60px;">Qty</th>
+                    <th style="padding:8px 12px;text-align:left;width:70px;">Satuan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each kebutuhan_material}}<tr style="border-bottom:1px solid #eee;">
+                    <td style="padding:8px 12px;text-align:center;color:#777;">{{no}}</td>
+                    <td style="padding:8px 12px;">{{nama}}</td>
+                    <td style="padding:8px 12px;text-align:center;">{{qty}}</td>
+                    <td style="padding:8px 12px;color:#555;">{{satuan}}</td>
+                  </tr>{{/each}}
+                </tbody>
+              </table>
+            </div>{{/if}}
+            {{#if catatan_produksi}}<div style="padding:14px 18px;background:#fff8f0;border-radius:8px;border-left:3px solid #f59e0b;font-size:13px;color:#555;margin-bottom:24px;"><strong>Catatan Produksi:</strong> {{catatan_produksi}}</div>{{/if}}
+            <div style="margin-bottom:26px;padding:18px;border:1.5px solid #e5e7eb;border-radius:10px;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#888;margin-bottom:12px;">Checklist Produksi</div>
+              <div style="font-size:10px;font-weight:700;color:#444;margin-bottom:8px;">Produksi</div>
+              <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px;">
+                <div style="display:flex;align-items:flex-start;gap:8px"><div style="width:16px;height:16px;border:1.5px solid #333;border-radius:2px;flex-shrink:0;margin-top:1px;background:#fff"></div><div><div style="font-size:12px;font-weight:600">Desain</div><div style="font-size:9px;color:#aaa;margin-top:3px">Tgl: _____________ &nbsp; Paraf: ___________</div></div></div>
+                <div style="display:flex;align-items:flex-start;gap:8px"><div style="width:16px;height:16px;border:1.5px solid #333;border-radius:2px;flex-shrink:0;margin-top:1px;background:#fff"></div><div><div style="font-size:12px;font-weight:600">CNC / Cutting</div><div style="font-size:9px;color:#aaa;margin-top:3px">Tgl: _____________ &nbsp; Paraf: ___________</div></div></div>
+                <div style="display:flex;align-items:flex-start;gap:8px"><div style="width:16px;height:16px;border:1.5px solid #333;border-radius:2px;flex-shrink:0;margin-top:1px;background:#fff"></div><div><div style="font-size:12px;font-weight:600">Fabrikasi / Rakit</div><div style="font-size:9px;color:#aaa;margin-top:3px">Tgl: _____________ &nbsp; Paraf: ___________</div></div></div>
+                <div style="display:flex;align-items:flex-start;gap:8px"><div style="width:16px;height:16px;border:1.5px solid #333;border-radius:2px;flex-shrink:0;margin-top:1px;background:#fff"></div><div><div style="font-size:12px;font-weight:600">QC</div><div style="font-size:9px;color:#aaa;margin-top:3px">Tgl: _____________ &nbsp; Paraf: ___________</div></div></div>
+              </div>
+              <div style="font-size:10px;font-weight:700;color:#444;margin-bottom:8px;">Penyelesaian <span style="font-weight:400;color:#aaa;font-size:9px">(centang yang sesuai)</span></div>
+              <div style="display:flex;gap:20px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:flex-start;gap:8px"><div style="width:16px;height:16px;border:1.5px solid #333;border-radius:2px;flex-shrink:0;margin-top:1px;background:#fff"></div><div><div style="font-size:12px;font-weight:600">Packing</div><div style="font-size:9px;color:#aaa;margin-top:3px">Tgl: _____________ &nbsp; Paraf: ___________</div></div></div>
+                <div style="display:flex;align-items:flex-start;gap:8px"><div style="width:16px;height:16px;border:1.5px solid #333;border-radius:2px;flex-shrink:0;margin-top:1px;background:#fff"></div><div><div style="font-size:12px;font-weight:600">Instalasi (Fabricator)</div><div style="font-size:9px;color:#aaa;margin-top:3px">Tgl: _____________ &nbsp; Paraf: ___________</div></div></div>
+                <div style="display:flex;align-items:flex-start;gap:8px"><div style="width:16px;height:16px;border:1.5px solid #333;border-radius:2px;flex-shrink:0;margin-top:1px;background:#fff"></div><div><div style="font-size:12px;font-weight:600">Pengiriman</div><div style="font-size:9px;color:#aaa;margin-top:3px">Tgl: _____________ &nbsp; Paraf: ___________</div></div></div>
+                <div style="display:flex;align-items:flex-start;gap:8px"><div style="width:16px;height:16px;border:1.5px solid #333;border-radius:2px;flex-shrink:0;margin-top:1px;background:#fff"></div><div><div style="font-size:12px;font-weight:600">Serah Terima Langsung</div><div style="font-size:9px;color:#aaa;margin-top:3px">Tgl: _____________ &nbsp; Paraf: ___________</div></div></div>
+              </div>
+            </div>
             <div style="display:flex;justify-content:flex-end;padding-top:20px;border-top:1px solid #eee;">
               <div style="text-align:center;width:190px;">
                 <div style="font-size:12px;color:#777;margin-bottom:46px;">Disiapkan oleh,</div>
@@ -16303,8 +16424,8 @@
               </div>
             </div>
           </div>`;
-          _TPL_SAMPLE_DATA.spk = { nomor_spk: 'SPK-ORD-001-V1', nomor_order: 'ORD-001', customer_nama: 'PT. Maju Jaya', tanggal_spk: '19 Mei 2026', deadline: '26 Mei 2026', created_by: 'Admin', catatan_produksi: 'Warna sesuai referensi. Cek proof sebelum produksi.', items: [{ no: 1, deskripsi: 'Neon Sign LED', dimensi: '60×30 cm', qty: 1, satuan: 'pcs', specification: ['Akrilik Susu 3mm', 'LED Strip 5050 Putih', 'Rangka Besi 1.5mm'] }] };
-          _TPL_VARS.spk = [['nomor_spk','No. SPK'],['nomor_order','No. order'],['customer_nama','Nama customer'],['tanggal_spk','Tanggal SPK'],['deadline','Deadline produksi'],['items','Array {no,deskripsi,dimensi,qty,satuan,specification}'],['catatan_produksi','Catatan / instruksi produksi'],['created_by','Dibuat oleh']];
+          _TPL_SAMPLE_DATA.spk = { nomor_spk: 'SPK-ORD-001-V1', nomor_order: 'ORD-001', customer_nama: 'PT. Maju Jaya', customer_telp: '08123456789', tanggal_spk: '19 Mei 2026', tanggal_order: '1 Mei 2026', deadline: '26 Mei 2026', created_by: 'Admin', operator: 'admin@lacosmadiun.com', catatan_produksi: 'Warna sesuai referensi. Cek proof sebelum produksi.', status: 'DP', dp: 'Rp 500.000', sisa: 'Rp 1.500.000', company_name: 'Lacos Advertising', company_phone: '081803390888', company_email: 'lacosmadiun@gmail.com', company_address_lines: ['Jl. Panti Karya No. 11, Taman', 'Mojorejo Madiun, 63139'], items: [{ no: 1, deskripsi: 'Neon Sign LED', dimensi: '60×30 cm', qty: 1, satuan: 'pcs', panjang: 60, lebar: 30, specification: ['Akrilik Susu 3mm', 'LED Strip 5050 Putih', 'Rangka Besi 1.5mm'], spesifikasi: 'Akrilik Susu 3mm\nLED Strip 5050 Putih\nRangka Besi 1.5mm' }], kebutuhan_material: [{ no: 1, nama: 'Akrilik Susu 3mm', qty: 2, satuan: 'lembar' }, { no: 2, nama: 'LED Strip 5050 Putih', qty: 3, satuan: 'meter' }, { no: 3, nama: 'Rangka Besi Hollow 2cm', qty: 1.5, satuan: 'meter' }] };
+          _TPL_VARS.spk = [['nomor_spk','No. SPK'],['nomor_order','No. order'],['customer_nama','Nama customer'],['customer_telp','No. telp customer'],['tanggal_spk','Tanggal SPK'],['tanggal_order','Tanggal order dibuat'],['deadline','Deadline produksi'],['items','Array {no,deskripsi,dimensi,qty,satuan,specification,spesifikasi,panjang,lebar}'],['kebutuhan_material','Array {no,nama,qty,satuan} — daftar material dibutuhkan'],['catatan_produksi','Catatan / instruksi produksi'],['status','Status bayar: Lunas / DP / Belum Bayar'],['dp','Nominal DP (formatted)'],['sisa','Sisa tagihan (formatted)'],['created_by','Dibuat oleh'],['operator','Email operator yang generate'],['company_name','Nama perusahaan'],['company_phone','No. HP perusahaan'],['company_email','Email perusahaan'],['company_address_lines','Array alamat 2 baris']];
 
           function _initPdfHandlebars() {
             if (!window.Handlebars || Handlebars.__lacos_init) return;
@@ -16506,7 +16627,7 @@
             doc.save(filename || 'LACOS_' + Date.now() + '.pdf');
           }
 
-          async function generatePdf(type, data, filename, fallbackFn) {
+          async function generatePdf(type, data, filename, fallbackFn, opts = {}) {
             let tpl = null;
             try {
               const r = await fetch(WORKER_URL + '/pdf-templates/active/' + type, { credentials: 'include' });
@@ -16542,6 +16663,19 @@
               const imgH = (canvas.height * pw) / canvas.width;
               let yOff = 0;
               while (yOff < imgH) { if (yOff > 0) pdf.addPage(); pdf.addImage(imgData, 'JPEG', 0, -yOff, pw, imgH); yOff += ph; }
+              if (opts.extraImages?.length) {
+                for (const { url, name } of opts.extraImages) {
+                  try {
+                    const res = await fetch(url, { mode: 'cors' });
+                    if (!res.ok) continue;
+                    const blob = await res.blob();
+                    const attData = await new Promise(resolve => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.readAsDataURL(blob); });
+                    pdf.addPage();
+                    if (name) { pdf.setFontSize(9); pdf.setTextColor(150, 150, 150); pdf.text(String(name), pw / 2, 5, { align: 'center' }); }
+                    pdf.addImage(attData, 2, 8, pw - 4, ph - 10, undefined, 'FAST');
+                  } catch (_) {}
+                }
+              }
               pdf.save(filename || 'LACOS_' + type + '_' + Date.now() + '.pdf');
             } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
             finally { container.innerHTML = ''; }
