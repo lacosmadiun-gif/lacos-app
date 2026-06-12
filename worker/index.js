@@ -12,6 +12,7 @@ import { createMediaHandler } from './modules/media-handler.js';
 import { createPortfolioHandler } from './modules/portfolio-handler.js';
 import { createArticlesHandler } from './modules/articles-handler.js';
 import { createPdfTemplatesHandler } from './modules/pdf-templates-handler.js';
+import { createOrderDocumentsHandler } from './modules/order-documents-handler.js';
 import { createTaskHandler } from './modules/task-handler.js';
 import { createDeadlineHandler } from './modules/deadline-handler.js';
 import { createHttpHelpers } from './modules/http.js';
@@ -375,6 +376,7 @@ const { handleMediaUpload, handleMediaDelete, handleMediaList } = createMediaHan
 const { handlePortfolio }     = createPortfolioHandler({ sbFetch, ok, err });
 const { handleArticles }      = createArticlesHandler({ sbFetch, ok, err });
 const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
+const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err, respond, insertTimeline });
 
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
 const handleDeadlines = createDeadlineHandler({ sbFetch, ok, err, respond });
@@ -419,7 +421,7 @@ async function handleLogin(request, env, origin) {
   if (blocked) {
     return new Response(
       JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.` }),
-      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), 'Access-Control-Allow-Origin': origin } },
+      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), ...corsHeaders(origin) } },
     );
   }
 
@@ -2328,6 +2330,7 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         handleOrderTimeline,
         handleOrderAttachments,
         handleOrderTrelloCard,
+        handleOrderDocuments,
         handleOrderPayments,
         handleOrderItems,
         handleOrders,
