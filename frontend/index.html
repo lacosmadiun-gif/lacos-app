@@ -10090,18 +10090,17 @@
                   : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
               </div>
               <details class="od-acc">
-                <summary><span>Catatan</span>${o.catatan ? `<span class="od-acc-meta">${esc(o.catatan.slice(0,40))}</span>` : ''}</summary>
+                <summary><span>Catatan</span>${o.catatan ? `<span class="od-acc-meta">${esc(o.catatan.slice(0,40))}${o.catatan.length>40?'…':''}</span>` : ''}</summary>
                 <div class="od-acc-body"><div class="od-section">
-                  <textarea class="inp" id="ord-cat-inp" rows="3" style="width:100%;box-sizing:border-box;resize:vertical" ${canEditCatatan ? `onblur="saveOrdCatatan(this.value)"` : 'disabled'}>${esc(o.catatan || '')}</textarea>
+                  <textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical" ${canEditCatatan ? `onblur="saveOrdCatatan(this.value)"` : 'disabled'}>${esc(o.catatan || '')}</textarea>
+                  ${canEditCatatan ? '<div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:4px"></div>' : ''}
                 </div></div>
               </details>
               <details class="od-acc">
                 <summary><span>Lampiran (${_ojAttachments.length})</span></summary>
                 <div class="od-acc-body"><div class="od-section">
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                    <input type="file" id="ord-att-file" style="display:none" onchange="onOrdAttachmentPicked(event)">
-                    <button class="btn btn-sm btn-acc" onclick="pickOrdAttachment()" ${canManageAttachment ? '' : 'disabled'}>Upload Lampiran</button>
-                  </div>
+                  <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
+                  ${canManageAttachment ? `<div id="ord-att-drop" class="att-drop" onclick="pickOrdAttachment()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrdAttDrop(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span class="att-drop-lbl">Klik atau seret file ke sini</span><span class="att-drop-sub">Semua format · bisa pilih banyak sekaligus</span></div>` : ''}
                   <div style="display:grid;gap:5px">
                     ${_ojAttachments.length ? _ojAttachments.map((a, attIdx) => {
                       const attUrl = orderAttachmentUrl(a);
@@ -10112,7 +10111,8 @@
                           : `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`)
                         : '';
                       return `
-                      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius: var(--r-sm);background:var(--card2)">
+                      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
+                        <div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>
                         <div style="min-width:0;flex:1">
                           <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</div>
                           <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
@@ -10123,7 +10123,7 @@
                         </div>
                       </div>`;
                     }).join('')
-                    : `<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran · card Trello dibuat otomatis saat upload</div>`}
+                    : `<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>`}
                   </div>
                 </div></div>
               </details>
@@ -10631,13 +10631,19 @@
             } catch { toast('Gagal simpan pengaturan pajak'); }
           }
           async function saveOrdCatatan(val) {
+            const inp = document.getElementById('ord-cat-inp');
+            const sts = document.getElementById('ord-cat-sts');
             try {
               await api('PUT', `/orders/${_oj.id}`, { catatan: val || null });
               _oj.catatan = val;
               const i = ORDERS.findIndex((o) => o.id === _oj.id);
               if (i >= 0) ORDERS[i].catatan = val;
               syncTimelineOrderSideData();
-            } catch { }
+              if (inp) { inp.style.borderColor = 'var(--green)'; setTimeout(() => { const el = document.getElementById('ord-cat-inp'); if (el) el.style.borderColor = ''; }, 1500); }
+              if (sts) { sts.textContent = 'Tersimpan'; sts.style.color = 'var(--green)'; setTimeout(() => { const el = document.getElementById('ord-cat-sts'); if (el) el.textContent = ''; }, 2500); }
+            } catch {
+              if (sts) { sts.textContent = 'Gagal menyimpan'; sts.style.color = 'var(--err)'; }
+            }
           }
           async function saveOrdType(val) {
             if (!_oj) return;
@@ -10764,19 +10770,53 @@
           }
 
           async function onOrdAttachmentPicked(ev) {
-            const file = ev?.target?.files?.[0];
-            if (!file || !_oj?.id) return;
-            const fd = new FormData();
-            fd.append('file', file);
-            try {
-              await apiForm('POST', `/orders/${_oj.id}/attachments`, fd);
-              await refreshOrdAttachments();
-              syncTimelineOrderSideData();
-              _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
-              renderOrdModal();
-              toast('Lampiran diupload');
-            } catch { }
+            const files = Array.from(ev?.target?.files || []);
+            if (!files.length || !_oj?.id) return;
+            await _uploadOrdFiles(files);
             if (ev?.target) ev.target.value = '';
+          }
+
+          async function onOrdAttDrop(ev) {
+            ev.preventDefault();
+            const dz = document.getElementById('ord-att-drop');
+            if (dz) dz.classList.remove('over');
+            const files = Array.from(ev.dataTransfer?.files || []);
+            if (!files.length || !_oj?.id) return;
+            await _uploadOrdFiles(files);
+          }
+
+          async function _uploadOrdFiles(files) {
+            const dz = document.getElementById('ord-att-drop');
+            let ok = 0, fail = 0;
+            for (let i = 0; i < files.length; i++) {
+              const f = files[i];
+              if (dz) dz.innerHTML = `<span class="att-drop-lbl">Mengupload ${i + 1} dari ${files.length}...</span><span class="att-drop-sub">${esc(f.name)}</span>`;
+              try {
+                const fd = new FormData();
+                fd.append('file', f);
+                await apiForm('POST', `/orders/${_oj.id}/attachments`, fd);
+                ok++;
+              } catch { fail++; }
+            }
+            await refreshOrdAttachments();
+            syncTimelineOrderSideData();
+            _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
+            renderOrdModal();
+            toast(fail ? `${ok} lampiran diupload, ${fail} gagal` : `${ok} lampiran diupload`);
+          }
+
+          function attTypeIcon(name, mime) {
+            name = String(name || '').toLowerCase();
+            mime = String(mime || '').toLowerCase();
+            if (/^image\//.test(mime) || /\.(png|jpe?g|webp|gif|bmp|svg)$/.test(name))
+              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+            if (/application\/pdf/.test(mime) || /\.pdf$/.test(name))
+              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--err)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>';
+            if (/^video\//.test(mime) || /\.(mp4|mov|avi|mkv|webm)$/.test(name))
+              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>';
+            if (/\.(xlsx?|ods|csv)$/.test(name))
+              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+            return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
           }
 
           function renderProdFotoList() {
