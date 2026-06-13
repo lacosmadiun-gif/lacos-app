@@ -168,35 +168,72 @@ cd lacos-app/mobile && npm install
 
 ## Deploy
 
+### Procedure Umum
+
 ```powershell
-# Worker (wajib npm install dulu jika baru clone)
+# 1. Worker (wajib npm install dulu jika baru clone)
 cd worker ; npm install ; wrangler deploy
 
-# Webapp Frontend — cukup commit + push, CF auto-deploy
+# 2. Frontend — VERIFY CF Pages config DULU sebelum push
+#    (Jangan asumsi auto-deploy — config pernah bermasalah)
 git push origin main
+#    Monitor: https://dash.cloudflare.com → database-app-csk → Deployments
+#    Tunggu deployment selesai sebelum lanjut ke step lain
 
-# Landing Page — cukup commit + push, CF auto-deploy
-git push origin main
+# 3. Jika manual deploy diperlukan (emergencies only):
+#    Pastikan local state BERSIH dan SYNC dengan remote
+wrangler pages deploy frontend/ --project-name database-app-csk
+git add SEMUA_CHANGES && git commit && git push  # sync state kembali ke GitHub
 ```
 
-### CF Pages — Konfigurasi sudah benar (jangan diubah)
+### CF Pages Configuration Check (SEBELUM PUSH)
 
-Project `database-app-csk`:
-- **Root directory**: `frontend` — CF serve langsung dari folder `frontend/`
-- **Build output**: (kosong) — no build step, static file
-- **Production branch**: `main`
-- **Automatic deployments**: Enabled
-- **Build watch paths (Include)**: `frontend/**`
+**Sebelum `git push` untuk frontend changes, WAJIB verify:**
 
-Karena watch paths include `frontend/**`, CF Pages hanya trigger build kalau push mengandung perubahan di `frontend/`. Push yang hanya menyentuh `worker/`, `memory/`, `CLAUDE.md`, dsb. → CF skip (tidak perlu deploy CF Pages).
+```powershell
+# Dashboard: https://dash.cloudflare.com → database-app-csk
+# Cek:
+# 1. Root directory: "frontend" (bukan "." atau root)
+# 2. Build output: (kosong/blank)
+# 3. Production branch: "main"
+# 4. Build watch paths (Include): "frontend/**"
+# 5. Automatic deployments: Enabled
+```
 
-> **JANGAN jalankan `wrangler pages deploy` untuk frontend** kecuali emergency.
-> Manual deploy dari local working tree yang tidak sync akan **overwrite** versi yang benar dengan versi lama.
-> Kalau terpaksa manual deploy, pastikan local bersih dan sync dengan remote dulu, lalu commit + push state yang sama setelahnya.
+**Jika config salah:**
+- Jangan push dulu
+- Fix config di Cloudflare dashboard
+- Tunggu ~2 menit untuk sinkronisasi
+- Kemudian push
 
-Worker belum Git-connected/deploy otomatis. Untuk perubahan `worker/`, deploy tetap manual via `wrangler deploy` sampai workflow CI dibuat.
+**Catatan:** CF Pages config pernah meleset publish repo root (bukan hanya `frontend/`). Kalau Pages terdeteksi salah setelan, **jangan assume auto-deploy**. Manual check setiap kali ada perubahan frontend yang critical.
 
-Manual `wrangler pages deploy . --project-name lacos-landing` untuk landing hanya emergency. Jika terpaksa manual deploy, commit dan push state yang sama segera setelahnya agar GitHub tetap source of truth.
+### Worker Deployment
+
+- Manual via `wrangler deploy` dari folder `worker/`
+- CI/CD belum ada (TODO: setup automatic deploy on git push)
+- Dry-run: `wrangler deploy --dry-run` untuk verify sebelum actual deploy
+
+### Emergency Manual Deploy (Terakhir Resort)
+
+**Hanya jika auto-deploy benar-benar gagal dan urgent:**
+
+```powershell
+# Verify local state BERSIH
+git status
+# Pastikan semua changes sudah commit
+
+# Manual deploy
+wrangler pages deploy frontend/ --project-name database-app-csk
+
+# SEGERA push state ke GitHub agar GitHub tetap source of truth
+git add . && git commit -m "chore: sync after manual CF Pages deploy" && git push origin main
+```
+
+> ⚠️ **JANGAN:** 
+> - Deploy dari local tree yang tidak sync dengan remote (overwrite risk)
+> - Assume auto-deploy tanpa verify Pages config
+> - Lupa push state kembali ke GitHub setelah manual deploy
 
 ### Catatan: "0 files uploaded (N already uploaded)"
 

@@ -46,11 +46,18 @@ This file captures the latest project state in the repo root so new agents do no
 ### Deployment Order
 1. Apply migrations (Supabase): `20260614100000` → `20260614110000`
 2. Deploy worker: `wrangler deploy` dari folder `worker/`
-3. Push frontend: `git push origin main` (CF Pages auto-deploy)
+3. **VERIFY CF Pages config** (jangan asumsi auto-deploy):
+   - Check root directory = "frontend" (bukan "." atau root)
+   - Check build watch paths include "frontend/**"
+   - Pastikan config correct sebelum push (Pages config pernah meleset publish repo root)
+4. Push frontend: `git push origin main`
+5. Monitor CF Pages dashboard untuk deployment status (jangan assume instant)
 
 ### Reference
 - Baca `CLAUDE.md` section "Finance Scope — ACCRUAL ACCOUNTING" untuk details
-- Baca `memory/project_journal_sot.md` + `memory/project_coa_doubleentry.md` untuk technical deep-dive
+- Baca `CLAUDE.md` section "Deploy" untuk procedure & safety checks
+- Baca `FINANCE_ARCHITECTURE.md` untuk technical deep-dive
+- Baca `memory/project_journal_sot.md` + `memory/project_coa_doubleentry.md` untuk akuntansi context
 
 ---
 
