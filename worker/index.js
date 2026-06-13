@@ -146,30 +146,28 @@ function makeCookieHeader(name, value, maxAge, clear = false, session = false, o
 // RATE LIMITING (pakai KV)
 // TTL hanya di-set pada attempt pertama — supaya window tidak reset setiap gagal
 // ─────────────────────────────────────────────────────────────────────────────
-async function checkRateLimit(env, ip) {
+async function checkRateLimit(env, email) {
   if (!env.SESSIONS) return false;
-  const key = `ratelimit:${ip}`;
-  const { value: raw, metadata } = await env.SESSIONS.getWithMetadata(key);
+  const key = `ratelimit:${email}`;
+  const { value: raw } = await env.SESSIONS.getWithMetadata(key);
   const attempts = raw ? parseInt(raw) : 0;
-  if (attempts >= LOGIN_MAX_ATTEMPTS) return true; // blocked
+  if (attempts >= LOGIN_MAX_ATTEMPTS) return true;
   if (attempts === 0) {
-    // Attempt pertama: set dengan TTL (window mulai dari sini)
     await env.SESSIONS.put(key, '1', { expirationTtl: LOGIN_WINDOW_SEC });
   } else {
-    // Attempt berikutnya: increment tanpa reset TTL
     await env.SESSIONS.put(key, String(attempts + 1));
   }
   return false;
 }
 
-async function clearRateLimit(env, ip) {
+async function clearRateLimit(env, email) {
   if (!env.SESSIONS) return;
-  await env.SESSIONS.delete(`ratelimit:${ip}`);
+  await env.SESSIONS.delete(`ratelimit:${email}`);
 }
 
-async function getRateLimitAttempts(env, ip) {
+async function getRateLimitAttempts(env, email) {
   if (!env.SESSIONS) return 0;
-  const raw = await env.SESSIONS.get(`ratelimit:${ip}`);
+  const raw = await env.SESSIONS.get(`ratelimit:${email}`);
   return raw ? parseInt(raw) : 0;
 }
 
@@ -414,17 +412,6 @@ async function requireAuth(request, env) {
 
 // POST /auth/login
 async function handleLogin(request, env, origin) {
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-
-  // Rate limit check
-  const blocked = await checkRateLimit(env, ip);
-  if (blocked) {
-    return new Response(
-      JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.` }),
-      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), ...corsHeaders(origin) } },
-    );
-  }
-
   let email, password;
   try {
     ({ email, password } = await request.json());
@@ -436,9 +423,18 @@ async function handleLogin(request, env, origin) {
     return err('Email dan password wajib diisi', 400, origin);
   }
 
+  // Rate limit per email (bukan IP — office bisa share IP yang sama)
+  const blocked = await checkRateLimit(env, email);
+  if (blocked) {
+    return new Response(
+      JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.` }),
+      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), ...corsHeaders(origin) } },
+    );
+  }
+
   const { ok: signedIn, data } = await sbSignIn(env, email, password);
   if (!signedIn || !data.user) {
-    const attempts = await getRateLimitAttempts(env, ip);
+    const attempts = await getRateLimitAttempts(env, email);
     const remaining = Math.max(0, LOGIN_MAX_ATTEMPTS - attempts);
     const msg = remaining > 0
       ? `Email atau password salah. Sisa percobaan: ${remaining}`
@@ -447,7 +443,7 @@ async function handleLogin(request, env, origin) {
   }
 
   // Login berhasil — reset rate limit
-  await clearRateLimit(env, ip);
+  await clearRateLimit(env, email);
 
   // Ambil role + nama + permissions dari app_users JOIN roles
   const { data: appUserData } = await sbFetch(env, `/app_users?id=eq.${data.user.id}&select=*,roles(permissions)`);
@@ -1943,24 +1939,33 @@ async function handleTrelloProxyImage(request, env, origin) {
   if (!url) return err('Parameter url diperlukan', 400, origin);
 
   const isTrelloCom = url.startsWith('https://trello.com/') || url.startsWith('https://api.trello.com/');
-  const isTrelloS3  = url.includes('.amazonaws.com/');
+  const isTrelloS3  = url.startsWith('https://trello-attachments.s3.amazonaws.com/') ||
+                      url.startsWith('https://d2k1ftgv7pobq7.cloudfront.net/');
   if (!isTrelloCom && !isTrelloS3) return err('URL tidak valid', 400, origin);
 
   const key   = env.TRELLO_API_KEY;
   const token = env.TRELLO_API_TOKEN;
   if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
 
-  let fetchUrl;
-  if (isTrelloCom) {
+  let imgRes;
+  if (!isTrelloCom) {
+    // S3 CDN — public, no auth needed
+    try { imgRes = await fetch(url); } catch { return err('Gagal menghubungi CDN', 502, origin); }
+  } else if (url.includes('/download/')) {
+    // Web download URL: fetch with OAuth header → Trello redirects to S3 → CF follows transparently
+    // Authorization header is stripped on cross-origin redirect (trello.com → amazonaws.com) so S3 is fine
+    try {
+      imgRes = await fetch(url, {
+        headers: { 'Authorization': `OAuth oauth_consumer_key="${key}", oauth_token="${token}"` },
+      });
+    } catch { return err('Gagal menghubungi Trello', 502, origin); }
+  } else {
+    // Other api.trello.com endpoints — query params auth
     const apiUrl = url.replace('https://trello.com/', 'https://api.trello.com/');
     const sep = apiUrl.includes('?') ? '&' : '?';
-    fetchUrl = `${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
-  } else {
-    fetchUrl = url; // S3 CDN — public, no auth needed
+    const fetchUrl = `${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+    try { imgRes = await fetch(fetchUrl); } catch { return err('Gagal menghubungi Trello', 502, origin); }
   }
-
-  let imgRes;
-  try { imgRes = await fetch(fetchUrl); } catch { return err('Gagal menghubungi Trello', 502, origin); }
   if (!imgRes.ok) return err(`Trello: ${imgRes.status}`, 502, origin);
 
   return new Response(imgRes.body, {

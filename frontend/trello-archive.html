@@ -112,6 +112,48 @@ select:focus,.nip:focus{border-color:var(--accent)}
 .chip:hover{border-color:var(--accent);color:var(--accent)}
 .chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
 
+/* ─ Date Picker ─ */
+.dp-wrap{position:relative;display:inline-flex;align-items:center}
+.dp-trigger{display:flex;align-items:center;gap:6px;padding:0 10px;height:32px;min-width:110px;background:var(--s2);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;color:var(--text);user-select:none;white-space:nowrap;transition:border-color .15s}
+.dp-trigger:hover{border-color:var(--border2)}
+.dp-trigger.open{border-color:var(--accent)}
+.dp-ico{color:var(--muted);flex-shrink:0}
+.dp-trigger.open .dp-ico{color:var(--accent)}
+.dp-val{flex:1;overflow:hidden;text-overflow:ellipsis}
+.dp-val.ph{color:var(--muted)}
+#dp-cal{position:fixed;z-index:99999;display:none;background:var(--card);border:1px solid var(--border2);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.6);width:282px;overflow:hidden}
+#dp-cal.dp-open{display:block;animation:dpIn .12s ease}
+@keyframes dpIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.dp-cal-inner{padding:12px;position:relative}
+.dp-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dp-nav-btn{width:28px;height:28px;border-radius:6px;border:none;cursor:pointer;background:var(--card2);color:var(--text2);display:flex;align-items:center;justify-content:center;transition:background .12s,color .12s}
+.dp-nav-btn:hover{background:var(--accent-dim);color:var(--accent)}
+.dp-nav-title{font-size:13px;font-weight:700;color:var(--text);cursor:pointer;padding:4px 8px;border-radius:6px;transition:background .12s;user-select:none}
+.dp-nav-title:hover{background:var(--card2)}
+.dp-daynames{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
+.dp-dn{text-align:center;font-size:10px;font-weight:700;color:var(--muted);padding:3px 0;letter-spacing:.04em}
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:12px;cursor:pointer;position:relative;color:var(--text);border:none;background:transparent;font-family:'Plus Jakarta Sans',sans-serif;transition:background .1s,color .1s}
+.dp-cell:hover:not(.dp-other){background:var(--card2)}
+.dp-cell.dp-other{color:var(--muted);opacity:.3;pointer-events:none}
+.dp-cell.dp-today{color:var(--accent);font-weight:700}
+.dp-cell.dp-today::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent)}
+.dp-cell.dp-sel{background:var(--accent)!important;color:#fff!important;font-weight:700}
+.dp-cell.dp-sel.dp-today::after{background:rgba(255,255,255,.6)}
+.dp-cal-footer{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--border)}
+.dp-btn-c{flex:1;padding:7px;border:1px solid var(--border2);border-radius:8px;background:transparent;color:var(--text2);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;cursor:pointer;transition:border-color .12s,color .12s}
+.dp-btn-c:hover{color:var(--text);border-color:var(--border2)}
+.dp-btn-ok{flex:2;padding:7px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:opacity .12s}
+.dp-btn-ok:hover{opacity:.88}
+.dp-my{position:absolute;inset:0;background:var(--card);border-radius:12px;z-index:2;padding:12px;display:none;flex-direction:column;gap:8px}
+.dp-my.dp-my-open{display:flex;animation:dpIn .1s ease}
+.dp-my-nav{display:flex;align-items:center;justify-content:space-between}
+.dp-my-title{font-size:13px;font-weight:700;color:var(--text)}
+.dp-my-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.dp-mc{padding:8px 2px;border-radius:6px;font-size:11.5px;text-align:center;cursor:pointer;color:var(--text2);border:none;background:none;font-family:'Plus Jakarta Sans',sans-serif;transition:background .1s,color .1s}
+.dp-mc:hover{background:var(--card2);color:var(--text)}
+.dp-mc.dp-mc-on{background:var(--accent-dim);color:var(--accent);font-weight:700}
+
 /* ─ Results ─ */
 .rh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .rc{font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--muted)}
@@ -415,10 +457,20 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
       <span class="fl"><svg width="12" height="12"><use href="#ic-board"/></svg><span id="flB">Board</span>:</span>
       <select id="bfil" onchange="doFilter()"><option value="" id="oAB">Semua Board</option></select>
       <span class="dv"></span>
-      <span class="fl"><svg width="12" height="12"><use href="#ic-cal"/></svg><span id="flD">Tanggal</span>:</span>
-      <input type="number" class="nip" id="fd" placeholder="Hari" min="1" max="31" oninput="doFilter()">
-      <select id="fm" onchange="doFilter()"><option value="" id="oAM">Semua Bulan</option></select>
-      <select id="fy" onchange="doFilter()"><option value="" id="oAY">Tahun</option></select>
+      <span class="fl"><svg width="12" height="12"><use href="#ic-cal"/></svg><span id="flD">Periode</span>:</span>
+      <div class="dp-wrap">
+        <button class="dp-trigger" id="dpFrom-trigger" onclick="dpToggle('dpFrom')">
+          <svg class="dp-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span class="dp-val ph" id="dpFrom-label">Dari</span>
+        </button>
+      </div>
+      <span style="color:var(--muted);font-size:11px">→</span>
+      <div class="dp-wrap">
+        <button class="dp-trigger" id="dpTo-trigger" onclick="dpToggle('dpTo')">
+          <svg class="dp-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span class="dp-val ph" id="dpTo-label">Sampai</span>
+        </button>
+      </div>
       <span class="dv"></span>
       <span class="fl"><svg width="12" height="12"><use href="#ic-sort"/></svg><span id="flS">Urut</span>:</span>
       <select id="ss" onchange="doFilter()">
@@ -590,7 +642,6 @@ function applyLang(){
   g('loadTxt').textContent=l.lbtn;
   g('qi').placeholder=l.qph;
   g('oAB').textContent=l.ab;
-  g('oAY').textContent=l.ay;
   g('oNw').textContent=l.nw;
   g('oOl').textContent=l.ol;
   g('oAZ').textContent=l.az;
@@ -610,15 +661,9 @@ function applyLang(){
   if(g('mCommentBox')) g('mCommentBox').textContent=lang==='id'?'Tulis komentar...':'Write a comment...';
   if(g('mOpenTxt')) g('mOpenTxt').textContent=l.otr;
   g('logBtnTxt').textContent=l.log;
-  rebuildMonths();
   if(cards.length) doFilter();
 }
 
-function rebuildMonths(){
-  const s=g('fm'),cur=s.value;
-  s.innerHTML=`<option value="">${T('am')}</option>`;
-  T('months').forEach((m,i)=>{const o=document.createElement('option');o.value=i+1;o.textContent=m;if((i+1)==cur)o.selected=true;s.appendChild(o);});
-}
 
 // ── Load ──────────────────────────────────────────────────────────────────
 async function load(){
@@ -647,7 +692,6 @@ async function load(){
     bf.innerHTML=`<option value="">${T('ab')}</option>`;
     bl.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=b.name;bf.appendChild(o);});
 
-    const ys=new Set();
 
     for(let i=0;i<bl.length;i++){
       const b=bl[i];
@@ -692,7 +736,6 @@ async function load(){
           cards.push({...c,board:b.name,boardId:b.id,boardUrl:b.url,
             attachments:atts,imageAttachments:imgs,
             coverUrl,coverColor,coverBright,hasCover});
-          if(c.dateLastActivity) ys.add(new Date(c.dateLastActivity).getFullYear());
 
         });
         addLog(`${b.name}: ${cs.length} cards`,'ok');
@@ -700,9 +743,6 @@ async function load(){
       }catch(e){addLog(`${b.name}: failed – ${e.message}`,'err');}
     }
 
-    const yf=g('fy');
-    yf.innerHTML=`<option value="">${T('ay')}</option>`;
-    [...ys].sort((a,b)=>b-a).forEach(y=>{const o=document.createElement('option');o.value=y;o.textContent=y;yf.appendChild(o);});
 
     g('stN').textContent=cards.length;
     g('siN').textContent=cards.filter(c=>c.hasCover||c.imageAttachments.length>0).length;
@@ -747,8 +787,8 @@ function signOut(){
 }
 
 function resetF(){
-  g('qi').value='';g('bfil').value='';g('fd').value='';
-  g('fm').value='';g('fy').value='';g('ss').value='date';
+  g('qi').value='';g('bfil').value='';g('ss').value='date';
+  dpClear('dpFrom'); dpClear('dpTo');
   fI=false;fA=false;g('chI').className='chip';g('chA').className='chip';
   doFilter();
 }
@@ -812,10 +852,11 @@ function parseSyntax(raw){
 function doFilter(){
   const raw = g('qi').value.toLowerCase().trim();
   const syn = parseSyntax(raw);
-  const bF  = g('bfil').value;
-  const day = parseInt(g('fd').value)||0;
-  const month = parseInt(g('fm').value)||0;
-  const year  = parseInt(g('fy').value)||0;
+  const bF    = g('bfil').value;
+  const from  = dpVal('dpFrom');
+  const to    = dpVal('dpTo');
+  const dtFrom = from ? new Date(from) : null;
+  const dtTo   = to   ? new Date(to + 'T23:59:59') : null;
   const sort  = g('ss').value;
 
   let r = cards.filter(c => {
@@ -824,11 +865,10 @@ function doFilter(){
     if(fA && !c.attachments.length) return false;
     if(c.dateLastActivity){
       const dt = new Date(c.dateLastActivity);
-      if(year  && dt.getFullYear() !== year)   return false;
-      if(month && dt.getMonth()+1 !== month)   return false;
-      if(day   && dt.getDate() !== day)        return false;
-      if(syn.after  && dt < syn.after)         return false;
-      if(syn.before && dt > syn.before)        return false;
+      if(dtFrom && dt < dtFrom)              return false;
+      if(dtTo   && dt > dtTo)               return false;
+      if(syn.after  && dt < syn.after)      return false;
+      if(syn.before && dt > syn.before)     return false;
     }
     if(syn.board  && !c.board.toLowerCase().includes(syn.board))   return false;
     if(syn.label  && !(c.labels||[]).some(l=>(l.name||'').toLowerCase().includes(syn.label)||(l.color||'').toLowerCase().includes(syn.label))) return false;
@@ -1219,6 +1259,199 @@ document.addEventListener('keydown', e => {
 applyLang();
 document.addEventListener('DOMContentLoaded', load);
 
+
+// ── Date Picker ───────────────────────────────────────────────────────────
+const _BULAN  = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const _BULAN3 = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+const _HARI   = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const _DP = {};
+let _dpActiveId = null;
+
+(function(){
+  const el = document.createElement('div');
+  el.id = 'dp-cal';
+  el.innerHTML = `
+    <div class="dp-cal-inner">
+      <div class="dp-my" id="dp-my">
+        <div class="dp-my-nav">
+          <button class="dp-nav-btn" onclick="_dpMyNavY(-1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2L3 6l4 4"/></svg></button>
+          <span class="dp-my-title" id="dp-my-title"></span>
+          <button class="dp-nav-btn" onclick="_dpMyNavY(1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 2l4 4-4 4"/></svg></button>
+        </div>
+        <div class="dp-my-grid" id="dp-my-grid"></div>
+      </div>
+      <div class="dp-nav">
+        <button class="dp-nav-btn" onclick="_dpNavMonth(-1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2L3 6l4 4"/></svg></button>
+        <span class="dp-nav-title" id="dp-nav-title" onclick="_dpOpenMy()"></span>
+        <button class="dp-nav-btn" onclick="_dpNavMonth(1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 2l4 4-4 4"/></svg></button>
+      </div>
+      <div class="dp-daynames" id="dp-daynames"></div>
+      <div class="dp-grid" id="dp-grid"></div>
+    </div>
+    <div class="dp-cal-footer">
+      <button class="dp-btn-c" onclick="_dpCancel()">Batal</button>
+      <button class="dp-btn-ok" onclick="_dpConfirm()">Pilih</button>
+    </div>`;
+  document.body.appendChild(el);
+  document.addEventListener('click', e => {
+    if (!_dpActiveId) return;
+    const cal = document.getElementById('dp-cal');
+    const tr  = document.getElementById(_dpActiveId + '-trigger');
+    if (cal && !cal.contains(e.target) && tr && !tr.contains(e.target)) _dpClose();
+  });
+})();
+
+function dpInit(id, opts={}) {
+  const now = new Date();
+  _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || 'Pilih tanggal', onChange: opts.onChange || null };
+}
+
+function dpToggle(id) {
+  if (!_DP[id]) return;
+  if (_dpActiveId === id && document.getElementById('dp-cal').classList.contains('dp-open')) { _dpClose(); return; }
+  _dpClose();
+  _dpActiveId = id;
+  const s = _DP[id];
+  if (s.sel) { const p = s.sel.split('-').map(Number); s.vY = p[0]; s.vM = p[1]-1; }
+  _dpRenderDayNames(); _dpRenderNav(); _dpRenderGrid();
+  document.getElementById('dp-cal').classList.add('dp-open');
+  document.getElementById('dp-my').classList.remove('dp-my-open');
+  const tr = document.getElementById(id + '-trigger');
+  if (tr) {
+    const r = tr.getBoundingClientRect(), calW = 282, calH = 330;
+    let top = r.bottom + 6, left = r.left;
+    if (left + calW > window.innerWidth - 8) left = window.innerWidth - calW - 8;
+    if (top + calH > window.innerHeight - 8) top = r.top - calH - 6;
+    const cal = document.getElementById('dp-cal');
+    cal.style.top = top + 'px'; cal.style.left = left + 'px';
+    tr.classList.add('open');
+  }
+}
+
+function _dpClose() {
+  document.getElementById('dp-cal').classList.remove('dp-open');
+  if (_dpActiveId) {
+    const tr = document.getElementById(_dpActiveId + '-trigger');
+    if (tr) tr.classList.remove('open');
+    _dpActiveId = null;
+  }
+}
+
+function _dpCancel() { _dpClose(); }
+
+function _dpConfirm() {
+  if (!_dpActiveId) return;
+  const s = _DP[_dpActiveId];
+  if (s.sel) {
+    _dpSyncLabel(_dpActiveId, s.sel);
+    if (s.onChange) s.onChange(s.sel);
+  }
+  _dpClose();
+}
+
+function _dpSyncLabel(id, ds) {
+  const lbl = document.getElementById(id + '-label');
+  const tr  = document.getElementById(id + '-trigger');
+  if (!lbl) return;
+  if (ds) {
+    const [y,m,d] = ds.split('-');
+    lbl.textContent = `${parseInt(d)} ${_BULAN3[parseInt(m)-1]} ${y}`;
+    lbl.classList.remove('ph');
+  } else {
+    lbl.textContent = (_DP[id]||{}).ph || 'Pilih tanggal';
+    lbl.classList.add('ph');
+  }
+}
+
+function dpClear(id) {
+  if (_DP[id]) { _DP[id].sel = null; }
+  _dpSyncLabel(id, null);
+}
+
+function dpVal(id) { return (_DP[id]||{}).sel || ''; }
+
+function _dpTodayStr() { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+function _dpRenderDayNames() {
+  document.getElementById('dp-daynames').innerHTML = _HARI.map(h=>`<div class="dp-dn">${h}</div>`).join('');
+}
+
+function _dpRenderNav() {
+  if (!_dpActiveId) return;
+  const s = _DP[_dpActiveId];
+  document.getElementById('dp-nav-title').textContent = `${_BULAN[s.vM]} ${s.vY}`;
+}
+
+function _dpRenderGrid() {
+  if (!_dpActiveId) return;
+  const s = _DP[_dpActiveId];
+  const today = _dpTodayStr();
+  const first = new Date(s.vY, s.vM, 1).getDay();
+  const days  = new Date(s.vY, s.vM+1, 0).getDate();
+  const prevD = new Date(s.vY, s.vM, 0).getDate();
+  let html = '';
+  for (let i = 0; i < first; i++) {
+    html += `<button class="dp-cell dp-other">${prevD - first + 1 + i}</button>`;
+  }
+  for (let d = 1; d <= days; d++) {
+    const ds = `${s.vY}-${String(s.vM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const cls = [ds===today?'dp-today':'', ds===s.sel?'dp-sel':''].filter(Boolean).join(' ');
+    html += `<button class="dp-cell ${cls}" onclick="_dpPickCell('${ds}')">${d}</button>`;
+  }
+  const rem = 42 - first - days;
+  for (let i = 1; i <= rem; i++) html += `<button class="dp-cell dp-other">${i}</button>`;
+  document.getElementById('dp-grid').innerHTML = html;
+}
+
+function _dpNavMonth(dir) {
+  if (!_dpActiveId) return;
+  const s = _DP[_dpActiveId];
+  let m = s.vM + dir, y = s.vY;
+  if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+  s.vM = m; s.vY = y;
+  _dpRenderNav(); _dpRenderGrid();
+}
+
+function _dpPickCell(ds) {
+  if (!_dpActiveId) return;
+  _DP[_dpActiveId].sel = ds;
+  _dpRenderGrid();
+}
+
+function _dpOpenMy() {
+  if (!_dpActiveId) return;
+  _DP[_dpActiveId].myY = _DP[_dpActiveId].vY;
+  document.getElementById('dp-my').classList.add('dp-my-open');
+  _dpRenderMy();
+}
+
+function _dpRenderMy() {
+  if (!_dpActiveId) return;
+  const s = _DP[_dpActiveId];
+  document.getElementById('dp-my-title').textContent = s.myY;
+  document.getElementById('dp-my-grid').innerHTML = _BULAN3.map((b,i) => {
+    const on = i === s.vM && s.myY === s.vY ? ' dp-mc-on' : '';
+    return `<button class="dp-mc${on}" onclick="_dpPickMy(${i})">${b}</button>`;
+  }).join('');
+}
+
+function _dpPickMy(m) {
+  if (!_dpActiveId) return;
+  const s = _DP[_dpActiveId];
+  s.vM = m; s.vY = s.myY;
+  document.getElementById('dp-my').classList.remove('dp-my-open');
+  _dpRenderNav(); _dpRenderGrid();
+}
+
+function _dpMyNavY(dir) {
+  if (!_dpActiveId) return;
+  _DP[_dpActiveId].myY += dir;
+  _dpRenderMy();
+}
+
+// Init date pickers
+dpInit('dpFrom', { ph: 'Dari', onChange: () => doFilter() });
+dpInit('dpTo',   { ph: 'Sampai', onChange: () => doFilter() });
 </script>
 </body>
 </html>
