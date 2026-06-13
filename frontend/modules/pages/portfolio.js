@@ -46,7 +46,6 @@
           // type='url'     → sudah ada di R2/eksternal, url = final URL
           // type='pending' → file lokal belum diupload, preview = blob URL sementara
           let _pfFotos = [];
-          let _prodFotos = [];
 
           function rPortfolioFotoList() {
             const el = document.getElementById('portfolio-foto-list');
