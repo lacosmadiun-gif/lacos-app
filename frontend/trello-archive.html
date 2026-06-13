@@ -794,7 +794,7 @@ async function load(){
     setS('ok',msg);toast(msg,'ok');
     addLog(`Done. Total: ${cards.length}`,'ok');
     doFilter();
-    clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_tActive=null;_tDisp=_tTgt;_tDraw();setTimeout(()=>_TO.classList.add('t-out'),80);
+    clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_tActive=null;_lpCur=100;_tDisp=_tTgt;_tDraw();setTimeout(()=>_TO.classList.add('t-out'),80);
   }catch(e){
     clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_TO.classList.add('t-out');
     setS('err',(lang==='id'?'Gagal: ':'Failed: ')+e.message);
