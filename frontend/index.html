@@ -9884,6 +9884,7 @@
               return '';
             };
             const stageHeroHtml = `
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:8px">Progres Pengerjaan</div>
               <div class="od-stage-row">
                 ${_stageKeys.map((key, i) => {
                   const cls = getStageCls(key);
@@ -9912,7 +9913,7 @@
                   </div>`).join('')
               : `<div class="od-check-empty">Belum ada checklist item</div>`;
             const checklistFormHtml = canEditChecklist
-              ? `<div class="od-check-add"><input class="inp" id="ck-new-input" placeholder="Tambah checklist..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-acc" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>`
+              ? `<div class="od-check-add"><input class="inp" id="ck-new-input" placeholder="Tambah checklist..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>`
               : '';
             // ── Stage deadlines list (for live rail) ──
             const _sdColor2 = { overdue: 'var(--accent2)', warning: 'var(--warning)', active: 'var(--success)', completed: 'var(--text3)' };
@@ -9986,14 +9987,11 @@
               </div>` : '';
             const leftBtnHtml = _backToPembukuan
               ? `<button id="mo-ord-left-btn" class="btn btn-outline btn-block" onclick="closeOrdModal()">Kembali</button>` : '';
-            const railFooterHtml = `
+            const _hasFooterContent = !!(actBtnHtml || act2BtnHtml || docActionsHtml || leftBtnHtml);
+            const railFooterHtml = _hasFooterContent ? `
               <div class="od-rail-footer od-rail-card">
-                ${hintHtml}
-                ${actBtnHtml}
-                ${act2BtnHtml}
-                ${docActionsHtml}
-                ${leftBtnHtml}
-              </div>`;
+                ${hintHtml}${actBtnHtml}${act2BtnHtml}${docActionsHtml}${leftBtnHtml}
+              </div>` : '<div class="od-rail-footer"></div>';
             const createdTxt = new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
             const deadlineTxt = o.deadline
               ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -10166,6 +10164,10 @@
                 ${railFooterHtml}`;
             } else {
               railHtml = `
+                <div class="od-rail-kpis">
+                  <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
+                  <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
+                </div>
                 ${showFinanceValues ? `<div>
                   <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
                   <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
