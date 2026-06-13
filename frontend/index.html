@@ -1166,6 +1166,235 @@
       border-color: var(--border2);
     }
 
+    .master-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .master-stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      min-width: 0;
+    }
+
+    .master-stat-lbl {
+      font-size: 10px;
+      color: var(--text3);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: 7px;
+    }
+
+    .master-stat-val {
+      font-size: 22px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: -.7px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .master-stat-sub {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .master-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .master-search {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .master-search svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text3);
+      pointer-events: none;
+    }
+
+    .master-search .inp {
+      width: 100%;
+      padding-left: 34px;
+      box-sizing: border-box;
+      font-size: 12px;
+    }
+
+    .master-count {
+      font-size: 11px;
+      color: var(--text3);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .master-row {
+      cursor: pointer;
+    }
+
+    .master-row:hover {
+      background: rgba(255, 255, 255, .025);
+    }
+
+    body.light .master-row:hover {
+      background: rgba(0, 0, 0, .025);
+    }
+
+    .master-detail-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .master-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 850;
+      flex-shrink: 0;
+    }
+
+    .master-detail-title {
+      font-size: 20px;
+      font-weight: 850;
+      letter-spacing: -.5px;
+      margin-bottom: 4px;
+    }
+
+    .master-detail-sub {
+      font-size: 12px;
+      color: var(--text3);
+      line-height: 1.5;
+    }
+
+    .master-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .master-mini {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
+    }
+
+    .master-mini-lbl {
+      font-size: 10px;
+      color: var(--text3);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 5px;
+    }
+
+    .master-mini-val {
+      font-size: 13px;
+      color: var(--text);
+      font-weight: 750;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .master-section {
+      margin-top: 18px;
+    }
+
+    .master-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      margin-bottom: 9px;
+    }
+
+    .master-list {
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+
+    .master-list-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .master-list-row:last-child {
+      border-bottom: 0;
+    }
+
+    .master-list-main {
+      min-width: 0;
+    }
+
+    .master-list-title {
+      font-weight: 750;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .master-list-sub {
+      margin-top: 3px;
+      color: var(--text3);
+      font-size: 11px;
+    }
+
+    .master-list-meta {
+      text-align: right;
+      color: var(--text2);
+      white-space: nowrap;
+      font-size: 11px;
+    }
+
+    @media (max-width: 900px) {
+      .master-summary,
+      .master-detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      .master-summary,
+      .master-detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .csm {
       border-radius: var(--r);
       padding: 14px;
@@ -3427,6 +3656,15 @@
               + Tambah Supplier
             </button>
           </div>
+          <div class="master-summary stagger" id="sup-summary"></div>
+          <div class="master-toolbar stagger">
+            <div class="master-search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="inp" id="sup-q" placeholder="Cari supplier, PIC, kontak, alamat..." oninput="_supQ=this.value;rSup()">
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="_supQ='';document.getElementById('sup-q').value='';rSup()">Reset</button>
+            <div class="master-count" id="sup-count"></div>
+          </div>
           <div class="card stagger">
             <div class="tw">
               <table>
@@ -3457,6 +3695,15 @@
             <button class="btn btn-acc" onclick="openAddCust()">
               + Tambah Pelanggan
             </button>
+          </div>
+          <div class="master-summary stagger" id="cust-summary"></div>
+          <div class="master-toolbar stagger">
+            <div class="master-search">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="inp" id="cust-q" placeholder="Cari pelanggan, telepon, email, alamat..." oninput="_custQ=this.value;rCust()">
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="_custQ='';document.getElementById('cust-q').value='';rCust()">Reset</button>
+            <div class="master-count" id="cust-count"></div>
           </div>
           <div class="card stagger">
             <div class="tw">
@@ -7493,6 +7740,26 @@
           </div>
         </div>
 
+        <!-- MODAL MASTER DETAIL -->
+        <div class="overlay" id="mo-master-detail">
+          <div class="modal" style="width:780px;max-width:calc(100vw - 28px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
+            <div class="mhd">
+              <span class="mtitle" id="master-detail-title">Detail</span>
+              <button class="btn-icon" onclick="cModal('mo-master-detail')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <div class="mbd" id="master-detail-body" style="overflow-y:auto;flex:1"></div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-master-detail')">Tutup</button>
+              <button class="btn btn-acc" id="master-detail-action" style="display:none"></button>
+            </div>
+          </div>
+        </div>
+
         <!-- MODAL ORDER DETAIL -->
         <div class="overlay" id="mo-ord">
           <div class="modal od-modal-split">
@@ -8221,6 +8488,8 @@
             PRODUCTS = [];
           let CUSTOMERS = [],
             ORDERS = APP_STATE?.get('ORDERS', []) || [];
+          let _supQ = '',
+            _custQ = '';
           let _oj = APP_STATE?.get('_oj', null),
             _ojItems = APP_STATE?.get('_ojItems', []),
             _ojPays = APP_STATE?.get('_ojPays', []),
@@ -12857,28 +13126,239 @@
             ?.addEventListener('scroll', mcCloseAll, { passive: true });
 
           // ── SUPPLIER ──
-          function rSup() {
-            document.getElementById('sup-tb').innerHTML =
-              S.map(
-                (s, i) =>
-                  `<tr><td style="color:var(--text3)">${i + 1}</td><td class="tdn">${esc(s.n)}</td><td style="font-size:11.5px;max-width:180px">${s.a ? esc(s.a.slice(0, 65)) + (s.a.length > 65 ? '…' : '') : '—'}</td><td>${s.p || '—'}</td><td><a href="https://wa.me/${(s.k || '').replace(/\D/g, '')}" target="_blank" style="color:var(--accent2);font-weight:600">${esc(s.k || '—')}</a></td><td><span class="badge bl">${M.filter((m) => m.s === s.n).length} bahan</span></td><td style="width:40px;text-align:center"><button class="dot-btn" onclick="openCtx(event,${i},'sup')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></button></td></tr>`,
-              ).join('') ||
-              `<tr><td colspan="7"><div class="empty"><p style="font-size:12px">Belum ada supplier</p></div></td></tr>`;
+          // Master UI helpers for Supplier and Pelanggan
+          function masterDots() {
+            return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>`;
+          }
+          function masterInitials(name) {
+            return (String(name || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0] || '').join('') || '?').toUpperCase();
+          }
+          function masterDate(v) {
+            if (!v) return '-';
+            const d = new Date(v);
+            if (Number.isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+          }
+          function masterWa(raw) {
+            const n = String(raw || '').replace(/\D/g, '');
+            if (!n) return null;
+            return 'https://wa.me/' + (n.startsWith('0') ? '62' + n.slice(1) : n);
+          }
+          function masterOrderTotal(o) {
+            const values = [o?._total, o?.total_amount, o?.grand_total, o?.total];
+            const raw = values.find(v => Number(v) > 0) ?? values.find(v => v != null) ?? 0;
+            return Number(raw) || 0;
+          }
+          function masterOrderSisa(o) {
+            if (o?._sisa != null) return Number(o._sisa) || 0;
+            const total = masterOrderTotal(o);
+            const paid = Number(o?._paid || 0);
+            return Math.max(0, total - paid);
+          }
+          function masterCustomerOrders(c) {
+            const nm = String(c?.nama || '').toLowerCase();
+            return (ORDERS || []).filter(o => o.customer_id === c.id || (!!nm && String(o.customer_nama || '').toLowerCase() === nm));
+          }
+          function masterSupplierMaterials(s) {
+            return (M || []).filter(m => m.s === s.id || m.s === s.n);
+          }
+          function masterPurchases() {
+            try { return Array.isArray(PURCHASES) ? PURCHASES : []; } catch { return []; }
+          }
+          function masterHutang() {
+            try { return Array.isArray(HUTANG) ? HUTANG : []; } catch { return []; }
+          }
+          function masterSupplierPurchases(s) {
+            return masterPurchases().filter(p => p.supplier_id === s.id || p.suppliers?.nama === s.n);
+          }
+          function masterSupplierHutang(s) {
+            return masterHutang().filter(h => h.supplier_id === s.id || h.suppliers?.nama === s.n);
+          }
+          function masterStatsHtml(items) {
+            return items.map(x => `<div class="master-stat"><div class="master-stat-lbl">${esc(x.label)}</div><div class="master-stat-val" style="${x.color ? `color:${x.color}` : ''}">${esc(x.value)}</div><div class="master-stat-sub">${esc(x.sub || '')}</div></div>`).join('');
+          }
+          function masterEmpty(text, colspan) {
+            return `<tr><td colspan="${colspan}"><div class="empty"><p style="font-size:12px">${esc(text)}</p></div></td></tr>`;
+          }
+          function masterList(rows, emptyText) {
+            return rows.length ? `<div class="master-list">${rows.join('')}</div>` : `<div class="empty" style="padding:22px 14px"><p style="font-size:12px">${esc(emptyText)}</p></div>`;
           }
 
-          // ── PELANGGAN ──
-          function rCust() {
-            const dot = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>`;
-            document.getElementById('cust-tb').innerHTML =
-              CUSTOMERS.map((c, i) => {
-                const ordCount = ORDERS.filter(
-                  (o) => o.customer_id === c.id,
-                ).length;
-                return `<tr data-id="${c.id}"><td style="color:var(--text3)">${i + 1}</td><td class="tdn">${esc(c.nama)}</td><td>${c.telepon ? `<a href="https://wa.me/${c.telepon.replace(/\D/g, '')}" target="_blank" style="color:var(--accent2)">${esc(c.telepon)}</a>` : '—'}</td><td style="font-size:11.5px">${esc(c.email || '—')}</td><td style="font-size:11.5px;max-width:160px">${c.alamat ? esc(c.alamat.slice(0, 55)) + (c.alamat.length > 55 ? '…' : '') : '—'}</td><td><span class="badge bg-default">${ordCount} order</span></td><td style="width:40px;text-align:center"><button class="dot-btn" onclick="ctxCust(event,${i})">${dot}</button></td></tr>`;
-              }).join('') ||
-              `<tr><td colspan="7"><div class="empty"><p style="font-size:12px">Belum ada pelanggan</p></div></td></tr>`;
+          function rSup() {
+            const q = (_supQ || '').toLowerCase().trim();
+            const all = S.map((s, idx) => ({ s, idx, mats: masterSupplierMaterials(s), po: masterSupplierPurchases(s), hutang: masterSupplierHutang(s) }));
+            const list = q
+              ? all.filter(x => [x.s.n, x.s.a, x.s.p, x.s.k, ...x.mats.map(m => m.n)].join(' ').toLowerCase().includes(q))
+              : all;
+            const activeHutang = all.flatMap(x => x.hutang).filter(h => h.status !== 'paid');
+            const outstanding = activeHutang.reduce((sum, h) => sum + (Number(h.remaining_amount) || 0), 0);
+            const summary = document.getElementById('sup-summary');
+            if (summary) summary.innerHTML = masterStatsHtml([
+              { label: 'Total Supplier', value: String(S.length), sub: `${S.filter(s => s.k).length} punya kontak` },
+              { label: 'Bahan Terkait', value: String(all.reduce((n, x) => n + x.mats.length, 0)), sub: 'relasi dari master bahan' },
+              { label: 'PO Tercatat', value: String(all.reduce((n, x) => n + x.po.length, 0)), sub: 'data pengadaan yang sudah dimuat' },
+              { label: 'Hutang Aktif', value: idrK(outstanding), sub: `${activeHutang.length} hutang belum lunas`, color: outstanding ? 'var(--warning)' : 'var(--text)' },
+            ]);
+            const count = document.getElementById('sup-count');
+            if (count) count.textContent = `${list.length} dari ${S.length} supplier`;
+            document.getElementById('sup-tb').innerHTML = list.map((x, i) => {
+              const s = x.s;
+              const wa = masterWa(s.k);
+              return `<tr class="master-row" onclick="openSupplierDetail('${s.id}')">
+                <td style="color:var(--text3)">${i + 1}</td>
+                <td class="tdn">${esc(s.n)}</td>
+                <td style="font-size:11.5px;max-width:180px">${s.a ? esc(s.a.slice(0, 65)) + (s.a.length > 65 ? '...' : '') : '-'}</td>
+                <td>${esc(s.p || '-')}</td>
+                <td>${wa ? `<a href="${wa}" target="_blank" onclick="event.stopPropagation()" style="color:var(--accent2);font-weight:600">${esc(s.k)}</a>` : '-'}</td>
+                <td><span class="badge bl">${x.mats.length} bahan</span></td>
+                <td style="width:40px;text-align:center"><button class="dot-btn" onclick="openCtx(event,${x.idx},'sup')">${masterDots()}</button></td>
+              </tr>`;
+            }).join('') || masterEmpty(q ? 'Tidak ada supplier sesuai pencarian' : 'Belum ada supplier', 7);
           }
-          // ── LEADS ────────────────────────────────────────────────────────────────
+
+          function rCust() {
+            const q = (_custQ || '').toLowerCase().trim();
+            const all = CUSTOMERS.map((c, idx) => ({ c, idx, orders: masterCustomerOrders(c) }));
+            const list = q
+              ? all.filter(x => [x.c.nama, x.c.telepon, x.c.email, x.c.alamat, ...x.orders.map(o => o.nomor_order)].join(' ').toLowerCase().includes(q))
+              : all;
+            const activeCustomers = all.filter(x => x.orders.length).length;
+            const openOrders = (ORDERS || []).filter(o => !['done', 'cancelled'].includes(o.status || ''));
+            const piutang = (ORDERS || []).filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + masterOrderSisa(o), 0);
+            const summary = document.getElementById('cust-summary');
+            if (summary) summary.innerHTML = masterStatsHtml([
+              { label: 'Total Pelanggan', value: String(CUSTOMERS.length), sub: `${CUSTOMERS.filter(c => c.telepon || c.email).length} punya kontak` },
+              { label: 'Pernah Order', value: String(activeCustomers), sub: 'berdasarkan riwayat order' },
+              { label: 'Order Aktif', value: String(openOrders.length), sub: 'belum selesai/dibatalkan' },
+              { label: 'Perlu Ditagih', value: idrK(piutang), sub: 'estimasi sisa bayar', color: piutang ? 'var(--warning)' : 'var(--text)' },
+            ]);
+            const count = document.getElementById('cust-count');
+            if (count) count.textContent = `${list.length} dari ${CUSTOMERS.length} pelanggan`;
+            document.getElementById('cust-tb').innerHTML = list.map((x, i) => {
+              const c = x.c;
+              const wa = masterWa(c.telepon);
+              return `<tr class="master-row" data-id="${c.id}" onclick="openCustomerDetail('${c.id}')">
+                <td style="color:var(--text3)">${i + 1}</td>
+                <td class="tdn">${esc(c.nama)}</td>
+                <td>${wa ? `<a href="${wa}" target="_blank" onclick="event.stopPropagation()" style="color:var(--accent2)">${esc(c.telepon)}</a>` : '-'}</td>
+                <td style="font-size:11.5px">${esc(c.email || '-')}</td>
+                <td style="font-size:11.5px;max-width:160px">${c.alamat ? esc(c.alamat.slice(0, 55)) + (c.alamat.length > 55 ? '...' : '') : '-'}</td>
+                <td><span class="badge bg-default">${x.orders.length} order</span></td>
+                <td style="width:40px;text-align:center"><button class="dot-btn" onclick="ctxCust(event,${x.idx})">${masterDots()}</button></td>
+              </tr>`;
+            }).join('') || masterEmpty(q ? 'Tidak ada pelanggan sesuai pencarian' : 'Belum ada pelanggan', 7);
+          }
+          function openMasterDetail(title, actionLabel, actionHref, bodyHtml) {
+            document.getElementById('master-detail-title').textContent = title;
+            document.getElementById('master-detail-body').innerHTML = bodyHtml;
+            const btn = document.getElementById('master-detail-action');
+            if (actionHref) {
+              btn.style.display = '';
+              btn.textContent = actionLabel;
+              btn.onclick = () => window.open(actionHref, '_blank');
+            } else {
+              btn.style.display = 'none';
+              btn.onclick = null;
+            }
+            oModal('mo-master-detail');
+          }
+
+          function openCustomerDetail(id) {
+            const c = CUSTOMERS.find(x => x.id === id);
+            if (!c) return;
+            const orders = masterCustomerOrders(c).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+            const active = orders.filter(o => !['done', 'cancelled'].includes(o.status || '')).length;
+            const omzet = orders.reduce((sum, o) => sum + masterOrderTotal(o), 0);
+            const piutang = orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + masterOrderSisa(o), 0);
+            const wa = masterWa(c.telepon);
+            const orderRows = orders.slice(0, 8).map(o => `
+              <div class="master-list-row" style="cursor:pointer" onclick="cModal('mo-master-detail');openOrd('${o.id}')">
+                <div class="master-list-main">
+                  <div class="master-list-title">${esc(o.nomor_order || '-')}</div>
+                  <div class="master-list-sub">${masterDate(o.created_at)} - ${esc(ORD_ST[o.status]?.label || o.status || '-')}</div>
+                </div>
+                <div class="master-list-meta">${masterOrderTotal(o) ? idr(masterOrderTotal(o)) : '-'}</div>
+              </div>`).join('');
+            openMasterDetail(
+              'Detail Pelanggan',
+              'Hubungi WA',
+              wa,
+              `<div class="master-detail-head">
+                <div class="master-avatar">${esc(masterInitials(c.nama))}</div>
+                <div style="min-width:0">
+                  <div class="master-detail-title">${esc(c.nama)}</div>
+                  <div class="master-detail-sub">${esc(c.alamat || 'Alamat belum diisi')}</div>
+                </div>
+              </div>
+              <div class="master-detail-grid">
+                <div class="master-mini"><div class="master-mini-lbl">Telepon</div><div class="master-mini-val">${c.telepon ? `<a href="${wa}" target="_blank">${esc(c.telepon)}</a>` : '-'}</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Email</div><div class="master-mini-val">${esc(c.email || '-')}</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Order</div><div class="master-mini-val">${orders.length} total - ${active} aktif</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Estimasi Omzet</div><div class="master-mini-val">${idrK(omzet)}</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Perlu Ditagih</div><div class="master-mini-val" style="color:${piutang ? 'var(--warning)' : 'var(--text)'}">${idrK(piutang)}</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Order Terakhir</div><div class="master-mini-val">${masterDate(orders[0]?.created_at)}</div></div>
+              </div>
+              <div class="master-section">
+                <div class="master-section-title">Riwayat order terbaru</div>
+                ${masterList(orderRows ? [orderRows] : [], 'Belum ada order untuk pelanggan ini')}
+              </div>`
+            );
+          }
+
+          function openSupplierDetail(id) {
+            const s = S.find(x => x.id === id);
+            if (!s) return;
+            const mats = masterSupplierMaterials(s);
+            const purchases = masterSupplierPurchases(s).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+            const hutang = masterSupplierHutang(s).filter(h => h.status !== 'paid');
+            const outstanding = hutang.reduce((sum, h) => sum + (Number(h.remaining_amount) || 0), 0);
+            const wa = masterWa(s.k);
+            const matRows = mats.slice(0, 8).map(m => `
+              <div class="master-list-row">
+                <div class="master-list-main">
+                  <div class="master-list-title">${esc(m.n)}</div>
+                  <div class="master-list-sub">${esc(m.j || '-')} - ${esc(m.u || '-')}</div>
+                </div>
+                <div class="master-list-meta">${m.h ? idr(m.h) : '-'}</div>
+              </div>`).join('');
+            const poRows = purchases.slice(0, 6).map(p => `
+              <div class="master-list-row" style="cursor:pointer" onclick="cModal('mo-master-detail');openPODetail('${p.id}')">
+                <div class="master-list-main">
+                  <div class="master-list-title">${esc(p.nomor_purchase || '-')}</div>
+                  <div class="master-list-sub">${masterDate(p.created_at)} - ${esc(p.status || '-')}</div>
+                </div>
+                <div class="master-list-meta">${p.total_amount ? idr(p.total_amount) : '-'}</div>
+              </div>`).join('');
+            openMasterDetail(
+              'Detail Supplier',
+              'Hubungi WA',
+              wa,
+              `<div class="master-detail-head">
+                <div class="master-avatar">${esc(masterInitials(s.n))}</div>
+                <div style="min-width:0">
+                  <div class="master-detail-title">${esc(s.n)}</div>
+                  <div class="master-detail-sub">${esc(s.a || 'Alamat belum diisi')}</div>
+                </div>
+              </div>
+              <div class="master-detail-grid">
+                <div class="master-mini"><div class="master-mini-lbl">PIC</div><div class="master-mini-val">${esc(s.p || '-')}</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Kontak</div><div class="master-mini-val">${s.k ? `<a href="${wa}" target="_blank">${esc(s.k)}</a>` : '-'}</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Bahan</div><div class="master-mini-val">${mats.length} item</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">PO</div><div class="master-mini-val">${purchases.length} transaksi</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Hutang Aktif</div><div class="master-mini-val" style="color:${outstanding ? 'var(--warning)' : 'var(--text)'}">${idrK(outstanding)}</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">PO Terakhir</div><div class="master-mini-val">${masterDate(purchases[0]?.created_at)}</div></div>
+              </div>
+              <div class="master-section">
+                <div class="master-section-title">Bahan dari supplier ini</div>
+                ${masterList(matRows ? [matRows] : [], 'Belum ada bahan terkait')}
+              </div>
+              <div class="master-section">
+                <div class="master-section-title">Purchase order terbaru</div>
+                ${masterList(poRows ? [poRows] : [], 'Belum ada PO yang dimuat')}
+              </div>`
+            );
+          }
+
           let LEADS = [];
           const LEAD_STATUS = { new: 'Baru', contacted: 'Dihubungi', converted: 'Jadi Customer', closed: 'Ditutup' };
           const LEAD_STATUS_COLOR = { new: 'bg-blue', contacted: 'bg-warn', converted: 'bg-ok', closed: 'bg-default' };
