@@ -1,0 +1,944 @@
+          // ── CALCULATOR (new) ──
+          // State
+          let calcRows = [],
+            calcRId = 0,
+            TEMPLATES = [],
+            calcHeroMarginIdx = 2,
+            _editingProdId = null; // produk yang sedang di-edit dari modul Produk
+          const SATUAN_AREA = ['cm²'];
+          const SATUAN_LENGTH = ['cm¹', 'mtr¹'];
+          const AREA_DIMS = {
+            'cm²': { f: 1, lbl: 'cm' },
+            'm²': { f: 10000, lbl: 'm' },
+            'mm²': { f: 0.01, lbl: 'mm' },
+          };
+          let _calcSatuanDim = 'cm²'; // 'cm²'|'m²'|'mm²'|satuan string (non-area)
+
+          function isAreaDim() { return !!AREA_DIMS[_calcSatuanDim]; }
+          function getLebar() {
+            return parseFloat(document.getElementById('calc-lebar').value) || 0;
+          }
+          function getTinggi() {
+            return parseFloat(document.getElementById('calc-tinggi').value) || 0;
+          }
+          function getLuas() { return getLebar() * getTinggi(); }
+          function getLuasCm2() {
+            if (!isAreaDim()) return 0;
+            return getLuas() * AREA_DIMS[_calcSatuanDim].f;
+          }
+          function getLuasM2() { return getLuasCm2() / 10000; }
+          function getPcs() { return 1; }
+          function setCalcHeroMargin(idx) {
+            calcHeroMarginIdx = idx;
+            uCalc();
+          }
+
+          function setSatuanDim(val) {
+            _calcSatuanDim = val;
+            const isArea = isAreaDim();
+            const dimWrap = document.getElementById('calc-dimensi-wrap');
+            if (dimWrap) dimWrap.style.display = isArea ? '' : 'none';
+            if (isArea) {
+              const lbl = AREA_DIMS[val].lbl;
+              const ll = document.getElementById('calc-lebar-lbl');
+              const tl = document.getElementById('calc-tinggi-lbl');
+              if (ll) ll.textContent = `Lebar (${lbl})`;
+              if (tl) tl.textContent = `Tinggi (${lbl})`;
+              const luas = getLuasCm2();
+              calcRows.forEach((r) => { if (r.mode === 'auto') r.qty = luas; });
+            } else {
+              // non-area: disable auto mode rows
+              calcRows.forEach((r) => { if (r.mode === 'auto') { r.mode = 'manual'; } });
+            }
+            document.querySelectorAll('.dim-pill').forEach((p) =>
+              p.classList.toggle('on', p.dataset.val === val));
+            // show/hide non-area select
+            const nasel = document.getElementById('calc-sat-nonarea');
+            if (nasel) {
+              const isNonArea = !isArea;
+              nasel.style.display = isNonArea ? '' : 'none';
+              if (isNonArea && nasel.value !== val) nasel.value = val;
+            }
+            rCalc(); uCalc();
+          }
+
+          function rCalcSatuanPills() {
+            const el = document.getElementById('calc-sat-pills');
+            if (!el) return;
+            const areaPills = ['cm²', 'm²'].map(v =>
+              `<button class="dim-pill${_calcSatuanDim === v ? ' on' : ''}" data-val="${v}" onclick="setSatuanDim('${v}')">${v}</button>`
+            ).join('');
+            const satOpts = DD_SATUAN.filter(s => !['cm²', 'm²', 'mm²'].includes(s.val))
+              .map(s => `<option value="${esc(s.val)}">${esc(s.val)}</option>`).join('');
+            const isNonArea = !isAreaDim();
+            el.innerHTML = areaPills +
+              `<button class="dim-pill${isNonArea ? ' on' : ''}" data-val="__na__" onclick="activateNonArea()">Non-area ▾</button>` +
+              `<select id="calc-sat-nonarea" class="inp" style="display:${isNonArea ? '' : 'none'};width:90px;padding:3px 6px;font-size:11px;margin-left:2px" onchange="setSatuanDim(this.value)">${satOpts}</select>`;
+          }
+
+          function activateNonArea() {
+            const first = DD_SATUAN.find(s => !['cm²', 'm²', 'mm²'].includes(s.val));
+            if (first) setSatuanDim(first.val);
+            else { setSatuanDim('pcs'); }
+            rCalcSatuanPills();
+          }
+
+          function onDimensiChange() {
+            const luas = getLuasCm2();
+            calcRows.forEach((r) => {
+              if (r.mode === 'auto') r.qty = luas;
+            });
+            rCalc();
+            uCalc();
+          }
+
+          function getHargaJual(mat) {
+            if (!mat) return 0;
+            if (mat.hj) return mat.hj;
+            if (!mat.h) return 0;
+            const raw = mat.h / (1 - cfg.mg / 100);
+            if (raw < 10000) return Math.ceil(raw / 500) * 500;
+            return cfg.pb <= 1 ? Math.ceil(raw) : Math.ceil(raw / cfg.pb) * cfg.pb;
+          }
+
+          function calcRowCosts(r) {
+            const mat = M.find((x) => x.n === r.nama);
+            if (!mat || !r.qty || !r.satuan)
+              return {
+                prop: 0,
+                beli: 0,
+                qtyBeli: 0,
+                qtyBeliSat: '',
+                hargaPerSat: 0,
+                unitBeli: '',
+              };
+            const hj = mat.h || 0; // harga beli (cost price) — bukan harga jual, untuk HPP yang akurat
+            if (!hj)
+              return {
+                prop: 0,
+                beli: 0,
+                qtyBeli: 0,
+                qtyBeliSat: '',
+                hargaPerSat: hj,
+                unitBeli: mat.u,
+              };
+
+            const qty = parseFloat(r.qty) || 0;
+            const unitBeli = mat.u; // satuan beli ke supplier
+
+            let prop = 0,
+              beli = 0,
+              qtyBeli = 0,
+              qtyBeliSat = '';
+
+            // ── SATUAN BTG/LBR/ROLL/MTR¹ (satuan beli langsung) ──
+            // Cek dulu sebelum SATUAN_LENGTH karena mtr¹ bisa jadi satuan beli langsung (bukan turunan)
+            if (r.satuan === mat.u) {
+              prop = qty * hj;
+              beli = prop;
+              qtyBeli = qty;
+              qtyBeliSat = qty + ' ' + unitBeli;
+
+              // ── SATUAN AREA (cm²) → dari lbr ──
+            } else if (SATUAN_AREA.includes(r.satuan)) {
+              const vol =
+                mat.u1 === r.satuan ? mat.v1 : mat.u2 === r.satuan ? mat.v2 : null;
+              if (vol && vol > 0) {
+                prop = (qty / vol) * hj; // proporsional
+                qtyBeli = Math.ceil(qty / vol); // beli lbr penuh
+                beli = qtyBeli * hj;
+                qtyBeliSat = qtyBeli + ' ' + unitBeli;
+              } else {
+                prop = qty * hj;
+                beli = prop;
+                qtyBeli = qty;
+                qtyBeliSat = qty + ' ' + unitBeli;
+              }
+
+              // ── SATUAN LENGTH (cm¹, mtr¹) → turunan dari btg/roll ──
+            } else if (SATUAN_LENGTH.includes(r.satuan)) {
+              // normalisasi ke cm
+              const qtyCm = r.satuan === 'mtr¹' ? qty * 100 : qty;
+              // vol per btg dalam cm — cari dari konversi yang available
+              let volBtgCm = 0;
+              if (mat.u2 === 'cm¹' && mat.v2) volBtgCm = mat.v2;
+              else if (mat.u1 === 'cm¹' && mat.v1) volBtgCm = mat.v1;
+              else if (mat.u1 === 'mtr¹' && mat.v1) volBtgCm = mat.v1 * 100;
+              else if (mat.u2 === 'mtr¹' && mat.v2) volBtgCm = mat.v2 * 100;
+              if (volBtgCm > 0) {
+                prop = (qtyCm / volBtgCm) * hj;
+                qtyBeli = Math.ceil(qtyCm / volBtgCm);
+                beli = qtyBeli * hj;
+              } else {
+                prop = qty * hj;
+                beli = prop;
+                qtyBeli = qty;
+              }
+              qtyBeliSat = qtyBeli + ' ' + unitBeli;
+
+              // ── EXACT (pcs, job, mnt, pak, box) ──
+            } else {
+              const hargaPcs =
+                mat.u1 === r.satuan && mat.v1
+                  ? hj / mat.v1
+                  : mat.u2 === r.satuan && mat.v2
+                    ? hj / mat.v2
+                    : hj;
+              prop = qty * hargaPcs;
+              beli = prop;
+              qtyBeli = qty;
+              qtyBeliSat = '—'; // exact tidak ada perbedaan beli vs pakai
+            }
+
+            return { prop, beli, qtyBeli, qtyBeliSat, hargaPerSat: hj, unitBeli };
+          }
+
+          function addRow() {
+            calcRows.push({
+              id: calcRId++,
+              nama: '',
+              satuan: '',
+              qty: '',
+              mode: 'manual',
+            });
+            rCalc();
+          }
+          function removeRow(id) {
+            calcRows = calcRows.filter((r) => r.id !== id);
+            rCalc();
+            uCalc();
+          }
+          function clrCalc() {
+            calcRows = [];
+            _tmplEditId = null;
+            ['calc-nama', 'calc-lebar', 'calc-tinggi'].forEach(
+              (id) => (document.getElementById(id).value = ''),
+            );
+            onDimensiChange();
+            rCalc();
+            uCalc();
+          }
+          function onRowMat(id, val) {
+            const r = calcRows.find((r) => r.id === id);
+            if (!r) return;
+            r.nama = val;
+            const mat = M.find((x) => x.n === val);
+            if (mat) {
+              r.satuan = mat.u1 || mat.u;
+              if (SATUAN_AREA.includes(r.satuan) && getLuasCm2() > 0) {
+                r.mode = 'auto';
+                r.qty = getLuasCm2();
+              } else r.mode = 'manual';
+            }
+            rCalc();
+            uCalc();
+          }
+          function onRowMode(id, mode) {
+            const r = calcRows.find((r) => r.id === id);
+            if (!r) return;
+            if (mode === 'auto' && !isAreaDim()) return;
+            r.mode = mode;
+            if (mode === 'auto') r.qty = getLuasCm2();
+            rCalc();
+            uCalc();
+          }
+          function onRowQty(id, val) {
+            const r = calcRows.find((r) => r.id === id);
+            if (!r) return;
+            r.qty = val;
+            uCalc();
+          }
+          function onRowSatuan(id, val) {
+            const r = calcRows.find((r) => r.id === id);
+            if (!r) return;
+            r.satuan = val;
+            if (SATUAN_AREA.includes(val) && getLuasCm2() > 0) {
+              r.mode = 'auto';
+              r.qty = getLuasCm2();
+            }
+            rCalc();
+            uCalc();
+          }
+
+          // ── DATE PICKER (singleton portal) ──
+          const _DP = {};   // id → { vY, vM, sel, myMode, myY, ph, onChange, disabled }
+          let _dpActiveId = null;
+          const _BULAN  = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+          const _BULAN3 = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+          const _HARI   = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+
+          const _dpCal = (() => {
+            const el = document.createElement('div');
+            el.id = 'dp-cal';
+            el.innerHTML = `
+              <div class="dp-cal-inner">
+                <div class="dp-my" id="dp-my">
+                  <div class="dp-my-nav">
+                    <button class="dp-nav-btn" onclick="_dpMyNavY(-1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2L3 6l4 4"/></svg></button>
+                    <span class="dp-my-title" id="dp-my-title"></span>
+                    <button class="dp-nav-btn" onclick="_dpMyNavY(1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 2l4 4-4 4"/></svg></button>
+                  </div>
+                  <div class="dp-my-grid" id="dp-my-grid"></div>
+                  <div class="dp-yr-grid" id="dp-yr-grid"></div>
+                </div>
+                <div class="dp-nav" id="dp-nav"></div>
+                <div class="dp-daynames" id="dp-daynames"></div>
+                <div class="dp-grid" id="dp-grid"></div>
+              </div>
+              <div class="dp-cal-footer">
+                <button class="dp-btn-c" onclick="_dpCancel()">Batal</button>
+                <button class="dp-btn-ok" onclick="_dpConfirm()">Pilih</button>
+              </div>`;
+            document.body.appendChild(el);
+            return el;
+          })();
+
+          function dpInit(id, opts = {}) {
+            const now = new Date();
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || 'Pilih tanggal', onChange: opts.onChange || null, disabled: opts.disabled || false, monthOnly: opts.monthOnly || false };
+            _dpMakeReactive(id);
+          }
+
+          function dpInitFromEl(id, opts = {}) {
+            const hidden = document.getElementById(id);
+            if (!hidden) return;
+            const now = new Date();
+            const existing = _DP[id];
+            const initSel = hidden.value || (existing ? existing.sel : null) || null;
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false, monthOnly: opts.monthOnly || (existing ? existing.monthOnly : false) };
+            if (initSel) {
+              const [y,m] = initSel.split('-').map(Number);
+              _DP[id].vY = y; _DP[id].vM = m - 1; _DP[id].sel = initSel;
+              _dpSyncLabel(id, initSel);
+            } else {
+              _dpSyncLabel(id, null);
+            }
+            _dpMakeReactive(id);
+          }
+
+          function _dpMakeReactive(id) {
+            const el = document.getElementById(id);
+            if (!el || el._dpReactive) return;
+            el._dpReactive = true;
+            const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+            Object.defineProperty(el, 'value', {
+              get() { return proto.get.call(this); },
+              set(v) { proto.set.call(this, v); _dpSyncLabel(id, v); if (_DP[id]) _DP[id].sel = v || null; },
+              configurable: true,
+            });
+          }
+
+          function dpVal(id) { return (document.getElementById(id) || {}).value || ''; }
+
+          function dpSetVal(id, ds) {
+            const el = document.getElementById(id);
+            if (el) el.value = ds;  // triggers reactive setter
+          }
+
+          function _dpSyncLabel(id, ds) {
+            const lbl = document.getElementById(id + '-label');
+            const tr  = document.getElementById(id + '-trigger');
+            if (!lbl) return;
+            if (ds) {
+              lbl.textContent = _dpFmtDisp(ds);
+              lbl.classList.remove('ph');
+              if (tr) tr.classList.add('dp-has-val');
+            } else {
+              lbl.textContent = (_DP[id] || {}).ph || 'Pilih tanggal';
+              lbl.classList.add('ph');
+              if (tr) tr.classList.remove('dp-has-val');
+            }
+          }
+
+          function _dpFmtDisp(ds) {
+            if (!ds) return '';
+            const parts = ds.split('-');
+            if (parts.length === 2) return `${_BULAN[parseInt(parts[1])-1]} ${parts[0]}`;
+            const [y,m,d] = parts;
+            return `${parseInt(d)} ${_BULAN[parseInt(m)-1]} ${y}`;
+          }
+          function _dpTodayStr() { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+          function _dpFmt(d)     { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+          function dpToggle(id) {
+            if (!_DP[id] || _DP[id].disabled) return;
+            if (_dpActiveId === id && _dpCal.classList.contains('dp-open')) { _dpClose(); return; }
+            _dpClose();
+            _dpActiveId = id;
+            const s = _DP[id];
+            if (s.sel) { const parts=s.sel.split('-').map(Number); s.vY=parts[0]; s.vM=parts[1]-1; }
+            if (s.monthOnly) {
+              s.myY = s.vY;
+              _dpCal.classList.add('dp-open','dp-mo');
+              document.getElementById('dp-my').classList.add('dp-my-open');
+              _dpRenderMy();
+            } else {
+              _dpRenderDayNames();
+              _dpRenderNav();
+              _dpRenderGrid();
+              _dpCal.classList.add('dp-open');
+              document.getElementById('dp-my').classList.remove('dp-my-open');
+            }
+            // Position portal below trigger
+            const tr = document.getElementById(id + '-trigger') || document.getElementById(id + '-wrap');
+            if (tr) {
+              const r = tr.getBoundingClientRect();
+              const calW = _dpCal.offsetWidth || 284;
+              const calH = _dpCal.offsetHeight || (s.monthOnly ? 286 : 330);
+              let top = r.bottom + 6, left = r.left;
+              if (left + calW > window.innerWidth - 8) left = window.innerWidth - calW - 8;
+              if (top + calH > window.innerHeight - 8) top = r.top - calH - 6;
+              _dpCal.style.top = top + 'px';
+              _dpCal.style.left = left + 'px';
+            }
+            // mark trigger open
+            const trig = document.getElementById(id + '-trigger');
+            if (trig) trig.classList.add('open');
+          }
+
+          function _dpClose() {
+            _dpCal.classList.remove('dp-open','dp-mo');
+            if (_dpActiveId) {
+              const trig = document.getElementById(_dpActiveId + '-trigger');
+              if (trig) trig.classList.remove('open');
+              _dpActiveId = null;
+            }
+          }
+
+          function _dpCancel() { _dpClose(); }
+
+          function _dpConfirm() {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            if (s.sel) {
+              const hidden = document.getElementById(_dpActiveId);
+              if (hidden) { const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'); proto.set.call(hidden, s.sel); }
+              _dpSyncLabel(_dpActiveId, s.sel);
+              if (s.onChange) s.onChange(s.sel);
+              // fire native input event so existing oninput handlers work
+              const el = document.getElementById(_dpActiveId);
+              if (el) el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            _dpClose();
+          }
+
+          function _dpNavMonth(dir) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            let m = s.vM + dir, y = s.vY;
+            if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+            s.vM = m; s.vY = y;
+            _dpRenderNav(); _dpRenderGrid();
+          }
+
+          function _dpPickCell(ds) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            s.sel = ds;
+            _dpRenderGrid();
+          }
+
+          function _dpOpenMy() {
+            if (!_dpActiveId) return;
+            _DP[_dpActiveId].myY = _DP[_dpActiveId].vY;
+            document.getElementById('dp-my').classList.add('dp-my-open');
+            _dpRenderMy();
+          }
+
+          function _dpMyNavY(dir) {
+            if (!_dpActiveId) return;
+            _DP[_dpActiveId].myY += dir;
+            _dpRenderMy();
+          }
+
+          function _dpPickMonth(m) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            s.vM = m; s.vY = s.myY;
+            if (s.monthOnly) {
+              s.sel = s.vY + '-' + String(m + 1).padStart(2, '0');
+              _dpConfirm();
+            } else {
+              document.getElementById('dp-my').classList.remove('dp-my-open');
+              _dpRenderNav(); _dpRenderGrid();
+            }
+          }
+
+          function _dpPickYear(y) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            s.vY = y; s.myY = y;
+            if (s.monthOnly) {
+              s.sel = s.vY + '-' + String(s.vM + 1).padStart(2, '0');
+              _dpRenderMy();
+              return;
+            }
+            document.getElementById('dp-my').classList.remove('dp-my-open');
+            _dpRenderNav(); _dpRenderGrid();
+          }
+
+          function _dpRenderDayNames() {
+            document.getElementById('dp-daynames').innerHTML = _HARI.map(h => `<div class="dp-dn">${h}</div>`).join('');
+          }
+
+          function _dpRenderNav() {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            document.getElementById('dp-nav').innerHTML = `
+              <button class="dp-nav-btn" onclick="_dpNavMonth(-1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 2L3 6l4 4"/></svg></button>
+              <span class="dp-nav-title" onclick="_dpOpenMy()">${_BULAN[s.vM]} ${s.vY}</span>
+              <button class="dp-nav-btn" onclick="_dpNavMonth(1)"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 2l4 4-4 4"/></svg></button>`;
+          }
+
+          function _dpRenderGrid() {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            const { vY:y, vM:m, sel } = s;
+            const todayS = _dpTodayStr();
+            const first = new Date(y,m,1).getDay();
+            const total = new Date(y,m+1,0).getDate();
+            const prevT = new Date(y,m,0).getDate();
+            let html = '';
+            for (let i=first-1;i>=0;i--) html += `<button class="dp-cell dp-other" tabindex="-1">${prevT-i}</button>`;
+            for (let d=1;d<=total;d++) {
+              const ds = y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+              let cls = 'dp-cell';
+              if (ds===todayS) cls+=' dp-today';
+              if (ds===sel) cls+=' dp-sel';
+              html += `<button class="${cls}" onclick="_dpPickCell('${ds}')">${d}</button>`;
+            }
+            const rem = 42-(first+total);
+            for (let d=1;d<=rem;d++) html += `<button class="dp-cell dp-other" tabindex="-1">${d}</button>`;
+            document.getElementById('dp-grid').innerHTML = html;
+          }
+
+          function _dpRenderMy() {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            document.getElementById('dp-my-title').textContent = s.myY;
+            document.getElementById('dp-my-grid').innerHTML = _BULAN3.map((b,i)=>`<button class="dp-mc${i===s.vM&&s.myY===s.vY?' dp-mc-on':''}" onclick="_dpPickMonth(${i})">${b}</button>`).join('');
+            const yBase = s.myY;
+            document.getElementById('dp-yr-grid').innerHTML = [-3,-2,-1,0,1,2,3].map(d=>`<button class="dp-mc${d===0?' dp-mc-on':''}" onclick="_dpPickYear(${yBase+d})" style="font-size:11px">${yBase+d}</button>`).join('');
+          }
+
+          // close on outside click
+          document.addEventListener('click', e => {
+            if (_dpCal.classList.contains('dp-open') && !e.target.closest('#dp-cal') && !e.target.closest('.dp-trigger') && !e.target.closest('.dp-wrap')) {
+              _dpClose();
+            }
+          }, true);
+
+          // ── MATERIAL SEARCHABLE COMBOBOX (singleton portal) ──
+          // Satu elemen dropdown permanen di body — tidak perlu appendChild tiap buka
+          const _mcDD = (() => {
+            const el = document.createElement('div');
+            el.className = 'mc-dd';
+            el.id = 'mc-portal';
+            el.innerHTML = `<div class="mc-search-wrap"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input class="mc-inp" id="mc-pi" placeholder="Cari nama bahan..." oninput="_mcInput(this.value)" onkeydown="if(event.key==='Escape')mcCloseAll()"></div><div class="mc-list" id="mc-pl"></div>`;
+            document.body.appendChild(el);
+            return el;
+          })();
+          let _mcP = null,
+            _mcR = null; // active prefix & rowId
+
+          function _mcInput(q) {
+            const rows = _mcP === 'c' ? calcRows : _editRows;
+            const r = rows && rows.find((x) => x.id === _mcR);
+            document.getElementById('mc-pl').innerHTML = _mcItems(
+              r ? r.nama : '',
+              q,
+            );
+          }
+
+          function _mcItems(sel, q) {
+            const kw = (q || '').toLowerCase();
+            const all = kw
+              ? M.filter(
+                (m) =>
+                  m.n.toLowerCase().includes(kw) ||
+                  (m.j && m.j.toLowerCase().includes(kw)),
+              )
+              : M;
+            // Cap 80 awal agar render cepat; ketik untuk tampilkan lebih
+            const show = all.slice(0, 80);
+            if (!all.length)
+              return '<div class="mc-empty">Tidak ada bahan yang cocok</div>';
+            const more =
+              all.length > 80
+                ? `<div class="mc-empty" style="font-size:10.5px;padding:10px 14px">+${all.length - 80} lainnya — ketik untuk filter</div>`
+                : '';
+            return (
+              show
+                .map((m) => {
+                  const sub = [m.j, m.s, m.h ? idrN(m.h) + '/' + m.u : '']
+                    .filter(Boolean)
+                    .join(' · ');
+                  return `<div class="mc-item${m.n === sel ? ' sel' : ''}" data-v="${esc(m.n)}" onclick="mcPick(this.dataset.v)">
+      <div class="mc-iname">${esc(m.n)}</div>${sub ? `<div class="mc-isub">${esc(sub)}</div>` : ''}
+    </div>`;
+                })
+                .join('') + more
+            );
+          }
+
+          function mcToggle(prefix, rowId, e) {
+            if (e) e.stopPropagation();
+            const tr = document.getElementById(`mc-t-${prefix}-${rowId}`);
+            if (!tr) return;
+            const alreadyOpen =
+              _mcDD.classList.contains('on') && _mcP === prefix && _mcR === rowId;
+            mcCloseAll();
+            if (alreadyOpen) return;
+            _mcP = prefix;
+            _mcR = rowId;
+            // Posisi: absolute terhadap document
+            const rect = tr.getBoundingClientRect();
+            const w = Math.max(rect.width, 260);
+            let l = rect.left + window.scrollX;
+            if (rect.left + w > window.innerWidth - 8)
+              l = window.innerWidth - w - 8 + window.scrollX;
+            _mcDD.style.cssText = `top:${rect.bottom + window.scrollY + 4}px;left:${l}px;width:${w}px`;
+            // Isi list
+            const rows = prefix === 'c' ? calcRows : _editRows;
+            const r = rows.find((x) => x.id === rowId);
+            const inp = document.getElementById('mc-pi');
+            if (inp) inp.value = '';
+            document.getElementById('mc-pl').innerHTML = _mcItems(
+              r ? r.nama : '',
+              '',
+            );
+            _mcDD.classList.add('on');
+            tr.classList.add('open');
+            if (inp) setTimeout(() => inp.focus(), 0);
+          }
+
+          function mcPick(val) {
+            const p = _mcP,
+              r = _mcR; // simpan dulu sebelum mcCloseAll null-kan
+            mcCloseAll();
+            if (p === 'c') onRowMat(r, val);
+            else onEditRowMat(r, val);
+          }
+
+          function mcCloseAll() {
+            _mcDD.classList.remove('on');
+            _mcP = null;
+            _mcR = null;
+            document
+              .querySelectorAll('.mc-trigger.open')
+              .forEach((x) => x.classList.remove('open'));
+          }
+
+          function rCalc() {
+            const cont = document.getElementById('c-rows');
+            if (!calcRows.length) {
+              cont.innerHTML =
+                '<div class="empty"><p style="font-size:12px">Belum ada bahan. Klik "+ Tambah Bahan".</p></div>';
+              return;
+            }
+            cont.innerHTML = calcRows
+              .map((r) => {
+                const mat = M.find((x) => x.n === r.nama);
+                const satuanOpts = mat
+                  ? [...new Set([mat.u, mat.u1, mat.u2].filter(Boolean))]
+                  : [];
+                const costs = calcRowCosts(r);
+                const isAuto = r.mode === 'auto';
+                const matMeta = mat
+                  ? [mat.j, mat.h ? idrN(mat.h) + '/' + mat.u : '', mat.s]
+                    .filter(Boolean)
+                    .join(' | ')
+                  : 'Pilih bahan dari database';
+                const hppSub = costs.beli
+                  ? `Modal ${idrN(costs.beli)}${costs.qtyBeliSat ? ' | ' + costs.qtyBeliSat : ''}`
+                  : 'Belum dihitung';
+                return `<div class="calc-item-row">
+      <div class="calc-mat-cell">
+        <div class="mat-combo">
+          <div class="mc-trigger" id="mc-t-c-${r.id}" onclick="mcToggle('c',${r.id},event)">
+            <span class="mc-val${r.nama ? ' sel' : ''}">${r.nama ? esc(r.nama) : 'Pilih Bahan'}</span>
+            <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+        <div class="calc-mat-sub">${esc(matMeta)}</div>
+      </div>
+      <div class="mode-toggle">
+        <button class="mode-btn ${!isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'manual')" title="Isi qty sendiri">Manual</button>
+        <button class="mode-btn ${isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'auto')" title="Qty mengikuti luas produk" ${!isAreaDim() ? 'disabled' : ''}>Auto</button>
+      </div>
+      <div class="calc-qty-cell">
+        <input type="number" class="inp" style="${isAuto ? 'background:var(--card2);color:var(--text3)' : ''}"
+          value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''}
+          oninput="onRowQty(${r.id},this.value)">
+        <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
+      </div>
+      <div class="calc-hpp-cell">
+        <div class="calc-hpp-val">${costs.prop ? idrN(costs.prop) : '-'}</div>
+        <div class="calc-hpp-sub">${esc(hppSub)}</div>
+      </div>
+      <button class="btn-icon" onclick="removeRow(${r.id})" style="color:var(--accent2)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>`;
+              })
+              .join('');
+          }
+
+          function uCalc() {
+            const pcs = getPcs(),
+              luasM2 = getLuasM2();
+            let totalProp = 0,
+              totalBeli = 0;
+            const breakdown = [];
+            calcRows.forEach((r) => {
+              const c = calcRowCosts(r);
+              totalProp += c.prop || 0;
+              totalBeli += c.beli || 0;
+              if (r.nama && r.qty) breakdown.push({ ...r, ...c });
+            });
+            const m1f = cfg.m1 < 100 ? 1 - cfg.m1 / 100 : 1,
+              m2f = cfg.m2 < 100 ? 1 - cfg.m2 / 100 : 1,
+              m3f = cfg.m3 < 100 ? 1 - cfg.m3 / 100 : 1;
+            const j1 = totalProp / m1f,
+              j2 = totalProp / m2f,
+              j3 = totalProp / m3f;
+            const luasCm2 = getLuasCm2();
+            const hasLuas = luasM2 > 0;
+            const hppM2 = hasLuas ? totalProp / luasM2 : null;
+            const hppCm2 = luasCm2 > 0 ? totalProp / luasCm2 : null;
+            const margins = [cfg.m1, cfg.m2, cfg.m3];
+            const marginPrices = [j1, j2, j3];
+            const activeMarginIdx = Math.min(Math.max(calcHeroMarginIdx || 2, 1), 3);
+            const activePrice = marginPrices[activeMarginIdx - 1] || 0;
+            const activeMargin = margins[activeMarginIdx - 1] || 0;
+
+            // HPP & Modal
+            document.getElementById('o-hpp-pcs').textContent = idr(totalProp);
+            // /m² dan /cm² — compact, tampil dalam satu wrap saat area aktif
+            const showCm2 = hppCm2 != null && isAreaDim();
+            const areaWrap = document.getElementById('o-hpp-area');
+            if (areaWrap) areaWrap.style.display = hasLuas ? 'block' : 'none';
+            const noAreaWrap = document.getElementById('o-hpp-noarea');
+            if (noAreaWrap) noAreaWrap.style.display = hasLuas ? 'none' : 'block';
+            const elM2v = document.getElementById('o-hpp-m2');
+            const elCm2v = document.getElementById('o-hpp-cm2');
+            if (elM2v) elM2v.textContent = hppM2 != null ? idr(hppM2) : '—';
+            if (elCm2v) elCm2v.textContent = showCm2 ? idr(hppCm2) : '';
+            document.getElementById('o-hpp-total').textContent = idr(
+              totalProp * pcs,
+            );
+            document.getElementById('o-beli-pcs').textContent = idr(totalBeli);
+            document.getElementById('o-beli-total').textContent = idr(
+              totalBeli * pcs,
+            );
+            document.getElementById('o-pcs-lbl').textContent = pcs;
+
+            // Margin
+            ['lm1', 'lm2', 'lm3'].forEach(
+              (id, i) =>
+              (document.getElementById(id).textContent = [cfg.m1, cfg.m2, cfg.m3][
+                i
+              ]),
+            );
+            document.getElementById('r-m1-pcs').textContent = idr(j1);
+            document.getElementById('r-m2-pcs').textContent = idr(j2);
+            document.getElementById('r-m3-pcs').textContent = idr(j3);
+
+            // /m² + /cm² per margin — compact inline
+            ['r-m1-area', 'r-m2-area', 'r-m3-area'].forEach(id => {
+              const el = document.getElementById(id);
+              if (el) el.style.display = hasLuas ? 'block' : 'none';
+            });
+            ['r-m1-m2', 'r-m2-m2', 'r-m3-m2'].forEach((id, i) => {
+              const el = document.getElementById(id);
+              if (el) el.textContent = hasLuas ? idr([j1, j2, j3][i] / luasM2) : '';
+            });
+            ['r-m1-cm2', 'r-m2-cm2', 'r-m3-cm2'].forEach((id, i) => {
+              const el = document.getElementById(id);
+              if (el) el.textContent = showCm2 ? idr([j1, j2, j3][i] / luasCm2) : '';
+            });
+
+            document.getElementById('r-d1').textContent = idr(j1 - totalProp);
+            document.getElementById('r-d2').textContent = idr(j2 - totalProp);
+            document.getElementById('r-d3').textContent = idr(j3 - totalProp);
+
+            ['calc-mbtn-1', 'calc-mbtn-2', 'calc-mbtn-3'].forEach((id, i) => {
+              const el = document.getElementById(id);
+              if (el) el.classList.toggle('on', i === activeMarginIdx - 1);
+            });
+            const heroLabel = document.getElementById('calc-hero-label');
+            const heroPrice = document.getElementById('calc-hero-price');
+            const heroArea = document.getElementById('calc-hero-area');
+            const heroProfit = document.getElementById('calc-hero-profit');
+            if (heroLabel) heroLabel.textContent = `Harga Jual - Margin #${activeMarginIdx} (${activeMargin}%)`;
+            if (heroPrice) heroPrice.textContent = idr(activePrice);
+            if (heroArea) {
+              heroArea.textContent = hasLuas
+                ? `${idr(activePrice / luasM2)} /m²${showCm2 ? ' | ' + idr(activePrice / luasCm2) + ' /cm²' : ''}`
+                : 'per pcs';
+            }
+            if (heroProfit) heroProfit.textContent = `Profit: ${idr(activePrice - totalProp)}`;
+            const hint = document.getElementById('calc-mode-hint');
+            if (hint) {
+              if (isAreaDim()) {
+                const unit = AREA_DIMS[_calcSatuanDim]?.lbl || 'cm';
+                hint.textContent = hasLuas
+                  ? `Auto memakai luas ${getLebar().toLocaleString('id-ID')} x ${getTinggi().toLocaleString('id-ID')} ${unit} = ${Math.round(luasCm2).toLocaleString('id-ID')} cm². Manual dipakai untuk bahan yang jumlahnya diisi sendiri.`
+                  : 'Isi lebar dan tinggi agar mode Auto bisa mengikuti luas produk. Manual dipakai untuk bahan yang jumlahnya diisi sendiri.';
+              } else {
+                hint.textContent = 'Produk non-area: mode Auto dimatikan. Gunakan Manual untuk semua qty bahan.';
+              }
+            }
+
+            // Breakdown — kolom: Nama Bahan > Qty Beli > Qty Pakai > Cost Prop > Cost Beli
+            const bd = document.getElementById('c-breakdown');
+            if (!breakdown.length) {
+              bd.innerHTML =
+                '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada bahan terisi.</div>';
+              return;
+            }
+            bd.innerHTML = breakdown
+              .map((r) => {
+                const pct = totalProp > 0 ? Math.round(((r.prop || 0) / totalProp) * 100) : 0;
+                const qtyPakai = r.qty ? Number(r.qty).toLocaleString('id-ID') + ' ' + r.satuan : '-';
+                const qtyBeli = r.qtyBeliSat || '-';
+                const nama = r.nama.length > 42 ? r.nama.slice(0, 39) + '...' : r.nama;
+                return `<div class="calc-bd-row">
+      <div>
+        <div class="calc-bd-name">${esc(nama)}</div>
+        <div class="calc-bd-meta">Pakai ${esc(qtyPakai)} | Beli ${esc(qtyBeli)}</div>
+      </div>
+      <div class="calc-bd-amt">${idr(r.prop)}<small>${pct}% | modal ${idr(r.beli)}</small></div>
+    </div>`;
+              })
+              .join('');
+          }
+
+          // ── TEMPLATES ──
+          async function loadTemplates() {
+            try {
+              const d = await api('GET', '/templates');
+              TEMPLATES = d || [];
+            } catch { }
+          }
+          function openTemplateList() {
+            // Isi bagian simpan
+            const nama = document.getElementById('calc-nama').value.trim();
+            const existing = TEMPLATES.find((t) => t.nama === nama);
+            _tmplEditId = existing ? existing.id : null;
+            document.getElementById('tmpl-save-nama').value = nama;
+            document.getElementById('tmpl-save-info').textContent = existing
+              ? `"${nama}" sudah ada, akan ditimpa.`
+              : `${calcRows.length} bahan · ${getLebar() || '—'}×${getTinggi() || '—'} cm`;
+            // Isi daftar template
+            const cont = document.getElementById('tmpl-list-content');
+            if (!TEMPLATES.length) {
+              cont.innerHTML =
+                '<div class="empty"><p style="font-size:12px">Belum ada template.</p></div>';
+            } else {
+              cont.innerHTML = TEMPLATES.map(
+                (t) =>
+                  `<div class="tmpl-item"><div><div class="tmpl-name">${esc(t.nama)}</div><div class="tmpl-meta">${t.lebar && t.tinggi ? t.lebar + '×' + t.tinggi + ' cm · ' : ''}${(t.items || []).length} bahan · ${new Date(t.updated_at || t.created_at).toLocaleDateString('id-ID')}</div></div><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="loadTemplate('${t.id}')">Load</button><button class="btn btn-ghost btn-sm" onclick="dupTemplate('${t.id}')">Duplikat</button><button class="btn btn-danger btn-sm" onclick="delTemplate('${t.id}')">Hapus</button></div></div>`,
+              ).join('');
+            }
+            oModal('mo-tmpl');
+          }
+          function loadTemplate(id) {
+            const t = TEMPLATES.find((x) => x.id === id);
+            if (!t) return;
+            _tmplEditId = t.id; // ingat ID supaya saat simpan = update
+            document.getElementById('calc-nama').value = t.nama || '';
+            document.getElementById('calc-lebar').value = t.lebar || '';
+            document.getElementById('calc-tinggi').value = t.tinggi || '';
+            calcRows = (t.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            onDimensiChange();
+            cModal('mo-tmpl');
+            toast('Template dimuat');
+          }
+          function dupTemplate(id) {
+            const t = TEMPLATES.find((x) => x.id === id);
+            if (!t) return;
+            _tmplEditId = null; // reset supaya saat simpan jadi template baru
+            document.getElementById('calc-nama').value = (t.nama || '') + ' - Copy';
+            document.getElementById('calc-lebar').value = t.lebar || '';
+            document.getElementById('calc-tinggi').value = t.tinggi || '';
+            calcRows = (t.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            onDimensiChange();
+            cModal('mo-tmpl');
+            toast('Duplikat — edit lalu simpan');
+          }
+
+          // Edit produk dari modul Produk → buka calculator dengan data produk ter-load
+          function editProdInCalc(prodId) {
+            const p = PRODUCTS.find((x) => x.id === prodId);
+            if (!p) return;
+            // Load data produk ke state calculator
+            _editingProdId = prodId;
+            _tmplEditId = null;
+            calcRows = (p.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            document.getElementById('calc-nama').value = p.nama || '';
+            document.getElementById('calc-lebar').value = p.lebar || '';
+            document.getElementById('calc-tinggi').value = p.tinggi || '';
+            // Set satuan dimensi kalau ada
+            if (p.satuan) {
+              _calcSatuanDim = p.satuan;
+            }
+            // Tutup modal produk & navigate ke calculator
+            cModal('mo-prod-detail');
+            go('calc');
+            toast(`Edit "${p.nama}" — klik Simpan Produk setelah selesai`);
+          }
+          function delTemplate(id) {
+            const t = TEMPLATES.find((x) => x.id === id);
+            showConfirm(
+              'Hapus Template?',
+              `"${t?.nama || 'Template'}" akan dihapus permanen.`,
+              async () => {
+                try {
+                  await api('DELETE', `/templates/${id}`);
+                  TEMPLATES = TEMPLATES.filter((x) => x.id !== id);
+                  openTemplateList();
+                  toast('Template dihapus');
+                } catch { }
+              },
+            );
+          }
+          let _tmplEditId = null;
+          async function doSaveTemplate() {
+            const nama = document.getElementById('tmpl-save-nama').value.trim();
+            if (!nama) {
+              toast('Nama wajib diisi', 'error');
+              return;
+            }
+            const btn = document.getElementById('tmpl-save-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>';
+            const payload = {
+              nama,
+              lebar: getLebar() || null,
+              tinggi: getTinggi() || null,
+              jumlah_pcs: getPcs(),
+              items: calcRows.map(({ id, ...r }) => r),
+            };
+            try {
+              // Jika nama berubah dari template yang di-load → buat baru, bukan update
+              const existingT = _tmplEditId ? TEMPLATES.find(t => t.id === _tmplEditId) : null;
+              const isUpdate = _tmplEditId && existingT && existingT.nama === nama;
+              if (isUpdate) {
+                const s = await api('PUT', `/templates/${_tmplEditId}`, payload);
+                const i = TEMPLATES.findIndex((t) => t.id === _tmplEditId);
+                if (i >= 0) TEMPLATES[i] = { ...TEMPLATES[i], ...s };
+                toast('Template diupdate');
+              } else {
+                const s = await api('POST', '/templates', payload);
+                TEMPLATES.push(s);
+                _tmplEditId = s.id; // track template baru
+                document.getElementById('calc-nama').value = nama;
+                toast('Template disimpan');
+              }
+              cModal('mo-tmpl');
+            } catch { }
+            btn.disabled = false;
+            btn.innerHTML = 'Simpan';
+          }
+

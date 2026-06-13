@@ -1,0 +1,523 @@
+          // ── BUKU BESAR ──
+          let PEMBUKUAN = [];
+          let _pbFilter = 'semua';
+          let _pbQ = '';
+          let _backToPembukuan = false; // Track if user came from buku besar
+
+          async function loadPembukuan(from, to) {
+            try {
+              const q = from && to ? `?from=${from}&to=${to}` : '';
+              const d = await api('GET', `/pembukuan${q}`);
+              PEMBUKUAN = Array.isArray(d) ? d : [];
+            } catch { PEMBUKUAN = []; }
+          }
+
+          function setPbFilter(f, btn) {
+            _pbFilter = f;
+            document.querySelectorAll('#pb-tabs .ord-tab, #pb-tabs .keu-fchip').forEach(t => {
+              const match = t.dataset.filter === f || t.getAttribute('onclick')?.includes(`'${f}'`);
+              t.classList.toggle('on', match);
+            });
+            if (btn) btn.classList.add('on');
+            // Reset kategori filter when switching tabs
+            _pbKategoriFilter = 'semua';
+            rPembukuan();
+          }
+
+          function setPbQ(val) { _pbQ = val; rPembukuan(); }
+
+          // Transaksi filters
+          let _pbKategoriFilter = 'semua';
+          let _pbAccountFilter = 'semua';
+
+          function setPbKategoriFilter(k) { _pbKategoriFilter = k; rPembukuan(); }
+          function setPbAccountFilter(a) { _pbAccountFilter = a; rPembukuan(); }
+          function dateInputLocal(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          }
+
+          function setQuickDateRange(mode) {
+            const today = new Date();
+            let from, to;
+            if (mode === 'thisMonth') {
+              from = new Date(today.getFullYear(), today.getMonth(), 1);
+              to = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            } else if (mode === 'last30') {
+              from = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+              to = today;
+            } else if (mode === 'lastQuarter') {
+              const quarter = Math.floor(today.getMonth() / 3);
+              from = new Date(today.getFullYear(), quarter * 3, 1);
+              to = today;
+            } else if (mode === 'thisYear') {
+              from = new Date(today.getFullYear(), 0, 1);
+              to = today;
+            } else if (mode === 'lastMonth') {
+              from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+              to = new Date(today.getFullYear(), today.getMonth(), 0);
+            }
+            if (from && to) {
+              document.getElementById('fin-from').value = dateInputLocal(from);
+              document.getElementById('fin-to').value = dateInputLocal(to);
+              applyKeuPeriod();
+            }
+          }
+
+          function rPembukuan() {
+            let list = _pbFilter === 'semua' ? PEMBUKUAN
+              : PEMBUKUAN.filter(r => r.tipe === _pbFilter);
+
+            // Apply kategori filter (only for outflow)
+            if (_pbKategoriFilter !== 'semua' && _pbFilter !== 'inflow') {
+              list = list.filter(r => {
+                if (_pbKategoriFilter === 'lainnya') return !r.kategori || r.kategori === '';
+                return r.kategori === _pbKategoriFilter;
+              });
+            }
+
+            // Apply account filter
+            if (_pbAccountFilter !== 'semua') {
+              list = list.filter(r => r.account_id === _pbAccountFilter);
+            }
+
+            // Apply keyword search
+            if (_pbQ.trim()) {
+              const q = _pbQ.trim().toLowerCase();
+              list = list.filter(r => (r.keterangan || '').toLowerCase().includes(q));
+            }
+
+            // Sort by tanggal DESC (newest first)
+            list = list.sort((a, b) => new Date(b.tanggal || b.created_at) - new Date(a.tanggal || a.created_at));
+
+            // Render kategori filter tabs (for outflow)
+            const katTabs = document.getElementById('pb-kategori-tabs');
+            if (katTabs) {
+              if (_pbFilter === 'outflow') {
+                const kategoriList = ['semua', 'pembelian_bahan_baku', 'bayar_hutang', 'hpp_penjualan', 'lainnya'];
+                const kategoriLabel = {
+                  'semua': 'Semua Kategori',
+                  'pembelian_bahan_baku': 'Pembelian Bahan',
+                  'bayar_hutang': 'Bayar Hutang',
+                  'hpp_penjualan': 'HPP Penjualan',
+                  'lainnya': 'Lainnya'
+                };
+                katTabs.innerHTML = kategoriList.map(k =>
+                  `<button class="ord-tab${_pbKategoriFilter === k ? ' on' : ''}" onclick="setPbKategoriFilter('${k}')" style="font-size:12px">${kategoriLabel[k]}</button>`
+                ).join('');
+              } else {
+                katTabs.innerHTML = '';
+              }
+            }
+
+            // Populate account dropdown
+            if (ACCOUNTS.length) {
+              const current = csVal('pb-account-filter') || 'semua';
+              csSetOptions('pb-account-filter', [
+                {val:'semua', label:'Semua Akun'},
+                ...ACCOUNTS.map(a => ({val:a.id, label:a.nama}))
+              ], current);
+            }
+
+            // Summary (selalu dari semua data)
+            const inflowRows = PEMBUKUAN.filter(r => r.tipe === 'inflow');
+            const outflowRows = PEMBUKUAN.filter(r => r.tipe === 'outflow');
+            const totalInflow = inflowRows.reduce((a, r) => a + (Number(r.nominal) || 0), 0);
+            const totalOutflow = outflowRows.reduce((a, r) => a + (Number(r.nominal) || 0), 0);
+            const netBalance = totalInflow - totalOutflow;
+
+            const sumEl = document.getElementById('pb-summary');
+            if (sumEl) sumEl.innerHTML = `
+          <div style="background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px">
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Total Inflow</div>
+            <div style="font-size:16px;font-weight:700;color:var(--success-bright)">${idr(totalInflow)}</div>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px">
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Total Pengeluaran</div>
+            <div style="font-size:16px;font-weight:700;color:var(--accent2)">${idr(totalOutflow)}</div>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--border2);border-radius:10px;padding:14px 16px">
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Net Balance</div>
+            <div style="font-size:16px;font-weight:700;color:${netBalance >= 0 ? 'var(--success-bright)' : 'var(--accent2)'}">${idr(netBalance)}</div>
+          </div>`;
+
+            const el = document.getElementById('pb-list');
+            if (!el) return;
+            if (!list.length) {
+              el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">Belum ada catatan</p></div>`;
+              return;
+            }
+
+            const xS = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+            el.innerHTML = `<div class="tw"><table>
+          <thead><tr>
+            <th style="width:30px">#</th>
+            <th style="width:90px">Tanggal</th>
+            <th>Keterangan</th>
+            <th style="text-align:center;width:80px">Tipe</th>
+            <th style="text-align:right">Nominal</th>
+            <th style="width:32px"></th>
+          </tr></thead>
+          <tbody>${list.map((r, i) => {
+              const isInflow = r.tipe === 'inflow';
+              const tipeColor = isInflow ? 'var(--success-bright)' : 'var(--accent2)';
+              const tipeBg = isInflow ? 'var(--success-dim)' : 'rgba(232,41,58,.12)';
+              // Make clickable if has ref_id (linked to source document)
+              const hasSource = r.ref_id;
+              let keteranganCell = '';
+              if (hasSource) {
+                const clickHandler = isInflow
+                  ? `openOrdFromPembukuan('${r.ref_id}')`
+                  : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`;
+                keteranganCell = `<a href="#" onclick="${clickHandler}; return false;" style="color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:4px">${esc(r.keterangan || '—')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14L21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
+              } else {
+                keteranganCell = esc(r.keterangan || '—');
+              }
+              if (r.kategori) {
+                keteranganCell += `<span style="margin-left:6px;font-size:10px;color:var(--text3);background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(r.kategori)}</span>`;
+              }
+              const _srcBadgeLabel = { order_payment:'Penjualan', purchase:'Pembelian', hutang_payment:'Bayar Hutang', manual:'Manual' };
+              const _srcBadgeColor = r.source_type === 'manual' ? 'var(--text3)' : 'var(--success-bright)';
+              const sourceBadge = `<span style="margin-left:6px;font-size:10px;color:${_srcBadgeColor};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${_srcBadgeLabel[r.source_type] || r.source_type || 'Manual'}</span>`;
+              keteranganCell += sourceBadge;
+              const dt = new Date(r.tanggal || r.created_at);
+              const dateStr = dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+              const timeStr = dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+              const canDelete = r.source_type === 'manual';
+              const deleteBtn = canDelete
+                ? `<button class="btn-icon" style="width:24px;height:24px;opacity:.5" onclick="delPbEntry('${r.id}')" title="Hapus">${xS}</button>`
+                : `<button class="btn-icon" style="width:24px;height:24px;opacity:.2;cursor:not-allowed" title="Hapus dari sumbernya" disabled>${xS}</button>`;
+              return `<tr>
+              <td style="color:var(--text3);font-size:11px">${i + 1}</td>
+              <td style="color:var(--text3);font-size:11px;white-space:nowrap">${dateStr}<br/><span style="font-size:10px;color:var(--text3)">${timeStr}</span></td>
+              <td>${keteranganCell}</td>
+              <td style="text-align:center"><span class="ord-sbadge" style="color:${tipeColor};background:${tipeBg}">${r.tipe}</span></td>
+              <td style="text-align:right;font-weight:600;color:${isInflow ? 'var(--success-bright)' : 'var(--accent2)'}">${isInflow ? '' : '-'}${idr(Number(r.nominal) || 0)}</td>
+              <td style="text-align:center">${deleteBtn}</td>
+            </tr>`;
+            }).join('')}</tbody></table></div>`;
+          }
+
+          async function delPbEntry(id) {
+            showConfirm('Hapus Catatan', 'Hapus entri ini dari buku besar? Data pembayaran di order tidak terpengaruh.', async () => {
+              try {
+                await api('DELETE', `/pembukuan/${id}`);
+                PEMBUKUAN = PEMBUKUAN.filter(r => r.id !== id);
+                rPembukuan();
+                toast('Catatan dihapus');
+              } catch { toast('Gagal hapus'); }
+            }, 'Hapus');
+          }
+
+          // Open snapshot modal from pembukuan transaction click
+          async function openPbSnapshot(ref_id, kategori, tipe) {
+            if (tipe === 'outflow' && kategori === 'bayar_hutang') {
+              try {
+                const hutang = await api('GET', `/hutang/${ref_id}`);
+                if (hutang && hutang.purchase_id) {
+                  await openPODetail(hutang.purchase_id);
+                } else {
+                  toast('PO sumber tidak ditemukan', 'error');
+                }
+              } catch (e) {
+                toast('Gagal buka PO: ' + (e.message || ''), 'error');
+              }
+            } else if (tipe === 'outflow' && kategori === 'hpp_penjualan') {
+              // ref_id is order_id
+              await openOrdFromPembukuan(ref_id);
+            }
+          }
+
+          function _populateAccountSelects(...ids) {
+            ids.forEach(id => {
+              const cur = csVal(id);
+              const hasBlank = id === 'of-account' || id === 'if-account';
+              const opts = [
+                ...(hasBlank ? [{val:'', label:'— Tidak ditetapkan —'}] : []),
+                ...ACCOUNTS.map(a => ({val:a.id, label:`${a.nama} (${a.tipe})`}))
+              ];
+              csSetOptions(id, opts, cur || '');
+            });
+          }
+
+          function onOfIsKerugianChange() {
+            const checked = document.getElementById('of-is-kerugian').checked;
+            const wrap = document.getElementById('of-kerugian-wrap');
+            if (!wrap) return;
+            wrap.style.display = checked ? '' : 'none';
+            if (!checked) {
+              csSetVal('of-mat-id', '');
+              document.getElementById('of-kerugian-qty').value = '';
+              document.getElementById('of-kerugian-satuan').value = '';
+            }
+          }
+
+          function calcKerugianNominal() {
+            const matId = csVal('of-mat-id');
+            const qty = parseFloat(document.getElementById('of-kerugian-qty').value) || 0;
+            const mat = M.find(m => m.id === matId);
+            if (mat) {
+              document.getElementById('of-kerugian-satuan').value = mat.u || '';
+              if (qty > 0 && mat.h > 0) document.getElementById('of-nominal').value = Math.round(qty * mat.h);
+            }
+          }
+
+          async function openAddOutflow() {
+            if (!ACCOUNTS.length) await loadAkun();
+            await loadCoaTree();
+            document.getElementById('of-nominal').value = '';
+            document.getElementById('of-keterangan').value = '';
+            document.getElementById('of-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('of-is-kerugian').checked = false;
+            document.getElementById('of-kerugian-qty').value = '';
+            document.getElementById('of-kerugian-satuan').value = '';
+            document.getElementById('of-kerugian-wrap').style.display = 'none';
+            _populateAccountSelects('of-account');
+            csSetVal('of-account', '');
+            csSetVal('of-coa', '');
+            csSetOptions('of-coa', COA_EXPENSE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })), '');
+            csSetOptions('of-mat-id', M.map(m => ({ val: m.id, label: `${m.n}${m.u ? ' · ' + m.u : ''}` })), '');
+            CSEL_ONCHANGE['of-mat-id'] = () => calcKerugianNominal();
+            oModal('mo-outflow');
+          }
+
+          async function saveOutflow() {
+            const nominal = parseFloat(document.getElementById('of-nominal').value) || 0;
+            if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
+            const coa_kode = csVal('of-coa') || null;
+            if (!coa_kode) { toast('Pilih akun beban'); return; }
+            const keterangan = document.getElementById('of-keterangan').value.trim() || null;
+            const account_id = csVal('of-account') || null;
+            const dateStr = document.getElementById('of-tanggal').value || new Date().toISOString().slice(0, 10);
+            const now = new Date();
+            const tanggal = new Date(`${dateStr}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`).toISOString();
+
+            const isKerugian = document.getElementById('of-is-kerugian').checked;
+            const kerugianMatId = isKerugian ? csVal('of-mat-id') : null;
+            const kerugianQty = isKerugian ? (parseFloat(document.getElementById('of-kerugian-qty').value) || 0) : 0;
+            if (isKerugian && (!kerugianMatId || kerugianQty <= 0)) {
+              toast('Pilih material dan qty rusak'); return;
+            }
+
+            try {
+              const saved = await api('POST', '/pembukuan', { tipe: 'outflow', nominal, coa_kode, keterangan, tanggal, account_id });
+              if (isKerugian && kerugianMatId) {
+                await api('POST', '/stok-mutasi', { material_id: kerugianMatId, qty_delta: -kerugianQty, tipe: 'kerugian', keterangan: keterangan || 'Kerugian material' });
+                const mat = M.find(m => m.id === kerugianMatId);
+                if (mat) mat.sq = Math.max(0, mat.sq - kerugianQty);
+              }
+              PEMBUKUAN.unshift({ ...saved, tipe: 'outflow' });
+              PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+              cModal('mo-outflow');
+              rPembukuan();
+              toast(isKerugian ? 'Kerugian material dicatat + stok dikurangi' : 'Pengeluaran dicatat');
+            } catch (e) { toast('Gagal simpan: ' + (e.message || '')); }
+          }
+
+          // ── INFLOW ────────────────────────────────────────────────────────────────
+          async function openAddInflow() {
+            if (!ACCOUNTS.length) await loadAkun();
+            await loadCoaTree();
+            document.getElementById('if-nominal').value = '';
+            document.getElementById('if-keterangan').value = '';
+            document.getElementById('if-tanggal').value = new Date().toISOString().slice(0, 10);
+            _populateAccountSelects('if-account');
+            csSetVal('if-account', '');
+            csSetVal('if-coa', '');
+            csSetOptions('if-coa', COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })), '');
+            oModal('mo-inflow');
+          }
+
+          async function saveInflow() {
+            const nominal = parseFloat(document.getElementById('if-nominal').value) || 0;
+            if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
+            const coa_kode = csVal('if-coa') || null;
+            const keterangan = document.getElementById('if-keterangan').value.trim() || null;
+            const account_id = csVal('if-account') || null;
+            const dateStr = document.getElementById('if-tanggal').value || new Date().toISOString().slice(0, 10);
+            const now = new Date();
+            const tanggal = new Date(`${dateStr}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`).toISOString();
+            try {
+              const saved = await api('POST', '/pembukuan', { tipe: 'inflow', nominal, coa_kode, keterangan, tanggal, account_id });
+              PEMBUKUAN.unshift({ ...saved, tipe: 'inflow' });
+              PEMBUKUAN.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+              cModal('mo-inflow');
+              rPembukuan();
+              toast('Pemasukan dicatat');
+            } catch { toast('Gagal simpan pemasukan'); }
+          }
+
+          // ── COA ───────────────────────────────────────────────────────────────────
+          let COA_EXPENSE = [];
+          let COA_REVENUE = [];
+          async function loadCoaTree() {
+            if (COA_EXPENSE.length && COA_REVENUE.length) return;
+            const all = await api('GET', '/finance/coa');
+            const list = Array.isArray(all) ? all : [];
+            COA_EXPENSE = list.filter(c => c.tipe === 'expense' && !c.is_header);
+            COA_REVENUE = list.filter(c => c.tipe === 'revenue' && !c.is_header);
+          }
+
+          // ── AKUN ──────────────────────────────────────────────────────────────────
+          let ACCOUNTS = [];
+          let _akunEditId = null;
+          let _transferEditId = null;
+
+          async function loadAkun() {
+            try {
+              const data = await api('GET', '/finance/accounts');
+              ACCOUNTS = Array.isArray(data) ? data : [];
+            } catch { ACCOUNTS = []; }
+          }
+
+          function rAkun() {
+            const el = document.getElementById('keu-akun');
+            if (!el) return;
+            if (!ACCOUNTS.length) {
+              el.innerHTML = `<div class="card stagger" style="padding:36px;text-align:center;color:var(--text3)">
+          Belum ada akun. Klik <b>+ Tambah Akun</b> untuk mulai tracking saldo per rekening / kas.
+        </div>`;
+            } else {
+              el.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px">
+            ${ACCOUNTS.map(a => `
+              <div class="card stagger" style="padding:16px 18px">
+                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px">${a.tipe}</div>
+                <div style="font-size:14px;font-weight:700">${a.nama}</div>
+                <div style="font-size:20px;font-weight:800;margin:6px 0 10px;${a.saldo < 0 ? 'color:var(--danger)' : 'color:var(--accent)'}">${finRp(a.saldo)}</div>
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-ghost btn-sm" onclick="openEditAkun('${a.id}')">Edit</button>
+                  <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteAkun('${a.id}','${a.nama.replace(/'/g, "\\'")}')">Hapus</button>
+                </div>
+              </div>`).join('')}
+          </div>
+          <div class="card stagger">
+            <div style="padding:12px 16px;font-size:13px;font-weight:700;border-bottom:1px solid var(--border)">Riwayat Transfer</div>
+            <div id="keu-transfer-list"></div>
+          </div>`;
+            }
+            loadTransfers();
+          }
+
+          async function loadTransfers() {
+            const list = document.getElementById('keu-transfer-list');
+            if (!list) return;
+            try {
+              const data = await api('GET', '/finance/accounts/transfers');
+              const transfers = Array.isArray(data) ? data : [];
+              if (!transfers.length) {
+                list.innerHTML = '<div style="padding:20px 16px;color:var(--text3);text-align:center">Belum ada transfer.</div>';
+                return;
+              }
+              const accMap = Object.fromEntries(ACCOUNTS.map(a => [a.id, a.nama]));
+              list.innerHTML = transfers.map(t => `
+          <div style="display:flex;align-items:center;gap:12px;padding:9px 16px;border-bottom:1px solid var(--border)">
+            <div style="font-size:12px;color:var(--text2);white-space:nowrap">${(t.tanggal || '').slice(0, 10)}</div>
+            <div style="flex:1;font-size:12px">${accMap[t.from_account_id] || '?'} → ${accMap[t.to_account_id] || '?'}${t.keterangan ? ' · ' + t.keterangan : ''}</div>
+            <div style="font-size:12px;font-weight:600">${finRp(t.nominal)}</div>
+            <div style="display:flex;gap:4px;flex-shrink:0">
+              <button class="btn btn-ghost btn-sm" onclick="openEditTransfer('${t.id}','${t.from_account_id}','${t.to_account_id}',${Number(t.nominal)},'${(t.tanggal||'').slice(0,10)}','${(t.keterangan||'').replace(/'/g,"\\'")}')">Edit</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteTransfer('${t.id}')">Hapus</button>
+            </div>
+          </div>`).join('');
+            } catch {
+              list.innerHTML = '<div style="padding:16px;color:var(--danger)">Gagal memuat transfer.</div>';
+            }
+          }
+
+          function openEditAkun(id) {
+            const a = ACCOUNTS.find(x => x.id === id);
+            if (!a) return;
+            _akunEditId = id;
+            document.getElementById('mo-akun-title').textContent = 'Edit Akun';
+            document.getElementById('ak-nama').value = a.nama;
+            csSetVal('ak-tipe', a.tipe);
+            document.getElementById('ak-saldo').value = a.saldo_awal ?? 0;
+            oModal('mo-akun');
+          }
+
+          async function saveAkun() {
+            const nama = document.getElementById('ak-nama').value.trim();
+            const tipe = csVal('ak-tipe');
+            const saldo_awal = parseFloat(document.getElementById('ak-saldo').value) || 0;
+            if (!nama) { toast('Nama akun wajib diisi'); return; }
+            try {
+              if (_akunEditId) {
+                await api('PUT', `/finance/accounts/${_akunEditId}`, { nama, tipe, saldo_awal });
+              } else {
+                const res = await api('POST', '/finance/accounts', { nama, tipe, saldo_awal });
+                if (res?.coa_warning) toast(res.coa_warning, 'warn');
+              }
+              cModal('mo-akun');
+              await loadAkun();
+              rAkun();
+              toast(_akunEditId ? 'Akun diperbarui' : 'Akun ditambahkan + COA entry dibuat');
+            } catch { toast('Gagal simpan akun'); }
+          }
+
+          async function deleteAkun(id, nama) {
+            if (!confirm(`Hapus akun "${nama}"?`)) return;
+            try {
+              await api('DELETE', `/finance/accounts/${id}`);
+              ACCOUNTS = ACCOUNTS.filter(a => a.id !== id);
+              rAkun();
+              toast('Akun dihapus');
+            } catch { toast('Gagal hapus akun'); }
+          }
+
+          function openTransfer() {
+            if (!ACCOUNTS.length) { toast('Tambah akun dulu sebelum transfer'); return; }
+            _transferEditId = null;
+            document.getElementById('mo-transfer-title').textContent = 'Transfer Antar Akun';
+            _populateAccountSelects('tr-from', 'tr-to');
+            document.getElementById('tr-nominal').value = '';
+            document.getElementById('tr-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('tr-keterangan').value = '';
+            oModal('mo-transfer');
+          }
+
+          function openEditTransfer(id, fromId, toId, nominal, tanggal, keterangan) {
+            if (!ACCOUNTS.length) return;
+            _transferEditId = id;
+            document.getElementById('mo-transfer-title').textContent = 'Edit Transfer';
+            _populateAccountSelects('tr-from', 'tr-to');
+            csSetVal('tr-from', fromId);
+            csSetVal('tr-to', toId);
+            document.getElementById('tr-nominal').value = nominal;
+            document.getElementById('tr-tanggal').value = tanggal;
+            document.getElementById('tr-keterangan').value = keterangan || '';
+            oModal('mo-transfer');
+          }
+
+          async function saveTransfer() {
+            const from_account_id = csVal('tr-from');
+            const to_account_id = csVal('tr-to');
+            const nominal = parseFloat(document.getElementById('tr-nominal').value) || 0;
+            const tanggal = document.getElementById('tr-tanggal').value || new Date().toISOString().slice(0, 10);
+            const keterangan = document.getElementById('tr-keterangan').value.trim() || null;
+            if (!from_account_id || !to_account_id) { toast('Pilih akun asal dan tujuan'); return; }
+            if (from_account_id === to_account_id) { toast('Akun asal dan tujuan harus berbeda'); return; }
+            if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
+            try {
+              if (_transferEditId) {
+                await api('PUT', `/finance/accounts/transfers/${_transferEditId}`, { from_account_id, to_account_id, nominal, tanggal, keterangan });
+              } else {
+                await api('POST', '/finance/accounts/transfers', { from_account_id, to_account_id, nominal, tanggal, keterangan });
+              }
+              cModal('mo-transfer');
+              await loadAkun();
+              rAkun();
+              toast(_transferEditId ? 'Transfer diperbarui' : 'Transfer berhasil dicatat');
+            } catch { toast('Gagal simpan transfer'); }
+          }
+
+          async function deleteTransfer(id) {
+            if (!confirm('Hapus transfer ini?')) return;
+            try {
+              await api('DELETE', `/finance/accounts/transfers/${id}`);
+              loadTransfers();
+              await loadAkun();
+              rAkun();
+              toast('Transfer dihapus');
+            } catch { toast('Gagal hapus transfer'); }
+          }
+

@@ -1,0 +1,711 @@
+          // ── DASHBOARD ──
+          let _dashPeriod = 'this_month';
+
+          function setDashPeriod(el, period) {
+            document.querySelectorAll('#page-dash .pchip').forEach(c => c.classList.remove('on'));
+            el.classList.add('on');
+            _dashPeriod = period;
+            const lbl = { this_month: 'Bulan Ini', last_month: 'Bulan Lalu', '30d': '30 Hari' }[period] || 'Bulan Ini';
+            const plEl = document.getElementById('d-omzet-period-lbl');
+            if (plEl) plEl.textContent = lbl;
+            rDashFinance();
+          }
+
+          function getDashRole() {
+            const role = String(_userRole || '').toLowerCase();
+            if (isAdmin()) return 'admin';
+            if (role.includes('design') || (hasPermission('timeline_design_actions') && !hasPermission('penjualan'))) return 'design';
+            if (role.includes('production') || role.includes('produksi') || (hasPermission('timeline_production_actions') && !hasPermission('penjualan'))) return 'production';
+            if (role === 'cs' || hasPermission('penjualan')) return 'cs';
+            return 'ops';
+          }
+
+          function dashCanSeeFinance(role = getDashRole()) {
+            return role === 'admin' || role === 'finance';
+          }
+
+          function setDashText(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+          }
+
+          function setDashHtml(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = value;
+          }
+
+          function setDashCard(id, { label, value, sub, color, onclick }) {
+            setDashHtml(`${id}-label`, label);
+            setDashText(id === 'd-kpi-1' ? 'd-ord-aktif' : id === 'd-kpi-2' ? 'd-omzet' : 'd-laba', value);
+            setDashText(id === 'd-kpi-1' ? 'd-kpi-1-sub' : id === 'd-kpi-2' ? 'd-omzet-sub' : 'd-laba-sub', sub);
+            const valEl = document.getElementById(id === 'd-kpi-1' ? 'd-ord-aktif' : id === 'd-kpi-2' ? 'd-omzet' : 'd-laba');
+            if (valEl && color) valEl.style.color = color;
+            const card = document.getElementById(`${id}-card`);
+            if (card && onclick) card.setAttribute('onclick', onclick);
+          }
+
+          function dashOrdersByRole(role = getDashRole()) {
+            if (role === 'design') {
+              return ORDERS.filter(o => ['confirmed','design_in_progress','design_review','revision_requested','design_approved'].includes(o.status));
+            }
+            if (role === 'production') {
+              return ORDERS.filter(o => ['ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'].includes(o.status));
+            }
+            if (role === 'cs') {
+              return ORDERS.filter(o => !['cancelled','done'].includes(o.status));
+            }
+            return ORDERS;
+          }
+
+          function dashCountStatuses(keys, orders = ORDERS) {
+            return orders.filter(o => keys.includes(o.status)).length;
+          }
+
+          function dashOutstanding() {
+            let total = 0, count = 0;
+            ORDERS.forEach(o => {
+              if (o.status === 'cancelled') return;
+              const sisa = (o._total || 0) - (o._paid || 0);
+              if (sisa > 0) { total += sisa; count++; }
+            });
+            return { total, count };
+          }
+
+          function dashOverdueCount(orders = ORDERS) {
+            if (typeof _ordOverdueSet !== 'undefined' && orders === ORDERS) return _ordOverdueSet.size;
+            const today = new Date(); today.setHours(0,0,0,0);
+            return orders.filter(o => {
+              if (!o.deadline || ['cancelled','done'].includes(o.status)) return false;
+              const d = new Date(o.deadline); d.setHours(0,0,0,0);
+              return d < today;
+            }).length;
+          }
+
+          function dashLowStockMaterials() {
+            return M.filter(m => m.j !== 'jasa' && Number(m.sm || 0) > 0 && Number(m.sq || 0) < Number(m.sm || 0));
+          }
+
+          function drawDashArea(vals, labels, emptyText = 'Belum ada data') {
+            const svgEl = document.getElementById('d-area-chart');
+            const fromEl = document.getElementById('d-spark-from');
+            const toEl = document.getElementById('d-spark-to');
+            if (!svgEl) return;
+            const W = svgEl.clientWidth || svgEl.parentElement?.clientWidth || 560;
+            const H = 120, pad = 8;
+            svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+            if (!vals.length || !vals.some(v => v > 0)) {
+              svgEl.innerHTML = `<text x="${W/2}" y="65" text-anchor="middle" font-size="12" fill="var(--text3)">${emptyText}</text>`;
+              if (fromEl) fromEl.textContent = labels[0] || '—';
+              if (toEl) toEl.textContent = labels[labels.length - 1] || '—';
+              return;
+            }
+            const max = Math.max(...vals, 1);
+            const pts = vals.map((v, i) => {
+              const x = W * i / Math.max(vals.length - 1, 1);
+              const y = H - pad - ((v / max) * (H - pad * 2));
+              return [x, y];
+            });
+            let d = `M${pts[0][0]},${pts[0][1]}`;
+            for (let i = 1; i < pts.length; i++) {
+              const [px, py] = pts[i - 1], [cx, cy] = pts[i];
+              const mx = (px + cx) / 2;
+              d += ` C${mx},${py} ${mx},${cy} ${cx},${cy}`;
+            }
+            const fillD = d + ` L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z`;
+            const grids = [H * 0.25, H * 0.5, H * 0.75].map(y =>
+              `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.04)" stroke-width="1"/>`
+            ).join('');
+            svgEl.innerHTML = `<defs>
+              <linearGradient id="d-area-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--info)" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="var(--info)" stop-opacity="0"/>
+              </linearGradient></defs>
+              ${grids}
+              <path fill="url(#d-area-grad)" d="${fillD}"/>
+              <path fill="none" stroke="var(--info)" stroke-width="2" stroke-linejoin="round" d="${d}"/>
+              <circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="var(--info)"/>`;
+            if (fromEl) fromEl.textContent = labels[0] || '—';
+            if (toEl) toEl.textContent = labels[labels.length - 1] || '—';
+          }
+
+          function rDashOperationalTrend(role = getDashRole()) {
+            const now = new Date();
+            const start = new Date(now); start.setDate(start.getDate() - 29);
+            start.setHours(0,0,0,0);
+            const orders = dashOrdersByRole(role);
+            const vals = [];
+            const labels = [];
+            for (let i = 0; i < 30; i++) {
+              const d = new Date(start); d.setDate(start.getDate() + i);
+              const key = d.toISOString().slice(0, 10);
+              vals.push(orders.filter(o => (o.created_at || '').slice(0, 10) === key).length);
+              labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
+            }
+            drawDashArea(vals, labels, 'Belum ada order baru');
+          }
+
+          function rDashRoleLayout(role = getDashRole()) {
+            const finance = dashCanSeeFinance(role);
+            const period = document.getElementById('d-period-bar');
+            if (period) period.style.display = finance ? '' : 'none';
+            const trendBtn = document.querySelector('#d-trend-card .btn');
+            const labels = {
+              admin: {
+                sub: 'Ringkasan aktivitas & data',
+                trendTitle: 'Revenue 30 Hari',
+                trendSub: 'Total pemasukan harian',
+                trendGo: 'keuangan',
+                pipelineTitle: 'Order Pipeline',
+                pipelineSub: 'Distribusi status saat ini',
+                ordersTitle: 'Order Terbaru',
+                ordersSub: '5 order terakhir masuk',
+                attnTitle: 'Perlu Perhatian',
+                statsTitle: 'Data Ringkas',
+                statsSub: 'Statistik keseluruhan',
+              },
+              cs: {
+                sub: 'Fokus order, customer, dan tagihan',
+                trendTitle: 'Order Masuk 30 Hari',
+                trendSub: 'Jumlah order baru per hari',
+                trendGo: 'penjualan',
+                pipelineTitle: 'Pipeline Order',
+                pipelineSub: 'Order aktif yang perlu dipantau',
+                ordersTitle: 'Order Aktif Terbaru',
+                ordersSub: '5 order aktif terbaru',
+                attnTitle: 'Perlu Ditagih',
+                statsTitle: 'Ringkasan CS',
+                statsSub: 'Customer dan order aktif',
+              },
+              design: {
+                sub: 'Fokus antrian desain dan revisi',
+                trendTitle: 'Beban Desain 30 Hari',
+                trendSub: 'Order desain baru per hari',
+                trendGo: 'timeline',
+                pipelineTitle: 'Pipeline Desain',
+                pipelineSub: 'Status pekerjaan desain',
+                ordersTitle: 'Prioritas Desain',
+                ordersSub: 'Order desain terbaru',
+                attnTitle: 'Brief & Revisi',
+                statsTitle: 'Ringkasan Desain',
+                statsSub: 'Antrian dan checklist desain',
+              },
+              production: {
+                sub: 'Fokus produksi, finalisasi, dan material',
+                trendTitle: 'Beban Produksi 30 Hari',
+                trendSub: 'Order produksi baru per hari',
+                trendGo: 'timeline',
+                pipelineTitle: 'Pipeline Produksi & Finalisasi',
+                pipelineSub: 'Status produksi dan koordinasi CS',
+                ordersTitle: 'Prioritas Produksi',
+                ordersSub: 'Order produksi terbaru',
+                attnTitle: 'Material Perlu Dicek',
+                statsTitle: 'Ringkasan Produksi',
+                statsSub: 'Produksi, pemasangan, dan stok',
+              },
+              ops: {
+                sub: 'Ringkasan pekerjaan Anda',
+                trendTitle: 'Order 30 Hari',
+                trendSub: 'Jumlah order baru per hari',
+                trendGo: 'timeline',
+                pipelineTitle: 'Pipeline',
+                pipelineSub: 'Status pekerjaan saat ini',
+                ordersTitle: 'Order Terbaru',
+                ordersSub: '5 order terbaru',
+                attnTitle: 'Perlu Perhatian',
+                statsTitle: 'Data Ringkas',
+                statsSub: 'Statistik pekerjaan',
+              },
+            }[role] || {};
+            const pageSub = document.querySelector('#page-dash .psub');
+            if (pageSub && labels.sub) pageSub.textContent = labels.sub;
+            setDashText('d-trend-title', labels.trendTitle || 'Order 30 Hari');
+            setDashText('d-trend-sub', labels.trendSub || 'Jumlah order baru per hari');
+            if (trendBtn) trendBtn.setAttribute('onclick', `go('${labels.trendGo || 'timeline'}')`);
+            setDashText('d-pipeline-title', labels.pipelineTitle || 'Pipeline');
+            setDashText('d-pipeline-sub', labels.pipelineSub || 'Status pekerjaan saat ini');
+            setDashText('d-orders-title', labels.ordersTitle || 'Order Terbaru');
+            setDashText('d-orders-sub', labels.ordersSub || '5 order terbaru');
+            setDashText('d-attn-title', labels.attnTitle || 'Perlu Perhatian');
+            setDashText('d-stats-title', labels.statsTitle || 'Data Ringkas');
+            setDashText('d-stats-sub', labels.statsSub || 'Statistik pekerjaan');
+            const labaBadge = document.getElementById('d-laba-badge');
+            if (labaBadge && !finance) labaBadge.innerHTML = '';
+            const progWrap = document.getElementById('d-omzet-prog-wrap');
+            if (progWrap && !finance) progWrap.innerHTML = '';
+          }
+
+          function rDashRoleKpis(role, roleOrders) {
+            if (role === 'admin') {
+              setDashCard('d-kpi-1', { label: 'Order Aktif', value: String(ORDERS.filter(o => !['cancelled','done'].includes(o.status)).length), sub: 'sedang berjalan', color: 'var(--info)', onclick: "go('penjualan')" });
+              setDashHtml('d-kpi-2-label', 'Omzet <span id="d-omzet-period-lbl">Bulan Ini</span>');
+              setDashText('d-omzet', '—');
+              setDashText('d-omzet-sub', 'memuat...');
+              setDashText('d-kpi-3-label', 'Laba Bersih');
+              setDashText('d-laba', '—');
+              setDashText('d-laba-sub', 'memuat...');
+              document.getElementById('d-kpi-2-card')?.setAttribute('onclick', "go('keuangan')");
+              document.getElementById('d-kpi-3-card')?.setAttribute('onclick', "go('keuangan')");
+              return;
+            }
+            const overdue = role === 'cs' ? dashOverdueCount() : dashOverdueCount(roleOrders);
+            if (role === 'cs') {
+              const out = dashOutstanding();
+              setDashCard('d-kpi-1', { label: 'Order Aktif', value: String(roleOrders.length), sub: 'perlu dipantau', color: 'var(--info)', onclick: "go('penjualan')" });
+              setDashCard('d-kpi-2', { label: 'Perlu Ditagih', value: idrK(out.total), sub: `${out.count} order belum lunas`, color: 'var(--warning)', onclick: "go('penjualan')" });
+              setDashCard('d-kpi-3', { label: 'Deadline Terlewat', value: String(overdue), sub: overdue ? 'butuh follow-up' : 'aman', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', onclick: "go('timeline')" });
+              return;
+            }
+            if (role === 'design') {
+              const queue = dashCountStatuses(['confirmed','design_in_progress'], ORDERS);
+              const review = dashCountStatuses(['design_review'], ORDERS);
+              const revisi = dashCountStatuses(['revision_requested'], ORDERS);
+              setDashCard('d-kpi-1', { label: 'Antrian Desain', value: String(queue), sub: 'menunggu/proses desain', color: '#a78bfa', onclick: "go('timeline')" });
+              setDashCard('d-kpi-2', { label: 'Review Desain', value: String(review), sub: 'menunggu approval', color: 'var(--warning)', onclick: "go('timeline')" });
+              setDashCard('d-kpi-3', { label: 'Revisi Diminta', value: String(revisi), sub: 'perlu dikerjakan ulang', color: revisi ? 'var(--danger-soft)' : 'var(--success-bright)', onclick: "go('timeline')" });
+              return;
+            }
+            if (role === 'production') {
+              const ready = dashCountStatuses(['ready_for_production'], ORDERS);
+              const inProd = dashCountStatuses(['in_production'], ORDERS);
+              const handover = dashCountStatuses(['production_done','handover_pending','picked_up','installation_scheduled','installation_done'], ORDERS);
+              setDashCard('d-kpi-1', { label: 'Siap Produksi', value: String(ready), sub: 'menunggu dikerjakan', color: 'var(--success)', onclick: "go('timeline')" });
+              setDashCard('d-kpi-2', { label: 'Sedang Produksi', value: String(inProd), sub: 'dalam pengerjaan', color: 'var(--warning)', onclick: "go('timeline')" });
+              setDashCard('d-kpi-3', { label: 'Finalisasi', value: String(handover), sub: 'QC, ambil, atau pasang', color: 'var(--info)', onclick: "go('timeline')" });
+              return;
+            }
+            setDashCard('d-kpi-1', { label: 'Pekerjaan Aktif', value: String(roleOrders.length), sub: 'perlu dipantau', color: 'var(--info)', onclick: "go('timeline')" });
+            setDashCard('d-kpi-2', { label: 'Deadline Terlewat', value: String(overdue), sub: overdue ? 'butuh follow-up' : 'aman', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', onclick: "go('timeline')" });
+            setDashCard('d-kpi-3', { label: 'Selesai', value: String(dashCountStatuses(['done'], ORDERS)), sub: 'total order selesai', color: 'var(--success-bright)', onclick: "go('timeline')" });
+          }
+
+          function rDash() {
+            const role = getDashRole();
+            rDashRoleLayout(role);
+            const now = new Date();
+            document.getElementById('dstr').textContent =
+              now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            // Hero: order aktif
+            const roleOrders = dashOrdersByRole(role);
+            const ordAktif = role === 'admin'
+              ? ORDERS.filter(o => !['cancelled','done'].includes(o.status)).length
+              : roleOrders.filter(o => !['cancelled','done'].includes(o.status)).length;
+            document.getElementById('d-ord-aktif').textContent = ordAktif;
+            rDashRoleKpis(role, roleOrders);
+
+            // Mini pipeline bar on order aktif card
+            rDashMinBar(role);
+
+            // Pipeline list
+            rDashPipeline(role);
+
+            // Health cards (piutang + overdue from local data; hutang async)
+            rDashHealth(role);
+
+            // Async: finance KPIs + area chart
+            if (dashCanSeeFinance(role)) rDashFinance();
+            else rDashOperationalTrend(role);
+
+            // Recent orders table
+            const ordEl = document.getElementById('d-orders');
+            const recentOrders = role === 'admin' ? ORDERS : roleOrders;
+            if (!recentOrders.length) {
+              ordEl.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada order</div>';
+            } else {
+              const stMap = {
+                draft:                { label:'Draft',            bg:'rgba(107,114,128,.15)', color:'#6b7280' },
+                confirmed:            { label:'Konfirmasi',       bg:'var(--info-dim)',        color:'var(--info)' },
+                design_in_progress:   { label:'Desain',           bg:'rgba(167,139,250,.15)', color:'#a78bfa' },
+                design_review:        { label:'Review Desain',    bg:'rgba(245,158,11,.15)',  color:'#f59e0b' },
+                revision_requested:   { label:'Revisi',           bg:'rgba(251,146,60,.15)',  color:'#fb923c' },
+                design_approved:      { label:'Desain OK',        bg:'rgba(52,211,153,.15)',  color:'#34d399' },
+                ready_for_production: { label:'Ke Produksi',      bg:'rgba(34,197,94,.15)',   color:'#22c55e' },
+                in_production:        { label:'Produksi',         bg:'var(--warning-dim)',    color:'var(--warning)' },
+                production_done:      { label:'Produksi Selesai', bg:'var(--info-dim)',        color:'var(--info)' },
+                handover_pending:     { label:'Finalisasi',       bg:'rgba(20,184,166,.15)',  color:'#14b8a6' },
+                picked_up:            { label:'Diambil',          bg:'rgba(16,185,129,.15)',  color:'#10b981' },
+                installation_scheduled: { label:'Jadwal Pasang',  bg:'rgba(56,189,248,.15)',  color:'#38bdf8' },
+                installation_done:    { label:'Pasang Selesai',   bg:'rgba(34,197,94,.15)',   color:'#22c55e' },
+                done:                 { label:'Selesai',          bg:'rgba(16,185,129,.13)',  color:'#10b981' },
+                cancelled:            { label:'Batal',            bg:'var(--danger-dim)',     color:'var(--danger-soft)' },
+              };
+              const hdr = `<div class="d-ord-hd">
+                <div style="flex:0 0 220px">Nomor</div>
+                <div style="flex:1">Pelanggan</div>
+                <div style="flex:0 0 220px">Tipe</div>
+                <div style="flex:0 0 100px;text-align:left">Tanggal</div>
+                <div style="flex:0 0 105px;text-align:right">Status</div>
+              </div>`;
+              const rows = recentOrders.slice(0, 5).map(o => {
+                const st = stMap[o.status] || stMap.draft;
+                const tl = o.order_type === 'design_prod' ? 'Design Prod' : o.order_type === 'file_prod' ? 'File Prod' : 'Retail';
+                const dt = new Date(o.created_at).toLocaleDateString('id-ID',{day:'2-digit',month:'short'});
+                return `<div class="d-ord-row" onclick="go('penjualan');setTimeout(()=>openOrd('${o.id}'),100)">
+                  <div style="flex:0 0 220px;font-size:12.5px;font-weight:700">${esc(o.nomor_order)}</div>
+                  <div style="flex:1;font-size:12px;color:var(--text2)">${esc(o.customer_nama||'Walk-in')}</div>
+                  <div style="flex:0 0 220px;font-size:11px;color:var(--text3)">${tl}</div>
+                  <div style="flex:0 0 100px;font-size:11px;color:var(--text3);text-align:left">${dt}</div>
+                  <div style="flex:0 0 105px;text-align:right"><span class="d-st-badge" style="background:${st.bg};color:${st.color}">${st.label}</span></div>
+                </div>`;
+              }).join('');
+              ordEl.innerHTML = hdr + rows;
+            }
+
+            // Perlu Perhatian
+            const noPrice = M.filter(m => !m.h);
+            const npEl = document.getElementById('d-noprice');
+            const attnSub = document.getElementById('d-attn-sub');
+            if (role === 'cs') {
+              const needBill = ORDERS
+                .filter(o => o.status !== 'cancelled')
+                .map(o => ({ ...o, _sisa: (o._total || 0) - (o._paid || 0) }))
+                .filter(o => o._sisa > 0)
+                .sort((a,b) => b._sisa - a._sisa);
+              if (attnSub) attnSub.textContent = needBill.length ? `${needBill.length} order belum lunas` : 'Tidak ada tagihan aktif';
+              npEl.innerHTML = needBill.length
+                ? needBill.slice(0, 5).map(o => `<div class="d-alert-row" onclick="go('penjualan');setTimeout(()=>openOrd('${o.id}'),100)" style="cursor:pointer">
+                    <span style="font-size:12px;font-weight:500">${esc((o.customer_nama || o.nomor_order || 'Walk-in').slice(0, 34))}</span>
+                    <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--warning-dim);color:var(--warning)">${idrK(o._sisa)}</span>
+                  </div>`).join('')
+                : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Semua tagihan order sudah aman.</div>';
+            } else if (role === 'design') {
+              const designAttn = ORDERS
+                .filter(o => ['confirmed','design_review','revision_requested'].includes(o.status))
+                .sort((a,b) => new Date(a.deadline || '2999-12-31') - new Date(b.deadline || '2999-12-31'));
+              if (attnSub) attnSub.textContent = designAttn.length ? `${designAttn.length} order butuh perhatian desain` : 'Tidak ada blocker desain';
+              npEl.innerHTML = designAttn.length
+                ? designAttn.slice(0, 5).map(o => `<div class="d-alert-row" onclick="go('timeline')" style="cursor:pointer">
+                    <span style="font-size:12px;font-weight:500">${esc((o.nomor_order || '').slice(0, 24))}</span>
+                    <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--info-dim);color:var(--info)">${esc((ORD_ST[o.status]?.label || o.status).slice(0, 16))}</span>
+                  </div>`).join('')
+                : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Tidak ada revisi atau brief yang menunggu.</div>';
+            } else if (role === 'production') {
+              const lowStock = dashLowStockMaterials();
+              const prodAttn = lowStock.length ? lowStock : M.filter(m => !m.h);
+              if (attnSub) attnSub.textContent = lowStock.length ? `${lowStock.length} material stok rendah` : 'Stok minimum aman';
+              npEl.innerHTML = prodAttn.length
+                ? prodAttn.slice(0, 5).map(m => `<div class="d-alert-row" onclick="go('database')" style="cursor:pointer">
+                    <span style="font-size:12px;font-weight:500">${esc((m.n || '').slice(0, 34))}</span>
+                    <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--warning-dim);color:var(--warning)">${m.sq != null ? esc(String(m.sq)) : 'cek'}</span>
+                  </div>`).join('')
+                : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Material produksi aman.</div>';
+            } else {
+            const parts = [];
+            if (noPrice.length) parts.push(`${noPrice.length} material tanpa harga`);
+            if (attnSub) attnSub.textContent = parts.length ? parts.join(' · ') : 'Semua material sudah lengkap';
+            if (!noPrice.length) {
+              npEl.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0">Semua material sudah ada harganya</div>';
+            } else {
+              npEl.innerHTML = noPrice.slice(0, 5).map(m =>
+                `<div class="d-alert-row">
+                  <span style="font-size:12px;font-weight:500">${esc(m.n.length>28?m.n.slice(0,26)+'…':m.n)}</span>
+                  <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--warning-dim);color:var(--warning)">${m.j||'—'}</span>
+                </div>`
+              ).join('') + (noPrice.length > 5 ? `<div style="font-size:11px;color:var(--text3);padding:9px 0">+${noPrice.length-5} lainnya</div>` : '');
+            }
+
+            }
+
+            // Data Ringkas
+            const statsEl = document.getElementById('d-stats');
+            if (statsEl) {
+              const rows2 = [
+                { label:'Pelanggan', val: CUSTOMERS.length, bg:'var(--info-dim)', stroke:'var(--info)',
+                  icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+                { label:'Material', val: M.length, bg:'var(--warning-dim)', stroke:'var(--warning)',
+                  icon:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>' },
+                { label:'Produk Tersimpan', val: PRODUCTS.length, bg:'var(--accent-dim)', stroke:'var(--accent2)',
+                  icon:'<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>' },
+                { label:'Template Kalkulator', val: TEMPLATES.length, bg:'var(--success-dim)', stroke:'var(--success)',
+                  icon:'<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/>' },
+              ];
+              statsEl.innerHTML = rows2.map(s =>
+                `<div class="d-stat-row">
+                  <div class="d-stat-lbl">
+                    <div class="d-stat-icon" style="background:${s.bg}">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${s.stroke}" stroke-width="2">${s.icon}</svg>
+                    </div>${esc(s.label)}
+                  </div>
+                  <span class="d-stat-val">${s.val}</span>
+                </div>`
+              ).join('');
+            }
+          }
+
+          function rDashMiniStages(role = getDashRole()) {
+            if (role === 'design') {
+              return [
+                { keys:['confirmed'], color:'var(--info)', label:'Antrian' },
+                { keys:['design_in_progress'], color:'#a78bfa', label:'Desain' },
+                { keys:['design_review'], color:'var(--warning)', label:'Review' },
+                { keys:['revision_requested'], color:'var(--danger-soft)', label:'Revisi' },
+              ];
+            }
+            if (role === 'production') {
+              return [
+                { keys:['ready_for_production'], color:'var(--success)', label:'Siap' },
+                { keys:['in_production'], color:'var(--warning)', label:'Produksi' },
+                { keys:['production_done'], color:'var(--info)', label:'QC' },
+                { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Final' },
+              ];
+            }
+            if (role === 'cs') {
+              return [
+                { keys:['draft'], color:'#6b7280', label:'Draft' },
+                { keys:['confirmed'], color:'var(--info)', label:'Konfirmasi' },
+                { keys:['design_in_progress','design_review','revision_requested','design_approved'], color:'#a78bfa', label:'Desain' },
+                { keys:['ready_for_production','in_production','production_done'], color:'var(--warning)', label:'Produksi' },
+                { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Final' },
+              ];
+            }
+            return [
+              { keys:['draft'], color:'#6b7280', label:'Draft' },
+              { keys:['confirmed'], color:'var(--info)', label:'Konfirmasi' },
+              { keys:['design_in_progress','design_review','revision_requested','design_approved'], color:'#a78bfa', label:'Desain' },
+              { keys:['ready_for_production','in_production','production_done'], color:'var(--warning)', label:'Produksi' },
+              { keys:['handover_pending','picked_up','installation_scheduled','installation_done'], color:'#14b8a6', label:'Final' },
+            ];
+          }
+
+          function rDashMinBar(role = getDashRole()) {
+            const barEl = document.getElementById('d-mini-bar');
+            const lblEl = document.getElementById('d-mini-labels');
+            if (!barEl || !lblEl) return;
+            const stages = rDashMiniStages(role);
+            const counts = {};
+            dashOrdersByRole(role).filter(o=>!['cancelled','done'].includes(o.status))
+              .forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
+            barEl.innerHTML = stages.map(s => {
+              const n = s.keys.reduce((a,k)=>a+(counts[k]||0),0);
+              const f = n || 0.05;
+              return `<div class="mini-seg" style="background:${s.color};flex:${f};opacity:${n?1:0.25}" title="${s.label}: ${n}"></div>`;
+            }).join('');
+            lblEl.innerHTML = stages.map(s => {
+              const n = s.keys.reduce((a,k)=>a+(counts[k]||0),0);
+              const f = n || 0.05;
+              return `<span class="mini-lbl" style="flex:${f};overflow:hidden">${n ? s.label : ''}</span>`;
+            }).join('');
+          }
+
+          function rDashPipeline(role = getDashRole()) {
+            const el = document.getElementById('d-pipeline');
+            if (!el) return;
+            const allStatusDef = [
+              { key:'draft',                label:'Draft',            color:'#6b7280' },
+              { key:'confirmed',            label:'Dikonfirmasi',     color:'var(--info)' },
+              { key:'design_in_progress',   label:'Desain',           color:'#a78bfa' },
+              { key:'design_review',        label:'Review Desain',    color:'#f59e0b' },
+              { key:'revision_requested',   label:'Revisi',           color:'#fb923c' },
+              { key:'design_approved',      label:'Desain OK',        color:'#34d399' },
+              { key:'ready_for_production', label:'Ke Produksi',      color:'#22c55e' },
+              { key:'in_production',        label:'Produksi',         color:'var(--warning)' },
+              { key:'production_done',      label:'Produksi Selesai', color:'var(--info)' },
+              { key:'handover_pending',     label:'Finalisasi',       color:'#14b8a6' },
+              { key:'picked_up',            label:'Diambil Customer', color:'#10b981' },
+              { key:'installation_scheduled', label:'Jadwal Pasang',  color:'#38bdf8' },
+              { key:'installation_done',    label:'Pemasangan Selesai', color:'#22c55e' },
+              { key:'done',                 label:'Selesai',          color:'#10b981' },
+              { key:'cancelled',            label:'Batal',            color:'var(--danger-soft)' },
+            ];
+            const roleKeys = {
+              design: ['confirmed','design_in_progress','design_review','revision_requested','design_approved'],
+              production: ['ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
+              cs: ['draft','confirmed','design_in_progress','design_review','revision_requested','design_approved','ready_for_production','in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
+            }[role];
+            const statusDef = roleKeys ? allStatusDef.filter(s => roleKeys.includes(s.key)) : allStatusDef;
+            const counts = {};
+            dashOrdersByRole(role).forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
+            const rows = statusDef.filter(s=>counts[s.key]).map(s =>
+              `<div class="ps">
+                <div class="ps-left"><div class="ps-dot" style="background:${s.color}"></div><span class="ps-name">${s.label}</span></div>
+                <span class="ps-count" style="color:${s.color}">${counts[s.key]}</span>
+              </div>`
+            );
+            el.innerHTML = rows.length
+              ? rows.join('')
+              : '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada order</div>';
+          }
+
+          function setHealthCard(cardId, { label, badge, value, sub, color, borderColor, onclick }) {
+            const card = document.getElementById(cardId);
+            if (!card) return;
+            const labelEl = card.querySelector('.hc-label');
+            const badgeEl = card.querySelector('.hc-badge');
+            const valEl = card.querySelector('.hc-val');
+            const subEl = card.querySelector('.hc-sub');
+            if (labelEl) labelEl.textContent = label;
+            if (badgeEl) badgeEl.textContent = badge;
+            if (valEl) {
+              valEl.textContent = value;
+              if (color) valEl.style.color = color;
+            }
+            if (subEl) subEl.textContent = sub;
+            card.style.borderColor = borderColor || 'var(--border)';
+            if (onclick) card.setAttribute('onclick', onclick);
+          }
+
+          function rDashHealth(role = getDashRole()) {
+            if (role === 'cs') {
+              const today = new Date();
+              const d7 = new Date(today); d7.setDate(d7.getDate() - 6);
+              const recent = ORDERS.filter(o => {
+                const d = new Date(o.created_at || 0);
+                return d >= d7;
+              }).length;
+              const out = dashOutstanding();
+              const overdue = dashOverdueCount();
+              setHealthCard('d-hutang-card', { label:'Order Baru', badge:'7 hari', value:String(recent), sub:'order masuk minggu ini', color:'var(--info)', onclick:"go('penjualan')" });
+              setHealthCard('d-piutang-card', { label:'Belum Lunas', badge:`${out.count} order`, value:idrK(out.total), sub:'perlu follow-up pembayaran', color:'var(--warning)', borderColor: out.total ? 'rgba(251,146,60,.25)' : 'var(--border)', onclick:"go('penjualan')" });
+              setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge: overdue ? `${overdue} overdue` : 'aman', value:String(overdue), sub:'order melewati tenggat stage', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', borderColor: overdue ? 'rgba(248,113,113,.25)' : 'var(--border)', onclick:"go('timeline')" });
+              return;
+            }
+            if (role === 'design') {
+              const queue = dashCountStatuses(['confirmed'], ORDERS);
+              const review = dashCountStatuses(['design_review'], ORDERS);
+              const overdue = dashOverdueCount(dashOrdersByRole(role));
+              setHealthCard('d-hutang-card', { label:'Masuk Antrian', badge:'brief', value:String(queue), sub:'siap mulai desain', color:'var(--info)', onclick:"go('timeline')" });
+              setHealthCard('d-piutang-card', { label:'Review Desain', badge:'approval', value:String(review), sub:'menunggu dicek/disetujui', color:'var(--warning)', onclick:"go('timeline')" });
+              setHealthCard('d-overdue-card', { label:'Deadline Desain', badge: overdue ? `${overdue} telat` : 'aman', value:String(overdue), sub:'pekerjaan desain lewat tenggat', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', borderColor: overdue ? 'rgba(248,113,113,.25)' : 'var(--border)', onclick:"go('timeline')" });
+              return;
+            }
+            if (role === 'production') {
+              const ready = dashCountStatuses(['ready_for_production'], ORDERS);
+              const lowStock = dashLowStockMaterials().length;
+              const handover = dashCountStatuses(['production_done','handover_pending','picked_up','installation_scheduled','installation_done'], ORDERS);
+              setHealthCard('d-hutang-card', { label:'Siap Dikerjakan', badge:'ready', value:String(ready), sub:'order menunggu produksi', color:'var(--success)', onclick:"go('timeline')" });
+              setHealthCard('d-piutang-card', { label:'Stok Rendah', badge: lowStock ? `${lowStock} item` : 'aman', value:String(lowStock), sub:'material di bawah stok minimum', color: lowStock ? 'var(--warning)' : 'var(--success-bright)', borderColor: lowStock ? 'rgba(251,146,60,.25)' : 'var(--border)', onclick:"go('database')" });
+              setHealthCard('d-overdue-card', { label:'Finalisasi', badge:'finalisasi', value:String(handover), sub:'koordinasi ambil atau pasang', color:'var(--info)', onclick:"go('timeline')" });
+              return;
+            }
+            setHealthCard('d-hutang-card', { label:'Hutang Belum Lunas', badge:'—', value:'—', sub:'memuat...', color:'var(--danger-soft)', onclick:"go('pengadaan')" });
+            setHealthCard('d-piutang-card', { label:'Piutang Outstanding', badge:'—', value:'—', sub:'belum lunas dari order aktif', color:'var(--warning)', onclick:"go('penjualan')" });
+            setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge:'—', value:'—', sub:'order melewati tenggat stage', color:'var(--danger-soft)', onclick:"go('timeline')" });
+            // Piutang dari data order lokal (o._total & o._paid set saat loadOrders)
+            let piutangTotal = 0, piutangCount = 0;
+            ORDERS.forEach(o => {
+              if (o.status === 'cancelled') return;
+              const sisa = (o._total||0) - (o._paid||0);
+              if (sisa > 0) { piutangTotal += sisa; piutangCount++; }
+            });
+            const pvEl = document.getElementById('d-piutang-val');
+            const pbEl = document.getElementById('d-piutang-badge');
+            const pcEl = document.getElementById('d-piutang-card');
+            if (pvEl) pvEl.textContent = idrK(piutangTotal);
+            if (pbEl) pbEl.textContent = `${piutangCount} order`;
+            if (pcEl && piutangTotal > 0) pcEl.style.borderColor = 'rgba(251,146,60,.25)';
+
+            // Overdue dari _ordOverdueSet (diisi saat loadOrders)
+            const overdueCount = typeof _ordOverdueSet !== 'undefined' ? _ordOverdueSet.size : 0;
+            const ovEl = document.getElementById('d-overdue-val');
+            const obEl = document.getElementById('d-overdue-badge');
+            const ocEl = document.getElementById('d-overdue-card');
+            if (ovEl) ovEl.textContent = overdueCount;
+            if (obEl) obEl.textContent = overdueCount > 0 ? `${overdueCount} overdue` : 'aman';
+            if (ocEl) ocEl.style.borderColor = overdueCount > 0 ? 'rgba(248,113,113,.25)' : 'var(--border)';
+
+            // Hutang async
+            rDashHutang();
+          }
+
+          async function rDashHutang() {
+            const hvEl = document.getElementById('d-hutang-val');
+            const hbEl = document.getElementById('d-hutang-badge');
+            const hsEl = document.getElementById('d-hutang-sub');
+            const hcEl = document.getElementById('d-hutang-card');
+            try {
+              const data = await api('GET', '/hutang');
+              const unpaid = (Array.isArray(data)?data:[]).filter(h=>['unpaid','partial'].includes(h.status));
+              const total = unpaid.reduce((s,h)=>s+(Number(h.remaining_amount)||Number(h.total_amount)-Number(h.paid_amount)||0),0);
+              if (hvEl) hvEl.textContent = idrK(total);
+              if (hbEl) hbEl.textContent = `${unpaid.length} tagihan`;
+              if (hsEl) hsEl.textContent = unpaid.length > 0 ? `${unpaid.length} supplier belum dibayar` : 'tidak ada hutang outstanding';
+              if (hcEl && total > 0) hcEl.style.borderColor = 'rgba(248,113,113,.25)';
+            } catch {
+              if (hvEl) hvEl.textContent = '—';
+              if (hbEl) hbEl.textContent = '—';
+              if (hsEl) hsEl.textContent = 'gagal memuat';
+            }
+          }
+
+          async function rDashFinance() {
+            const now = new Date();
+            let from, to, periodLabel;
+            const today = now.toISOString().slice(0, 10);
+
+            if (_dashPeriod === 'last_month') {
+              const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+              from = lm.toISOString().slice(0, 10);
+              const lme = new Date(now.getFullYear(), now.getMonth(), 0);
+              to = lme.toISOString().slice(0, 10);
+              periodLabel = lm.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            } else if (_dashPeriod === '30d') {
+              const d30 = new Date(now); d30.setDate(d30.getDate() - 29);
+              from = d30.toISOString().slice(0, 10);
+              to = today;
+              periodLabel = '30 Hari Terakhir';
+            } else {
+              // this_month
+              const y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,'0');
+              from = `${y}-${m}-01`;
+              to = today;
+              periodLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            }
+
+            // 30-day window always for area chart
+            const cf30 = new Date(now); cf30.setDate(cf30.getDate() - 29);
+            const cfFrom = cf30.toISOString().slice(0, 10);
+
+            try {
+              const [plRes, cfRes] = await Promise.all([
+                api('GET', `/finance/pl?from=${from}&to=${to}`),
+                api('GET', `/finance/cashflow?from=${cfFrom}&to=${today}`),
+              ]);
+
+              const pendapatan = plRes?.pendapatan || 0;
+              const laba = plRes?.labaBersih || 0;
+
+              const elOmzet = document.getElementById('d-omzet');
+              const elLaba  = document.getElementById('d-laba');
+              const elOmzetSub = document.getElementById('d-omzet-sub');
+              const elLabaSub  = document.getElementById('d-laba-sub');
+              const elLabaBadge = document.getElementById('d-laba-badge');
+              const elProgWrap  = document.getElementById('d-omzet-prog-wrap');
+
+              if (elOmzet) elOmzet.textContent = idrK(pendapatan);
+              if (elOmzetSub) elOmzetSub.textContent = periodLabel;
+              if (elLaba) {
+                elLaba.textContent = idrK(Math.abs(laba));
+                elLaba.style.color = laba >= 0 ? 'var(--success-bright)' : 'var(--danger-soft)';
+              }
+              if (elLabaSub) elLabaSub.textContent = laba >= 0 ? 'bulan ini' : 'rugi bersih';
+              if (elLabaBadge && laba !== 0) {
+                elLabaBadge.innerHTML = `<span class="kpi-badge" style="background:${laba>=0?'var(--success-dim)':'var(--danger-dim)'};color:${laba>=0?'var(--success-bright)':'var(--danger-soft)'}">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="${laba>=0?'18 15 12 9 6 15':'6 9 12 15 18 9'}"/></svg>
+                  ${laba>=0?'laba':'rugi'} bersih
+                </span>`;
+              }
+              if (elProgWrap && pendapatan > 0) {
+                elProgWrap.innerHTML = '';
+              }
+
+              // Area chart
+              const months = cfRes?.months || [];
+              if (months.length) {
+                drawDashArea(months.map(mo => mo.inflow || 0), months.map(mo => mo.label), 'Belum ada data');
+                const fromEl2 = document.getElementById('d-spark-from');
+                const toEl2   = document.getElementById('d-spark-to');
+                if (fromEl2) fromEl2.textContent = months[0]?.label || cfFrom;
+                if (toEl2)   toEl2.textContent   = months[months.length-1]?.label || today;
+              } else {
+                drawDashArea([], [], 'Belum ada data');
+              }
+            } catch {
+              const elOmzet = document.getElementById('d-omzet');
+              const elLaba  = document.getElementById('d-laba');
+              const elOmzetSub = document.getElementById('d-omzet-sub');
+              if (elOmzet) elOmzet.textContent = '—';
+              if (elLaba)  elLaba.textContent  = '—';
+              if (elOmzetSub) elOmzetSub.textContent = 'gagal memuat';
+            }
+          }
+

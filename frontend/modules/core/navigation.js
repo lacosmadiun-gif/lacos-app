@@ -1,0 +1,127 @@
+          // ── NAV ──
+          const PL = {
+            dash: 'Dashboard',
+            calc: 'Calculator',
+            database: 'Bahan Baku',
+            supplier: 'Supplier',
+            produk: 'Produk',
+            settings: 'Settings',
+            pelanggan: 'Pelanggan',
+            leads: 'Leads',
+            penjualan: 'Penjualan',
+            keuangan: 'Keuangan',
+            timeline: 'Timeline',
+            pengadaan: 'Pengadaan',
+            absensi: 'Absensi',
+            katalog: 'Katalog Publik',
+            portfolio: 'Portfolio',
+            blog: 'Blog & Artikel',
+            media: 'Media Library',
+            'user-manager': 'User Manager',
+            'template': 'Template Dokumen',
+          };
+          const PAGE_PERM_MAP = [
+            { perm: 'dashboard',   page: 'dash' },
+            { perm: 'penjualan',   page: 'penjualan' },
+            { perm: 'timeline',    page: 'timeline' },
+            { perm: 'pengadaan',   page: 'pengadaan' },
+            { perm: 'keuangan',    page: 'keuangan' },
+            { perm: 'pelanggan',   page: 'pelanggan' },
+            { perm: 'database',    page: 'database' },
+            { perm: 'supplier',    page: 'supplier' },
+            { perm: 'produk',      page: 'produk' },
+            { perm: 'calc',        page: 'calc' },
+            { perm: 'katalog',     page: 'katalog' },
+            { perm: 'marketing',   page: 'leads' },
+            { perm: 'absensi',     page: 'absensi' },
+            { perm: 'settings',    page: 'settings' },
+            { perm: 'user_manager',page: 'user-manager' },
+            { perm: 'media',       page: 'media' },
+            { perm: 'blog',        page: 'blog' },
+            { perm: 'portfolio',   page: 'portfolio' },
+            { perm: 'template',    page: 'template' },
+          ];
+
+          function go(p, _fromPop = false) {
+            const pageEl = document.getElementById('page-' + p);
+            if (!pageEl) return;
+            // Permission check — blok akses langsung via URL hash atau console
+            const _perm = PAGE_PERM_MAP.find(m => m.page === p);
+            if (_perm && !hasPermission(_perm.perm)) return;
+            if (!_fromPop) history.pushState({ page: p }, '', '#' + p);
+            document
+              .querySelectorAll('.page')
+              .forEach((x) => x.classList.remove('on'));
+            document
+              .querySelectorAll('.ni')
+              .forEach((x) => x.classList.remove('on'));
+            document.getElementById('page-' + p).classList.add('on');
+            document.querySelectorAll('.ni').forEach((x) => {
+              if (x.getAttribute('onclick')?.includes("'" + p + "'"))
+                x.classList.add('on');
+            });
+            document.getElementById('pname').textContent = PL[p] || p;
+            // Highlight parent group header jika page ada di dalam group
+            document.querySelectorAll('.ni-group-header').forEach(h => h.classList.remove('child-on'));
+            const _pg = _sbChildGroup && _sbChildGroup[p];
+            if (_pg) document.getElementById(_pg)?.classList.add('child-on');
+            // Tutup flyout saat navigate
+            sbCloseFlyout();
+            closeCtx();
+            if (p === 'calc') {
+              rCalcSatuanPills();
+              rCalc();
+              uCalc();
+            }
+            if (p === 'database') {
+              buildPills();
+              rDB();
+            }
+            if (p === 'supplier') rSup();
+            if (p === 'dash') rDash();
+            if (p === 'produk') rProd();
+            if (p === 'settings') lCfg();
+            if (p === 'template') loadPdfTemplates();
+            if (p === 'katalog') loadPublicCatalogSettings();
+            if (p === 'user-manager') { loadUsers(); loadRoles(); }
+            if (p === 'portfolio') loadPortfolio();
+            if (p === 'blog') loadBlog();
+            if (p === 'media') { switchMediaTab('library'); }
+            if (p === 'pelanggan') rCust();
+            if (p === 'leads') loadLeads();
+            if (p === 'penjualan') {
+              loadAndRenderOrders();
+            }
+            if (p === 'keuangan') {
+              switchKeuTab(_keuView || _finTab);
+            }
+            if (p === 'timeline') {
+              loadTimelineOrders().then(rTimeline);
+            }
+            if (p === 'pengadaan') {
+              initPengMonth();
+              setPengView('po', document.querySelector('#peng-sectabs .peng-sectab'));
+              Promise.all([loadPurchases(), loadHutang()]).then(() => {
+                rPengadaan();
+                rHutang();
+                rPengSummary();
+              });
+            }
+            if (p === 'absensi') {
+              loadAttendance();
+            }
+          }
+
+          window.addEventListener('popstate', (e) => {
+            // Jika ada modal terbuka, tutup dulu — jangan navigate
+            const openModal = [...document.querySelectorAll('.overlay.on')].pop();
+            if (openModal) {
+              cModal(openModal.id);
+              const cur = document.querySelector('.page.on')?.id?.replace('page-', '') || 'dash';
+              history.pushState({ page: cur }, '', '#' + cur);
+              return;
+            }
+            const p = e.state?.page || location.hash.slice(1);
+            if (p && document.getElementById('page-' + p)) go(p, true);
+          });
+

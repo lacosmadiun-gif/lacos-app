@@ -134,7 +134,13 @@
       "Bash(grep -v \"^$\")",
       "Bash(quasar --version)",
       "Bash(java --version)",
-      "Bash(gh --version)"
+      "Bash(gh --version)",
+      "Read(//c/Users/kalon/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/f49afb12-b4b6-4228-95f4-69253cb6bcef/327433a9-95d9-4c3c-bb58-178ac51a7d08/skills/web-artifacts-builder/**)",
+      "Bash(bash scripts/init-artifact.sh sidebar-mockup)",
+      "Bash(bash scripts/bundle-artifact.sh sidebar-mockup)",
+      "Bash(bash ../scripts/bundle-artifact.sh)",
+      "Bash(npx --yes typescript@5 tsc --noEmit -p tsconfig.json)",
+      "PowerShell(Set-Location G:\\\\lacos-app\\\\worker; Write-Output \"--- node/npm ---\"; node --version; npm --version; Write-Output \"--- local tsc ---\"; if \\(Test-Path .\\\\node_modules\\\\.bin\\\\tsc.cmd\\) { Write-Output \"local tsc present\" } else { Write-Output \"no local tsc\" }; Write-Output \"--- global wrangler ---\"; \\(Get-Command wrangler -ErrorAction SilentlyContinue\\).Source; Write-Output \"--- global tsc ---\"; \\(Get-Command tsc -ErrorAction SilentlyContinue\\).Source)"
     ]
   }
 }
