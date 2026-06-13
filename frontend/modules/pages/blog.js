@@ -41,7 +41,7 @@
             if (!el) return;
             el.innerHTML = `
               <div class="bl-stat-chip"><div class="bl-stat-label">Total</div><div class="bl-stat-val">${total}</div></div>
-              <div class="bl-stat-chip"><div class="bl-stat-label">Published</div><div class="bl-stat-val" style="color:var(--green)">${pub}</div></div>
+              <div class="bl-stat-chip"><div class="bl-stat-label">Published</div><div class="bl-stat-val" style="color:var(--success)">${pub}</div></div>
               <div class="bl-stat-chip"><div class="bl-stat-label">Draft</div><div class="bl-stat-val" style="color:var(--text3)">${draft}</div></div>
             `;
           }

@@ -19,9 +19,9 @@
               document.body.appendChild(_uploadProgressEl);
             }
             const barHtml = pct >= 0
-              ? `<div style="margin-top:10px;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--accent);transition:width .2s"></div></div>`
-              : '<div style="margin-top:10px;height:4px;background:var(--accent);border-radius:2px;animation:indeterminate 1.2s infinite linear;background:linear-gradient(90deg,var(--bg3) 25%,var(--accent) 50%,var(--bg3) 75%);background-size:200% 100%"></div>';
-            _uploadProgressEl.innerHTML = `<div style="font-size:13px;font-weight:600;color:var(--text1)">${msg}</div>${barHtml}`;
+              ? `<div style="margin-top:10px;height:4px;background:var(--bg2);border-radius:2px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--accent);transition:width .2s"></div></div>`
+              : '<div style="margin-top:10px;height:4px;background:var(--accent);border-radius:2px;animation:indeterminate 1.2s infinite linear;background:linear-gradient(90deg,var(--bg2) 25%,var(--accent) 50%,var(--bg2) 75%);background-size:200% 100%"></div>';
+            _uploadProgressEl.innerHTML = `<div style="font-size:13px;font-weight:600;color:var(--text)">${msg}</div>${barHtml}`;
           }
           function _hideUploadProgress() {
             if (_uploadProgressEl) { _uploadProgressEl.remove(); _uploadProgressEl = null; }

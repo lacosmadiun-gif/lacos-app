@@ -43,8 +43,8 @@
           function _mediaThumbHtml(f, idx, isPicker) {
             const isVid = isVideoFile(f.url);
             const media = isVid
-              ? `<video src="${f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'"></video>`
-              : `<img src="${f.url}" loading="lazy" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'" />`;
+              ? `<video src="${f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'"></video>`
+              : `<img src="${f.url}" loading="lazy" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />`;
             const vidBadge = isVid ? `<div style="position:absolute;top:5px;left:5px;background:rgba(0,0,0,.65);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;color:#fff;letter-spacing:.05em">VIDEO</div>` : '';
             const clickFn = isPicker ? `_mediaPick('${f.url}')` : `openMediaPreview(${idx})`;
             return `<div class="media-thumb" onclick="${clickFn}">
@@ -337,8 +337,8 @@
             }
             empty.style.display = 'none';
             grid.innerHTML = _mediaFiles.map(f => `
-        <div onclick="pfLibPick('${f.url}')" title="${f.key}" style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg3)">
-          <img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'" />
+        <div onclick="pfLibPick('${f.url}')" title="${f.key}" style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg2)">
+          <img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />
         </div>`).join('');
           }
 
@@ -385,8 +385,8 @@
             }
             empty.style.display = 'none';
             grid.innerHTML = _mediaFiles.map(f => `
-        <div onclick="artLibPick('${f.url}')" title="${f.key}" style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg3)">
-          <img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'" />
+        <div onclick="artLibPick('${f.url}')" title="${f.key}" style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg2)">
+          <img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />
         </div>`).join('');
           }
 
@@ -440,13 +440,13 @@
             empty.style.display = 'none';
             grid.innerHTML = files.map(f => {
               const isSvg = f.url.toLowerCase().endsWith('.svg');
-              const bg = isSvg ? 'repeating-conic-gradient(#1a1a1a 0% 25%,#111 0% 50%) 0 0/10px 10px' : 'var(--bg3)';
+              const bg = isSvg ? 'repeating-conic-gradient(#1a1a1a 0% 25%,#111 0% 50%) 0 0/10px 10px' : 'var(--bg2)';
               const fit = isSvg ? 'contain' : 'cover';
               const pick = _finLibMode === 'layer' ? `pickFinishingLayer('${f.url}')` : `pickFinishingLibrary('${f.url}')`;
               return `<div onclick="${pick}" title="${f.key}"
                 style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:${bg}">
                 <img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:${fit}"
-                  onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'">
+                  onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'">
               </div>`;
             }).join('');
           }

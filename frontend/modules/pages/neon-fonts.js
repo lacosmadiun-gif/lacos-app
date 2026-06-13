@@ -34,7 +34,7 @@
             <div style="font-size:13px;font-weight:600">${f.label}</div>
             <div style="font-size:11px;color:var(--text3)">${f.type} &middot; weight ${f.weight}</div>
           </div>
-          <div style="font-size:12px;color:var(--text3)">divisor: <strong style="color:var(--text1)">${div}</strong></div>
+          <div style="font-size:12px;color:var(--text3)">divisor: <strong style="color:var(--text)">${div}</strong></div>
           <button class="btn btn-sm btn-ghost" onclick="openNeonCalib('${f.key}')">Kalibrasi</button>
         </div>`;
       }).join('');

@@ -6,7 +6,7 @@
             if (!grid) return;
             if (!_prodFotos.length) { grid.innerHTML = ''; return; }
             grid.innerHTML = _prodFotos.map((url, i) => `
-        <div style="position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg3);border:1px solid var(--border)">
+        <div style="position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg2);border:1px solid var(--border)">
           <img src="${esc(url)}" style="width:100%;height:100%;object-fit:cover">
           <button onclick="prodFotoRemove(${i})" style="position:absolute;top:3px;right:3px;background:rgba(0,0,0,.55);border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -93,8 +93,8 @@
             }
             if (empty) empty.style.display = 'none';
             grid.innerHTML = _mediaFiles.map(f => `
-        <div onclick="prodLibPick('${f.url}')" title="${f.key}" style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg3);${_prodFotos.includes(f.url) ? 'outline:2px solid var(--accent);' : ''}">
-          <img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.background='var(--bg3)';this.style.display='none'" />
+        <div onclick="prodLibPick('${f.url}')" title="${f.key}" style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg2);${_prodFotos.includes(f.url) ? 'outline:2px solid var(--accent);' : ''}">
+          <img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />
         </div>`).join('');
           }
 

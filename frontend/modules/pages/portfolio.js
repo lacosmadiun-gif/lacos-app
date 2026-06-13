@@ -64,8 +64,8 @@
             <circle cx="9" cy="19" r="1.5" fill="currentColor"/><circle cx="15" cy="19" r="1.5" fill="currentColor"/>
           </svg>
           ${(f.isVideo || isVideoFile(f.preview || f.url || ''))
-                ? `<video src="${f.preview || f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" style="width:56px;height:42px;object-fit:cover;border-radius:5px;flex-shrink:0;background:var(--bg3)"></video>`
-                : `<img src="${f.preview}" style="width:56px;height:42px;object-fit:cover;border-radius:5px;flex-shrink:0;background:var(--bg3)" onerror="this.style.opacity=0.2" />`}
+                ? `<video src="${f.preview || f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" style="width:56px;height:42px;object-fit:cover;border-radius:5px;flex-shrink:0;background:var(--bg2)"></video>`
+                : `<img src="${f.preview}" style="width:56px;height:42px;object-fit:cover;border-radius:5px;flex-shrink:0;background:var(--bg2)" onerror="this.style.opacity=0.2" />`}
           <div style="flex:1;min-width:0;display:flex;gap:6px;align-items:center">
             ${i === 0 ? '<span style="font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--accent)">COVER</span>' : ''}
             ${f.type === 'pending' ? '<span style="font-size:10px;font-weight:600;color:var(--text2)">Belum diupload</span>' : ''}

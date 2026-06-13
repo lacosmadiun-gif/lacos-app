@@ -2428,7 +2428,7 @@
                     style="display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius: var(--r-sm);padding:0 10px">
                     <span style="font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0">/media/</span>
                     <input id="article-slug" placeholder="slug-artikel"
-                      style="border:none;background:transparent;outline:none;width:100%;font-size:13px;padding:8px 0;color:var(--text1)"
+                      style="border:none;background:transparent;outline:none;width:100%;font-size:13px;padding:8px 0;color:var(--text)"
                       oninput="_slugEdited=true;document.getElementById('slug-auto-badge').textContent='manual'" />
                   </div>
                 </div>
@@ -3413,7 +3413,7 @@
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
                   <input class="inp" id="of-kerugian-qty" type="number" min="0" step="0.001" placeholder="Qty rusak" oninput="calcKerugianNominal()" style="margin:0" />
-                  <input class="inp" id="of-kerugian-satuan" placeholder="Unit" readonly style="margin:0;color:var(--text3);background:var(--surface)" />
+                  <input class="inp" id="of-kerugian-satuan" placeholder="Unit" readonly style="margin:0;color:var(--text3);background:var(--card2)" />
                 </div>
               </div>
               <div class="fld">
@@ -3816,7 +3816,7 @@
               <!-- Upload area -->
               <div onclick="document.getElementById('prod-foto-file').click()"
                 style="border:2px dashed var(--border2);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s"
-                onmouseover="this.style.borderColor='var(--accent1)'" onmouseout="this.style.borderColor='var(--border2)'">
+                onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border2)'">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" style="margin-bottom:8px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                 <div style="font-size:13px;font-weight:600;color:var(--text2)">Klik untuk pilih foto</div>
                 <div style="font-size:11px;color:var(--text3);margin-top:4px">JPG, PNG, atau video pendek</div>
@@ -4383,7 +4383,7 @@
               return `<div class="tl-cal-day${isToday?' today':''}${isWeekend?' weekend':''}" style="width:${DAY_W}px;min-width:${DAY_W}px">
                 <div class="tl-cal-day-name" style="font-size:${DAY_W<40?'9':'10'}px">${DAY_NAMES[d.getDay()]}</div>
                 <div class="tl-cal-day-num" style="font-size:${DAY_W<40?'11':'13'}px">${isToday
-                  ? `<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:11px">${d.getDate()}</span>`
+                  ? `<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px">${d.getDate()}</span>`
                   : d.getDate()}</div>
               </div>`;
             }).join('');
@@ -4860,10 +4860,10 @@
               <div class="card stagger" style="padding:16px 18px">
                 <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px">${a.tipe}</div>
                 <div style="font-size:14px;font-weight:700">${a.nama}</div>
-                <div style="font-size:20px;font-weight:800;margin:6px 0 10px;${a.saldo < 0 ? 'color:var(--err)' : 'color:var(--acc)'}">${finRp(a.saldo)}</div>
+                <div style="font-size:20px;font-weight:800;margin:6px 0 10px;${a.saldo < 0 ? 'color:var(--danger)' : 'color:var(--accent)'}">${finRp(a.saldo)}</div>
                 <div style="display:flex;gap:6px">
                   <button class="btn btn-ghost btn-sm" onclick="openEditAkun('${a.id}')">Edit</button>
-                  <button class="btn btn-ghost btn-sm" style="color:var(--err)" onclick="deleteAkun('${a.id}','${a.nama.replace(/'/g, "\\'")}')">Hapus</button>
+                  <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteAkun('${a.id}','${a.nama.replace(/'/g, "\\'")}')">Hapus</button>
                 </div>
               </div>`).join('')}
           </div>
@@ -4893,11 +4893,11 @@
             <div style="font-size:12px;font-weight:600">${finRp(t.nominal)}</div>
             <div style="display:flex;gap:4px;flex-shrink:0">
               <button class="btn btn-ghost btn-sm" onclick="openEditTransfer('${t.id}','${t.from_account_id}','${t.to_account_id}',${Number(t.nominal)},'${(t.tanggal||'').slice(0,10)}','${(t.keterangan||'').replace(/'/g,"\\'")}')">Edit</button>
-              <button class="btn btn-ghost btn-sm" style="color:var(--err)" onclick="deleteTransfer('${t.id}')">Hapus</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteTransfer('${t.id}')">Hapus</button>
             </div>
           </div>`).join('');
             } catch {
-              list.innerHTML = '<div style="padding:16px;color:var(--err)">Gagal memuat transfer.</div>';
+              list.innerHTML = '<div style="padding:16px;color:var(--danger)">Gagal memuat transfer.</div>';
             }
           }
 
@@ -5633,7 +5633,7 @@
                 renderAttendanceDevices(ATT_DATA.devices || [], ATT_DATA.recent_runs || []);
               }
             } catch (e) {
-              if (body) body.innerHTML = `<div style="padding:20px;text-align:center;color:var(--err)">${esc(e.message || 'Gagal memuat absensi')}</div>`;
+              if (body) body.innerHTML = `<div style="padding:20px;text-align:center;color:var(--danger)">${esc(e.message || 'Gagal memuat absensi')}</div>`;
             }
           }
           function renderAttendanceDaily(rows) {
@@ -9248,7 +9248,7 @@
       <td style="color:var(--text3);font-size:11px">${i + 1}</td>
       <td style="font-weight:700;color:var(--accent);white-space:nowrap">${esc(o.nomor_order)}</td>
       <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama || '<span style="color:var(--text3);font-style:italic">Walk-in</span>')}</td>
-      <td style="white-space:nowrap">${ordBadge(o.status)}${_ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius: var(--r-sm);color:var(--err);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : ''}</td>
+      <td style="white-space:nowrap">${ordBadge(o.status)}${_ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius: var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : ''}</td>
       <td>${paymentBadge(o._paid, o._total)}</td>
       <td style="color:var(--text3);font-size:11px;white-space:nowrap">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
       <td style="text-align:right;font-weight:600;white-space:nowrap">${o._total != null ? idr(o._total) : '—'}</td>
@@ -9321,7 +9321,7 @@
               _ordRows = [];
               _ordTotal = 0;
               _ordCounts = {};
-              if (el) el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px;color:var(--err)">Gagal memuat order</p></div>`;
+              if (el) el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px;color:var(--danger)">Gagal memuat order</p></div>`;
               rOrdSummary();
               rOrdTabCounts();
               rOrdRowCount(0);
@@ -9376,7 +9376,7 @@
             </tr></thead><tbody>${list.map((o, i) => {
               const offset = (_ordPage - 1) * ORD_PER_PAGE;
               const tp = tipeMeta[o.order_type] || { label: o.order_type || '-', color: '#6b7280', bg: 'rgba(107,114,128,.13)' };
-              const overdueBadge = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--err);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
+              const overdueBadge = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
               return `<tr onclick="openOrd('${o.id}')" style="cursor:pointer">
                 <td style="font-size:10px;color:var(--text3);text-align:center">${offset + i + 1}</td>
                 <td style="font-weight:700;color:var(--accent);white-space:nowrap;font-size:11px">${esc(o.nomor_order)}</td>
@@ -9434,7 +9434,7 @@
               tag.style.display = overdueCount ? 'inline-flex' : 'none';
               tag.style.fontSize = '10px';
               tag.style.fontWeight = '700';
-              tag.style.color = 'var(--err)';
+              tag.style.color = 'var(--danger)';
               tag.style.background = 'rgba(220,38,38,.1)';
               tag.style.border = '1px solid rgba(220,38,38,.2)';
               tag.style.borderRadius = '20px';
@@ -9664,7 +9664,7 @@
             const taxBtn = document.getElementById('mo-ord-tax-btn');
             if (taxBtn) {
               taxBtn.style.display = showFinanceValues ? 'flex' : 'none';
-              taxBtn.style.color = _ordTaxMode ? 'var(--blue)' : 'var(--text3)';
+              taxBtn.style.color = _ordTaxMode ? 'var(--info)' : 'var(--text3)';
             }
             const badge = document.getElementById('mo-ord-badge');
             badge.textContent = st.label;
@@ -9823,13 +9823,13 @@
             // ── Summary HTML (for rail) ──
             const hasTax = taxPpn || taxPph;
             const showTaxSection = _ordTaxMode && (!lockOrdEdits || hasTax);
-            const _taxPill = (field, label, active) => `<button onclick="saveOrdTax('${field}',${!active})" style="background:${active ? 'var(--info)' : 'var(--surface)'};border:1px solid ${active ? 'var(--info)' : 'var(--border2)'};color:${active ? '#fff' : 'var(--text2)'};border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;line-height:1.4">${label}</button>`;
+            const _taxPill = (field, label, active) => `<button onclick="saveOrdTax('${field}',${!active})" style="background:${active ? 'var(--info)' : 'var(--card2)'};border:1px solid ${active ? 'var(--info)' : 'var(--border2)'};color:${active ? '#fff' : 'var(--text2)'};border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;line-height:1.4">${label}</button>`;
             const taxRowsHtml = !showTaxSection ? '' : !lockOrdEdits
               ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span>${_taxPill('tax_ppn', 'PPN 11%', taxPpn)}</span><span style="color:var(--info)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span>${_taxPill('tax_pph', 'PPh 23 2%', taxPph)}</span><span style="color:var(--danger-soft)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
               : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN 11%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<input id="ord-disc-input" type="number" min="0" max="100" step="any" value="${discPct}" class="spn" style="width:44px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--surface);color:var(--text);font-family:var(--font)">%</span><span style="color:var(--danger-soft)">${discPct > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discPct > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon (${discPct}%)</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<input id="ord-disc-input" type="number" min="0" max="100" step="any" value="${discPct}" class="spn" style="width:44px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">%</span><span style="color:var(--danger-soft)">${discPct > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discPct > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon (${discPct}%)</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
@@ -10299,7 +10299,7 @@
               (c) => !q || c.nama.toLowerCase().includes(q.toLowerCase()),
             ).slice(0, 20);
             const addBtn = q && !CUSTOMERS.find(c => c.nama.toLowerCase() === q.toLowerCase())
-              ? `<div class="mc-item" style="color:var(--acc);border-top:1px solid var(--border)" onmousedown="ordAddNewCust('${q.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">➕ Tambah "${q}" sebagai pelanggan baru</div>`
+              ? `<div class="mc-item" style="color:var(--accent);border-top:1px solid var(--border)" onmousedown="ordAddNewCust('${q.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">Tambah "${q}" sebagai pelanggan baru</div>`
               : '';
             if (!items.length && !addBtn) {
               list.innerHTML = `<div style="padding:8px 12px;color:var(--text3);font-size:12px">Belum ada pelanggan</div>`;
@@ -10688,10 +10688,10 @@
               const i = ORDERS.findIndex((o) => o.id === _oj.id);
               if (i >= 0) ORDERS[i].catatan = val;
               syncTimelineOrderSideData();
-              if (inp) { inp.style.borderColor = 'var(--green)'; setTimeout(() => { const el = document.getElementById('ord-cat-inp'); if (el) el.style.borderColor = ''; }, 1500); }
-              if (sts) { sts.textContent = 'Tersimpan'; sts.style.color = 'var(--green)'; setTimeout(() => { const el = document.getElementById('ord-cat-sts'); if (el) el.textContent = ''; }, 2500); }
+              if (inp) { inp.style.borderColor = 'var(--success)'; setTimeout(() => { const el = document.getElementById('ord-cat-inp'); if (el) el.style.borderColor = ''; }, 1500); }
+              if (sts) { sts.textContent = 'Tersimpan'; sts.style.color = 'var(--success)'; setTimeout(() => { const el = document.getElementById('ord-cat-sts'); if (el) el.textContent = ''; }, 2500); }
             } catch {
-              if (sts) { sts.textContent = 'Gagal menyimpan'; sts.style.color = 'var(--err)'; }
+              if (sts) { sts.textContent = 'Gagal menyimpan'; sts.style.color = 'var(--danger)'; }
             }
           }
           async function saveOrdType(val) {
@@ -10860,13 +10860,13 @@
             name = String(name || '').toLowerCase();
             mime = String(mime || '').toLowerCase();
             if (/^image\//.test(mime) || /\.(png|jpe?g|webp|gif|bmp|svg)$/.test(name))
-              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
             if (/application\/pdf/.test(mime) || /\.pdf$/.test(name))
-              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--err)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>';
+              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>';
             if (/^video\//.test(mime) || /\.(mp4|mov|avi|mkv|webm)$/.test(name))
-              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>';
+              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>';
             if (/\.(xlsx?|ods|csv)$/.test(name))
-              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+              return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
             return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
           }
 
@@ -10885,8 +10885,8 @@
               const canPreviewImage = isOrderImageAttachment(a) && attUrl;
               const openControl = attUrl
                 ? (canPreviewImage
-                  ? `<button type="button" class="btn btn-sm btn-ghost" onclick="openOrderAttachmentPreview(${attIdx})" style="font-size:11px;color:var(--accent1)">Lihat</button>`
-                  : `<a href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--accent1)">Lihat</a>`)
+                  ? `<button type="button" class="btn btn-sm btn-ghost" onclick="openOrderAttachmentPreview(${attIdx})" style="font-size:11px;color:var(--accent)">Lihat</button>`
+                  : `<a href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:var(--accent)">Lihat</a>`)
                 : '';
               return `
               <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius: var(--r-sm);background:var(--card2)">
@@ -11413,7 +11413,7 @@
             const old = document.getElementById('mo-spk-review');
             if (old) old.remove();
             const matRowsHtml = _spkDraftData.kebutuhan_material.length
-              ? _spkDraftData.kebutuhan_material.map(m => `<div class="spk-mat-row" style="display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center"><input class="inp spk-mat-nama-input" value="${esc(m.nama || '')}" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" value="${esc(String(m.qty ?? ''))}" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" value="${esc(m.satuan || 'pcs')}" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--err)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`).join('')
+              ? _spkDraftData.kebutuhan_material.map(m => `<div class="spk-mat-row" style="display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center"><input class="inp spk-mat-nama-input" value="${esc(m.nama || '')}" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" value="${esc(String(m.qty ?? ''))}" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" value="${esc(m.satuan || 'pcs')}" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--danger)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`).join('')
               : `<div class="spk-mat-empty" style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada material. Klik "+ Tambah" untuk menambahkan.</div>`;
             const itemsHtml = _spkDraftData.items.map((item, idx) => `
               <div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;background:var(--card2)">
@@ -11446,11 +11446,11 @@
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
                     <div class="fld" style="margin:0">
                       <label>Deadline</label>
-                      <input class="inp" value="${esc(deadline)}" readonly style="color:var(--text3);background:var(--surface);width:100%;box-sizing:border-box">
+                      <input class="inp" value="${esc(deadline)}" readonly style="color:var(--text3);background:var(--card2);width:100%;box-sizing:border-box">
                     </div>
                     <div class="fld" style="margin:0">
                       <label>No. Order</label>
-                      <input class="inp" value="${esc(_oj.nomor_order || '')}" readonly style="color:var(--text3);background:var(--surface);width:100%;box-sizing:border-box">
+                      <input class="inp" value="${esc(_oj.nomor_order || '')}" readonly style="color:var(--text3);background:var(--card2);width:100%;box-sizing:border-box">
                     </div>
                   </div>
                   <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px">Spesifikasi per Item</div>
@@ -11488,7 +11488,7 @@
             const row = document.createElement('div');
             row.className = 'spk-mat-row';
             row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center';
-            row.innerHTML = `<input class="inp spk-mat-nama-input" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--err)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+            row.innerHTML = `<input class="inp spk-mat-nama-input" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--danger)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
             list.appendChild(row);
           }
           function removeSpkMatRow(btn) {
@@ -13248,7 +13248,7 @@
               const rows = typeTemplates.map(tpl => `
                 <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg2);border-radius: var(--r-sm);border:1px solid var(--border);">
                   <div style="flex:1;min-width:0;">
-                    <div style="font-size:14px;font-weight:500;color:var(--text1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tpl.name)}</div>
+                    <div style="font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(tpl.name)}</div>
                     <div style="font-size:10px;color:var(--accent);font-weight:600;margin-top:1px;">Visual Designer</div>
                   </div>
                   ${tpl.is_active ? '<span style="font-size:11px;background:var(--success);color:#fff;padding:2px 10px;border-radius:20px;font-weight:700;letter-spacing:.5px;flex-shrink:0;">Aktif</span>' : ''}
@@ -13593,9 +13593,9 @@
             const vars = _TPL_VARS[type] || [];
             const overlay = document.createElement('div');
             overlay.id = 'tpl-editor-overlay';
-            overlay.style.cssText = 'position:fixed;inset:0;background:var(--bg-base);z-index:9000;display:flex;flex-direction:column;overflow:hidden;';
+            overlay.style.cssText = 'position:fixed;inset:0;background:var(--bg);z-index:9000;display:flex;flex-direction:column;overflow:hidden;';
             overlay.innerHTML = `
-              <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg-panel);">
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--card);">
                 <button class="btn btn-ghost btn-sm" onclick="closePdfTemplateEditor()">&#8592; Kembali</button>
                 <span style="font-size:12px;color:var(--text3);">${esc(typeLabel)}</span>
                 <span style="color:var(--border);">|</span>
@@ -13605,7 +13605,7 @@
                 <button class="btn btn-sm btn-acc" onclick="savePdfTemplate()">Simpan</button>
               </div>
               <div style="display:flex;flex:1;overflow:hidden;">
-                <div style="width:210px;flex-shrink:0;border-right:1px solid var(--border);overflow-y:auto;padding:12px 10px;background:var(--bg-panel);">
+                <div style="width:210px;flex-shrink:0;border-right:1px solid var(--border);overflow-y:auto;padding:12px 10px;background:var(--card);">
                   <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px;">Variables</div>
                   ${vars.map(([v, desc]) => `<div style="margin-bottom:5px;"><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;font-size:11px;font-family: var(--mono);padding:3px 7px;text-align:left;" onclick="tplInsertVar('{{${v}}}')">{{${v}}}</button><div style="font-size:10px;color:var(--text3);padding:0 7px;line-height:1.3;">${esc(desc)}</div></div>`).join('')}
                   <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);">
@@ -13617,7 +13617,7 @@
                   </div>
                 </div>
                 <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
-                  <div style="display:flex;border-bottom:1px solid var(--border);padding:0 14px;flex-shrink:0;background:var(--bg-panel);">
+                  <div style="display:flex;border-bottom:1px solid var(--border);padding:0 14px;flex-shrink:0;background:var(--card);">
                     <button id="tpl-tab-html" class="btn btn-ghost" style="border-radius:0;border-bottom:2px solid var(--accent);font-size:12px;padding:7px 14px;" onclick="switchTplTab('html')">HTML</button>
                     <button id="tpl-tab-css"  class="btn btn-ghost" style="border-radius:0;border-bottom:2px solid transparent;font-size:12px;padding:7px 14px;" onclick="switchTplTab('css')">CSS</button>
                   </div>
@@ -16501,7 +16501,7 @@
                   // Format keterangan with order link for penjualan
                   let ketHTML = esc(r.keterangan || '—');
                   if (r.tipe === 'penjualan' && r.ref_id) {
-                    ketHTML = `<a href="javascript:void(0)" onclick="openOrdFromPembukuan('${r.ref_id}')" style="color:var(--accent1);cursor:pointer;text-decoration:underline">${esc(r.keterangan || 'Lihat Order')}</a>`;
+                    ketHTML = `<a href="javascript:void(0)" onclick="openOrdFromPembukuan('${r.ref_id}')" style="color:var(--accent);cursor:pointer;text-decoration:underline">${esc(r.keterangan || 'Lihat Order')}</a>`;
                   }
 
                   return `<tr>
@@ -16735,11 +16735,11 @@
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Shop</div>
-        <div style="font-size:12px;font-weight:600;color:${p.shop_enabled ? 'var(--ok)' : 'var(--text3)'}">${p.shop_enabled ? 'Tampil' : 'Tersembunyi'}</div>
+        <div style="font-size:12px;font-weight:600;color:${p.shop_enabled ? 'var(--success)' : 'var(--text3)'}">${p.shop_enabled ? 'Tampil' : 'Tersembunyi'}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Simulator</div>
-        <div style="font-size:12px;font-weight:600;color:${p.public_enabled ? 'var(--ok)' : 'var(--text3)'}">${p.public_enabled ? 'Aktif' : 'Nonaktif'}</div>
+        <div style="font-size:12px;font-weight:600;color:${p.public_enabled ? 'var(--success)' : 'var(--text3)'}">${p.public_enabled ? 'Aktif' : 'Nonaktif'}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Diskon</div>
@@ -18161,15 +18161,15 @@
                   <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Status</div><span style="font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
                 </div>
                 <div style="display:flex;gap:10px;margin-bottom:20px">
-                  <div style="flex:1;background:var(--surface);border-radius: var(--r-sm);padding:12px;text-align:center">
+                  <div style="flex:1;background:var(--card2);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Total</div>
                     <div style="font-size:15px;font-weight:800">Rp ${Number(hutang.total_amount || 0).toLocaleString('id-ID')}</div>
                   </div>
-                  <div style="flex:1;background:var(--surface);border-radius: var(--r-sm);padding:12px;text-align:center">
+                  <div style="flex:1;background:var(--card2);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Dibayar</div>
                     <div style="font-size:15px;font-weight:800;color:var(--success-bright)">Rp ${Number(hutang.paid_amount || 0).toLocaleString('id-ID')}</div>
                   </div>
-                  <div style="flex:1;background:var(--surface);border-radius: var(--r-sm);padding:12px;text-align:center">
+                  <div style="flex:1;background:var(--card2);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Sisa</div>
                     <div style="font-size:15px;font-weight:800;color:${hutang.remaining_amount > 0 ? 'var(--warning)' : 'var(--success-bright)'}">${hutang.remaining_amount > 0 ? 'Rp ' + Number(hutang.remaining_amount).toLocaleString('id-ID') : 'Lunas'}</div>
                   </div>
@@ -18326,7 +18326,7 @@
               if (_finTab === 'rekap' && !ACCOUNTS.length) await loadAkun().catch(() => { });
               rKeuangan();
             } catch (e) {
-              body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--err)">Gagal memuat: ${e?.message || e}</div>`;
+              body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--danger)">Gagal memuat: ${e?.message || e}</div>`;
             }
           }
 
@@ -18518,7 +18518,7 @@
               const pdfBtn = document.getElementById('keu-btn-pdf');
               if (pdfBtn) pdfBtn.style.display = '';
             } catch (e) {
-              body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--err)">Gagal memuat: ${e?.message || e}</div>`;
+              body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--danger)">Gagal memuat: ${e?.message || e}</div>`;
             }
           }
 
@@ -18535,7 +18535,7 @@
 
           function finRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
           function finPct(n) { return Number(n || 0).toFixed(1) + '%'; }
-          function finColor(n) { return Number(n) < 0 ? 'color:var(--err)' : 'color:var(--acc)'; }
+          function finColor(n) { return Number(n) < 0 ? 'color:var(--danger)' : 'color:var(--accent)'; }
 
 
           // === JURNAL ===
@@ -18571,14 +18571,14 @@
               const data = await api('GET', q);
               el.innerHTML = rJurnal(Array.isArray(data) ? data : []);
             } catch(e) {
-              el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--err)">Gagal: ' + (e?.message||e) + '</div>';
+              el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--danger)">Gagal: ' + (e?.message||e) + '</div>';
             }
           }
 
           function rJurnal(entries) {
             if (!entries.length) return '<div style="padding:32px;text-align:center;color:var(--text3)">Tidak ada data jurnal untuk periode ini.</div>';
             const srcLabel = { order_payment:'Pembayaran', purchase:'Pembelian', hutang_payment:'Bayar Hutang', transfer:'Transfer', manual:'Manual' };
-            const srcColor = { order_payment:'var(--green)', purchase:'var(--orange)', hutang_payment:'var(--blue)', manual:'var(--acc)' };
+            const srcColor = { order_payment:'var(--success)', purchase:'var(--warning)', hutang_payment:'var(--info)', manual:'var(--accent)' };
             const badge = s => { const col = srcColor[s]||'var(--text3)'; return '<span style="font-size:10px;background:'+col+'22;color:'+col+';padding:2px 7px;border-radius:10px;font-weight:600">'+(srcLabel[s]||s)+'</span>'; };
             const rows = entries.map((je,i) => {
               const totalD = (je.lines||[]).reduce((s,l)=>s+Number(l.debit||0),0);
@@ -18589,12 +18589,12 @@
                 '<td style="padding:4px 14px;font-size:11px">'+(l.chart_of_accounts?.nama||'-')+'</td>'+
                 '<td style="padding:4px 14px;font-size:11px;color:var(--text2)">'+(l.keterangan||'')+'</td>'+
                 '<td></td>'+
-                '<td style="padding:4px 14px;text-align:right;font-size:11px;color:var(--blue)">'+(l.debit>0?finRp(l.debit):'')+'</td>'+
-                '<td style="padding:4px 14px;text-align:right;font-size:11px;color:var(--orange)">'+(l.kredit>0?finRp(l.kredit):'')+'</td>'+
+                '<td style="padding:4px 14px;text-align:right;font-size:11px;color:var(--info)">'+(l.debit>0?finRp(l.debit):'')+'</td>'+
+                '<td style="padding:4px 14px;text-align:right;font-size:11px;color:var(--warning)">'+(l.kredit>0?finRp(l.kredit):'')+'</td>'+
                 '</tr>'
               ).join('');
-              const delBtn = je.source_type==='manual' ? '<div style="padding:6px 14px 8px"><button class="btn" style="font-size:11px;padding:3px 10px;color:var(--err);border-color:var(--err)" onclick="event.stopPropagation();deleteJournal(\''+je.id+'\')">Hapus Jurnal</button></div>' : '';
-              return '<tr onclick="toggleJeRow(\''+rowId+'\')" style="cursor:pointer;border-bottom:1px solid var(--border)" onmouseenter="this.style.background=\'var(--surface)\'" onmouseleave="this.style.background=\'\'">'+
+              const delBtn = je.source_type==='manual' ? '<div style="padding:6px 14px 8px"><button class="btn" style="font-size:11px;padding:3px 10px;color:var(--danger);border-color:var(--danger)" onclick="event.stopPropagation();deleteJournal(\''+je.id+'\')">Hapus Jurnal</button></div>' : '';
+              return '<tr onclick="toggleJeRow(\''+rowId+'\')" style="cursor:pointer;border-bottom:1px solid var(--border)" onmouseenter="this.style.background=\'var(--card2)\'" onmouseleave="this.style.background=\'\'">'+
                 '<td style="padding:9px 14px;font-size:12px;color:var(--text2);white-space:nowrap">'+(je.tanggal||'-')+'</td>'+
                 '<td style="padding:9px 14px;font-size:12px;font-weight:600;font-family:monospace">'+(je.nomor||'-')+'</td>'+
                 '<td style="padding:9px 14px;font-size:12px">'+(je.memo||'-')+'</td>'+
@@ -18712,7 +18712,7 @@
             if (dEl) dEl.textContent = finRp(d);
             if (kEl) kEl.textContent = finRp(k);
             const ok = Math.abs(d-k) < 0.01 && d > 0;
-            if (bal) { bal.textContent = ok ? 'Seimbang' : (d||k) ? 'Selisih: '+finRp(Math.abs(d-k)) : ''; bal.style.color = ok ? 'var(--green)' : 'var(--err)'; }
+            if (bal) { bal.textContent = ok ? 'Seimbang' : (d||k) ? 'Selisih: '+finRp(Math.abs(d-k)) : ''; bal.style.color = ok ? 'var(--success)' : 'var(--danger)'; }
             if (sb) sb.disabled = !ok;
           }
 
@@ -18744,14 +18744,14 @@
             if (!el) return;
             el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text3)">Memuat...</div>';
             try { _coaList = await api('GET', '/finance/coa'); el.innerHTML = rCoa(_coaList); }
-            catch(e) { el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--err)">Gagal: '+(e?.message||e)+'</div>'; }
+            catch(e) { el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--danger)">Gagal: '+(e?.message||e)+'</div>'; }
           }
 
           function rCoa(list) {
             if (!list.length) return '<div style="padding:32px;text-align:center;color:var(--text3)">Belum ada akun.</div>';
             const sorted = [...list].sort((a, b) => a.kode.localeCompare(b.kode));
             const tL = { asset:'Asset', liability:'Liabilitas', equity:'Ekuitas', revenue:'Pendapatan', expense:'Beban' };
-            const tC = { asset:'var(--blue)', liability:'var(--orange)', equity:'var(--acc)', revenue:'var(--green)', expense:'var(--err)' };
+            const tC = { asset:'var(--info)', liability:'var(--warning)', equity:'var(--accent)', revenue:'var(--success)', expense:'var(--danger)' };
             const badge = t => { const col = tC[t]||'var(--text3)'; return '<span style="font-size:10px;background:'+col+'22;color:'+col+';padding:2px 7px;border-radius:10px;font-weight:600">'+(tL[t]||t)+'</span>'; };
             const getDepth = (item, all) => { let d=0,c=item; while(c.parent_id){c=all.find(a=>a.id===c.parent_id)||{};d++;if(d>6)break;} return d; };
             const rows = sorted.map(c => {
@@ -18795,8 +18795,8 @@
             if (nb) nb.value = isDebit ? 'debit' : 'kredit';
             if (badge) {
               badge.textContent = isDebit ? 'Debit' : 'Kredit';
-              badge.style.background = isDebit ? 'var(--blue)22' : 'var(--orange)22';
-              badge.style.color = isDebit ? 'var(--blue)' : 'var(--orange)';
+              badge.style.background = isDebit ? 'var(--info)22' : 'var(--warning)22';
+              badge.style.color = isDebit ? 'var(--info)' : 'var(--warning)';
             }
           }
 
@@ -18865,7 +18865,7 @@
             if (!rows.length) return '<div class="card stagger" style="padding:32px;text-align:center;color:var(--text3)">Belum ada data jurnal untuk periode ini.</div>';
             const tO = ['revenue','expense','asset','liability','equity'];
             const tL = { revenue:'Pendapatan', expense:'Beban', asset:'Aset', liability:'Liabilitas', equity:'Ekuitas' };
-            const tC = { revenue:'var(--green)', expense:'var(--err)', asset:'var(--blue)', liability:'var(--orange)', equity:'var(--acc)' };
+            const tC = { revenue:'var(--success)', expense:'var(--danger)', asset:'var(--info)', liability:'var(--warning)', equity:'var(--accent)' };
             const sections = tO.map(tipe => {
               const items = rows.filter(r=>r.tipe===tipe);
               if (!items.length) return '';
@@ -18956,8 +18956,8 @@
           <tr style="border-bottom:1px solid var(--border)">
             <td style="padding:7px 14px;font-size:12px;color:var(--text2);white-space:nowrap">${(e.tanggal || '').slice(0, 10)}</td>
             <td style="padding:7px 14px;font-size:12px">${e.keterangan || '-'}</td>
-            <td style="padding:7px 14px;text-align:right;font-size:12px;color:var(--acc)">${e.tipe === 'inflow' ? finRp(e.nominal) : ''}</td>
-            <td style="padding:7px 14px;text-align:right;font-size:12px;color:var(--err)">${e.tipe === 'outflow' ? finRp(e.nominal) : ''}</td>
+            <td style="padding:7px 14px;text-align:right;font-size:12px;color:var(--accent)">${e.tipe === 'inflow' ? finRp(e.nominal) : ''}</td>
+            <td style="padding:7px 14px;text-align:right;font-size:12px;color:var(--danger)">${e.tipe === 'outflow' ? finRp(e.nominal) : ''}</td>
           </tr>`).join('')}
         </tbody>
       </table></div>`;
@@ -19011,7 +19011,7 @@
           <div style="height:6px;border-radius:4px;background:var(--border);overflow:hidden">
             <div style="height:100%;width:${pct}%;background:${c.color};border-radius:4px;transition:width .4s"></div>
           </div>
-          ${hasDrill ? `<div id="${drillId}" style="display:none;margin-top:8px;padding:4px 8px;background:var(--surface2);border-radius:6px">${drillRows}</div>` : ''}
+          ${hasDrill ? `<div id="${drillId}" style="display:none;margin-top:8px;padding:4px 8px;background:var(--card2);border-radius:6px">${drillRows}</div>` : ''}
         </div>`;
             }).join('') : `<div style="color:var(--text3);font-size:12px;padding:8px 0">Tidak ada pengeluaran</div>`;
 
@@ -19051,7 +19051,7 @@
           function rFinPLOrders(d) {
             const summaryCard = `
         <div class="card stagger" style="display:flex;gap:20px;flex-wrap:wrap;padding:14px 16px;margin-bottom:10px">
-          <div><div style="font-size:11px;color:var(--text3)">Total Pendapatan</div><div style="font-size:15px;font-weight:700;color:var(--acc)">${finRp(d.totalPendapatan)}</div></div>
+          <div><div style="font-size:11px;color:var(--text3)">Total Pendapatan</div><div style="font-size:15px;font-weight:700;color:var(--accent)">${finRp(d.totalPendapatan)}</div></div>
           <div><div style="font-size:11px;color:var(--text3)">Total HPP</div><div style="font-size:15px;font-weight:700">${finRp(d.totalHpp)}</div></div>
           <div><div style="font-size:11px;color:var(--text3)">Laba Kotor</div><div style="font-size:15px;font-weight:700;${finColor(d.totalLabaKotor)}">${finRp(d.totalLabaKotor)}</div></div>
           <div><div style="font-size:11px;color:var(--text3)">Margin Rata-rata</div><div style="font-size:15px;font-weight:700">${finPct(d.avgMarginPct)}</div></div>
@@ -19077,7 +19077,7 @@
                 <td style="padding:8px 12px;font-size:12px;font-weight:600">${o.nomorOrder}</td>
                 <td style="padding:8px 12px;font-size:12px">${o.customerNama}</td>
                 <td style="padding:8px 12px;font-size:12px;color:var(--text2)">${o.tanggalSelesai || '-'}</td>
-                <td style="padding:8px 12px;text-align:right;font-size:12px;color:var(--acc)">${finRp(o.pendapatan)}</td>
+                <td style="padding:8px 12px;text-align:right;font-size:12px;color:var(--accent)">${finRp(o.pendapatan)}</td>
                 <td style="padding:8px 12px;text-align:right;font-size:12px">${finRp(o.hpp)}</td>
                 <td style="padding:8px 12px;text-align:right;font-size:12px;${finColor(o.labaKotor)}">${finRp(o.labaKotor)}</td>
                 <td style="padding:8px 12px;text-align:right;font-size:12px">${finPct(o.marginPct)}</td>
@@ -19085,7 +19085,7 @@
             </tbody>
             <tfoot><tr style="border-top:2px solid var(--border);background:var(--bg2)">
               <td colspan="3" style="padding:10px 12px;font-size:12px;font-weight:700">Total</td>
-              <td style="padding:10px 12px;text-align:right;font-size:12px;font-weight:700;color:var(--acc)">${finRp(d.totalPendapatan)}</td>
+              <td style="padding:10px 12px;text-align:right;font-size:12px;font-weight:700;color:var(--accent)">${finRp(d.totalPendapatan)}</td>
               <td style="padding:10px 12px;text-align:right;font-size:12px;font-weight:700">${finRp(d.totalHpp)}</td>
               <td style="padding:10px 12px;text-align:right;font-size:12px;font-weight:700;${finColor(d.totalLabaKotor)}">${finRp(d.totalLabaKotor)}</td>
               <td style="padding:10px 12px;text-align:right;font-size:12px;font-weight:700">${finPct(d.avgMarginPct)}</td>
@@ -19098,8 +19098,8 @@
           function rFinCashFlow(d) {
             return `
         <div class="card stagger" style="display:flex;gap:20px;flex-wrap:wrap;padding:14px 16px;margin-bottom:10px">
-          <div><div style="font-size:11px;color:var(--text3)">Total Masuk</div><div style="font-size:15px;font-weight:700;color:var(--acc)">${finRp(d.totalInflow)}</div></div>
-          <div><div style="font-size:11px;color:var(--text3)">Total Keluar</div><div style="font-size:15px;font-weight:700;color:var(--err)">${finRp(d.totalOutflow)}</div></div>
+          <div><div style="font-size:11px;color:var(--text3)">Total Masuk</div><div style="font-size:15px;font-weight:700;color:var(--accent)">${finRp(d.totalInflow)}</div></div>
+          <div><div style="font-size:11px;color:var(--text3)">Total Keluar</div><div style="font-size:15px;font-weight:700;color:var(--danger)">${finRp(d.totalOutflow)}</div></div>
           <div><div style="font-size:11px;color:var(--text3)">Net Cash Flow</div><div style="font-size:15px;font-weight:700;${finColor(d.totalNet)}">${finRp(d.totalNet)}</div></div>
         </div>
         <div class="card stagger">
@@ -19114,16 +19114,16 @@
             <tbody>${(d.months || []).map(m => `
               <tr style="border-bottom:1px solid var(--border)">
                 <td style="padding:8px 14px;font-size:12px;font-weight:600">${m.label}</td>
-                <td style="padding:8px 14px;text-align:right;font-size:12px;color:var(--acc)">${finRp(m.inflow)}</td>
-                <td style="padding:8px 14px;text-align:right;font-size:12px;color:var(--err)">${finRp(m.outflow)}</td>
+                <td style="padding:8px 14px;text-align:right;font-size:12px;color:var(--accent)">${finRp(m.inflow)}</td>
+                <td style="padding:8px 14px;text-align:right;font-size:12px;color:var(--danger)">${finRp(m.outflow)}</td>
                 <td style="padding:8px 14px;text-align:right;font-size:12px;${finColor(m.net)}">${finRp(m.net)}</td>
                 <td style="padding:8px 14px;text-align:right;font-size:12px;font-weight:600;${finColor(m.runningBalance)}">${finRp(m.runningBalance)}</td>
               </tr>`).join('')}
             </tbody>
             <tfoot><tr style="border-top:2px solid var(--border);background:var(--bg2)">
               <td style="padding:10px 14px;font-size:12px;font-weight:700">Total</td>
-              <td style="padding:10px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--acc)">${finRp(d.totalInflow)}</td>
-              <td style="padding:10px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--err)">${finRp(d.totalOutflow)}</td>
+              <td style="padding:10px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--accent)">${finRp(d.totalInflow)}</td>
+              <td style="padding:10px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--danger)">${finRp(d.totalOutflow)}</td>
               <td style="padding:10px 14px;text-align:right;font-size:12px;font-weight:700;${finColor(d.totalNet)}">${finRp(d.totalNet)}</td>
               <td></td>
             </tr></tfoot>
@@ -19143,8 +19143,8 @@
             const selisihAbs = Math.abs(d.selisih || 0);
             const balanced = selisihAbs < 1;
             const balanceNote = balanced
-              ? `<div style="padding:8px 16px;font-size:12px;color:var(--green);font-weight:600">Neraca seimbang</div>`
-              : `<div style="padding:8px 16px;font-size:12px;color:var(--err);font-weight:600">Selisih: ${finRp(selisihAbs)} — ada transaksi yang belum tercatat di jurnal</div>`;
+              ? `<div style="padding:8px 16px;font-size:12px;color:var(--success);font-weight:600">Neraca seimbang</div>`
+              : `<div style="padding:8px 16px;font-size:12px;color:var(--danger);font-weight:600">Selisih: ${finRp(selisihAbs)} — ada transaksi yang belum tercatat di jurnal</div>`;
             return `
         <div style="font-size:12px;color:var(--text3);text-align:right;margin-bottom:6px">Per tanggal: ${d.tanggal} &nbsp;|&nbsp; Laba periode: ${finRp(d.laba_periode)}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start">
@@ -19154,7 +19154,7 @@
               <table style="width:100%;border-collapse:collapse">
                 <tbody>
                   ${(d.aset||[]).map(a => row(a.nama, a.saldo, false, '', true)).join('')}
-                  ${row('Total Aset', d.total_aset, true, 'color:var(--acc)')}
+                  ${row('Total Aset', d.total_aset, true, 'color:var(--accent)')}
                 </tbody>
               </table>
             </div>
@@ -19165,7 +19165,7 @@
               <table style="width:100%;border-collapse:collapse">
                 <tbody>
                   ${(d.liabilitas||[]).map(l => row(l.nama, l.saldo, false, '', true)).join('')}
-                  ${row('Total Liabilitas', d.total_liabilitas, true, 'color:var(--err)')}
+                  ${row('Total Liabilitas', d.total_liabilitas, true, 'color:var(--danger)')}
                 </tbody>
               </table>
             </div>
@@ -19174,7 +19174,7 @@
               <table style="width:100%;border-collapse:collapse">
                 <tbody>
                   ${(d.ekuitas||[]).map(e => row(e.nama, e.saldo, false, '', true)).join('')}
-                  ${row('Laba Periode', d.laba_periode, false, 'color:var(--acc)')}
+                  ${row('Laba Periode', d.laba_periode, false, 'color:var(--accent)')}
                   ${row('Total Liabilitas + Ekuitas', d.total_liabilitas_ekuitas, true)}
                 </tbody>
               </table>
@@ -19592,7 +19592,7 @@
                 </div>
                 <button onclick="addJmLine()" class="btn btn-ghost" style="font-size:11px;padding:5px 12px;margin-top:8px">+ Tambah Baris</button>
               </div>
-              <div style="display:flex;align-items:center;gap:16px;padding:10px 12px;background:var(--bg2);border-radius:var(--r1);font-size:12px">
+              <div style="display:flex;align-items:center;gap:16px;padding:10px 12px;background:var(--bg2);border-radius:var(--r-sm);font-size:12px">
                 <span><span style="color:var(--text3)">Debit:</span> <span id="jm-total-debit" style="font-weight:700">Rp 0</span></span>
                 <span><span style="color:var(--text3)">Kredit:</span> <span id="jm-total-kredit" style="font-weight:700">Rp 0</span></span>
                 <span id="jm-balance-status" style="font-size:11px;margin-left:auto"></span>
@@ -19638,7 +19638,7 @@
                 <input type="text" id="coa-kode" class="inp" placeholder="5-xxxx" autocomplete="off">
                 <div id="coa-kode-hint" style="font-size:11px;color:var(--text3);margin-top:5px"></div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg2);border-radius:var(--r1)">
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg2);border-radius:var(--r-sm)">
                 <span style="font-size:12px;color:var(--text3)">Normal Balance</span>
                 <span id="coa-nb-badge" style="font-size:12px;font-weight:700;padding:2px 10px;border-radius:10px;margin-left:auto"></span>
                 <input type="hidden" id="coa-normal-balance" value="debit">
