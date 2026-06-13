@@ -584,20 +584,23 @@ async function load(){
           const coverBright = c.cover&&c.cover.brightness ? c.cover.brightness : 'dark';
           // Jika ada gambar attachment tapi tidak ada cover color, pakai warna default
           const hasCover = coverColor || imgs.length > 0;
-          // Preview URLs bisa di CDN publik (s3) atau di trello.com — buildCardImgSrc handle keduanya
+          // Pilih coverUrl: utamakan S3 CDN preview (publik), fallback ke main download URL
+          // /previews/{id}/download/ adalah format web Trello — tidak didukung api.trello.com
           let coverUrl = null;
           if (imgs.length) {
-            // Cari preview dari semua image attachment, bukan cuma yang pertama
             for (const img of imgs) {
               const prev = img.previews || [];
-              const thumb = prev.filter(p=>p.width>=200).sort((a,b)=>a.width-b.width)[0];
-              if (thumb) { coverUrl = thumb.url; break; }
+              // Hanya pakai preview jika CDN publik (bukan trello.com — bukan API endpoint)
+              const s3thumb = prev.filter(p=>p.width>=200&&p.url&&!p.url.includes('trello.com/')).sort((a,b)=>a.width-b.width)[0];
+              if (s3thumb) { coverUrl = s3thumb.url; break; }
+              // Fallback ke main attachment URL — format /download/ bekerja dengan api.trello.com
+              if (img.url) { coverUrl = img.url; break; }
             }
           }
-          // Fallback: cover.scaled dari Trello (juga CDN publik)
+          // Fallback: cover.scaled — sama, utamakan CDN publik
           if (!coverUrl && c.cover && c.cover.scaled && c.cover.scaled.length) {
-            const sc = [...c.cover.scaled].sort((a,b)=>a.width-b.width).filter(s=>s.width>=200);
-            coverUrl = (sc[0] || c.cover.scaled[0]).url;
+            const pub = [...c.cover.scaled].filter(s=>s.width>=200&&s.url&&!s.url.includes('trello.com/')).sort((a,b)=>a.width-b.width);
+            coverUrl = pub[0]?.url || null;
           }
           cards.push({...c,board:b.name,boardId:b.id,boardUrl:b.url,
             attachments:atts,imageAttachments:imgs,
