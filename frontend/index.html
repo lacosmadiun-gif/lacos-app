@@ -10300,10 +10300,11 @@
             'user-manager': 'User Manager',
             'template': 'Template Dokumen',
           };
-          function go(p) {
+          function go(p, _fromPop = false) {
             // Cek permission — kalau tidak punya akses, abaikan (sudah di-handle showApp)
             const pageEl = document.getElementById('page-' + p);
             if (!pageEl) return;
+            if (!_fromPop) history.pushState({ page: p }, '', '#' + p);
             document
               .querySelectorAll('.page')
               .forEach((x) => x.classList.remove('on'));
@@ -10366,6 +10367,11 @@
               loadAttendance();
             }
           }
+
+          window.addEventListener('popstate', (e) => {
+            const p = e.state?.page || location.hash.slice(1);
+            if (p && document.getElementById('page-' + p)) go(p, true);
+          });
 
           // ── TASKS ──────────────────────────────────────────────
           let TASKS = [];
@@ -23262,7 +23268,12 @@
               { perm: 'user_manager',page: 'user-manager' },
             ];
             const firstAllowed = PAGE_PERM_MAP.find(({ perm }) => hasPermission(perm));
-            go(firstAllowed ? firstAllowed.page : 'dash');
+            const _hashPage = location.hash.slice(1);
+            const _hashPerm = PAGE_PERM_MAP.find(m => m.page === _hashPage);
+            const _startPage = (_hashPage && _hashPerm && hasPermission(_hashPerm.perm))
+              ? _hashPage
+              : (firstAllowed ? firstAllowed.page : 'dash');
+            go(_startPage);
           }
 
           // ── DEV ONLY: role switcher — hapus sebelum production ──
