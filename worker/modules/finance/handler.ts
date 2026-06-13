@@ -5,6 +5,8 @@ import {
   buildPLAggregateFromJournal,
   buildNeracaFromJournal,
   buildTrialBalance,
+  buildGeneralLedger,
+  buildPLComparative,
 } from './engine.js';
 import type {
   SbFetch,
@@ -61,7 +63,7 @@ async function fetchCashFlowLedger(
 
   const { data: jeData } = await sbFetch(
     env,
-    `/journal_entries?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&select=id,tanggal&limit=5000`,
+    `/journal_entries?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&source_type=neq.transfer&select=id,tanggal&limit=5000`,
   );
   const jes = asArray<{ id: string; tanggal: string }>(jeData);
   if (!jes.length) return { inflows: [], outflows: [] };
@@ -174,6 +176,20 @@ async function fetchJournalLineSums(
     total_debit:  coaDebit.get(c.id)  || 0,
     total_kredit: coaKredit.get(c.id) || 0,
   }));
+}
+
+// ── Closed Period validation ───────────────────────────────────────────────────
+
+async function isDateInClosedPeriod(
+  sbFetch: SbFetch,
+  env: unknown,
+  tanggal: string,
+): Promise<boolean> {
+  const { data } = await sbFetch(
+    env,
+    `/closed_periods?period_start=lte.${tanggal}&period_end=gte.${tanggal}&select=id&limit=1`,
+  );
+  return Array.isArray(data) && data.length > 0;
 }
 
 // ── Factory ───────────────────────────────────────────────────────────────────
@@ -677,6 +693,8 @@ export function createFinanceHandler({
         if (Math.abs(totalD - totalK) > 0.001) return err(`Jurnal tidak balance: debit ${totalD} != kredit ${totalK}`, 400, origin);
 
         const tanggal = body.tanggal || new Date().toISOString().slice(0, 10);
+        if (await isDateInClosedPeriod(sbFetch, env, tanggal))
+          return err('Periode ini sudah ditutup — tidak bisa input jurnal backdated', 422, origin);
         const ym = tanggal.slice(0, 7).replace('-', '');
         const { data: existing } = await sbFetch(env, `/journal_entries?nomor=like.JE-${ym}-*&select=id`);
         const seq = String(((Array.isArray(existing) ? existing.length : 0)) + 1).padStart(3, '0');
@@ -765,6 +783,262 @@ export function createFinanceHandler({
       }
 
       return ok({ period, rows }, origin);
+    }
+
+    // ── Closed Periods — list ──────────────────────────────────────────────────
+    // GET /finance/closed-periods
+
+    if (sub0 === 'closed-periods' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const { data } = await sbFetch(env, '/closed_periods?order=period_end.desc&limit=100');
+      return ok(asArray(data), origin);
+    }
+
+    // ── Close Period ───────────────────────────────────────────────────────────
+    // POST /finance/close-period?period_end=YYYY-MM-DD
+    // Optional: period_start=YYYY-MM-DD (default = first day of period_end's month)
+
+    if (sub0 === 'close-period' && !sub1) {
+      if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+
+      const periodEnd = url.searchParams.get('period_end');
+      if (!periodEnd || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd))
+        return err('period_end wajib, format YYYY-MM-DD', 400, origin);
+
+      // Default period_start = first day of same month as period_end
+      const defaultStart = periodEnd.slice(0, 7) + '-01';
+      const periodStart  = url.searchParams.get('period_start') || defaultStart;
+
+      // Check overlap with existing closed period
+      const { data: overlap } = await sbFetch(
+        env,
+        `/closed_periods?period_start=lte.${periodEnd}&period_end=gte.${periodStart}&select=id,period_start,period_end&limit=1`,
+      );
+      if (Array.isArray(overlap) && overlap.length) {
+        const ex = overlap[0] as { period_start: string; period_end: string };
+        return err(`Overlap dengan periode tertutup ${ex.period_start} s/d ${ex.period_end}`, 422, origin);
+      }
+
+      // Compute net income for the period from journals
+      const summaries = await fetchJournalLineSums(sbFetch, env, periodStart, periodEnd);
+      let netIncome = 0;
+      const revenueCoaIds: string[]  = [];
+      const expenseCoaIds: string[]  = [];
+
+      for (const s of summaries) {
+        if (s.coa_tipe === 'revenue') {
+          netIncome += (s.total_kredit - s.total_debit);
+          revenueCoaIds.push(s.coa_id);
+        } else if (s.coa_tipe === 'expense') {
+          netIncome -= (s.total_debit - s.total_kredit);
+          expenseCoaIds.push(s.coa_id);
+        }
+      }
+
+      // Lookup Laba Ditahan COA
+      const { data: ldData } = await sbFetch(env, '/chart_of_accounts?kode=eq.3-3001&select=id&limit=1');
+      const labaCoaId = Array.isArray(ldData) && ldData[0]
+        ? (ldData[0] as { id: string }).id
+        : null;
+      if (!labaCoaId)
+        return err('COA Laba Ditahan (3-3001) tidak ditemukan — jalankan migration terlebih dahulu', 500, origin);
+
+      // Build closing journal lines:
+      // Revenue accounts: Dr each (debit to zero out credit-normal balance)
+      // Expense accounts: Cr each (kredit to zero out debit-normal balance)
+      // Net: Cr/Dr Laba Ditahan
+      const closingLines: Array<{ coa_id: string; debit: number; kredit: number; keterangan: string }> = [];
+
+      for (const s of summaries) {
+        if (s.coa_tipe === 'revenue') {
+          const net = s.total_kredit - s.total_debit;
+          if (Math.abs(net) > 0.001) {
+            closingLines.push({ coa_id: s.coa_id, debit: net, kredit: 0, keterangan: `Closing: ${s.coa_kode} ${s.coa_nama}` });
+          }
+        } else if (s.coa_tipe === 'expense') {
+          const net = s.total_debit - s.total_kredit;
+          if (Math.abs(net) > 0.001) {
+            closingLines.push({ coa_id: s.coa_id, debit: 0, kredit: net, keterangan: `Closing: ${s.coa_kode} ${s.coa_nama}` });
+          }
+        }
+      }
+
+      // Laba Ditahan line (net income → kredit if profit, debit if loss)
+      if (Math.abs(netIncome) > 0.001) {
+        closingLines.push({
+          coa_id:     labaCoaId,
+          debit:      netIncome < 0 ? Math.abs(netIncome) : 0,
+          kredit:     netIncome >= 0 ? netIncome : 0,
+          keterangan: `Closing entry ${periodStart} s/d ${periodEnd}`,
+        });
+      }
+
+      if (closingLines.length < 2) {
+        // No revenue/expense movement → still register the closed period (no JE needed)
+        const { data: cpData, ok: cpOk } = await sbFetch(env, '/closed_periods', {
+          method: 'POST',
+          body: JSON.stringify({ period_start: periodStart, period_end: periodEnd }),
+        });
+        if (!cpOk) return err('Gagal tutup periode', 500, origin);
+        const cp = Array.isArray(cpData) ? cpData[0] : cpData;
+        return ok({ closed_period: cp, closing_je_id: null, net_income: 0 }, origin);
+      }
+
+      // Create closing journal entry
+      let closingJeId: string;
+      try {
+        closingJeId = await createJournalEntry(sbFetch, env, {
+          tanggal:     periodEnd,
+          memo:        `Closing entry ${periodStart} s/d ${periodEnd}`,
+          source_type: 'closing',
+          source_id:   null,
+          lines:       closingLines,
+        });
+      } catch (e) {
+        return err(`Gagal buat closing entry: ${(e as Error).message}`, 500, origin);
+      }
+
+      // Register closed period
+      const { data: cpData, ok: cpOk } = await sbFetch(env, '/closed_periods', {
+        method: 'POST',
+        body: JSON.stringify({ period_start: periodStart, period_end: periodEnd, je_id: closingJeId }),
+      });
+      if (!cpOk) {
+        // Rollback closing JE
+        await sbFetch(env, `/journal_entries?id=eq.${closingJeId}`, { method: 'DELETE' }).catch(() => {});
+        return err('Gagal simpan closed_period — closing entry sudah dibuat tapi dibatalkan', 500, origin);
+      }
+      const cp = Array.isArray(cpData) ? cpData[0] : cpData;
+      return ok({ closed_period: cp, closing_je_id: closingJeId, net_income: netIncome }, origin);
+    }
+
+    // ── Reopen Period ──────────────────────────────────────────────────────────
+    // POST /finance/reopen-period?period_id=UUID
+
+    if (sub0 === 'reopen-period' && !sub1) {
+      if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+      const periodId = url.searchParams.get('period_id');
+      if (!periodId) return err('period_id wajib', 400, origin);
+
+      const { data: cpData } = await sbFetch(env, `/closed_periods?id=eq.${periodId}&select=id,je_id&limit=1`);
+      const cp = Array.isArray(cpData) ? cpData[0] as { id: string; je_id: string | null } : null;
+      if (!cp) return err('Closed period tidak ditemukan', 404, origin);
+
+      // Delete closing journal entry if any
+      if (cp.je_id) {
+        await sbFetch(env, `/journal_entries?id=eq.${cp.je_id}`, { method: 'DELETE' }).catch(() => {});
+      }
+
+      // Delete closed_period row
+      const { ok: deleted } = await sbFetch(env, `/closed_periods?id=eq.${periodId}`, { method: 'DELETE' });
+      if (!deleted) return err('Gagal reopen periode', 500, origin);
+
+      return ok({ ok: true, reopened_period_id: periodId, closing_je_deleted: !!cp.je_id }, origin);
+    }
+
+    // ── General Ledger ─────────────────────────────────────────────────────────
+    // GET /finance/general-ledger?coa_id=UUID&from=YYYY-MM-DD&to=YYYY-MM-DD
+
+    if (sub0 === 'general-ledger' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+
+      const coaId = url.searchParams.get('coa_id');
+      if (!coaId) return err('coa_id wajib', 400, origin);
+
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+
+      // Fetch COA info
+      const { data: coaData } = await sbFetch(env, `/chart_of_accounts?id=eq.${coaId}&select=id,kode,nama,tipe,normal_balance&limit=1`);
+      const coa = Array.isArray(coaData) ? coaData[0] as { id: string; kode: string; nama: string; tipe: string; normal_balance: string } : null;
+      if (!coa) return err('COA tidak ditemukan', 404, origin);
+
+      // Fetch journal entries in period
+      const { data: jeData } = await sbFetch(
+        env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc&select=id,tanggal,nomor&limit=5000`,
+      );
+      const jes = asArray<{ id: string; tanggal: string; nomor: string }>(jeData);
+
+      let glLines: Array<{ tanggal: string; nomor_je: string; debit: number | string; kredit: number | string; keterangan: string | null }> = [];
+
+      if (jes.length) {
+        const jeMap = new Map(jes.map(j => [j.id, { tanggal: j.tanggal, nomor: j.nomor }]));
+        const jeIds = jes.map(j => j.id).join(',');
+
+        const { data: lineData } = await sbFetch(
+          env,
+          `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=eq.${coaId}&select=journal_entry_id,debit,kredit,keterangan&limit=20000`,
+        );
+
+        glLines = asArray<{ journal_entry_id: string; debit: number | string; kredit: number | string; keterangan: string | null }>(lineData)
+          .map(l => {
+            const je = jeMap.get(l.journal_entry_id);
+            return {
+              tanggal:    je?.tanggal || period.from,
+              nomor_je:   je?.nomor  || '',
+              debit:      l.debit,
+              kredit:     l.kredit,
+              keterangan: l.keterangan,
+            };
+          })
+          // Sort by tanggal asc (already ordered by JE order, but lines from same JE need consistent order)
+          .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.nomor_je.localeCompare(b.nomor_je));
+      }
+
+      // Opening balance: cumulative balance BEFORE period.from
+      // For kas/bank accounts we could use saldo_awal from accounts, but for COA in general
+      // we compute it from journal_lines prior to period.from
+      const { data: prevJeData } = await sbFetch(
+        env,
+        `/journal_entries?tanggal=lt.${period.from}&select=id&limit=5000`,
+      );
+      const prevJeIds = asArray<{ id: string }>(prevJeData).map(j => j.id);
+      let saldo_awal = 0;
+
+      if (prevJeIds.length) {
+        const { data: prevLines } = await sbFetch(
+          env,
+          `/journal_lines?journal_entry_id=in.(${prevJeIds.join(',')})&coa_id=eq.${coaId}&select=debit,kredit&limit=20000`,
+        );
+        const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
+        for (const l of asArray<{ debit: number | string; kredit: number | string }>(prevLines)) {
+          saldo_awal += isDebitNormal ? (num(l.debit) - num(l.kredit)) : (num(l.kredit) - num(l.debit));
+        }
+      }
+
+      return ok(buildGeneralLedger(coa, period, saldo_awal, glLines), origin);
+    }
+
+    // ── PL Comparative ─────────────────────────────────────────────────────────
+    // GET /finance/pl-comparative?period1=YYYY-MM&period2=YYYY-MM
+
+    if (sub0 === 'pl-comparative' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+
+      const p1Str = url.searchParams.get('period1');
+      const p2Str = url.searchParams.get('period2');
+      if (!p1Str || !p2Str || !/^\d{4}-\d{2}$/.test(p1Str) || !/^\d{4}-\d{2}$/.test(p2Str))
+        return err('period1 dan period2 wajib, format YYYY-MM', 400, origin);
+
+      function monthRange(ym: string): { from: string; to: string } {
+        const [y, m] = ym.split('-').map(Number);
+        const lastDay = new Date(y, m, 0).getDate(); // day 0 of next month = last day of this month
+        return { from: `${ym}-01`, to: `${ym}-${String(lastDay).padStart(2, '0')}` };
+      }
+
+      const range1 = monthRange(p1Str);
+      const range2 = monthRange(p2Str);
+
+      const [sums1, sums2] = await Promise.all([
+        fetchJournalLineSums(sbFetch, env, range1.from, range1.to),
+        fetchJournalLineSums(sbFetch, env, range2.from, range2.to),
+      ]);
+
+      const pl1 = buildPLAggregateFromJournal(range1, sums1);
+      const pl2 = buildPLAggregateFromJournal(range2, sums2);
+
+      return ok(buildPLComparative(p1Str, p2Str, pl1, pl2), origin);
     }
 
     return err('Endpoint tidak ditemukan', 404, origin);

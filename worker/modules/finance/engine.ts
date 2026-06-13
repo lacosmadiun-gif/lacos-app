@@ -17,6 +17,10 @@ import type {
   AkunSaldo,
   TrialBalanceRow,
   TrialBalanceReport,
+  GLLine,
+  GeneralLedgerReport,
+  ComparativeItem,
+  PLComparativeReport,
 } from './types.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -349,5 +353,85 @@ export function buildTrialBalance(
     totalKredit,
     selisih,
     balanced: Math.abs(selisih) < 0.01,
+  };
+}
+
+// ── General Ledger (per-COA drill-down) ──────────────────────────────────────
+
+type GLRawLine = {
+  tanggal:   string;
+  nomor_je:  string;
+  debit:     number | string;
+  kredit:    number | string;
+  keterangan: string | null;
+};
+
+export function buildGeneralLedger(
+  coa: { id: string; kode: string; nama: string; tipe: string },
+  period: Period,
+  saldo_awal: number,
+  lines: GLRawLine[],
+): GeneralLedgerReport {
+  // For asset/expense normal_balance = debit: saldo naik saat debit
+  // For liability/equity/revenue normal_balance = kredit: saldo naik saat kredit
+  const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
+
+  let running = saldo_awal;
+  let total_debit  = 0;
+  let total_kredit = 0;
+
+  const transaksi: GLLine[] = lines.map(l => {
+    const d = n(l.debit);
+    const k = n(l.kredit);
+    total_debit  += d;
+    total_kredit += k;
+    running += isDebitNormal ? (d - k) : (k - d);
+    return {
+      tanggal:       l.tanggal,
+      nomor_je:      l.nomor_je,
+      debit:         d,
+      kredit:        k,
+      keterangan:    l.keterangan,
+      saldo_running: running,
+    };
+  });
+
+  return {
+    coa,
+    period,
+    saldo_awal,
+    transaksi,
+    saldo_akhir: running,
+    total_debit,
+    total_kredit,
+  };
+}
+
+// ── PL Comparative ────────────────────────────────────────────────────────────
+
+function makeComparativeItem(p1: number, p2: number): ComparativeItem {
+  const variance     = p2 - p1;
+  const variance_pct = Math.abs(p1) > 0.001 ? (variance / Math.abs(p1)) * 100 : null;
+  return { period1: p1, period2: p2, variance, variance_pct };
+}
+
+export function buildPLComparative(
+  period1: string,
+  period2: string,
+  pl1: PLAggregate,
+  pl2: PLAggregate,
+): PLComparativeReport {
+  const margin1 = pl1.pendapatan > 0 ? (pl1.labaBersih / pl1.pendapatan) * 100 : 0;
+  const margin2 = pl2.pendapatan > 0 ? (pl2.labaBersih / pl2.pendapatan) * 100 : 0;
+
+  return {
+    period1,
+    period2,
+    revenue:     makeComparativeItem(pl1.pendapatan,  pl2.pendapatan),
+    hpp:         makeComparativeItem(pl1.bebanHPP,    pl2.bebanHPP),
+    laba_kotor:  makeComparativeItem(pl1.pendapatan - pl1.bebanHPP, pl2.pendapatan - pl2.bebanHPP),
+    beban:       makeComparativeItem(pl1.bebanLain,   pl2.bebanLain),
+    laba_bersih: makeComparativeItem(pl1.labaBersih,  pl2.labaBersih),
+    margin_pct:  { period1: margin1, period2: margin2 },
   };
 }

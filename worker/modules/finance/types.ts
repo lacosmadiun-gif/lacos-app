@@ -212,3 +212,61 @@ export interface TrialBalanceReport {
   selisih:     number;
   balanced:    boolean;
 }
+
+// ── Closed Periods ────────────────────────────────────────────────────────────
+
+export interface ClosedPeriod {
+  id:           string;
+  period_start: string; // YYYY-MM-DD
+  period_end:   string; // YYYY-MM-DD
+  closed_at:    string;
+  closed_by:    string | null;
+  je_id:        string | null;
+}
+
+export interface ClosePeriodResult {
+  closed_period: ClosedPeriod;
+  closing_je_id: string;
+  net_income:    number;
+}
+
+// ── General Ledger ────────────────────────────────────────────────────────────
+
+export interface GLLine {
+  tanggal:        string;
+  nomor_je:       string;
+  debit:          number;
+  kredit:         number;
+  keterangan:     string | null;
+  saldo_running:  number;
+}
+
+export interface GeneralLedgerReport {
+  coa:           { id: string; kode: string; nama: string; tipe: string };
+  period:        Period;
+  saldo_awal:    number;
+  transaksi:     GLLine[];
+  saldo_akhir:   number;
+  total_debit:   number;
+  total_kredit:  number;
+}
+
+// ── PL Comparative ────────────────────────────────────────────────────────────
+
+export interface ComparativeItem {
+  period1:       number;
+  period2:       number;
+  variance:      number;
+  variance_pct:  number | null;
+}
+
+export interface PLComparativeReport {
+  period1:       string; // YYYY-MM
+  period2:       string; // YYYY-MM
+  revenue:       ComparativeItem;
+  hpp:           ComparativeItem;
+  laba_kotor:    ComparativeItem;
+  beban:         ComparativeItem;
+  laba_bersih:   ComparativeItem;
+  margin_pct:    { period1: number; period2: number };
+}
