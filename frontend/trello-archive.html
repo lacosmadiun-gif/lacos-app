@@ -368,7 +368,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
       <div class="t-muted">ARCHIVE://trello/cards &middot; mounting read-only volume</div>
       <div class="t-hr"></div>
       <div class="t-prow"><span>INDEXING CARDS</span><span id="tCount">[ 0000 kartu ]</span></div>
-      <div class="t-bar" id="tBar">[························]  00%</div>
+      <div class="t-bar" id="tBar">[····································]  00%</div>
       <div class="t-hr"></div>
       <div class="t-muted" style="margin-bottom:2px">scanning records:</div>
       <div id="tLogs"></div>
@@ -711,9 +711,9 @@ async function load(){
   let _tLogs=[],_tActive=null,_tScrR=0,_tTgt=0,_tDisp=0;
   let _lpCur=0,_lpTimer=null;
   const _tScrbl=(s,r)=>{const n=s.length,sh=Math.floor(r*n);let o='';for(let i=0;i<n;i++){const c=s[i];o+=i<sh||c===' '?c:_TC[Math.floor(Math.random()*_TC.length)];}return o;};
-  const _tDraw=()=>{const pct=Math.min(100,Math.round(_lpCur));const bLen=24,fi=Math.round((pct/100)*bLen);const bar='█'.repeat(fi)+'·'.repeat(bLen-fi);const el=id=>document.getElementById(id);if(_tDisp<_tTgt){_tDisp=Math.min(_tTgt,_tDisp+Math.max(1,Math.floor((_tTgt-_tDisp)*0.25)));}if(el('tBar'))el('tBar').textContent=`[${bar}]  ${String(pct).padStart(2,'0')}%`;if(el('tCount'))el('tCount').textContent=`[ ${String(Math.round(_tDisp)).padStart(4,'0')} kartu ]`;if(el('tLogs')){let h='';for(const l of _tLogs.slice(-4))h+=`<div class="tl-d"> · ${esc(l)}</div>`;if(_tActive){const sc=_tScrbl(_tActive.toUpperCase()+' // INDEXING',Math.min(0.95,_tScrR));h+=`<div class="tl-a"> &gt; ${sc}</div>`;_tScrR=Math.min(0.95,_tScrR+0.03);}el('tLogs').innerHTML=h;}};
+  const _tDraw=()=>{const pct=Math.min(100,Math.round(_lpCur));const bLen=36,fi=Math.round((pct/100)*bLen);const bar='█'.repeat(fi)+'·'.repeat(bLen-fi);const el=id=>document.getElementById(id);if(_tDisp<_tTgt){_tDisp=Math.min(_tTgt,_tDisp+Math.max(1,Math.floor((_tTgt-_tDisp)*0.25)));}if(el('tBar'))el('tBar').textContent=`[${bar}]  ${String(pct).padStart(2,'0')}%`;if(el('tCount'))el('tCount').textContent=`[ ${String(Math.round(_tDisp)).padStart(4,'0')} kartu ]`;if(el('tLogs')){let h='';for(const l of _tLogs.slice(-4))h+=`<div class="tl-d"> · ${esc(l)}</div>`;if(_tActive){const sc=_tScrbl(_tActive.toUpperCase()+' // INDEXING',Math.min(0.95,_tScrR));h+=`<div class="tl-a"> &gt; ${sc}</div>`;_tScrR=Math.min(0.95,_tScrR+0.03);}el('tLogs').innerHTML=h;}};
   const _tIv=setInterval(_tDraw,50);
-  const snapLP=(pct,_sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_lpCur=pct;};
+  const snapLP=(pct,_sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_lpTimer=setInterval(()=>{_lpCur+=Math.max(0.4,(pct-_lpCur)*0.3);if(pct-_lpCur<0.15){_lpCur=pct;clearInterval(_lpTimer);_lpTimer=null;}},50);};
   const tickLP=(target,_sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}const ceil=_lpCur+(target-_lpCur)*0.85;_lpTimer=setInterval(()=>{_lpCur+=(ceil-_lpCur)*0.1;if(ceil-_lpCur<0.15){_lpCur=ceil;clearInterval(_lpTimer);_lpTimer=null;}},120);};
 
   try {
