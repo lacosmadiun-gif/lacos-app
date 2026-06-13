@@ -107,6 +107,12 @@ export function buildOrderPL(
     .filter(p => p.order_id === order.id)
     .reduce((s, p) => s + n(p.nominal), 0);
 
+  // Fallback chain untuk COGS di laporan P&L:
+  //   material → hpp tersimpan || harga_beli live || kolom h (legacy)
+  //   produk/lain → hpp tersimpan || kolom h (legacy)
+  // PENTING: logika fallback ini harus selaras dengan COGS journal di
+  //   orders-core-handler.js (seksi "── 2. COGS ──") — C1+C2 alignment.
+  //   Jika satu diubah, ubah keduanya agar journal dan P&L report tidak diverge.
   const hpp = allItems
     .filter(it => it.order_id === order.id)
     .reduce((s, it) => {
@@ -115,6 +121,8 @@ export function buildOrderPL(
         const mat = materials.get(String(it.ref_id || it.material_id || ''));
         if (mat) {
           const qtyBase = convertQtyToBase(qty, it.satuan, mat);
+          // Mirrors fallback from orders-core COGS journal (C1+C2):
+          // frozen hpp → live harga_beli → legacy h column
           const baseCost = n(it.hpp) || n(mat.harga_beli) || n(it.h);
           return s + qtyBase * baseCost;
         }

@@ -470,26 +470,96 @@ export function createOrdersCoreHandler({
       // 2. COGS:    Dr 5-1001 HPP / Cr 1-1300 Persediaan (dari order_items.hpp per-unit)
       // 3. Pajak:   PPN Keluaran & PPh 23 dipungut (jika order PKP)
       if (newStatus === 'done' && oldStatus !== 'done') {
+        const orderType = oldOrderType || updated?.order_type || 'direct';
+        const revenueCoa = ['design_prod', 'file_prod'].includes(orderType) ? '4-1002' : '4-1001';
+        const nomorDone = oldNomorOrder || updated?.nomor_order || id;
+        const todayDone = new Date().toISOString().slice(0, 10);
+
+        // Ambil item (untuk DPP + HPP) dan total pembayaran yang sudah diterima.
+        // Data ini di-fetch di sini (sebelum response) sehingga COGS warnings bisa
+        // dikembalikan ke frontend dalam response yang sama.
+        const [itemsRes, paysRes, matsRes] = await Promise.all([
+          sbFetch(env, `/order_items?order_id=eq.${id}&select=ref_id,material_id,qty,satuan,harga_satuan,hpp,tipe,nama`),
+          sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
+          sbFetch(env, '/materials?select=id,harga_beli,vol_1,unit_1,vol_2,unit_2&limit=2000'),
+        ]);
+        const itemsDone = Array.isArray(itemsRes.data) ? itemsRes.data : [];
+        const paysDone  = Array.isArray(paysRes.data)  ? paysRes.data  : [];
+        const matById   = new Map((Array.isArray(matsRes.data) ? matsRes.data : []).map(m => [m.id, m]));
+
+        const subDone = itemsDone.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
+        const dppDone = subDone * (1 - (Number(updated?.diskon) || 0) / 100);
+        const sumPaid = paysDone.reduce((s, p) => s + (Number(p.nominal) || 0), 0);
+
+        // ── 2. COGS computation (eager, before response, so warnings surface to frontend) ──
+        // HPP per item: order_items.hpp adalah biaya PER-UNIT (per base unit untuk
+        // material berdimensi), bukan total. Konversi qty mengikuti logika modal order.
+        //
+        // C3 — Re-snapshot: untuk material, gunakan harga_beli LIVE saat order done
+        //   agar COGS akurat untuk order long-running yang materialnya sudah berubah harga.
+        //   Jika harga berubah sejak add-time, tambah warning ke response (audit trail).
+        //
+        // C1+C2 — Fallback + warning: item dengan hpp=0 tidak lagi di-skip diam-diam.
+        //   - material: fallback ke harga_beli live (sama dengan re-snapshot di atas)
+        //   - produk: catat warning — COGS tidak bisa dihitung, profit menjadi inflated.
+        //   Logika ini selaras dengan fallback di finance/engine.ts buildOrderPL (C2).
+        let hppRounded = 0;
+        {
+          const cogsWarnings = [];
+          const hppTotal = itemsDone.reduce((s, it) => {
+            const qty = Number(it.qty) || 0;
+            if (qty <= 0) return s;
+
+            if (it.tipe === 'material') {
+              const mat = matById.get(it.ref_id || it.material_id);
+              if (!mat) {
+                // Material tidak ditemukan — gunakan hpp tersimpan sebagai last resort
+                const frozenPerUnit = Number(it.hpp) || 0;
+                if (frozenPerUnit <= 0) {
+                  cogsWarnings.push(`Item "${it.nama || it.ref_id}" (material): HPP 0, material tidak ditemukan — COGS tidak dihitung`);
+                  return s;
+                }
+                return s + qty * frozenPerUnit;
+              }
+              const liveHargaBeli = Number(mat.harga_beli) || 0;
+              const frozenHpp     = Number(it.hpp) || 0;
+              // Re-snapshot (C3): gunakan live harga_beli, bukan hpp yang di-freeze saat add
+              const perUnit = liveHargaBeli || frozenHpp;
+              if (perUnit <= 0) {
+                cogsWarnings.push(`Item "${it.nama || it.ref_id}" (material): HPP 0 dan harga_beli material juga 0 — COGS tidak dihitung`);
+                return s;
+              }
+              // Audit trail jika harga berubah sejak add-time (C3 warning)
+              if (frozenHpp > 0 && liveHargaBeli > 0 && Math.abs(liveHargaBeli - frozenHpp) > 0.01) {
+                cogsWarnings.push(`Material "${it.nama || it.ref_id}": HPP di-update dari ${frozenHpp} → ${liveHargaBeli} (re-snapshot saat selesai)`);
+              }
+              // Fallback warning jika frozen hpp=0 tapi live harga_beli tersedia (C1)
+              if (frozenHpp <= 0 && liveHargaBeli > 0) {
+                cogsWarnings.push(`Item "${it.nama || it.ref_id}": HPP saat tambah item = 0, menggunakan harga_beli material saat ini (${liveHargaBeli})`);
+              }
+              return s + convertQtyToBase(qty, it.satuan, mat) * perUnit;
+            }
+
+            // tipe='produk' (atau tipe lain): gunakan hpp tersimpan
+            const perUnit = Number(it.hpp) || 0;
+            if (perUnit <= 0) {
+              // C1: produk hpp=0 — tidak bisa fallback, catat warning
+              const subAmt = qty * (Number(it.harga_satuan) || 0);
+              if (subAmt > 0) {
+                cogsWarnings.push(`Item "${it.nama || it.ref_id}" (produk): HPP = 0, COGS tidak dihitung — profit menjadi inflated. Update HPP produk dan recalculate.`);
+              }
+              return s;
+            }
+            return s + qty * perUnit;
+          }, 0);
+
+          // Semua COGS warnings masuk ke warnings utama → dikembalikan ke frontend di response
+          cogsWarnings.forEach(w => warnings.push(w));
+          hppRounded = Math.round(hppTotal);
+        }
+
+        // ── Journal writes: fire via waitUntil (tidak blok response) ──
         const recognizeTask = (async () => {
-          const orderType = oldOrderType || updated?.order_type || 'direct';
-          const revenueCoa = ['design_prod', 'file_prod'].includes(orderType) ? '4-1002' : '4-1001';
-          const nomorDone = oldNomorOrder || updated?.nomor_order || id;
-          const todayDone = new Date().toISOString().slice(0, 10);
-
-          // Ambil item (untuk DPP + HPP) dan total pembayaran yang sudah diterima
-          const [itemsRes, paysRes, matsRes] = await Promise.all([
-            sbFetch(env, `/order_items?order_id=eq.${id}&select=ref_id,material_id,qty,satuan,harga_satuan,hpp,tipe`),
-            sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
-            sbFetch(env, '/materials?select=id,vol_1,unit_1,vol_2,unit_2&limit=2000'),
-          ]);
-          const itemsDone = Array.isArray(itemsRes.data) ? itemsRes.data : [];
-          const paysDone = Array.isArray(paysRes.data) ? paysRes.data : [];
-          const matById = new Map((Array.isArray(matsRes.data) ? matsRes.data : []).map(m => [m.id, m]));
-
-          const subDone = itemsDone.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
-          const dppDone = subDone * (1 - (Number(updated?.diskon) || 0) / 100);
-          const sumPaid = paysDone.reduce((s, p) => s + (Number(p.nominal) || 0), 0);
-
           // ── 1. Pengakuan pendapatan (full DPP, accrual) ──
           const { data: existingJe } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&select=id&limit=1`);
           if ((!Array.isArray(existingJe) || existingJe.length === 0) && dppDone > 0) {
@@ -511,33 +581,19 @@ export function createOrdersCoreHandler({
           }
 
           // ── 2. COGS / Perpetual Inventory: Dr 5-1001 HPP / Cr 1-1300 Persediaan ──
-          // HPP per item: order_items.hpp adalah biaya PER-UNIT (per base unit untuk
-          // material berdimensi), bukan total. Konversi qty mengikuti logika modal order.
+          // hppRounded sudah dihitung eager di atas (dengan re-snapshot + fallback logic).
           const { data: existingCogs } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&memo=like.HPP*&select=id&limit=1`);
-          if (!Array.isArray(existingCogs) || existingCogs.length === 0) {
-            const hppTotal = itemsDone.reduce((s, it) => {
-              const qty = Number(it.qty) || 0;
-              const perUnit = Number(it.hpp) || 0;
-              if (perUnit <= 0 || qty <= 0) return s;
-              if (it.tipe === 'material') {
-                const mat = matById.get(it.ref_id || it.material_id);
-                if (mat) return s + convertQtyToBase(qty, it.satuan, mat) * perUnit;
-              }
-              return s + qty * perUnit;
-            }, 0);
-            const hppRounded = Math.round(hppTotal);
-            if (hppRounded > 0) {
-              await createJournalEntry(sbFetch, env, {
-                tanggal: todayDone,
-                memo: `HPP Penjualan — ${nomorDone}`,
-                source_type: 'order_done',
-                source_id: id,
-                lines: [
-                  { coa_kode: '5-1001', debit: hppRounded, kredit: 0 },
-                  { coa_kode: '1-1300', debit: 0, kredit: hppRounded },
-                ],
-              }).catch(e => console.warn('[journal] order_done COGS gagal:', e.message));
-            }
+          if ((!Array.isArray(existingCogs) || existingCogs.length === 0) && hppRounded > 0) {
+            await createJournalEntry(sbFetch, env, {
+              tanggal: todayDone,
+              memo: `HPP Penjualan — ${nomorDone}`,
+              source_type: 'order_done',
+              source_id: id,
+              lines: [
+                { coa_kode: '5-1001', debit: hppRounded, kredit: 0 },
+                { coa_kode: '1-1300', debit: 0, kredit: hppRounded },
+              ],
+            }).catch(e => console.warn('[journal] order_done COGS gagal:', e.message));
           }
 
           // ── 3. Jurnal pajak: PPN Keluaran + PPh 23 (jika order PKP) ──
