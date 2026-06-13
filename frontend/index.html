@@ -14952,6 +14952,9 @@
               const qty = Number(it.qty) || 0;
               const harga = Number(it.harga_satuan) || 0;
               const specLines = _sphDefaultSpecLines(it);
+              const dimensi = it.panjang && it.lebar
+                ? [it.panjang, it.lebar, it.jumlah].filter(v => v !== null && v !== undefined && v !== '').join(' x ')
+                : '';
               return {
                 no: idx + 1,
                 nama: it.nama || '',
@@ -14964,6 +14967,7 @@
                 harga: _orderDocMoney(harga),
                 harga_satuan: _orderDocMoney(harga),
                 subtotal: _orderDocMoney(qty * harga),
+                dimensi,
                 panjang: it.panjang || '',
                 lebar: it.lebar || '',
                 jumlah: it.jumlah || '',
