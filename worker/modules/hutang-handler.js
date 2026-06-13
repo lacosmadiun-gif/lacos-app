@@ -39,7 +39,7 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
     }));
   }
 
-  return async function handleHutang(request, env, origin, id, sub) {
+  return async function handleHutang(request, env, origin, id, sub, ctx) {
     const method = request.method;
 
     // ── LIST ──
@@ -100,7 +100,7 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
         const payment = Array.isArray(saved) ? saved[0] : saved;
 
         // Journal: DEBIT Hutang Usaha, KREDIT Kas/Bank
-        resolveAccountCoa(sbFetch, env, body.account_id).then(kasCoa => createJournalEntry(sbFetch, env, {
+        const hutangJournalTask = resolveAccountCoa(sbFetch, env, body.account_id).then(kasCoa => createJournalEntry(sbFetch, env, {
           tanggal: paidDate,
           memo: `Bayar Hutang – ${supNama}`,
           source_type: 'hutang_payment',
@@ -110,6 +110,7 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
             { coa_kode: kasCoa,   debit: 0, kredit: amount },
           ],
         })).catch(e => console.warn('[journal] hutang_payment gagal:', e.message));
+        if (ctx?.waitUntil) ctx.waitUntil(hutangJournalTask);
 
         return respond({ ...payment, ...recalc }, 201, origin);
       }
@@ -124,7 +125,7 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
         const payment = Array.isArray(payRows) ? payRows[0] : null;
         if (!payment) return err('Pembayaran tidak ditemukan', 404, origin);
         await sbFetch(env, `/hutang_payments?id=eq.${paymentId}&hutang_id=eq.${id}`, { method: 'DELETE' });
-        sbFetch(env, `/journal_entries?source_type=eq.hutang_payment&source_id=eq.${paymentId}`, { method: 'DELETE' }).catch(() => {});
+        await sbFetch(env, `/journal_entries?source_type=eq.hutang_payment&source_id=eq.${paymentId}`, { method: 'DELETE' }).catch(() => {});
         await recalcHutang(env, id);
         return ok({ ok: true }, origin);
       }

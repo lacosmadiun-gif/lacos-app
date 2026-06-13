@@ -145,7 +145,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     });
   }
 
-  return async function handlePurchases(request, env, origin, segments) {
+  return async function handlePurchases(request, env, origin, segments, ctx) {
     const method = request.method;
     // segments: ['purchases'] | ['purchases', id] | ['purchases', id, sub] | ['purchases', id, sub, subId]
     const purchaseId = segments[1] || null;
@@ -231,13 +231,14 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       if (jeId) {
         const { data: jLines } = await sbFetch(env, `/journal_lines?journal_entry_id=eq.${jeId}&select=coa_id,debit,kredit`);
         if (Array.isArray(jLines) && jLines.length) {
-          createJournalEntry(sbFetch, env, {
+          const reversalTask = createJournalEntry(sbFetch, env, {
             tanggal: new Date().toISOString().slice(0, 10),
             memo: `Reversal Void PO – ${purchase.supplier_nama || purchase.supplier_id || '-'}`,
             source_type: 'purchase',
             source_id: purchaseId,
             lines: jLines.map(l => ({ coa_id: l.coa_id, debit: Number(l.kredit) || 0, kredit: Number(l.debit) || 0 })),
           }).catch(e => console.warn('[journal] purchase void reversal gagal:', e.message));
+          if (ctx?.waitUntil) ctx.waitUntil(reversalTask);
         }
       }
 
@@ -504,18 +505,20 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           // Idempotency check via journal
           const { data: existJe } = await sbFetch(env, `/journal_entries?source_type=eq.purchase&source_id=eq.${purchaseId}&select=id&limit=1`);
           if (!Array.isArray(existJe) || !existJe.length) {
-            // Journal: DEBIT Biaya Material, KREDIT Kas/Bank
+            // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Kas/Bank.
+            // Material masuk sebagai aset, bukan beban — beban diakui via HPP saat order done.
             const tgl = new Date().toISOString().slice(0, 10);
-            resolveAccountCoa(sbFetch, env, accountId).then(kasCoa => createJournalEntry(sbFetch, env, {
+            const cashJournalTask = resolveAccountCoa(sbFetch, env, accountId).then(kasCoa => createJournalEntry(sbFetch, env, {
               tanggal: tgl,
               memo: `Pembelian Bahan Baku – ${supNama}`,
               source_type: 'purchase',
               source_id: purchaseId,
               lines: [
-                { coa_kode: '5-1002', debit: totalAmount, kredit: 0 },
+                { coa_kode: '1-1300', debit: totalAmount, kredit: 0 },
                 { coa_kode: kasCoa,   debit: 0, kredit: totalAmount },
               ],
             })).catch(e => console.warn('[journal] purchase cash gagal:', e.message));
+            if (ctx?.waitUntil) ctx.waitUntil(cashJournalTask);
           }
         } else if (oldPurchase.tipe === 'credit') {
           // Hutang: idempotency check sudah ada sebelumnya, dipertahankan
@@ -535,17 +538,18 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
             const hutang = Array.isArray(hutangData) ? hutangData[0] : hutangData;
             createdHutangId = hutang?.id || null;
 
-            // Journal: DEBIT Biaya Material, KREDIT Hutang Usaha
-            createJournalEntry(sbFetch, env, {
+            // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Hutang Usaha.
+            const creditJournalTask = createJournalEntry(sbFetch, env, {
               tanggal: new Date().toISOString().slice(0, 10),
               memo: `Pembelian Kredit – ${supNama}`,
               source_type: 'purchase',
               source_id: purchaseId,
               lines: [
-                { coa_kode: '5-1002', debit: totalAmount, kredit: 0 },
+                { coa_kode: '1-1300', debit: totalAmount, kredit: 0 },
                 { coa_kode: '2-1002', debit: 0, kredit: totalAmount },
               ],
             }).catch(e => console.warn('[journal] purchase credit gagal:', e.message));
+            if (ctx?.waitUntil) ctx.waitUntil(creditJournalTask);
           }
         }
       }

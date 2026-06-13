@@ -193,3 +193,22 @@ export interface NeracaCoaReport {
   total_liabilitas_ekuitas: number;
   selisih:                  number;
 }
+
+// ── Trial Balance ─────────────────────────────────────────────────────────────
+
+export interface TrialBalanceRow {
+  coa_kode:  string;
+  coa_nama:  string;
+  coa_tipe:  string;
+  debit:     number;
+  kredit:    number;
+}
+
+export interface TrialBalanceReport {
+  period:      Period;
+  rows:        TrialBalanceRow[];
+  totalDebit:  number;
+  totalKredit: number;
+  selisih:     number;
+  balanced:    boolean;
+}

@@ -464,60 +464,109 @@ export function createOrdersCoreHandler({
         if (!tl.ok) warnings.push('Riwayat status gagal dicatat');
       }
 
-      // Revenue recognition saat order done: DEBIT Uang Muka Customer → KREDIT Pendapatan
+      // ── Pengakuan akuntansi saat order done (accrual basis) ──
+      // Semua jurnal dijalankan via ctx.waitUntil agar tidak di-kill Cloudflare.
+      // 1. Revenue: Dr 2-1001 (uang muka diterima) + Dr 1-1200 (piutang sisa) / Cr 4-100x (DPP penuh)
+      // 2. COGS:    Dr 5-1001 HPP / Cr 1-1300 Persediaan (dari order_items.hpp per-unit)
+      // 3. Pajak:   PPN Keluaran & PPh 23 dipungut (jika order PKP)
       if (newStatus === 'done' && oldStatus !== 'done') {
-        const { data: existingJe } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&select=id&limit=1`);
-        if (!Array.isArray(existingJe) || existingJe.length === 0) {
-          const { data: dpPayments } = await sbFetch(env, `/order_payments?order_id=eq.${id}&tipe=eq.dp&select=nominal`);
-          const sumDp = (Array.isArray(dpPayments) ? dpPayments : []).reduce((s, p) => s + (Number(p.nominal) || 0), 0);
-          if (sumDp > 0) {
-            const orderType = oldOrderType || updated?.order_type || 'direct';
-            const revenueCoa = ['design_prod', 'file_prod'].includes(orderType) ? '4-1002' : '4-1001';
-            createJournalEntry(sbFetch, env, {
-              tanggal: new Date().toISOString().slice(0, 10),
-              memo: `Pengakuan Pendapatan — ${oldNomorOrder || updated?.nomor_order || id}`,
-              source_type: 'order_done',
-              source_id: id,
-              lines: [
-                { coa_kode: '2-1001', debit: sumDp, kredit: 0 },
-                { coa_kode: revenueCoa, debit: 0, kredit: sumDp },
-              ],
-            }).catch(e => console.warn('[journal] order_done gagal:', e.message));
-          }
-        }
-
-        // Tax journals: PPN + PPh 23
-        const taxPpnDone = !!(updated?.tax_ppn);
-        const taxPphDone = !!(updated?.tax_pph);
-        if (taxPpnDone || taxPphDone) {
-          const { data: itemsDone } = await sbFetch(env, `/order_items?order_id=eq.${id}&select=qty,harga_satuan`);
-          const subDone = (Array.isArray(itemsDone) ? itemsDone : []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
-          const dppDone = subDone * (1 - (Number(updated?.diskon) || 0) / 100);
-          const orderTypeDone = oldOrderType || updated?.order_type || 'direct';
-          const revCoaDone = ['design_prod', 'file_prod'].includes(orderTypeDone) ? '4-1002' : '4-1001';
+        const recognizeTask = (async () => {
+          const orderType = oldOrderType || updated?.order_type || 'direct';
+          const revenueCoa = ['design_prod', 'file_prod'].includes(orderType) ? '4-1002' : '4-1001';
           const nomorDone = oldNomorOrder || updated?.nomor_order || id;
           const todayDone = new Date().toISOString().slice(0, 10);
-          if (taxPpnDone && dppDone > 0) {
-            const ppnAmt = Math.round(dppDone * 0.11);
-            const { data: exPpn } = await sbFetch(env, `/journal_entries?source_type=eq.order_ppn&source_id=eq.${id}&select=id&limit=1`);
-            if (!Array.isArray(exPpn) || exPpn.length === 0) {
-              createJournalEntry(sbFetch, env, {
-                tanggal: todayDone, memo: `PPN 11% — ${nomorDone}`, source_type: 'order_ppn', source_id: id,
-                lines: [{ coa_kode: revCoaDone, debit: ppnAmt, kredit: 0 }, { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
-              }).catch(e => console.warn('[journal] order_ppn gagal:', e.message));
+
+          // Ambil item (untuk DPP + HPP) dan total pembayaran yang sudah diterima
+          const [itemsRes, paysRes, matsRes] = await Promise.all([
+            sbFetch(env, `/order_items?order_id=eq.${id}&select=ref_id,material_id,qty,satuan,harga_satuan,hpp,tipe`),
+            sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
+            sbFetch(env, '/materials?select=id,vol_1,unit_1,vol_2,unit_2&limit=2000'),
+          ]);
+          const itemsDone = Array.isArray(itemsRes.data) ? itemsRes.data : [];
+          const paysDone = Array.isArray(paysRes.data) ? paysRes.data : [];
+          const matById = new Map((Array.isArray(matsRes.data) ? matsRes.data : []).map(m => [m.id, m]));
+
+          const subDone = itemsDone.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
+          const dppDone = subDone * (1 - (Number(updated?.diskon) || 0) / 100);
+          const sumPaid = paysDone.reduce((s, p) => s + (Number(p.nominal) || 0), 0);
+
+          // ── 1. Pengakuan pendapatan (full DPP, accrual) ──
+          const { data: existingJe } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&select=id&limit=1`);
+          if ((!Array.isArray(existingJe) || existingJe.length === 0) && dppDone > 0) {
+            // Uang muka yang sudah diterima dipakai untuk menutup pendapatan;
+            // sisanya jadi Piutang Usaha (revenue diakui penuh saat selesai).
+            const uangMuka = Math.min(sumPaid, dppDone);
+            const piutang = dppDone - uangMuka;
+            const revLines = [];
+            if (uangMuka > 0) revLines.push({ coa_kode: '2-1001', debit: uangMuka, kredit: 0 });
+            if (piutang > 0)  revLines.push({ coa_kode: '1-1200', debit: piutang,  kredit: 0 });
+            revLines.push({ coa_kode: revenueCoa, debit: 0, kredit: dppDone });
+            await createJournalEntry(sbFetch, env, {
+              tanggal: todayDone,
+              memo: `Pengakuan Pendapatan — ${nomorDone}`,
+              source_type: 'order_done',
+              source_id: id,
+              lines: revLines,
+            }).catch(e => console.warn('[journal] order_done revenue gagal:', e.message));
+          }
+
+          // ── 2. COGS / Perpetual Inventory: Dr 5-1001 HPP / Cr 1-1300 Persediaan ──
+          // HPP per item: order_items.hpp adalah biaya PER-UNIT (per base unit untuk
+          // material berdimensi), bukan total. Konversi qty mengikuti logika modal order.
+          const { data: existingCogs } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&memo=like.HPP*&select=id&limit=1`);
+          if (!Array.isArray(existingCogs) || existingCogs.length === 0) {
+            const hppTotal = itemsDone.reduce((s, it) => {
+              const qty = Number(it.qty) || 0;
+              const perUnit = Number(it.hpp) || 0;
+              if (perUnit <= 0 || qty <= 0) return s;
+              if (it.tipe === 'material') {
+                const mat = matById.get(it.ref_id || it.material_id);
+                if (mat) return s + convertQtyToBase(qty, it.satuan, mat) * perUnit;
+              }
+              return s + qty * perUnit;
+            }, 0);
+            const hppRounded = Math.round(hppTotal);
+            if (hppRounded > 0) {
+              await createJournalEntry(sbFetch, env, {
+                tanggal: todayDone,
+                memo: `HPP Penjualan — ${nomorDone}`,
+                source_type: 'order_done',
+                source_id: id,
+                lines: [
+                  { coa_kode: '5-1001', debit: hppRounded, kredit: 0 },
+                  { coa_kode: '1-1300', debit: 0, kredit: hppRounded },
+                ],
+              }).catch(e => console.warn('[journal] order_done COGS gagal:', e.message));
             }
           }
-          if (taxPphDone && dppDone > 0) {
-            const pphAmt = Math.round(dppDone * 0.02);
-            const { data: exPph } = await sbFetch(env, `/journal_entries?source_type=eq.order_pph&source_id=eq.${id}&select=id&limit=1`);
-            if (!Array.isArray(exPph) || exPph.length === 0) {
-              createJournalEntry(sbFetch, env, {
-                tanggal: todayDone, memo: `PPh 23 2% — ${nomorDone}`, source_type: 'order_pph', source_id: id,
-                lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, { coa_kode: revCoaDone, debit: 0, kredit: pphAmt }],
-              }).catch(e => console.warn('[journal] order_pph gagal:', e.message));
+
+          // ── 3. Jurnal pajak: PPN Keluaran + PPh 23 (jika order PKP) ──
+          const taxPpnDone = !!(updated?.tax_ppn);
+          const taxPphDone = !!(updated?.tax_pph);
+          if ((taxPpnDone || taxPphDone) && dppDone > 0) {
+            if (taxPpnDone) {
+              const ppnAmt = Math.round(dppDone * 0.11);
+              const { data: exPpn } = await sbFetch(env, `/journal_entries?source_type=eq.order_ppn&source_id=eq.${id}&select=id&limit=1`);
+              if ((!Array.isArray(exPpn) || exPpn.length === 0) && ppnAmt > 0) {
+                await createJournalEntry(sbFetch, env, {
+                  tanggal: todayDone, memo: `PPN 11% — ${nomorDone}`, source_type: 'order_ppn', source_id: id,
+                  lines: [{ coa_kode: revenueCoa, debit: ppnAmt, kredit: 0 }, { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
+                }).catch(e => console.warn('[journal] order_ppn gagal:', e.message));
+              }
+            }
+            if (taxPphDone) {
+              const pphAmt = Math.round(dppDone * 0.02);
+              const { data: exPph } = await sbFetch(env, `/journal_entries?source_type=eq.order_pph&source_id=eq.${id}&select=id&limit=1`);
+              if ((!Array.isArray(exPph) || exPph.length === 0) && pphAmt > 0) {
+                await createJournalEntry(sbFetch, env, {
+                  tanggal: todayDone, memo: `PPh 23 2% — ${nomorDone}`, source_type: 'order_pph', source_id: id,
+                  lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, { coa_kode: revenueCoa, debit: 0, kredit: pphAmt }],
+                }).catch(e => console.warn('[journal] order_pph gagal:', e.message));
+              }
             }
           }
-        }
+        })().catch(e => console.warn('[journal] order done recognition gagal:', e.message));
+        if (ctx?.waitUntil) ctx.waitUntil(recognizeTask); else await recognizeTask;
       }
 
       if (newStatus && oldStatus !== newStatus) {

@@ -4,6 +4,7 @@ import {
   buildCashFlow,
   buildPLAggregateFromJournal,
   buildNeracaFromJournal,
+  buildTrialBalance,
 } from './engine.js';
 import type {
   SbFetch,
@@ -289,6 +290,62 @@ export function createFinanceHandler({
       }, 0);
 
       return ok(buildNeracaFromJournal(to, cumulative, labaPeriode), origin);
+    }
+
+    // ── Trial Balance (Gap #4): integrity check debit = kredit per period ──────
+    if (sub0 === 'trial-balance') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+      const summaries = await fetchJournalLineSums(sbFetch, env, period.from, period.to);
+      return ok(buildTrialBalance(period, summaries), origin);
+    }
+
+    // ── Order Journal Trail (Gap #6): semua jurnal terkait satu order ──────────
+    // GET /finance/order/:orderId/journal-trail
+    if (sub0 === 'order' && sub1 && sub2 === 'journal-trail') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const orderId = sub1;
+
+      // Jurnal order: order_done, order_ppn, order_pph pakai source_id = orderId.
+      // Jurnal pembayaran (order_payment) pakai source_id = payment_id, jadi
+      // kita kumpulkan dulu payment id milik order ini.
+      const { data: payData } = await sbFetch(env, `/order_payments?order_id=eq.${orderId}&select=id`);
+      const paymentIds = asArray<{ id: string }>(payData).map(p => p.id);
+
+      const sourceIds = [orderId, ...paymentIds];
+      const { data: jeData } = await sbFetch(env,
+        `/journal_entries?source_id=in.(${sourceIds.join(',')})&order=tanggal.asc,created_at.asc&limit=200`,
+      );
+      const entries = asArray<{ id: string; source_id: string; source_type: string }>(jeData);
+      if (!entries.length) return ok({ order_id: orderId, entries: [] }, origin);
+
+      const ids = entries.map(e => e.id).join(',');
+      const { data: lineData } = await sbFetch(env,
+        `/journal_lines?journal_entry_id=in.(${ids})&select=id,journal_entry_id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama)`,
+      );
+      const linesByEntry = new Map<string, unknown[]>();
+      for (const l of asArray<{ journal_entry_id: string }>(lineData)) {
+        if (!linesByEntry.has(l.journal_entry_id)) linesByEntry.set(l.journal_entry_id, []);
+        linesByEntry.get(l.journal_entry_id)!.push(l);
+      }
+
+      const trail = entries.map(e => {
+        const lines = (linesByEntry.get(e.id) || []) as Array<{ debit: number | string; kredit: number | string }>;
+        const totalDebit  = lines.reduce((s, l) => s + num(l.debit),  0);
+        const totalKredit = lines.reduce((s, l) => s + num(l.kredit), 0);
+        return { ...e, lines, totalDebit, totalKredit, balanced: Math.abs(totalDebit - totalKredit) < 0.01 };
+      });
+
+      const grandDebit  = trail.reduce((s, e) => s + e.totalDebit,  0);
+      const grandKredit = trail.reduce((s, e) => s + e.totalKredit, 0);
+      return ok({
+        order_id:    orderId,
+        entries:     trail,
+        totalDebit:  grandDebit,
+        totalKredit: grandKredit,
+        balanced:    Math.abs(grandDebit - grandKredit) < 0.01,
+      }, origin);
     }
 
     // ── Accounts ──────────────────────────────────────────────────────────────

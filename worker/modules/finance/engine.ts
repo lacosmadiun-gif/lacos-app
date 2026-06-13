@@ -15,6 +15,8 @@ import type {
   NeracaCoaReport,
   NeracaLineItem,
   AkunSaldo,
+  TrialBalanceRow,
+  TrialBalanceReport,
 } from './types.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -307,5 +309,45 @@ export function buildNeracaFromJournal(
     total_ekuitas,
     total_liabilitas_ekuitas,
     selisih: total_aset - total_liabilitas_ekuitas,
+  };
+}
+
+// ── Trial Balance ───────────────────────────────────────────────────────────────
+
+type TrialBalanceSummary = {
+  coa_kode:     string;
+  coa_nama:     string;
+  coa_tipe:     string;
+  total_debit:  number;
+  total_kredit: number;
+};
+
+export function buildTrialBalance(
+  period: Period,
+  summaries: TrialBalanceSummary[],
+): TrialBalanceReport {
+  const rows: TrialBalanceRow[] = summaries
+    .map(s => ({
+      coa_kode: s.coa_kode,
+      coa_nama: s.coa_nama,
+      coa_tipe: s.coa_tipe,
+      debit:    n(s.total_debit),
+      kredit:   n(s.total_kredit),
+    }))
+    // Hanya tampilkan akun yang ada pergerakan
+    .filter(r => r.debit !== 0 || r.kredit !== 0)
+    .sort((a, b) => a.coa_kode.localeCompare(b.coa_kode));
+
+  const totalDebit  = rows.reduce((s, r) => s + r.debit,  0);
+  const totalKredit = rows.reduce((s, r) => s + r.kredit, 0);
+  const selisih     = totalDebit - totalKredit;
+
+  return {
+    period,
+    rows,
+    totalDebit,
+    totalKredit,
+    selisih,
+    balanced: Math.abs(selisih) < 0.01,
   };
 }

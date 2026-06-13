@@ -9,7 +9,7 @@ async function resolveAccountCoa(sbFetch, env, accountId) {
 
 export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
   validateDeps('createOrderPaymentHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
-  return async function handleOrderPayments(request, env, origin, orderId) {
+  return async function handleOrderPayments(request, env, origin, orderId, ctx) {
     const method = request.method;
     if (method === 'GET') {
       const { ok: queryOk, data } = await sbFetch(env, `/order_payments?order_id=eq.${orderId}&order=created_at.asc`);
@@ -52,27 +52,23 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
       const memo = `${tipeLabel} - ${order.nomor_order || `Order ${orderId}`}`;
       const tglPayment = (saved.tanggal || new Date().toISOString()).slice(0, 10);
 
-      // Double-entry journal (fire-and-forget)
-      resolveAccountCoa(sbFetch, env, accountId).then(kasCoa => {
-        const orderType = order.order_type || 'direct';
-        const revenueCoa = ['design_prod', 'file_prod'].includes(orderType) ? '4-1002' : '4-1001';
-        const lines = saved.tipe === 'dp'
-          ? [
-              { coa_kode: kasCoa,    debit: Number(saved.nominal), kredit: 0, keterangan: memo },
-              { coa_kode: '2-1001', debit: 0, kredit: Number(saved.nominal), keterangan: memo },
-            ]
-          : [
-              { coa_kode: kasCoa,    debit: Number(saved.nominal), kredit: 0, keterangan: memo },
-              { coa_kode: revenueCoa, debit: 0, kredit: Number(saved.nominal), keterangan: memo },
-            ];
-        return createJournalEntry(sbFetch, env, {
+      // Double-entry journal — accrual basis.
+      // SEMUA tipe pembayaran (dp/pelunasan/lunas) dicatat sebagai Uang Muka
+      // Customer (2-1001). Pendapatan baru diakui saat order done (lihat
+      // orders-core-handler.js), bukan saat uang diterima.
+      const journalTask = resolveAccountCoa(sbFetch, env, accountId).then(kasCoa =>
+        createJournalEntry(sbFetch, env, {
           tanggal: tglPayment,
           memo,
           source_type: 'order_payment',
           source_id: saved.id,
-          lines,
-        });
-      }).catch(e => console.warn('[journal] order_payment gagal:', e.message));
+          lines: [
+            { coa_kode: kasCoa,   debit: Number(saved.nominal), kredit: 0, keterangan: memo },
+            { coa_kode: '2-1001', debit: 0, kredit: Number(saved.nominal), keterangan: memo },
+          ],
+        }),
+      ).catch(e => console.warn('[journal] order_payment gagal:', e.message));
+      if (ctx?.waitUntil) ctx.waitUntil(journalTask);
 
       return respond(saved, 201, origin);
     }
@@ -82,8 +78,8 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
       const payId = url.searchParams.get('id');
       if (!payId) return err('ID pembayaran wajib', 400, origin);
 
-      // Hapus journal entry yang terhubung
-      sbFetch(env, `/journal_entries?source_type=eq.order_payment&source_id=eq.${payId}`, { method: 'DELETE' }).catch(() => {});
+      // Hapus journal entry yang terhubung (await agar tidak ada jurnal orphan)
+      await sbFetch(env, `/journal_entries?source_type=eq.order_payment&source_id=eq.${payId}`, { method: 'DELETE' }).catch(() => {});
 
       const { ok: delOk } = await sbFetch(env, `/order_payments?id=eq.${payId}`, { method: 'DELETE' });
       if (!delOk) return err('Gagal hapus pembayaran', 500, origin);

@@ -100,13 +100,13 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (pbMatch) return handlePembukuan(request, env, origin, pbMatch[1]);
 
   const purchaseMatch = path.match(/^\/purchases(?:\/([^/]+)(?:\/(items|receipts|void)(?:\/([^/]+))?)?)?$/);
-  if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null));
+  if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null), ctx);
 
   const hutangPayMatch = path.match(/^\/hutang\/([^/]+)\/payments$/);
-  if (hutangPayMatch) return handleHutang(request, env, origin, hutangPayMatch[1], 'payments');
+  if (hutangPayMatch) return handleHutang(request, env, origin, hutangPayMatch[1], 'payments', ctx);
 
   const hutangMatch = path.match(/^\/hutang(?:\/([^/]+))?$/);
-  if (hutangMatch) return handleHutang(request, env, origin, hutangMatch[1] || null, null);
+  if (hutangMatch) return handleHutang(request, env, origin, hutangMatch[1] || null, null, ctx);
 
   const financeMatch = path.match(/^\/finance\/(.+)$/);
   if (financeMatch) return handleFinance(request, env, origin, financeMatch[1]);
