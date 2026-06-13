@@ -1,8 +1,58 @@
 # Project State
 
-Last updated: 2026-06-12
+Last updated: 2026-06-14
 
 This file captures the latest project state in the repo root so new agents do not need to discover it from `memory/` first.
+
+## Perubahan Sesi 2026-06-14: Finance Overhaul Complete ✅
+
+### Phase 1: Critical Accounting (Commit a841f88)
+- Revenue Recognition (accrual-basis): semua pembayaran → 2-1001 (Uang Muka), recognize penuh saat order done + piutang usaha (1-1200) untuk sisa
+- Perpetual Inventory: purchase → Dr 1-1300 (Persediaan), order done → Dr 5-1001 HPP / Cr 1-1300 (dari order_items.hpp)
+- Tax Journal Support (PKP): extend constraint untuk order_ppn + order_pph, auto-journal 2-1003 (PPN) + 1-1400 (PPh)
+- Trial Balance Endpoint: GET /finance/trial-balance?from=X&to=Y (debit=kredit proof)
+- Fire-and-Forget Fix: ctx.waitUntil() untuk semua journal entry creation (aman dari CF Workers kill)
+- Audit Drill-Down: GET /finance/order/:id/journal-trail (trace semua journal per order)
+- Migration: `20260614100000_journal_extend_tax_source_types.sql` (extend source_type constraint)
+
+### Phase 2: Bonus Reports (Commit bd38ef2)
+- Period Closing: POST /finance/close-period (auto-create closing JE, lock periode), POST /finance/reopen-period (unlock)
+- General Ledger: GET /finance/general-ledger?coa_id=X (per-COA running balance)
+- PL Comparative: GET /finance/pl-comparative?period1=YYYY-MM&period2=YYYY-MM (month-to-month variance)
+- Cashflow Fix: exclude transfer dari gross count (tidak double-count inter-account)
+- Migration: `20260614110000_create_closed_periods.sql` (GIST overlap exclusion, RLS)
+
+### Phase 3: Inventory Audit (Commit 5d2c438)
+- Inventory Reconciliation: GET /finance/inventory-reconciliation?as_of=YYYY-MM-DD (journal 1-1300 vs operational stock value)
+- Per-material allocation via purchase/order journal proportional split
+- Status flags: ok (<1% variance), warning (1-5% or material >5%), critical (>5% or material >10%)
+
+### Phase 4: COGS Accuracy Fixes (Commit 368e31b)
+- **C1 Fixed**: Zero-hpp items now fallback ke material cost + warning (tidak silent drop lagi)
+- **C2 Fixed**: Journal & P&L report aligned gunakan same fallback logic
+- **C3 Fixed**: HPP re-snapshot ke live material cost saat order done (transparent logging jika cost changed)
+- All warnings returned dalam response.warnings → frontend toast notification
+
+### Investor-Ready Features
+- ✅ Accrual-basis revenue recognition (audit-ready)
+- ✅ Perpetual inventory dengan COGS matching
+- ✅ Trial balance proof (debit = kredit per period)
+- ✅ Inventory reconciliation (journal vs operational)
+- ✅ General ledger drill-down (per-akun mutasi)
+- ✅ PL comparative (trend analysis)
+- ✅ Period closing + lock (reproducible reports)
+- ✅ COGS accuracy dengan fallback + audit warnings
+
+### Deployment Order
+1. Apply migrations (Supabase): `20260614100000` → `20260614110000`
+2. Deploy worker: `wrangler deploy` dari folder `worker/`
+3. Push frontend: `git push origin main` (CF Pages auto-deploy)
+
+### Reference
+- Baca `CLAUDE.md` section "Finance Scope — ACCRUAL ACCOUNTING" untuk details
+- Baca `memory/project_journal_sot.md` + `memory/project_coa_doubleentry.md` untuk technical deep-dive
+
+---
 
 ## Perubahan Sesi 2026-06-12
 

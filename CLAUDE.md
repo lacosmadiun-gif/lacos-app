@@ -94,6 +94,57 @@ Setiap kali ada task yang **mengubah `worker/`** (endpoint baru, perubahan respo
 
 Ini berlaku otomatis — user tidak perlu mengingatkan setiap saat.
 
+---
+
+## Finance Scope — ACCRUAL ACCOUNTING (Live 2026-06-14)
+
+**Status:** Phase 1-4 complete & deployed. Investor-ready financial reporting.
+
+### Architecture Overview
+- **Journal-only system** — `journal_entries` + `journal_lines` adalah single source of truth
+- **Perpetual inventory** — material cost: purchase → asset (1-1300), order done → COGS (5-1001)
+- **Accrual revenue** — semua pembayaran → Uang Muka (2-1001), recognized full DPP saat order done + piutang usaha untuk yang belum lunas
+- **Auto-journal triggers** — purchase, order done (revenue+COGS+tax), payment, transfer, hutang payment → all via `createJournalEntry()` dengan `ctx.waitUntil()`
+- **Inventory reconciliation** — `/finance/inventory-reconciliation?as_of=YYYY-MM-DD` compare journal vs operational stock value
+
+### Key Endpoints
+- `GET /finance/trial-balance?from=X&to=Y` — debit=kredit proof per period
+- `GET /finance/general-ledger?coa_id=X&from=X&to=Y` — per-COA running balance
+- `GET /finance/pl-comparative?period1=YYYY-MM&period2=YYYY-MM` — month-to-month variance
+- `GET /finance/pl-aggregate?from=X&to=Y` — laba-rugi bulanan
+- `GET /finance/neraca?as_of=YYYY-MM-DD` — balance sheet per-COA
+- `GET /finance/cashflow?from=X&to=Y` — monthly inflow/outflow
+- `GET /finance/inventory-reconciliation?as_of=X` — journal vs operational reconciliation
+- `GET /finance/order/:id/journal-trail` — audit journal per order
+- `POST /finance/close-period?period_end=YYYY-MM-DD` — lock periode + auto-closing entry
+- `POST /finance/reopen-period?period_id=X` — unlock (admin)
+
+### COA Kode Penting
+- `1-1101` Kas Kecil, `1-1102` Bank, `1-1300` Persediaan, `1-1400` PPh Dibayar Dimuka
+- `2-1001` Uang Muka Customer, `2-1002` Hutang Usaha, `2-1003` PPN Keluaran
+- `3-3001` Laba Ditahan
+- `4-1001` Pendapatan Retail (direct orders), `4-1002` Pendapatan Project (design_prod/file_prod)
+- `5-1001` HPP Penjualan, `5-1002` Biaya Material, `5-3004` Beban Operasional, `5-9001` Beban PPh
+
+### HPP Calculation & COGS Accuracy
+- **HPP is snapshot** — `order_items.hpp` copied from product/material master saat item ditambah
+- **Re-snapshot at order done** — uses live material `harga_beli` untuk COGS accuracy (C3 fix)
+- **Zero-hpp fallback** — jika hpp=0, fallback ke material cost + warning (C1 fix)
+- **Journal & report aligned** — both use same fallback logic (C2 fix)
+- **Auto-warning** — jika material cost berubah sejak item add, warning emitted on order done
+
+### RLS & Permissions
+- Finance endpoints memerlukan auth (diperlindungi)
+- Trial balance, general ledger, reconciliation = sensitive data — hanya authenticated user
+- No per-role restriction saat ini (semua auth user bisa akses); dapat ditambah later jika perlu
+
+### Referensi Files
+- `worker/modules/journal-helper.js` — `createJournalEntry()` helper
+- `worker/modules/orders-core-handler.js` — revenue+COGS+tax journal + hpp fallback logic (line 467-545)
+- `worker/modules/finance/handler.ts` — semua endpoints
+- `worker/modules/finance/engine.ts` — report builders
+- `supabase/migrations/20260614*` — journal extend + COA seed + closed_periods table
+
 ## GitHub Repository
 
 ```
