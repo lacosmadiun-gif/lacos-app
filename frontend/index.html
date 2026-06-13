@@ -17546,12 +17546,260 @@
             return map[type] || 'items';
           }
 
+          function _dsStarterEl(kind, props) {
+            return { id: _dsNewId(), type: kind, ...props };
+          }
+
+          function _dsStarterLabel(value, x, y, w, h, opts = {}) {
+            return _dsStarterEl('label', {
+              x, y, w, h, value,
+              fontSize: opts.fontSize || 8,
+              color: opts.color || '#111111',
+              align: opts.align || 'left',
+              vAlign: opts.vAlign || 'top',
+              bold: !!opts.bold,
+              bgColor: opts.bgColor || '',
+            });
+          }
+
+          function _dsStarterVar(expression, x, y, w, h, opts = {}) {
+            return _dsStarterEl('variable', {
+              x, y, w, h, expression,
+              fontSize: opts.fontSize || 8,
+              color: opts.color || '#333333',
+              align: opts.align || 'left',
+              vAlign: opts.vAlign || 'top',
+              bold: !!opts.bold,
+              bgColor: opts.bgColor || '',
+            });
+          }
+
+          function _dsStarterRect(x, y, w, h, fillColor, borderColor = '', borderWidth = 0) {
+            return _dsStarterEl('rectangle', { x, y, w, h, fillColor, borderColor, borderWidth });
+          }
+
+          function _dsStarterLine(x, y, w, color = '#d4d4d8', thickness = 0.2) {
+            return _dsStarterEl('line', { x, y, w, h: 1, color, thickness, horizontal: true });
+          }
+
+          function _dsStarterSpec(type) {
+            const specs = {
+              brief: {
+                title: 'Brief Estimasi',
+                subtitleExpr: 'produk',
+                dateExpr: 'tanggal',
+                dataSource: 'rows',
+                columns: [
+                  { label: 'Label', expr: 'label', w: 76 },
+                  { label: 'Value', expr: 'value', w: 104 },
+                ],
+                footer: [{ label: 'Total', expr: 'total' }, { label: 'Tanggal', expr: 'tanggal' }],
+              },
+              invoice: {
+                title: 'Invoice / Nota',
+                subtitleExpr: 'customer_nama',
+                dateExpr: 'tanggal_order',
+                dataSource: 'items',
+                columns: [
+                  { label: 'Item', expr: 'nama', w: 78 },
+                  { label: 'Qty', expr: 'qty', w: 22, align: 'center' },
+                  { label: 'Harga', expr: 'harga', w: 40, align: 'right' },
+                  { label: 'Subtotal', expr: 'subtotal', w: 40, align: 'right' },
+                ],
+                footer: [{ label: 'Subtotal', expr: 'subtotal' }, { label: 'DP', expr: 'dp' }, { label: 'Sisa', expr: 'sisa' }],
+              },
+              sph: {
+                title: 'SPH',
+                subtitleExpr: 'customer_nama',
+                dateExpr: 'tanggal_sph',
+                dataSource: 'items',
+                columns: [
+                  { label: 'No', expr: 'no', w: 14, align: 'center' },
+                  { label: 'Deskripsi', expr: 'deskripsi', w: 76 },
+                  { label: 'Qty', expr: 'qty', w: 22, align: 'center' },
+                  { label: 'Harga', expr: 'harga', w: 34, align: 'right' },
+                  { label: 'Subtotal', expr: 'subtotal', w: 34, align: 'right' },
+                ],
+                footer: [{ label: 'Subtotal', expr: 'subtotal' }, { label: 'Diskon', expr: 'diskon_nom' }, { label: 'Total', expr: 'total' }],
+              },
+              spk: {
+                title: 'SPK',
+                subtitleExpr: 'customer_nama',
+                dateExpr: 'tanggal_spk',
+                dataSource: 'items',
+                columns: [
+                  { label: 'No', expr: 'no', w: 14, align: 'center' },
+                  { label: 'Deskripsi', expr: 'deskripsi', w: 82 },
+                  { label: 'Dimensi', expr: 'dimensi', w: 38, align: 'center' },
+                  { label: 'Qty', expr: 'qty', w: 22, align: 'center' },
+                  { label: 'Satuan', expr: 'satuan', w: 24 },
+                ],
+                footer: [{ label: 'Status', expr: 'status' }, { label: 'DP', expr: 'dp' }, { label: 'Sisa', expr: 'sisa' }],
+              },
+              laporan_produk: {
+                titleExpr: 'produk_nama',
+                subtitleExpr: 'dimensi',
+                dateExpr: 'tanggal_cetak',
+                dataSource: 'margin_rows',
+                columns: [
+                  { label: 'Margin', expr: 'label', w: 62 },
+                  { label: 'Persen', expr: 'persen', w: 38, align: 'center' },
+                  { label: 'Harga Jual', expr: 'harga', w: 80, align: 'right' },
+                ],
+                footer: [{ label: 'HPP / pcs', expr: 'hpp' }, { label: 'Harga jual', expr: 'harga_jual' }, { label: 'Jumlah pcs', expr: 'jumlah_pcs' }],
+              },
+              laporan_keuangan: {
+                titleExpr: 'judul',
+                subtitleExpr: 'periode',
+                dateExpr: 'tanggal_cetak',
+                dataSource: 'rekap_kategori',
+                columns: [
+                  { label: 'Kategori', expr: 'kategori', w: 92 },
+                  { label: 'Nominal', expr: 'nominal', w: 56, align: 'right' },
+                  { label: '%', expr: 'pct', w: 32, align: 'right' },
+                ],
+                footer: [{ label: 'Masuk', expr: 'total_masuk' }, { label: 'Keluar', expr: 'total_keluar' }, { label: 'Net', expr: 'net' }],
+              },
+              laporan_keuangan_laba_rugi: {
+                titleExpr: 'judul',
+                subtitleExpr: 'periode',
+                dateExpr: 'tanggal_cetak',
+                dataSource: 'rekap_kategori',
+                columns: [
+                  { label: 'Beban', expr: 'kategori', w: 92 },
+                  { label: 'Nominal', expr: 'nominal', w: 56, align: 'right' },
+                  { label: '%', expr: 'pct', w: 32, align: 'right' },
+                ],
+                footer: [{ label: 'Pendapatan', expr: 'pendapatan' }, { label: 'Total Beban', expr: 'total_beban' }, { label: 'Laba Bersih', expr: 'laba_bersih' }],
+              },
+              laporan_keuangan_rekap: {
+                titleExpr: 'judul',
+                subtitleExpr: 'periode',
+                dateExpr: 'tanggal_cetak',
+                dataSource: 'rekap_kategori',
+                columns: [
+                  { label: 'Kategori', expr: 'kategori', w: 92 },
+                  { label: 'Nominal', expr: 'nominal', w: 56, align: 'right' },
+                  { label: '%', expr: 'pct', w: 32, align: 'right' },
+                ],
+                footer: [{ label: 'Total Masuk', expr: 'total_masuk' }, { label: 'Total Keluar', expr: 'total_keluar' }, { label: 'Net', expr: 'net' }],
+              },
+              laporan_keuangan_pos_akun: {
+                titleExpr: 'judul',
+                subtitleExpr: 'periode',
+                dateExpr: 'tanggal_cetak',
+                dataSource: 'pos_akun_rows',
+                columns: [
+                  { label: 'Kode', expr: 'kode', w: 22 },
+                  { label: 'Akun', expr: 'nama', w: 62 },
+                  { label: 'Debit', expr: 'debit', w: 32, align: 'right' },
+                  { label: 'Kredit', expr: 'kredit', w: 32, align: 'right' },
+                  { label: 'Saldo', expr: 'saldo', w: 32, align: 'right' },
+                ],
+                footer: [{ label: 'Tipe laporan', expr: 'judul' }, { label: 'Periode', expr: 'periode' }],
+              },
+              laporan_keuangan_per_order: {
+                titleExpr: 'judul',
+                subtitleExpr: 'periode',
+                dateExpr: 'tanggal_cetak',
+                dataSource: 'orders',
+                columns: [
+                  { label: 'Order', expr: 'nomor', w: 28 },
+                  { label: 'Customer', expr: 'customer', w: 44 },
+                  { label: 'Pendapatan', expr: 'pendapatan', w: 34, align: 'right' },
+                  { label: 'HPP', expr: 'hpp', w: 28, align: 'right' },
+                  { label: 'Laba', expr: 'laba', w: 28, align: 'right' },
+                  { label: 'Margin', expr: 'margin_pct', w: 18, align: 'right' },
+                ],
+                footer: [{ label: 'Omzet', expr: 'total_omzet' }, { label: 'HPP', expr: 'total_hpp' }, { label: 'Laba', expr: 'total_laba' }, { label: 'Margin', expr: 'avg_margin' }],
+              },
+              laporan_keuangan_arus_kas: {
+                titleExpr: 'judul',
+                subtitleExpr: 'periode',
+                dateExpr: 'tanggal_cetak',
+                dataSource: 'months',
+                columns: [
+                  { label: 'Bulan', expr: 'label', w: 46 },
+                  { label: 'Inflow', expr: 'inflow', w: 34, align: 'right' },
+                  { label: 'Outflow', expr: 'outflow', w: 34, align: 'right' },
+                  { label: 'Net', expr: 'net', w: 32, align: 'right' },
+                  { label: 'Saldo', expr: 'saldo', w: 34, align: 'right' },
+                ],
+                footer: [{ label: 'Total Inflow', expr: 'total_inflow' }, { label: 'Total Outflow', expr: 'total_outflow' }, { label: 'Net', expr: 'net_total' }],
+              },
+              laporan_keuangan_neraca: {
+                titleExpr: 'judul',
+                subtitleExpr: 'periode',
+                dateExpr: 'tanggal_cetak',
+                dataSource: 'aset_rows',
+                columns: [
+                  { label: 'Kode', expr: 'kode', w: 28 },
+                  { label: 'Aset', expr: 'nama', w: 102 },
+                  { label: 'Saldo', expr: 'saldo', w: 50, align: 'right' },
+                ],
+                footer: [{ label: 'Total Aset', expr: 'total_aset' }, { label: 'Liabilitas', expr: 'total_liabilitas' }, { label: 'Ekuitas', expr: 'total_ekuitas' }],
+              },
+            };
+            return specs[type] || {
+              title: tplTypeMeta(type).label || 'Template Dokumen',
+              subtitleExpr: 'tanggal_cetak',
+              dateExpr: 'tanggal_cetak',
+              dataSource: _dsDefaultDataSource(type),
+              columns: [
+                { label: 'Nama', expr: 'nama', w: 90 },
+                { label: 'Qty', expr: 'qty', w: 30, align: 'center' },
+                { label: 'Subtotal', expr: 'subtotal', w: 60, align: 'right' },
+              ],
+              footer: [],
+            };
+          }
+
           function _dsDefaultJson(type) {
+            const spec = _dsStarterSpec(type);
+            const contentW = 180;
+            const headerEls = [
+              _dsStarterRect(0, 0, contentW, 32, '#f8fafc', '#e4e4e7', 0.25),
+              _dsStarterLabel('LACOS', 138, 5, 36, 6, { fontSize: 13, bold: true, align: 'right' }),
+              _dsStarterLabel('PDF Template', 138, 14, 36, 5, { fontSize: 7, color: '#71717a', align: 'right' }),
+              spec.titleExpr
+                ? _dsStarterVar(spec.titleExpr, 6, 6, 110, 8, { fontSize: 15, bold: true, color: '#111111' })
+                : _dsStarterLabel(spec.title || 'Template Dokumen', 6, 6, 110, 8, { fontSize: 15, bold: true }),
+              spec.subtitleExpr
+                ? _dsStarterVar(spec.subtitleExpr, 6, 18, 96, 5, { fontSize: 8, color: '#52525b' })
+                : _dsStarterLabel('Referensi layout bawaan', 6, 18, 96, 5, { fontSize: 8, color: '#52525b' }),
+              _dsStarterLabel('Dicetak', 122, 23, 24, 4, { fontSize: 6, color: '#71717a', align: 'right' }),
+              _dsStarterVar(spec.dateExpr || 'tanggal_cetak', 148, 23, 26, 4, { fontSize: 6, color: '#71717a', align: 'right' }),
+            ];
+            const tableHeadEls = [_dsStarterRect(0, 0, contentW, 9, '#111111')];
+            const detailEls = [_dsStarterLine(0, 7.8, contentW, '#e4e4e7', 0.15)];
+            let x = 0;
+            for (const col of spec.columns) {
+              tableHeadEls.push(_dsStarterLabel(col.label, x + 2, 1.8, Math.max(4, col.w - 4), 5, {
+                fontSize: 7,
+                bold: true,
+                color: '#ffffff',
+                align: col.align || 'left',
+              }));
+              detailEls.push(_dsStarterVar(col.expr, x + 2, 1.5, Math.max(4, col.w - 4), 5, {
+                fontSize: 7.5,
+                color: '#27272a',
+                align: col.align || 'left',
+              }));
+              x += col.w;
+            }
+            const footerEls = [_dsStarterLine(0, 0, contentW, '#111111', 0.35)];
+            (spec.footer || []).slice(0, 4).forEach((row, idx) => {
+              const y = 5 + idx * 6;
+              footerEls.push(_dsStarterLabel(row.label, 100, y, 34, 5, { fontSize: 8, color: '#52525b', align: 'right', bold: idx === (spec.footer.length - 1) }));
+              footerEls.push(_dsStarterVar(row.expr, 138, y, 42, 5, { fontSize: 8, color: '#111111', align: 'right', bold: idx === (spec.footer.length - 1) }));
+            });
+            footerEls.push(_dsStarterLabel('Generated by Lacos WebApp', 0, 27, 70, 5, { fontSize: 7, color: '#a1a1aa' }));
             return { version: 1, pageWidth: 210, pageHeight: 297, marginTop: 15, marginBottom: 15, marginLeft: 15, marginRight: 15,
               bands: [
-                { id: 'b_hdr', type: 'header', height: 50, elements: [] },
-                { id: 'b_dtl', type: 'detail', height: 8, dataSource: _dsDefaultDataSource(type), elements: [] },
-                { id: 'b_ftr', type: 'footer', height: 25, elements: [] },
+                { id: 'b_hdr', type: 'header', height: 38, elements: headerEls },
+                { id: 'b_tbl_hdr', type: 'table_header', height: 9, repeatOnNewPage: true, elements: tableHeadEls },
+                { id: 'b_dtl', type: 'detail', height: 8, dataSource: spec.dataSource || _dsDefaultDataSource(type), elements: detailEls },
+                { id: 'b_ftr', type: 'footer', height: 34, elements: footerEls },
               ] };
           }
 
