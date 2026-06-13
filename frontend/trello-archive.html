@@ -583,12 +583,15 @@ async function load(){
   g('fbox').style.display='none';
   g('res').innerHTML=`<div class="lp-wrap"><div class="lp-label">Memuat Arsip</div><div class="lp-sub" id="lpSub">Menghubungi server...</div><div class="lp-track"><div class="lp-fill" id="lpFill"></div></div><div class="lp-pct" id="lpPct">0%</div></div>`;
   const setLP=(pct,sub)=>{const f=g('lpFill');if(f)f.style.width=pct+'%';const s=g('lpSub');if(s)s.textContent=sub;const p=g('lpPct');if(p)p.textContent=Math.round(pct)+'%';};
+  let _lpCur=0,_lpTimer=null;
+  const snapLP=(pct,sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_lpCur=pct;setLP(pct,sub);};
+  const tickLP=(target,sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}const ceil=_lpCur+(target-_lpCur)*0.85;_lpTimer=setInterval(()=>{_lpCur+=(ceil-_lpCur)*0.1;if(ceil-_lpCur<0.15){_lpCur=ceil;clearInterval(_lpTimer);_lpTimer=null;}setLP(_lpCur,sub);},120);};
 
   try {
     const bl = await workerGet('/trello/boards');
     boards=bl;
     addLog(`${bl.length} board(s)`,'ok');
-    setLP(5,`${bl.length} board ditemukan`);
+    snapLP(5,`${bl.length} board ditemukan`);
     g('cpill').style.display='flex';
     g('cname').textContent=`${bl.length} board`;
 
@@ -600,7 +603,8 @@ async function load(){
 
     for(let i=0;i<bl.length;i++){
       const b=bl[i];
-      setLP(Math.round(5+(i/bl.length)*90),`Memuat dari "${b.name}" (${i+1} dari ${bl.length})...`);
+      const _bEnd=Math.round(5+((i+1)/bl.length)*90);
+      tickLP(_bEnd,`Memuat dari "${b.name}" (${i+1} dari ${bl.length})...`);
       setS('go',(lang==='id'?'Memuat dari: ':'Loading: ')+b.name);
       try{
         const cs=await workerGet(`/trello/boards/${b.id}/closed-cards`);
@@ -637,7 +641,7 @@ async function load(){
 
         });
         addLog(`${b.name}: ${cs.length} cards`,'ok');
-        setLP(Math.round(5+((i+1)/bl.length)*90),`${b.name}: ${cs.length} kartu`);
+        snapLP(_bEnd,`${b.name}: ${cs.length} kartu`);
       }catch(e){addLog(`${b.name}: failed – ${e.message}`,'err');}
     }
 
@@ -653,11 +657,12 @@ async function load(){
     g('authBox').style.display='none';
 
     const msg=lang==='id'?`${cards.length} kartu arsip dimuat dari ${bl.length} board.`:`${cards.length} archived cards from ${bl.length} boards.`;
-    setLP(100,`${cards.length} kartu dari ${bl.length} board`);
+    snapLP(100,`${cards.length} kartu dari ${bl.length} board`);
     setS('ok',msg);toast(msg,'ok');
     addLog(`Done. Total: ${cards.length}`,'ok');
     doFilter();
   }catch(e){
+    if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}
     setS('err',(lang==='id'?'Gagal: ':'Failed: ')+e.message);
     toast(e.message,'err');
     addLog('ERROR: '+e.message,'err');
