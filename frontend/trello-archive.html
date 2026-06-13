@@ -324,7 +324,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 <div id="wrap">
 
   <!-- Auth -->
-  <div class="box" id="authBox">
+  <div class="box" id="authBox" style="display:none">
     <div class="sec-lbl">
       <svg width="13" height="13"><use href="#ic-archive"/></svg>
       <span>Trello Archive</span>
@@ -404,11 +404,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 
   <!-- Results -->
   <div id="res">
-    <div class="empty">
-      <div class="ei"><svg width="28" height="28" style="color:var(--muted)"><use href="#ic-archive"/></svg></div>
-      <h3 id="emH">Siap Memuat Arsip</h3>
-      <p id="emP">Klik "Muat Arsip" untuk memuat semua kartu Trello yang telah ditutup dari board Lacos.</p>
-    </div>
+    <div class="ldg"><div class="spin"><span class="sp"></span><span class="sp"></span><span class="sp"></span></div><p>Memuat arsip...</p></div>
   </div>
 </div>
 <div id="sentinel" style="height:1px"></div>
@@ -655,6 +651,7 @@ async function load(){
     toast(e.message,'err');
     addLog('ERROR: '+e.message,'err');
     g('res').innerHTML=`<div class="empty"><div class="ei"><svg width="28" height="28" style="color:var(--red)"><use href="#ic-x"/></svg></div><h3>${lang==='id'?'Gagal Memuat':'Load Failed'}</h3><p>${esc(e.message)}</p></div>`;
+    g('authBox').style.display='block';
   }
   g('loadBtn').disabled=false;
   g('loadTxt').textContent=T('lbtn');
@@ -673,7 +670,7 @@ function signOut(){
   g('fbox').style.display='none';
   g('res').innerHTML='';
   g('sdot').className='sdot idle';
-  g('stxt').textContent='Klik "Muat Arsip" untuk memulai.';
+  g('stxt').textContent='Klik "Muat Arsip" untuk memuat ulang.';
   g('cpill').style.display='none';
   toast('Reset','ok');
 }
@@ -1114,6 +1111,7 @@ document.addEventListener('keydown', e => {
 
 // Init
 applyLang();
+document.addEventListener('DOMContentLoaded', load);
 
 </script>
 </body>
