@@ -17552,6 +17552,112 @@
             return map[type] || 'items';
           }
 
+          function _dsFieldDefs(fields) {
+            return fields.map(f => Array.isArray(f) ? { key: f[0], label: f[1] || f[0] } : { key: f, label: f });
+          }
+
+          function _dsDataSourceDefs(type) {
+            const moneyRows = _dsFieldDefs([['kategori','Kategori'],['nominal','Nominal'],['pct','Persentase'],['nominal_raw','Nominal raw']]);
+            const accountRows = _dsFieldDefs([['akun','Akun'],['nominal','Nominal'],['pct','Persentase'],['nominal_raw','Nominal raw']]);
+            const posRows = _dsFieldDefs([['tipe','Tipe'],['tipe_label','Label tipe'],['kode','Kode'],['nama','Nama akun'],['debit','Debit'],['kredit','Kredit'],['saldo','Saldo'],['debit_raw','Debit raw'],['kredit_raw','Kredit raw'],['saldo_raw','Saldo raw']]);
+            const orderRows = _dsFieldDefs([['order_id','ID order'],['nomor','No. order'],['customer','Customer'],['selesai','Tanggal selesai'],['tanggal','Tanggal'],['pendapatan','Pendapatan'],['hpp','HPP'],['laba','Laba'],['laba_kotor','Laba kotor'],['margin','Margin'],['margin_pct','Margin %']]);
+            const monthRows = _dsFieldDefs([['label','Bulan'],['periode','Periode'],['inflow','Inflow'],['outflow','Outflow'],['masuk','Masuk'],['keluar','Keluar'],['net','Net'],['saldo','Saldo'],['running_balance','Saldo berjalan']]);
+            const balanceRows = _dsFieldDefs([['kode','Kode'],['nama','Nama akun'],['saldo','Saldo'],['saldo_raw','Saldo raw']]);
+            const financeSources = [
+              { key: 'rekap_kategori', label: 'Pengeluaran per kategori', fields: moneyRows },
+              { key: 'rekap_akun', label: 'Penerimaan per akun', fields: accountRows },
+              { key: 'pos_akun_rows', label: 'Pos akun', fields: posRows },
+              { key: 'rows', label: 'Rows / Pos akun alias', fields: posRows },
+              { key: 'orders', label: 'Order P&L', fields: orderRows },
+              { key: 'pl_orders', label: 'Order P&L alias', fields: orderRows },
+              { key: 'months', label: 'Bulan arus kas', fields: monthRows },
+              { key: 'cashflow_months', label: 'Bulan arus kas alias', fields: monthRows },
+              { key: 'aset_rows', label: 'Aset neraca', fields: balanceRows },
+              { key: 'aset', label: 'Aset alias', fields: balanceRows },
+              { key: 'liabilitas_rows', label: 'Liabilitas neraca', fields: balanceRows },
+              { key: 'liabilitas', label: 'Liabilitas alias', fields: balanceRows },
+              { key: 'ekuitas_rows', label: 'Ekuitas neraca', fields: balanceRows },
+              { key: 'ekuitas', label: 'Ekuitas alias', fields: balanceRows },
+              { key: 'pos_akun_groups', label: 'Group pos akun', fields: _dsFieldDefs([['tipe','Tipe'],['tipe_key','Tipe key'],['total_debit','Total debit'],['total_kredit','Total kredit'],['total_saldo','Total saldo']]) },
+            ];
+            const map = {
+              brief: [
+                { key: 'rows', label: 'Rows estimasi', fields: _dsFieldDefs([['label','Label'],['value','Value']]) },
+              ],
+              invoice: [
+                { key: 'items', label: 'Item invoice', fields: _dsFieldDefs([['nama','Nama item'],['qty','Qty'],['satuan','Satuan'],['harga','Harga'],['subtotal','Subtotal']]) },
+              ],
+              sph: [
+                { key: 'items', label: 'Item SPH', fields: _dsFieldDefs([['no','No'],['nama_item','Nama item'],['deskripsi','Deskripsi'],['qty','Qty'],['satuan','Satuan'],['harga','Harga'],['subtotal','Subtotal']]) },
+              ],
+              spk: [
+                { key: 'items', label: 'Item SPK', fields: _dsFieldDefs([['no','No'],['deskripsi','Deskripsi'],['dimensi','Dimensi'],['qty','Qty'],['satuan','Satuan'],['panjang','Panjang'],['lebar','Lebar'],['spesifikasi','Spesifikasi']]) },
+                { key: 'kebutuhan_material', label: 'Kebutuhan material', fields: _dsFieldDefs([['no','No'],['nama','Nama material'],['qty','Qty'],['satuan','Satuan']]) },
+              ],
+              laporan_produk: [
+                { key: 'margin_rows', label: 'Harga per margin', fields: _dsFieldDefs([['label','Label'],['persen','Persentase'],['harga','Harga']]) },
+                { key: 'bahan_rows', label: 'Breakdown bahan', fields: _dsFieldDefs([['nama','Nama bahan'],['qty_beli','Qty beli'],['qty_pakai','Qty pakai'],['cost_prop','Cost proporsional'],['cost_beli','Cost beli']]) },
+              ],
+              laporan_keuangan: financeSources,
+              laporan_keuangan_laba_rugi: financeSources.filter(s => ['rekap_kategori'].includes(s.key)),
+              laporan_keuangan_rekap: financeSources.filter(s => ['rekap_kategori','rekap_akun'].includes(s.key)),
+              laporan_keuangan_pos_akun: financeSources.filter(s => ['pos_akun_rows','rows','pos_akun_groups'].includes(s.key)),
+              laporan_keuangan_per_order: financeSources.filter(s => ['orders','pl_orders'].includes(s.key)),
+              laporan_keuangan_arus_kas: financeSources.filter(s => ['months','cashflow_months'].includes(s.key)),
+              laporan_keuangan_neraca: financeSources.filter(s => ['aset_rows','aset','liabilitas_rows','liabilitas','ekuitas_rows','ekuitas'].includes(s.key)),
+            };
+            return map[type] || [{ key: _dsDefaultDataSource(type), label: _dsDefaultDataSource(type), fields: _dsFieldDefs([['nama','Nama'],['qty','Qty'],['subtotal','Subtotal']]) }];
+          }
+
+          function _dsDataSourceDef(type, key) {
+            return _dsDataSourceDefs(type).find(s => s.key === key) || null;
+          }
+
+          function _dsRootVarDefs(type) {
+            return (_TPL_VARS[type] || []).map(([key, label]) => ({ key, label: label || key }));
+          }
+
+          function _dsExprOptions(type, selected = '', band = null) {
+            const seen = new Set();
+            const root = _dsRootVarDefs(type);
+            const groups = [];
+            const addGroup = (label, fields) => {
+              const opts = fields.filter(f => f?.key && !seen.has(f.key));
+              opts.forEach(f => seen.add(f.key));
+              if (opts.length) groups.push({ label, fields: opts });
+            };
+            addGroup('Dokumen', root);
+            if (band?.dataSource) {
+              const ds = _dsDataSourceDef(type, band.dataSource);
+              addGroup('Row: ' + (ds?.label || band.dataSource), ds?.fields || []);
+            }
+            if (selected && !seen.has(selected)) groups.push({ label: 'Custom', fields: [{ key: selected, label: selected }] });
+            return groups;
+          }
+
+          function _dsExprOptionsHtml(selected = '', band = null) {
+            return _dsExprOptions(_dsEditingType, selected, band).map(group => {
+              const opts = group.fields.map(f => `<option value="${esc(f.key)}"${selected === f.key ? ' selected' : ''}>${esc(f.key)}${f.label && f.label !== f.key ? ' - ' + esc(f.label) : ''}</option>`).join('');
+              return `<optgroup label="${esc(group.label)}">${opts}</optgroup>`;
+            }).join('');
+          }
+
+          function _dsDataSourceOptionsHtml(selected = '') {
+            const defs = _dsDataSourceDefs(_dsEditingType);
+            const opts = defs.map(ds => `<option value="${esc(ds.key)}"${selected === ds.key ? ' selected' : ''}>${esc(ds.key)} - ${esc(ds.label)}</option>`).join('');
+            return selected && !defs.some(ds => ds.key === selected)
+              ? `<option value="${esc(selected)}" selected>${esc(selected)} - custom</option>` + opts
+              : opts;
+          }
+
+          function _dsDefaultExpressionForBand(band) {
+            if (band?.dataSource) {
+              const ds = _dsDataSourceDef(_dsEditingType, band.dataSource);
+              if (ds?.fields?.[0]?.key) return ds.fields[0].key;
+            }
+            return _TPL_VARS[_dsEditingType]?.[0]?.[0] || '';
+          }
+
           function _dsStarterEl(kind, props) {
             return { id: _dsNewId(), type: kind, ...props };
           }
@@ -17939,9 +18045,8 @@
             return `<textarea class="pdfd-textarea" ${attrs}>${esc(value || '')}</textarea>`;
           }
 
-          function _dsVarOptions(selected = '') {
-            const vars = _TPL_VARS[_dsEditingType] || [];
-            return vars.map(([k]) => `<option value="${esc(k)}"${selected === k ? ' selected' : ''}>${esc(k)}</option>`).join('');
+          function _dsVarOptions(selected = '', band = null) {
+            return _dsExprOptionsHtml(selected, band);
           }
 
           function _dsElementIcon(type) {
@@ -18015,18 +18120,24 @@
             const box = document.getElementById('ds-data-tree');
             if (!box) return;
             const vars = _TPL_VARS[_dsEditingType] || [];
-            if (!vars.length) {
+            const sources = _dsDataSourceDefs(_dsEditingType);
+            if (!vars.length && !sources.length) {
               box.innerHTML = '<div class="pdfd-row"><span class="pdfd-dot"></span><span class="pdfd-row-title">Tidak ada variable</span><span class="pdfd-row-meta">0</span></div>';
               return;
             }
-            box.innerHTML = vars.map(([k, d]) => {
+            const rootRows = vars.map(([k, d]) => {
               const isLoop = _tplVarLooksArray(k);
               return `<div class="pdfd-row" title="${esc(d)}">
               <span class="pdfd-dot" style="color:${isLoop ? 'var(--warning)' : 'var(--info)'}"></span>
               <span class="pdfd-row-title">{{${esc(k)}}}</span>
               <span class="pdfd-row-meta">${isLoop ? 'loop' : 'field'}</span>
             </div>`;
-            }).join('');
+            });
+            const sourceRows = sources.flatMap(ds => [
+              `<div class="pdfd-row" title="${esc(ds.label)}"><span class="pdfd-dot" style="color:var(--warning)"></span><span class="pdfd-row-title">${esc(ds.key)}</span><span class="pdfd-row-meta">loop</span></div>`,
+              ...ds.fields.map(f => `<div class="pdfd-row" title="${esc(ds.key + '.' + f.key)}" style="padding-left:18px;"><span class="pdfd-dot" style="color:var(--info)"></span><span class="pdfd-row-title">{{${esc(f.key)}}}</span><span class="pdfd-row-meta">${esc(ds.key)}</span></div>`),
+            ]);
+            box.innerHTML = [...rootRows, ...sourceRows].join('');
           }
 
           async function openPdfDesigner(id, type) {
@@ -18608,8 +18719,11 @@
               ${_dsField('Margin B', _dsInput(`type="number" value="${_dsJson.marginBottom || 0}" step="1" oninput="_dsPgProp('marginBottom',+this.value)"`))}
             </div>`, '<span class="pdfd-badge ok">mm</span>');
             const varsPanel = () => {
-              const vars = _TPL_VARS[_dsEditingType] || [];
-              return group('Variabel', vars.map(([k,d]) => `<div class="pdfd-row" title="${esc(d)}"><span class="pdfd-dot" style="color:var(--info)"></span><span class="pdfd-row-title">{{${esc(k)}}}</span><span class="pdfd-row-meta">${esc(d).slice(0, 12)}</span></div>`).join('') || '<div class="pdfd-row"><span class="pdfd-dot"></span><span class="pdfd-row-title">Tidak ada variable</span><span class="pdfd-row-meta">0</span></div>');
+              const root = _dsRootVarDefs(_dsEditingType);
+              const sources = _dsDataSourceDefs(_dsEditingType);
+              const rootRows = root.map(v => `<div class="pdfd-row" title="${esc(v.label)}"><span class="pdfd-dot" style="color:var(--info)"></span><span class="pdfd-row-title">{{${esc(v.key)}}}</span><span class="pdfd-row-meta">${esc(v.label).slice(0, 12)}</span></div>`);
+              const sourceRows = sources.map(ds => `<div class="pdfd-row" title="${esc(ds.label)}"><span class="pdfd-dot" style="color:var(--warning)"></span><span class="pdfd-row-title">${esc(ds.key)}</span><span class="pdfd-row-meta">${ds.fields.length} field</span></div>`);
+              return group('Variabel', [...rootRows, ...sourceRows].join('') || '<div class="pdfd-row"><span class="pdfd-dot"></span><span class="pdfd-row-title">Tidak ada variable</span><span class="pdfd-row-meta">0</span></div>');
             };
 
             if (!_dsSelIds.length) {
@@ -18620,7 +18734,7 @@
                 html += selectedBox(`${meta.label} band`, meta.hint, activeBand.dataSource || activeBand.type, activeBand.type === 'detail' ? 'warn' : 'ok');
                 html += group('Band', `<div class="pdfd-field-grid">
                   ${_dsField('Height', _dsInput(`type="number" value="${activeBand.height}" min="3" step="1" oninput="_dsBandProp('${activeBand.id}','height',+this.value)"`))}
-                  ${activeBand.type === 'detail' ? _dsField('Data source', _dsInput(`type="text" value="${esc(activeBand.dataSource||'')}" oninput="_dsBandProp('${activeBand.id}','dataSource',this.value)"`)) : ''}
+                  ${activeBand.type === 'detail' ? _dsField('Data source', _dsSelect(`onchange="_dsBandProp('${activeBand.id}','dataSource',this.value)"`, _dsDataSourceOptionsHtml(activeBand.dataSource || ''))) : ''}
                 </div>
                 <div style="margin-top:8px;">
                   <label class="pdfd-toggle-row"><span>Repeat on new page</span><input class="pdfd-checkbox" type="checkbox" ${activeBand.repeatOnNewPage?'checked':''} onchange="_dsBandProp('${activeBand.id}','repeatOnNewPage',this.checked)"></label>
@@ -18674,7 +18788,7 @@
               html += group('Typography', `<div class="pdfd-field-grid">${fontSel}${numInp(el.id,'fontSize','Font Size',el.fontSize||9,5,1)}${alignSel}${colInp(el.id,'color','Warna Teks',el.color||'#000000')}</div><div>${chkInp(el.id,'bold','Bold',el.bold)}${chkInp(el.id,'italic','Italic',el.italic)}${chkInp(el.id,'underline','Underline',el.underline)}</div>`);
               html += group('Fill', `<div class="pdfd-field-grid">${colInp(el.id,'bgColor','Background',el.bgColor||'#ffffff','#ffffff')}</div>`);
             } else if (el.type === 'variable') {
-              html += group('Binding', _dsField('Expression', _dsSelect(`onchange="_dsEp('${el.id}','expression',this.value)"`, _dsVarOptions(el.expression)), true));
+              html += group('Binding', _dsField('Expression', _dsSelect(`onchange="_dsEp('${el.id}','expression',this.value)"`, _dsVarOptions(el.expression, f.band)), true));
               html += group('Typography', `<div class="pdfd-field-grid">${fontSel}${numInp(el.id,'fontSize','Font Size',el.fontSize||9,5,1)}${alignSel}${colInp(el.id,'color','Warna Teks',el.color||'#333333','#333333')}</div><div>${chkInp(el.id,'bold','Bold',el.bold)}${chkInp(el.id,'italic','Italic',el.italic)}</div>`);
               html += group('Fill', `<div class="pdfd-field-grid">${colInp(el.id,'bgColor','Background',el.bgColor||'#ffffff','#ffffff')}</div>`);
             } else if (el.type === 'line') {
@@ -18684,7 +18798,7 @@
             } else if (el.type === 'image') {
               html += group('Image', `${_dsField('URL / Base64', _dsTextarea(`placeholder="data:image/... atau URL" oninput="_dsEp('${el.id}','src',this.value)"`, el.src || ''), true)}<button class="pdfd-btn" style="width:100%;" onclick="_dsImgUp('${el.id}')">Upload dari File</button>`);
             } else if (el.type === 'qr') {
-              html += group('QR Source', _dsField('Expression', _dsSelect(`onchange="_dsEp('${el.id}','expression',this.value)"`, _dsVarOptions(el.expression)), true));
+              html += group('QR Source', _dsField('Expression', _dsSelect(`onchange="_dsEp('${el.id}','expression',this.value)"`, _dsVarOptions(el.expression, f.band)), true));
             }
             const idx = (f.band.elements || []).findIndex(x => x.id === el.id);
             html += group('Layer', `<div class="pdfd-field-grid">
@@ -18726,7 +18840,7 @@
             const band = (_dsJson?.bands||[]).find(b => b.id === bandId); if (!band) return;
             const el = { id: _dsNewId(), type, x: 5, y: 5 };
             if (type === 'label')      { el.w = 60; el.h = 6; el.value = 'Teks'; el.fontSize = 10; el.color = '#000000'; el.align = 'left'; }
-            else if (type === 'variable')  { el.w = 60; el.h = 6; el.expression = _TPL_VARS[_dsEditingType]?.[0]?.[0] || ''; el.fontSize = 9; el.color = '#333333'; el.align = 'left'; }
+            else if (type === 'variable')  { el.w = 60; el.h = 6; el.expression = _dsDefaultExpressionForBand(band); el.fontSize = 9; el.color = '#333333'; el.align = 'left'; }
             else if (type === 'line')    { el.w = 80; el.h = 1; el.thickness = 0.3; el.color = '#cccccc'; el.horizontal = true; }
             else if (type === 'rectangle') { el.w = 60; el.h = 10; el.fillColor = '#f5f5f5'; el.borderColor = '#cccccc'; el.borderWidth = 0.3; }
             else if (type === 'image')   { el.w = 30; el.h = 20; el.src = ''; }
@@ -18740,7 +18854,7 @@
           function _dsAddBand() {
             const type = prompt('Tipe band (header/detail/footer):', 'detail');
             if (!type) return;
-            const ds = type === 'detail' ? (prompt('Data source (kosong untuk none):', 'items') || '') : '';
+            const ds = type === 'detail' ? (prompt('Data source (kosong untuk none):', _dsDefaultDataSource(_dsEditingType)) || '') : '';
             const band = { id: _dsNewId(), type, height: type === 'detail' ? 8 : 20, elements: [] };
             if (ds) band.dataSource = ds;
             if (!_dsJson.bands) _dsJson.bands = [];
