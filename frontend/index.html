@@ -10369,6 +10369,14 @@
           }
 
           window.addEventListener('popstate', (e) => {
+            // Jika ada modal terbuka, tutup dulu — jangan navigate
+            const openModal = [...document.querySelectorAll('.overlay.on')].pop();
+            if (openModal) {
+              cModal(openModal.id);
+              const cur = document.querySelector('.page.on')?.id?.replace('page-', '') || 'dash';
+              history.pushState({ page: cur }, '', '#' + cur);
+              return;
+            }
             const p = e.state?.page || location.hash.slice(1);
             if (p && document.getElementById('page-' + p)) go(p, true);
           });
