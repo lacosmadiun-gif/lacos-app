@@ -268,6 +268,13 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 
 /* ─ Keyboard shortcut badge ─ */
 .kbd{display:inline-block;background:var(--s3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);margin:0 2px}
+/* ─ Loading progress ─ */
+.lp-wrap{padding:60px 24px 80px;text-align:center;max-width:420px;margin:0 auto}
+.lp-label{font-size:14px;font-weight:700;margin-bottom:8px}
+.lp-sub{font-size:12px;color:var(--muted);margin-bottom:18px;min-height:16px}
+.lp-track{height:3px;background:var(--s2);border-radius:2px;overflow:hidden;margin-bottom:6px}
+.lp-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s ease;width:0%}
+.lp-pct{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace}
 </style>
 </head>
 <body>
@@ -404,7 +411,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 
   <!-- Results -->
   <div id="res">
-    <div class="ldg"><div class="spin"><span class="sp"></span><span class="sp"></span><span class="sp"></span></div><p>Memuat arsip...</p></div>
+    <div class="lp-wrap"><div class="lp-label">Memuat Arsip</div><div class="lp-sub" id="lpSub">Menghubungi server...</div><div class="lp-track"><div class="lp-fill" id="lpFill"></div></div><div class="lp-pct" id="lpPct">0%</div></div>
   </div>
 </div>
 <div id="sentinel" style="height:1px"></div>
@@ -574,12 +581,14 @@ async function load(){
   setS('go','Menghubungi Worker...');
   g('statsRow').style.display='none';
   g('fbox').style.display='none';
-  g('res').innerHTML=`<div class="ldg"><div class="spin"><span class="sp"></span><span class="sp"></span><span class="sp"></span></div><p>Memuat data...</p></div>`;
+  g('res').innerHTML=`<div class="lp-wrap"><div class="lp-label">Memuat Arsip</div><div class="lp-sub" id="lpSub">Menghubungi server...</div><div class="lp-track"><div class="lp-fill" id="lpFill"></div></div><div class="lp-pct" id="lpPct">0%</div></div>`;
+  const setLP=(pct,sub)=>{const f=g('lpFill');if(f)f.style.width=pct+'%';const s=g('lpSub');if(s)s.textContent=sub;const p=g('lpPct');if(p)p.textContent=Math.round(pct)+'%';};
 
   try {
     const bl = await workerGet('/trello/boards');
     boards=bl;
     addLog(`${bl.length} board(s)`,'ok');
+    setLP(5,`${bl.length} board ditemukan`);
     g('cpill').style.display='flex';
     g('cname').textContent=`${bl.length} board`;
 
@@ -589,7 +598,9 @@ async function load(){
 
     const ys=new Set();
 
-    for(const b of bl){
+    for(let i=0;i<bl.length;i++){
+      const b=bl[i];
+      setLP(Math.round(5+(i/bl.length)*90),`Memuat dari "${b.name}" (${i+1} dari ${bl.length})...`);
       setS('go',(lang==='id'?'Memuat dari: ':'Loading: ')+b.name);
       try{
         const cs=await workerGet(`/trello/boards/${b.id}/closed-cards`);
@@ -626,6 +637,7 @@ async function load(){
 
         });
         addLog(`${b.name}: ${cs.length} cards`,'ok');
+        setLP(Math.round(5+((i+1)/bl.length)*90),`${b.name}: ${cs.length} kartu`);
       }catch(e){addLog(`${b.name}: failed – ${e.message}`,'err');}
     }
 
@@ -641,6 +653,7 @@ async function load(){
     g('authBox').style.display='none';
 
     const msg=lang==='id'?`${cards.length} kartu arsip dimuat dari ${bl.length} board.`:`${cards.length} archived cards from ${bl.length} boards.`;
+    setLP(100,`${cards.length} kartu dari ${bl.length} board`);
     setS('ok',msg);toast(msg,'ok');
     addLog(`Done. Total: ${cards.length}`,'ok');
     doFilter();
