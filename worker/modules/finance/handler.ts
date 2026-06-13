@@ -7,7 +7,9 @@ import {
   buildTrialBalance,
   buildGeneralLedger,
   buildPLComparative,
+  buildInventoryReconciliation,
 } from './engine.js';
+import type { AllocationMap, MaterialRow } from './engine.js';
 import type {
   SbFetch,
   OkFn,
@@ -1039,6 +1041,171 @@ export function createFinanceHandler({
       const pl2 = buildPLAggregateFromJournal(range2, sums2);
 
       return ok(buildPLComparative(p1Str, p2Str, pl1, pl2), origin);
+    }
+
+    // ── Inventory Reconciliation ───────────────────────────────────────────────
+    // GET /finance/inventory-reconciliation?as_of=YYYY-MM-DD
+    //
+    // Compares journal 1-1300 (Persediaan) cumulative balance with
+    // Σ(materials.stok_qty × materials.harga_beli) to detect valuation drift.
+
+    if (sub0 === 'inventory-reconciliation' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+
+      const asOf = url.searchParams.get('as_of') || new Date().toISOString().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf))
+        return err('as_of wajib format YYYY-MM-DD', 400, origin);
+
+      // 1. Fetch the 1-1300 COA id
+      const { data: coaData } = await sbFetch(env, '/chart_of_accounts?kode=eq.1-1300&select=id&limit=1');
+      const persediaanCoaId = Array.isArray(coaData) && coaData.length
+        ? (coaData[0] as { id: string }).id
+        : null;
+
+      // 2. Compute cumulative 1-1300 balance as-of date (asset: debit normal)
+      let journalPersediaanBalance = 0;
+      if (persediaanCoaId) {
+        const { data: jeData } = await sbFetch(
+          env,
+          `/journal_entries?tanggal=lte.${asOf}T23:59:59&select=id&limit=5000`,
+        );
+        const jeIds = asArray<{ id: string }>(jeData).map(j => j.id);
+        if (jeIds.length) {
+          const { data: lineData } = await sbFetch(
+            env,
+            `/journal_lines?journal_entry_id=in.(${jeIds.join(',')})&coa_id=eq.${persediaanCoaId}&select=debit,kredit&limit=20000`,
+          );
+          for (const l of asArray<{ debit: number | string; kredit: number | string }>(lineData)) {
+            journalPersediaanBalance += num(l.debit) - num(l.kredit);
+          }
+        }
+      }
+
+      // 3. Fetch all active materials with stok_qty and harga_beli
+      const { data: matData } = await sbFetch(
+        env,
+        '/materials?select=id,nama,unit,stok_qty,harga_beli&order=nama.asc&limit=5000',
+      );
+      const materials = asArray<MaterialRow>(matData);
+
+      // 4. Build per-material journal allocation from purchase + order journals
+      //    to find how much of 1-1300 is attributable to each material.
+      //
+      //    Purchase: source_type='purchase', source_id=purchaseId
+      //      → lookup purchase_items for that purchase → material_id + total cost
+      //      → allocate proportionally: (item_total / purchase_total) × journal_debit_1300
+      //
+      //    Order COGS: source_type='order_done', source_id=orderId
+      //      → lookup order_items for that order → material_id + hpp per unit × qty
+      //      → allocate proportionally: (item_hpp / total_hpp) × journal_kredit_1300
+
+      const allocation: AllocationMap = new Map();
+
+      if (persediaanCoaId) {
+        // Fetch all journal entries touching 1-1300 up to as_of, with source info
+        const { data: jeAllData } = await sbFetch(
+          env,
+          `/journal_entries?tanggal=lte.${asOf}T23:59:59&source_type=in.(purchase,order_done)&select=id,source_type,source_id&limit=5000`,
+        );
+        const jeAll = asArray<{ id: string; source_type: string; source_id: string | null }>(jeAllData);
+
+        if (jeAll.length) {
+          const jeIds = jeAll.map(j => j.id).join(',');
+          // Fetch only 1-1300 lines for these entries
+          const { data: allocLineData } = await sbFetch(
+            env,
+            `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=eq.${persediaanCoaId}&select=journal_entry_id,debit,kredit&limit=20000`,
+          );
+          type AllocLine = { journal_entry_id: string; debit: number | string; kredit: number | string };
+          const jeLineMap = new Map<string, number>(); // journal_entry_id → net (debit - kredit) on 1-1300
+          for (const l of asArray<AllocLine>(allocLineData)) {
+            const net = num(l.debit) - num(l.kredit);
+            jeLineMap.set(l.journal_entry_id, (jeLineMap.get(l.journal_entry_id) ?? 0) + net);
+          }
+
+          // Group JEs by source type
+          const purchaseJes  = jeAll.filter(j => j.source_type === 'purchase'   && j.source_id);
+          const orderDoneJes = jeAll.filter(j => j.source_type === 'order_done' && j.source_id);
+
+          // ── Purchase allocations ────────────────────────────────────────────
+          if (purchaseJes.length) {
+            const purchaseIds = [...new Set(purchaseJes.map(j => j.source_id!))];
+            const { data: piData } = await sbFetch(
+              env,
+              `/purchase_items?purchase_id=in.(${purchaseIds.join(',')})&select=purchase_id,material_id,qty,harga_satuan&limit=20000`,
+            );
+            type PurchaseItem = { purchase_id: string; material_id: string | null; qty: number | string; harga_satuan: number | string };
+            const piRows = asArray<PurchaseItem>(piData);
+
+            // Build purchase_id → {material_id, item_total}[] map
+            const purchaseTotals = new Map<string, number>();
+            const purchaseItemsByPid = new Map<string, PurchaseItem[]>();
+            for (const pi of piRows) {
+              const itemTotal = num(pi.qty) * num(pi.harga_satuan);
+              purchaseTotals.set(pi.purchase_id, (purchaseTotals.get(pi.purchase_id) ?? 0) + itemTotal);
+              if (!purchaseItemsByPid.has(pi.purchase_id)) purchaseItemsByPid.set(pi.purchase_id, []);
+              purchaseItemsByPid.get(pi.purchase_id)!.push(pi);
+            }
+
+            for (const je of purchaseJes) {
+              const jeNet  = jeLineMap.get(je.id) ?? 0;
+              const pid    = je.source_id!;
+              const total  = purchaseTotals.get(pid) ?? 0;
+              const items  = purchaseItemsByPid.get(pid) ?? [];
+              if (total <= 0 || !items.length) continue;
+
+              for (const pi of items) {
+                if (!pi.material_id) continue;
+                const itemTotal = num(pi.qty) * num(pi.harga_satuan);
+                const proportion = itemTotal / total;
+                allocation.set(pi.material_id, (allocation.get(pi.material_id) ?? 0) + jeNet * proportion);
+              }
+            }
+          }
+
+          // ── Order COGS allocations (subtract from allocated balance) ────────
+          if (orderDoneJes.length) {
+            const orderIds = [...new Set(orderDoneJes.map(j => j.source_id!))];
+            const { data: oiData } = await sbFetch(
+              env,
+              `/order_items?order_id=in.(${orderIds.join(',')})&tipe=eq.material&select=order_id,material_id,qty,hpp&limit=20000`,
+            );
+            type OrderItem = { order_id: string; material_id: string | null; qty: number | string; hpp: number | string | null };
+            const oiRows = asArray<OrderItem>(oiData);
+
+            // Build order_id → {material_id, item_hpp_total}[] map
+            const orderTotals = new Map<string, number>();
+            const orderItemsByOid = new Map<string, OrderItem[]>();
+            for (const oi of oiRows) {
+              const itemHpp = num(oi.qty) * num(oi.hpp);
+              orderTotals.set(oi.order_id, (orderTotals.get(oi.order_id) ?? 0) + itemHpp);
+              if (!orderItemsByOid.has(oi.order_id)) orderItemsByOid.set(oi.order_id, []);
+              orderItemsByOid.get(oi.order_id)!.push(oi);
+            }
+
+            for (const je of orderDoneJes) {
+              const jeNet  = jeLineMap.get(je.id) ?? 0; // negative = credit on 1-1300
+              const oid    = je.source_id!;
+              const total  = orderTotals.get(oid) ?? 0;
+              const items  = orderItemsByOid.get(oid) ?? [];
+              if (total <= 0 || !items.length) continue;
+
+              for (const oi of items) {
+                if (!oi.material_id) continue;
+                const itemHpp    = num(oi.qty) * num(oi.hpp);
+                const proportion = itemHpp / total;
+                // jeNet for COGS is negative (debit 5-1001, kredit 1-1300)
+                allocation.set(oi.material_id, (allocation.get(oi.material_id) ?? 0) + jeNet * proportion);
+              }
+            }
+          }
+        }
+      }
+
+      return ok(
+        buildInventoryReconciliation(asOf, journalPersediaanBalance, materials, allocation),
+        origin,
+      );
     }
 
     return err('Endpoint tidak ditemukan', 404, origin);

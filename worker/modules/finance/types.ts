@@ -251,6 +251,37 @@ export interface GeneralLedgerReport {
   total_kredit:  number;
 }
 
+// ── Inventory Reconciliation ─────────────────────────────────────────────────
+
+export interface InventoryMaterialDetail {
+  material_id:         string;
+  nama:                string;
+  unit:                string | null;
+  stok_qty:            number;
+  harga_beli:          number;
+  operational_value:   number;
+  journal_allocated:   number;
+  variance:            number;
+  variance_pct:        number | null;
+  notes:               string | null;
+}
+
+export interface InventoryReconciliationReport {
+  as_of:                       string;
+  journal_persediaan_balance:  number;
+  operational_valuation:       number;
+  variance:                    number;
+  variance_pct:                number | null;
+  status:                      'ok' | 'warning' | 'critical';
+  detail_by_material:          InventoryMaterialDetail[];
+  summary: {
+    total_materials:     number;
+    perfect_match:       number;
+    variance_gt_5pct:    number;
+    variance_gt_10pct:   number;
+  };
+}
+
 // ── PL Comparative ────────────────────────────────────────────────────────────
 
 export interface ComparativeItem {

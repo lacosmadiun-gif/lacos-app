@@ -21,6 +21,8 @@ import type {
   GeneralLedgerReport,
   ComparativeItem,
   PLComparativeReport,
+  InventoryMaterialDetail,
+  InventoryReconciliationReport,
 } from './types.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -404,6 +406,100 @@ export function buildGeneralLedger(
     saldo_akhir: running,
     total_debit,
     total_kredit,
+  };
+}
+
+// ── Inventory Reconciliation ─────────────────────────────────────────────────
+
+export type MaterialRow = {
+  id:         string;
+  nama:       string;
+  unit:       string | null;
+  stok_qty:   number | string;
+  harga_beli: number | string | null;
+};
+
+// Allocation map: material_id → net journal amount allocated to that material
+// via purchase journal (debit 1-1300) minus COGS journal (credit 1-1300)
+export type AllocationMap = Map<string, number>;
+
+export function buildInventoryReconciliation(
+  asOf:                    string,
+  journalPersediaanBalance: number,
+  materials:               MaterialRow[],
+  allocation:              AllocationMap,
+): InventoryReconciliationReport {
+  let operationalValuation = 0;
+  const details: InventoryMaterialDetail[] = [];
+
+  for (const mat of materials) {
+    const stok        = n(mat.stok_qty);
+    const hargaBeli   = n(mat.harga_beli);
+    const opVal       = stok * hargaBeli;
+    const allocated   = allocation.get(mat.id) ?? 0;
+    const variance    = opVal - allocated;
+    const varPct      = Math.abs(allocated) > 0.001
+      ? (variance / Math.abs(allocated)) * 100
+      : (Math.abs(opVal) > 0.001 ? null : 0);
+
+    let notes: string | null = null;
+    if (allocated === 0 && opVal > 0) {
+      notes = 'Stok tercatat tapi tidak ada alokasi jurnal 1-1300 untuk material ini';
+    } else if (allocated > 0 && opVal === 0 && stok === 0) {
+      notes = 'Ada alokasi jurnal tapi stok = 0 (habis terpakai atau stok tidak terupdate)';
+    } else if (allocated > 0 && mat.harga_beli === null) {
+      notes = 'harga_beli tidak diset — operational value dihitung 0';
+    }
+
+    operationalValuation += opVal;
+
+    details.push({
+      material_id:        mat.id,
+      nama:               mat.nama,
+      unit:               mat.unit,
+      stok_qty:           stok,
+      harga_beli:         hargaBeli,
+      operational_value:  opVal,
+      journal_allocated:  allocated,
+      variance,
+      variance_pct:       varPct !== null ? parseFloat(varPct.toFixed(2)) : null,
+      notes,
+    });
+  }
+
+  const totalVariance = operationalValuation - journalPersediaanBalance;
+  const totalVarPct   = Math.abs(journalPersediaanBalance) > 0.001
+    ? (totalVariance / Math.abs(journalPersediaanBalance)) * 100
+    : null;
+
+  // Status thresholds
+  let status: 'ok' | 'warning' | 'critical' = 'ok';
+  const absTotalPct = totalVarPct !== null ? Math.abs(totalVarPct) : 0;
+  const anyGt10 = details.some(d => d.variance_pct !== null && Math.abs(d.variance_pct) > 10);
+  const anyGt5  = details.some(d => d.variance_pct !== null && Math.abs(d.variance_pct) > 5);
+
+  if (absTotalPct > 5 || anyGt10) {
+    status = 'critical';
+  } else if (absTotalPct > 1 || anyGt5) {
+    status = 'warning';
+  }
+
+  const summary = {
+    total_materials:   details.length,
+    perfect_match:     details.filter(d => Math.abs(d.variance_pct ?? 1) < 0.01).length,
+    variance_gt_5pct:  details.filter(d => d.variance_pct !== null && Math.abs(d.variance_pct) > 5).length,
+    variance_gt_10pct: details.filter(d => d.variance_pct !== null && Math.abs(d.variance_pct) > 10).length,
+  };
+
+  return {
+    as_of:                      asOf,
+    journal_persediaan_balance:  journalPersediaanBalance,
+    operational_valuation:       parseFloat(operationalValuation.toFixed(2)),
+    variance:                    parseFloat(totalVariance.toFixed(2)),
+    variance_pct:                totalVarPct !== null ? parseFloat(totalVarPct.toFixed(2)) : null,
+    status,
+    detail_by_material:          details,
+    summary,
   };
 }
 
