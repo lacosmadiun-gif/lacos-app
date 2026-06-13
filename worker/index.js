@@ -679,6 +679,15 @@ async function handleSuppliers(request, env, origin, id) {
 }
 
 async function handleDataDump(request, env, origin, id) {
+  // data_dump table schema:
+  //   id (uuid), tipe (text), nilai (text), icon (text), created_at (timestamptz)
+  //   urutan (int, nullable) — sort order for admin UI
+  //   is_system (bool, default false) — flag for seed/system entries
+  //   description (text, nullable) — long-form explanation for admin UX
+  //
+  // POST/PUT accept new fields; GET returns all fields (with NULLs for old entries)
+  // Full backward compatibility — old entries without new fields work fine.
+
   const method = request.method;
 
   if (method === 'GET') {
