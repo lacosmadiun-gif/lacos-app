@@ -27,6 +27,10 @@ body.light{
   --text:#1a1a2e;--text2:#5a5a78;--text3:#9898b2;
   --green:#16a34a;--green-dim:rgba(22,163,74,.11);
   --warning:#ea580c;--danger:#dc2626;
+  /* Explicitly redefine aliases so double-var chain doesn't fail */
+  --s1:#ffffff;--s2:#f0f0f8;--s3:#e8e8ef;
+  --adim:rgba(232,41,58,.09);--muted:#9898b2;--label:#5a5a78;
+  --red:#dc2626;--yellow:#ea580c;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
