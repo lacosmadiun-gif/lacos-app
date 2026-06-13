@@ -2183,14 +2183,15 @@ export default {
 
       let portfolioUrls = '';
       try {
-        const { ok, data } = await sbFetch(env, '/portfolio?published=eq.true&order=urutan.asc&select=id,judul,created_at');
+        const { ok, data } = await sbFetch(env, '/portfolio?published=eq.true&order=urutan.asc&select=id,brand_slugs');
         if (ok && data?.length) {
-          // Portfolio page sendiri sudah ada di staticUrls, tapi kita juga bisa list brand filter URLs
-          // via brand_logos dengan portfolio_slug
+          const activeSlugs = new Set(
+            data.flatMap(p => Array.isArray(p.brand_slugs) ? p.brand_slugs : []).filter(Boolean)
+          );
           const { ok: bOk, data: brands } = await sbFetch(env, '/brand_logos?select=portfolio_slug,nama');
           if (bOk && brands?.length) {
             portfolioUrls = brands
-              .filter(b => b.portfolio_slug)
+              .filter(b => b.portfolio_slug && activeSlugs.has(b.portfolio_slug))
               .map(b => `
   <url>
     <loc>${BASE}/portfolio?brand=${encodeURIComponent(b.portfolio_slug)}</loc>
