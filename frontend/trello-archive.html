@@ -338,8 +338,9 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 @keyframes t-blink{0%,48%{opacity:1}49%,100%{opacity:0}}
 @keyframes t-scan{0%{transform:translateY(-90px)}100%{transform:translateY(110vh)}}
 @keyframes t-flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.84}95%{opacity:1}97%{opacity:.92}}
-#termOverlay{position:fixed;inset:0;z-index:9999;background:#0b0d0c;font-family:'JetBrains Mono',monospace;overflow:hidden;animation:t-flicker 7s linear infinite;transition:opacity .5s ease}
+#termOverlay{position:fixed;inset:0;z-index:9999;background:#0b0d0c;overflow:hidden;transition:opacity .5s ease}
 #termOverlay.t-out{opacity:0;pointer-events:none}
+.t-fi{position:absolute;inset:0;font-family:'JetBrains Mono',monospace;animation:t-flicker 7s linear infinite}
 .t-scanlines{position:absolute;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,.18) 3px,rgba(0,0,0,0) 4px)}
 .t-beam{position:absolute;left:0;right:0;height:90px;z-index:2;pointer-events:none;background:linear-gradient(rgba(232,41,58,0),rgba(232,41,58,.055),rgba(232,41,58,0));animation:t-scan 5.5s linear infinite}
 .t-vignette{position:absolute;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 220px rgba(0,0,0,.72)}
@@ -358,6 +359,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 
 <!-- Terminal Loading Overlay -->
 <div id="termOverlay">
+<div class="t-fi">
   <div class="t-scanlines"></div>
   <div class="t-beam"></div>
   <div class="t-vignette"></div>
@@ -373,6 +375,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
       <div style="margin-top:8px">&gt;&nbsp;<span class="t-caret"></span></div>
     </div>
   </div>
+</div>
 </div>
 
 <!-- SVG Sprite -->
@@ -705,10 +708,10 @@ async function load(){
   g('res').innerHTML='';
   const _TO=g('termOverlay');_TO.classList.remove('t-out');
   const _TC="ABCDEFGHIJKLMNPQRSTUVWXYZ0123456789@#%&*/=+—";
-  let _tLogs=[],_tActive=null,_tScrR=0,_tTotal=0;
+  let _tLogs=[],_tActive=null,_tScrR=0,_tTgt=0,_tDisp=0;
   let _lpCur=0,_lpTimer=null;
   const _tScrbl=(s,r)=>{const n=s.length,sh=Math.floor(r*n);let o='';for(let i=0;i<n;i++){const c=s[i];o+=i<sh||c===' '?c:_TC[Math.floor(Math.random()*_TC.length)];}return o;};
-  const _tDraw=()=>{const pct=Math.min(100,Math.round(_lpCur));const bLen=24,fi=Math.round((pct/100)*bLen);const bar='█'.repeat(fi)+'·'.repeat(bLen-fi);const el=id=>document.getElementById(id);if(el('tBar'))el('tBar').textContent=`[${bar}]  ${String(pct).padStart(2,'0')}%`;if(el('tCount'))el('tCount').textContent=`[ ${String(_tTotal).padStart(4,'0')} kartu ]`;if(el('tLogs')){let h='';for(const l of _tLogs.slice(-4))h+=`<div class="tl-d"> · ${esc(l)}</div>`;if(_tActive){const sc=_tScrbl(_tActive.toUpperCase()+' // INDEXING',Math.min(0.95,_tScrR));h+=`<div class="tl-a"> &gt; ${sc}</div>`;_tScrR=Math.min(0.95,_tScrR+0.03);}el('tLogs').innerHTML=h;}};
+  const _tDraw=()=>{const pct=Math.min(100,Math.round(_lpCur));const bLen=24,fi=Math.round((pct/100)*bLen);const bar='█'.repeat(fi)+'·'.repeat(bLen-fi);const el=id=>document.getElementById(id);if(_tDisp<_tTgt){_tDisp=Math.min(_tTgt,_tDisp+Math.max(1,Math.floor((_tTgt-_tDisp)*0.25)));}if(el('tBar'))el('tBar').textContent=`[${bar}]  ${String(pct).padStart(2,'0')}%`;if(el('tCount'))el('tCount').textContent=`[ ${String(Math.round(_tDisp)).padStart(4,'0')} kartu ]`;if(el('tLogs')){let h='';for(const l of _tLogs.slice(-4))h+=`<div class="tl-d"> · ${esc(l)}</div>`;if(_tActive){const sc=_tScrbl(_tActive.toUpperCase()+' // INDEXING',Math.min(0.95,_tScrR));h+=`<div class="tl-a"> &gt; ${sc}</div>`;_tScrR=Math.min(0.95,_tScrR+0.03);}el('tLogs').innerHTML=h;}};
   const _tIv=setInterval(_tDraw,50);
   const snapLP=(pct,_sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_lpCur=pct;};
   const tickLP=(target,_sub)=>{if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}const ceil=_lpCur+(target-_lpCur)*0.85;_lpTimer=setInterval(()=>{_lpCur+=(ceil-_lpCur)*0.1;if(ceil-_lpCur<0.15){_lpCur=ceil;clearInterval(_lpTimer);_lpTimer=null;}},120);};
@@ -774,7 +777,7 @@ async function load(){
         });
         addLog(`${b.name}: ${cs.length} cards`,'ok');
         snapLP(_bEnd,`${b.name}: ${cs.length} kartu`);
-        _tLogs.push(`${b.name}: ${cs.length} kartu`);_tTotal+=cs.length;_tActive=null;
+        _tLogs.push(`${b.name}: ${cs.length} kartu`);_tTgt+=cs.length;_tActive=null;
       }catch(e){addLog(`${b.name}: failed – ${e.message}`,'err');_tLogs.push(`${b.name}: ERROR`);_tActive=null;}
     }
 
@@ -791,9 +794,9 @@ async function load(){
     setS('ok',msg);toast(msg,'ok');
     addLog(`Done. Total: ${cards.length}`,'ok');
     doFilter();
-    clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_tActive=null;_tDraw();setTimeout(()=>_TO.classList.add('t-out'),150);
+    clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_tActive=null;_tDisp=_tTgt;_tDraw();setTimeout(()=>_TO.classList.add('t-out'),80);
   }catch(e){
-    clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}setTimeout(()=>_TO.classList.add('t-out'),200);
+    clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_TO.classList.add('t-out');
     setS('err',(lang==='id'?'Gagal: ':'Failed: ')+e.message);
     toast(e.message,'err');
     addLog('ERROR: '+e.message,'err');
