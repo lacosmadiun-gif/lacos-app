@@ -3519,6 +3519,173 @@
           .od-rail-tab-pane { display: none; flex-direction: column; }
           .od-rail-tab-pane.on { display: flex; }
 
+          /* Order detail opened from Timeline: Trello-like card mode */
+          #mo-ord.timeline-card-mode .od-modal-split {
+            width: min(1120px, 96vw) !important;
+            background: var(--bg1);
+          }
+          #mo-ord.timeline-card-mode .mhd {
+            background: var(--bg1) !important;
+            border-bottom: 1px solid var(--border);
+          }
+          #mo-ord.timeline-card-mode #mo-ord-num {
+            max-width: 260px;
+            overflow: hidden;
+            color: var(--text2);
+            font-size: 12px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          #mo-ord.timeline-card-mode .od-hero {
+            padding: 10px 20px 12px;
+            background: var(--card);
+          }
+          #mo-ord.timeline-card-mode .od-hero .od-stage-row {
+            max-width: none;
+          }
+          #mo-ord.timeline-card-mode .od-split {
+            grid-template-columns: minmax(0, 1fr) 304px;
+            background: var(--bg1);
+          }
+          #mo-ord.timeline-card-mode .od-split-main {
+            gap: 12px;
+            padding: 18px 20px 20px;
+            background: var(--bg1);
+          }
+          #mo-ord.timeline-card-mode .od-split-rail {
+            gap: 12px;
+            padding: 16px;
+            background: var(--card2);
+            border-left: 1px solid var(--border);
+          }
+          #mo-ord.timeline-card-mode .od-section {
+            margin-bottom: 0;
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-head,
+          #mo-ord.timeline-card-mode .od-card-section:not(.od-acc),
+          #mo-ord.timeline-card-mode .od-acc.od-card-section {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--card);
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-head {
+            padding: 16px;
+            margin-bottom: 0;
+          }
+          #mo-ord.timeline-card-mode .od-card-section:not(.od-acc) {
+            padding: 14px;
+          }
+          #mo-ord.timeline-card-mode .od-acc.od-card-section {
+            margin-bottom: 0;
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-eyebrow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 8px;
+            color: var(--text3);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-top {
+            align-items: flex-start;
+            margin-bottom: 14px;
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-name {
+            font-size: 22px;
+            line-height: 1.15;
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-sub {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+            max-width: 45%;
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-pill {
+            padding: 3px 8px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--card2);
+            color: var(--text2);
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1.2;
+            white-space: nowrap;
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-pill.warn {
+            border-color: rgba(245, 158, 11, .28);
+            background: var(--warning-dim);
+            color: var(--warning);
+          }
+          #mo-ord.timeline-card-mode .od-snapshot-info {
+            background: var(--bg1);
+          }
+          #mo-ord.timeline-card-mode .od-card-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+          }
+          #mo-ord.timeline-card-mode .od-card-section-head span {
+            color: var(--text3);
+            font-size: 11px;
+            font-weight: 700;
+          }
+          #mo-ord.timeline-card-mode .od-check-list {
+            gap: 6px;
+          }
+          #mo-ord.timeline-card-mode .od-check-row {
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--card2);
+          }
+          #mo-ord.timeline-card-mode .od-check-row:last-child {
+            border-bottom: 1px solid var(--border);
+          }
+          #mo-ord.timeline-card-mode .od-acc > summary {
+            padding: 12px 14px;
+          }
+          #mo-ord.timeline-card-mode .od-acc-body {
+            padding: 0 14px 14px;
+          }
+          #mo-ord.timeline-card-mode .att-drop {
+            border-radius: 8px;
+            background: var(--bg1);
+          }
+          #mo-ord.timeline-card-mode .od-rail-card {
+            border-radius: 8px;
+            background: var(--card);
+          }
+          #mo-ord.timeline-card-mode .od-trello-side-card .od-rail-kpis {
+            grid-template-columns: 1fr;
+          }
+          #mo-ord.timeline-card-mode .od-rail-footer {
+            margin-top: 0;
+          }
+          @media (max-width: 900px) {
+            #mo-ord.timeline-card-mode .od-split {
+              grid-template-columns: 1fr;
+            }
+            #mo-ord.timeline-card-mode .od-split-rail {
+              max-height: none;
+              border-top: 1px solid var(--border);
+              border-left: none;
+            }
+            #mo-ord.timeline-card-mode .od-snapshot-badges {
+              justify-content: flex-start;
+              max-width: none;
+            }
+          }
+
           /* ── Calc satuan dimensi pills ── */
           .dim-pill {
             background: var(--bg2);

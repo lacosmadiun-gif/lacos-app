@@ -9655,6 +9655,7 @@
             const o = _oj;
             const st = ORD_ST[o.status] || ORD_ST.draft;
             const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
+            document.getElementById('mo-ord')?.classList.toggle('timeline-card-mode', isTimelineSnapshot);
             const isCS = hasPermission('keuangan');
             const showFinanceValues = isCS && !isTimelineSnapshot;
             document.getElementById('mo-ord-num').textContent = o.nomor_order;
@@ -10007,13 +10008,20 @@
               </div>`;
             const customerSectionHtml = isTimelineSnapshot ? `
               <div class="od-snapshot-head">
+                <div class="od-snapshot-eyebrow">
+                  <span>Kartu timeline</span>
+                  <span>${esc(createdTxt)}</span>
+                </div>
                 <div class="od-snapshot-top">
                   <div style="min-width:0">
-                    <div class="od-section-title" style="margin-bottom:5px">Pelanggan</div>
                     <div class="od-snapshot-name">${esc(o.customer_nama || 'Walk-in')}</div>
                     <div class="od-snapshot-sub">${esc(o.nomor_order || '')}</div>
                   </div>
-                  ${o.revision_count > 0 ? `<span style="font-size:10px;padding:2px 7px;border-radius:10px;background:var(--warning-dim);color:var(--warning);font-weight:700;white-space:nowrap">Revisi ${o.revision_count}x</span>` : ''}
+                  <div class="od-snapshot-badges">
+                    <span class="od-snapshot-pill" style="color:${st.color};background:${st.bg}">${esc(st.label)}</span>
+                    <span class="od-snapshot-pill">${esc(orderTypeLabel)}</span>
+                    ${o.revision_count > 0 ? `<span class="od-snapshot-pill warn">Revisi ${o.revision_count}x</span>` : ''}
+                  </div>
                 </div>
                 <div class="od-snapshot-grid">
                   <div class="od-snapshot-info">
@@ -10025,8 +10033,8 @@
                     <div class="od-snapshot-val">${esc(deadlineTxt)}</div>
                   </div>
                   <div class="od-snapshot-info">
-                    <div class="od-snapshot-label">Tipe</div>
-                    <div class="od-snapshot-val">${esc(orderTypeLabel)}</div>
+                    <div class="od-snapshot-label">Dibuat</div>
+                    <div class="od-snapshot-val">${esc(createdTxt)}</div>
                   </div>
                 </div>
               </div>` : `
@@ -10052,8 +10060,8 @@
               </div>`;
             // ══ BUILD LEFT SIDE (main) ══
             const catatanHtml = (canEditCatatan || o.catatan) ? `
-              <div class="od-section">
-                <div class="od-section-title">Catatan</div>
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
+                <div class="od-section-title">${isTimelineSnapshot ? 'Deskripsi' : 'Catatan'}</div>
                 ${canEditCatatan
                   ? `<textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical;margin:0" onblur="saveOrdCatatan(this.value)">${esc(o.catatan || '')}</textarea>
                      <div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:4px"></div>`
@@ -10061,7 +10069,7 @@
                 }
               </div>` : '';
             const checklistMainHtml = !isDraft ? `
-              <div class="od-section">
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:${_taskCount > 0 ? '6px' : '8px'}">
                   <div class="od-section-title" style="margin:0">Checklist</div>
                   ${_taskCount > 0 ? `<span style="font-size:11px;font-weight:700;color:var(--text3)">${_doneCount}/${_taskCount}</span>` : ''}
@@ -10070,11 +10078,19 @@
                 <div class="od-check-list">${checklistItemsHtml}</div>
                 ${checklistFormHtml}
               </div>` : '';
+            const timelineActivityHtml = isTimelineSnapshot ? `
+              <div class="od-section od-card-section od-card-activity">
+                <div class="od-card-section-head">
+                  <div class="od-section-title" style="margin:0">Aktivitas</div>
+                  <span>${_ojTimeline.length} aktivitas</span>
+                </div>
+                ${riwayatHtml}
+              </div>` : '';
             const mainHtml = `
               ${snapBannerHtml}
               ${orderTypeSectionHtml}
               ${customerSectionHtml}
-              <div class="od-section">
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
                   ${!lockOrdEdits ? `<div class="od-seg mini">
@@ -10113,7 +10129,7 @@
               </div>
               ${checklistMainHtml}
               ${catatanHtml}
-              <details class="od-acc" id="ord-att-acc">
+              <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" ${isTimelineSnapshot && _ojAttachments.length ? 'open' : ''}>
                 <summary><span>Lampiran (${_ojAttachments.length})</span></summary>
                 <div class="od-acc-body"><div class="od-section">
                   <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
@@ -10144,6 +10160,7 @@
                   </div>
                 </div></div>
               </details>
+              ${timelineActivityHtml}
               ${dangerActionHtml}`;
             // ══ BUILD RIGHT SIDE (rail) ══
             let railHtml;
@@ -10163,7 +10180,22 @@
                 ${payFormHtml}
                 ${railFooterHtml}`;
             } else {
-              railHtml = `
+              if (isTimelineSnapshot) {
+                railHtml = `
+                <div class="od-rail-card od-trello-side-card">
+                  <div class="od-section-title" style="margin-bottom:8px">Status</div>
+                  <div class="od-rail-kpis">
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Tahap</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
+                  </div>
+                </div>
+                <div class="od-rail-card od-trello-side-card">
+                  <div class="od-section-title" style="margin-bottom:8px">Deadline Stage</div>
+                  ${sdRows.length ? stageDeadlineRows : '<div style="font-size:12px;color:var(--text3);padding:4px 0">Belum ada data deadline</div>'}
+                </div>
+                ${railFooterHtml}`;
+              } else {
+                railHtml = `
                 <div class="od-rail-kpis">
                   <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
                   <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
@@ -10189,6 +10221,7 @@
                   ${riwayatHtml}
                 </div>
                 ${railFooterHtml}`;
+              }
             }
             // ── SET innerHTML ──
             document.getElementById('mo-ord-main').innerHTML = mainHtml;
@@ -15411,6 +15444,7 @@
             if (!document.querySelector('.overlay.on')) _modalZ = MODAL_BASE_Z;
             // Reset back flag when closing order modal
             if (id === 'mo-ord') {
+              el?.classList.remove('timeline-card-mode');
               _backToPembukuan = false;
               _ordModalSource = setState('_ordModalSource', 'penjualan');
               _ordSnapshot = setState('_ordSnapshot', false);
