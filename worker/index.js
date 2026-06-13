@@ -1937,6 +1937,83 @@ async function handleAttachmentImage(request, env, origin, orderId, attachmentId
   });
 }
 
+// Public — <img src> cannot carry auth headers; URL must be a trello.com/S3 URL
+async function handleTrelloProxyImage(request, env, origin) {
+  const url = new URL(request.url).searchParams.get('url');
+  if (!url) return err('Parameter url diperlukan', 400, origin);
+
+  const isTrelloCom = url.startsWith('https://trello.com/') || url.startsWith('https://api.trello.com/');
+  const isTrelloS3  = url.includes('.amazonaws.com/');
+  if (!isTrelloCom && !isTrelloS3) return err('URL tidak valid', 400, origin);
+
+  const key   = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
+
+  let fetchUrl;
+  if (isTrelloCom) {
+    const apiUrl = url.replace('https://trello.com/', 'https://api.trello.com/');
+    const sep = apiUrl.includes('?') ? '&' : '?';
+    fetchUrl = `${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+  } else {
+    fetchUrl = url; // S3 CDN — public, no auth needed
+  }
+
+  let imgRes;
+  try { imgRes = await fetch(fetchUrl); } catch { return err('Gagal menghubungi Trello', 502, origin); }
+  if (!imgRes.ok) return err(`Trello: ${imgRes.status}`, 502, origin);
+
+  return new Response(imgRes.body, {
+    status: 200,
+    headers: {
+      'Content-Type': imgRes.headers.get('Content-Type') || 'image/jpeg',
+      'Cache-Control': 'private, max-age=3600',
+      'Access-Control-Allow-Origin': origin || '*',
+    },
+  });
+}
+
+// Protected — boards/cards data for trello-archive page
+async function handleTrello(request, env, origin, subpath) {
+  if (request.method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+
+  const key   = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
+
+  const auth = `key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+
+  if (subpath === 'boards') {
+    const res = await fetch(`https://api.trello.com/1/members/me/boards?${auth}&fields=id,name,url,dateLastActivity&filter=open`);
+    if (!res.ok) return err(`Trello error: ${res.status}`, 502, origin);
+    return new Response(res.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || '*', 'Access-Control-Allow-Credentials': 'true' } });
+  }
+
+  const boardCardsMatch = subpath.match(/^boards\/([^/]+)\/closed-cards$/);
+  if (boardCardsMatch) {
+    const boardId = boardCardsMatch[1];
+    const res = await fetch(
+      `https://api.trello.com/1/boards/${boardId}/cards/closed?${auth}` +
+      `&fields=id,name,desc,url,dateLastActivity,labels,badges,cover` +
+      `&attachments=true&attachment_fields=id,name,url,bytes,mimeType,previews`,
+    );
+    if (!res.ok) return err(`Trello error: ${res.status}`, 502, origin);
+    return new Response(res.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || '*', 'Access-Control-Allow-Credentials': 'true' } });
+  }
+
+  const cardActionsMatch = subpath.match(/^cards\/([^/]+)\/actions$/);
+  if (cardActionsMatch) {
+    const cardId = cardActionsMatch[1];
+    const filter = new URL(request.url).searchParams.get('filter') || 'commentCard,updateCard';
+    const limit  = new URL(request.url).searchParams.get('limit')  || '50';
+    const res = await fetch(`https://api.trello.com/1/cards/${cardId}/actions?${auth}&filter=${encodeURIComponent(filter)}&limit=${limit}`);
+    if (!res.ok) return err(`Trello error: ${res.status}`, 502, origin);
+    return new Response(res.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || '*', 'Access-Control-Allow-Credentials': 'true' } });
+  }
+
+  return err('Not found', 404, origin);
+}
+
 async function handleOrderTrelloCard(request, env, origin, orderId) {
   if (request.method !== 'PUT') return err('Method tidak diizinkan', 405, origin);
   let body;
@@ -2360,6 +2437,11 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
       if (m && request.method === 'GET') return handleAttachmentImage(request, env, origin, m[1], m[2]);
     }
 
+    // ── TRELLO IMAGE PROXY (public, Trello URL validation is the gate) ────────
+    if (path === '/trello/proxy-image' && request.method === 'GET') {
+      return handleTrelloProxyImage(request, env, origin);
+    }
+
     // ── PROTECTED ROUTES ─────────────────────────────────────────────────────
     const user = await requireAuth(request, env);
     if (!user) {
@@ -2408,6 +2490,7 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         handleLeads,
         handleTasks,
         handleDeadlines,
+        handleTrello,
       },
     });
     if (routed) return routed;

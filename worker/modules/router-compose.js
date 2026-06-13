@@ -33,6 +33,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleTasks,
     handleDeadlines,
     handleAttachmentImage,
+    handleTrello,
   } = handlers;
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
@@ -139,6 +140,9 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (leadsMatch) return handleLeads(request, env, origin, leadsMatch[1] || null);
 
   // ── Phase 2: Tasks + Deadlines ──
+  const trelloMatch = path.match(/^\/trello\/(.+)$/);
+  if (trelloMatch) return handleTrello(request, env, origin, trelloMatch[1]);
+
   const taskSubMatch = path.match(/^\/tasks\/([^/]+)\/(complete|block|unblock)$/);
   if (taskSubMatch) return handleTasks(request, env, origin, taskSubMatch[1], taskSubMatch[2], user);
 
