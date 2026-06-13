@@ -138,12 +138,45 @@ Ini berlaku otomatis — user tidak perlu mengingatkan setiap saat.
 - Trial balance, general ledger, reconciliation = sensitive data — hanya authenticated user
 - No per-role restriction saat ini (semua auth user bisa akses); dapat ditambah later jika perlu
 
+### Order Status Lifecycle & Cancellation Safety
+
+Valid transitions:
+- draft → confirmed → design_in_progress → ... → done
+- design_in_progress → design_review → design_approved → ready_for_production → in_production → production_done → handover_pending → (picked_up | installation_scheduled) → (done | installation_done → done)
+- Any status → cancelled (except done is terminal — cannot cancel done order)
+
+**Safety note:** Order status is immutable once 'done'. If post-done cancellation becomes a business requirement, implement journal reversal logic in `orders-core-handler.js` before allowing that transition.
+
+**Why terminal:** Journals are created at 'done' status. Reversing requires complex GL reconciliation. Current design prevents that complexity by making done irreversible.
+
+### Order Types Reference
+
+Current schema allows: design_prod, file_prod, retail, direct
+
+**In use:**
+- `design_prod` (Produksi) → Revenue COA 4-1002 (Pendapatan Project)
+- `direct` (Direct order) → Revenue COA 4-1001 (Pendapatan Retail)
+
+**Deprecated/unused (kept for backward compat):**
+- `file_prod` (was: file-based production) — not exposed in UI, no active orders
+- `retail` (was: retail/small orders) — not exposed in UI, no active orders
+
+**Action if reviving:** Update UI + handler if these types become needed; no schema changes required.
+
+### Tax Columns (PKP Processing)
+
+- `tax_ppn` (boolean, default false) — when true, auto-journal 11% PPN Keluaran (2-1003) at order done
+- `tax_pph` (boolean, default false) — when true, auto-journal 2% PPh 23 (1-1400) at order done
+- Journals fire via `ctx.waitUntil()` in `orders-core-handler.js:599-623` when order status → done
+
+See: `worker/modules/orders-core-handler.js:600-602, 599-623`
+
 ### Referensi Files
 - `worker/modules/journal-helper.js` — `createJournalEntry()` helper
-- `worker/modules/orders-core-handler.js` — revenue+COGS+tax journal + hpp fallback logic (line 467-545)
+- `worker/modules/orders-core-handler.js` — revenue+COGS+tax journal + hpp fallback logic (line 467-625)
 - `worker/modules/finance/handler.ts` — semua endpoints
 - `worker/modules/finance/engine.ts` — report builders
-- `supabase/migrations/20260614*` — journal extend + COA seed + closed_periods table
+- `supabase/migrations/20260614*` — journal extend + COA seed + closed_periods table + tax/customer columns
 
 ## GitHub Repository
 
