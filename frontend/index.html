@@ -10300,10 +10300,34 @@
             'user-manager': 'User Manager',
             'template': 'Template Dokumen',
           };
+          const PAGE_PERM_MAP = [
+            { perm: 'dashboard',   page: 'dash' },
+            { perm: 'penjualan',   page: 'penjualan' },
+            { perm: 'timeline',    page: 'timeline' },
+            { perm: 'pengadaan',   page: 'pengadaan' },
+            { perm: 'keuangan',    page: 'keuangan' },
+            { perm: 'pelanggan',   page: 'pelanggan' },
+            { perm: 'database',    page: 'database' },
+            { perm: 'supplier',    page: 'supplier' },
+            { perm: 'produk',      page: 'produk' },
+            { perm: 'calc',        page: 'calc' },
+            { perm: 'katalog',     page: 'katalog' },
+            { perm: 'marketing',   page: 'leads' },
+            { perm: 'absensi',     page: 'absensi' },
+            { perm: 'settings',    page: 'settings' },
+            { perm: 'user_manager',page: 'user-manager' },
+            { perm: 'media',       page: 'media' },
+            { perm: 'blog',        page: 'blog' },
+            { perm: 'portfolio',   page: 'portfolio' },
+            { perm: 'template',    page: 'template' },
+          ];
+
           function go(p, _fromPop = false) {
-            // Cek permission — kalau tidak punya akses, abaikan (sudah di-handle showApp)
             const pageEl = document.getElementById('page-' + p);
             if (!pageEl) return;
+            // Permission check — blok akses langsung via URL hash atau console
+            const _perm = PAGE_PERM_MAP.find(m => m.page === p);
+            if (_perm && !hasPermission(_perm.perm)) return;
             if (!_fromPop) history.pushState({ page: p }, '', '#' + p);
             document
               .querySelectorAll('.page')
@@ -23258,23 +23282,6 @@
             buildPills();
             rDevPanel();
             // Navigasi ke halaman pertama yang diizinkan
-            const PAGE_PERM_MAP = [
-              { perm: 'dashboard',   page: 'dash' },
-              { perm: 'penjualan',   page: 'penjualan' },
-              { perm: 'timeline',    page: 'timeline' },
-              { perm: 'pengadaan',   page: 'pengadaan' },
-              { perm: 'keuangan',    page: 'keuangan' },
-              { perm: 'pelanggan',   page: 'pelanggan' },
-              { perm: 'database',    page: 'database' },
-              { perm: 'supplier',    page: 'supplier' },
-              { perm: 'produk',      page: 'produk' },
-              { perm: 'calc',        page: 'calc' },
-              { perm: 'katalog',     page: 'katalog' },
-              { perm: 'marketing',   page: 'leads' },
-              { perm: 'absensi',     page: 'absensi' },
-              { perm: 'settings',    page: 'settings' },
-              { perm: 'user_manager',page: 'user-manager' },
-            ];
             const firstAllowed = PAGE_PERM_MAP.find(({ perm }) => hasPermission(perm));
             const _hashPage = location.hash.slice(1);
             const _hashPerm = PAGE_PERM_MAP.find(m => m.page === _hashPage);
