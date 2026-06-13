@@ -3359,6 +3359,7 @@
                 </svg>
               </button>
             </div>
+            <div class="od-hero" id="mo-ord-hero"></div>
             <div class="od-split">
               <div class="od-split-main" id="mo-ord-main"></div>
               <div class="od-split-rail" id="mo-ord-rail"></div>
@@ -6154,6 +6155,13 @@
               renderOrdModal();
             }
             inp.disabled = false;
+          }
+
+          function odRailTab(btn, pane) {
+            const rail = btn.closest('.od-split-rail');
+            if (!rail) return;
+            rail.querySelectorAll('.od-rail-tab-btn').forEach(b => b.classList.toggle('on', b === btn));
+            rail.querySelectorAll('.od-rail-tab-pane').forEach(p => p.classList.toggle('on', p.id === 'od-rtab-' + pane));
           }
 
           async function toggleChecklistItem(taskId, checked) {
@@ -9875,24 +9883,21 @@
               if (key === 'delivery')   return ['picked_up', 'installation_done', 'done'].includes(ordSt) ? 'stg-done' : ['production_done', 'handover_pending', 'installation_scheduled'].includes(ordSt) ? 'stg-act' : '';
               return '';
             };
-            const stageTimelineHtml = `
-              <div class="od-progress-card">
-                <div class="od-section-title" style="margin-bottom:8px">Progres Pengerjaan</div>
-                <div class="od-stage-row">
-                  ${_stageKeys.map((key, i) => {
-                    const cls = getStageCls(key);
-                    const isLast = i === _stageKeys.length - 1;
-                    const sdRow = sdRows.find(r => r.stage === key);
-                    const dlTxt = sdRow?.days_left != null && sdRow.computed_status !== 'completed'
-                      ? (sdRow.days_left < 0 ? `${Math.abs(sdRow.days_left)}h lalu` : sdRow.days_left === 0 ? 'Hari ini' : `${sdRow.days_left}h`)
-                      : '';
-                    return `<div class="od-stage-node ${cls}">
-                        <div class="od-stage-dot">${cls === 'stg-done' ? '✓' : String(i + 1)}</div>
-                        <span class="od-stage-label">${_stageLbls[key]}</span>
-                        ${dlTxt ? `<span style="font-size:9px;color:${cls === 'stg-act' ? 'var(--warning)' : 'var(--text3)'}">${dlTxt}</span>` : ''}
-                      </div>${!isLast ? `<div class="od-stage-line ${cls === 'stg-done' ? 'fill' : ''}"></div>` : ''}`;
-                  }).join('')}
-                </div>
+            const stageHeroHtml = `
+              <div class="od-stage-row">
+                ${_stageKeys.map((key, i) => {
+                  const cls = getStageCls(key);
+                  const isLast = i === _stageKeys.length - 1;
+                  const sdRow = sdRows.find(r => r.stage === key);
+                  const dlTxt = sdRow?.days_left != null && sdRow.computed_status !== 'completed'
+                    ? (sdRow.days_left < 0 ? `${Math.abs(sdRow.days_left)}h lalu` : sdRow.days_left === 0 ? 'Hari ini' : `${sdRow.days_left}h`)
+                    : '';
+                  return `<div class="od-stage-node ${cls}">
+                      <div class="od-stage-dot">${cls === 'stg-done' ? '&#10003;' : String(i + 1)}</div>
+                      <span class="od-stage-label">${_stageLbls[key]}</span>
+                      ${dlTxt ? `<span style="font-size:9px;color:${cls === 'stg-act' ? 'var(--warning)' : 'var(--text3)'}">${dlTxt}</span>` : ''}
+                    </div>${!isLast ? `<div class="od-stage-line ${cls === 'stg-done' ? 'fill' : ''}"></div>` : ''}`;
+                }).join('')}
               </div>`;
             // ── Next task card ──
             const _taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
@@ -10048,6 +10053,25 @@
                 </div>
               </div>`;
             // ══ BUILD LEFT SIDE (main) ══
+            const catatanHtml = (canEditCatatan || o.catatan) ? `
+              <div class="od-section">
+                <div class="od-section-title">Catatan</div>
+                ${canEditCatatan
+                  ? `<textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical;margin:0" onblur="saveOrdCatatan(this.value)">${esc(o.catatan || '')}</textarea>
+                     <div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:4px"></div>`
+                  : `<div style="font-size:13px;color:${o.catatan ? 'var(--text)' : 'var(--text3)'};line-height:1.5;white-space:pre-wrap">${esc(o.catatan || '—')}</div>`
+                }
+              </div>` : '';
+            const checklistMainHtml = !isDraft ? `
+              <div class="od-section">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:${_taskCount > 0 ? '6px' : '8px'}">
+                  <div class="od-section-title" style="margin:0">Checklist</div>
+                  ${_taskCount > 0 ? `<span style="font-size:11px;font-weight:700;color:var(--text3)">${_doneCount}/${_taskCount}</span>` : ''}
+                </div>
+                ${_taskCount > 0 ? `<div class="od-paybar-slim" style="margin-bottom:8px"><div class="od-paybar-slim-fill" style="width:${Math.round(_doneCount / _taskCount * 100)}%"></div></div>` : ''}
+                <div class="od-check-list">${checklistItemsHtml}</div>
+                ${checklistFormHtml}
+              </div>` : '';
             const mainHtml = `
               ${snapBannerHtml}
               ${orderTypeSectionHtml}
@@ -10089,13 +10113,8 @@
                   ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${showFinanceValues ? '<span style="text-align:right">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}`
                   : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
               </div>
-              <details class="od-acc">
-                <summary><span>Catatan</span>${o.catatan ? `<span class="od-acc-meta">${esc(o.catatan.slice(0,40))}${o.catatan.length>40?'…':''}</span>` : ''}</summary>
-                <div class="od-acc-body"><div class="od-section">
-                  <textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical" ${canEditCatatan ? `onblur="saveOrdCatatan(this.value)"` : 'disabled'}>${esc(o.catatan || '')}</textarea>
-                  ${canEditCatatan ? '<div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:4px"></div>' : ''}
-                </div></div>
-              </details>
+              ${checklistMainHtml}
+              ${catatanHtml}
               <details class="od-acc" id="ord-att-acc">
                 <summary><span>Lampiran (${_ojAttachments.length})</span></summary>
                 <div class="od-acc-body"><div class="od-section">
@@ -10147,15 +10166,6 @@
                 ${railFooterHtml}`;
             } else {
               railHtml = `
-                ${stageTimelineHtml}
-                <div class="od-check-card">
-                  <div class="od-check-head">
-                    <div class="od-section-title" style="margin:0">Checklist</div>
-                    ${_taskCount > 0 ? `<span style="font-size:11px;font-weight:700;color:var(--text3)">${_doneCount}/${_taskCount}</span>` : ''}
-                  </div>
-                  <div class="od-check-list">${checklistItemsHtml}</div>
-                  ${checklistFormHtml}
-                </div>
                 ${showFinanceValues ? `<div>
                   <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
                   <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
@@ -10166,19 +10176,23 @@
                 </div>` : ''}
                 ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
                 ${payFormHtml}
-                ${sdRows.length ? `<details class="od-acc od-rail-card">
-                  <summary><span>Deadline Tahapan</span></summary>
-                  <div class="od-acc-body"><div class="od-section">${stageDeadlineRows || '<div style="font-size:12px;color:var(--text3)">Belum ada data deadline</div>'}</div></div>
-                </details>` : ''}
-                <details class="od-acc od-rail-card">
-                  <summary><span>Riwayat</span><span class="od-acc-meta">${_ojTimeline.length} aktivitas</span></summary>
-                  <div class="od-acc-body"><div class="od-section">${riwayatHtml}</div></div>
-                </details>
+                <div class="od-rail-tabs">
+                  <button class="od-rail-tab-btn on" onclick="odRailTab(this,'dl')">Deadline</button>
+                  <button class="od-rail-tab-btn" onclick="odRailTab(this,'act')">Aktivitas</button>
+                </div>
+                <div id="od-rtab-dl" class="od-rail-tab-pane on">
+                  ${sdRows.length ? stageDeadlineRows : '<div style="font-size:12px;color:var(--text3);padding:4px 0">Belum ada data deadline</div>'}
+                </div>
+                <div id="od-rtab-act" class="od-rail-tab-pane">
+                  ${riwayatHtml}
+                </div>
                 ${railFooterHtml}`;
             }
             // ── SET innerHTML ──
             document.getElementById('mo-ord-main').innerHTML = mainHtml;
             document.getElementById('mo-ord-rail').innerHTML = railHtml;
+            const _heroEl = document.getElementById('mo-ord-hero');
+            if (_heroEl) { _heroEl.classList.toggle('show', !isDraft); _heroEl.innerHTML = !isDraft ? stageHeroHtml : ''; }
             // ── Post-render date picker ──
             dpInitFromEl('ord-deadline-inp', { ph: 'Pilih deadline', disabled: lockOrdEdits, onChange: v => saveOrdDeadline(v) });
             // ── Post-render ──

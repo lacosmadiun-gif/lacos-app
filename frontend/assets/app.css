@@ -3461,7 +3461,7 @@
           }
 
           /* ── Modal Order: Split Layout ── */
-          .od-modal-split {width: 900px !important;ma;max-height: 92vh;overflow: hidden !important;display: flex !important;flex-direction: column !important;}
+          .od-modal-split {width: 980px !important;max-height: 92vh;overflow: hidden !important;display: flex !important;flex-direction: column !important;}
           .od-split { display: grid; grid-template-columns: 1.45fr 1fr; flex: 1; min-height: 0; overflow: hidden; }
           .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
           .od-split-rail {padding: 14px 16px;display: flex;flex-direction: column;gap: 10px;background: var(--bg1);border-left: 1px solid var(--border);overflow-y: auto;scrollbar-width: thin;scrollbar-color: var(--border2) transparent;}
@@ -3508,7 +3508,16 @@
             .od-split { grid-template-columns: 1fr; }
             .od-split-rail { border-left: none; border-top: 1px solid var(--border); max-height: 45vh; }
             .od-snapshot-grid { grid-template-columns: 1fr; }
+            .od-hero .od-stage-row { max-width: 100%; }
           }
+          .od-hero { padding: 8px 20px 10px; background: var(--bg1); border-bottom: 1px solid var(--border); flex-shrink: 0; display: none; }
+          .od-hero.show { display: block; }
+          .od-hero .od-stage-row { max-width: 420px; }
+          .od-rail-tabs { display: flex; border-bottom: 1px solid var(--border); margin: -14px -16px 12px; }
+          .od-rail-tab-btn { padding: 8px 14px; font-size: 11px; font-weight: 700; color: var(--text3); border-bottom: 2px solid transparent; cursor: pointer; background: none; border-top: none; border-left: none; border-right: none; font-family: var(--font); transition: color .15s, border-color .15s; }
+          .od-rail-tab-btn.on { color: var(--text); border-bottom-color: var(--acc); }
+          .od-rail-tab-pane { display: none; flex-direction: column; }
+          .od-rail-tab-pane.on { display: flex; }
 
           /* ── Calc satuan dimensi pills ── */
           .dim-pill {

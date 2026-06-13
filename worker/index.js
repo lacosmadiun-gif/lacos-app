@@ -1947,26 +1947,43 @@ async function handleTrelloProxyImage(request, env, origin) {
   const token = env.TRELLO_API_TOKEN;
   if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
 
-  let imgRes;
-  if (!isTrelloCom) {
-    // S3 CDN — public, no auth needed
-    try { imgRes = await fetch(url); } catch { return err('Gagal menghubungi CDN', 502, origin); }
-  } else if (url.includes('/download/')) {
-    // Web download URL: fetch with OAuth header → Trello redirects to S3 → CF follows transparently
-    // Authorization header is stripped on cross-origin redirect (trello.com → amazonaws.com) so S3 is fine
-    try {
-      imgRes = await fetch(url, {
-        headers: { 'Authorization': `OAuth oauth_consumer_key="${key}", oauth_token="${token}"` },
-      });
-    } catch { return err('Gagal menghubungi Trello', 502, origin); }
-  } else {
-    // Other api.trello.com endpoints — query params auth
-    const apiUrl = url.replace('https://trello.com/', 'https://api.trello.com/');
-    const sep = apiUrl.includes('?') ? '&' : '?';
-    const fetchUrl = `${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
-    try { imgRes = await fetch(fetchUrl); } catch { return err('Gagal menghubungi Trello', 502, origin); }
+  // S3/CDN URLs are public; Trello URLs need auth fallback variants.
+  if (isTrelloS3) {
+    const imgRes = await fetch(url).catch(() => null);
+    if (!imgRes?.ok) return err('Gagal menghubungi CDN', 502, origin);
+    return new Response(imgRes.body, {
+      status: 200,
+      headers: {
+        'Content-Type': imgRes.headers.get('Content-Type') || 'image/jpeg',
+        'Cache-Control': 'private, max-age=3600',
+        'Access-Control-Allow-Origin': origin || '*',
+      },
+    });
   }
-  if (!imgRes.ok) return err(`Trello: ${imgRes.status}`, 502, origin);
+
+  const apiUrl = url.replace('https://trello.com/', 'https://api.trello.com/');
+  const sep    = apiUrl.includes('?') ? '&' : '?';
+  const oauth  = { 'Authorization': `OAuth oauth_consumer_key="${key}", oauth_token="${token}"` };
+
+  let imgRes = null, lastStatus = 0;
+
+  // Attempt 1: api.trello.com + key+token query params
+  try { imgRes = await fetch(`${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`); lastStatus = imgRes.status; } catch { imgRes = null; }
+
+  // Attempt 2: original trello.com + OAuth header (works when api.trello.com lacks the route)
+  if (!imgRes?.ok) {
+    try { imgRes = await fetch(url, { headers: oauth }); lastStatus = imgRes.status; } catch { imgRes = null; }
+  }
+
+  // Attempt 3: api.trello.com + OAuth header
+  if (!imgRes?.ok) {
+    try { imgRes = await fetch(apiUrl, { headers: oauth }); lastStatus = imgRes.status; } catch { imgRes = null; }
+  }
+
+  if (!imgRes?.ok) {
+    console.error('[trello-proxy-image]', lastStatus, url?.substring(0, 100));
+    return err(`Gambar tidak dapat diakses (${lastStatus})`, 502, origin);
+  }
 
   return new Response(imgRes.body, {
     status: 200,

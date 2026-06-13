@@ -144,10 +144,10 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (trelloMatch) return handleTrello(request, env, origin, trelloMatch[1]);
 
   const taskSubMatch = path.match(/^\/tasks\/([^/]+)\/(complete|block|unblock)$/);
-  if (taskSubMatch) return handleTasks(request, env, origin, taskSubMatch[1], taskSubMatch[2], user);
+  if (taskSubMatch) return handleTasks(request, env, origin, taskSubMatch[1], taskSubMatch[2], user, ctx);
 
   const taskMatch = path.match(/^\/tasks(?:\/([^/]+))?$/);
-  if (taskMatch) return handleTasks(request, env, origin, taskMatch[1] || null, null, user);
+  if (taskMatch) return handleTasks(request, env, origin, taskMatch[1] || null, null, user, ctx);
 
   if (path === '/deadlines') return handleDeadlines(request, env, origin, null, 'list', user);
 
