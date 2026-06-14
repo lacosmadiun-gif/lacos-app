@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260614-lazy-template';
+  globalScope.APP_MODULE_VERSION = '20260614-lazy-marketing';
 
   globalScope.APP_MODULE_SCRIPTS = [
     'core/runtime-config.js',
@@ -46,8 +46,6 @@
     'pages/brand-logos.js',
     'pages/neon-fonts.js',
     'pages/public-catalog.js',
-    'pages/portfolio.js',
-    'pages/blog.js',
     'core/media-utils.js',
     'pages/media.js',
     'pages/product-photos.js',
@@ -68,6 +66,12 @@
     template: [
       'pages/pdf-template-manager.js',
       'pages/pdf-visual-designer.js',
+    ],
+    portfolio: [
+      'pages/portfolio.js',
+    ],
+    blog: [
+      'pages/blog.js',
     ],
   };
 })(window);
