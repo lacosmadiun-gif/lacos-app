@@ -1,13 +1,16 @@
 (function attachModuleLoader(globalScope, documentRef) {
   const currentScript = documentRef.currentScript;
   const moduleBaseUrl = currentScript ? new URL('./', currentScript.src) : new URL('./modules/', documentRef.baseURI);
+  const assetVersion = globalScope.APP_MODULE_VERSION || '';
   const scripts = globalScope.APP_MODULE_SCRIPTS || [];
   const pageModules = globalScope.APP_PAGE_MODULES || {};
   const loadedScripts = new Set();
   const loadingScripts = new Map();
 
   function moduleUrl(path) {
-    return new URL(path, moduleBaseUrl).href;
+    const url = new URL(path, moduleBaseUrl);
+    if (assetVersion) url.searchParams.set('v', assetVersion);
+    return url.href;
   }
 
   function preloadScripts(paths) {

@@ -1,4 +1,6 @@
 (function attachModuleManifest(globalScope) {
+  globalScope.APP_MODULE_VERSION = '20260614-lazy-template';
+
   globalScope.APP_MODULE_SCRIPTS = [
     'core/runtime-config.js',
     'core/shell-ui.js',
