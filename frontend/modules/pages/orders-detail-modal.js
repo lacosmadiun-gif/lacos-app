@@ -494,7 +494,7 @@
                   </div>
                   <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
                 </div>
-                <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px">
+                <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:6px">
                   <div style="position:relative">
                     <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
                       oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
@@ -505,9 +505,6 @@
                     onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                   <input class="inp" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
                     onblur="saveOrdEmail(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-                </div>
-                <div style="display:grid;grid-template-columns:1.4fr 2fr;gap:6px;margin-top:6px">
-                  <div></div>
                   <div class="dp-wrap" id="ord-deadline-inp-wrap" style="display:block"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')" style="width:100%;${lockOrdEdits?'opacity:.5;pointer-events:none':''}"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih deadline'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
                 </div>
               </div>`;
