@@ -92,6 +92,9 @@ export interface OrderItemRow {
   hpp:  number | string | null;
   h:    number | string | null;
   tipe: string;
+  // Mixed jasa model fields (from products join via ref_id)
+  is_service?:    boolean | null;
+  service_type?:  string  | null;
 }
 
 export interface MaterialCostRow {

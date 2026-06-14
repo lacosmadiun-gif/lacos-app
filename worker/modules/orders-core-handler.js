@@ -495,20 +495,30 @@ export function createOrdersCoreHandler({
         // Ambil item (untuk DPP + HPP) dan total pembayaran yang sudah diterima.
         // Data ini di-fetch di sini (sebelum response) sehingga COGS warnings bisa
         // dikembalikan ke frontend dalam response yang sama.
-        const [itemsRes, paysRes, matsRes] = await Promise.all([
+        const [itemsRes, paysRes, matsRes, prodsRes] = await Promise.all([
           sbFetch(env, `/order_items?order_id=eq.${id}&select=ref_id,material_id,qty,satuan,harga_satuan,hpp,tipe,nama`),
           sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
           sbFetch(env, '/materials?select=id,harga_beli,vol_1,unit_1,vol_2,unit_2&limit=2000'),
+          // Fetch product master to get is_service / service_type for COGS routing
+          sbFetch(env, '/products?select=id,is_service,service_type&limit=2000'),
         ]);
         const itemsDone = Array.isArray(itemsRes.data) ? itemsRes.data : [];
         const paysDone  = Array.isArray(paysRes.data)  ? paysRes.data  : [];
         const matById   = new Map((Array.isArray(matsRes.data) ? matsRes.data : []).map(m => [m.id, m]));
+        // prodById: ref_id on order_items of tipe='produk' matches products.id
+        const prodById  = new Map((Array.isArray(prodsRes.data) ? prodsRes.data : []).map(p => [p.id, p]));
 
         const subDone = itemsDone.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
         const dppDone = subDone * (1 - (Number(updated?.diskon) || 0) / 100);
         const sumPaid = paysDone.reduce((s, p) => s + (Number(p.nominal) || 0), 0);
 
         // ── 2. COGS computation (eager, before response, so warnings surface to frontend) ──
+        // Mixed jasa model: items are routed into 3 buckets:
+        //   A) tipe='material'                        → Dr 5-1001 HPP / Cr 1-1300 Persediaan
+        //   B) tipe='produk', is_service=true, 'vendor' → Dr 5-2004 Biaya Jasa Vendor / Cr 2-1002 Hutang Usaha
+        //   C) tipe='produk', is_service=true, 'in-house' → NO journal (cost is already in payroll 5-2001)
+        //   D) tipe='produk', is_service=false (regular product) → Dr 5-1001 HPP / Cr 1-1300 Persediaan
+        //
         // HPP per item: order_items.hpp adalah biaya PER-UNIT (per base unit untuk
         // material berdimensi), bukan total. Konversi qty mengikuti logika modal order.
         //
@@ -521,58 +531,83 @@ export function createOrdersCoreHandler({
         //   - produk: catat warning — COGS tidak bisa dihitung, profit menjadi inflated.
         //   Logika ini selaras dengan fallback di finance/engine.ts buildOrderPL (C2).
         let hppRounded = 0;
+        let vendorJasaRounded = 0;
         {
           const cogsWarnings = [];
-          const hppTotal = itemsDone.reduce((s, it) => {
+          let materialHppTotal = 0;
+          let vendorJasaTotal  = 0;
+
+          for (const it of itemsDone) {
             const qty = Number(it.qty) || 0;
-            if (qty <= 0) return s;
+            if (qty <= 0) continue;
 
             if (it.tipe === 'material') {
+              // Bucket A: physical material → 5-1001 HPP / 1-1300 Persediaan
               const mat = matById.get(it.ref_id || it.material_id);
               if (!mat) {
-                // Material tidak ditemukan — gunakan hpp tersimpan sebagai last resort
                 const frozenPerUnit = Number(it.hpp) || 0;
                 if (frozenPerUnit <= 0) {
                   cogsWarnings.push(`Item "${it.nama || it.ref_id}" (material): HPP 0, material tidak ditemukan — COGS tidak dihitung`);
-                  return s;
+                  continue;
                 }
-                return s + qty * frozenPerUnit;
+                materialHppTotal += qty * frozenPerUnit;
+                continue;
               }
               const liveHargaBeli = Number(mat.harga_beli) || 0;
               const frozenHpp     = Number(it.hpp) || 0;
-              // Re-snapshot (C3): gunakan live harga_beli, bukan hpp yang di-freeze saat add
+              // Re-snapshot (C3): gunakan live harga_beli
               const perUnit = liveHargaBeli || frozenHpp;
               if (perUnit <= 0) {
                 cogsWarnings.push(`Item "${it.nama || it.ref_id}" (material): HPP 0 dan harga_beli material juga 0 — COGS tidak dihitung`);
-                return s;
+                continue;
               }
-              // Audit trail jika harga berubah sejak add-time (C3 warning)
               if (frozenHpp > 0 && liveHargaBeli > 0 && Math.abs(liveHargaBeli - frozenHpp) > 0.01) {
                 cogsWarnings.push(`Material "${it.nama || it.ref_id}": HPP di-update dari ${frozenHpp} → ${liveHargaBeli} (re-snapshot saat selesai)`);
               }
-              // Fallback warning jika frozen hpp=0 tapi live harga_beli tersedia (C1)
               if (frozenHpp <= 0 && liveHargaBeli > 0) {
                 cogsWarnings.push(`Item "${it.nama || it.ref_id}": HPP saat tambah item = 0, menggunakan harga_beli material saat ini (${liveHargaBeli})`);
               }
-              return s + convertQtyToBase(qty, it.satuan, mat) * perUnit;
+              materialHppTotal += convertQtyToBase(qty, it.satuan, mat) * perUnit;
+              continue;
             }
 
-            // tipe='produk' (atau tipe lain): gunakan hpp tersimpan
+            // tipe='produk' (atau tipe lain) — route by service type
+            const prodMaster = prodById.get(it.ref_id);
+            if (prodMaster?.is_service === true) {
+              if (prodMaster.service_type === 'in-house') {
+                // Bucket C: in-house jasa — NO journal (cost in payroll 5-2001)
+                // Revenue is still included (order value), just no COGS entry here.
+                continue;
+              }
+              if (prodMaster.service_type === 'vendor') {
+                // Bucket B: vendor borongan → 5-2004 Biaya Jasa Vendor / 2-1002 Hutang Usaha
+                // Use harga_satuan as the per-order cost for vendor jasa
+                // (vendor's actual invoice amount matches the order line value)
+                const jasaCost = qty * (Number(it.harga_satuan) || 0);
+                if (jasaCost > 0) {
+                  vendorJasaTotal += jasaCost;
+                } else {
+                  cogsWarnings.push(`Item "${it.nama || it.ref_id}" (jasa vendor): harga 0 — biaya vendor tidak dijurnal`);
+                }
+                continue;
+              }
+            }
+
+            // Bucket D: regular product (is_service=false or not found in prodById)
             const perUnit = Number(it.hpp) || 0;
             if (perUnit <= 0) {
-              // C1: produk hpp=0 — tidak bisa fallback, catat warning
               const subAmt = qty * (Number(it.harga_satuan) || 0);
               if (subAmt > 0) {
                 cogsWarnings.push(`Item "${it.nama || it.ref_id}" (produk): HPP = 0, COGS tidak dihitung — profit menjadi inflated. Update HPP produk dan recalculate.`);
               }
-              return s;
+              continue;
             }
-            return s + qty * perUnit;
-          }, 0);
+            materialHppTotal += qty * perUnit;
+          }
 
-          // Semua COGS warnings masuk ke warnings utama → dikembalikan ke frontend di response
           cogsWarnings.forEach(w => warnings.push(w));
-          hppRounded = Math.round(hppTotal);
+          hppRounded        = Math.round(materialHppTotal);
+          vendorJasaRounded = Math.round(vendorJasaTotal);
         }
 
         // ── Journal writes: fire via waitUntil (tidak blok response) ──
@@ -597,8 +632,9 @@ export function createOrdersCoreHandler({
             }).catch(e => console.warn('[journal] order_done revenue gagal:', e.message));
           }
 
-          // ── 2. COGS / Perpetual Inventory: Dr 5-1001 HPP / Cr 1-1300 Persediaan ──
-          // hppRounded sudah dihitung eager di atas (dengan re-snapshot + fallback logic).
+          // ── 2a. COGS / Perpetual Inventory: Dr 5-1001 HPP / Cr 1-1300 Persediaan ──
+          // hppRounded = material items only (re-snapshot + fallback logic above).
+          // In-house jasa items are excluded (their cost lives in monthly payroll 5-2001).
           const { data: existingCogs } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&memo=like.HPP*&select=id&limit=1`);
           if ((!Array.isArray(existingCogs) || existingCogs.length === 0) && hppRounded > 0) {
             await createJournalEntry(sbFetch, env, {
@@ -611,6 +647,23 @@ export function createOrdersCoreHandler({
                 { coa_kode: '1-1300', debit: 0, kredit: hppRounded },
               ],
             }).catch(e => console.warn('[journal] order_done COGS gagal:', e.message));
+          }
+
+          // ── 2b. Vendor jasa cost: Dr 5-2004 Biaya Jasa Vendor / Cr 2-1002 Hutang Usaha ──
+          // vendorJasaRounded = sum of vendor-borongan service items.
+          // When the vendor invoice arrives, AP clears 2-1002 → 1-1102 via account transfer.
+          const { data: existingVendorJasa } = await sbFetch(env, `/journal_entries?source_type=eq.order_vendor_jasa&source_id=eq.${id}&select=id&limit=1`);
+          if ((!Array.isArray(existingVendorJasa) || existingVendorJasa.length === 0) && vendorJasaRounded > 0) {
+            await createJournalEntry(sbFetch, env, {
+              tanggal: todayDone,
+              memo: `Biaya Jasa Vendor — ${nomorDone}`,
+              source_type: 'order_vendor_jasa',
+              source_id: id,
+              lines: [
+                { coa_kode: '5-2004', debit: vendorJasaRounded, kredit: 0 },
+                { coa_kode: '2-1002', debit: 0, kredit: vendorJasaRounded },
+              ],
+            }).catch(e => console.warn('[journal] order_vendor_jasa gagal:', e.message));
           }
 
           // ── 3. Jurnal pajak: PPN Keluaran + PPh 23 (jika order PKP) ──

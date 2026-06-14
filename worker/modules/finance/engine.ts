@@ -107,26 +107,45 @@ export function buildOrderPL(
     .filter(p => p.order_id === order.id)
     .reduce((s, p) => s + n(p.nominal), 0);
 
-  // Fallback chain untuk COGS di laporan P&L:
-  //   material → hpp tersimpan || harga_beli live || kolom h (legacy)
-  //   produk/lain → hpp tersimpan || kolom h (legacy)
-  // PENTING: logika fallback ini harus selaras dengan COGS journal di
-  //   orders-core-handler.js (seksi "── 2. COGS ──") — C1+C2 alignment.
-  //   Jika satu diubah, ubah keduanya agar journal dan P&L report tidak diverge.
+  // Fallback chain untuk COGS di laporan P&L — mirrors 3-bucket routing in
+  // orders-core-handler.js (seksi "── 2. COGS ──") — C1+C2+mixed-jasa alignment.
+  //
+  // Bucket A: material                     → hpp tersimpan || harga_beli live || kolom h (legacy)
+  // Bucket B: produk, vendor jasa          → harga_satuan (vendor cost is the line value)
+  // Bucket C: produk, in-house jasa        → excluded (cost already in payroll 5-2001)
+  // Bucket D: produk, regular (not service)→ hpp tersimpan || kolom h (legacy)
+  //
+  // PENTING: If one side is changed, change both — journal and P&L must not diverge.
   const hpp = allItems
     .filter(it => it.order_id === order.id)
     .reduce((s, it) => {
       const qty  = n(it.qty);
+
       if (it.tipe === 'material') {
+        // Bucket A: physical material
         const mat = materials.get(String(it.ref_id || it.material_id || ''));
         if (mat) {
           const qtyBase = convertQtyToBase(qty, it.satuan, mat);
-          // Mirrors fallback from orders-core COGS journal (C1+C2):
-          // frozen hpp → live harga_beli → legacy h column
           const baseCost = n(it.hpp) || n(mat.harga_beli) || n(it.h);
           return s + qtyBase * baseCost;
         }
+        // material not found — fall back to frozen hpp
+        return s + qty * (n(it.hpp) || n(it.h));
       }
+
+      // Produk / other — check service type
+      if (it.is_service === true) {
+        if (it.service_type === 'in-house') {
+          // Bucket C: in-house jasa — exclude from COGS (cost in payroll)
+          return s;
+        }
+        if (it.service_type === 'vendor') {
+          // Bucket B: vendor jasa — cost = order line value (harga_satuan * qty)
+          return s + qty * n(it.harga_satuan);
+        }
+      }
+
+      // Bucket D: regular product
       const cost = n(it.hpp ?? it.h);
       return s + qty * cost;
     }, 0);

@@ -220,22 +220,53 @@ async function fetchPLOrders(
     sbFetch(env, `/order_payments?order_id=in.(${ids})&select=order_id,nominal`),
   ]);
 
-  const items = asArray<OrderItemRow>(rawItems);
+  const rawItemsList = asArray<OrderItemRow>(rawItems);
   const pays  = asArray<{ order_id: string; nominal: number | string }>(rawPays);
   const materialIds = [...new Set(
-    items
+    rawItemsList
       .filter(it => it.tipe === 'material')
       .map(it => it.ref_id || it.material_id)
       .filter(Boolean),
   )];
+  // Collect product ref_ids for service-type enrichment (non-material items)
+  const prodRefIds = [...new Set(
+    rawItemsList
+      .filter(it => it.tipe !== 'material' && it.ref_id)
+      .map(it => it.ref_id)
+      .filter(Boolean),
+  )];
+
   let materialMap = new Map();
-  if (materialIds.length) {
-    const { data: rawMats } = await sbFetch(
-      env,
-      `/materials?id=in.(${materialIds.join(',')})&select=id,harga_beli,unit,vol_1,unit_1,vol_2,unit_2`,
-    );
-    materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
-  }
+  let prodServiceMap = new Map<string, { is_service: boolean; service_type: string | null }>();
+  await Promise.all([
+    (async () => {
+      if (!materialIds.length) return;
+      const { data: rawMats } = await sbFetch(
+        env,
+        `/materials?id=in.(${materialIds.join(',')})&select=id,harga_beli,unit,vol_1,unit_1,vol_2,unit_2`,
+      );
+      materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
+    })(),
+    (async () => {
+      if (!prodRefIds.length) return;
+      const { data: rawProds } = await sbFetch(
+        env,
+        `/products?id=in.(${prodRefIds.join(',')})&select=id,is_service,service_type`,
+      );
+      prodServiceMap = new Map(
+        asArray<any>(rawProds).map(p => [p.id, { is_service: !!p.is_service, service_type: p.service_type ?? null }]),
+      );
+    })(),
+  ]);
+
+  // Enrich order items with is_service / service_type from product master
+  const items: OrderItemRow[] = rawItemsList.map(it => {
+    if (it.tipe !== 'material' && it.ref_id) {
+      const prod = prodServiceMap.get(it.ref_id);
+      if (prod) return { ...it, is_service: prod.is_service, service_type: prod.service_type };
+    }
+    return it;
+  });
 
   return orders.map(o => buildOrderPL(o, items, pays, materialMap));
 }
