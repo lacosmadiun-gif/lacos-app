@@ -29,6 +29,7 @@ desktop.ini
 # Editor
 .vscode/settings.json
 .idea/
+.claude/launch.json
 *.suo
 *.ntvs*
 *.njsproj
@@ -42,6 +43,16 @@ logs/
 # Local caches / generated backups
 .npm-cache/
 backups/
+frontend/.well-known/appspecific/
+DATA_DUMP_QUICK_REF.txt
+DEPLOYMENT_INSTRUCTIONS.md
+GAPS_IMPLEMENTATION_SUMMARY.md
+GAPS_IMPLEMENTATION_TEST_PLAN.md
+IMPLEMENTATION_SUMMARY.md
+check_pages_config.txt
+test_data_dump_enhancement.sh
+supabase/seed-3months-operational.sql
+supabase/local-only-migrations/20260614_seed_3months_operational.sql
 
 # Wrangler cache
 .wrangler/
