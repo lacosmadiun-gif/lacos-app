@@ -42,12 +42,19 @@
             { perm: 'template',    page: 'template' },
           ];
 
-          function go(p, _fromPop = false) {
+          async function go(p, _fromPop = false) {
             const pageEl = document.getElementById('page-' + p);
             if (!pageEl) return;
             // Permission check — blok akses langsung via URL hash atau console
             const _perm = PAGE_PERM_MAP.find(m => m.page === p);
             if (_perm && !hasPermission(_perm.perm)) return;
+            try {
+              await window.AppModuleLoader?.ensurePageModules?.(p);
+            } catch (error) {
+              console.error(error);
+              toast('Gagal memuat modul halaman', 'error');
+              return;
+            }
             if (!_fromPop) history.pushState({ page: p }, '', '#' + p);
             document
               .querySelectorAll('.page')

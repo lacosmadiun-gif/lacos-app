@@ -6,6 +6,8 @@
 
 - Scripts are loaded as classic browser scripts through `module-loader.js`, not ES modules yet.
 - Load order is centralized in `module-manifest.js` because most modules still share legacy globals.
+- Eager scripts are preloaded up front to reduce fetch waterfall while preserving sequential execution.
+- Page-level lazy modules live in `APP_PAGE_MODULES` and are loaded by `go(page)` before that page's render/load function runs.
 - Keep `./modules/core/app-state.js` in `<head>` before `runtime-config.js` creates `APP_STATE`.
 - Keep `runtime-config.js`, `shell-ui.js`, and `legacy-state.js` before page modules.
 - Keep finance partials before `finance-keuangan.js`, `finance-jurnal-coa.js`, and `finance-laporan.js`.
@@ -19,9 +21,16 @@
 2. `core/app-state.js` (head script)
 3. `module-manifest.js`
 4. `module-loader.js`
-5. The remaining ordered app modules listed in `APP_MODULE_SCRIPTS`.
+5. The remaining ordered eager app modules listed in `APP_MODULE_SCRIPTS`.
+6. Page-level lazy modules listed in `APP_PAGE_MODULES`, loaded only when their page is opened.
 
 When adding, removing, or moving a script after the head scripts, edit `frontend/modules/module-manifest.js` and update this README only if the dependency rules or domain map change.
+
+## Lazy Modules
+
+- `template`: `pages/pdf-template-manager.js`, `pages/pdf-visual-designer.js`
+
+Keep shared PDF export modules eager (`pdf-template-defaults.js`, `pdf-render-engine.js`) because finance and product exports can call them outside the Template page.
 
 ## Domain Map
 

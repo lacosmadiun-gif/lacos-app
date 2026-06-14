@@ -39,8 +39,6 @@
     'pages/settings.js',
     'pages/pdf-template-defaults.js',
     'pages/pdf-render-engine.js',
-    'pages/pdf-template-manager.js',
-    'pages/pdf-visual-designer.js',
     'pages/hero-media-settings.js',
     'pages/media-tabs.js',
     'pages/brand-logos.js',
@@ -63,4 +61,11 @@
     'core/app-init.js',
     'pages/finance-modals.js',
   ];
+
+  globalScope.APP_PAGE_MODULES = {
+    template: [
+      'pages/pdf-template-manager.js',
+      'pages/pdf-visual-designer.js',
+    ],
+  };
 })(window);
