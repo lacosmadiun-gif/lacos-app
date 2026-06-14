@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260614-lazy-marketing';
+  globalScope.APP_MODULE_VERSION = '20260614-lazy-media-controls';
 
   globalScope.APP_MODULE_SCRIPTS = [
     'core/runtime-config.js',
@@ -41,9 +41,6 @@
     'pages/settings.js',
     'pages/pdf-template-defaults.js',
     'pages/pdf-render-engine.js',
-    'pages/hero-media-settings.js',
-    'pages/media-tabs.js',
-    'pages/brand-logos.js',
     'pages/neon-fonts.js',
     'pages/public-catalog.js',
     'core/media-utils.js',
@@ -72,6 +69,11 @@
     ],
     blog: [
       'pages/blog.js',
+    ],
+    media: [
+      'pages/hero-media-settings.js',
+      'pages/brand-logos.js',
+      'pages/media-tabs.js',
     ],
   };
 })(window);

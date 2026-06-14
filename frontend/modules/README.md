@@ -31,6 +31,7 @@ When adding, removing, or moving a script after the head scripts, edit `frontend
 - `template`: `pages/pdf-template-manager.js`, `pages/pdf-visual-designer.js`
 - `portfolio`: `pages/portfolio.js`
 - `blog`: `pages/blog.js`
+- `media`: `pages/hero-media-settings.js`, `pages/brand-logos.js`, `pages/media-tabs.js`
 
 Keep shared PDF export modules eager (`pdf-template-defaults.js`, `pdf-render-engine.js`) because finance and product exports can call them outside the Template page.
 Keep shared media helpers eager (`core/media-utils.js`, `pages/media.js`) because Blog, Portfolio, Product photos, and CMS pickers share the same upload and media-library state.
