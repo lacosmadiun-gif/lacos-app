@@ -1968,7 +1968,7 @@
     .dp-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,41,58,.1)}
     .dp-ico{color:var(--text3);flex-shrink:0;transition:color .15s}
     .dp-trigger.open .dp-ico{color:var(--accent)}
-    .dp-val{flex:1;overflow:hidden;text-overflow:ellipsis}
+    .dp-val{flex:1;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;line-height:1}
     .dp-val.ph{color:var(--text3)}
     #dp-cal{position:fixed;z-index:99999;display:none;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);box-shadow:0 8px 32px rgba(0,0,0,.6);width:284px;overflow:hidden}
     #dp-cal.dp-open{display:block;animation:dpIn .12s ease}
