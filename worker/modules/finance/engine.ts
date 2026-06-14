@@ -342,6 +342,7 @@ export function buildTrialBalance(
 ): TrialBalanceReport {
   const rows: TrialBalanceRow[] = summaries
     .map(s => ({
+      coa_id:   s.coa_id,
       coa_kode: s.coa_kode,
       coa_nama: s.coa_nama,
       coa_tipe: s.coa_tipe,

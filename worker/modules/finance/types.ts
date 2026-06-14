@@ -197,6 +197,7 @@ export interface NeracaCoaReport {
 // ── Trial Balance ─────────────────────────────────────────────────────────────
 
 export interface TrialBalanceRow {
+  coa_id:    string;
   coa_kode:  string;
   coa_nama:  string;
   coa_tipe:  string;

@@ -475,6 +475,23 @@ export function createOrdersCoreHandler({
         const nomorDone = oldNomorOrder || updated?.nomor_order || id;
         const todayDone = new Date().toISOString().slice(0, 10);
 
+        // ── Closed-period guard: reject order-done if today's date falls in a locked period ──
+        // Posting journals into a closed period corrupts the GL — fail fast instead.
+        {
+          const { data: cpCheck } = await sbFetch(
+            env,
+            `/closed_periods?period_start=lte.${todayDone}&period_end=gte.${todayDone}&select=id,period_start,period_end&limit=1`,
+          );
+          if (Array.isArray(cpCheck) && cpCheck.length > 0) {
+            const cp = cpCheck[0];
+            return err(
+              `Periode ${cp.period_start} s/d ${cp.period_end} sudah ditutup — tidak bisa selesaikan order dalam periode terkunci. Buka kembali periode dulu dari menu Tutup Buku.`,
+              422,
+              origin,
+            );
+          }
+        }
+
         // Ambil item (untuk DPP + HPP) dan total pembayaran yang sudah diterima.
         // Data ini di-fetch di sini (sebelum response) sehingga COGS warnings bisa
         // dikembalikan ke frontend dalam response yang sama.

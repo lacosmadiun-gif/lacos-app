@@ -19,7 +19,8 @@
             if (!confirm(`Tutup periode hingga ${periodEnd}? Aksi ini tidak dapat dibatalkan.`)) return;
 
             try {
-              await api('POST', '/finance/close-period', { period_end: periodEnd });
+              // Backend reads period_end from query params, not body
+              await api('POST', `/finance/close-period?period_end=${encodeURIComponent(periodEnd)}`, {});
               alert('Periode berhasil ditutup');
               loadFinClosedPeriods().then(() => rFinPeriodClosing());
             } catch (e) {
@@ -31,7 +32,8 @@
             if (!confirm('Buka kembali periode? Hanya admin yang dapat melakukan ini.')) return;
 
             try {
-              await api('POST', '/finance/reopen-period', { period_id: periodId });
+              // Backend reads period_id from query params, not body
+              await api('POST', `/finance/reopen-period?period_id=${encodeURIComponent(periodId)}`, {});
               alert('Periode berhasil dibuka kembali');
               loadFinClosedPeriods().then(() => rFinPeriodClosing());
             } catch (e) {

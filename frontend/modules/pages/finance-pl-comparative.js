@@ -1,5 +1,8 @@
           // ── P&L COMPARATIVE (Laba-Rugi Komparasi) ──
-          let FIN_PL_COMPARATIVE = [];
+          // Backend returns: { period1, period2, revenue, hpp, laba_kotor, beban, laba_bersih, margin_pct }
+          // Each metric (except margin_pct) is: { period1: number, period2: number, variance: number, variance_pct: number|null }
+          // margin_pct is: { period1: number, period2: number }
+          let FIN_PL_COMPARATIVE = null; // raw response object
           let _plCompPeriod1 = null;
           let _plCompPeriod2 = null;
 
@@ -10,10 +13,10 @@
               if (period2) q += (q ? '&' : '') + `period2=${period2}`;
               const endpoint = q ? `/finance/pl-comparative?${q}` : '/finance/pl-comparative';
               const d = await api('GET', endpoint);
-              FIN_PL_COMPARATIVE = Array.isArray(d) ? d : [];
+              FIN_PL_COMPARATIVE = (d && typeof d === 'object' && !Array.isArray(d)) ? d : null;
             } catch (e) {
               console.error('Error loading P&L comparative:', e);
-              FIN_PL_COMPARATIVE = [];
+              FIN_PL_COMPARATIVE = null;
             }
           }
 
@@ -32,7 +35,7 @@
             const label1 = _plCompPeriod1 || 'Periode 1';
             const label2 = _plCompPeriod2 || 'Periode 2';
 
-            if (!FIN_PL_COMPARATIVE.length) {
+            if (!FIN_PL_COMPARATIVE) {
               cont.innerHTML = `
                 <div style="padding:20px;">
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
@@ -75,23 +78,60 @@
               return;
             }
 
-            const rows = FIN_PL_COMPARATIVE.map(row => {
-              const val1 = row.value_period1 || 0;
-              const val2 = row.value_period2 || 0;
-              const varianceRp = val2 - val1;
-              const variancePct = val1 !== 0 ? ((varianceRp / Math.abs(val1)) * 100).toFixed(1) : 0;
-              const varianceColor = varianceRp > 0 ? 'var(--green)' : (varianceRp < 0 ? 'var(--err)' : 'var(--text2)');
+            // Map the named metric keys into display rows.
+            // For revenue/laba_kotor/laba_bersih: positive variance is good (green)
+            // For hpp/beban: positive variance (cost went up) is bad (red)
+            const metricRows = [
+              { label: 'Pendapatan',    key: 'revenue',     isCost: false },
+              { label: 'HPP',           key: 'hpp',         isCost: true  },
+              { label: 'Laba Kotor',    key: 'laba_kotor',  isCost: false },
+              { label: 'Beban Operasional', key: 'beban',   isCost: true  },
+              { label: 'Laba Bersih',   key: 'laba_bersih', isCost: false },
+            ];
+
+            const rows = metricRows.map(m => {
+              const metric = FIN_PL_COMPARATIVE[m.key];
+              if (!metric) return '';
+              const val1       = metric.period1 ?? 0;
+              const val2       = metric.period2 ?? 0;
+              const varRp      = metric.variance ?? (val2 - val1);
+              const varPct     = metric.variance_pct != null
+                ? metric.variance_pct.toFixed(1)
+                : (val1 !== 0 ? ((varRp / Math.abs(val1)) * 100).toFixed(1) : '0.0');
+              // For cost items: going up is bad; for income: going up is good
+              const isPositive = m.isCost ? varRp < 0 : varRp > 0;
+              const isNegative = m.isCost ? varRp > 0 : varRp < 0;
+              const varColor   = isPositive ? 'var(--green)' : (isNegative ? 'var(--err)' : 'var(--text2)');
 
               return `
                 <tr style="border-bottom:1px solid var(--border);">
-                  <td style="padding:10px 14px;font-weight:600;">${esc(row.account_name || '-')}</td>
+                  <td style="padding:10px 14px;font-weight:600;">${esc(m.label)}</td>
                   <td style="padding:10px 14px;text-align:right;">${idr(val1)}</td>
                   <td style="padding:10px 14px;text-align:right;">${idr(val2)}</td>
-                  <td style="padding:10px 14px;text-align:right;color:${varianceColor};font-weight:600;">${idr(varianceRp)}</td>
-                  <td style="padding:10px 14px;text-align:right;color:${varianceColor};font-weight:600;">${variancePct}%</td>
+                  <td style="padding:10px 14px;text-align:right;color:${varColor};font-weight:600;">${idr(varRp)}</td>
+                  <td style="padding:10px 14px;text-align:right;color:${varColor};font-weight:600;">${varPct}%</td>
                 </tr>
               `;
             });
+
+            // Add margin row separately (no variance_pct, just two values)
+            const marginRow = (() => {
+              const m = FIN_PL_COMPARATIVE.margin_pct;
+              if (!m) return '';
+              const v1 = (m.period1 ?? 0).toFixed(1);
+              const v2 = (m.period2 ?? 0).toFixed(1);
+              const diff = ((m.period2 ?? 0) - (m.period1 ?? 0)).toFixed(1);
+              const diffColor = parseFloat(diff) > 0 ? 'var(--green)' : (parseFloat(diff) < 0 ? 'var(--err)' : 'var(--text2)');
+              return `
+                <tr style="border-bottom:1px solid var(--border);background:var(--surface);">
+                  <td style="padding:10px 14px;font-weight:600;color:var(--text3);font-size:12px;">Margin Bersih</td>
+                  <td style="padding:10px 14px;text-align:right;color:var(--text2);">${v1}%</td>
+                  <td style="padding:10px 14px;text-align:right;color:var(--text2);">${v2}%</td>
+                  <td style="padding:10px 14px;text-align:right;color:${diffColor};font-weight:600;">${diff > 0 ? '+' : ''}${diff}pp</td>
+                  <td style="padding:10px 14px;text-align:right;">-</td>
+                </tr>
+              `;
+            })();
 
             const html = `
               <div style="padding:20px;">
@@ -140,6 +180,7 @@
                     </thead>
                     <tbody>
                       ${rows.join('')}
+                      ${marginRow}
                     </tbody>
                   </table>
                 </div>
