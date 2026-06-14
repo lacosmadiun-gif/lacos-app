@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260614-lazy-db-tools';
+  globalScope.APP_MODULE_VERSION = '20260614-lazy-katalog-neon';
 
   globalScope.APP_MODULE_SCRIPTS = [
     'core/runtime-config.js',
@@ -40,7 +40,6 @@
     'pages/settings.js',
     'pages/pdf-template-defaults.js',
     'pages/pdf-render-engine.js',
-    'pages/neon-fonts.js',
     'pages/public-catalog.js',
     'core/media-utils.js',
     'pages/media.js',
@@ -76,6 +75,9 @@
     ],
     database: [
       'pages/material-import-export.js',
+    ],
+    katalog: [
+      'pages/neon-fonts.js',
     ],
   };
 })(window);
