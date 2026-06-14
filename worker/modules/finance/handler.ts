@@ -311,6 +311,57 @@ export function createFinanceHandler({
     }
 
     // ── Trial Balance (Gap #4): integrity check debit = kredit per period ──────
+    if (sub0 === 'pl-aggregate') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+
+      // Build monthly P&L breakdown
+      const [fromY, fromM, fromD] = period.from.split('-').map(Number);
+      const [toY, toM, toD] = period.to.split('-').map(Number);
+      const result: Array<{ period: string; revenue: number; cogs: number; operating_expense: number }> = [];
+
+      let currY = fromY, currM = fromM;
+      while (currY < toY || (currY === toY && currM <= toM)) {
+        const monthStart = `${currY}-${String(currM).padStart(2, '0')}-01`;
+        const lastDay = new Date(currY, currM, 0).getDate();
+        const monthEnd = `${currY}-${String(currM).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
+        // Only include months within the requested range
+        if (monthStart <= period.to && monthEnd >= period.from) {
+          const monthFrom = monthStart < period.from ? period.from : monthStart;
+          const monthTo = monthEnd > period.to ? period.to : monthEnd;
+
+          const summaries = await fetchJournalLineSums(sbFetch, env, monthFrom, monthTo);
+          let revenue = 0, cogs = 0, opExp = 0;
+
+          for (const s of summaries) {
+            if (s.coa_tipe === 'revenue') {
+              revenue += s.total_kredit - s.total_debit;
+            } else if (s.coa_tipe === 'expense') {
+              const net = s.total_debit - s.total_kredit;
+              if (s.coa_kode === '5-1001' || s.coa_kode === '5-1002') {
+                cogs += net;
+              } else {
+                opExp += net;
+              }
+            }
+          }
+
+          const monthLabel = new Date(currY, currM - 1).toLocaleString('id-ID', { year: 'numeric', month: 'long' });
+          result.push({ period: monthLabel, revenue, cogs, operating_expense: opExp });
+        }
+
+        currM++;
+        if (currM > 12) {
+          currM = 1;
+          currY++;
+        }
+      }
+
+      return ok(result, origin);
+    }
+
     if (sub0 === 'trial-balance') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const period = ensurePeriod(url);
