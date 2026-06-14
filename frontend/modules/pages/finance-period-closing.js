@@ -61,10 +61,19 @@
               <div style="padding:20px;">
                 <div style="margin-bottom:24px;padding:16px;background:var(--surface);border-radius:8px;border:1px solid var(--border);">
                   <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Tutup Periode Baru</label>
-                  <div style="display:grid;grid-template-columns:1fr auto;gap:10px;">
-                    <input type="date" id="close-period-inp" value="${today}" max="${today}" style="padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);">
-                    <button class="btn btn-blue" onclick="closePeriod(document.getElementById('close-period-inp').value)" style="padding:10px 20px;">Tutup</button>
+                  <div class="dp-wrap" id="close-period-inp-wrap">
+                    <div class="dp-trigger" id="close-period-inp-trigger" onclick="dpToggle('close-period-inp')">
+                      <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                      </svg>
+                      <span class="dp-val" id="close-period-inp-label">Pilih tanggal tutup</span>
+                    </div>
+                    <input type="hidden" id="close-period-inp" value="${today}">
                   </div>
+                  <button class="btn btn-blue" onclick="closePeriod(document.getElementById('close-period-inp').value)" style="padding:10px 20px;margin-top:10px;">Tutup Periode</button>
                 </div>
 
                 <div>
@@ -87,4 +96,5 @@
               </div>
             `;
             cont.innerHTML = html;
+            dpInitFromEl('close-period-inp', { ph: 'Pilih tanggal tutup' });
           }

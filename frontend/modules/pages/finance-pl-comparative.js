@@ -38,16 +38,40 @@
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
                     <div>
                       <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Periode 1</label>
-                      <input type="month" value="${_plCompPeriod1 || ''}" onchange="setPlCompPeriod('period1', this.value)" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);">
+                      <div class="dp-wrap" id="pl-comp-period1-wrap">
+                        <div class="dp-trigger" id="pl-comp-period1-trigger" onclick="dpToggle('pl-comp-period1')">
+                          <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                          </svg>
+                          <span class="dp-val" id="pl-comp-period1-label">Pilih periode</span>
+                        </div>
+                        <input type="hidden" id="pl-comp-period1" value="${_plCompPeriod1 || ''}">
+                      </div>
                     </div>
                     <div>
                       <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Periode 2</label>
-                      <input type="month" value="${_plCompPeriod2 || ''}" onchange="setPlCompPeriod('period2', this.value)" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);">
+                      <div class="dp-wrap" id="pl-comp-period2-wrap">
+                        <div class="dp-trigger" id="pl-comp-period2-trigger" onclick="dpToggle('pl-comp-period2')">
+                          <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="18" rx="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                          </svg>
+                          <span class="dp-val" id="pl-comp-period2-label">Pilih periode</span>
+                        </div>
+                        <input type="hidden" id="pl-comp-period2" value="${_plCompPeriod2 || ''}">
+                      </div>
                     </div>
                   </div>
                   <div class="empty-state"><p>Tidak ada data atau pilih kedua periode terlebih dahulu</p></div>
                 </div>
               `;
+              dpInitFromEl('pl-comp-period1', { ph: 'Pilih periode', monthOnly: true, onChange: v => setPlCompPeriod('period1', v) });
+              dpInitFromEl('pl-comp-period2', { ph: 'Pilih periode', monthOnly: true, onChange: v => setPlCompPeriod('period2', v) });
               return;
             }
 
@@ -74,11 +98,33 @@
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
                   <div>
                     <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Periode 1</label>
-                    <input type="month" value="${_plCompPeriod1 || ''}" onchange="setPlCompPeriod('period1', this.value)" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);">
+                    <div class="dp-wrap" id="pl-comp-period1-wrap">
+                      <div class="dp-trigger" id="pl-comp-period1-trigger" onclick="dpToggle('pl-comp-period1')">
+                        <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="18" rx="2"/>
+                          <line x1="16" y1="2" x2="16" y2="6"/>
+                          <line x1="8" y1="2" x2="8" y2="6"/>
+                          <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        <span class="dp-val" id="pl-comp-period1-label">Pilih periode</span>
+                      </div>
+                      <input type="hidden" id="pl-comp-period1" value="${_plCompPeriod1 || ''}">
+                    </div>
                   </div>
                   <div>
                     <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Periode 2</label>
-                    <input type="month" value="${_plCompPeriod2 || ''}" onchange="setPlCompPeriod('period2', this.value)" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);">
+                    <div class="dp-wrap" id="pl-comp-period2-wrap">
+                      <div class="dp-trigger" id="pl-comp-period2-trigger" onclick="dpToggle('pl-comp-period2')">
+                        <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="18" rx="2"/>
+                          <line x1="16" y1="2" x2="16" y2="6"/>
+                          <line x1="8" y1="2" x2="8" y2="6"/>
+                          <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        <span class="dp-val" id="pl-comp-period2-label">Pilih periode</span>
+                      </div>
+                      <input type="hidden" id="pl-comp-period2" value="${_plCompPeriod2 || ''}">
+                    </div>
                   </div>
                 </div>
                 <div style="overflow-x:auto;">
@@ -100,4 +146,6 @@
               </div>
             `;
             cont.innerHTML = html;
+            dpInitFromEl('pl-comp-period1', { ph: 'Pilih periode', monthOnly: true, onChange: v => setPlCompPeriod('period1', v) });
+            dpInitFromEl('pl-comp-period2', { ph: 'Pilih periode', monthOnly: true, onChange: v => setPlCompPeriod('period2', v) });
           }
