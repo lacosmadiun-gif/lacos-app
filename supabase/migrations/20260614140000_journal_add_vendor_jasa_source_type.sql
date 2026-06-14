@@ -19,6 +19,7 @@ ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_type_check
     'order_done',
     'order_ppn',
     'order_pph',
+    'closing',
     'order_vendor_jasa'
   ));
 

@@ -1,0 +1,3 @@
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS tax_ppn boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS tax_pph boolean NOT NULL DEFAULT false;;
