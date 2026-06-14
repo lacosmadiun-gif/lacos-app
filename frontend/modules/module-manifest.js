@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260614-lazy-media-controls';
+  globalScope.APP_MODULE_VERSION = '20260614-lazy-db-tools';
 
   globalScope.APP_MODULE_SCRIPTS = [
     'core/runtime-config.js',
@@ -37,7 +37,6 @@
     'pages/order-documents.js',
     'core/header-search.js',
     'pages/data-dump.js',
-    'pages/material-import-export.js',
     'pages/settings.js',
     'pages/pdf-template-defaults.js',
     'pages/pdf-render-engine.js',
@@ -74,6 +73,9 @@
       'pages/hero-media-settings.js',
       'pages/brand-logos.js',
       'pages/media-tabs.js',
+    ],
+    database: [
+      'pages/material-import-export.js',
     ],
   };
 })(window);
