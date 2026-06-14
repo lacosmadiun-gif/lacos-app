@@ -10,7 +10,8 @@
 - Keep `runtime-config.js`, `shell-ui.js`, and `legacy-state.js` before page modules.
 - Keep finance partials before `finance-keuangan.js`, `finance-jurnal-coa.js`, and `finance-laporan.js`.
 - Keep `app-bootstrap.js` before `procurement.js`, `payables.js`, finance core modules, and `app-init.js`.
-- Keep `app-init.js` last in the loader list because it calls `init()`.
+- Keep `app-init.js` after app logic modules because it calls `init()`.
+- `finance-modals.js` runs after `app-init.js` to preserve the previous parse order where the final finance modal markup appeared after `init()`.
 
 ## Current Load Order
 
@@ -77,6 +78,7 @@
 61. `pages/finance-jurnal-coa.js`
 62. `pages/finance-laporan.js`
 63. `core/app-init.js`
+64. `pages/finance-modals.js`
 
 ## Domain Map
 
