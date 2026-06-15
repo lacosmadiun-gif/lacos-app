@@ -835,7 +835,7 @@ export function createFinanceHandler({
         `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}&select=id,journal_lines(coa_id,debit,kredit)&limit=5000`,
       );
 
-      type RekapRow = { kode: string; nama: string; tipe: string; total_debit: number; total_kredit: number; saldo: number };
+      type RekapRow = { coa_id: string; kode: string; nama: string; tipe: string; total_debit: number; total_kredit: number; saldo: number };
       const rows: RekapRow[] = [];
       const sumByCoa = new Map<string, { debit: number; kredit: number }>();
 
@@ -852,7 +852,7 @@ export function createFinanceHandler({
         const s = sumByCoa.get(coa.id);
         if (!s) continue;
         const saldo = coa.normal_balance === 'debit' ? s.debit - s.kredit : s.kredit - s.debit;
-        rows.push({ kode: coa.kode, nama: coa.nama, tipe: coa.tipe, total_debit: s.debit, total_kredit: s.kredit, saldo });
+        rows.push({ coa_id: coa.id, kode: coa.kode, nama: coa.nama, tipe: coa.tipe, total_debit: s.debit, total_kredit: s.kredit, saldo });
       }
 
       return ok({ period, rows }, origin);
@@ -1026,56 +1026,33 @@ export function createFinanceHandler({
       const coa = Array.isArray(coaData) ? coaData[0] as { id: string; kode: string; nama: string; tipe: string; normal_balance: string } : null;
       if (!coa) return err('COA tidak ditemukan', 404, origin);
 
-      // Fetch journal entries in period
+      // Embed journal_lines filtered by coa_id — avoids in.(uuid-list) URL length limit
       const { data: jeData } = await sbFetch(
         env,
-        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc&select=id,tanggal,nomor&limit=5000`,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc&select=id,tanggal,nomor,journal_lines(debit,kredit,keterangan)&journal_lines.coa_id=eq.${coaId}&limit=5000`,
       );
-      const jes = asArray<{ id: string; tanggal: string; nomor: string }>(jeData);
 
-      let glLines: Array<{ tanggal: string; nomor_je: string; debit: number | string; kredit: number | string; keterangan: string | null }> = [];
+      type JeWithLines = { id: string; tanggal: string; nomor: string; journal_lines?: Array<{ debit: number | string; kredit: number | string; keterangan: string | null }> };
+      const glLines = asArray<JeWithLines>(jeData)
+        .filter(je => je.journal_lines && je.journal_lines.length > 0)
+        .flatMap(je => (je.journal_lines || []).map(l => ({
+          tanggal:    je.tanggal,
+          nomor_je:   je.nomor,
+          debit:      l.debit,
+          kredit:     l.kredit,
+          keterangan: l.keterangan,
+        })))
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.nomor_je.localeCompare(b.nomor_je));
 
-      if (jes.length) {
-        const jeMap = new Map(jes.map(j => [j.id, { tanggal: j.tanggal, nomor: j.nomor }]));
-        const jeIds = jes.map(j => j.id).join(',');
-
-        const { data: lineData } = await sbFetch(
-          env,
-          `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=eq.${coaId}&select=journal_entry_id,debit,kredit,keterangan&limit=20000`,
-        );
-
-        glLines = asArray<{ journal_entry_id: string; debit: number | string; kredit: number | string; keterangan: string | null }>(lineData)
-          .map(l => {
-            const je = jeMap.get(l.journal_entry_id);
-            return {
-              tanggal:    je?.tanggal || period.from,
-              nomor_je:   je?.nomor  || '',
-              debit:      l.debit,
-              kredit:     l.kredit,
-              keterangan: l.keterangan,
-            };
-          })
-          // Sort by tanggal asc (already ordered by JE order, but lines from same JE need consistent order)
-          .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.nomor_je.localeCompare(b.nomor_je));
-      }
-
-      // Opening balance: cumulative balance BEFORE period.from
-      // For kas/bank accounts we could use saldo_awal from accounts, but for COA in general
-      // we compute it from journal_lines prior to period.from
+      // Opening balance — same embedded approach, no in.() needed
       const { data: prevJeData } = await sbFetch(
         env,
-        `/journal_entries?tanggal=lt.${period.from}&select=id&limit=5000`,
+        `/journal_entries?tanggal=lt.${period.from}&select=id,journal_lines(debit,kredit)&journal_lines.coa_id=eq.${coaId}&limit=5000`,
       );
-      const prevJeIds = asArray<{ id: string }>(prevJeData).map(j => j.id);
+      const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
       let saldo_awal = 0;
-
-      if (prevJeIds.length) {
-        const { data: prevLines } = await sbFetch(
-          env,
-          `/journal_lines?journal_entry_id=in.(${prevJeIds.join(',')})&coa_id=eq.${coaId}&select=debit,kredit&limit=20000`,
-        );
-        const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
-        for (const l of asArray<{ debit: number | string; kredit: number | string }>(prevLines)) {
+      for (const je of asArray<{ journal_lines?: Array<{ debit: number | string; kredit: number | string }> }>(prevJeData)) {
+        for (const l of (je.journal_lines || [])) {
           saldo_awal += isDebitNormal ? (num(l.debit) - num(l.kredit)) : (num(l.kredit) - num(l.debit));
         }
       }

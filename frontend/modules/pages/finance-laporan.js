@@ -27,7 +27,7 @@
                 '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:right">Saldo</th>'+
                 '</tr></thead><tbody>'+
                 items.map(r =>
-                  '<tr style="border-bottom:1px solid var(--border)">'+
+                  '<tr class="pos-akun-row" data-coa-id="'+(r.coa_id||'')+'" data-kode="'+r.kode+'" data-nama="'+r.nama+'" style="border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s" onmouseenter="this.style.background=\'var(--surface)\'" onmouseleave="this.style.background=\'\'">'+
                   '<td style="padding:7px 16px;font-size:11px;font-family:monospace;color:var(--text3)">'+r.kode+'</td>'+
                   '<td style="padding:7px 16px;font-size:12px">'+r.nama+'</td>'+
                   '<td style="padding:7px 16px;font-size:12px;text-align:right">'+(r.total_debit?finRp(r.total_debit):'-')+'</td>'+

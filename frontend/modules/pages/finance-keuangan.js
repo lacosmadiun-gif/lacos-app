@@ -302,7 +302,14 @@
             if (!body) return;
             if (_finTab === 'pl') { if (_finData) body.innerHTML = rFinPL(_finData); }
             else if (_finTab === 'rekap') { if (_finData) body.innerHTML = rFinRekap(_finData); }
-            else if (_finTab === 'rekap-pos-akun') { if (_finData) body.innerHTML = rFinRekapPosAkun(_finData); }
+            else if (_finTab === 'rekap-pos-akun') {
+              if (_finData) {
+                body.innerHTML = rFinRekapPosAkun(_finData);
+                body.querySelectorAll('tr.pos-akun-row[data-coa-id]').forEach(tr => {
+                  tr.addEventListener('click', () => openGlDrawer(tr.dataset.coaId, tr.dataset.nama, tr.dataset.kode));
+                });
+              }
+            }
             else if (_finTab === 'pl-orders') { if (_finData) body.innerHTML = rFinPLOrders(_finData); }
             else if (_finTab === 'cashflow') { if (_finData) body.innerHTML = rFinCashFlow(_finData); }
             else if (_finTab === 'neraca') { if (_finData) body.innerHTML = rFinNeraca(_finData); }
@@ -312,6 +319,92 @@
             else if (_finTab === 'pl-comparative') rFinPLComparative();
             else if (_finTab === 'inventory-reconciliation') rFinInventoryReconciliation();
             else if (_finTab === 'close-period') rFinPeriodClosing();
+          }
+
+          // ── GL Drawer (drill-down dari Pos Akun) ────────────────────────────────
+
+          function _ensureGlDrawer() {
+            if (document.getElementById('gl-drawer')) return;
+            const el = document.createElement('div');
+            el.id = 'gl-drawer';
+            el.style.cssText = 'position:fixed;bottom:0;left:0;right:0;height:56vh;background:var(--card);border-top:2px solid var(--border);z-index:999;flex-direction:column;box-shadow:0 -6px 32px rgba(0,0,0,.14)';
+            el.innerHTML =
+              '<div style="padding:12px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex-shrink:0">'+
+                '<div>'+
+                  '<div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.05em">Buku Besar</div>'+
+                  '<div style="display:flex;align-items:baseline;gap:6px">'+
+                    '<span id="gl-drawer-title" style="font-size:14px;font-weight:700"></span>'+
+                    '<span id="gl-drawer-kode" style="font-size:11px;font-family:monospace;color:var(--text3)"></span>'+
+                  '</div>'+
+                '</div>'+
+                '<button onclick="closeGlDrawer()" style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:22px;line-height:1;color:var(--text2);padding:2px 8px">&times;</button>'+
+              '</div>'+
+              '<div id="gl-drawer-body" style="overflow-y:auto;flex:1;font-size:12px"></div>';
+            el.style.display = 'none';
+            document.body.appendChild(el);
+          }
+
+          async function openGlDrawer(coaId, coaNama, coaKode) {
+            if (!coaId) return;
+            _ensureGlDrawer();
+            const drawer = document.getElementById('gl-drawer');
+            const drawerBody = document.getElementById('gl-drawer-body');
+            document.getElementById('gl-drawer-title').textContent = coaNama || '';
+            document.getElementById('gl-drawer-kode').textContent  = coaKode ? '('+coaKode+')' : '';
+            drawerBody.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Memuat...</div>';
+            drawer.style.display = 'flex';
+            try {
+              const from = document.getElementById('fin-from')?.value;
+              const to   = document.getElementById('fin-to')?.value;
+              const data = await api('GET', `/finance/general-ledger?coa_id=${encodeURIComponent(coaId)}&from=${from}&to=${to}`);
+              drawerBody.innerHTML = rGlDetail(data);
+            } catch(e) {
+              drawerBody.innerHTML = '<div style="padding:24px;text-align:center;color:var(--err)">Gagal: '+(e?.message||e)+'</div>';
+            }
+          }
+
+          function closeGlDrawer() {
+            const el = document.getElementById('gl-drawer');
+            if (el) el.style.display = 'none';
+          }
+
+          function rGlDetail(data) {
+            const lines     = data?.transaksi || [];
+            const saldoAwal = data?.saldo_awal || 0;
+            const totalD    = data?.total_debit  || 0;
+            const totalK    = data?.total_kredit || 0;
+            const saldoAkhr = data?.saldo_akhir  || 0;
+            const fRp = n => 'Rp '+Number(n||0).toLocaleString('id-ID');
+            if (!lines.length) return '<div style="padding:24px;text-align:center;color:var(--text3)">Tidak ada transaksi dalam periode ini.</div>';
+            let h = '<table style="width:100%;border-collapse:collapse">';
+            h += '<thead><tr style="position:sticky;top:0;background:var(--card);z-index:1;border-bottom:2px solid var(--border)">';
+            h += '<th style="padding:7px 12px;text-align:left;font-size:11px;color:var(--text3);white-space:nowrap">Tanggal</th>';
+            h += '<th style="padding:7px 12px;text-align:left;font-size:11px;color:var(--text3)">No JE</th>';
+            h += '<th style="padding:7px 12px;text-align:left;font-size:11px;color:var(--text3)">Keterangan</th>';
+            h += '<th style="padding:7px 12px;text-align:right;font-size:11px;color:var(--text3)">Debit</th>';
+            h += '<th style="padding:7px 12px;text-align:right;font-size:11px;color:var(--text3)">Kredit</th>';
+            h += '<th style="padding:7px 12px;text-align:right;font-size:11px;color:var(--text3)">Saldo</th>';
+            h += '</tr></thead><tbody>';
+            h += '<tr style="background:var(--bg2);border-bottom:1px solid var(--border)">';
+            h += '<td colspan="5" style="padding:6px 12px;font-size:11px;color:var(--text3);font-style:italic">Saldo Awal</td>';
+            h += '<td style="padding:6px 12px;text-align:right;font-weight:700">'+fRp(saldoAwal)+'</td></tr>';
+            for (const l of lines) {
+              h += '<tr style="border-bottom:1px solid var(--border)">';
+              h += '<td style="padding:6px 12px;white-space:nowrap;color:var(--text2)">'+(l.tanggal||'')+'</td>';
+              h += '<td style="padding:6px 12px;font-family:monospace;font-size:10px;color:var(--text3);white-space:nowrap">'+(l.nomor_je||'')+'</td>';
+              h += '<td style="padding:6px 12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(l.keterangan||'-')+'</td>';
+              h += '<td style="padding:6px 12px;text-align:right;color:'+(l.debit?'var(--text)':'var(--text3)')+'">'+(l.debit?fRp(l.debit):'-')+'</td>';
+              h += '<td style="padding:6px 12px;text-align:right;color:'+(l.kredit?'var(--text)':'var(--text3)')+'">'+(l.kredit?fRp(l.kredit):'-')+'</td>';
+              h += '<td style="padding:6px 12px;text-align:right;font-weight:700">'+fRp(l.saldo_running||0)+'</td>';
+              h += '</tr>';
+            }
+            h += '<tr style="border-top:2px solid var(--border);background:var(--surface)">';
+            h += '<td colspan="3" style="padding:8px 12px;font-weight:700;color:var(--text2)">Total Mutasi</td>';
+            h += '<td style="padding:8px 12px;text-align:right;font-weight:700">'+fRp(totalD)+'</td>';
+            h += '<td style="padding:8px 12px;text-align:right;font-weight:700">'+fRp(totalK)+'</td>';
+            h += '<td style="padding:8px 12px;text-align:right;font-weight:800">'+fRp(saldoAkhr)+'</td>';
+            h += '</tr></tbody></table>';
+            return h;
           }
 
           function finRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
