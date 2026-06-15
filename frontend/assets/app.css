@@ -1989,11 +1989,6 @@
     .dp-cell.dp-today::after{content:'';position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent)}
     .dp-cell.dp-sel{background:var(--accent)!important;color:#fff!important;font-weight:700}
     .dp-cell.dp-sel.dp-today::after{background:rgba(255,255,255,.6)}
-    .dp-cal-footer{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--border)}
-    .dp-btn-c{flex:1;padding:7px;border:1px solid var(--border2);border-radius:var(--r-sm);background:transparent;color:var(--text2);font-family:var(--font);font-size:12px;cursor:pointer;transition:border-color .12s,color .12s}
-    .dp-btn-c:hover{color:var(--text);border-color:rgba(255,255,255,.2)}
-    .dp-btn-ok{flex:2;padding:7px;border:none;border-radius:var(--r-sm);background:var(--accent);color:#fff;font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:opacity .12s}
-    .dp-btn-ok:hover{opacity:.88}
     .dp-my{position:absolute;inset:0;background:var(--card);border-radius:var(--r);z-index:2;padding:12px;display:none;flex-direction:column;gap:8px}
     .dp-my.dp-my-open{display:flex;animation:dpIn .1s ease}
     .dp-my-nav{display:flex;align-items:center;justify-content:space-between}

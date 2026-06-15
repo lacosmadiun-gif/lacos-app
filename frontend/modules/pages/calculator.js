@@ -284,10 +284,6 @@
                 <div class="dp-nav" id="dp-nav"></div>
                 <div class="dp-daynames" id="dp-daynames"></div>
                 <div class="dp-grid" id="dp-grid"></div>
-              </div>
-              <div class="dp-cal-footer">
-                <button class="dp-btn-c" onclick="_dpCancel()">Batal</button>
-                <button class="dp-btn-ok" onclick="_dpConfirm()">Pilih</button>
               </div>`;
             document.body.appendChild(el);
             return el;
@@ -433,9 +429,8 @@
 
           function _dpPickCell(ds) {
             if (!_dpActiveId) return;
-            const s = _DP[_dpActiveId];
-            s.sel = ds;
-            _dpRenderGrid();
+            _DP[_dpActiveId].sel = ds;
+            _dpConfirm();
           }
 
           function _dpOpenMy() {
