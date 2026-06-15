@@ -7,6 +7,7 @@
           let _plCompPeriod2 = null;
 
           async function loadFinPLComparative(period1, period2) {
+            if (!period1 || !period2) return;
             try {
               let q = '';
               if (period1) q += `period1=${period1}`;

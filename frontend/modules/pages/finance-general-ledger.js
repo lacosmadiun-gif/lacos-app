@@ -6,6 +6,7 @@
           let _glSelectedCoa = null;
 
           async function loadFinGeneralLedger(coaId, from, to) {
+            if (!coaId) return;
             try {
               let q = '';
               if (coaId) q += `coa_id=${coaId}`;
