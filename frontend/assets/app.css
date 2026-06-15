@@ -1859,6 +1859,14 @@
       display: none;
     }
 
+    #gl-modal-body {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    #gl-modal-body::-webkit-scrollbar {
+      display: none;
+    }
+
     input[type='number'].spn::-webkit-inner-spin-button,
     input[type='number'].spn::-webkit-outer-spin-button {
       -webkit-appearance: none;
