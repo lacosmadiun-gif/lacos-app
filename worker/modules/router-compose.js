@@ -11,6 +11,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleOrderTimeline,
     handleOrderAttachments,
     handleOrderTrelloCard,
+    handleOrderDocuments,
     handleOrderPayments,
     handleOrderItems,
     handleOrders,
@@ -31,6 +32,8 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleLeads,
     handleTasks,
     handleDeadlines,
+    handleAttachmentImage,
+    handleTrello,
   } = handlers;
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
@@ -62,11 +65,17 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   const timelineMatch = path.match(/^\/orders\/([^/]+)\/timeline$/);
   if (timelineMatch) return handleOrderTimeline(request, env, origin, timelineMatch[1]);
 
+  const attImageMatch = path.match(/^\/orders\/([^/]+)\/attachments\/([^/]+)\/image$/);
+  if (attImageMatch && request.method === 'GET') return handleAttachmentImage(request, env, origin, attImageMatch[1], attImageMatch[2]);
+
   const attMatch = path.match(/^\/orders\/([^/]+)\/attachments(?:\/([^/]+))?$/);
   if (attMatch) return handleOrderAttachments(request, env, origin, attMatch[1], attMatch[2], user);
 
   const trelloCardMatch = path.match(/^\/orders\/([^/]+)\/trello-card$/);
   if (trelloCardMatch) return handleOrderTrelloCard(request, env, origin, trelloCardMatch[1]);
+
+  const orderDocMatch = path.match(/^\/orders\/([^/]+)\/documents(?:\/([^/]+))?$/);
+  if (orderDocMatch) return handleOrderDocuments(request, env, origin, orderDocMatch[1], orderDocMatch[2], user);
 
   const payMatch = path.match(/^\/orders\/([^/]+)\/payments$/);
   if (payMatch) return handleOrderPayments(request, env, origin, payMatch[1], ctx);
@@ -91,13 +100,13 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (pbMatch) return handlePembukuan(request, env, origin, pbMatch[1]);
 
   const purchaseMatch = path.match(/^\/purchases(?:\/([^/]+)(?:\/(items|receipts|void)(?:\/([^/]+))?)?)?$/);
-  if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null));
+  if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null), ctx);
 
   const hutangPayMatch = path.match(/^\/hutang\/([^/]+)\/payments$/);
-  if (hutangPayMatch) return handleHutang(request, env, origin, hutangPayMatch[1], 'payments');
+  if (hutangPayMatch) return handleHutang(request, env, origin, hutangPayMatch[1], 'payments', ctx);
 
   const hutangMatch = path.match(/^\/hutang(?:\/([^/]+))?$/);
-  if (hutangMatch) return handleHutang(request, env, origin, hutangMatch[1] || null, null);
+  if (hutangMatch) return handleHutang(request, env, origin, hutangMatch[1] || null, null, ctx);
 
   const financeMatch = path.match(/^\/finance\/(.+)$/);
   if (financeMatch) return handleFinance(request, env, origin, financeMatch[1]);
@@ -131,11 +140,14 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (leadsMatch) return handleLeads(request, env, origin, leadsMatch[1] || null);
 
   // ── Phase 2: Tasks + Deadlines ──
+  const trelloMatch = path.match(/^\/trello\/(.+)$/);
+  if (trelloMatch) return handleTrello(request, env, origin, trelloMatch[1]);
+
   const taskSubMatch = path.match(/^\/tasks\/([^/]+)\/(complete|block|unblock)$/);
-  if (taskSubMatch) return handleTasks(request, env, origin, taskSubMatch[1], taskSubMatch[2], user);
+  if (taskSubMatch) return handleTasks(request, env, origin, taskSubMatch[1], taskSubMatch[2], user, ctx);
 
   const taskMatch = path.match(/^\/tasks(?:\/([^/]+))?$/);
-  if (taskMatch) return handleTasks(request, env, origin, taskMatch[1] || null, null, user);
+  if (taskMatch) return handleTasks(request, env, origin, taskMatch[1] || null, null, user, ctx);
 
   if (path === '/deadlines') return handleDeadlines(request, env, origin, null, 'list', user);
 

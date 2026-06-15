@@ -1,4 +1,11 @@
 import { validateDeps } from './contracts.js';
+import { createJournalEntry } from './journal-helper.js';
+
+async function resolveAccountCoa(sbFetch, env, accountId) {
+  if (!accountId) return '1-1101';
+  const { data } = await sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`);
+  return (Array.isArray(data) && data[0]?.kode) ? data[0].kode : '1-1101';
+}
 
 export function createHutangHandler({ sbFetch, ok, err, respond }) {
   validateDeps('createHutangHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
@@ -32,7 +39,7 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
     }));
   }
 
-  return async function handleHutang(request, env, origin, id, sub) {
+  return async function handleHutang(request, env, origin, id, sub, ctx) {
     const method = request.method;
 
     // ── LIST ──
@@ -82,7 +89,6 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
 
         const recalc = await recalcHutang(env, id);
 
-        // Catat ke buku besar sebagai outflow
         const { data: hutangD } = await sbFetch(env, `/hutang?id=eq.${id}&select=supplier_id`);
         const supplierId = Array.isArray(hutangD) && hutangD[0] ? hutangD[0].supplier_id : null;
         let supNama = 'Supplier';
@@ -90,28 +96,23 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
           const { data: supD } = await sbFetch(env, `/suppliers?id=eq.${supplierId}&select=nama`);
           supNama = Array.isArray(supD) && supD[0] ? supD[0].nama : 'Supplier';
         }
-        const outflowPayload = {
-          tanggal: new Date().toISOString(),
-          nominal: amount,
-          keterangan: `Bayar Hutang – ${supNama}`,
-          kategori: 'bayar_hutang',
-          ref_id: id,
-        };
-        if (body.account_id) outflowPayload.account_id = body.account_id;
-        const { data: outflowSaved } = await sbFetch(env, '/outflow', {
-          method: 'POST',
-          body: JSON.stringify(outflowPayload),
-        });
 
         const payment = Array.isArray(saved) ? saved[0] : saved;
-        const outflow = Array.isArray(outflowSaved) ? outflowSaved[0] : outflowSaved;
-        if (payment?.id && outflow?.id) {
-          await sbFetch(env, `/hutang_payments?id=eq.${payment.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ outflow_id: outflow.id }),
-          });
-        }
-        return respond({ ...payment, outflow_id: outflow?.id || payment?.outflow_id || null, ...recalc }, 201, origin);
+
+        // Journal: DEBIT Hutang Usaha, KREDIT Kas/Bank
+        const hutangJournalTask = resolveAccountCoa(sbFetch, env, body.account_id).then(kasCoa => createJournalEntry(sbFetch, env, {
+          tanggal: paidDate,
+          memo: `Bayar Hutang – ${supNama}`,
+          source_type: 'hutang_payment',
+          source_id: payment?.id || null,
+          lines: [
+            { coa_kode: '2-1002', debit: amount, kredit: 0 },
+            { coa_kode: kasCoa,   debit: 0, kredit: amount },
+          ],
+        })).catch(e => console.warn('[journal] hutang_payment gagal:', e.message));
+        if (ctx?.waitUntil) ctx.waitUntil(hutangJournalTask);
+
+        return respond({ ...payment, ...recalc }, 201, origin);
       }
       if (method === 'DELETE') {
         const url = new URL(request.url);
@@ -124,11 +125,7 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
         const payment = Array.isArray(payRows) ? payRows[0] : null;
         if (!payment) return err('Pembayaran tidak ditemukan', 404, origin);
         await sbFetch(env, `/hutang_payments?id=eq.${paymentId}&hutang_id=eq.${id}`, { method: 'DELETE' });
-        if (payment.outflow_id) {
-          await sbFetch(env, `/outflow?id=eq.${payment.outflow_id}`, { method: 'DELETE' });
-        } else {
-          await sbFetch(env, `/outflow?ref_id=eq.${id}&kategori=eq.bayar_hutang&nominal=eq.${payment.amount}`, { method: 'DELETE' });
-        }
+        await sbFetch(env, `/journal_entries?source_type=eq.hutang_payment&source_id=eq.${paymentId}`, { method: 'DELETE' }).catch(() => {});
         await recalcHutang(env, id);
         return ok({ ok: true }, origin);
       }

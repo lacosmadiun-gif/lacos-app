@@ -1,0 +1,87 @@
+          // ── LOAD DATA ──
+          async function loadAll() {
+            const [mats, sups, dd, sets] = await Promise.all([
+              api('GET', '/materials'),
+              api('GET', '/suppliers'),
+              api('GET', '/data-dump'),
+              api('GET', '/settings'),
+              isAdmin() ? loadRoles() : Promise.resolve(), // load roles untuk dev panel
+            ]);
+            M = (mats || []).map((r) => ({
+              id: r.id,
+              n: r.nama,
+              s: r.supplier,
+              j: r.jenis,
+              h: r.harga_beli,
+              hj: r.harga_jual || 0,
+              hj1: r.harga_jual_1 || 0,
+              hj2: r.harga_jual_2 || 0,
+              u: r.unit,
+              v1: r.vol_1,
+              u1: r.unit_1,
+              v2: r.vol_2,
+              u2: r.unit_2,
+              sq: r.stok_qty ?? 0,
+              sm: r.stok_min ?? 0,
+              created_at: r.created_at,
+              updated_at: r.updated_at,
+            }));
+            S = (sups || []).map((r) => ({
+              id: r.id,
+              n: r.nama,
+              a: r.alamat,
+              p: r.pic,
+              k: r.kontak,
+            }));
+            DD_JENIS = (dd || [])
+              .filter((r) => r.tipe === 'jenis')
+              .map((r) => ({ id: r.id, val: r.nilai, icon: r.icon || null }));
+            DD_SATUAN = (dd || [])
+              .filter((r) => r.tipe === 'satuan')
+              .map((r) => ({ id: r.id, val: r.nilai }));
+            if (sets)
+              cfg = {
+                mg: sets.margin ?? 20,
+                pb: sets.pembulatan ?? 1,
+                m1: sets.margin1 ?? 30,
+                m2: sets.margin2 ?? 40,
+                m3: sets.margin3 ?? 50,
+              };
+            await loadTemplates();
+            await loadProducts();
+            await Promise.all([loadCustomers(), loadOrders()]);
+          }
+          async function loadCustomers() {
+            try {
+              const d = await api('GET', '/customers');
+              CUSTOMERS = d || [];
+            } catch { }
+          }
+          async function loadOrders() {
+            try {
+              const [ordRes, dlRes] = await Promise.allSettled([
+                api('GET', '/orders?tab=all&page=1&limit=2000&counts=0&sort=created_at&dir=desc'),
+                api('GET', '/deadlines'),
+              ]);
+              const ordPayload = ordRes.status === 'fulfilled' ? ordRes.value : [];
+              ORDERS = setState('ORDERS', Array.isArray(ordPayload) ? ordPayload : (ordPayload?.data || []));
+              if (dlRes.status === 'fulfilled') {
+                const dls = dlRes.value?.deadlines || [];
+                _ordOverdueSet = new Set(
+                  dls.filter(d => d.computed_status === 'overdue').map(d => d.order_id).filter(Boolean)
+                );
+              }
+              ORDERS.forEach(o => {
+                o._total = Number(o._total) || 0;
+                o._paid = Number(o._paid) || 0;
+              });
+            } catch { }
+          }
+
+          function jenisVals() {
+            return DD_JENIS.map((x) => x.val);
+          }
+          function satuanVals() {
+            return DD_SATUAN.map((x) => x.val);
+          }
+

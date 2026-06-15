@@ -1,0 +1,253 @@
+          function _initPdfHandlebars() {
+            if (!window.Handlebars || Handlebars.__lacos_init) return;
+            Handlebars.__lacos_init = true;
+            Handlebars.registerHelper('rupiah', v => 'Rp ' + Number(v).toLocaleString('id-ID'));
+            Handlebars.registerHelper('date_id', v => new Date(v).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
+            Handlebars.registerHelper('upper', v => String(v).toUpperCase());
+            Handlebars.registerHelper('ifEq', function(a, b, opts) { return a === b ? opts.fn(this) : opts.inverse(this); });
+          }
+
+          async function _qrToDataUrl(url) {
+            return new Promise(resolve => {
+              const div = document.createElement('div');
+              div.style.cssText = 'position:fixed;left:-9999px;top:0;';
+              document.body.appendChild(div);
+              new QRCode(div, { text: url, width: 120, height: 120, colorDark: '#000', colorLight: '#fff' });
+              setTimeout(() => {
+                const canvas = div.querySelector('canvas');
+                const img = div.querySelector('img');
+                const dataUrl = canvas ? canvas.toDataURL() : (img ? img.src : '');
+                document.body.removeChild(div);
+                resolve(dataUrl);
+              }, 200);
+            });
+          }
+
+          const _PDF_CUSTOM_FONTS = {
+            'plus-jakarta-sans': {
+              label: 'Plus Jakarta Sans',
+              normal: 'https://fonts.gstatic.com/s/plusjakartasans/v12/LDIbaomQNQcsA88c7O9yZ4KMCoOg4IA6-91aHEjcWuA_qU7NSg.ttf',
+              bold:   'https://fonts.gstatic.com/s/plusjakartasans/v12/LDIbaomQNQcsA88c7O9yZ4KMCoOg4IA6-91aHEjcWuA_TknNSg.ttf',
+            },
+            'outfit': {
+              label: 'Outfit',
+              normal: 'https://fonts.gstatic.com/s/outfit/v15/QGYyz_MVcBeNP4NjuGObqx1XmO1I4TC1C4E.ttf',
+              bold:   'https://fonts.gstatic.com/s/outfit/v15/QGYyz_MVcBeNP4NjuGObqx1XmO1I4deyC4E.ttf',
+            },
+            'fraunces': {
+              label: 'Fraunces',
+              normal: 'https://fonts.gstatic.com/s/fraunces/v38/6NUh8FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0K7iN7hzFUPJH58nib1603gg7S2nfgRYIctxujDg.ttf',
+              bold:   'https://fonts.gstatic.com/s/fraunces/v38/6NUh8FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0K7iN7hzFUPJH58nib1603gg7S2nfgRYIcUByjDg.ttf',
+            },
+          };
+          const _pdfFontCache = {};
+
+          async function _loadPdfFont(doc, family) {
+            if (!_PDF_CUSTOM_FONTS[family]) return;
+            const def = _PDF_CUSTOM_FONTS[family];
+            for (const style of ['normal', 'bold']) {
+              const cacheKey = `${family}-${style}`;
+              try {
+                if (_pdfFontCache[cacheKey]) {
+                  doc.addFileToVFS(`${cacheKey}.ttf`, _pdfFontCache[cacheKey]);
+                } else {
+                  const res = await fetch(def[style]);
+                  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                  const buf = await res.arrayBuffer();
+                  const bytes = new Uint8Array(buf);
+                  let binary = '';
+                  for (let i = 0; i < bytes.length; i += 8192) {
+                    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+                  }
+                  const b64 = btoa(binary);
+                  _pdfFontCache[cacheKey] = b64;
+                  doc.addFileToVFS(`${cacheKey}.ttf`, b64);
+                }
+                doc.addFont(`${cacheKey}.ttf`, family, style);
+              } catch (e) {
+                console.error(`[PDF Font] Gagal load ${cacheKey}:`, e);
+                toast(`Font "${family}" gagal dimuat: ${e.message}`, 'error');
+              }
+            }
+          }
+
+          async function renderDesignToPdf(designJson, data, filename, { preview = false } = {}) {
+            const { jsPDF } = window.jspdf;
+            const { pageWidth = 210, pageHeight = 297, marginTop = 10, marginBottom = 10, marginLeft = 15, marginRight = 15, bands = [] } = designJson;
+            const doc = new jsPDF({ unit: 'mm', format: [pageWidth, pageHeight], orientation: pageWidth > pageHeight ? 'landscape' : 'portrait' });
+
+            // Load custom fonts yang dipakai di design ini
+            const usedFonts = new Set(bands.flatMap(b => (b.elements || []).map(el => el.fontFamily).filter(f => f && _PDF_CUSTOM_FONTS[f])));
+            await Promise.all([...usedFonts].map(f => _loadPdfFont(doc, f)));
+
+            // Pre-load natural dimensions gambar untuk contain-fit rendering
+            const _imgDims = {};
+            const _imgSrcs = [...new Set(bands.flatMap(b => (b.elements||[]).filter(e => e.type==='image' && e.src).map(e => e.src)))];
+            await Promise.all(_imgSrcs.map(src => new Promise(res => {
+              const img = new Image();
+              img.onload = () => { _imgDims[src] = { w: img.naturalWidth, h: img.naturalHeight }; res(); };
+              img.onerror = () => res();
+              img.src = src;
+            })));
+
+            let curY = marginTop;
+            const repeatBands = bands.filter(b => b.repeatOnNewPage);
+
+            function newPage() {
+              doc.addPage(); curY = marginTop;
+              for (const band of repeatBands) {
+                for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
+                curY += band.height;
+              }
+            }
+            function ensureSpace(h) { if (curY + h > pageHeight - marginBottom) newPage(); }
+            function resolveExpr(expr, ctx) {
+              if (!expr) return '';
+              let val = ctx;
+              for (const p of String(expr).split('.')) { if (val == null) return ''; val = val[p]; }
+              return val != null ? String(val) : '';
+            }
+
+            function renderEl(el, xBase, yBase, ctx) {
+              const x = xBase + (el.x || 0), y = yBase + (el.y || 0), w = el.w || 0, h = el.h || 0;
+              if (el.type === 'rectangle') {
+                if (el.fillColor) { doc.setFillColor(el.fillColor); doc.rect(x, y, w, h, 'F'); }
+                if (el.borderColor && el.borderWidth) { doc.setDrawColor(el.borderColor); doc.setLineWidth(el.borderWidth); doc.rect(x, y, w, h, 'S'); }
+                return;
+              }
+              if (el.type === 'line') {
+                doc.setDrawColor(el.color || '#000000'); doc.setLineWidth(el.thickness || 0.3);
+                el.horizontal !== false ? doc.line(x, y, x + w, y) : doc.line(x, y, x, y + h);
+                return;
+              }
+              if (el.type === 'label' || el.type === 'variable') {
+                const text = el.type === 'label' ? (el.value || '') : resolveExpr(el.expression, ctx);
+                if (!text) return;
+                const fs = el.fontSize || 9;
+                const _isCustomFont = el.fontFamily && _PDF_CUSTOM_FONTS[el.fontFamily];
+                const style = _isCustomFont
+                  ? (el.bold ? 'bold' : 'normal')
+                  : (el.bold && el.italic) ? 'bolditalic' : el.bold ? 'bold' : el.italic ? 'italic' : 'normal';
+                doc.setFont(el.fontFamily || 'helvetica', style);
+                doc.setFontSize(fs);
+                doc.setTextColor(el.color || '#000000');
+                if (el.bgColor) { doc.setFillColor(el.bgColor); doc.rect(x, y, w, h, 'F'); }
+                const align = el.align || 'left';
+                const lh = fs * 0.352778 * 1.3;
+                const ty = el.vAlign === 'middle' ? y + h / 2 + lh / 3 : el.vAlign === 'bottom' ? y + h - 1 : y + lh;
+                const tx = align === 'center' ? x + w / 2 : align === 'right' ? x + w : x;
+                if (el.underline) {
+                  const tw = Math.min(doc.getTextWidth(text), w);
+                  const ux = align === 'center' ? tx - tw / 2 : align === 'right' ? tx - tw : tx;
+                  doc.setDrawColor(el.color || '#000000'); doc.setLineWidth(0.2); doc.line(ux, ty + 0.5, ux + tw, ty + 0.5);
+                }
+                doc.text(text, tx, ty, { align, maxWidth: w });
+                return;
+              }
+              if (el.type === 'image' && el.src) {
+                try {
+                  const fmt = el.src.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+                  const nat = _imgDims[el.src];
+                  let ix = x, iy = y, iw = w, ih = h;
+                  if (nat && nat.w && nat.h) {
+                    const r = nat.w / nat.h;
+                    if (w / h > r) { iw = h * r; ix = x + (w - iw) / 2; }
+                    else { ih = w / r; iy = y + (h - ih) / 2; }
+                  }
+                  doc.addImage(el.src, fmt, ix, iy, iw, ih);
+                } catch (_) {}
+                return;
+              }
+              if (el.type === 'qr' && el.expression) {
+                const qv = resolveExpr(el.expression, ctx);
+                if (qv && qv.startsWith('data:')) { try { doc.addImage(qv, 'PNG', x, y, w, h); } catch (_) {} }
+                return;
+              }
+            }
+
+            const hdrBands = bands.filter(b => b.type === 'header');
+            const dtlBands = bands.filter(b => b.type === 'detail');
+            const ftrBands = bands.filter(b => b.type === 'footer');
+            const midBands = bands.filter(b => b.type !== 'header' && b.type !== 'detail' && b.type !== 'footer');
+
+            for (const band of hdrBands) {
+              ensureSpace(band.height);
+              for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
+              curY += band.height;
+            }
+            for (const band of midBands) {
+              ensureSpace(band.height);
+              for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
+              curY += band.height;
+            }
+            for (const band of dtlBands) {
+              const rows = (band.dataSource ? data[band.dataSource] : null) || [];
+              for (const row of rows) {
+                ensureSpace(band.height);
+                for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, { ...data, ...row });
+                curY += band.height;
+              }
+            }
+            for (const band of ftrBands) {
+              ensureSpace(band.height);
+              for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
+              curY += band.height;
+            }
+
+            if (preview) return doc.output('bloburl');
+            doc.save(filename || 'LACOS_' + Date.now() + '.pdf');
+          }
+
+          async function generatePdf(type, data, filename, fallbackFn, opts = {}) {
+            let tpl = null;
+            try {
+              const r = await fetch(WORKER_URL + '/pdf-templates/active/' + type, { credentials: 'include' });
+              if (r.ok) tpl = await r.json();
+            } catch (_) {}
+
+            // Path 1: design_json → renderDesignToPdf (visual designer)
+            if (tpl?.design_json) {
+              if (data.qr_url) { try { data.qr_dataurl = await _qrToDataUrl(data.qr_url); } catch (_) {} }
+              try { await renderDesignToPdf(tpl.design_json, data, filename); } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
+              return;
+            }
+
+            // Path 2: html Handlebars (existing template)
+            let html = tpl?.html || null;
+            if (!html) { if (fallbackFn) { await fallbackFn(); return; } html = _PDF_DEFAULT_TEMPLATES[type] || ''; }
+            if (!html) { toast('Tidak ada template untuk ' + type, 'error'); return; }
+            _initPdfHandlebars();
+            if (data.qr_url) { try { data.qr_dataurl = await _qrToDataUrl(data.qr_url); } catch (_) {} }
+            let rendered;
+            try { rendered = Handlebars.compile(html)(data); }
+            catch (e) { toast('Template error: ' + e.message, 'error'); return; }
+            const container = document.getElementById('pdf-render-container');
+            container.innerHTML = rendered;
+            const el = container.firstElementChild;
+            if (!el) { toast('Template kosong', 'error'); container.innerHTML = ''; return; }
+            try {
+              const canvas = await html2canvas(el, { scale: 2, useCORS: true });
+              const imgData = canvas.toDataURL('image/jpeg', 0.92);
+              const { jsPDF } = window.jspdf;
+              const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+              const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+              const imgH = (canvas.height * pw) / canvas.width;
+              let yOff = 0;
+              while (yOff < imgH) { if (yOff > 0) pdf.addPage(); pdf.addImage(imgData, 'JPEG', 0, -yOff, pw, imgH); yOff += ph; }
+              if (opts.extraImages?.length) {
+                for (const { url, name } of opts.extraImages) {
+                  try {
+                    const res = await fetch(url, { mode: 'cors' });
+                    if (!res.ok) continue;
+                    const blob = await res.blob();
+                    const attData = await new Promise(resolve => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.readAsDataURL(blob); });
+                    pdf.addPage();
+                    if (name) { pdf.setFontSize(9); pdf.setTextColor(150, 150, 150); pdf.text(String(name), pw / 2, 5, { align: 'center' }); }
+                    pdf.addImage(attData, 2, 8, pw - 4, ph - 10, undefined, 'FAST');
+                  } catch (_) {}
+                }
+              }
+              pdf.save(filename || 'LACOS_' + type + '_' + Date.now() + '.pdf');
+            } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
+            finally { container.innerHTML = ''; }
+          }

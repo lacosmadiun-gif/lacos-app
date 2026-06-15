@@ -1,4 +1,11 @@
 import { validateDeps } from './contracts.js';
+import { createJournalEntry } from './journal-helper.js';
+
+async function resolveAccountCoa(sbFetch, env, accountId) {
+  if (!accountId) return '1-1101';
+  const { data } = await sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`);
+  return (Array.isArray(data) && data[0]?.kode) ? data[0].kode : '1-1101';
+}
 
 async function generatePurchaseNumber(sbFetch, env) {
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -138,7 +145,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     });
   }
 
-  return async function handlePurchases(request, env, origin, segments) {
+  return async function handlePurchases(request, env, origin, segments, ctx) {
     const method = request.method;
     // segments: ['purchases'] | ['purchases', id] | ['purchases', id, sub] | ['purchases', id, sub, subId]
     const purchaseId = segments[1] || null;
@@ -192,22 +199,9 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       if (purchase.status !== 'confirmed') return err('Void PO hanya bisa untuk purchase confirmed tanpa GR aktif. Void GR dulu untuk PO partial/closed.', 400, origin);
       if (await hasActiveReceipt(env, purchaseId)) return err('PO sudah punya penerimaan barang. Void GR dulu sebelum void PO.', 400, origin);
 
-      const deletedOutflows = [];
       let deletedHutang = null;
 
-      if (purchase.tipe === 'cash') {
-        const { data: outflows } = await sbFetch(env, `/outflow?ref_id=eq.${purchaseId}&kategori=eq.pembelian_bahan_baku&select=*`);
-        for (const outflow of (Array.isArray(outflows) ? outflows : [])) {
-          const { ok: delOk } = await sbFetch(env, `/outflow?id=eq.${outflow.id}`, { method: 'DELETE' });
-          if (!delOk) {
-            for (const deletedOutflow of deletedOutflows) {
-              await sbFetch(env, '/outflow', { method: 'POST', body: JSON.stringify(deletedOutflow) });
-            }
-            return err('Gagal membatalkan outflow pembelian', 500, origin);
-          }
-          deletedOutflows.push(outflow);
-        }
-      } else if (purchase.tipe === 'credit') {
+      if (purchase.tipe === 'credit') {
         const { data: hutangRows } = await sbFetch(env, `/hutang?purchase_id=eq.${purchaseId}&select=*`);
         const hutang = Array.isArray(hutangRows) ? hutangRows[0] : null;
         if (hutang) {
@@ -227,9 +221,25 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         body: JSON.stringify({ status: 'voided', voided_at: new Date().toISOString(), void_reason: reason, updated_at: new Date().toISOString() }),
       });
       if (!upOk) {
-        for (const outflow of deletedOutflows) await sbFetch(env, '/outflow', { method: 'POST', body: JSON.stringify(outflow) });
         if (deletedHutang) await sbFetch(env, '/hutang', { method: 'POST', body: JSON.stringify(deletedHutang) });
         return err('Gagal update status void purchase', 500, origin);
+      }
+
+      // Reverse journal entry yang dibuat saat purchase confirm
+      const { data: jes } = await sbFetch(env, `/journal_entries?source_type=eq.purchase&source_id=eq.${purchaseId}&select=id&limit=1`);
+      const jeId = Array.isArray(jes) && jes.length ? jes[0].id : null;
+      if (jeId) {
+        const { data: jLines } = await sbFetch(env, `/journal_lines?journal_entry_id=eq.${jeId}&select=coa_id,debit,kredit`);
+        if (Array.isArray(jLines) && jLines.length) {
+          const reversalTask = createJournalEntry(sbFetch, env, {
+            tanggal: new Date().toISOString().slice(0, 10),
+            memo: `Reversal Void PO – ${purchase.supplier_nama || purchase.supplier_id || '-'}`,
+            source_type: 'purchase',
+            source_id: purchaseId,
+            lines: jLines.map(l => ({ coa_id: l.coa_id, debit: Number(l.kredit) || 0, kredit: Number(l.debit) || 0 })),
+          }).catch(e => console.warn('[journal] purchase void reversal gagal:', e.message));
+          if (ctx?.waitUntil) ctx.waitUntil(reversalTask);
+        }
       }
 
       return ok(Array.isArray(data) ? data[0] : data, origin);
@@ -484,33 +494,31 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       if (totalAmount <= 0) return err('Total purchase harus lebih dari 0', 400, origin);
       if (oldPurchase.tipe === 'cash' && !accountId) return err('Akun sumber wajib untuk PO cash', 400, origin);
 
-      let createdOutflowId = null;
       let createdHutangId = null;
 
-      // On confirm: wire pembukuan + hutang (hanya sekali, dari non-confirmed → confirmed)
+      // On confirm: wire journal + hutang (hanya sekali, dari non-confirmed → confirmed)
       if (newStatus === 'confirmed' && oldPurchase && oldPurchase.status !== 'confirmed') {
         const supNama = await getSupplierName(env, oldPurchase.supplier_id);
         // totalAmount sudah dihitung dari purchase_items di atas.
 
         if (oldPurchase.tipe === 'cash') {
-          // Fix #5: Idempotency check untuk outflow cash
-          const { data: existOut } = await sbFetch(env, `/outflow?ref_id=eq.${purchaseId}&kategori=eq.pembelian_bahan_baku&select=id`);
-          if (!Array.isArray(existOut) || !existOut.length) {
-            const outflowPayload = {
-              tanggal: new Date().toISOString(),
-              nominal: totalAmount,
-              keterangan: `Pembelian Bahan Baku – ${supNama}`,
-              kategori: 'pembelian_bahan_baku',
-              ref_id: purchaseId,
-            };
-            if (accountId) outflowPayload.account_id = accountId;
-            const { ok: outflowOk, data: outflowData } = await sbFetch(env, '/outflow', {
-              method: 'POST',
-              body: JSON.stringify(outflowPayload),
-            });
-            if (!outflowOk) return err('Gagal buat outflow pembelian', 500, origin);
-            const outflow = Array.isArray(outflowData) ? outflowData[0] : outflowData;
-            createdOutflowId = outflow?.id || null;
+          // Idempotency check via journal
+          const { data: existJe } = await sbFetch(env, `/journal_entries?source_type=eq.purchase&source_id=eq.${purchaseId}&select=id&limit=1`);
+          if (!Array.isArray(existJe) || !existJe.length) {
+            // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Kas/Bank.
+            // Material masuk sebagai aset, bukan beban — beban diakui via HPP saat order done.
+            const tgl = new Date().toISOString().slice(0, 10);
+            const cashJournalTask = resolveAccountCoa(sbFetch, env, accountId).then(kasCoa => createJournalEntry(sbFetch, env, {
+              tanggal: tgl,
+              memo: `Pembelian Bahan Baku – ${supNama}`,
+              source_type: 'purchase',
+              source_id: purchaseId,
+              lines: [
+                { coa_kode: '1-1300', debit: totalAmount, kredit: 0 },
+                { coa_kode: kasCoa,   debit: 0, kredit: totalAmount },
+              ],
+            })).catch(e => console.warn('[journal] purchase cash gagal:', e.message));
+            if (ctx?.waitUntil) ctx.waitUntil(cashJournalTask);
           }
         } else if (oldPurchase.tipe === 'credit') {
           // Hutang: idempotency check sudah ada sebelumnya, dipertahankan
@@ -529,6 +537,19 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
             if (!hutangOk) return err('Gagal buat hutang dagang', 500, origin);
             const hutang = Array.isArray(hutangData) ? hutangData[0] : hutangData;
             createdHutangId = hutang?.id || null;
+
+            // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Hutang Usaha.
+            const creditJournalTask = createJournalEntry(sbFetch, env, {
+              tanggal: new Date().toISOString().slice(0, 10),
+              memo: `Pembelian Kredit – ${supNama}`,
+              source_type: 'purchase',
+              source_id: purchaseId,
+              lines: [
+                { coa_kode: '1-1300', debit: totalAmount, kredit: 0 },
+                { coa_kode: '2-1002', debit: 0, kredit: totalAmount },
+              ],
+            }).catch(e => console.warn('[journal] purchase credit gagal:', e.message));
+            if (ctx?.waitUntil) ctx.waitUntil(creditJournalTask);
           }
         }
       }
@@ -538,7 +559,6 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         body: JSON.stringify({ status: 'confirmed', total_amount: totalAmount, updated_at: new Date().toISOString() }),
       });
       if (!upOk) {
-        if (createdOutflowId) await sbFetch(env, `/outflow?id=eq.${createdOutflowId}`, { method: 'DELETE' });
         if (createdHutangId) await sbFetch(env, `/hutang?id=eq.${createdHutangId}`, { method: 'DELETE' });
         return err('Gagal update status purchase', 500, origin);
       }

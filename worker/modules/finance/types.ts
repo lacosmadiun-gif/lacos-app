@@ -92,6 +92,9 @@ export interface OrderItemRow {
   hpp:  number | string | null;
   h:    number | string | null;
   tipe: string;
+  // Mixed jasa model fields (from products join via ref_id)
+  is_service?:    boolean | null;
+  service_type?:  string  | null;
 }
 
 export interface MaterialCostRow {
@@ -171,4 +174,134 @@ export interface NeracaReport {
     modal: number;
     totalEkuitas: number;
   };
+}
+
+// ── Neraca from journal COA ───────────────────────────────────────────────────
+
+export interface NeracaLineItem {
+  kode:  string;
+  nama:  string;
+  saldo: number;
+}
+
+export interface NeracaCoaReport {
+  tanggal:                  string;
+  aset:                     NeracaLineItem[];
+  liabilitas:               NeracaLineItem[];
+  ekuitas:                  NeracaLineItem[];
+  laba_periode:             number;
+  total_aset:               number;
+  total_liabilitas:         number;
+  total_ekuitas:            number;
+  total_liabilitas_ekuitas: number;
+  selisih:                  number;
+}
+
+// ── Trial Balance ─────────────────────────────────────────────────────────────
+
+export interface TrialBalanceRow {
+  coa_id:    string;
+  coa_kode:  string;
+  coa_nama:  string;
+  coa_tipe:  string;
+  debit:     number;
+  kredit:    number;
+}
+
+export interface TrialBalanceReport {
+  period:      Period;
+  rows:        TrialBalanceRow[];
+  totalDebit:  number;
+  totalKredit: number;
+  selisih:     number;
+  balanced:    boolean;
+}
+
+// ── Closed Periods ────────────────────────────────────────────────────────────
+
+export interface ClosedPeriod {
+  id:           string;
+  period_start: string; // YYYY-MM-DD
+  period_end:   string; // YYYY-MM-DD
+  closed_at:    string;
+  closed_by:    string | null;
+  je_id:        string | null;
+}
+
+export interface ClosePeriodResult {
+  closed_period: ClosedPeriod;
+  closing_je_id: string;
+  net_income:    number;
+}
+
+// ── General Ledger ────────────────────────────────────────────────────────────
+
+export interface GLLine {
+  tanggal:        string;
+  nomor_je:       string;
+  debit:          number;
+  kredit:         number;
+  keterangan:     string | null;
+  saldo_running:  number;
+}
+
+export interface GeneralLedgerReport {
+  coa:           { id: string; kode: string; nama: string; tipe: string };
+  period:        Period;
+  saldo_awal:    number;
+  transaksi:     GLLine[];
+  saldo_akhir:   number;
+  total_debit:   number;
+  total_kredit:  number;
+}
+
+// ── Inventory Reconciliation ─────────────────────────────────────────────────
+
+export interface InventoryMaterialDetail {
+  material_id:         string;
+  nama:                string;
+  unit:                string | null;
+  stok_qty:            number;
+  harga_beli:          number;
+  operational_value:   number;
+  journal_allocated:   number;
+  variance:            number;
+  variance_pct:        number | null;
+  notes:               string | null;
+}
+
+export interface InventoryReconciliationReport {
+  as_of:                       string;
+  journal_persediaan_balance:  number;
+  operational_valuation:       number;
+  variance:                    number;
+  variance_pct:                number | null;
+  status:                      'ok' | 'warning' | 'critical';
+  detail_by_material:          InventoryMaterialDetail[];
+  summary: {
+    total_materials:     number;
+    perfect_match:       number;
+    variance_gt_5pct:    number;
+    variance_gt_10pct:   number;
+  };
+}
+
+// ── PL Comparative ────────────────────────────────────────────────────────────
+
+export interface ComparativeItem {
+  period1:       number;
+  period2:       number;
+  variance:      number;
+  variance_pct:  number | null;
+}
+
+export interface PLComparativeReport {
+  period1:       string; // YYYY-MM
+  period2:       string; // YYYY-MM
+  revenue:       ComparativeItem;
+  hpp:           ComparativeItem;
+  laba_kotor:    ComparativeItem;
+  beban:         ComparativeItem;
+  laba_bersih:   ComparativeItem;
+  margin_pct:    { period1: number; period2: number };
 }

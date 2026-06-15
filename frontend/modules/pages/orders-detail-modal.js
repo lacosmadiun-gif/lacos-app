@@ -1,0 +1,696 @@
+          function setOrdView(v) {
+            _ordViewOverride = v;
+            const seg = document.getElementById('mo-ord-view-seg');
+            if (seg) seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+            renderOrdModal();
+          }
+
+          function closeOrdModal() {
+            cModal('mo-ord');
+            if (_backToPembukuan) {
+              _backToPembukuan = false;
+              _finTab = 'transaksi';
+              go('keuangan');
+            }
+          }
+          async function openOrd(id, opts = {}) {
+            const fromPembukuan = opts === true || opts?.source === 'pembukuan';
+            const fromTimeline = opts?.source === 'timeline';
+            _oj = setState('_oj', ORDERS.find((o) => o.id === id)
+              || _ordRows.find((o) => o.id === id)
+              || TIMELINE_ORDERS.find((o) => o.id === id)
+              || null);
+            if (!_oj) {
+              const fetched = await api('GET', `/orders/${id}`).catch(() => null);
+              if (fetched?.id) _oj = setState('_oj', fetched);
+            }
+            // Kalau order dari timeline tapi belum ada di ORDERS, sync ke ORDERS
+            if (_oj && !ORDERS.find(o => o.id === id)) ORDERS.unshift(_oj);
+            if (_oj && !_ordRows.find(o => o.id === id) && document.querySelector('.page.on')?.id === 'page-penjualan') _ordRows.unshift(_oj);
+            if (!_oj) return;
+            _editItemId = null;
+            _ordViewOverride = null;
+            if (fromPembukuan) {
+              _ordModalSource = setState('_ordModalSource', 'pembukuan');
+              _ordSnapshot = setState('_ordSnapshot', true);
+            } else if (fromTimeline) {
+              _ordModalSource = setState('_ordModalSource', 'timeline');
+              _ordSnapshot = setState('_ordSnapshot', true);
+              _backToPembukuan = false;
+            } else {
+              _ordModalSource = setState('_ordModalSource', 'penjualan');
+              _ordSnapshot = setState('_ordSnapshot', false);
+              _backToPembukuan = false;
+            }
+            if (!ACCOUNTS.length) await loadAkun().catch(() => { });
+            const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes, stDeadlineRes] = await Promise.allSettled([
+              api('GET', `/orders/${id}/items`),
+              api('GET', `/orders/${id}/payments`),
+              api('GET', `/orders/${id}/timeline`),
+              fetch(WORKER_URL + `/orders/${id}/attachments`, { credentials: 'include' }).then(async (r) => {
+                if (!r.ok) return [];
+                const d = await r.json().catch(() => []);
+                return Array.isArray(d) ? d : [];
+              }),
+              fetch(WORKER_URL + `/orders/${id}/documents?type=sph`, { credentials: 'include' }).then(async (r) => {
+                if (!r.ok) return [];
+                const d = await r.json().catch(() => []);
+                return Array.isArray(d) ? d : [];
+              }),
+              api('GET', `/tasks?entity_type=order&entity_id=${id}`),
+              api('GET', `/orders/${id}/stage-deadlines`),
+            ]);
+            _ojItems = setState('_ojItems', itemsRes.status === 'fulfilled' ? (itemsRes.value || []) : []);
+            _ojPays = setState('_ojPays', paysRes.status === 'fulfilled' ? (paysRes.value || []) : []);
+            _ojTimeline = timelineRes.status === 'fulfilled' ? (timelineRes.value || []) : [];
+            _ojAttachments = attRes.status === 'fulfilled' ? (attRes.value || []) : [];
+            _ojDocs = docsRes.status === 'fulfilled' ? (Array.isArray(docsRes.value) ? docsRes.value : []) : [];
+            _ojTasks = tasksRes.status === 'fulfilled' ? (Array.isArray(tasksRes.value) ? tasksRes.value : []) : [];
+            _ojStageDeadlines = stDeadlineRes.status === 'fulfilled' ? (stDeadlineRes.value || null) : null;
+            _updOrdTotal();
+            _updOrdPaid();
+            _ordTaxMode = !!((_oj?.tax_ppn) || (_oj?.tax_pph));
+            renderOrdModal();
+            oModal('mo-ord');
+          }
+          // ── Open order dari buku besar (snapshot/read-only) ──
+          async function openOrdFromPembukuan(id) {
+            _backToPembukuan = true;
+            _ordSnapshot = setState('_ordSnapshot', true); // Read-only snapshot mode
+            await openOrd(id, { source: 'pembukuan' }); // Preserve snapshot flags
+          }
+          async function openOrdFromTimeline(id) {
+            _backToPembukuan = false;
+            _ordSnapshot = setState('_ordSnapshot', true);
+            await openOrd(id, { source: 'timeline' });
+          }
+          let _oiTipe = 'produk',
+            _oiRef = null,
+            _payTipe = 'dp',
+            _editItemId = null,
+            _showFinanceInfo = false,
+            _ordTaxMode = false;
+          function renderOrdModal() {
+            const o = _oj;
+            const st = ORD_ST[o.status] || ORD_ST.draft;
+            const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
+            document.getElementById('mo-ord')?.classList.toggle('timeline-card-mode', isTimelineSnapshot);
+            const isCS = hasPermission('keuangan');
+            const showFinanceValues = isCS && !isTimelineSnapshot;
+            document.getElementById('mo-ord-num').textContent = o.nomor_order;
+            const finBtn = document.getElementById('mo-ord-finance-btn');
+            if (finBtn) finBtn.style.visibility = showFinanceValues ? 'visible' : 'hidden';
+            const taxBtn = document.getElementById('mo-ord-tax-btn');
+            if (taxBtn) {
+              taxBtn.style.display = showFinanceValues ? 'flex' : 'none';
+              taxBtn.style.color = _ordTaxMode ? 'var(--info)' : 'var(--text3)';
+            }
+            const badge = document.getElementById('mo-ord-badge');
+            badge.textContent = st.label;
+            badge.style.color = st.color;
+            badge.style.background = st.bg;
+            // ── Computed values ──
+            const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
+            const discPct = o.diskon || 0;
+            const discNom = sub * discPct / 100;
+            const dpp = sub - discNom;
+            const taxPpn = !!(o.tax_ppn);
+            const taxPph = !!(o.tax_pph);
+            const ppnAmount = taxPpn ? Math.round(dpp * 0.11) : 0;
+            const pphAmount = taxPph ? Math.round(dpp * 0.02) : 0;
+            const total = dpp + ppnAmount - pphAmount;
+            const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
+            const sisa = total - paid;
+            const pct = total > 0 ? Math.round(paid / total * 100) : 0;
+            // ── Flags ──
+            // Untuk draft order: paksa isDraft=true, reset override kalau sempat keisi 'live'
+            if (o.status === 'draft' && _ordViewOverride === 'live') _ordViewOverride = null;
+            const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : o.status === 'draft';
+            const lockOrdEdits = _ordSnapshot || !isDraft;
+            const allowStatusAction = _ordModalSource !== 'pembukuan';
+            const canManageAttachment = _ordModalSource !== 'pembukuan';
+            const canEditCatatan = !lockOrdEdits || isTimelineSnapshot;
+            const canEditChecklist = hasPermission('tasks') && (!lockOrdEdits || isTimelineSnapshot);
+            const canShowDangerAction = !lockOrdEdits && _ordModalSource === 'penjualan';
+            const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
+            const _hasDim = _ojItems.some(it => it.panjang && it.lebar);
+            const curType = o.order_type || 'design_prod';
+            const ordTypeDisabled = lockOrdEdits || o.status !== 'draft' ? 'disabled' : '';
+            const sisaLabel = sisa <= 0 ? 'Lunas' : idr(sisa);
+            const sisaColor = sisa <= 0 ? 'var(--success)' : 'var(--danger-soft)';
+            // ── Sync & show/hide STATUS toggle (hanya untuk order non-draft) ──
+            const seg = document.getElementById('mo-ord-view-seg');
+            if (seg) {
+              seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (isDraft ? 'draft' : 'live')));
+              const toggleWrap = seg.parentElement;
+              if (toggleWrap) toggleWrap.style.display = (o.status === 'draft' || isTimelineSnapshot) ? 'none' : '';
+            }
+            // ── Action button computation (pre-render) ──
+            let actLabel = '', actNext = '', actDisabled = false, actHint = '';
+            let act2Label = '', act2Next = '', act2Kind = '';
+            if (allowStatusAction) {
+              const _effRole = (_userRole === 'admin') ? 'cs' : _userRole;
+              const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
+              const roleMap = ORD_NEXT_MAP[_ordRoleKey] || {};
+              const nxt = roleMap[o.status];
+              if (nxt) {
+                actLabel = nxt.label;
+                actNext = nxt.next;
+                if (nxt.next === 'confirmed') {
+                  const hasCust = o.customer_nama && o.customer_nama.trim();
+                  const hasItems = _ojItems.length > 0;
+                  if (!hasCust || !hasItems) { actDisabled = true; actHint = !hasCust ? 'Isi nama pelanggan dulu' : 'Tambah minimal 1 item dulu'; }
+                }
+              }
+              if (hasPermission('penjualan') && o.status === 'design_review') {
+                act2Label = 'Minta Revisi';
+                act2Kind = 'revision';
+              } else if (hasPermission('penjualan') && o.status === 'handover_pending') {
+                act2Label = 'Jadwalkan Pasang';
+                act2Next = 'installation_scheduled';
+                act2Kind = 'status';
+              }
+            }
+            // ── Danger action ──
+            const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
+              ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                    <div style="min-width:0">
+                      <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
+                      <div style="font-size:11px;color:var(--text2);line-height:1.45">Batalkan hanya jika order memang tidak lanjut. Sistem akan menolak jika stok produksi sudah dipotong.</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" style="flex-shrink:0" onclick="cancelOrder()">Batalkan</button>
+                  </div>
+                </div>`
+              : canShowDangerAction && (o.status === 'done' || o.status === 'cancelled')
+                ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                      <div style="min-width:0">
+                        <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
+                        <div style="font-size:11px;color:var(--text2);line-height:1.45">Hapus order hanya untuk koreksi data. Sistem akan menolak jika stok produksi sudah dipotong.</div>
+                      </div>
+                      <button class="btn btn-danger btn-sm" style="flex-shrink:0" onclick="delOrder()">Hapus</button>
+                    </div>
+                  </div>`
+                : '';
+            // ── SVGs ──
+            const dotS = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>`;
+            const xS = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+            const printSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>`;
+            const stLabel = (s) => (s && ORD_ST[s]?.label) || s || '—';
+            // ── HPP computation ──
+            function computeItemHppAmt(it) {
+              if (!it.hpp) return 0;
+              if (it.tipe === 'material' && it.panjang && it.lebar) {
+                const mat = M.find(m => String(m.id) === String(it.ref_id || it.material_id || ''));
+                if (mat) {
+                  const sat = (it.satuan || '').replace(/\xc2/g, '').trim().toLowerCase();
+                  let qtyBase = Number(it.qty) || 0;
+                  if (mat.u1 && sat === mat.u1.toLowerCase() && mat.v1) qtyBase /= Number(mat.v1);
+                  else if (mat.u2 && sat === mat.u2.toLowerCase() && mat.v2) qtyBase /= Number(mat.v2);
+                  return qtyBase * Number(it.hpp);
+                }
+              }
+              return (Number(it.qty) || 0) * Number(it.hpp);
+            }
+            const totalHpp = _ojItems.reduce((a, it) => a + computeItemHppAmt(it), 0);
+            const _dimGrid   = `minmax(0,1fr) 48px 48px 44px 44px ${showFinanceValues ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
+            const _plainGrid = `minmax(0,1fr) 44px 44px ${showFinanceValues ? `90px ${_showFinanceInfo ? '90px ' : ''}` : ''}30px`;
+            // ── Item rows ──
+            const itemRows = _ojItems.map((it) => {
+              const itDim = !!(it.panjang && it.lebar);
+              const grid = _hasDim ? _dimGrid : _plainGrid;
+              if (it.id === _editItemId && !lockOrdEdits) {
+                const saveSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
+                return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid}">
+                  <span style="display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden">
+                    <span style="font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
+                    <button class="btn-icon" style="flex-shrink:0;width:18px;height:18px;color:var(--text3);font-size:15px;line-height:1" onclick="cancelEditOrdItem()" title="Batal">×</button>
+                  </span>
+                  ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
+                  <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
+                  <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
+                  ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
+                  ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
+                  <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
+                </div>`;
+              }
+              const hppAmt = computeItemHppAmt(it);
+              const subAmt = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
+              const margin = it.harga_satuan && hppAmt > 0 ? Math.round((1 - hppAmt / subAmt) * 100) : null;
+              const qtyVal = itDim ? (it.jumlah || 1) : it.qty;
+              const unitVal = itDim ? 'pcs' : (it.satuan || 'pcs');
+              // Enrich with product service-type from in-memory PRODUCTS array
+              const _itProd = it.tipe !== 'material' && it.ref_id
+                ? (PRODUCTS || []).find(p => p.id === it.ref_id)
+                : null;
+              const _isJasa = _itProd?.is_service === true;
+              const _jasaSvcType = _itProd?.service_type || null;
+              const _jasaBadge = _isJasa
+                ? `<span style="font-size:9px;background:${_jasaSvcType === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${_jasaSvcType === 'vendor' ? 'var(--blue)' : 'var(--green)'};padding:1px 5px;border-radius:3px;margin-left:4px;font-weight:600">${_jasaSvcType === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>`
+                : '';
+              return `<div class="od-item-row" style="grid-template-columns:${grid}">
+                <span style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
+                ${_hasDim ? `<span style="text-align:center;font-size:11px">${itDim ? it.panjang : '—'}</span><span style="text-align:center;font-size:11px">${itDim ? it.lebar : '—'}</span>` : ''}
+                <span style="text-align:center">${qtyVal}</span>
+                <span style="text-align:center;font-size:10px;color:var(--text3)">${esc(unitVal)}</span>
+                ${showFinanceValues ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
+                ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
+                <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdEdits ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
+              </div>`;
+            }).join('');
+            // ── Pay rows ──
+            const payRows = _ojPays.map(p =>
+              `<div class="od-pay-row">
+                <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${p.tipe}</span>
+                <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
+                <span style="font-size:10px;color:var(--text3)">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
+                <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${lockOrdEdits ? 'none' : 'block'}">${xS}</button>
+              </div>`
+            ).join('');
+            // ── Summary HTML (for rail) ──
+            const hasTax = taxPpn || taxPph;
+            const showTaxSection = _ordTaxMode && (!lockOrdEdits || hasTax);
+            const _taxPill = (field, label, active) => `<button onclick="saveOrdTax('${field}',${!active})" style="background:${active ? 'var(--info)' : 'var(--card2)'};border:1px solid ${active ? 'var(--info)' : 'var(--border2)'};color:${active ? '#fff' : 'var(--text2)'};border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;line-height:1.4">${label}</button>`;
+            const taxRowsHtml = !showTaxSection ? '' : !lockOrdEdits
+              ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span>${_taxPill('tax_ppn', 'PPN 11%', taxPpn)}</span><span style="color:var(--info)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span>${_taxPill('tax_pph', 'PPh 23 2%', taxPph)}</span><span style="color:var(--danger-soft)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
+              : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN 11%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
+            const summaryRowsHtml = `
+              <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
+              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<input id="ord-disc-input" type="number" min="0" max="100" step="any" value="${discPct}" class="spn" style="width:44px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">%</span><span style="color:var(--danger-soft)">${discPct > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discPct > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon (${discPct}%)</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${taxRowsHtml}
+              <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
+              <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
+              <div class="od-sum-row"><span style="font-weight:600">Sisa</span><span style="font-weight:700;color:${sisaColor}">${sisaLabel}</span></div>`;
+            const finInfoHtml = showFinanceValues && _showFinanceInfo && totalHpp > 0 ? `
+              <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">
+                <div class="od-sum-row"><span style="color:var(--text3);font-size:11px">Total HPP</span><span style="font-size:12px;color:var(--text3)">${idr(totalHpp)}</span></div>
+                <div class="od-sum-row"><span style="font-size:12px;font-weight:700;color:var(--success-bright)">Estimasi Profit</span><span style="font-size:13px;font-weight:700;color:var(--success-bright)">${idr(total - totalHpp)}</span></div>
+                <div class="od-sum-row"><span style="font-size:10px;color:var(--text3)">Margin</span><span style="font-size:11px;color:var(--success-bright)">${sub > 0 ? Math.round((1 - totalHpp / sub) * 100) : 0}%</span></div>
+              </div>` : '';
+            // ── Payment form (shared) ──
+            const _payTipeHtml = !hasDPPayment
+              ? `<div class="od-seg mini" id="pay-tipe-seg">
+                  <button data-v="dp" class="${_payTipe === 'dp' ? 'on' : ''}" onclick="setPayTipe('dp')">DP</button>
+                  <button data-v="lunas" class="${_payTipe === 'lunas' ? 'on' : ''}" onclick="setPayTipe('lunas')">Lunas</button>
+                </div>`
+              : `<div class="od-seg mini" id="pay-tipe-seg">
+                  <button data-v="pelunasan" class="on" onclick="setPayTipe('pelunasan')">Pelunasan</button>
+                </div>`;
+            const payFormHtml = (showFinanceValues && !lockOrdEdits && sisa > 0) ? `
+              <div>
+                <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
+                ${_payTipeHtml}
+                <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
+                  <input class="inp spn" id="pay-nom" type="number" min="0" placeholder="Nominal..." style="flex:1;box-sizing:border-box">
+                  <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap">Isi Sisa</button>
+                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
+                </div>
+                ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
+              </div>` : '';
+            // ── Snapshot banner ──
+            const snapBannerHtml = isTimelineSnapshot
+              ? ''
+              : (_ordModalSource === 'pembukuan'
+                ? `<div style="background:rgba(79,163,224,.1);border:1px solid rgba(79,163,224,.3);border-radius: var(--r-sm);padding:8px 12px;font-size:11px;color:var(--info);margin-bottom:2px">Mode baca dari Keuangan — buka dari halaman Penjualan untuk mengedit.</div>`
+                : '');
+            // ── Stage timeline visual (for live rail) ──
+            const _stageKeys = ['design', 'production', 'delivery'];
+            const _stageLbls = { design: 'Desain', production: 'Produksi', delivery: 'Finalisasi' };
+            const sdRows = _ojStageDeadlines?.stages || [];
+            const getStageCls = (key) => {
+              const s = sdRows.find(r => r.stage === key);
+              if (s?.computed_status === 'completed') return 'stg-done';
+              if (['active', 'overdue', 'warning'].includes(s?.computed_status)) return 'stg-act';
+              const ordSt = o.status;
+              const dDone = ['design_approved', 'ready_for_production', 'in_production', 'production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
+              const pDone = ['production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
+              const dAct  = ['confirmed', 'design_in_progress', 'design_review', 'revision_requested'].includes(ordSt);
+              const pAct  = ['design_approved', 'ready_for_production', 'in_production'].includes(ordSt);
+              if (key === 'design')     return dDone ? 'stg-done' : dAct ? 'stg-act' : '';
+              if (key === 'production') return pDone ? 'stg-done' : pAct ? 'stg-act' : '';
+              if (key === 'delivery')   return ['picked_up', 'installation_done', 'done'].includes(ordSt) ? 'stg-done' : ['production_done', 'handover_pending', 'installation_scheduled'].includes(ordSt) ? 'stg-act' : '';
+              return '';
+            };
+            const stageHeroHtml = `
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:8px">Progres Pengerjaan</div>
+              <div class="od-stage-row">
+                ${_stageKeys.map((key, i) => {
+                  const cls = getStageCls(key);
+                  const isLast = i === _stageKeys.length - 1;
+                  const sdRow = sdRows.find(r => r.stage === key);
+                  const dlTxt = sdRow?.days_left != null && sdRow.computed_status !== 'completed'
+                    ? (sdRow.days_left < 0 ? `${Math.abs(sdRow.days_left)}h lalu` : sdRow.days_left === 0 ? 'Hari ini' : `${sdRow.days_left}h`)
+                    : '';
+                  return `<div class="od-stage-node ${cls}">
+                      <div class="od-stage-dot">${cls === 'stg-done' ? '&#10003;' : String(i + 1)}</div>
+                      <span class="od-stage-label">${_stageLbls[key]}</span>
+                      ${dlTxt ? `<span style="font-size:9px;color:${cls === 'stg-act' ? 'var(--warning)' : 'var(--text3)'}">${dlTxt}</span>` : ''}
+                    </div>${!isLast ? `<div class="od-stage-line ${cls === 'stg-done' ? 'fill' : ''}"></div>` : ''}`;
+                }).join('')}
+              </div>`;
+            // ── Next task card ──
+            const _taskCount = Array.isArray(_ojTasks) ? _ojTasks.length : 0;
+            const _doneCount = Array.isArray(_ojTasks) ? _ojTasks.filter(t => t.status === 'done').length : 0;
+            const checklistItemsHtml = _taskCount
+              ? _ojTasks.map(t => `
+                  <div class="od-check-row">
+                    <input type="checkbox" ${t.status==='done'?'checked':''} ${canEditChecklist ? `onchange="toggleChecklistItem('${t.id}',this.checked)"` : 'disabled'}>
+                    <span class="od-check-title ${t.status==='done'?'done':''}">${esc(t.title)}</span>
+                    ${t.created_by_user?.nama ? `<span class="od-check-meta">${esc(t.created_by_user.nama)}</span>` : (t.assigned_role ? `<span class="od-check-meta">${esc(t.assigned_role)}</span>` : '')}
+                    ${canEditChecklist ? `<button class="btn-icon" onclick="deleteChecklistItem('${t.id}')" style="opacity:0.35;flex-shrink:0;padding:1px" title="Hapus"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
+                  </div>`).join('')
+              : `<div class="od-check-empty">Belum ada checklist item</div>`;
+            const checklistFormHtml = canEditChecklist
+              ? `<div class="od-check-add"><input class="inp" id="ck-new-input" placeholder="Tambah checklist..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>`
+              : '';
+            // ── Stage deadlines list (for live rail) ──
+            const _sdColor2 = { overdue: 'var(--accent2)', warning: 'var(--warning)', active: 'var(--success)', completed: 'var(--text3)' };
+            const _sdLabel2 = { overdue: 'Terlambat', warning: 'Segera', active: 'Aktif', completed: 'Selesai' };
+            const _editSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+            const _canEditDl = hasPermission('tasks') && !lockOrdEdits;
+            const stageDeadlineRows = sdRows.map(s => {
+              const hasDue = !!s.due_at;
+              const col = s.computed_status ? (_sdColor2[s.computed_status] || 'var(--text3)') : 'var(--text3)';
+              const lbl = s.computed_status ? (_sdLabel2[s.computed_status] || s.computed_status) : null;
+              const dl = s.days_left;
+              const dlTxt = dl === null ? '' : dl < 0 ? `${Math.abs(dl)}h lalu` : dl === 0 ? 'Hari ini' : `${dl}h lagi`;
+              const editBtnHtml = _canEditDl
+                ? `<button class="btn-icon" style="width:22px;height:22px;flex-shrink:0;color:var(--text3)" title="Edit deadline" onclick="openDeadlineEdit('${o.id}','${s.stage}','${s.due_at||''}','${s.warning_at||''}','${esc(o.nomor_order)}')">${_editSvg}</button>`
+                : '';
+              const _stgNames = { design: 'Desain', production: 'Produksi', delivery: 'Finalisasi' };
+              return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
+                <span style="font-size:12px;font-weight:700;min-width:68px;flex-shrink:0">${_stgNames[s.stage]||s.stage}</span>
+                <span style="flex:1;font-size:12px;color:${hasDue?'var(--text)':'var(--text3)'}">${hasDue?new Date(s.due_at).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'Belum diset'}</span>
+                ${lbl?`<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;color:${col};background:${col}18;border:1px solid ${col}33">${lbl}</span>`:''}
+                ${dlTxt&&s.computed_status!=='completed'?`<span style="font-size:10px;color:var(--text3);flex-shrink:0">${dlTxt}</span>`:''}
+                ${editBtnHtml}
+              </div>`;
+            }).join('');
+            // ── Riwayat ──
+            const riwayatHtml = _ojTimeline.length ? _ojTimeline.map(t => {
+              const isRevisi = t.status_to === 'revision_requested';
+              const dot = isRevisi ? 'var(--warning)' : 'var(--success-bright)';
+              const at = new Date(t.created_at).toLocaleString('id-ID', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+              return `<div style="padding:5px 0;border-bottom:1px solid var(--border)">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                  <span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0"></span>
+                  <span style="font-size:11px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.action||'Update')}</span>
+                  <span style="font-size:10px;color:var(--text3);padding:1px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_from))}</span>
+                  <span style="font-size:10px;color:var(--text3);flex-shrink:0">→</span>
+                  <span style="font-size:10px;color:${isRevisi?'var(--warning)':'var(--success-bright)'};padding:1px 6px;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_to))}</span>
+                </div>
+                <div style="margin-left:15px;font-size:10px;color:var(--text3);margin-top:2px">${esc(t.user_nama||'—')} · ${esc(at)}${t.catatan?` · <span style="color:var(--warning)">${esc(t.catatan)}</span>`:''}</div>
+              </div>`;
+            }).join('') : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada riwayat</div>`;
+            // ── Rail footer buttons ──
+            const hintHtml = actHint
+              ? `<div id="mo-ord-hint" style="font-size:10px;color:var(--warning)">${actHint}</div>`
+              : '<div id="mo-ord-hint" style="display:none"></div>';
+            const actBtnHtml = actLabel
+              ? `<button id="mo-ord-act" class="btn btn-acc btn-lg btn-block" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="advOrdStatus('${actNext}')"`}>${actLabel}</button>` : '';
+            const act2BtnHtml = act2Label
+              ? `<button id="mo-ord-act2" class="btn btn-ghost btn-block" style="${act2Kind === 'revision' ? 'color:var(--accent2)' : ''}" onclick="${act2Kind === 'revision' ? 'reqRevisi()' : `advOrdStatus('${act2Next}')`}">${act2Label}</button>` : '';
+            const lastSphDoc = Array.isArray(_ojDocs) ? _ojDocs.find(d => d.doc_type === 'sph') : null;
+            const nextSphVersion = (Number(lastSphDoc?.version) || 0) + 1;
+            const docBtnStyle = 'height:31px;padding:0 8px;font-size:11px;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0';
+            const canCreateDocs = hasPermission('penjualan') && !isTimelineSnapshot;
+            const sphDocHintHtml = lastSphDoc
+              ? `SPH: ${esc(lastSphDoc.doc_number || ('V' + lastSphDoc.version))}`
+              : `SPH berikutnya: v${nextSphVersion}`;
+            const spkDisabled = isDraft;
+            const spkBtnAttrs = spkDisabled
+              ? `disabled title="SPK dibuat setelah order dikonfirmasi" style="opacity:.45;cursor:not-allowed;${docBtnStyle}"`
+              : `onclick="printSPK()" style="${docBtnStyle}"`;
+            const docActionsHtml = canCreateDocs ? `
+              <div class="od-rail-card" style="padding:10px;display:grid;gap:8px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                  <div class="od-section-title" style="margin:0">Dokumen</div>
+                  <div style="font-size:10px;color:var(--text3);white-space:nowrap">${sphDocHintHtml}</div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+                  <button id="mo-ord-sph-btn" class="btn btn-outline" onclick="printSPH()" style="${docBtnStyle}">${printSvg}<span>SPH</span></button>
+                  <button id="mo-ord-spk-btn" class="btn btn-outline" ${spkBtnAttrs}>${printSvg}<span>SPK</span></button>
+                  <button id="mo-ord-nota-btn" class="btn btn-outline" onclick="printNota()" style="${docBtnStyle}">${printSvg}<span>Nota</span></button>
+                </div>
+              </div>` : '';
+            const leftBtnHtml = _backToPembukuan
+              ? `<button id="mo-ord-left-btn" class="btn btn-outline btn-block" onclick="closeOrdModal()">Kembali</button>` : '';
+            const _hasFooterContent = !!(actBtnHtml || act2BtnHtml || docActionsHtml || leftBtnHtml);
+            const railFooterHtml = _hasFooterContent ? `
+              <div class="od-rail-footer od-rail-card">
+                ${hintHtml}${actBtnHtml}${act2BtnHtml}${docActionsHtml}${leftBtnHtml}
+              </div>` : '<div class="od-rail-footer"></div>';
+            const createdTxt = new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+            const deadlineTxt = o.deadline
+              ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+              : 'Belum diset';
+            const orderTypeLabel = ({ design_prod: 'Produksi', direct: 'Direct', file_prod: 'File Prod', retail: 'Retail' })[curType] || curType;
+            const orderTypeSectionHtml = isTimelineSnapshot ? '' : `
+              <div class="od-section">
+                <div class="od-section-title">Tipe Order</div>
+                <div class="od-seg">
+                  <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<small>Full timeline</small></button>
+                  <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
+                </div>
+              </div>`;
+            const customerSectionHtml = isTimelineSnapshot ? `
+              <div class="od-snapshot-head">
+                <div class="od-snapshot-eyebrow">
+                  <span>Kartu timeline</span>
+                  <span>${esc(createdTxt)}</span>
+                </div>
+                <div class="od-snapshot-top">
+                  <div style="min-width:0">
+                    <div class="od-snapshot-name">${esc(o.customer_nama || 'Walk-in')}</div>
+                    <div class="od-snapshot-sub">${esc(o.nomor_order || '')}</div>
+                  </div>
+                  <div class="od-snapshot-badges">
+                    <span class="od-snapshot-pill" style="color:${st.color};background:${st.bg}">${esc(st.label)}</span>
+                    <span class="od-snapshot-pill">${esc(orderTypeLabel)}</span>
+                    ${o.revision_count > 0 ? `<span class="od-snapshot-pill warn">Revisi ${o.revision_count}x</span>` : ''}
+                  </div>
+                </div>
+                <div class="od-snapshot-grid">
+                  <div class="od-snapshot-info">
+                    <div class="od-snapshot-label">Telepon</div>
+                    <div class="od-snapshot-val">${esc(o.customer_telp || '-')}</div>
+                  </div>
+                  <div class="od-snapshot-info">
+                    <div class="od-snapshot-label">Deadline</div>
+                    <div class="od-snapshot-val">${esc(deadlineTxt)}</div>
+                  </div>
+                  <div class="od-snapshot-info">
+                    <div class="od-snapshot-label">Dibuat</div>
+                    <div class="od-snapshot-val">${esc(createdTxt)}</div>
+                  </div>
+                </div>
+              </div>` : `
+              <div class="od-section">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <span class="od-section-title" style="margin:0">Pelanggan</span>
+                    ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : ''}
+                  </div>
+                  <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:6px">
+                  <div style="position:relative">
+                    <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
+                      oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
+                      onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                    <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
+                  </div>
+                  <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
+                    onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                  <input class="inp" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
+                    onblur="saveOrdEmail(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                  <div class="dp-wrap" id="ord-deadline-inp-wrap" style="display:block"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')" style="width:100%;${lockOrdEdits?'opacity:.5;pointer-events:none':''}"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih deadline'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
+                </div>
+              </div>`;
+            // ══ BUILD LEFT SIDE (main) ══
+            const catatanHtml = (canEditCatatan || o.catatan) ? `
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
+                <div class="od-section-title">${isTimelineSnapshot ? 'Deskripsi' : 'Catatan'}</div>
+                ${canEditCatatan
+                  ? `<textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical;margin:0" onblur="saveOrdCatatan(this.value)">${esc(o.catatan || '')}</textarea>
+                     <div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:4px"></div>`
+                  : `<div style="font-size:13px;color:${o.catatan ? 'var(--text)' : 'var(--text3)'};line-height:1.5;white-space:pre-wrap">${esc(o.catatan || '—')}</div>`
+                }
+              </div>` : '';
+            const checklistMainHtml = !isDraft ? `
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:${_taskCount > 0 ? '6px' : '8px'}">
+                  <div class="od-section-title" style="margin:0">Checklist</div>
+                  ${_taskCount > 0 ? `<span style="font-size:11px;font-weight:700;color:var(--text3)">${_doneCount}/${_taskCount}</span>` : ''}
+                </div>
+                ${_taskCount > 0 ? `<div class="od-paybar-slim" style="margin-bottom:8px"><div class="od-paybar-slim-fill" style="width:${Math.round(_doneCount / _taskCount * 100)}%"></div></div>` : ''}
+                <div class="od-check-list">${checklistItemsHtml}</div>
+                ${checklistFormHtml}
+              </div>` : '';
+            const timelineActivityHtml = isTimelineSnapshot ? `
+              <div class="od-section od-card-section od-card-activity">
+                <div class="od-card-section-head">
+                  <div class="od-section-title" style="margin:0">Aktivitas</div>
+                  <span>${_ojTimeline.length} aktivitas</span>
+                </div>
+                ${riwayatHtml}
+              </div>` : '';
+            const mainHtml = `
+              ${snapBannerHtml}
+              ${orderTypeSectionHtml}
+              ${customerSectionHtml}
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
+                  ${!lockOrdEdits ? `<div class="od-seg mini">
+                    <button id="oi-tp-produk" class="${_oiTipe==='produk'?'on':''}" onclick="setOiTipe('produk')">Produk</button>
+                    <button id="oi-tp-material" class="${_oiTipe==='material'?'on':''}" onclick="setOiTipe('material')">Material</button>
+                  </div>` : ''}
+                </div>
+                ${!lockOrdEdits ? `<div>
+                  <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+                    <div style="flex:1;min-width:0;position:relative">
+                      <input class="inp" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off" style="width:100%;box-sizing:border-box">
+                      <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:200px;overflow-y:auto"></div>
+                    </div>
+                    <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
+                    <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius: var(--r-sm);font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
+                    <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                  </div>
+                  <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
+                    <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
+                    <select id="oi-satuan" class="inp" style="font-size:12px;padding:5px 8px;flex:1;cursor:pointer" onchange="oiSatuanChange(this)"></select>
+                    <span id="oi-harga-per-sat" style="font-size:10px;color:var(--text3);white-space:nowrap"></span>
+                  </div>
+                  <div id="oi-dimension-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
+                    <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">P × L:</span>
+                    <input type="number" id="oi-dim-p" class="inp spn" placeholder="Panjang" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
+                    <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
+                    <input type="number" id="oi-dim-l" class="inp spn" placeholder="Lebar" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
+                    <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
+                    <input type="number" id="oi-dim-n" class="inp spn" placeholder="Jml" min="1" step="1" value="1" style="width:44px;flex-shrink:0;box-sizing:border-box" oninput="oiCalcDim()">
+                    <span id="oi-dim-result" style="font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;min-width:60px"></span>
+                  </div>
+                </div>` : ''}
+                ${_ojItems.length
+                  ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${showFinanceValues ? '<span style="text-align:right">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}`
+                  : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
+              </div>
+              ${checklistMainHtml}
+              ${catatanHtml}
+              <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" ${isTimelineSnapshot && _ojAttachments.length ? 'open' : ''}>
+                <summary><span>Lampiran (${_ojAttachments.length})</span></summary>
+                <div class="od-acc-body"><div class="od-section">
+                  <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
+                  ${canManageAttachment ? `<div id="ord-att-drop" class="att-drop" onclick="pickOrdAttachment()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrdAttDrop(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span class="att-drop-lbl">Klik atau seret file ke sini</span><span class="att-drop-sub">Semua format · bisa pilih banyak sekaligus</span></div>` : ''}
+                  <div style="display:grid;gap:5px">
+                    ${_ojAttachments.length ? _ojAttachments.map((a, attIdx) => {
+                      const attUrl = orderAttachmentUrl(a);
+                      const canPreviewImage = isOrderImageAttachment(a) && attUrl;
+                      const openControl = attUrl
+                        ? (canPreviewImage
+                          ? `<button class="btn btn-sm btn-ghost" onclick="openOrderAttachmentPreview(${attIdx})">Lihat</button>`
+                          : `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`)
+                        : '';
+                      return `
+                      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
+                        <div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>
+                        <div style="min-width:0;flex:1">
+                          <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</div>
+                          <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+                        </div>
+                        <div style="display:flex;gap:4px;flex-shrink:0">
+                          ${openControl}
+                          <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')" ${canManageAttachment ? '' : 'disabled'}>Hapus</button>
+                        </div>
+                      </div>`;
+                    }).join('')
+                    : `<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>`}
+                  </div>
+                </div></div>
+              </details>
+              ${timelineActivityHtml}
+              ${dangerActionHtml}`;
+            // ══ BUILD RIGHT SIDE (rail) ══
+            let railHtml;
+            if (isDraft) {
+              railHtml = `
+                ${showFinanceValues ? `<div>
+                  <div class="od-section-title" style="margin-bottom:8px">Ringkasan</div>
+                  <div class="od-rail-kpis">
+                    <div class="od-rail-kpi tot"><div class="od-kpi-label">Total</div><div class="od-kpi-val">${total ? idr(total) : '—'}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Terbayar</div><div class="od-kpi-val" style="color:var(--success)">${idr(paid)}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Sisa</div><div class="od-kpi-val" style="color:${sisaColor}">${total ? sisaLabel : '—'}</div></div>
+                  </div>
+                </div>` : `<div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>`}
+                ${showFinanceValues ? `<div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>` : ''}
+                ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                ${payFormHtml}
+                ${railFooterHtml}`;
+            } else {
+              if (isTimelineSnapshot) {
+                railHtml = `
+                <div class="od-rail-card od-trello-side-card">
+                  <div class="od-section-title" style="margin-bottom:8px">Status</div>
+                  <div class="od-rail-kpis">
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Tahap</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
+                  </div>
+                </div>
+                <div class="od-rail-card od-trello-side-card">
+                  <div class="od-section-title" style="margin-bottom:8px">Deadline Stage</div>
+                  ${sdRows.length ? stageDeadlineRows : '<div style="font-size:12px;color:var(--text3);padding:4px 0">Belum ada data deadline</div>'}
+                </div>
+                ${railFooterHtml}`;
+              } else {
+                railHtml = `
+                <div class="od-rail-kpis">
+                  <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
+                  <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
+                </div>
+                ${showFinanceValues ? `<div>
+                  <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
+                  <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
+                    <span style="font-size:11px;color:var(--text3)">Pembayaran</span>
+                    <span style="font-size:11px;font-weight:700;color:var(--success)">${pct}% · ${idr(paid)}</span>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>
+                </div>` : ''}
+                ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                ${payFormHtml}
+                <div class="od-rail-tabs">
+                  <button class="od-rail-tab-btn on" onclick="odRailTab(this,'dl')">Deadline</button>
+                  <button class="od-rail-tab-btn" onclick="odRailTab(this,'act')">Aktivitas</button>
+                </div>
+                <div id="od-rtab-dl" class="od-rail-tab-pane on">
+                  ${sdRows.length ? stageDeadlineRows : '<div style="font-size:12px;color:var(--text3);padding:4px 0">Belum ada data deadline</div>'}
+                </div>
+                <div id="od-rtab-act" class="od-rail-tab-pane">
+                  ${riwayatHtml}
+                </div>
+                ${railFooterHtml}`;
+              }
+            }
+            // ── SET innerHTML ──
+            document.getElementById('mo-ord-main').innerHTML = mainHtml;
+            document.getElementById('mo-ord-rail').innerHTML = railHtml;
+            const _heroEl = document.getElementById('mo-ord-hero');
+            if (_heroEl) { _heroEl.classList.toggle('show', !isDraft); _heroEl.innerHTML = !isDraft ? stageHeroHtml : ''; }
+            // ── Post-render date picker ──
+            dpInitFromEl('ord-deadline-inp', { ph: 'Pilih deadline', disabled: lockOrdEdits, onChange: v => saveOrdDeadline(v) });
+            // ── Post-render ──
+            const discInput = document.getElementById('ord-disc-input');
+            if (discInput) { discInput.disabled = !!lockOrdEdits; discInput.onchange = () => saveOrdDiskon(discInput.value); }
+            if (hasDPPayment && _payTipe === 'dp') _payTipe = 'pelunasan';
+            else if (!hasDPPayment && _payTipe === 'pelunasan') _payTipe = 'dp';
+            else if (_payTipe !== 'dp' && _payTipe !== 'lunas' && _payTipe !== 'pelunasan') _payTipe = !hasDPPayment ? 'dp' : 'pelunasan';
+            setPayTipe(_payTipe);
+            document.querySelectorAll('#mo-ord-main input[type="number"]:not(.spn)').forEach(_wrapNumInp);
+            applyRpPrefixIn(document.getElementById('mo-ord-main'));
+            ['produk', 'material'].forEach((x) => {
+              const b = document.getElementById(`oi-tp-${x}`);
+              if (b) b.className = _oiTipe === x ? 'on' : '';
+            });
+          }

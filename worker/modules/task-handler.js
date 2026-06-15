@@ -59,10 +59,9 @@ export function createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureCheck
     return order?.trello_card_id || null;
   }
 
-  // Fire-and-forget Trello checklist sync when adding an item
   function syncTrelloAdd(env, task) {
-    if (!trelloEnsureChecklist || !trelloAddCheckItem) return;
-    (async () => {
+    if (!trelloEnsureChecklist || !trelloAddCheckItem) return Promise.resolve();
+    return (async () => {
       try {
         const cardId = await getOrderTrelloCard(env, task.entity_type, task.entity_id);
         if (!cardId) return;
@@ -74,33 +73,37 @@ export function createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureCheck
           method: 'PATCH',
           body: JSON.stringify({ trello_checklist_id: checklistId, trello_item_id: itemId }),
         });
-      } catch {}
+      } catch (e) {
+        console.error('[Trello] syncTrelloAdd failed:', e?.message);
+      }
     })();
   }
 
-  // Fire-and-forget Trello state update (complete / incomplete)
   function syncTrelloState(env, task, state) {
-    if (!trelloSetCheckItemState || !task.trello_item_id) return;
-    (async () => {
+    if (!trelloSetCheckItemState || !task.trello_item_id) return Promise.resolve();
+    return (async () => {
       try {
         const cardId = await getOrderTrelloCard(env, task.entity_type, task.entity_id);
         if (cardId) await trelloSetCheckItemState(env, cardId, task.trello_item_id, state);
-      } catch {}
+      } catch (e) {
+        console.error('[Trello] syncTrelloState failed:', e?.message);
+      }
     })();
   }
 
-  // Fire-and-forget Trello check item deletion
   function syncTrelloDelete(env, task) {
-    if (!trelloDeleteCheckItem || !task.trello_checklist_id || !task.trello_item_id) return;
-    (async () => {
+    if (!trelloDeleteCheckItem || !task.trello_checklist_id || !task.trello_item_id) return Promise.resolve();
+    return (async () => {
       try {
         await trelloDeleteCheckItem(env, task.trello_checklist_id, task.trello_item_id);
-      } catch {}
+      } catch (e) {
+        console.error('[Trello] syncTrelloDelete failed:', e?.message);
+      }
     })();
   }
 
   // ── MAIN HANDLER ───────────────────────────────────────────
-  return async function handleTasks(request, env, origin, id, sub, user) {
+  return async function handleTasks(request, env, origin, id, sub, user, ctx) {
     const method = request.method;
 
     // ── LIST + CREATE (/tasks) ─────────────────────────────
@@ -168,8 +171,7 @@ export function createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureCheck
         if (!saveOk) return err('Gagal membuat task', 500, origin);
 
         const task = Array.isArray(saved) ? saved[0] : saved;
-        // Sync ke Trello (fire-and-forget)
-        if (task?.id) syncTrelloAdd(env, task);
+        if (task?.id) ctx?.waitUntil(syncTrelloAdd(env, task));
         return respond(task, 201, origin);
       }
 
@@ -191,7 +193,7 @@ export function createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureCheck
           method: 'PATCH',
           body: JSON.stringify({ status: 'done', completed_at: nowIso(), blocked_reason: null }),
         });
-        syncTrelloState(env, task, 'complete');
+        ctx?.waitUntil(syncTrelloState(env, task, 'complete'));
         const { data: updated } = await sbFetch(env, `/staff_tasks?id=eq.${id}&select=*`);
         return ok(Array.isArray(updated) ? updated[0] : updated, origin);
       }
@@ -263,7 +265,7 @@ export function createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureCheck
       // Trello state sync ketika status berubah
       if (patch.status && currentTask.trello_item_id) {
         const trelloState = patch.status === 'done' ? 'complete' : 'incomplete';
-        syncTrelloState(env, currentTask, trelloState);
+        ctx?.waitUntil(syncTrelloState(env, currentTask, trelloState));
       }
 
       const { data: updated } = await sbFetch(env, `/staff_tasks?id=eq.${id}&select=*`);
@@ -278,7 +280,7 @@ export function createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureCheck
       const task = Array.isArray(td) ? td[0] : null;
       if (!task) return err('Task tidak ditemukan', 404, origin);
       await sbFetch(env, `/staff_tasks?id=eq.${id}`, { method: 'DELETE' });
-      syncTrelloDelete(env, task);
+      ctx?.waitUntil(syncTrelloDelete(env, task));
       return ok({ ok: true }, origin);
     }
 

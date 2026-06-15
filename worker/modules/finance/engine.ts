@@ -12,7 +12,17 @@ import type {
   CashFlowMonth,
   CashFlowReport,
   NeracaReport,
+  NeracaCoaReport,
+  NeracaLineItem,
   AkunSaldo,
+  TrialBalanceRow,
+  TrialBalanceReport,
+  GLLine,
+  GeneralLedgerReport,
+  ComparativeItem,
+  PLComparativeReport,
+  InventoryMaterialDetail,
+  InventoryReconciliationReport,
 } from './types.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -97,18 +107,45 @@ export function buildOrderPL(
     .filter(p => p.order_id === order.id)
     .reduce((s, p) => s + n(p.nominal), 0);
 
+  // Fallback chain untuk COGS di laporan P&L — mirrors 3-bucket routing in
+  // orders-core-handler.js (seksi "── 2. COGS ──") — C1+C2+mixed-jasa alignment.
+  //
+  // Bucket A: material                     → hpp tersimpan || harga_beli live || kolom h (legacy)
+  // Bucket B: produk, vendor jasa          → harga_satuan (vendor cost is the line value)
+  // Bucket C: produk, in-house jasa        → excluded (cost already in payroll 5-2001)
+  // Bucket D: produk, regular (not service)→ hpp tersimpan || kolom h (legacy)
+  //
+  // PENTING: If one side is changed, change both — journal and P&L must not diverge.
   const hpp = allItems
     .filter(it => it.order_id === order.id)
     .reduce((s, it) => {
       const qty  = n(it.qty);
+
       if (it.tipe === 'material') {
+        // Bucket A: physical material
         const mat = materials.get(String(it.ref_id || it.material_id || ''));
         if (mat) {
           const qtyBase = convertQtyToBase(qty, it.satuan, mat);
           const baseCost = n(it.hpp) || n(mat.harga_beli) || n(it.h);
           return s + qtyBase * baseCost;
         }
+        // material not found — fall back to frozen hpp
+        return s + qty * (n(it.hpp) || n(it.h));
       }
+
+      // Produk / other — check service type
+      if (it.is_service === true) {
+        if (it.service_type === 'in-house') {
+          // Bucket C: in-house jasa — exclude from COGS (cost in payroll)
+          return s;
+        }
+        if (it.service_type === 'vendor') {
+          // Bucket B: vendor jasa — cost = order line value (harga_satuan * qty)
+          return s + qty * n(it.harga_satuan);
+        }
+      }
+
+      // Bucket D: regular product
       const cost = n(it.hpp ?? it.h);
       return s + qty * cost;
     }, 0);
@@ -210,5 +247,315 @@ export function buildNeraca(
     aset:       { kas, akunKas, piutangUsaha, persediaan, totalAset },
     liabilitas: { hutangDagang, totalLiabilitas },
     ekuitas:    { modal, totalEkuitas: modal },
+  };
+}
+
+// ── P&L Aggregate from Journal ────────────────────────────────────────────────
+
+type JournalSummary = {
+  coa_kode: string;
+  coa_tipe: string;
+  total_debit: number;
+  total_kredit: number;
+};
+
+export function buildPLAggregateFromJournal(
+  period: Period,
+  summaries: JournalSummary[],
+): PLAggregate {
+  let pendapatan = 0;
+  let bebanHPP   = 0;
+  let bebanLain  = 0;
+
+  for (const l of summaries) {
+    if (l.coa_tipe === 'revenue') {
+      pendapatan += l.total_kredit - l.total_debit;
+    } else if (l.coa_tipe === 'expense') {
+      const net = l.total_debit - l.total_kredit;
+      // 5-1001 (HPP Penjualan) and 5-1002 (Biaya Material) = production/COGS
+      if (l.coa_kode === '5-1001' || l.coa_kode === '5-1002') {
+        bebanHPP += net;
+      } else {
+        bebanLain += net;
+      }
+    }
+  }
+
+  const totalBeban = bebanHPP + bebanLain;
+  return {
+    period,
+    pendapatan,
+    bebanHPP,
+    bebanLain,
+    totalBeban,
+    labaBersih: pendapatan - totalBeban,
+    entries: { inflow: [], outflow: [] },
+  };
+}
+
+// ── Neraca from Journal COA ───────────────────────────────────────────────────
+
+type NeracaSummary = {
+  coa_kode:     string;
+  coa_tipe:     string;
+  coa_nama:     string;
+  total_debit:  number;
+  total_kredit: number;
+};
+
+export function buildNeracaFromJournal(
+  tanggal: string,
+  cumulative: NeracaSummary[],
+  labaPeriode: number,
+): NeracaCoaReport {
+  const aset:      NeracaLineItem[] = [];
+  const liabilitas: NeracaLineItem[] = [];
+  const ekuitas:   NeracaLineItem[] = [];
+
+  for (const l of cumulative) {
+    if (l.coa_tipe === 'asset') {
+      aset.push({ kode: l.coa_kode, nama: l.coa_nama, saldo: l.total_debit - l.total_kredit });
+    } else if (l.coa_tipe === 'liability') {
+      liabilitas.push({ kode: l.coa_kode, nama: l.coa_nama, saldo: l.total_kredit - l.total_debit });
+    } else if (l.coa_tipe === 'equity') {
+      ekuitas.push({ kode: l.coa_kode, nama: l.coa_nama, saldo: l.total_kredit - l.total_debit });
+    }
+  }
+
+  aset.sort((a, b)       => a.kode.localeCompare(b.kode));
+  liabilitas.sort((a, b) => a.kode.localeCompare(b.kode));
+  ekuitas.sort((a, b)    => a.kode.localeCompare(b.kode));
+
+  const total_aset               = aset.reduce((s, x)      => s + x.saldo, 0);
+  const total_liabilitas         = liabilitas.reduce((s, x) => s + x.saldo, 0);
+  const total_ekuitas            = ekuitas.reduce((s, x)    => s + x.saldo, 0);
+  const total_liabilitas_ekuitas = total_liabilitas + total_ekuitas + labaPeriode;
+
+  return {
+    tanggal,
+    aset,
+    liabilitas,
+    ekuitas,
+    laba_periode:             labaPeriode,
+    total_aset,
+    total_liabilitas,
+    total_ekuitas,
+    total_liabilitas_ekuitas,
+    selisih: total_aset - total_liabilitas_ekuitas,
+  };
+}
+
+// ── Trial Balance ───────────────────────────────────────────────────────────────
+
+type TrialBalanceSummary = {
+  coa_kode:     string;
+  coa_nama:     string;
+  coa_tipe:     string;
+  total_debit:  number;
+  total_kredit: number;
+};
+
+export function buildTrialBalance(
+  period: Period,
+  summaries: TrialBalanceSummary[],
+): TrialBalanceReport {
+  const rows: TrialBalanceRow[] = summaries
+    .map(s => ({
+      coa_id:   s.coa_id,
+      coa_kode: s.coa_kode,
+      coa_nama: s.coa_nama,
+      coa_tipe: s.coa_tipe,
+      debit:    n(s.total_debit),
+      kredit:   n(s.total_kredit),
+    }))
+    // Hanya tampilkan akun yang ada pergerakan
+    .filter(r => r.debit !== 0 || r.kredit !== 0)
+    .sort((a, b) => a.coa_kode.localeCompare(b.coa_kode));
+
+  const totalDebit  = rows.reduce((s, r) => s + r.debit,  0);
+  const totalKredit = rows.reduce((s, r) => s + r.kredit, 0);
+  const selisih     = totalDebit - totalKredit;
+
+  return {
+    period,
+    rows,
+    totalDebit,
+    totalKredit,
+    selisih,
+    balanced: Math.abs(selisih) < 0.01,
+  };
+}
+
+// ── General Ledger (per-COA drill-down) ──────────────────────────────────────
+
+type GLRawLine = {
+  tanggal:   string;
+  nomor_je:  string;
+  debit:     number | string;
+  kredit:    number | string;
+  keterangan: string | null;
+};
+
+export function buildGeneralLedger(
+  coa: { id: string; kode: string; nama: string; tipe: string },
+  period: Period,
+  saldo_awal: number,
+  lines: GLRawLine[],
+): GeneralLedgerReport {
+  // For asset/expense normal_balance = debit: saldo naik saat debit
+  // For liability/equity/revenue normal_balance = kredit: saldo naik saat kredit
+  const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
+
+  let running = saldo_awal;
+  let total_debit  = 0;
+  let total_kredit = 0;
+
+  const transaksi: GLLine[] = lines.map(l => {
+    const d = n(l.debit);
+    const k = n(l.kredit);
+    total_debit  += d;
+    total_kredit += k;
+    running += isDebitNormal ? (d - k) : (k - d);
+    return {
+      tanggal:       l.tanggal,
+      nomor_je:      l.nomor_je,
+      debit:         d,
+      kredit:        k,
+      keterangan:    l.keterangan,
+      saldo_running: running,
+    };
+  });
+
+  return {
+    coa,
+    period,
+    saldo_awal,
+    transaksi,
+    saldo_akhir: running,
+    total_debit,
+    total_kredit,
+  };
+}
+
+// ── Inventory Reconciliation ─────────────────────────────────────────────────
+
+export type MaterialRow = {
+  id:         string;
+  nama:       string;
+  unit:       string | null;
+  stok_qty:   number | string;
+  harga_beli: number | string | null;
+};
+
+// Allocation map: material_id → net journal amount allocated to that material
+// via purchase journal (debit 1-1300) minus COGS journal (credit 1-1300)
+export type AllocationMap = Map<string, number>;
+
+export function buildInventoryReconciliation(
+  asOf:                    string,
+  journalPersediaanBalance: number,
+  materials:               MaterialRow[],
+  allocation:              AllocationMap,
+): InventoryReconciliationReport {
+  let operationalValuation = 0;
+  const details: InventoryMaterialDetail[] = [];
+
+  for (const mat of materials) {
+    const stok        = n(mat.stok_qty);
+    const hargaBeli   = n(mat.harga_beli);
+    const opVal       = stok * hargaBeli;
+    const allocated   = allocation.get(mat.id) ?? 0;
+    const variance    = opVal - allocated;
+    const varPct      = Math.abs(allocated) > 0.001
+      ? (variance / Math.abs(allocated)) * 100
+      : (Math.abs(opVal) > 0.001 ? null : 0);
+
+    let notes: string | null = null;
+    if (allocated === 0 && opVal > 0) {
+      notes = 'Stok tercatat tapi tidak ada alokasi jurnal 1-1300 untuk material ini';
+    } else if (allocated > 0 && opVal === 0 && stok === 0) {
+      notes = 'Ada alokasi jurnal tapi stok = 0 (habis terpakai atau stok tidak terupdate)';
+    } else if (allocated > 0 && mat.harga_beli === null) {
+      notes = 'harga_beli tidak diset — operational value dihitung 0';
+    }
+
+    operationalValuation += opVal;
+
+    details.push({
+      material_id:        mat.id,
+      nama:               mat.nama,
+      unit:               mat.unit,
+      stok_qty:           stok,
+      harga_beli:         hargaBeli,
+      operational_value:  opVal,
+      journal_allocated:  allocated,
+      variance,
+      variance_pct:       varPct !== null ? parseFloat(varPct.toFixed(2)) : null,
+      notes,
+    });
+  }
+
+  const totalVariance = operationalValuation - journalPersediaanBalance;
+  const totalVarPct   = Math.abs(journalPersediaanBalance) > 0.001
+    ? (totalVariance / Math.abs(journalPersediaanBalance)) * 100
+    : null;
+
+  // Status thresholds
+  let status: 'ok' | 'warning' | 'critical' = 'ok';
+  const absTotalPct = totalVarPct !== null ? Math.abs(totalVarPct) : 0;
+  const anyGt10 = details.some(d => d.variance_pct !== null && Math.abs(d.variance_pct) > 10);
+  const anyGt5  = details.some(d => d.variance_pct !== null && Math.abs(d.variance_pct) > 5);
+
+  if (absTotalPct > 5 || anyGt10) {
+    status = 'critical';
+  } else if (absTotalPct > 1 || anyGt5) {
+    status = 'warning';
+  }
+
+  const summary = {
+    total_materials:   details.length,
+    perfect_match:     details.filter(d => Math.abs(d.variance_pct ?? 1) < 0.01).length,
+    variance_gt_5pct:  details.filter(d => d.variance_pct !== null && Math.abs(d.variance_pct) > 5).length,
+    variance_gt_10pct: details.filter(d => d.variance_pct !== null && Math.abs(d.variance_pct) > 10).length,
+  };
+
+  return {
+    as_of:                      asOf,
+    journal_persediaan_balance:  journalPersediaanBalance,
+    operational_valuation:       parseFloat(operationalValuation.toFixed(2)),
+    variance:                    parseFloat(totalVariance.toFixed(2)),
+    variance_pct:                totalVarPct !== null ? parseFloat(totalVarPct.toFixed(2)) : null,
+    status,
+    detail_by_material:          details,
+    summary,
+  };
+}
+
+// ── PL Comparative ────────────────────────────────────────────────────────────
+
+function makeComparativeItem(p1: number, p2: number): ComparativeItem {
+  const variance     = p2 - p1;
+  const variance_pct = Math.abs(p1) > 0.001 ? (variance / Math.abs(p1)) * 100 : null;
+  return { period1: p1, period2: p2, variance, variance_pct };
+}
+
+export function buildPLComparative(
+  period1: string,
+  period2: string,
+  pl1: PLAggregate,
+  pl2: PLAggregate,
+): PLComparativeReport {
+  const margin1 = pl1.pendapatan > 0 ? (pl1.labaBersih / pl1.pendapatan) * 100 : 0;
+  const margin2 = pl2.pendapatan > 0 ? (pl2.labaBersih / pl2.pendapatan) * 100 : 0;
+
+  return {
+    period1,
+    period2,
+    revenue:     makeComparativeItem(pl1.pendapatan,  pl2.pendapatan),
+    hpp:         makeComparativeItem(pl1.bebanHPP,    pl2.bebanHPP),
+    laba_kotor:  makeComparativeItem(pl1.pendapatan - pl1.bebanHPP, pl2.pendapatan - pl2.bebanHPP),
+    beban:       makeComparativeItem(pl1.bebanLain,   pl2.bebanLain),
+    laba_bersih: makeComparativeItem(pl1.labaBersih,  pl2.labaBersih),
+    margin_pct:  { period1: margin1, period2: margin2 },
   };
 }

@@ -1,0 +1,616 @@
+          // ── NOTA / FAKTUR PDF ──
+          function _orderDocMoney(n) {
+            return n == null ? '-' : 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+          }
+          function _orderDocDate(d) {
+            const date = d ? new Date(d) : new Date();
+            if (Number.isNaN(date.getTime())) return '-';
+            return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+          }
+          function _orderDocFileName(name) {
+            return String(name || 'LACOS-Dokumen').replace(/[\\/:*?"<>|]/g, '-');
+          }
+          function _sphDefaultSpecLines(item = {}) {
+            const lines = [];
+            if (item.panjang && item.lebar) lines.push(`Dimensi ${item.panjang}cm * ${item.lebar}cm`);
+            if (item.tipe === 'material') lines.push('Material utama');
+            return lines;
+          }
+          function _sphLatestData() {
+            const doc = Array.isArray(_ojDocs) ? _ojDocs.find(d => d.doc_type === 'sph') : null;
+            return doc && doc.data && typeof doc.data === 'object' ? doc.data : null;
+          }
+          function _sphLinesToText(value) {
+            if (Array.isArray(value)) return value.filter(Boolean).join('\n');
+            return String(value || '');
+          }
+          function _sphTextToLines(value) {
+            return String(value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          }
+          function buildOrderPdfData(docType = 'invoice') {
+            if (!_oj) return null;
+            const sub = _ojItems.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
+            const discPct = _oj.diskon || 0, discNom = sub * discPct / 100;
+            const dppPdf = sub - discNom;
+            const ppnPdf = !!_oj.tax_ppn, pphPdf = !!_oj.tax_pph;
+            const ppnAmtPdf = ppnPdf ? Math.round(dppPdf * 0.11) : 0;
+            const pphAmtPdf = pphPdf ? Math.round(dppPdf * 0.02) : 0;
+            const total = dppPdf + ppnAmtPdf - pphAmtPdf;
+            const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
+            const sisa = total - paid;
+            const validUntil = _oj.deadline ? new Date(_oj.deadline) : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+            const items = _ojItems.map((it, idx) => {
+              const qty = Number(it.qty) || 0;
+              const harga = Number(it.harga_satuan) || 0;
+              const specLines = _sphDefaultSpecLines(it);
+              const dimensi = it.panjang && it.lebar
+                ? [it.panjang, it.lebar, it.jumlah].filter(v => v !== null && v !== undefined && v !== '').join(' x ')
+                : '';
+              // Enrich with product service-type for document labeling
+              const _itProdDoc = it.tipe !== 'material' && it.ref_id
+                ? (PRODUCTS || []).find(p => p.id === it.ref_id)
+                : null;
+              const _isJasaDoc = _itProdDoc?.is_service === true;
+              const _jasaTypeDoc = _itProdDoc?.service_type || null;
+              return {
+                no: idx + 1,
+                nama: it.nama || '',
+                nama_item: it.nama || '',
+                deskripsi: it.nama || '',
+                specification: specLines,
+                spesifikasi: specLines.join('\n'),
+                qty,
+                satuan: it.satuan || 'pcs',
+                harga: _orderDocMoney(harga),
+                harga_satuan: _orderDocMoney(harga),
+                subtotal: _orderDocMoney(qty * harga),
+                dimensi,
+                panjang: it.panjang || '',
+                lebar: it.lebar || '',
+                jumlah: it.jumlah || '',
+                // For invoice/nota: indicate vendor-jasa items so AP knows cost is separate
+                is_jasa_vendor: _isJasaDoc && _jasaTypeDoc === 'vendor',
+                is_jasa_inhouse: _isJasaDoc && _jasaTypeDoc === 'in-house',
+              };
+            });
+            return {
+              doc_type: docType,
+              company_name: 'Lacos Advertising',
+              company_tagline: 'Langgeng Cipto Sejahtera',
+              company_email: 'lacosmadiun@gmail.com',
+              company_address_lines: ['Jl. Panti Karya No. 11, Taman', 'Mojorejo Madiun, 63139'],
+              company_phone: '081803390888',
+              nomor_order: _oj.nomor_order || '',
+              nomor_sph: '',
+              perihal: 'Penawaran Harga',
+              project_name: _ojItems[0]?.nama || '',
+              recipient_title: 'Yth. Bapak/Ibu',
+              recipient_role: _oj.customer_nama ? 'Pimpinan ' + _oj.customer_nama : 'Pimpinan',
+              recipient_place: 'di-tempat',
+              customer_nama: _oj.customer_nama || 'Walk-in',
+              customer_telp: _oj.customer_telp || '',
+              tanggal_order: _orderDocDate(_oj.created_at),
+              tanggal_sph: _orderDocDate(new Date()),
+              berlaku_sampai: _orderDocDate(validUntil),
+              status: sisa <= 0 ? 'Lunas' : paid > 0 ? 'DP' : 'Belum Bayar',
+              items,
+              subtotal: _orderDocMoney(sub),
+              diskon_pct: discPct,
+              diskon_nom: discPct > 0 ? _orderDocMoney(discNom) : null,
+              dpp: (ppnPdf || pphPdf) ? _orderDocMoney(dppPdf) : null,
+              tax_ppn: ppnPdf,
+              tax_pph: pphPdf,
+              ppn_amount: ppnPdf ? _orderDocMoney(ppnAmtPdf) : null,
+              pph_amount: pphPdf ? _orderDocMoney(pphAmtPdf) : null,
+              total: _orderDocMoney(total),
+              dp: _orderDocMoney(paid),
+              sisa: _orderDocMoney(sisa),
+              catatan: _oj.catatan || '',
+              operator: currentEmail || '',
+              payments: _ojPays.map(p => ({ tipe: p.tipe, nominal: _orderDocMoney(p.nominal) })),
+              intro_lines: [
+                'Bersama ini kami sampaikan Surat Penawaran untuk Signage sesuai permintaan yang kami terima.',
+                'Berikut Penawaran dan Spesifikasi Pekerjaan tersebut:'
+              ],
+              closing_lines: [
+                'Demikian Surat Penawaran ini kami sampaikan untuk pertimbangan Bapak/Ibu. Kami berharap penawaran ini disetujui dan dapat terjalin kerja sama yang saling menguntungkan.',
+                'Kami siap memberikan layanan terbaik. Terima kasih atas kesempatan dan kepercayaan yang diberikan.'
+              ],
+              terms: [
+                'Harga berlaku sampai tanggal yang tercantum pada dokumen.',
+                'Harga dapat berubah jika spesifikasi, material, atau quantity berubah.',
+                'Produksi dimulai setelah desain, spesifikasi, dan pembayaran awal disetujui.',
+              ],
+            };
+          }
+          async function printNota() {
+            if (!_oj) return;
+            const data = buildOrderPdfData('invoice');
+            await generatePdf('invoice', data, 'Nota-' + _oj.nomor_order + '.pdf', _printNotaLegacy);
+          }
+          function printSPH() {
+            openSPHReview();
+          }
+          function openSPHReview() {
+            if (!_oj) return;
+            if (!_ojItems.length) {
+              toast('Tambahkan item dulu sebelum membuat SPH', 'error');
+              return;
+            }
+            const data = buildOrderPdfData('sph');
+            const last = _sphLatestData();
+            if (last) {
+              ['perihal', 'project_name', 'recipient_title', 'recipient_role', 'recipient_place', 'catatan'].forEach(k => {
+                if (last[k]) data[k] = last[k];
+              });
+            }
+            data.items = data.items.map((item, idx) => {
+              const prev = last?.items?.[idx] || {};
+              const specText = _sphLinesToText(prev.specification || prev.spesifikasi || item.specification);
+              const cleanSpecText = specText.trim() || _sphLinesToText(item.specification);
+              const name = prev.nama_item || prev.nama || prev.deskripsi || item.nama_item || item.nama || '';
+              return {
+                ...item,
+                nama: name,
+                nama_item: name,
+                deskripsi: name,
+                satuan: prev.satuan || item.satuan || 'pcs',
+                specification: _sphTextToLines(cleanSpecText),
+                spesifikasi: cleanSpecText,
+              };
+            });
+            _sphDraftData = data;
+            const old = document.getElementById('mo-sph-review');
+            if (old) old.remove();
+            const itemsHtml = data.items.map((item, idx) => `
+              <div style="border:1px solid var(--border);border-radius: var(--r-sm);padding:10px;background:var(--card2)">
+                <div style="display:grid;grid-template-columns:minmax(0,1.4fr) 90px 90px;gap:8px;margin-bottom:8px">
+                  <div class="fld" style="margin:0">
+                    <label>Nama Item</label>
+                    <input class="inp" id="sph-item-name-${idx}" value="${esc(item.nama_item || item.nama || item.deskripsi || '')}" style="width:100%;box-sizing:border-box">
+                  </div>
+                  <div class="fld" style="margin:0">
+                    <label>Qty</label>
+                    <input class="inp" value="${esc(item.qty)}" disabled style="width:100%;box-sizing:border-box;opacity:.75">
+                  </div>
+                  <div class="fld" style="margin:0">
+                    <label>Unit</label>
+                    <input class="inp" id="sph-item-unit-${idx}" value="${esc(item.satuan || 'pcs')}" style="width:100%;box-sizing:border-box">
+                  </div>
+                </div>
+                <div class="fld" style="margin:0">
+                  <label>Spesifikasi</label>
+                  <textarea class="inp" id="sph-item-spec-${idx}" rows="5" style="width:100%;box-sizing:border-box;resize:vertical;line-height:1.45" placeholder="Tulis satu spesifikasi per baris">${esc(item.spesifikasi || _sphLinesToText(item.specification))}</textarea>
+                </div>
+              </div>`).join('');
+            const overlay = document.createElement('div');
+            overlay.className = 'overlay';
+            overlay.id = 'mo-sph-review';
+            overlay.innerHTML = `
+              <div class="modal" style="width:min(780px,94vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column">
+                <div class="mhd">
+                  <span class="mtitle">Review SPH</span>
+                  <button class="btn-icon" onclick="closeSPHReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                </div>
+                <div class="mbd" style="overflow-y:auto;flex:1">
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px">
+                    <div class="fld" style="margin:0">
+                      <label>Perihal</label>
+                      <input class="inp" id="sph-perihal" value="${esc(data.perihal || 'Penawaran Harga')}" style="width:100%;box-sizing:border-box">
+                    </div>
+                    <div class="fld" style="margin:0">
+                      <label>Nama Proyek / Subjek</label>
+                      <input class="inp" id="sph-project" value="${esc(data.project_name || '')}" placeholder="Contoh: Neonbox" style="width:100%;box-sizing:border-box">
+                    </div>
+                    <div class="fld" style="margin:0">
+                      <label>Kepada</label>
+                      <input class="inp" id="sph-recipient-title" value="${esc(data.recipient_title || 'Yth. Bapak/Ibu')}" style="width:100%;box-sizing:border-box">
+                    </div>
+                    <div class="fld" style="margin:0">
+                      <label>Jabatan / Perusahaan</label>
+                      <input class="inp" id="sph-recipient-role" value="${esc(data.recipient_role || '')}" style="width:100%;box-sizing:border-box">
+                    </div>
+                  </div>
+                  <div style="font-size:11px;color:var(--text3);margin-bottom:7px">Spesifikasi disimpan di snapshot SPH, bukan di tabel order utama.</div>
+                  <div style="display:grid;gap:9px;margin-bottom:10px">${itemsHtml}</div>
+                  <div class="fld" style="margin:0">
+                    <label>Catatan tambahan</label>
+                    <textarea class="inp" id="sph-catatan" rows="2" style="width:100%;box-sizing:border-box;resize:vertical">${esc(data.catatan || '')}</textarea>
+                  </div>
+                </div>
+                <div class="mft">
+                  <button class="btn btn-ghost" onclick="closeSPHReview()">Batal</button>
+                  <button class="btn btn-acc" id="sph-save-btn" onclick="saveSPHReview()">Simpan & Cetak SPH</button>
+                </div>
+              </div>`;
+            document.body.appendChild(overlay);
+            oModal('mo-sph-review');
+          }
+          function closeSPHReview() {
+            cModal('mo-sph-review');
+            setTimeout(() => document.getElementById('mo-sph-review')?.remove(), 120);
+          }
+          function collectSPHReviewData() {
+            const data = JSON.parse(JSON.stringify(_sphDraftData || buildOrderPdfData('sph') || {}));
+            data.perihal = document.getElementById('sph-perihal')?.value.trim() || 'Penawaran Harga';
+            data.project_name = document.getElementById('sph-project')?.value.trim() || data.items?.[0]?.nama_item || data.items?.[0]?.nama || '';
+            data.recipient_title = document.getElementById('sph-recipient-title')?.value.trim() || 'Yth. Bapak/Ibu';
+            data.recipient_role = document.getElementById('sph-recipient-role')?.value.trim() || data.recipient_role || '';
+            data.recipient_place = data.recipient_place || 'di-tempat';
+            data.catatan = document.getElementById('sph-catatan')?.value.trim() || '';
+            data.items = (data.items || []).map((item, idx) => {
+              const name = document.getElementById(`sph-item-name-${idx}`)?.value.trim() || item.nama_item || item.nama || item.deskripsi || '';
+              const unit = document.getElementById(`sph-item-unit-${idx}`)?.value.trim() || item.satuan || 'pcs';
+              const specText = document.getElementById(`sph-item-spec-${idx}`)?.value || '';
+              return {
+                ...item,
+                nama: name,
+                nama_item: name,
+                deskripsi: name,
+                satuan: unit,
+                specification: _sphTextToLines(specText),
+                spesifikasi: specText.trim(),
+              };
+            });
+            return data;
+          }
+          async function saveSPHReview() {
+            const btn = document.getElementById('sph-save-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+            try {
+              const saved = await saveSPHDocument(collectSPHReviewData());
+              if (saved) closeSPHReview();
+            } finally {
+              if (btn) { btn.disabled = false; btn.textContent = 'Simpan & Cetak SPH'; }
+            }
+          }
+          async function saveSPHDocument(data) {
+            let saved;
+            try {
+              saved = await api('POST', `/orders/${_oj.id}/documents`, {
+                doc_type: 'sph',
+                title: 'Surat Penawaran Harga',
+                data,
+              });
+            } catch {
+              return;
+            }
+            if (!saved) return;
+            _ojDocs = [saved, ...(_ojDocs || []).filter(d => d.id !== saved.id)];
+            renderOrdModal();
+            const pdfData = saved.data || data;
+            const docNumber = saved.doc_number || pdfData.doc_number || pdfData.nomor_sph || ('SPH-' + (_oj.nomor_order || 'ORDER'));
+            toast(`${docNumber} disimpan`);
+            await generatePdf('sph', pdfData, _orderDocFileName(docNumber) + '.pdf');
+            return saved;
+          }
+          function printSPK() { openSPKReview(); }
+          async function openSPKReview() {
+            if (!_oj) return;
+            if (!_ojItems.length) { toast('Tambahkan item dulu sebelum membuat SPK', 'error'); return; }
+            const base = buildOrderPdfData('spk');
+            const deadline = _oj.deadline
+              ? new Date(_oj.deadline + 'T00:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
+              : 'Belum ditetapkan';
+            _spkDraftData = {
+              ...base,
+              deadline,
+              tanggal_spk: _orderDocDate(new Date()),
+              nomor_spk: '',
+              catatan_produksi: _oj.catatan || '',
+              kebutuhan_material: [],
+              items: base.items.map(it => ({
+                ...it,
+                dimensi: (it.panjang && it.lebar) ? `${it.panjang}×${it.lebar} cm` : '—',
+                specification: it.specification || [],
+                spesifikasi: it.spesifikasi || '',
+              })),
+            };
+            // Auto-populate kebutuhan material dari BOM produk
+            if (!PRODUCTS?.length) { try { await loadProducts(); } catch (_) {} }
+            const matMap = new Map();
+            for (const ojItem of _ojItems) {
+              if (ojItem.tipe !== 'produk' || !ojItem.ref_id) continue;
+              const prod = (PRODUCTS || []).find(p => p.id === ojItem.ref_id);
+              if (!prod?.items?.length) continue;
+              const orderQty = Number(ojItem.qty) || 1;
+              for (const bahan of prod.items) {
+                const nama = (bahan.nama || '').trim();
+                if (!nama) continue;
+                const qtyBeli = (Number(bahan.snap_qty_beli) || Number(bahan.qty) || 0) * orderQty;
+                const satuan = bahan.satuan || 'pcs';
+                if (matMap.has(nama)) { matMap.get(nama).qty += qtyBeli; }
+                else { matMap.set(nama, { nama, qty: qtyBeli, satuan }); }
+              }
+            }
+            if (matMap.size) {
+              _spkDraftData.kebutuhan_material = [...matMap.values()].map((m, i) => ({ ...m, no: i + 1 }));
+            }
+            const lastSpk = (_ojDocs || []).find(d => d.doc_type === 'spk');
+            if (lastSpk?.data) {
+              const prev = lastSpk.data;
+              if (prev.catatan_produksi) _spkDraftData.catatan_produksi = prev.catatan_produksi;
+              if (prev.kebutuhan_material?.length) _spkDraftData.kebutuhan_material = prev.kebutuhan_material;
+              _spkDraftData.items = _spkDraftData.items.map((it, idx) => {
+                const pi = prev.items?.[idx] || {};
+                const prevSpec = pi.spesifikasi || (Array.isArray(pi.specification) ? pi.specification.join('\n') : '');
+                return prevSpec ? { ...it, spesifikasi: prevSpec, specification: prevSpec.split('\n').filter(Boolean) } : it;
+              });
+            }
+            const old = document.getElementById('mo-spk-review');
+            if (old) old.remove();
+            const matRowsHtml = _spkDraftData.kebutuhan_material.length
+              ? _spkDraftData.kebutuhan_material.map(m => `<div class="spk-mat-row" style="display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center"><input class="inp spk-mat-nama-input" value="${esc(m.nama || '')}" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" value="${esc(String(m.qty ?? ''))}" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" value="${esc(m.satuan || 'pcs')}" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--danger)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`).join('')
+              : `<div class="spk-mat-empty" style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada material. Klik "+ Tambah" untuk menambahkan.</div>`;
+            const itemsHtml = _spkDraftData.items.map((item, idx) => `
+              <div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;background:var(--card2)">
+                <div style="display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:8px;margin-bottom:8px">
+                  <div class="fld" style="margin:0">
+                    <label>Nama Item</label>
+                    <input class="inp" value="${esc(item.nama || item.deskripsi || '')}" disabled style="width:100%;box-sizing:border-box;opacity:.75">
+                  </div>
+                  <div class="fld" style="margin:0">
+                    <label>Qty</label>
+                    <input class="inp" value="${esc(String(item.qty) + ' ' + (item.satuan || 'pcs'))}" disabled style="width:100%;box-sizing:border-box;opacity:.75">
+                  </div>
+                </div>
+                <div class="fld" style="margin:0">
+                  <label>Spesifikasi</label>
+                  <textarea class="inp" id="spk-item-spec-${idx}" rows="4" style="width:100%;box-sizing:border-box;resize:vertical;line-height:1.5" placeholder="Tulis satu spesifikasi per baris">${esc(item.spesifikasi || (Array.isArray(item.specification) ? item.specification.join('\n') : ''))}</textarea>
+                </div>
+              </div>`).join('');
+            const overlay = document.createElement('div');
+            overlay.className = 'overlay';
+            overlay.id = 'mo-spk-review';
+            overlay.innerHTML = `
+              <div class="modal" style="width:min(720px,94vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column">
+                <div class="mhd">
+                  <span class="mtitle">Generate SPK</span>
+                  <button class="btn-icon" onclick="closeSPKReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                </div>
+                <div class="mbd" style="overflow-y:auto;flex:1">
+                  <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Deadline diambil dari tanggal deadline order. Spec disimpan di snapshot SPK, tidak mengubah data order.</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+                    <div class="fld" style="margin:0">
+                      <label>Deadline</label>
+                      <input class="inp" value="${esc(deadline)}" readonly style="color:var(--text3);background:var(--card2);width:100%;box-sizing:border-box">
+                    </div>
+                    <div class="fld" style="margin:0">
+                      <label>No. Order</label>
+                      <input class="inp" value="${esc(_oj.nomor_order || '')}" readonly style="color:var(--text3);background:var(--card2);width:100%;box-sizing:border-box">
+                    </div>
+                  </div>
+                  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px">Spesifikasi per Item</div>
+                  <div style="display:grid;gap:8px;margin-bottom:14px">${itemsHtml}</div>
+                  <div style="margin-bottom:14px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                      <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)">Kebutuhan Material</span>
+                      <button class="btn btn-sm btn-ghost" type="button" onclick="addSpkMatRow()">+ Tambah</button>
+                    </div>
+                    <div id="spk-mat-list" style="display:grid;gap:6px">
+                      ${matRowsHtml}
+                    </div>
+                  </div>
+                  <div class="fld" style="margin:0">
+                    <label>Catatan Produksi <span style="font-weight:400;color:var(--text3)">(opsional)</span></label>
+                    <textarea class="inp" id="spk-catatan" rows="2" style="width:100%;box-sizing:border-box;resize:vertical" placeholder="Instruksi khusus untuk tim produksi...">${esc(_spkDraftData.catatan_produksi)}</textarea>
+                  </div>
+                </div>
+                <div class="mft">
+                  <button class="btn btn-ghost" onclick="closeSPKReview()">Batal</button>
+                  <button class="btn btn-acc" id="spk-save-btn" onclick="saveSPKReview()">Buat &amp; Cetak SPK</button>
+                </div>
+              </div>`;
+            document.body.appendChild(overlay);
+            oModal('mo-spk-review');
+          }
+          function closeSPKReview() {
+            cModal('mo-spk-review');
+            setTimeout(() => document.getElementById('mo-spk-review')?.remove(), 120);
+          }
+          function addSpkMatRow() {
+            const list = document.getElementById('spk-mat-list');
+            if (!list) return;
+            list.querySelector('.spk-mat-empty')?.remove();
+            const row = document.createElement('div');
+            row.className = 'spk-mat-row';
+            row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center';
+            row.innerHTML = `<input class="inp spk-mat-nama-input" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--danger)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+            list.appendChild(row);
+          }
+          function removeSpkMatRow(btn) {
+            const row = btn.closest('.spk-mat-row');
+            const list = document.getElementById('spk-mat-list');
+            if (!row || !list) return;
+            row.remove();
+            if (!list.querySelectorAll('.spk-mat-row').length) {
+              const hint = document.createElement('div');
+              hint.className = 'spk-mat-empty';
+              hint.style.cssText = 'font-size:11px;color:var(--text3);padding:4px 0';
+              hint.textContent = 'Belum ada material. Klik "+ Tambah" untuk menambahkan.';
+              list.appendChild(hint);
+            }
+          }
+          function _collectSpkMat() {
+            const result = [];
+            let no = 1;
+            document.querySelectorAll('#spk-mat-list .spk-mat-row').forEach(row => {
+              const nama = row.querySelector('.spk-mat-nama-input')?.value.trim() || '';
+              const qty = parseFloat(row.querySelector('.spk-mat-qty-input')?.value) || 0;
+              const satuan = row.querySelector('.spk-mat-satuan-input')?.value.trim() || 'pcs';
+              if (nama) result.push({ no: no++, nama, qty, satuan });
+            });
+            return result;
+          }
+          async function saveSPKReview() {
+            const btn = document.getElementById('spk-save-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+            try {
+              const data = JSON.parse(JSON.stringify(_spkDraftData || {}));
+              data.items = data.items.map((it, idx) => {
+                const specText = document.getElementById(`spk-item-spec-${idx}`)?.value || '';
+                const lines = specText.split('\n').map(s => s.trim()).filter(Boolean);
+                return { ...it, specification: lines, spesifikasi: lines.join('\n') };
+              });
+              data.kebutuhan_material = _collectSpkMat();
+              data.catatan_produksi = document.getElementById('spk-catatan')?.value.trim() || '';
+              const saved = await saveSPKDocument(data);
+              if (saved) closeSPKReview();
+            } finally {
+              if (btn) { btn.disabled = false; btn.textContent = 'Buat & Cetak SPK'; }
+            }
+          }
+          async function saveSPKDocument(data) {
+            let saved;
+            try {
+              saved = await api('POST', `/orders/${_oj.id}/documents`, { doc_type: 'spk', title: 'Surat Perintah Kerja', data });
+            } catch { return; }
+            if (!saved) return;
+            _ojDocs = [saved, ...(_ojDocs || []).filter(d => d.id !== saved.id)];
+            renderOrdModal();
+            const pdfData = saved.data || data;
+            const docNumber = saved.doc_number || pdfData.nomor_spk || ('SPK-' + (_oj.nomor_order || 'ORDER'));
+            toast(`${docNumber} disimpan`);
+            const imageAtts = (_ojAttachments || []).filter(a =>
+              a.id && a.trello_url && (/\.(png|jpe?g|webp|gif)$/i.test(a.file_name || '') || /^image\//i.test(a.mime_type || ''))
+            );
+            await generatePdf('spk', pdfData, _orderDocFileName(docNumber) + '.pdf', null,
+              imageAtts.length ? { extraImages: imageAtts.map(a => ({ url: a.url || `${WORKER_URL}/orders/${_oj.id}/attachments/${a.id}/image`, name: a.file_name })) } : {}
+            );
+            return saved;
+          }
+
+          function _printNotaLegacy() {
+            if (!_oj) return;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait' });
+            const W = 148, m = 14;
+            let y = m;
+            const fmtDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+            const money = (n) => n == null ? '-' : 'Rp ' + Math.round(n).toLocaleString('id-ID');
+            const line = (x1, y1, x2, y2) => doc.line(x1, y1, x2, y2);
+
+            // Header
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(15);
+            doc.text('NOTA PENJUALAN', W / 2, y, { align: 'center' }); y += 6;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(120);
+            doc.text('Lacos', W / 2, y, { align: 'center' }); y += 2;
+            doc.setTextColor(0);
+
+            // Divider
+            y += 5;
+            doc.setDrawColor(180);
+            line(m, y, W - m, y); y += 5;
+
+            // Order info
+            doc.setFontSize(9);
+            const info = [
+              ['No. Order', _oj.nomor_order],
+              ['Tanggal', fmtDate(_oj.created_at)],
+              ['Pelanggan', _oj.customer_nama || 'Walk-in'],
+            ];
+            if (_oj.catatan) info.push(['Catatan', _oj.catatan]);
+            info.forEach(([k, v]) => {
+              doc.setFont('helvetica', 'bold');
+              doc.text(k, m, y);
+              doc.setFont('helvetica', 'normal');
+              doc.text(': ' + v, m + 26, y);
+              y += 5;
+            });
+            y += 3;
+
+            // Items table header
+            doc.setFillColor(235, 235, 235);
+            doc.rect(m, y - 4, W - m * 2, 6.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.text('No', m + 1, y);
+            doc.text('Nama Item', m + 8, y);
+            doc.text('Qty', W - 60, y, { align: 'right' });
+            doc.text('Harga Sat.', W - 36, y, { align: 'right' });
+            doc.text('Subtotal', W - m, y, { align: 'right' });
+            y += 3;
+            doc.setDrawColor(180);
+            line(m, y, W - m, y); y += 4;
+
+            // Item rows
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            _ojItems.forEach((it, i) => {
+              const nama = doc.splitTextToSize(it.nama, 60)[0];
+              doc.text(String(i + 1), m + 1, y);
+              doc.text(nama, m + 8, y);
+              doc.text(String(it.qty), W - 60, y, { align: 'right' });
+              doc.text(money(it.harga_satuan), W - 36, y, { align: 'right' });
+              doc.text(money(it.qty * it.harga_satuan), W - m, y, { align: 'right' });
+              y += 5;
+            });
+            doc.setDrawColor(180);
+            line(m, y - 1, W - m, y - 1); y += 4;
+
+            // Summary
+            const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
+            const discPct = _oj.diskon || 0, discNom = sub * discPct / 100;
+            const dppJs = sub - discNom;
+            const taxPpnJs = !!_oj.tax_ppn, taxPphJs = !!_oj.tax_pph;
+            const ppnJs = taxPpnJs ? Math.round(dppJs * 0.11) : 0;
+            const pphJs = taxPphJs ? Math.round(dppJs * 0.02) : 0;
+            const total = dppJs + ppnJs - pphJs;
+            const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
+            const sisa = total - paid;
+            doc.setFontSize(9);
+            const sumRow = (label, val, bold) => {
+              doc.setFont('helvetica', bold ? 'bold' : 'normal');
+              doc.text(label, W - 68, y, { align: 'right' });
+              doc.text(val, W - m, y, { align: 'right' });
+              y += 5;
+            };
+            sumRow('Subtotal', money(sub));
+            if (discPct > 0) sumRow(`Diskon (${discPct}%)`, '- ' + money(discNom));
+            if (taxPpnJs || taxPphJs) sumRow('DPP', money(dppJs));
+            if (taxPpnJs) sumRow('PPN 11%', '+ ' + money(ppnJs));
+            if (taxPphJs) sumRow('PPh 23 2%', '- ' + money(pphJs));
+            sumRow('TOTAL', money(total), true);
+            y += 2;
+
+            // Payments
+            if (_ojPays.length) {
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(8);
+              doc.text('Pembayaran:', m, y); y += 5;
+              doc.setFont('helvetica', 'normal');
+              _ojPays.forEach(p => {
+                const tipeLabel = p.tipe.charAt(0).toUpperCase() + p.tipe.slice(1);
+                doc.text(tipeLabel, m + 4, y);
+                doc.text(money(p.nominal), W - m, y, { align: 'right' });
+                y += 5;
+              });
+              doc.setDrawColor(180);
+              line(m, y - 1, W - m, y - 1); y += 4;
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(9);
+              if (sisa <= 0) {
+                doc.setTextColor(34, 197, 94);
+                doc.text('★ LUNAS ★', W / 2, y, { align: 'center' });
+                doc.setTextColor(0);
+              } else {
+                doc.text('Sisa Bayar', W - 68, y, { align: 'right' });
+                doc.text(money(sisa), W - m, y, { align: 'right' });
+              }
+              y += 10;
+            }
+
+            // Footer
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(8);
+            doc.setTextColor(150);
+            doc.text('Terima kasih atas kepercayaan Anda.', W / 2, y, { align: 'center' });
+            doc.setTextColor(0);
+
+            doc.save('Nota-' + _oj.nomor_order + '.pdf');
+          }
+
+          // ── GLOBAL SEARCH ──

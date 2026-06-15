@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Artikel — LACOS Advertising Madiun</title>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=GT-K58MM6M"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'GT-K58MM6M');
+    gtag('config', 'G-1B05M2SMNS');
+  </script>
+  <meta name="description" content="Artikel dari LACOS Advertising Madiun.">
+  <meta property="og:site_name" content="LACOS Advertising">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://lacosindonesia.com/favicon.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://lacosindonesia.com/media">
+  <link rel="sitemap" type="application/xml" href="https://lacosindonesia.com/sitemap.xml">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
+  <link rel="apple-touch-icon" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://db-app-worker.lacosmadiun.workers.dev" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <style>
+    .article-wrap { max-width: 760px; margin: 0 auto; padding: 60px 0 120px; }
+    .article-breadcrumb { font-size: 13px; color: var(--gray-muted); margin-bottom: 32px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .article-breadcrumb a { color: var(--gray-muted); text-decoration: none; transition: color .15s; }
+    .article-breadcrumb a:hover { color: var(--white); }
+    .article-breadcrumb span { opacity: .5; }
+    .article-cover { width: 100%; height: 400px; object-fit: cover; border-radius: 12px; margin-bottom: 36px; display: block; }
+    .article-meta { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+    .article-cat { background: rgba(192,36,40,.15); color: var(--red); font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: .5px; }
+    .article-date { font-size: 13px; color: var(--gray-muted); }
+    .article-title { font-size: clamp(28px, 5vw, 48px); font-weight: 800; line-height: 1.2; margin-bottom: 20px; color: var(--white); }
+    .article-lead { font-size: 17px; color: var(--gray-muted); line-height: 1.75; margin-bottom: 36px; font-style: italic; border-left: 3px solid var(--red); padding-left: 18px; }
+    .article-body { font-size: 16px; color: rgba(255,255,255,.85); line-height: 1.85; }
+    .article-body h2 { font-size: 24px; font-weight: 700; margin: 36px 0 14px; color: var(--white); }
+    .article-body h3 { font-size: 20px; font-weight: 600; margin: 28px 0 10px; color: var(--white); }
+    .article-body p { margin: 0 0 18px; }
+    .article-body ul, .article-body ol { padding-left: 24px; margin: 0 0 18px; }
+    .article-body li { margin-bottom: 6px; }
+    .article-body strong { color: var(--white); font-weight: 700; }
+    .article-body a { color: var(--red); }
+    .article-body img { max-width: 100%; border-radius: 8px; margin: 20px 0; }
+    .article-share { display: flex; gap: 12px; align-items: center; margin-top: 48px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,.08); flex-wrap: wrap; }
+    .article-share span { font-size: 13px; color: var(--gray-muted); }
+    .article-share-btn { display: flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: transparent; color: var(--white); font-size: 13px; font-family: var(--font-main); cursor: pointer; transition: all .15s; text-decoration: none; }
+    .article-share-btn:hover { border-color: var(--red); color: var(--red); }
+    .article-back { display: inline-flex; align-items: center; gap: 8px; color: var(--gray-muted); font-size: 14px; text-decoration: none; margin-bottom: 32px; transition: color .15s; }
+    .article-back:hover { color: var(--white); }
+    .article-skeleton { animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.8} }
+    .skel-block { background: rgba(255,255,255,.08); border-radius: 8px; }
+  </style>
+</head>
+
+<body>
+
+  <div id="reading-progress"></div>
+
+  <!-- NAVIGATION -->
+  <nav>
+    <div class="container nav-wrap">
+      <a href="/"><img src="https://i.imgur.com/Rshbnt1.png" alt="LACOS Logo" class="logo" decoding="async"></a>
+      <div class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
+      <div class="menu" id="navMenu">
+        <a class="nav-link" href="/">Beranda</a>
+        <a class="nav-link" href="/portfolio">Portfolio</a>
+        <a class="nav-link" href="/shop">Shop</a>
+        <a class="nav-link active" href="/media">Media</a>
+        <a class="nav-link" href="/kontak">Kontak</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- WA BUBBLE -->
+  <a href="https://wa.me/6281803390888" target="_blank" rel="noopener noreferrer" class="wa-bubble" title="Hubungi via WhatsApp">
+    <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+  </a>
+
+  <!-- ARTICLE CONTENT -->
+  <div class="container">
+    <div class="article-wrap" id="article-wrap">
+      <!-- skeleton -->
+      <div id="article-skeleton" class="article-skeleton">
+        <div class="skel-block" style="height:400px;margin-bottom:36px;"></div>
+        <div class="skel-block" style="height:20px;width:40%;margin-bottom:16px;"></div>
+        <div class="skel-block" style="height:48px;width:80%;margin-bottom:20px;"></div>
+        <div class="skel-block" style="height:16px;margin-bottom:10px;"></div>
+        <div class="skel-block" style="height:16px;width:90%;margin-bottom:10px;"></div>
+        <div class="skel-block" style="height:16px;width:75%;"></div>
+      </div>
+      <!-- content injected by JS -->
+      <div id="article-content" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-col footer-brand">
+          <a href="/"><img src="https://i.imgur.com/Rshbnt1.png" alt="LACOS Indonesia" style="height:38px;width:auto;object-fit:contain;" decoding="async"></a>
+          <p>Creative Manufacturing Platform Madiun. Solusi visual branding untuk bisnis Anda.</p>
+        </div>
+        <div class="footer-col">
+          <h5>Layanan</h5>
+          <a href="/layanan/neon-box">Neon Box</a>
+          <a href="/layanan/huruf-timbul">Huruf Timbul</a>
+          <a href="/layanan/banner-spanduk">Banner &amp; Spanduk</a>
+          <a href="/layanan/stiker-cutting">Stiker Cutting</a>
+          <a href="/layanan/akrilik">Akrilik Custom</a>
+        </div>
+        <div class="footer-col">
+          <h5>Navigasi</h5>
+          <a href="/">Beranda</a>
+          <a href="/portfolio">Portfolio</a>
+          <a href="/shop">Shop</a>
+          <a href="/media">Media</a>
+          <a href="/kontak">Kontak</a>
+        </div>
+        <div class="footer-col">
+          <h5>Kontak</h5>
+          <a href="https://wa.me/6281803390888" target="_blank" rel="noopener">WA: +62 818-0339-0888</a>
+          <a href="mailto:lacosmadiun@gmail.com">lacosmadiun@gmail.com</a>
+          <a href="https://maps.google.com/?q=LACOS+Advertising+Madiun" target="_blank" rel="noopener">Jl. Panti Karya No.11, Madiun</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 LACOS. All Rights Reserved.</p>
+        <p>Madiun, Jawa Timur</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/js/main.js"></script>
+  <script>
+
+    // Simple markdown-to-HTML (paragraphs, headings, lists, bold, italic)
+    function mdToHtml(md) {
+      if (!md) return '';
+      const lines = md.split('\n');
+      const out = [];
+      let inList = false;
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) {
+          if (inList) { out.push('</ul>'); inList = false; }
+          continue;
+        }
+        const p = t
+          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g, '<em>$1</em>')
+          .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" rel="noopener">$1</a>');
+        if (/^### /.test(t))      { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h3>${p.slice(4)}</h3>`); }
+        else if (/^## /.test(t)) { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h2>${p.slice(3)}</h2>`); }
+        else if (/^# /.test(t))  { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h2>${p.slice(2)}</h2>`); }
+        else if (/^[-*] /.test(t)) { if (!inList) { out.push('<ul>'); inList=true; } out.push(`<li>${p.slice(2)}</li>`); }
+        else                      { if (inList) { out.push('</ul>'); inList=false; } out.push(`<p>${p}</p>`); }
+      }
+      if (inList) out.push('</ul>');
+      return out.join('\n');
+    }
+
+    function esc(s) {
+      return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    async function loadArticle() {
+      const slug = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+      if (!slug) { location.href = '/media'; return; }
+
+      try {
+        const res = await fetch(API + '/public/articles/' + encodeURIComponent(slug));
+        if (!res.ok) { showNotFound(); return; }
+        const a = await res.json();
+        if (!a || !a.judul) { showNotFound(); return; }
+        renderArticle(a, slug);
+      } catch (e) {
+        showNotFound();
+      }
+    }
+
+    function renderArticle(a, slug) {
+      const date = a.published_at
+        ? new Date(a.published_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+        : '';
+      const words = ((a.konten || '') + ' ' + (a.ringkasan || '')).trim().split(/\s+/).filter(Boolean).length;
+      const readMin = Math.max(1, Math.round(words / 200));
+      const articleUrl = 'https://lacosindonesia.com/media/' + encodeURIComponent(slug);
+      const waText = encodeURIComponent('Baca artikel ini: ' + a.judul + ' — ' + articleUrl);
+
+      // Update head meta
+      document.title = a.judul + ' — LACOS Advertising Madiun';
+      document.querySelector('meta[name="description"]')?.setAttribute('content', a.ringkasan || a.judul);
+      document.querySelector('link[rel="canonical"]')?.setAttribute('href', articleUrl);
+      document.querySelector('meta[property="og:url"]')?.setAttribute('content', articleUrl);
+      document.querySelector('meta[property="og:title"]')?.setAttribute('content', a.judul);
+      document.querySelector('meta[property="og:description"]')?.setAttribute('content', a.ringkasan || '');
+      if (a.foto_cover) document.querySelector('meta[property="og:image"]')?.setAttribute('content', a.foto_cover);
+
+      // JSON-LD
+      const ld = document.createElement('script');
+      ld.type = 'application/ld+json';
+      ld.textContent = JSON.stringify({
+        '@context': 'https://schema.org', '@type': 'Article',
+        'headline': a.judul,
+        'description': a.ringkasan || '',
+        'image': a.foto_cover || '',
+        'url': articleUrl,
+        'datePublished': a.published_at || '',
+        'dateModified': a.updated_at || a.published_at || '',
+        'author': { '@type': 'Organization', 'name': 'LACOS Indonesia', 'url': 'https://lacosindonesia.com' },
+        'publisher': { '@type': 'Organization', 'name': 'LACOS Indonesia', 'url': 'https://lacosindonesia.com', 'logo': { '@type': 'ImageObject', 'url': 'https://lacosindonesia.com/favicon.png' } },
+        'breadcrumb': { '@type': 'BreadcrumbList', 'itemListElement': [
+          { '@type': 'ListItem', 'position': 1, 'name': 'Beranda', 'item': 'https://lacosindonesia.com/' },
+          { '@type': 'ListItem', 'position': 2, 'name': 'Media', 'item': 'https://lacosindonesia.com/media' },
+          { '@type': 'ListItem', 'position': 3, 'name': a.judul, 'item': articleUrl },
+        ]},
+      });
+      document.head.appendChild(ld);
+
+      const html = `
+        <a class="article-back" href="/media">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          Kembali ke Media
+        </a>
+        <div class="article-breadcrumb">
+          <a href="/">Beranda</a><span>/</span>
+          <a href="/media">Media</a><span>/</span>
+          <span style="color:var(--white);opacity:1;">${esc(a.judul)}</span>
+        </div>
+        ${a.foto_cover ? `<img class="article-cover" src="${esc(a.foto_cover)}" alt="${esc(a.judul)}" loading="eager" decoding="async">` : ''}
+        <div class="article-meta">
+          ${a.kategori ? `<span class="article-cat">${esc(a.kategori)}</span>` : ''}
+          ${date ? `<span class="article-date">${date}</span>` : ''}
+          <span class="article-date">${readMin} menit baca</span>
+        </div>
+        <h1 class="article-title">${esc(a.judul)}</h1>
+        ${a.ringkasan ? `<p class="article-lead">${esc(a.ringkasan)}</p>` : ''}
+        <div class="article-body">${mdToHtml(a.konten || '')}</div>
+        <div class="article-share">
+          <span>Bagikan:</span>
+          <button class="article-share-btn" onclick="copyArticleLink()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Salin Link
+          </button>
+          <a class="article-share-btn" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+            WhatsApp
+          </a>
+        </div>`;
+
+      document.getElementById('article-skeleton').style.display = 'none';
+      const content = document.getElementById('article-content');
+      content.innerHTML = html;
+      content.style.display = '';
+    }
+
+    function showNotFound() {
+      document.getElementById('article-skeleton').style.display = 'none';
+      const content = document.getElementById('article-content');
+      content.innerHTML = `
+        <div style="text-align:center;padding:80px 0;">
+          <p style="font-size:48px;margin-bottom:16px;opacity:.3;">404</p>
+          <h2 style="margin-bottom:12px;">Artikel tidak ditemukan</h2>
+          <p style="color:var(--gray-muted);margin-bottom:32px;">Artikel yang kamu cari mungkin sudah dihapus atau URL tidak valid.</p>
+          <a href="/media" class="btn btn-red">Lihat Semua Artikel</a>
+        </div>`;
+      content.style.display = '';
+    }
+
+    // INIT
+    loadArticle();
+
+  </script>
+
+  <div id="toast-container"></div>
+</body>
+
+</html>

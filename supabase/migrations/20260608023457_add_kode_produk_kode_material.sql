@@ -1,0 +1,2 @@
+ALTER TABLE products ADD COLUMN IF NOT EXISTS kode_produk TEXT;
+ALTER TABLE materials ADD COLUMN IF NOT EXISTS kode_material TEXT;;

@@ -33,6 +33,10 @@ const ROUTE_META = {
     title: 'Kontak LACOS Indonesia | Konsultasi Signage & Neon Box Madiun',
     desc: 'Hubungi LACOS Indonesia untuk konsultasi neon box, papan nama toko, huruf timbul, signage, dan branding visual di Madiun.',
   },
+  '/estimasi': {
+    title: 'Estimasi Harga Neon Box, Huruf Timbul & Signage Online | LACOS Madiun',
+    desc: 'Hitung estimasi harga neon box, huruf timbul, banner, dan akrilik secara instan. Pilih produk, masukkan ukuran, dapatkan estimasi harga dan brief PDF.',
+  },
 };
 
 function canonicalPath(pathname) {
@@ -61,9 +65,29 @@ function normalizedPath(pathname) {
   return (pathname || '/').replace(/\/+$/, '') || '/';
 }
 
+const LAYANAN_SLUGS = new Set([
+  'neon-box', 'huruf-timbul', 'banner-spanduk', 'stiker-cutting', 'akrilik',
+]);
+
+function isLayananRoute(path) {
+  const m = path.match(/^\/layanan\/([a-z0-9-]+)$/);
+  return !!(m && LAYANAN_SLUGS.has(m[1]));
+}
+
 function isKnownRoute(pathname) {
   const clean = normalizedPath(pathname);
-  return clean === '/' || Boolean(ROUTE_META[clean]) || /^\/media\/[^/]+$/.test(clean);
+  return clean === '/' || Boolean(ROUTE_META[clean]) || /^\/media\/[^/]+$/.test(clean) || isLayananRoute(clean);
+}
+
+// Map URL path → static HTML file path in ASSETS
+function staticPathForRoute(pathname) {
+  const clean = normalizedPath(pathname);
+  if (clean === '/')                              return '/index.html';
+  if (clean === '/media')                         return '/media/index.html';
+  if (/^\/media\/[^/]+$/.test(clean))            return '/media/article.html';
+  if (isLayananRoute(clean))                      return `${clean}.html`;
+  if (ROUTE_META[clean])                          return `${clean}.html`;
+  return '/index.html';
 }
 
 function notFoundResponse() {
@@ -118,17 +142,22 @@ function applySpaMeta(html, pathname) {
 }
 
 async function serveSpa(request, env, pathname) {
-  const indexRequest = new Request(new URL('/index.html', request.url).toString(), {
+  const clean    = normalizedPath(pathname);
+  const isSpa    = clean === '/';  // only homepage uses applySpaMeta (SPA with dynamic content)
+  const filePath = staticPathForRoute(pathname);
+
+  const fileRequest = new Request(new URL(filePath, request.url).toString(), {
     headers: request.headers,
     method: request.method,
   });
-  const res = await env.ASSETS.fetch(indexRequest);
+  const res  = await env.ASSETS.fetch(fileRequest);
   const html = await res.text();
-  return new Response(applySpaMeta(html, pathname), {
+
+  return new Response(isSpa ? applySpaMeta(html, pathname) : html, {
     status: res.status,
     headers: {
       'Content-Type': 'text/html;charset=utf-8',
-      'Cache-Control': pathname === '/' ? 'public,max-age=300' : 'no-store',
+      'Cache-Control': isSpa ? 'public,max-age=300' : 'no-store',
       'X-Robots-Tag': 'index, follow',
     },
   });
@@ -136,11 +165,17 @@ async function serveSpa(request, env, pathname) {
 
 async function serveSitemap() {
   const staticPages = [
-    { loc: BASE + '/',          changefreq: 'weekly',  priority: '1.0' },
-    { loc: BASE + '/portfolio', changefreq: 'weekly',  priority: '0.8' },
-    { loc: BASE + '/media',     changefreq: 'daily',   priority: '0.8' },
-    { loc: BASE + '/shop',      changefreq: 'weekly',  priority: '0.7' },
-    { loc: BASE + '/kontak',    changefreq: 'monthly', priority: '0.7' },
+    { loc: BASE + '/',                        changefreq: 'weekly',  priority: '1.0' },
+    { loc: BASE + '/portfolio',               changefreq: 'weekly',  priority: '0.9' },
+    { loc: BASE + '/media',                   changefreq: 'daily',   priority: '0.8' },
+    { loc: BASE + '/shop',                    changefreq: 'weekly',  priority: '0.9' },
+    { loc: BASE + '/kontak',                  changefreq: 'monthly', priority: '0.7' },
+    { loc: BASE + '/estimasi',                changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/neon-box',        changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/huruf-timbul',    changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/banner-spanduk',  changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/stiker-cutting',  changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/akrilik',         changefreq: 'monthly', priority: '0.8' },
   ];
 
   let articles = [];
@@ -631,6 +666,11 @@ export async function onRequest({ request, env }) {
 
   if (url.hostname === 'www.lacosindonesia.com') {
     return Response.redirect(`${BASE}${url.pathname}${url.search}`, 301);
+  }
+
+  // Deep link lama (QR di PDF brief) menunjuk ke /?p=... — simulator sekarang di /estimasi
+  if (path === '/' && url.searchParams.has('p')) {
+    return Response.redirect(`${BASE}/estimasi${url.search}`, 301);
   }
 
   if (isKnownBadUnitPath(path)) {

@@ -1,0 +1,264 @@
+          async function init() {
+            initTheme();
+            const loader = document.getElementById('app-loader');
+
+            async function applyMeData(data) {
+              currentEmail = data.email;
+              _currentUserId = data.userId || data.id || '';
+              _userNama = data.nama || data.email;
+              _userRole = data.role || 'cs';
+              _userPermissions = data.permissions || _DEFAULT_PERMISSIONS[data.role || 'cs'] || ['dashboard'];
+            }
+
+            // ── Init all static date pickers ──
+            ['fin-from','fin-to','jurnal-from','jurnal-to',
+             'att-date','att-from','att-to',
+             'po-from','po-to',
+             'gr-date','bayar-date',
+             'of-tanggal','if-tanggal','tr-tanggal',
+             'jm-tanggal'].forEach(id => dpInit(id));
+            dpInit('po-from', { onChange: () => rPengadaan() });
+            dpInit('po-to',   { onChange: () => rPengadaan() });
+            dpInit('peng-month', { monthOnly: true, ph: 'Semua Bulan', onChange: () => { rPengadaan(); rHutang(); } });
+
+            async function bootApp() {
+              document.getElementById('loader-txt').textContent = 'Memuat data...';
+              await loadAll();
+              showApp();
+              loader.classList.add('hide');
+              startRefreshTimer();
+            }
+
+            // Step 1: cek /auth/me (access_token masih valid)
+            try {
+              document.getElementById('loader-txt').textContent = 'Memeriksa sesi...';
+              const res = await fetch(WORKER_URL + '/auth/me', { credentials: 'include' });
+              if (res.ok) {
+                await applyMeData(await res.json());
+                await bootApp();
+                return;
+              }
+            } catch { }
+
+            // Step 2: access_token expired → coba refresh (untuk "Ingat Saya")
+            try {
+              document.getElementById('loader-txt').textContent = 'Memperbarui sesi...';
+              const refreshRes = await fetch(WORKER_URL + '/auth/refresh', {
+                method: 'POST',
+                credentials: 'include',
+              });
+              if (refreshRes.ok) {
+                const meRes = await fetch(WORKER_URL + '/auth/me', { credentials: 'include' });
+                if (meRes.ok) {
+                  await applyMeData(await meRes.json());
+                  await bootApp();
+                  return;
+                }
+              }
+            } catch { }
+
+            // Tidak ada session valid → tampil login
+            loader.classList.add('hide');
+            document.getElementById('login-page').classList.add('on');
+          }
+
+          function showApp() {
+            document.getElementById('app').style.display = 'flex';
+            const _tbDisplay = _userNama || currentEmail || 'User';
+            const _tbInitials = _tbDisplay.slice(0, 2).toUpperCase();
+            document.getElementById('tb-av').textContent = _tbInitials;
+            document.getElementById('tb-name').textContent = _tbDisplay.split(' ')[0];
+            document.getElementById('tb-dd-fullname').textContent = _tbDisplay;
+            document.getElementById('tb-dd-email').textContent = currentEmail || '';
+            const _tbRoleLabel = { cs: 'Customer Service', admin: 'Admin', finance: 'Finance', owner_admin: 'Owner Admin', owner: 'Owner' }[_userRole] || _userRole || '—';
+            document.getElementById('tb-role-label').textContent = _tbRoleLabel;
+            document.getElementById('tb-dd-rolebadge').textContent = _tbRoleLabel;
+            if (_userRole === 'admin' || _userRole === 'owner_admin' || _userRole === 'owner') {
+              const el = document.getElementById('tb-dd-usermgr');
+              if (el) el.style.display = '';
+            }
+            // Tampilkan/sembunyikan nav items berdasarkan role
+            applyRoleNav();
+            initSidebar();
+            uCalc();
+            buildPills();
+            rDevPanel();
+            // Navigasi ke halaman pertama yang diizinkan
+            const firstAllowed = PAGE_PERM_MAP.find(({ perm }) => hasPermission(perm));
+            const _hashPage = location.hash.slice(1);
+            const _hashPerm = PAGE_PERM_MAP.find(m => m.page === _hashPage);
+            const _startPage = (_hashPage && _hashPerm && hasPermission(_hashPerm.perm))
+              ? _hashPage
+              : (firstAllowed ? firstAllowed.page : 'dash');
+            go(_startPage);
+          }
+
+          // ── DEV ONLY: role switcher — hapus sebelum production ──
+          function rDevPanel() {
+            const panel = document.getElementById('dev-panel');
+            if (!isAdmin()) { panel.style.display = 'none'; return; }
+            panel.style.display = 'flex';
+            const body = document.getElementById('dev-body');
+            panel.classList.toggle('is-collapsed', !body || body.style.display === 'none');
+            const row = document.getElementById('dev-btn-row');
+            const devRoles = (ROLES || []).filter(r => !Array.isArray(r.permissions) || !r.permissions.includes('all'));
+            row.innerHTML = devRoles.map(r => `
+              <button onclick="devSetRole('${esc(r.nama)}')" id="dev-btn-${esc(r.nama)}"
+                class="btn btn-sm btn-ghost">
+                ${esc(r.nama)}
+              </button>`).join('')
+              + `<button onclick="devResetAdmin()" id="dev-btn-reset"
+                class="btn btn-sm btn-ghost" style="color:var(--accent)">
+                ↩ Admin
+              </button>`;
+          }
+
+          function syncDevRoleLabel() {
+            const roleLabel = document.getElementById('dev-role-label');
+            if (roleLabel) roleLabel.classList.toggle('on', !!roleLabel.textContent.trim());
+          }
+
+          function devResetAdmin() {
+            _userRole = 'admin';
+            _userPermissions = ['all'];
+            _userNama = document.getElementById('tb-email').textContent; // nama asli
+            applyRoleNav();
+            rSidebarPermissions();
+            rDevPanel(); // re-render panel (reset highlight)
+            document.getElementById('dev-role-label').textContent = '';
+            syncDevRoleLabel();
+            const activePage = document.querySelector('.page.on')?.id;
+            if (activePage === 'page-timeline') loadTimelineOrders().then(rTimeline);
+            if (activePage === 'page-penjualan') loadAndRenderOrders();
+            if (activePage === 'page-dash') rDash();
+            if (document.getElementById('mo-ord')?.classList.contains('on')) renderOrdModal();
+          }
+
+          function devSetRole(role) {
+            const r = (ROLES || []).find(x => x.nama === role);
+            _userRole = role;
+            _userPermissions = Array.isArray(r?.permissions) ? r.permissions : resolveDefaultPermissionsClient(role);
+            _userNama = `[DEV] ${role}`;
+            applyRoleNav();
+            rSidebarPermissions();
+            // Update dev panel label + active button
+            document.getElementById('dev-role-label').textContent = _userNama;
+            syncDevRoleLabel();
+            document.querySelectorAll('#dev-btn-row .btn').forEach(btn => {
+              btn.className = 'btn btn-sm ' + (btn.id === 'dev-btn-' + role ? 'btn-acc' : 'btn-ghost');
+              btn.style.cssText = btn.id === 'dev-btn-reset' ? 'color:var(--accent)' : '';
+            });
+            // Re-render halaman aktif
+            const activePage = document.querySelector('.page.on')?.id;
+            if (activePage === 'page-timeline') loadTimelineOrders().then(rTimeline);
+            else { loadTimelineOrders(); }
+            if (activePage === 'page-penjualan') loadAndRenderOrders();
+            else if (activePage === 'page-dash') rDash();
+            if (document.getElementById('mo-ord')?.classList.contains('on')) renderOrdModal();
+          }
+
+          function resolveDefaultPermissionsClient(role) {
+            const map = {
+              admin:      ['all'],
+              cs:         ['dashboard','penjualan','timeline','timeline_cs_actions','pelanggan','keuangan','produk','calc','katalog','settings','absensi','tasks'],
+              design:     ['dashboard','timeline','timeline_design_actions','produk','calc','tasks'],
+              production: ['dashboard','timeline','timeline_production_actions','pengadaan','database','supplier','tasks'],
+            };
+            return map[role] || ['dashboard'];
+          }
+
+          function applyRoleNav() {
+            rSidebarPermissions();
+          }
+
+          function rSidebarPermissions() {
+            // Show/hide items berdasarkan permission
+            document.querySelectorAll('[data-perm]').forEach((el) => {
+              const perm = el.getAttribute('data-perm');
+              el.style.display = hasPermission(perm) ? '' : 'none';
+            });
+            // Hide group header + children jika semua child hidden
+            document.querySelectorAll('.ni-group-header').forEach(hd => {
+              const ch = document.getElementById(hd.id + '-ch');
+              if (!ch) return;
+              const hasVisible = Array.from(ch.querySelectorAll('[data-perm]'))
+                .some(el => el.style.display !== 'none');
+              hd.style.display = hasVisible ? '' : 'none';
+              ch.style.display = hasVisible ? '' : 'none';
+            });
+          }
+
+          document.getElementById('l-pass').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') doLogin();
+          });
+          document.addEventListener('keydown', (e) => {
+            const tag = e.target.tagName;
+            const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+
+            // ESC → tutup modal yang sedang terbuka
+            if (e.key === 'Escape') {
+              const open = document.querySelector('.overlay.on');
+              if (open) {
+                cModal(open.id);
+                return;
+              }
+            }
+
+            // Ctrl+K / Cmd+K → buka global search
+            if (e.key === 'k' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              gsOpen();
+              return;
+            }
+
+            // / → buka global search
+            if (e.key === '/' && !inInput) {
+              e.preventDefault();
+              gsOpen();
+              return;
+            }
+
+            // N → tambah item baru (context-sensitive, hanya saat tidak di input)
+            if (e.key === 'n' && !inInput && !e.ctrlKey && !e.metaKey) {
+              const activePage = document.querySelector('.page.on')?.id;
+              if (activePage === 'page-database') {
+                openAddMat();
+                return;
+              }
+              if (activePage === 'page-supplier') {
+                openAddSup();
+                return;
+              }
+              if (activePage === 'page-calc') {
+                addRow();
+                return;
+              }
+              if (activePage === 'page-pelanggan') {
+                openAddCust();
+                return;
+              }
+              if (activePage === 'page-penjualan') {
+                openAddOrder();
+                return;
+              }
+            }
+
+            // Enter → submit form modal yang relevan
+            if (e.key === 'Enter') {
+              const t = e.target;
+              if (t.id === 'jenis-edit-val') saveJenis();
+              if (t.id === 'satuan-edit-val') saveSatuan();
+              if (t.id === 'tmpl-save-nama') doSaveTemplate();
+              if (t.id === 'prod-save-nama') doSaveProduct();
+              if (t.id === 'prod-edit-nama') doUpdateProd();
+              if (t.id === 'l-email' || t.id === 'l-pass') doLogin();
+              if (
+                (t.id === 'cust-nama' ||
+                  t.id === 'cust-tlp' ||
+                  t.id === 'cust-email') &&
+                document.getElementById('mo-cust')?.classList.contains('on')
+              )
+                svCust();
+            }
+          });
+          // ══════════════════════════════════════════════════

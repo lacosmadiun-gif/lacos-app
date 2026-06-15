@@ -1,10 +1,15 @@
 import {
-  buildPLAggregate,
   buildOrderPL,
   buildPLPerOrderReport,
   buildCashFlow,
-  buildNeraca,
+  buildPLAggregateFromJournal,
+  buildNeracaFromJournal,
+  buildTrialBalance,
+  buildGeneralLedger,
+  buildPLComparative,
+  buildInventoryReconciliation,
 } from './engine.js';
+import type { AllocationMap, MaterialRow } from './engine.js';
 import type {
   SbFetch,
   OkFn,
@@ -16,6 +21,7 @@ import type {
   Account,
   AkunSaldo,
 } from './types.js';
+import { createJournalEntry } from '../journal-helper.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -34,20 +40,56 @@ function ensurePeriod(url: URL): { from: string; to: string } | null {
   return { from, to };
 }
 
-async function fetchLedger(
+async function fetchKasCoas(
+  sbFetch: SbFetch,
+  env: unknown,
+): Promise<{ id: string; linked_account_id: string }[]> {
+  const { data } = await sbFetch(
+    env,
+    '/chart_of_accounts?kode=like.1-11*&is_header=eq.false&select=id,linked_account_id&limit=50',
+  );
+  return asArray<{ id: string; linked_account_id: string }>(data).filter(c => c.linked_account_id);
+}
+
+async function fetchCashFlowLedger(
   sbFetch: SbFetch,
   env: unknown,
   from: string,
   to: string,
 ): Promise<{ inflows: InflowEntry[]; outflows: OutflowEntry[] }> {
-  const [ri, ro] = await Promise.all([
-    sbFetch(env, `/inflow?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&order=tanggal.asc&limit=2000`),
-    sbFetch(env, `/outflow?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&order=tanggal.asc&limit=2000`),
-  ]);
-  return {
-    inflows:  asArray<InflowEntry>(ri.data),
-    outflows: asArray<OutflowEntry>(ro.data),
-  };
+  const kasCoas = await fetchKasCoas(sbFetch, env);
+  if (!kasCoas.length) return { inflows: [], outflows: [] };
+
+  const coaToAccount = new Map(kasCoas.map(c => [c.id, c.linked_account_id]));
+  const coaIds = kasCoas.map(c => c.id).join(',');
+
+  const { data: jeData } = await sbFetch(
+    env,
+    `/journal_entries?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&source_type=neq.transfer&select=id,tanggal&limit=5000`,
+  );
+  const jes = asArray<{ id: string; tanggal: string }>(jeData);
+  if (!jes.length) return { inflows: [], outflows: [] };
+
+  const jeMap = new Map(jes.map(j => [j.id, j.tanggal]));
+  const jeIds = jes.map(j => j.id).join(',');
+
+  const { data: lineData } = await sbFetch(
+    env,
+    `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=in.(${coaIds})&select=journal_entry_id,coa_id,debit,kredit&limit=20000`,
+  );
+
+  const inflows:  InflowEntry[]  = [];
+  const outflows: OutflowEntry[] = [];
+
+  for (const l of asArray<{ journal_entry_id: string; coa_id: string; debit: number | string; kredit: number | string }>(lineData)) {
+    const accountId = coaToAccount.get(l.coa_id);
+    if (!accountId) continue;
+    const tanggal = jeMap.get(l.journal_entry_id) || from;
+    if (num(l.debit) > 0)  inflows.push({ tanggal, nominal: num(l.debit),  account_id: accountId } as unknown as InflowEntry);
+    if (num(l.kredit) > 0) outflows.push({ tanggal, nominal: num(l.kredit), account_id: accountId } as unknown as OutflowEntry);
+  }
+
+  return { inflows, outflows };
 }
 
 async function computeAccountBalances(
@@ -58,24 +100,22 @@ async function computeAccountBalances(
   const accounts = asArray<Account>(accs);
   if (!accounts.length) return [];
 
-  const [{ data: inflowD }, { data: outflowD }, { data: trsD }] = await Promise.all([
-    sbFetch(env, '/inflow?account_id=not.is.null&select=account_id,nominal&limit=10000'),
-    sbFetch(env, '/outflow?account_id=not.is.null&select=account_id,nominal&limit=10000'),
-    sbFetch(env, '/account_transfers?select=from_account_id,to_account_id,nominal&limit=10000'),
-  ]);
+  const kasCoas = await fetchKasCoas(sbFetch, env);
+  if (!kasCoas.length) return accounts.map(a => ({ id: a.id, nama: a.nama, tipe: a.tipe, saldo_awal: num(a.saldo_awal), saldo: num(a.saldo_awal) }));
 
-  const inflowSum  = new Map<string, number>();
-  const outflowSum = new Map<string, number>();
-  const trsIn      = new Map<string, number>();
-  const trsOut     = new Map<string, number>();
+  const coaToAccount = new Map(kasCoas.map(c => [c.id, c.linked_account_id]));
+  const coaIds = kasCoas.map(c => c.id).join(',');
 
-  for (const r of asArray<{ account_id: string; nominal: number | string }>(inflowD))
-    inflowSum.set(r.account_id, (inflowSum.get(r.account_id) || 0) + num(r.nominal));
-  for (const r of asArray<{ account_id: string; nominal: number | string }>(outflowD))
-    outflowSum.set(r.account_id, (outflowSum.get(r.account_id) || 0) + num(r.nominal));
-  for (const t of asArray<{ from_account_id: string; to_account_id: string; nominal: number | string }>(trsD)) {
-    trsOut.set(t.from_account_id, (trsOut.get(t.from_account_id) || 0) + num(t.nominal));
-    trsIn.set(t.to_account_id,    (trsIn.get(t.to_account_id)    || 0) + num(t.nominal));
+  const { data: lineData } = await sbFetch(
+    env,
+    `/journal_lines?coa_id=in.(${coaIds})&select=coa_id,debit,kredit&limit=50000`,
+  );
+
+  const netByAccount = new Map<string, number>();
+  for (const l of asArray<{ coa_id: string; debit: number | string; kredit: number | string }>(lineData)) {
+    const accountId = coaToAccount.get(l.coa_id);
+    if (!accountId) continue;
+    netByAccount.set(accountId, (netByAccount.get(accountId) || 0) + num(l.debit) - num(l.kredit));
   }
 
   return accounts.map(a => ({
@@ -83,12 +123,75 @@ async function computeAccountBalances(
     nama:       a.nama,
     tipe:       a.tipe,
     saldo_awal: num(a.saldo_awal),
-    saldo:      num(a.saldo_awal)
-         + (inflowSum.get(a.id)  || 0)
-         - (outflowSum.get(a.id) || 0)
-         + (trsIn.get(a.id)      || 0)
-         - (trsOut.get(a.id)     || 0),
+    saldo:      num(a.saldo_awal) + (netByAccount.get(a.id) || 0),
   }));
+}
+
+type JournalLineSummaryRow = {
+  coa_id:       string;
+  coa_kode:     string;
+  coa_tipe:     string;
+  coa_nama:     string;
+  total_debit:  number;
+  total_kredit: number;
+};
+
+// from=null means "from inception" (cumulative balance sheet view)
+async function fetchJournalLineSums(
+  sbFetch: SbFetch,
+  env: unknown,
+  from: string | null,
+  to: string,
+): Promise<JournalLineSummaryRow[]> {
+  const dateQ = from
+    ? `tanggal=gte.${from}&tanggal=lte.${to}T23:59:59`
+    : `tanggal=lte.${to}T23:59:59`;
+  const { data: jeData } = await sbFetch(env, `/journal_entries?${dateQ}&select=id&limit=5000`);
+  const jeIds = asArray<{ id: string }>(jeData).map(j => j.id);
+  if (!jeIds.length) return [];
+
+  const { data: lineData } = await sbFetch(
+    env,
+    `/journal_lines?journal_entry_id=in.(${jeIds.join(',')})&select=coa_id,debit,kredit&limit=20000`,
+  );
+  const lines = asArray<{ coa_id: string; debit: number | string; kredit: number | string }>(lineData);
+  if (!lines.length) return [];
+
+  const coaDebit  = new Map<string, number>();
+  const coaKredit = new Map<string, number>();
+  for (const l of lines) {
+    coaDebit.set(l.coa_id,  (coaDebit.get(l.coa_id)  || 0) + num(l.debit));
+    coaKredit.set(l.coa_id, (coaKredit.get(l.coa_id) || 0) + num(l.kredit));
+  }
+
+  const coaIds = [...coaDebit.keys()];
+  const { data: coaData } = await sbFetch(
+    env,
+    `/chart_of_accounts?id=in.(${coaIds.join(',')})&select=id,kode,tipe,nama&limit=500`,
+  );
+
+  return asArray<{ id: string; kode: string; tipe: string; nama: string }>(coaData).map(c => ({
+    coa_id:       c.id,
+    coa_kode:     c.kode,
+    coa_tipe:     c.tipe,
+    coa_nama:     c.nama,
+    total_debit:  coaDebit.get(c.id)  || 0,
+    total_kredit: coaKredit.get(c.id) || 0,
+  }));
+}
+
+// ── Closed Period validation ───────────────────────────────────────────────────
+
+async function isDateInClosedPeriod(
+  sbFetch: SbFetch,
+  env: unknown,
+  tanggal: string,
+): Promise<boolean> {
+  const { data } = await sbFetch(
+    env,
+    `/closed_periods?period_start=lte.${tanggal}&period_end=gte.${tanggal}&select=id&limit=1`,
+  );
+  return Array.isArray(data) && data.length > 0;
 }
 
 // ── Factory ───────────────────────────────────────────────────────────────────
@@ -117,22 +220,53 @@ async function fetchPLOrders(
     sbFetch(env, `/order_payments?order_id=in.(${ids})&select=order_id,nominal`),
   ]);
 
-  const items = asArray<OrderItemRow>(rawItems);
+  const rawItemsList = asArray<OrderItemRow>(rawItems);
   const pays  = asArray<{ order_id: string; nominal: number | string }>(rawPays);
   const materialIds = [...new Set(
-    items
+    rawItemsList
       .filter(it => it.tipe === 'material')
       .map(it => it.ref_id || it.material_id)
       .filter(Boolean),
   )];
+  // Collect product ref_ids for service-type enrichment (non-material items)
+  const prodRefIds = [...new Set(
+    rawItemsList
+      .filter(it => it.tipe !== 'material' && it.ref_id)
+      .map(it => it.ref_id)
+      .filter(Boolean),
+  )];
+
   let materialMap = new Map();
-  if (materialIds.length) {
-    const { data: rawMats } = await sbFetch(
-      env,
-      `/materials?id=in.(${materialIds.join(',')})&select=id,harga_beli,unit,vol_1,unit_1,vol_2,unit_2`,
-    );
-    materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
-  }
+  let prodServiceMap = new Map<string, { is_service: boolean; service_type: string | null }>();
+  await Promise.all([
+    (async () => {
+      if (!materialIds.length) return;
+      const { data: rawMats } = await sbFetch(
+        env,
+        `/materials?id=in.(${materialIds.join(',')})&select=id,harga_beli,unit,vol_1,unit_1,vol_2,unit_2`,
+      );
+      materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
+    })(),
+    (async () => {
+      if (!prodRefIds.length) return;
+      const { data: rawProds } = await sbFetch(
+        env,
+        `/products?id=in.(${prodRefIds.join(',')})&select=id,is_service,service_type`,
+      );
+      prodServiceMap = new Map(
+        asArray<any>(rawProds).map(p => [p.id, { is_service: !!p.is_service, service_type: p.service_type ?? null }]),
+      );
+    })(),
+  ]);
+
+  // Enrich order items with is_service / service_type from product master
+  const items: OrderItemRow[] = rawItemsList.map(it => {
+    if (it.tipe !== 'material' && it.ref_id) {
+      const prod = prodServiceMap.get(it.ref_id);
+      if (prod) return { ...it, is_service: prod.is_service, service_type: prod.service_type };
+    }
+    return it;
+  });
 
   return orders.map(o => buildOrderPL(o, items, pays, materialMap));
 }
@@ -165,12 +299,8 @@ export function createFinanceHandler({
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
-      const [{ inflows, outflows }, plOrders] = await Promise.all([
-        fetchLedger(sbFetch, env, period.from, period.to),
-        fetchPLOrders(sbFetch, env, period.from, period.to),
-      ]);
-      const orderHpp = plOrders.reduce((s, o) => s + o.hpp, 0);
-      return ok(buildPLAggregate(period, inflows, outflows, orderHpp), origin);
+      const summaries = await fetchJournalLineSums(sbFetch, env, period.from, period.to);
+      return ok(buildPLAggregateFromJournal(period, summaries), origin);
     }
 
     if (sub0 === 'pl-orders') {
@@ -186,59 +316,136 @@ export function createFinanceHandler({
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
-      const { inflows, outflows } = await fetchLedger(sbFetch, env, period.from, period.to);
-      return ok(buildCashFlow(
-        period.from,
-        period.to,
-        inflows.filter(e => !!e.account_id),
-        outflows.filter(e => !!e.account_id),
-      ), origin);
+      const { inflows, outflows } = await fetchCashFlowLedger(sbFetch, env, period.from, period.to);
+      return ok(buildCashFlow(period.from, period.to, inflows, outflows), origin);
     }
 
     if (sub0 === 'neraca') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
-      const at = url.searchParams.get('at') || new Date().toISOString().slice(0, 10);
+      const to   = url.searchParams.get('to')   || new Date().toISOString().slice(0, 10);
+      const from = url.searchParams.get('from') || `${to.slice(0, 4)}-01-01`;
 
-      // Compute account balances first (includes saldo_awal + all transactions)
-      const akunKas = await computeAccountBalances(sbFetch, env);
-      const kas = akunKas.reduce((sum, a) => sum + a.saldo, 0);
+      // Cumulative balances up to 'to' (for aset/liabilitas/ekuitas)
+      // Period P&L from 'from' to 'to' (for laba_periode)
+      const [cumulative, plSummaries] = await Promise.all([
+        fetchJournalLineSums(sbFetch, env, null, to),
+        fetchJournalLineSums(sbFetch, env, from, to),
+      ]);
 
-      const { data: activeOrders } = await sbFetch(env,
-        `/orders?status=not.eq.cancelled&select=id&limit=500`,
-      );
-      let piutangUsaha = 0;
-      const activeIds = asArray<{ id: string }>(activeOrders).map(o => o.id);
-      if (activeIds.length) {
-        const ids = activeIds.join(',');
-        const [{ data: piItems }, { data: piPays }] = await Promise.all([
-          sbFetch(env, `/order_items?order_id=in.(${ids})&select=order_id,qty,harga_satuan`),
-          sbFetch(env, `/order_payments?order_id=in.(${ids})&select=order_id,nominal`),
-        ]);
-        type PiItem = { order_id: string; qty: number | string; harga_satuan: number | string };
-        type PiPay  = { order_id: string; nominal: number | string };
-        const totalByOrder = new Map<string, number>();
-        const paidByOrder  = new Map<string, number>();
-        for (const it of asArray<PiItem>(piItems))
-          totalByOrder.set(it.order_id, (totalByOrder.get(it.order_id) || 0) + num(it.qty) * num(it.harga_satuan));
-        for (const p of asArray<PiPay>(piPays))
-          paidByOrder.set(p.order_id, (paidByOrder.get(p.order_id) || 0) + num(p.nominal));
-        for (const [ordId, total] of totalByOrder) {
-          const remaining = total - (paidByOrder.get(ordId) || 0);
-          if (remaining > 0) piutangUsaha += remaining;
+      const labaPeriode = plSummaries.reduce((s, l) => {
+        if (l.coa_tipe === 'revenue') return s + (l.total_kredit - l.total_debit);
+        if (l.coa_tipe === 'expense') return s - (l.total_debit - l.total_kredit);
+        return s;
+      }, 0);
+
+      return ok(buildNeracaFromJournal(to, cumulative, labaPeriode), origin);
+    }
+
+    // ── Trial Balance (Gap #4): integrity check debit = kredit per period ──────
+    if (sub0 === 'pl-aggregate') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+
+      // Build monthly P&L breakdown
+      const [fromY, fromM, fromD] = period.from.split('-').map(Number);
+      const [toY, toM, toD] = period.to.split('-').map(Number);
+      const result: Array<{ period: string; revenue: number; cogs: number; operating_expense: number }> = [];
+
+      let currY = fromY, currM = fromM;
+      while (currY < toY || (currY === toY && currM <= toM)) {
+        const monthStart = `${currY}-${String(currM).padStart(2, '0')}-01`;
+        const lastDay = new Date(currY, currM, 0).getDate();
+        const monthEnd = `${currY}-${String(currM).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
+        // Only include months within the requested range
+        if (monthStart <= period.to && monthEnd >= period.from) {
+          const monthFrom = monthStart < period.from ? period.from : monthStart;
+          const monthTo = monthEnd > period.to ? period.to : monthEnd;
+
+          const summaries = await fetchJournalLineSums(sbFetch, env, monthFrom, monthTo);
+          let revenue = 0, cogs = 0, opExp = 0;
+
+          for (const s of summaries) {
+            if (s.coa_tipe === 'revenue') {
+              revenue += s.total_kredit - s.total_debit;
+            } else if (s.coa_tipe === 'expense') {
+              const net = s.total_debit - s.total_kredit;
+              if (s.coa_kode === '5-1001' || s.coa_kode === '5-1002') {
+                cogs += net;
+              } else {
+                opExp += net;
+              }
+            }
+          }
+
+          const monthLabel = new Date(currY, currM - 1).toLocaleString('id-ID', { year: 'numeric', month: 'long' });
+          result.push({ period: monthLabel, revenue, cogs, operating_expense: opExp });
+        }
+
+        currM++;
+        if (currM > 12) {
+          currM = 1;
+          currY++;
         }
       }
 
-      const { data: mats } = await sbFetch(env, `/materials?select=stok_qty,harga_beli&limit=2000`);
-      const persediaan = asArray<{ stok_qty: number | string; harga_beli: number | string }>(mats)
-        .reduce((s, m) => s + num(m.stok_qty) * num(m.harga_beli), 0);
+      return ok(result, origin);
+    }
 
-      const { data: hutangList } = await sbFetch(env,
-        `/hutang?status=not.eq.paid&select=total_amount,paid_amount&limit=1000`,
+    if (sub0 === 'trial-balance') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+      const summaries = await fetchJournalLineSums(sbFetch, env, period.from, period.to);
+      return ok(buildTrialBalance(period, summaries), origin);
+    }
+
+    // ── Order Journal Trail (Gap #6): semua jurnal terkait satu order ──────────
+    // GET /finance/order/:orderId/journal-trail
+    if (sub0 === 'order' && sub1 && sub2 === 'journal-trail') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const orderId = sub1;
+
+      // Jurnal order: order_done, order_ppn, order_pph pakai source_id = orderId.
+      // Jurnal pembayaran (order_payment) pakai source_id = payment_id, jadi
+      // kita kumpulkan dulu payment id milik order ini.
+      const { data: payData } = await sbFetch(env, `/order_payments?order_id=eq.${orderId}&select=id`);
+      const paymentIds = asArray<{ id: string }>(payData).map(p => p.id);
+
+      const sourceIds = [orderId, ...paymentIds];
+      const { data: jeData } = await sbFetch(env,
+        `/journal_entries?source_id=in.(${sourceIds.join(',')})&order=tanggal.asc,created_at.asc&limit=200`,
       );
-      const hutangDagang = asArray<{ total_amount: number | string; paid_amount: number | string }>(hutangList)
-        .reduce((s, h) => s + Math.max(0, num(h.total_amount) - num(h.paid_amount)), 0);
+      const entries = asArray<{ id: string; source_id: string; source_type: string }>(jeData);
+      if (!entries.length) return ok({ order_id: orderId, entries: [] }, origin);
 
-      return ok(buildNeraca(at, kas, piutangUsaha, persediaan, hutangDagang, akunKas), origin);
+      const ids = entries.map(e => e.id).join(',');
+      const { data: lineData } = await sbFetch(env,
+        `/journal_lines?journal_entry_id=in.(${ids})&select=id,journal_entry_id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama)`,
+      );
+      const linesByEntry = new Map<string, unknown[]>();
+      for (const l of asArray<{ journal_entry_id: string }>(lineData)) {
+        if (!linesByEntry.has(l.journal_entry_id)) linesByEntry.set(l.journal_entry_id, []);
+        linesByEntry.get(l.journal_entry_id)!.push(l);
+      }
+
+      const trail = entries.map(e => {
+        const lines = (linesByEntry.get(e.id) || []) as Array<{ debit: number | string; kredit: number | string }>;
+        const totalDebit  = lines.reduce((s, l) => s + num(l.debit),  0);
+        const totalKredit = lines.reduce((s, l) => s + num(l.kredit), 0);
+        return { ...e, lines, totalDebit, totalKredit, balanced: Math.abs(totalDebit - totalKredit) < 0.01 };
+      });
+
+      const grandDebit  = trail.reduce((s, e) => s + e.totalDebit,  0);
+      const grandKredit = trail.reduce((s, e) => s + e.totalKredit, 0);
+      return ok({
+        order_id:    orderId,
+        entries:     trail,
+        totalDebit:  grandDebit,
+        totalKredit: grandKredit,
+        balanced:    Math.abs(grandDebit - grandKredit) < 0.01,
+      }, origin);
     }
 
     // ── Accounts ──────────────────────────────────────────────────────────────
@@ -270,9 +477,33 @@ export function createFinanceHandler({
               body: JSON.stringify(patch),
             });
             if (!saved) return err('Gagal update transfer', 500, origin);
-            return ok(Array.isArray(data) ? data[0] : data, origin);
+            const updatedTransfer = Array.isArray(data) ? data[0] : data;
+            // Replace journal entry: delete old, create new
+            ;(async () => {
+              try {
+                await sbFetch(env, `/journal_entries?source_type=eq.transfer&source_id=eq.${sub2}`, { method: 'DELETE' });
+                const [fromCoaRes, toCoaRes] = await Promise.all([
+                  sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${body.from_account_id}&select=kode&limit=1`),
+                  sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${body.to_account_id}&select=kode&limit=1`),
+                ]);
+                const fromKode = (Array.isArray(fromCoaRes.data) && fromCoaRes.data[0]?.kode) ? fromCoaRes.data[0].kode : '1-1101';
+                const toKode   = (Array.isArray(toCoaRes.data)   && toCoaRes.data[0]?.kode)   ? toCoaRes.data[0].kode   : '1-1102';
+                await createJournalEntry(sbFetch, env, {
+                  tanggal:     body.tanggal || new Date().toISOString().slice(0, 10),
+                  memo:        body.keterangan || `Transfer ${fromKode} → ${toKode}`,
+                  source_type: 'transfer',
+                  source_id:   sub2,
+                  lines: [
+                    { coa_kode: toKode,   debit: body.nominal, kredit: 0 },
+                    { coa_kode: fromKode, debit: 0, kredit: body.nominal },
+                  ],
+                });
+              } catch (e) { console.warn('[journal] transfer update gagal:', (e as Error).message); }
+            })();
+            return ok(updatedTransfer, origin);
           }
           if (method === 'DELETE') {
+            sbFetch(env, `/journal_entries?source_type=eq.transfer&source_id=eq.${sub2}`, { method: 'DELETE' }).catch(() => {});
             const { ok: deleted } = await sbFetch(env, `/account_transfers?id=eq.${sub2}`, { method: 'DELETE' });
             if (!deleted) return err('Gagal hapus transfer', 500, origin);
             return ok({ ok: true }, origin);
@@ -307,7 +538,29 @@ export function createFinanceHandler({
             }),
           });
           if (!saved) return err('Gagal catat transfer', 500, origin);
-          return ok(Array.isArray(data) ? data[0] : data, origin);
+          const transfer = Array.isArray(data) ? data[0] : data;
+          // Journal entry untuk transfer
+          ;(async () => {
+            try {
+              const [fromCoaRes, toCoaRes] = await Promise.all([
+                sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${body.from_account_id}&select=kode&limit=1`),
+                sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${body.to_account_id}&select=kode&limit=1`),
+              ]);
+              const fromKode = (Array.isArray(fromCoaRes.data) && fromCoaRes.data[0]?.kode) ? fromCoaRes.data[0].kode : '1-1101';
+              const toKode   = (Array.isArray(toCoaRes.data)   && toCoaRes.data[0]?.kode)   ? toCoaRes.data[0].kode   : '1-1102';
+              await createJournalEntry(sbFetch, env, {
+                tanggal:     body.tanggal || new Date().toISOString().slice(0, 10),
+                memo:        body.keterangan || `Transfer ${fromKode} → ${toKode}`,
+                source_type: 'transfer',
+                source_id:   transfer.id,
+                lines: [
+                  { coa_kode: toKode,   debit: body.nominal, kredit: 0 },
+                  { coa_kode: fromKode, debit: 0, kredit: body.nominal },
+                ],
+              });
+            } catch (e) { console.warn('[journal] transfer gagal:', (e as Error).message); }
+          })();
+          return ok(transfer, origin);
         }
         return err('Method tidak diizinkan', 405, origin);
       }
@@ -331,7 +584,43 @@ export function createFinanceHandler({
             }),
           });
           if (!saved) return err('Gagal buat akun', 500, origin);
-          return ok(Array.isArray(data) ? data[0] : data, origin);
+          const newAccount = (Array.isArray(data) ? data[0] : data) as Record<string, unknown>;
+
+          // Auto-create COA entry dan link ke akun baru
+          let coaWarning: string | null = null;
+          try {
+            const [parentRes, existRes] = await Promise.all([
+              sbFetch(env, '/chart_of_accounts?kode=eq.1-1100&select=id&limit=1'),
+              sbFetch(env, '/chart_of_accounts?kode=like.1-11*&is_header=eq.false&select=kode&order=kode.desc&limit=20'),
+            ]);
+            const parentId = Array.isArray(parentRes.data) && parentRes.data[0]
+              ? (parentRes.data[0] as Record<string, string>).id : null;
+            const maxSeq = (Array.isArray(existRes.data) ? existRes.data as Record<string, string>[] : [])
+              .reduce((m, c) => {
+                const match = c.kode?.match(/^1-11(\d+)$/);
+                const n = match ? parseInt(match[1], 10) : 0;
+                return n > m ? n : m;
+              }, 0);
+            const newKode = `1-11${String(maxSeq + 1).padStart(2, '0')}`;
+            const { ok: coaSaved } = await sbFetch(env, '/chart_of_accounts', {
+              method: 'POST',
+              body: JSON.stringify({
+                kode: newKode,
+                nama: body.nama,
+                tipe: 'asset',
+                normal_balance: 'debit',
+                parent_id: parentId,
+                linked_account_id: newAccount.id,
+                is_system: false,
+                is_header: false,
+              }),
+            });
+            if (!coaSaved) coaWarning = 'Akun dibuat, tapi COA entry gagal. Link manual dari tab COA.';
+          } catch {
+            coaWarning = 'Akun dibuat, tapi COA entry gagal. Link manual dari tab COA.';
+          }
+
+          return ok({ ...newAccount, coa_warning: coaWarning }, origin);
         }
         return err('Method tidak diizinkan', 405, origin);
       }
@@ -358,6 +647,647 @@ export function createFinanceHandler({
         return ok({ ok: true }, origin);
       }
       return err('Method tidak diizinkan', 405, origin);
+    }
+
+    // ── Chart of Accounts ─────────────────────────────────────────────────────
+
+    if (sub0 === 'coa') {
+      // GET /finance/coa — list all
+      if (!sub1 && method === 'GET') {
+        const { data } = await sbFetch(env, '/chart_of_accounts?order=urutan.asc,kode.asc');
+        return ok(asArray(data), origin);
+      }
+
+      // POST /finance/coa — create new
+      if (!sub1 && method === 'POST') {
+        type CoaBody = { kode: string; nama: string; tipe: string; normal_balance: string; parent_id?: string; linked_account_id?: string; urutan?: number; is_header?: boolean };
+        const body = await request.json() as CoaBody;
+        if (!body.kode || !body.nama || !body.tipe || !body.normal_balance)
+          return err('kode, nama, tipe, normal_balance wajib', 400, origin);
+        const { data: dupl } = await sbFetch(env, `/chart_of_accounts?kode=eq.${body.kode}&select=id`);
+        if (Array.isArray(dupl) && dupl.length) return err(`Kode ${body.kode} sudah dipakai`, 400, origin);
+        const { data, ok: saved } = await sbFetch(env, '/chart_of_accounts', {
+          method: 'POST',
+          body: JSON.stringify({
+            kode:              body.kode,
+            nama:              body.nama,
+            tipe:              body.tipe,
+            normal_balance:    body.normal_balance,
+            parent_id:         body.parent_id || null,
+            linked_account_id: body.linked_account_id || null,
+            urutan:            body.urutan || 0,
+            is_header:         body.is_header || false,
+            is_system:         false,
+          }),
+        });
+        if (!saved) return err('Gagal buat akun COA', 500, origin);
+        const newCoa = Array.isArray(data) ? data[0] : data;
+
+        // Auto-create accounts entry untuk COA leaf node di bawah Kas & Setara Kas (1-11xx)
+        if (!body.is_header && body.kode.match(/^1-11\d+$/)) {
+          const nl = body.nama.toLowerCase();
+          const acctTipe = /\b(bank|bca|bri|mandiri|bni|btn|rekening|jatim|jago|jenius|neo|seabank)\b/.test(nl) ? 'bank'
+            : /\b(ovo|gopay|dana|shopee|linkaja|wallet|dompet)\b/.test(nl) ? 'ewallet'
+            : 'kas';
+          const { data: acctData } = await sbFetch(env, '/accounts', {
+            method: 'POST',
+            body: JSON.stringify({ nama: body.nama, tipe: acctTipe, saldo_awal: 0 }),
+          });
+          const acct = Array.isArray(acctData) ? acctData[0] : acctData;
+          if (acct?.id) {
+            await sbFetch(env, `/chart_of_accounts?id=eq.${newCoa.id}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ linked_account_id: acct.id }),
+            });
+          }
+        }
+
+        return ok(newCoa, origin);
+      }
+
+      // PUT /finance/coa/:id
+      if (sub1 && method === 'PUT') {
+        type CoaPatch = { nama?: string; parent_id?: string; linked_account_id?: string; urutan?: number; is_header?: boolean };
+        const body = await request.json() as CoaPatch;
+        const patch: Record<string, unknown> = {};
+        if (body.nama              !== undefined) patch.nama              = body.nama;
+        if (body.parent_id         !== undefined) patch.parent_id         = body.parent_id;
+        if (body.linked_account_id !== undefined) patch.linked_account_id = body.linked_account_id;
+        if (body.urutan            !== undefined) patch.urutan            = body.urutan;
+        if (body.is_header         !== undefined) patch.is_header         = body.is_header;
+        const { data, ok: saved } = await sbFetch(env, `/chart_of_accounts?id=eq.${sub1}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patch),
+        });
+        if (!saved) return err('Gagal update COA', 500, origin);
+        return ok(Array.isArray(data) ? data[0] : data, origin);
+      }
+
+      // DELETE /finance/coa/:id — reject if is_system or has journal_lines
+      if (sub1 && method === 'DELETE') {
+        const { data: coaRow } = await sbFetch(env, `/chart_of_accounts?id=eq.${sub1}&select=is_system,kode`);
+        const coa = Array.isArray(coaRow) ? coaRow[0] : null;
+        if (!coa) return err('Akun tidak ditemukan', 404, origin);
+        if ((coa as { is_system: boolean }).is_system) return err('Akun sistem tidak bisa dihapus', 400, origin);
+        const { data: usedLines } = await sbFetch(env, `/journal_lines?coa_id=eq.${sub1}&select=id&limit=1`);
+        if (Array.isArray(usedLines) && usedLines.length) return err('Akun sudah dipakai di jurnal, tidak bisa dihapus', 400, origin);
+        const { ok: deleted } = await sbFetch(env, `/chart_of_accounts?id=eq.${sub1}`, { method: 'DELETE' });
+        if (!deleted) return err('Gagal hapus COA', 500, origin);
+        return ok({ ok: true }, origin);
+      }
+    }
+
+    // ── Journal Entries ───────────────────────────────────────────────────────
+
+    if (sub0 === 'journal') {
+
+      // GET /finance/journal — list with optional filter
+      if (!sub1 && method === 'GET') {
+        const from        = url.searchParams.get('from');
+        const to          = url.searchParams.get('to');
+        const sourceType  = url.searchParams.get('source_type');
+        let q = '/journal_entries?order=tanggal.desc,created_at.desc&limit=500';
+        if (from) q += `&tanggal=gte.${from}`;
+        if (to)   q += `&tanggal=lte.${to}`;
+        if (sourceType) q += `&source_type=eq.${sourceType}`;
+        const { data: entries } = await sbFetch(env, q);
+        const list = asArray<{ id: string }>(entries);
+        if (!list.length) return ok([], origin);
+
+        const ids = list.map((e: { id: string }) => e.id).join(',');
+        const { data: lines } = await sbFetch(env,
+          `/journal_lines?journal_entry_id=in.(${ids})&select=id,journal_entry_id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama)`,
+        );
+        const linesByEntry = new Map<string, unknown[]>();
+        for (const l of asArray<{ journal_entry_id: string }>(lines)) {
+          if (!linesByEntry.has(l.journal_entry_id)) linesByEntry.set(l.journal_entry_id, []);
+          linesByEntry.get(l.journal_entry_id)!.push(l);
+        }
+        const result = list.map((e: { id: string }) => ({ ...e, lines: linesByEntry.get(e.id) || [] }));
+        return ok(result, origin);
+      }
+
+      // POST /finance/journal — create manual journal
+      if (!sub1 && method === 'POST') {
+        type JBody = { tanggal?: string; memo?: string; lines: Array<{ coa_id: string; debit?: number; kredit?: number; keterangan?: string }> };
+        const body = await request.json() as JBody;
+        if (!body.lines || body.lines.length < 2) return err('Minimal 2 baris jurnal', 400, origin);
+        const totalD = body.lines.reduce((s, l) => s + (Number(l.debit)  || 0), 0);
+        const totalK = body.lines.reduce((s, l) => s + (Number(l.kredit) || 0), 0);
+        if (Math.abs(totalD - totalK) > 0.001) return err(`Jurnal tidak balance: debit ${totalD} != kredit ${totalK}`, 400, origin);
+
+        const tanggal = body.tanggal || new Date().toISOString().slice(0, 10);
+        if (await isDateInClosedPeriod(sbFetch, env, tanggal))
+          return err('Periode ini sudah ditutup — tidak bisa input jurnal backdated', 422, origin);
+        const ym = tanggal.slice(0, 7).replace('-', '');
+        const { data: existing } = await sbFetch(env, `/journal_entries?nomor=like.JE-${ym}-*&select=id`);
+        const seq = String(((Array.isArray(existing) ? existing.length : 0)) + 1).padStart(3, '0');
+        const { data: entry, ok: entryOk } = await sbFetch(env, '/journal_entries', {
+          method: 'POST',
+          body: JSON.stringify({ nomor: `JE-${ym}-${seq}`, tanggal, memo: body.memo || null, source_type: 'manual' }),
+        });
+        if (!entryOk) return err('Gagal buat jurnal', 500, origin);
+        const je = Array.isArray(entry) ? entry[0] : entry;
+
+        const lineRows = body.lines.map(l => ({
+          journal_entry_id: je.id,
+          coa_id:           l.coa_id,
+          debit:            Number(l.debit)  || 0,
+          kredit:           Number(l.kredit) || 0,
+          keterangan:       l.keterangan || null,
+        }));
+        const { ok: linesOk } = await sbFetch(env, '/journal_lines', {
+          method: 'POST',
+          body: JSON.stringify(lineRows),
+        });
+        if (!linesOk) {
+          await sbFetch(env, `/journal_entries?id=eq.${je.id}`, { method: 'DELETE' });
+          return err('Gagal simpan baris jurnal', 500, origin);
+        }
+        return ok(je, origin);
+      }
+
+      // GET /finance/journal/:id — single with lines
+      if (sub1 && method === 'GET') {
+        const { data } = await sbFetch(env, `/journal_entries?id=eq.${sub1}`);
+        const je = Array.isArray(data) ? data[0] : null;
+        if (!je) return err('Jurnal tidak ditemukan', 404, origin);
+        const { data: lines } = await sbFetch(env,
+          `/journal_lines?journal_entry_id=eq.${sub1}&select=id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama)`,
+        );
+        return ok({ ...je, lines: asArray(lines) }, origin);
+      }
+
+      // DELETE /finance/journal/:id — only manual entries
+      if (sub1 && method === 'DELETE') {
+        const { data } = await sbFetch(env, `/journal_entries?id=eq.${sub1}&select=source_type`);
+        const je = Array.isArray(data) ? data[0] : null;
+        if (!je) return err('Jurnal tidak ditemukan', 404, origin);
+        if ((je as { source_type: string }).source_type !== 'manual')
+          return err('Hanya jurnal manual yang bisa dihapus', 400, origin);
+        await sbFetch(env, `/journal_entries?id=eq.${sub1}`, { method: 'DELETE' });
+        return ok({ ok: true }, origin);
+      }
+    }
+
+    // ── Rekap Per Pos Akun (dari journal_lines) ───────────────────────────────
+
+    if (sub0 === 'rekap-pos-akun') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+
+      const { data: coas } = await sbFetch(env, '/chart_of_accounts?is_header=eq.false&order=urutan.asc');
+      const { data: entries } = await sbFetch(env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}&select=id`,
+      );
+      const entryIds = asArray<{ id: string }>(entries).map((e: { id: string }) => e.id);
+
+      type RekapRow = { kode: string; nama: string; tipe: string; total_debit: number; total_kredit: number; saldo: number };
+      const rows: RekapRow[] = [];
+
+      if (entryIds.length) {
+        const { data: lines } = await sbFetch(env,
+          `/journal_lines?journal_entry_id=in.(${entryIds.join(',')})&select=coa_id,debit,kredit`,
+        );
+        const sumByCoa = new Map<string, { debit: number; kredit: number }>();
+        for (const l of asArray<{ coa_id: string; debit: number | string; kredit: number | string }>(lines)) {
+          const s = sumByCoa.get(l.coa_id) || { debit: 0, kredit: 0 };
+          s.debit  += num(l.debit);
+          s.kredit += num(l.kredit);
+          sumByCoa.set(l.coa_id, s);
+        }
+
+        for (const coa of asArray<{ id: string; kode: string; nama: string; tipe: string; normal_balance: string }>(coas)) {
+          const s = sumByCoa.get(coa.id);
+          if (!s) continue;
+          const saldo = coa.normal_balance === 'debit' ? s.debit - s.kredit : s.kredit - s.debit;
+          rows.push({ kode: coa.kode, nama: coa.nama, tipe: coa.tipe, total_debit: s.debit, total_kredit: s.kredit, saldo });
+        }
+      }
+
+      return ok({ period, rows }, origin);
+    }
+
+    // ── Closed Periods — list ──────────────────────────────────────────────────
+    // GET /finance/closed-periods
+
+    if (sub0 === 'closed-periods' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const { data } = await sbFetch(env, '/closed_periods?order=period_end.desc&limit=100');
+      return ok(asArray(data), origin);
+    }
+
+    // ── Close Period ───────────────────────────────────────────────────────────
+    // POST /finance/close-period?period_end=YYYY-MM-DD
+    // Optional: period_start=YYYY-MM-DD (default = first day of period_end's month)
+
+    if (sub0 === 'close-period' && !sub1) {
+      if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+
+      const periodEnd = url.searchParams.get('period_end');
+      if (!periodEnd || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd))
+        return err('period_end wajib, format YYYY-MM-DD', 400, origin);
+
+      // Default period_start = first day of same month as period_end
+      const defaultStart = periodEnd.slice(0, 7) + '-01';
+      const periodStart  = url.searchParams.get('period_start') || defaultStart;
+
+      // Check overlap with existing closed period
+      const { data: overlap } = await sbFetch(
+        env,
+        `/closed_periods?period_start=lte.${periodEnd}&period_end=gte.${periodStart}&select=id,period_start,period_end&limit=1`,
+      );
+      if (Array.isArray(overlap) && overlap.length) {
+        const ex = overlap[0] as { period_start: string; period_end: string };
+        return err(`Overlap dengan periode tertutup ${ex.period_start} s/d ${ex.period_end}`, 422, origin);
+      }
+
+      // Compute net income for the period from journals
+      const summaries = await fetchJournalLineSums(sbFetch, env, periodStart, periodEnd);
+      let netIncome = 0;
+      const revenueCoaIds: string[]  = [];
+      const expenseCoaIds: string[]  = [];
+
+      for (const s of summaries) {
+        if (s.coa_tipe === 'revenue') {
+          netIncome += (s.total_kredit - s.total_debit);
+          revenueCoaIds.push(s.coa_id);
+        } else if (s.coa_tipe === 'expense') {
+          netIncome -= (s.total_debit - s.total_kredit);
+          expenseCoaIds.push(s.coa_id);
+        }
+      }
+
+      // Lookup Laba Ditahan COA
+      const { data: ldData } = await sbFetch(env, '/chart_of_accounts?kode=eq.3-3001&select=id&limit=1');
+      const labaCoaId = Array.isArray(ldData) && ldData[0]
+        ? (ldData[0] as { id: string }).id
+        : null;
+      if (!labaCoaId)
+        return err('COA Laba Ditahan (3-3001) tidak ditemukan — jalankan migration terlebih dahulu', 500, origin);
+
+      // Build closing journal lines:
+      // Revenue accounts: Dr each (debit to zero out credit-normal balance)
+      // Expense accounts: Cr each (kredit to zero out debit-normal balance)
+      // Net: Cr/Dr Laba Ditahan
+      const closingLines: Array<{ coa_id: string; debit: number; kredit: number; keterangan: string }> = [];
+
+      for (const s of summaries) {
+        if (s.coa_tipe === 'revenue') {
+          const net = s.total_kredit - s.total_debit;
+          if (Math.abs(net) > 0.001) {
+            closingLines.push({ coa_id: s.coa_id, debit: net, kredit: 0, keterangan: `Closing: ${s.coa_kode} ${s.coa_nama}` });
+          }
+        } else if (s.coa_tipe === 'expense') {
+          const net = s.total_debit - s.total_kredit;
+          if (Math.abs(net) > 0.001) {
+            closingLines.push({ coa_id: s.coa_id, debit: 0, kredit: net, keterangan: `Closing: ${s.coa_kode} ${s.coa_nama}` });
+          }
+        }
+      }
+
+      // Laba Ditahan line (net income → kredit if profit, debit if loss)
+      if (Math.abs(netIncome) > 0.001) {
+        closingLines.push({
+          coa_id:     labaCoaId,
+          debit:      netIncome < 0 ? Math.abs(netIncome) : 0,
+          kredit:     netIncome >= 0 ? netIncome : 0,
+          keterangan: `Closing entry ${periodStart} s/d ${periodEnd}`,
+        });
+      }
+
+      if (closingLines.length < 2) {
+        // No revenue/expense movement → still register the closed period (no JE needed)
+        const { data: cpData, ok: cpOk } = await sbFetch(env, '/closed_periods', {
+          method: 'POST',
+          body: JSON.stringify({ period_start: periodStart, period_end: periodEnd }),
+        });
+        if (!cpOk) return err('Gagal tutup periode', 500, origin);
+        const cp = Array.isArray(cpData) ? cpData[0] : cpData;
+        return ok({ closed_period: cp, closing_je_id: null, net_income: 0 }, origin);
+      }
+
+      // Create closing journal entry
+      let closingJeId: string;
+      try {
+        closingJeId = await createJournalEntry(sbFetch, env, {
+          tanggal:     periodEnd,
+          memo:        `Closing entry ${periodStart} s/d ${periodEnd}`,
+          source_type: 'closing',
+          source_id:   null,
+          lines:       closingLines,
+        });
+      } catch (e) {
+        return err(`Gagal buat closing entry: ${(e as Error).message}`, 500, origin);
+      }
+
+      // Register closed period
+      const { data: cpData, ok: cpOk } = await sbFetch(env, '/closed_periods', {
+        method: 'POST',
+        body: JSON.stringify({ period_start: periodStart, period_end: periodEnd, je_id: closingJeId }),
+      });
+      if (!cpOk) {
+        // Rollback closing JE
+        await sbFetch(env, `/journal_entries?id=eq.${closingJeId}`, { method: 'DELETE' }).catch(() => {});
+        return err('Gagal simpan closed_period — closing entry sudah dibuat tapi dibatalkan', 500, origin);
+      }
+      const cp = Array.isArray(cpData) ? cpData[0] : cpData;
+      return ok({ closed_period: cp, closing_je_id: closingJeId, net_income: netIncome }, origin);
+    }
+
+    // ── Reopen Period ──────────────────────────────────────────────────────────
+    // POST /finance/reopen-period?period_id=UUID
+
+    if (sub0 === 'reopen-period' && !sub1) {
+      if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+      const periodId = url.searchParams.get('period_id');
+      if (!periodId) return err('period_id wajib', 400, origin);
+
+      const { data: cpData } = await sbFetch(env, `/closed_periods?id=eq.${periodId}&select=id,je_id&limit=1`);
+      const cp = Array.isArray(cpData) ? cpData[0] as { id: string; je_id: string | null } : null;
+      if (!cp) return err('Closed period tidak ditemukan', 404, origin);
+
+      // Delete closing journal entry if any
+      if (cp.je_id) {
+        await sbFetch(env, `/journal_entries?id=eq.${cp.je_id}`, { method: 'DELETE' }).catch(() => {});
+      }
+
+      // Delete closed_period row
+      const { ok: deleted } = await sbFetch(env, `/closed_periods?id=eq.${periodId}`, { method: 'DELETE' });
+      if (!deleted) return err('Gagal reopen periode', 500, origin);
+
+      return ok({ ok: true, reopened_period_id: periodId, closing_je_deleted: !!cp.je_id }, origin);
+    }
+
+    // ── General Ledger ─────────────────────────────────────────────────────────
+    // GET /finance/general-ledger?coa_id=UUID&from=YYYY-MM-DD&to=YYYY-MM-DD
+
+    if (sub0 === 'general-ledger' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+
+      const coaId = url.searchParams.get('coa_id');
+      if (!coaId) return err('coa_id wajib', 400, origin);
+
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+
+      // Fetch COA info
+      const { data: coaData } = await sbFetch(env, `/chart_of_accounts?id=eq.${coaId}&select=id,kode,nama,tipe,normal_balance&limit=1`);
+      const coa = Array.isArray(coaData) ? coaData[0] as { id: string; kode: string; nama: string; tipe: string; normal_balance: string } : null;
+      if (!coa) return err('COA tidak ditemukan', 404, origin);
+
+      // Fetch journal entries in period
+      const { data: jeData } = await sbFetch(
+        env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc&select=id,tanggal,nomor&limit=5000`,
+      );
+      const jes = asArray<{ id: string; tanggal: string; nomor: string }>(jeData);
+
+      let glLines: Array<{ tanggal: string; nomor_je: string; debit: number | string; kredit: number | string; keterangan: string | null }> = [];
+
+      if (jes.length) {
+        const jeMap = new Map(jes.map(j => [j.id, { tanggal: j.tanggal, nomor: j.nomor }]));
+        const jeIds = jes.map(j => j.id).join(',');
+
+        const { data: lineData } = await sbFetch(
+          env,
+          `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=eq.${coaId}&select=journal_entry_id,debit,kredit,keterangan&limit=20000`,
+        );
+
+        glLines = asArray<{ journal_entry_id: string; debit: number | string; kredit: number | string; keterangan: string | null }>(lineData)
+          .map(l => {
+            const je = jeMap.get(l.journal_entry_id);
+            return {
+              tanggal:    je?.tanggal || period.from,
+              nomor_je:   je?.nomor  || '',
+              debit:      l.debit,
+              kredit:     l.kredit,
+              keterangan: l.keterangan,
+            };
+          })
+          // Sort by tanggal asc (already ordered by JE order, but lines from same JE need consistent order)
+          .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.nomor_je.localeCompare(b.nomor_je));
+      }
+
+      // Opening balance: cumulative balance BEFORE period.from
+      // For kas/bank accounts we could use saldo_awal from accounts, but for COA in general
+      // we compute it from journal_lines prior to period.from
+      const { data: prevJeData } = await sbFetch(
+        env,
+        `/journal_entries?tanggal=lt.${period.from}&select=id&limit=5000`,
+      );
+      const prevJeIds = asArray<{ id: string }>(prevJeData).map(j => j.id);
+      let saldo_awal = 0;
+
+      if (prevJeIds.length) {
+        const { data: prevLines } = await sbFetch(
+          env,
+          `/journal_lines?journal_entry_id=in.(${prevJeIds.join(',')})&coa_id=eq.${coaId}&select=debit,kredit&limit=20000`,
+        );
+        const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
+        for (const l of asArray<{ debit: number | string; kredit: number | string }>(prevLines)) {
+          saldo_awal += isDebitNormal ? (num(l.debit) - num(l.kredit)) : (num(l.kredit) - num(l.debit));
+        }
+      }
+
+      return ok(buildGeneralLedger(coa, period, saldo_awal, glLines), origin);
+    }
+
+    // ── PL Comparative ─────────────────────────────────────────────────────────
+    // GET /finance/pl-comparative?period1=YYYY-MM&period2=YYYY-MM
+
+    if (sub0 === 'pl-comparative' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+
+      const p1Str = url.searchParams.get('period1');
+      const p2Str = url.searchParams.get('period2');
+      if (!p1Str || !p2Str || !/^\d{4}-\d{2}$/.test(p1Str) || !/^\d{4}-\d{2}$/.test(p2Str))
+        return err('period1 dan period2 wajib, format YYYY-MM', 400, origin);
+
+      function monthRange(ym: string): { from: string; to: string } {
+        const [y, m] = ym.split('-').map(Number);
+        const lastDay = new Date(y, m, 0).getDate(); // day 0 of next month = last day of this month
+        return { from: `${ym}-01`, to: `${ym}-${String(lastDay).padStart(2, '0')}` };
+      }
+
+      const range1 = monthRange(p1Str);
+      const range2 = monthRange(p2Str);
+
+      const [sums1, sums2] = await Promise.all([
+        fetchJournalLineSums(sbFetch, env, range1.from, range1.to),
+        fetchJournalLineSums(sbFetch, env, range2.from, range2.to),
+      ]);
+
+      const pl1 = buildPLAggregateFromJournal(range1, sums1);
+      const pl2 = buildPLAggregateFromJournal(range2, sums2);
+
+      return ok(buildPLComparative(p1Str, p2Str, pl1, pl2), origin);
+    }
+
+    // ── Inventory Reconciliation ───────────────────────────────────────────────
+    // GET /finance/inventory-reconciliation?as_of=YYYY-MM-DD
+    //
+    // Compares journal 1-1300 (Persediaan) cumulative balance with
+    // Σ(materials.stok_qty × materials.harga_beli) to detect valuation drift.
+
+    if (sub0 === 'inventory-reconciliation' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+
+      const asOf = url.searchParams.get('as_of') || new Date().toISOString().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf))
+        return err('as_of wajib format YYYY-MM-DD', 400, origin);
+
+      // 1. Fetch the 1-1300 COA id
+      const { data: coaData } = await sbFetch(env, '/chart_of_accounts?kode=eq.1-1300&select=id&limit=1');
+      const persediaanCoaId = Array.isArray(coaData) && coaData.length
+        ? (coaData[0] as { id: string }).id
+        : null;
+
+      // 2. Compute cumulative 1-1300 balance as-of date (asset: debit normal)
+      let journalPersediaanBalance = 0;
+      if (persediaanCoaId) {
+        const { data: jeData } = await sbFetch(
+          env,
+          `/journal_entries?tanggal=lte.${asOf}T23:59:59&select=id&limit=5000`,
+        );
+        const jeIds = asArray<{ id: string }>(jeData).map(j => j.id);
+        if (jeIds.length) {
+          const { data: lineData } = await sbFetch(
+            env,
+            `/journal_lines?journal_entry_id=in.(${jeIds.join(',')})&coa_id=eq.${persediaanCoaId}&select=debit,kredit&limit=20000`,
+          );
+          for (const l of asArray<{ debit: number | string; kredit: number | string }>(lineData)) {
+            journalPersediaanBalance += num(l.debit) - num(l.kredit);
+          }
+        }
+      }
+
+      // 3. Fetch all active materials with stok_qty and harga_beli
+      const { data: matData } = await sbFetch(
+        env,
+        '/materials?select=id,nama,unit,stok_qty,harga_beli&order=nama.asc&limit=5000',
+      );
+      const materials = asArray<MaterialRow>(matData);
+
+      // 4. Build per-material journal allocation from purchase + order journals
+      //    to find how much of 1-1300 is attributable to each material.
+      //
+      //    Purchase: source_type='purchase', source_id=purchaseId
+      //      → lookup purchase_items for that purchase → material_id + total cost
+      //      → allocate proportionally: (item_total / purchase_total) × journal_debit_1300
+      //
+      //    Order COGS: source_type='order_done', source_id=orderId
+      //      → lookup order_items for that order → material_id + hpp per unit × qty
+      //      → allocate proportionally: (item_hpp / total_hpp) × journal_kredit_1300
+
+      const allocation: AllocationMap = new Map();
+
+      if (persediaanCoaId) {
+        // Fetch all journal entries touching 1-1300 up to as_of, with source info
+        const { data: jeAllData } = await sbFetch(
+          env,
+          `/journal_entries?tanggal=lte.${asOf}T23:59:59&source_type=in.(purchase,order_done)&select=id,source_type,source_id&limit=5000`,
+        );
+        const jeAll = asArray<{ id: string; source_type: string; source_id: string | null }>(jeAllData);
+
+        if (jeAll.length) {
+          const jeIds = jeAll.map(j => j.id).join(',');
+          // Fetch only 1-1300 lines for these entries
+          const { data: allocLineData } = await sbFetch(
+            env,
+            `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=eq.${persediaanCoaId}&select=journal_entry_id,debit,kredit&limit=20000`,
+          );
+          type AllocLine = { journal_entry_id: string; debit: number | string; kredit: number | string };
+          const jeLineMap = new Map<string, number>(); // journal_entry_id → net (debit - kredit) on 1-1300
+          for (const l of asArray<AllocLine>(allocLineData)) {
+            const net = num(l.debit) - num(l.kredit);
+            jeLineMap.set(l.journal_entry_id, (jeLineMap.get(l.journal_entry_id) ?? 0) + net);
+          }
+
+          // Group JEs by source type
+          const purchaseJes  = jeAll.filter(j => j.source_type === 'purchase'   && j.source_id);
+          const orderDoneJes = jeAll.filter(j => j.source_type === 'order_done' && j.source_id);
+
+          // ── Purchase allocations ────────────────────────────────────────────
+          if (purchaseJes.length) {
+            const purchaseIds = [...new Set(purchaseJes.map(j => j.source_id!))];
+            const { data: piData } = await sbFetch(
+              env,
+              `/purchase_items?purchase_id=in.(${purchaseIds.join(',')})&select=purchase_id,material_id,qty,harga_satuan&limit=20000`,
+            );
+            type PurchaseItem = { purchase_id: string; material_id: string | null; qty: number | string; harga_satuan: number | string };
+            const piRows = asArray<PurchaseItem>(piData);
+
+            // Build purchase_id → {material_id, item_total}[] map
+            const purchaseTotals = new Map<string, number>();
+            const purchaseItemsByPid = new Map<string, PurchaseItem[]>();
+            for (const pi of piRows) {
+              const itemTotal = num(pi.qty) * num(pi.harga_satuan);
+              purchaseTotals.set(pi.purchase_id, (purchaseTotals.get(pi.purchase_id) ?? 0) + itemTotal);
+              if (!purchaseItemsByPid.has(pi.purchase_id)) purchaseItemsByPid.set(pi.purchase_id, []);
+              purchaseItemsByPid.get(pi.purchase_id)!.push(pi);
+            }
+
+            for (const je of purchaseJes) {
+              const jeNet  = jeLineMap.get(je.id) ?? 0;
+              const pid    = je.source_id!;
+              const total  = purchaseTotals.get(pid) ?? 0;
+              const items  = purchaseItemsByPid.get(pid) ?? [];
+              if (total <= 0 || !items.length) continue;
+
+              for (const pi of items) {
+                if (!pi.material_id) continue;
+                const itemTotal = num(pi.qty) * num(pi.harga_satuan);
+                const proportion = itemTotal / total;
+                allocation.set(pi.material_id, (allocation.get(pi.material_id) ?? 0) + jeNet * proportion);
+              }
+            }
+          }
+
+          // ── Order COGS allocations (subtract from allocated balance) ────────
+          if (orderDoneJes.length) {
+            const orderIds = [...new Set(orderDoneJes.map(j => j.source_id!))];
+            const { data: oiData } = await sbFetch(
+              env,
+              `/order_items?order_id=in.(${orderIds.join(',')})&tipe=eq.material&select=order_id,material_id,qty,hpp&limit=20000`,
+            );
+            type OrderItem = { order_id: string; material_id: string | null; qty: number | string; hpp: number | string | null };
+            const oiRows = asArray<OrderItem>(oiData);
+
+            // Build order_id → {material_id, item_hpp_total}[] map
+            const orderTotals = new Map<string, number>();
+            const orderItemsByOid = new Map<string, OrderItem[]>();
+            for (const oi of oiRows) {
+              const itemHpp = num(oi.qty) * num(oi.hpp);
+              orderTotals.set(oi.order_id, (orderTotals.get(oi.order_id) ?? 0) + itemHpp);
+              if (!orderItemsByOid.has(oi.order_id)) orderItemsByOid.set(oi.order_id, []);
+              orderItemsByOid.get(oi.order_id)!.push(oi);
+            }
+
+            for (const je of orderDoneJes) {
+              const jeNet  = jeLineMap.get(je.id) ?? 0; // negative = credit on 1-1300
+              const oid    = je.source_id!;
+              const total  = orderTotals.get(oid) ?? 0;
+              const items  = orderItemsByOid.get(oid) ?? [];
+              if (total <= 0 || !items.length) continue;
+
+              for (const oi of items) {
+                if (!oi.material_id) continue;
+                const itemHpp    = num(oi.qty) * num(oi.hpp);
+                const proportion = itemHpp / total;
+                // jeNet for COGS is negative (debit 5-1001, kredit 1-1300)
+                allocation.set(oi.material_id, (allocation.get(oi.material_id) ?? 0) + jeNet * proportion);
+              }
+            }
+          }
+        }
+      }
+
+      return ok(
+        buildInventoryReconciliation(asOf, journalPersediaanBalance, materials, allocation),
+        origin,
+      );
     }
 
     return err('Endpoint tidak ditemukan', 404, origin);

@@ -1,0 +1,83 @@
+(function attachModuleManifest(globalScope) {
+  globalScope.APP_MODULE_VERSION = '20260614-lazy-katalog-neon';
+
+  globalScope.APP_MODULE_SCRIPTS = [
+    'core/runtime-config.js',
+    'core/shell-ui.js',
+    'core/legacy-state.js',
+    'pages/finance-transactions.js',
+    'pages/finance-trial-balance.js',
+    'pages/finance-pl-aggregate.js',
+    'pages/finance-general-ledger.js',
+    'pages/finance-pl-comparative.js',
+    'pages/finance-period-closing.js',
+    'pages/finance-inventory-reconciliation.js',
+    'pages/timeline.js',
+    'pages/orders-state.js',
+    'core/app-runtime.js',
+    'core/data-loader.js',
+    'pages/attendance.js',
+    'core/navigation.js',
+    'pages/tasks-checklist.js',
+    'pages/deadlines.js',
+    'pages/dashboard.js',
+    'core/global-search.js',
+    'pages/user-manager.js',
+    'pages/calculator.js',
+    'pages/database.js',
+    'pages/masters-leads.js',
+    'pages/orders-list.js',
+    'pages/orders-create.js',
+    'pages/orders-detail-modal.js',
+    'pages/orders-item-customer.js',
+    'pages/orders-items-payments.js',
+    'pages/orders-meta.js',
+    'pages/orders-attachments.js',
+    'pages/orders-actions.js',
+    'pages/order-documents.js',
+    'core/header-search.js',
+    'pages/data-dump.js',
+    'pages/settings.js',
+    'pages/pdf-template-defaults.js',
+    'pages/pdf-render-engine.js',
+    'pages/public-catalog.js',
+    'core/media-utils.js',
+    'pages/media.js',
+    'pages/product-photos.js',
+    'core/ui-controls.js',
+    'pages/material-supplier-forms.js',
+    'pages/products.js',
+    'core/app-bootstrap.js',
+    'pages/procurement.js',
+    'pages/payables.js',
+    'pages/finance-keuangan.js',
+    'pages/finance-jurnal-coa.js',
+    'pages/finance-laporan.js',
+    'core/app-init.js',
+    'pages/finance-modals.js',
+  ];
+
+  globalScope.APP_PAGE_MODULES = {
+    template: [
+      'pages/pdf-template-manager.js',
+      'pages/pdf-visual-designer.js',
+    ],
+    portfolio: [
+      'pages/portfolio.js',
+    ],
+    blog: [
+      'pages/blog.js',
+    ],
+    media: [
+      'pages/hero-media-settings.js',
+      'pages/brand-logos.js',
+      'pages/media-tabs.js',
+    ],
+    database: [
+      'pages/material-import-export.js',
+    ],
+    katalog: [
+      'pages/neon-fonts.js',
+    ],
+  };
+})(window);

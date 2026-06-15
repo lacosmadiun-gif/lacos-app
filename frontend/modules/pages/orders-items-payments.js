@@ -1,0 +1,178 @@
+          function setPayTipe(t) {
+            const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
+            if (t === 'pelunasan' && !hasDPPayment) {
+              toast('Pelunasan hanya bisa dipilih jika sudah ada pembayaran DP', 'warn');
+              t = 'dp';
+            }
+            _payTipe = t;
+            const seg = document.getElementById('pay-tipe-seg');
+            if (seg) seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === t));
+          }
+          function ctxOrdItem(e, itemId) {
+            e.stopPropagation();
+            const menu = document.getElementById('ctx-menu');
+            const editSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+            const delSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+            menu.innerHTML = `<div class="dot-menu-item" onclick="startEditOrdItem('${itemId}');closeCtx()">${editSvg}Edit Item</div><div class="dot-divider"></div><div class="dot-menu-item danger" onclick="delOrdItem('${itemId}');closeCtx()">${delSvg}Hapus Item</div>`;
+            menu.classList.add('on');
+            const r = e.currentTarget.getBoundingClientRect();
+            let left = r.right - menu.offsetWidth,
+              top = r.bottom + 4;
+            if (left < 4) left = 4;
+            if (top + 80 > window.innerHeight) top = r.top - 80;
+            menu.style.left = left + 'px';
+            menu.style.top = top + 'px';
+          }
+          async function delOrdItem(itemId) {
+            closeCtx();
+            try {
+              await api('DELETE', `/orders/${_oj.id}/items/${itemId}`);
+              _ojItems = setState('_ojItems', _ojItems.filter((x) => x.id !== itemId));
+              _updOrdTotal();
+              renderOrdModal();
+              rOrd();
+              rOrdSummary();
+            } catch {
+              toast('Gagal hapus item');
+            }
+          }
+          function startEditOrdItem(itemId) {
+            _editItemId = itemId;
+            renderOrdModal();
+          }
+          function cancelEditOrdItem() {
+            _editItemId = null;
+            renderOrdModal();
+          }
+          async function saveEditOrdItem(itemId) {
+            const inp = document.getElementById(`ei-qty-${itemId}`);
+            const qtyVal = parseFloat(inp?.value) || 0;
+            if (!qtyVal || qtyVal <= 0) {
+              toast('Qty harus lebih dari 0');
+              return;
+            }
+            const it = _ojItems.find(x => x.id === itemId);
+            const isDimItem = !!(it?.panjang && it?.lebar);
+            const payload = {};
+            if (isDimItem) {
+              const p = parseFloat(document.getElementById(`ei-p-${itemId}`)?.value) || 0;
+              const l = parseFloat(document.getElementById(`ei-l-${itemId}`)?.value) || 0;
+              if (!p || !l || p <= 0 || l <= 0) { toast('Panjang dan lebar harus diisi'); return; }
+              payload.panjang = p;
+              payload.lebar = l;
+              payload.jumlah = qtyVal;
+              payload.qty = p * l * qtyVal;
+            } else {
+              payload.qty = qtyVal;
+            }
+            const hargaInp = document.getElementById(`ei-harga-${itemId}`);
+            if (hargaInp) {
+              const harga = parseFloat(hargaInp.value);
+              if (!isNaN(harga) && harga >= 0) {
+                if (!isDimItem) {
+                  const hppUnit = Number(it?.hpp) || 0;
+                  if (hppUnit > 0 && harga < hppUnit) {
+                    toast(`Harga di bawah HPP (${idr(hppUnit)})`);
+                    return;
+                  }
+                }
+                payload.harga_satuan = harga;
+              }
+            }
+            try {
+              const saved = await api('PUT', `/orders/${_oj.id}/items/${itemId}`, payload);
+              const i = _ojItems.findIndex((x) => x.id === itemId);
+              if (i >= 0) _ojItems[i] = { ..._ojItems[i], ...saved };
+              _editItemId = null;
+              _updOrdTotal();
+              renderOrdModal();
+              rOrd();
+              rOrdSummary();
+              toast('Item diupdate');
+            } catch {
+              toast('Gagal simpan item');
+            }
+          }
+          function fillPayNominal(sisa) {
+            const inp = document.getElementById('pay-nom');
+            if (inp) {
+              inp.value = Math.max(0, sisa);
+              inp.focus();
+            }
+          }
+          async function addOrdPay() {
+            const nom = parseFloat(document.getElementById('pay-nom')?.value) || 0;
+            if (!nom) {
+              toast('Nominal harus diisi');
+              return;
+            }
+            try {
+              const accountId = csVal('pay-account-sel') || '';
+              if (!accountId) {
+                toast('Pilih akun tujuan dulu', 'warn');
+                return;
+              }
+              const payload = { tipe: _payTipe, nominal: nom, account_id: accountId };
+              const saved = await api('POST', `/orders/${_oj.id}/payments`, payload);
+              _ojPays.push(saved);
+              _updOrdTotal();
+              _updOrdPaid();
+              // Reset snapshot flags since this is edit action
+              _ordSnapshot = setState('_ordSnapshot', false);
+              _backToPembukuan = false;
+              renderOrdModal();
+              rOrd();
+              rOrdSummary();
+              toast('Pembayaran dicatat');
+            } catch {
+              toast('Gagal catat pembayaran');
+            }
+          }
+          async function delOrdPay(payId) {
+            try {
+              await api('DELETE', `/orders/${_oj.id}/payments?id=${payId}`);
+              _ojPays = setState('_ojPays', _ojPays.filter((x) => x.id !== payId));
+              _updOrdTotal();
+              _updOrdPaid();
+              // Reset snapshot flags since this is edit action
+              _ordSnapshot = setState('_ordSnapshot', false);
+              _backToPembukuan = false;
+              renderOrdModal();
+              rOrd();
+              rOrdSummary();
+            } catch {
+              toast('Gagal hapus pembayaran');
+            }
+          }
+          // Helper function to update _paid for current order
+          function _updOrdPaid() {
+            const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
+            _oj._paid = paid;
+            const i = ORDERS.findIndex((o) => o.id === _oj.id);
+            if (i >= 0) ORDERS[i]._paid = paid;
+            const ri = _ordRows.findIndex((o) => o.id === _oj.id);
+            if (ri >= 0) _ordRows[ri]._paid = paid;
+          }
+          async function saveOrdDiskon(val) {
+            const pct = Math.min(100, Math.max(0, parseFloat(val) || 0));
+            try {
+              await api('PUT', `/orders/${_oj.id}`, { diskon: pct });
+              _oj.diskon = pct;
+              _updOrdTotal();
+              // Reset snapshot flags since this is edit action
+              _ordSnapshot = setState('_ordSnapshot', false);
+              _backToPembukuan = false;
+              renderOrdModal();
+              rOrd();
+              rOrdSummary();
+            } catch { }
+          }
+          async function saveOrdTax(field, checked) {
+            try {
+              await api('PUT', `/orders/${_oj.id}`, { [field]: checked });
+              _oj[field] = checked;
+              renderOrdModal();
+              rOrd();
+              rOrdSummary();
+            } catch { toast('Gagal simpan pengaturan pajak'); }
+          }

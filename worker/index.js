@@ -12,6 +12,7 @@ import { createMediaHandler } from './modules/media-handler.js';
 import { createPortfolioHandler } from './modules/portfolio-handler.js';
 import { createArticlesHandler } from './modules/articles-handler.js';
 import { createPdfTemplatesHandler } from './modules/pdf-templates-handler.js';
+import { createOrderDocumentsHandler } from './modules/order-documents-handler.js';
 import { createTaskHandler } from './modules/task-handler.js';
 import { createDeadlineHandler } from './modules/deadline-handler.js';
 import { createHttpHelpers } from './modules/http.js';
@@ -50,18 +51,14 @@ const LOGIN_WINDOW_SEC   = 60 * 15;          // per 15 menit
 // ─────────────────────────────────────────────────────────────────────────────
 function getAllowedOrigin(request, env) {
   const origin = request.headers.get('Origin') || '';
+  // Semua localhost diizinkan — di production tidak ada request dari localhost
+  if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) return origin;
   const allowed = [
     'https://database-app-csk-dt8.pages.dev',
     'https://staging.database-app-csk-dt8.pages.dev',
     'https://app.lacosindonesia.com',
     'https://lacosindonesia.com',
     'https://www.lacosindonesia.com',
-    'http://localhost:3000',    // frontend serve (npx serve)
-    'http://127.0.0.1:3000',
-    'http://localhost:8788',
-    'http://127.0.0.1:8788',
-    'http://localhost:9000',    // Quasar dev server (mobile browser dev)
-    'http://localhost:9001',    // Quasar dev server fallback port
     'https://localhost',        // Capacitor Android (androidScheme: 'https')
     'capacitor://localhost',    // Capacitor iOS / fallback
   ].filter(Boolean);
@@ -149,30 +146,28 @@ function makeCookieHeader(name, value, maxAge, clear = false, session = false, o
 // RATE LIMITING (pakai KV)
 // TTL hanya di-set pada attempt pertama — supaya window tidak reset setiap gagal
 // ─────────────────────────────────────────────────────────────────────────────
-async function checkRateLimit(env, ip) {
+async function checkRateLimit(env, email) {
   if (!env.SESSIONS) return false;
-  const key = `ratelimit:${ip}`;
-  const { value: raw, metadata } = await env.SESSIONS.getWithMetadata(key);
+  const key = `ratelimit:${email}`;
+  const { value: raw } = await env.SESSIONS.getWithMetadata(key);
   const attempts = raw ? parseInt(raw) : 0;
-  if (attempts >= LOGIN_MAX_ATTEMPTS) return true; // blocked
+  if (attempts >= LOGIN_MAX_ATTEMPTS) return true;
   if (attempts === 0) {
-    // Attempt pertama: set dengan TTL (window mulai dari sini)
     await env.SESSIONS.put(key, '1', { expirationTtl: LOGIN_WINDOW_SEC });
   } else {
-    // Attempt berikutnya: increment tanpa reset TTL
     await env.SESSIONS.put(key, String(attempts + 1));
   }
   return false;
 }
 
-async function clearRateLimit(env, ip) {
+async function clearRateLimit(env, email) {
   if (!env.SESSIONS) return;
-  await env.SESSIONS.delete(`ratelimit:${ip}`);
+  await env.SESSIONS.delete(`ratelimit:${email}`);
 }
 
-async function getRateLimitAttempts(env, ip) {
+async function getRateLimitAttempts(env, email) {
   if (!env.SESSIONS) return 0;
-  const raw = await env.SESSIONS.get(`ratelimit:${ip}`);
+  const raw = await env.SESSIONS.get(`ratelimit:${email}`);
   return raw ? parseInt(raw) : 0;
 }
 
@@ -379,6 +374,7 @@ const { handleMediaUpload, handleMediaDelete, handleMediaList } = createMediaHan
 const { handlePortfolio }     = createPortfolioHandler({ sbFetch, ok, err });
 const { handleArticles }      = createArticlesHandler({ sbFetch, ok, err });
 const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
+const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err, respond, insertTimeline });
 
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
 const handleDeadlines = createDeadlineHandler({ sbFetch, ok, err, respond });
@@ -416,17 +412,6 @@ async function requireAuth(request, env) {
 
 // POST /auth/login
 async function handleLogin(request, env, origin) {
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-
-  // Rate limit check
-  const blocked = await checkRateLimit(env, ip);
-  if (blocked) {
-    return new Response(
-      JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.` }),
-      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), 'Access-Control-Allow-Origin': origin } },
-    );
-  }
-
   let email, password;
   try {
     ({ email, password } = await request.json());
@@ -438,9 +423,18 @@ async function handleLogin(request, env, origin) {
     return err('Email dan password wajib diisi', 400, origin);
   }
 
+  // Rate limit per email (bukan IP — office bisa share IP yang sama)
+  const blocked = await checkRateLimit(env, email);
+  if (blocked) {
+    return new Response(
+      JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.` }),
+      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), ...corsHeaders(origin) } },
+    );
+  }
+
   const { ok: signedIn, data } = await sbSignIn(env, email, password);
   if (!signedIn || !data.user) {
-    const attempts = await getRateLimitAttempts(env, ip);
+    const attempts = await getRateLimitAttempts(env, email);
     const remaining = Math.max(0, LOGIN_MAX_ATTEMPTS - attempts);
     const msg = remaining > 0
       ? `Email atau password salah. Sisa percobaan: ${remaining}`
@@ -449,7 +443,7 @@ async function handleLogin(request, env, origin) {
   }
 
   // Login berhasil — reset rate limit
-  await clearRateLimit(env, ip);
+  await clearRateLimit(env, email);
 
   // Ambil role + nama + permissions dari app_users JOIN roles
   const { data: appUserData } = await sbFetch(env, `/app_users?id=eq.${data.user.id}&select=*,roles(permissions)`);
@@ -685,6 +679,15 @@ async function handleSuppliers(request, env, origin, id) {
 }
 
 async function handleDataDump(request, env, origin, id) {
+  // data_dump table schema:
+  //   id (uuid), tipe (text), nilai (text), icon (text), created_at (timestamptz)
+  //   urutan (int, nullable) — sort order for admin UI
+  //   is_system (bool, default false) — flag for seed/system entries
+  //   description (text, nullable) — long-form explanation for admin UX
+  //
+  // POST/PUT accept new fields; GET returns all fields (with NULLs for old entries)
+  // Full backward compatibility — old entries without new fields work fine.
+
   const method = request.method;
 
   if (method === 'GET') {
@@ -1891,6 +1894,157 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
   return err('Method tidak diizinkan', 405, origin);
 }
 
+async function handleAttachmentImage(request, env, origin, orderId, attachmentId) {
+  const q = `/order_attachments?id=eq.${attachmentId}&order_id=eq.${orderId}&is_deleted=eq.false&select=trello_url,trello_attachment_id,mime_type,file_name&limit=1`;
+  const res = await sbFetch(env, q);
+  const att = res.ok && Array.isArray(res.data) ? res.data[0] : null;
+  if (!att?.trello_url) return err('Lampiran tidak ditemukan', 404, origin);
+
+  const key = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
+
+  // Normalise: trello.com and api.trello.com are equivalent for API calls
+  const apiUrl = att.trello_url.replace('https://trello.com/', 'https://api.trello.com/');
+  const sep = apiUrl.includes('?') ? '&' : '?';
+  let imgRes = null;
+  let trelloStatus = 0;
+
+  // Attempt 1: key+token as query params (standard Trello REST auth)
+  try {
+    imgRes = await fetch(`${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`);
+    trelloStatus = imgRes.status;
+  } catch { imgRes = null; }
+
+  // Attempt 2: OAuth Authorization header (preferred by some Atlassian endpoints)
+  if (!imgRes?.ok) {
+    try {
+      imgRes = await fetch(apiUrl, {
+        headers: { 'Authorization': `OAuth oauth_consumer_key="${key}", oauth_token="${token}"` },
+      });
+      trelloStatus = imgRes.status;
+    } catch { imgRes = null; }
+  }
+
+  if (!imgRes?.ok) {
+    console.error('[attachment-proxy]', trelloStatus, att.trello_url?.substring(0, 100));
+    return err(`Gambar tidak dapat diakses (Trello: ${trelloStatus})`, 502, origin);
+  }
+
+  const ct = imgRes.headers.get('Content-Type') || att.mime_type || 'image/jpeg';
+  return new Response(imgRes.body, {
+    status: 200,
+    headers: {
+      'Content-Type': ct,
+      'Cache-Control': 'private, max-age=3600',
+      'Access-Control-Allow-Origin': origin || '*',
+    },
+  });
+}
+
+// Public — <img src> cannot carry auth headers; URL must be a trello.com/S3 URL
+async function handleTrelloProxyImage(request, env, origin) {
+  const url = new URL(request.url).searchParams.get('url');
+  if (!url) return err('Parameter url diperlukan', 400, origin);
+
+  const isTrelloCom = url.startsWith('https://trello.com/') || url.startsWith('https://api.trello.com/');
+  const isTrelloS3  = url.startsWith('https://trello-attachments.s3.amazonaws.com/') ||
+                      url.startsWith('https://d2k1ftgv7pobq7.cloudfront.net/');
+  if (!isTrelloCom && !isTrelloS3) return err('URL tidak valid', 400, origin);
+
+  const key   = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
+
+  // S3/CDN URLs are public; Trello URLs need auth fallback variants.
+  if (isTrelloS3) {
+    const imgRes = await fetch(url).catch(() => null);
+    if (!imgRes?.ok) return err('Gagal menghubungi CDN', 502, origin);
+    return new Response(imgRes.body, {
+      status: 200,
+      headers: {
+        'Content-Type': imgRes.headers.get('Content-Type') || 'image/jpeg',
+        'Cache-Control': 'private, max-age=3600',
+        'Access-Control-Allow-Origin': origin || '*',
+      },
+    });
+  }
+
+  const apiUrl = url.replace('https://trello.com/', 'https://api.trello.com/');
+  const sep    = apiUrl.includes('?') ? '&' : '?';
+  const oauth  = { 'Authorization': `OAuth oauth_consumer_key="${key}", oauth_token="${token}"` };
+
+  let imgRes = null, lastStatus = 0;
+
+  // Attempt 1: api.trello.com + key+token query params
+  try { imgRes = await fetch(`${apiUrl}${sep}key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`); lastStatus = imgRes.status; } catch { imgRes = null; }
+
+  // Attempt 2: original trello.com + OAuth header (works when api.trello.com lacks the route)
+  if (!imgRes?.ok) {
+    try { imgRes = await fetch(url, { headers: oauth }); lastStatus = imgRes.status; } catch { imgRes = null; }
+  }
+
+  // Attempt 3: api.trello.com + OAuth header
+  if (!imgRes?.ok) {
+    try { imgRes = await fetch(apiUrl, { headers: oauth }); lastStatus = imgRes.status; } catch { imgRes = null; }
+  }
+
+  if (!imgRes?.ok) {
+    console.error('[trello-proxy-image]', lastStatus, url?.substring(0, 100));
+    return err(`Gambar tidak dapat diakses (${lastStatus})`, 502, origin);
+  }
+
+  return new Response(imgRes.body, {
+    status: 200,
+    headers: {
+      'Content-Type': imgRes.headers.get('Content-Type') || 'image/jpeg',
+      'Cache-Control': 'private, max-age=3600',
+      'Access-Control-Allow-Origin': origin || '*',
+    },
+  });
+}
+
+// Protected — boards/cards data for trello-archive page
+async function handleTrello(request, env, origin, subpath) {
+  if (request.method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+
+  const key   = env.TRELLO_API_KEY;
+  const token = env.TRELLO_API_TOKEN;
+  if (!key || !token) return err('Konfigurasi Trello tidak tersedia', 500, origin);
+
+  const auth = `key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+
+  if (subpath === 'boards') {
+    const res = await fetch(`https://api.trello.com/1/members/me/boards?${auth}&fields=id,name,url,dateLastActivity&filter=open`);
+    if (!res.ok) return err(`Trello error: ${res.status}`, 502, origin);
+    return new Response(res.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || '*', 'Access-Control-Allow-Credentials': 'true' } });
+  }
+
+  const boardCardsMatch = subpath.match(/^boards\/([^/]+)\/closed-cards$/);
+  if (boardCardsMatch) {
+    const boardId = boardCardsMatch[1];
+    const res = await fetch(
+      `https://api.trello.com/1/boards/${boardId}/cards/closed?${auth}` +
+      `&fields=id,name,desc,url,dateLastActivity,labels,badges,cover` +
+      `&attachments=true&attachment_fields=id,name,url,bytes,mimeType,previews`,
+    );
+    if (!res.ok) return err(`Trello error: ${res.status}`, 502, origin);
+    return new Response(res.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || '*', 'Access-Control-Allow-Credentials': 'true' } });
+  }
+
+  const cardActionsMatch = subpath.match(/^cards\/([^/]+)\/actions$/);
+  if (cardActionsMatch) {
+    const cardId = cardActionsMatch[1];
+    const filter = new URL(request.url).searchParams.get('filter') || 'commentCard,updateCard';
+    const limit  = new URL(request.url).searchParams.get('limit')  || '50';
+    const res = await fetch(`https://api.trello.com/1/cards/${cardId}/actions?${auth}&filter=${encodeURIComponent(filter)}&limit=${limit}`);
+    if (!res.ok) return err(`Trello error: ${res.status}`, 502, origin);
+    return new Response(res.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': origin || '*', 'Access-Control-Allow-Credentials': 'true' } });
+  }
+
+  return err('Not found', 404, origin);
+}
+
 async function handleOrderTrelloCard(request, env, origin, orderId) {
   if (request.method !== 'PUT') return err('Method tidak diizinkan', 405, origin);
   let body;
@@ -2060,14 +2214,15 @@ export default {
 
       let portfolioUrls = '';
       try {
-        const { ok, data } = await sbFetch(env, '/portfolio?published=eq.true&order=urutan.asc&select=id,judul,created_at');
+        const { ok, data } = await sbFetch(env, '/portfolio?published=eq.true&order=urutan.asc&select=id,brand_slugs');
         if (ok && data?.length) {
-          // Portfolio page sendiri sudah ada di staticUrls, tapi kita juga bisa list brand filter URLs
-          // via brand_logos dengan portfolio_slug
+          const activeSlugs = new Set(
+            data.flatMap(p => Array.isArray(p.brand_slugs) ? p.brand_slugs : []).filter(Boolean)
+          );
           const { ok: bOk, data: brands } = await sbFetch(env, '/brand_logos?select=portfolio_slug,nama');
           if (bOk && brands?.length) {
             portfolioUrls = brands
-              .filter(b => b.portfolio_slug)
+              .filter(b => b.portfolio_slug && activeSlugs.has(b.portfolio_slug))
               .map(b => `
   <url>
     <loc>${BASE}/portfolio?brand=${encodeURIComponent(b.portfolio_slug)}</loc>
@@ -2306,6 +2461,19 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
       }
     }
 
+    // ── ATTACHMENT IMAGE PROXY (public, UUID-secured) ────────────────────────
+    // <img src> requests carry no auth header; UUIDs (orderId+attId) are the
+    // only gate needed for thumbnail images.
+    {
+      const m = path.match(/^\/orders\/([^/]+)\/attachments\/([^/]+)\/image$/);
+      if (m && request.method === 'GET') return handleAttachmentImage(request, env, origin, m[1], m[2]);
+    }
+
+    // ── TRELLO IMAGE PROXY (public, Trello URL validation is the gate) ────────
+    if (path === '/trello/proxy-image' && request.method === 'GET') {
+      return handleTrelloProxyImage(request, env, origin);
+    }
+
     // ── PROTECTED ROUTES ─────────────────────────────────────────────────────
     const user = await requireAuth(request, env);
     if (!user) {
@@ -2331,7 +2499,9 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         handleCustomers,
         handleOrderTimeline,
         handleOrderAttachments,
+        handleAttachmentImage,
         handleOrderTrelloCard,
+        handleOrderDocuments,
         handleOrderPayments,
         handleOrderItems,
         handleOrders,
@@ -2352,6 +2522,7 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         handleLeads,
         handleTasks,
         handleDeadlines,
+        handleTrello,
       },
     });
     if (routed) return routed;
