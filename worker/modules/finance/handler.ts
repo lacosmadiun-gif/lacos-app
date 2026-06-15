@@ -831,32 +831,28 @@ export function createFinanceHandler({
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
 
       const { data: coas } = await sbFetch(env, '/chart_of_accounts?is_header=eq.false&order=urutan.asc');
-      const { data: entries } = await sbFetch(env,
-        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}&select=id`,
+      const { data: jeData } = await sbFetch(env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}&select=id,journal_lines(coa_id,debit,kredit)&limit=5000`,
       );
-      const entryIds = asArray<{ id: string }>(entries).map((e: { id: string }) => e.id);
 
       type RekapRow = { kode: string; nama: string; tipe: string; total_debit: number; total_kredit: number; saldo: number };
       const rows: RekapRow[] = [];
+      const sumByCoa = new Map<string, { debit: number; kredit: number }>();
 
-      if (entryIds.length) {
-        const { data: lines } = await sbFetch(env,
-          `/journal_lines?journal_entry_id=in.(${entryIds.join(',')})&select=coa_id,debit,kredit`,
-        );
-        const sumByCoa = new Map<string, { debit: number; kredit: number }>();
-        for (const l of asArray<{ coa_id: string; debit: number | string; kredit: number | string }>(lines)) {
+      for (const je of asArray<{ journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> }>(jeData)) {
+        for (const l of (je.journal_lines || [])) {
           const s = sumByCoa.get(l.coa_id) || { debit: 0, kredit: 0 };
           s.debit  += num(l.debit);
           s.kredit += num(l.kredit);
           sumByCoa.set(l.coa_id, s);
         }
+      }
 
-        for (const coa of asArray<{ id: string; kode: string; nama: string; tipe: string; normal_balance: string }>(coas)) {
-          const s = sumByCoa.get(coa.id);
-          if (!s) continue;
-          const saldo = coa.normal_balance === 'debit' ? s.debit - s.kredit : s.kredit - s.debit;
-          rows.push({ kode: coa.kode, nama: coa.nama, tipe: coa.tipe, total_debit: s.debit, total_kredit: s.kredit, saldo });
-        }
+      for (const coa of asArray<{ id: string; kode: string; nama: string; tipe: string; normal_balance: string }>(coas)) {
+        const s = sumByCoa.get(coa.id);
+        if (!s) continue;
+        const saldo = coa.normal_balance === 'debit' ? s.debit - s.kredit : s.kredit - s.debit;
+        rows.push({ kode: coa.kode, nama: coa.nama, tipe: coa.tipe, total_debit: s.debit, total_kredit: s.kredit, saldo });
       }
 
       return ok({ period, rows }, origin);
