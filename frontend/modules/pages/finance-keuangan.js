@@ -321,51 +321,48 @@
             else if (_finTab === 'close-period') rFinPeriodClosing();
           }
 
-          // ── GL Drawer (drill-down dari Pos Akun) ────────────────────────────────
+          // ── GL Modal (drill-down dari Pos Akun) ────────────────────────────────
 
-          function _ensureGlDrawer() {
-            if (document.getElementById('gl-drawer')) return;
+          function _ensureGlModal() {
+            if (document.getElementById('gl-modal')) return;
             const el = document.createElement('div');
-            el.id = 'gl-drawer';
-            el.style.cssText = 'position:fixed;bottom:0;left:0;right:0;height:56vh;background:var(--card);border-top:2px solid var(--border);z-index:999;flex-direction:column;box-shadow:0 -6px 32px rgba(0,0,0,.14)';
+            el.className = 'overlay';
+            el.id = 'gl-modal';
+            el.setAttribute('onclick', "if(event.target===this)cModal('gl-modal')");
             el.innerHTML =
-              '<div style="padding:12px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex-shrink:0">'+
-                '<div>'+
-                  '<div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.05em">Buku Besar</div>'+
-                  '<div style="display:flex;align-items:baseline;gap:6px">'+
-                    '<span id="gl-drawer-title" style="font-size:14px;font-weight:700"></span>'+
-                    '<span id="gl-drawer-kode" style="font-size:11px;font-family:monospace;color:var(--text3)"></span>'+
+              '<div class="modal" style="width:820px;overflow:hidden;display:flex;flex-direction:column">'+
+                '<div class="mhd">'+
+                  '<div>'+
+                    '<span class="mtitle" id="gl-modal-title"></span>'+
+                    '<span id="gl-modal-kode" style="font-size:11px;font-family:monospace;color:var(--text3);margin-left:6px"></span>'+
                   '</div>'+
+                  '<button class="btn-icon" onclick="cModal(\'gl-modal\')">'+
+                    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">'+
+                      '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'+
+                    '</svg>'+
+                  '</button>'+
                 '</div>'+
-                '<button onclick="closeGlDrawer()" style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:22px;line-height:1;color:var(--text2);padding:2px 8px">&times;</button>'+
-              '</div>'+
-              '<div id="gl-drawer-body" style="overflow-y:auto;flex:1;font-size:12px"></div>';
-            el.style.display = 'none';
+                '<div id="gl-modal-body" style="overflow-y:auto;flex:1;font-size:12px;min-height:0"></div>'+
+              '</div>';
             document.body.appendChild(el);
           }
 
           async function openGlDrawer(coaId, coaNama, coaKode) {
             if (!coaId) return;
-            _ensureGlDrawer();
-            const drawer = document.getElementById('gl-drawer');
-            const drawerBody = document.getElementById('gl-drawer-body');
-            document.getElementById('gl-drawer-title').textContent = coaNama || '';
-            document.getElementById('gl-drawer-kode').textContent  = coaKode ? '('+coaKode+')' : '';
-            drawerBody.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Memuat...</div>';
-            drawer.style.display = 'flex';
+            _ensureGlModal();
+            const modalBody = document.getElementById('gl-modal-body');
+            document.getElementById('gl-modal-title').textContent = coaNama || '';
+            document.getElementById('gl-modal-kode').textContent  = coaKode ? '('+coaKode+')' : '';
+            modalBody.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Memuat...</div>';
+            oModal('gl-modal');
             try {
               const from = document.getElementById('fin-from')?.value;
               const to   = document.getElementById('fin-to')?.value;
               const data = await api('GET', `/finance/general-ledger?coa_id=${encodeURIComponent(coaId)}&from=${from}&to=${to}`);
-              drawerBody.innerHTML = rGlDetail(data);
+              modalBody.innerHTML = rGlDetail(data);
             } catch(e) {
-              drawerBody.innerHTML = '<div style="padding:24px;text-align:center;color:var(--err)">Gagal: '+(e?.message||e)+'</div>';
+              modalBody.innerHTML = '<div style="padding:24px;text-align:center;color:var(--err)">Gagal: '+(e?.message||e)+'</div>';
             }
-          }
-
-          function closeGlDrawer() {
-            const el = document.getElementById('gl-drawer');
-            if (el) el.style.display = 'none';
           }
 
           function rGlDetail(data) {
