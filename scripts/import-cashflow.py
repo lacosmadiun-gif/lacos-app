@@ -31,18 +31,38 @@ SHEET_ACCOUNT_KODE = {
     "CASHFLOW BRI": "1-1103",
 }
 
-# ── Keyword rules untuk kategorisasi KELUAR ─────────────────────────────────
+# ── OUTFLOW: Keyword rules ────────────────────────────────────────────────────
 # Dicek berurutan — first match wins. Semua uppercase.
 
-SKIP_KEYWORDS = [
-    "PENARIKAN TUNAI", "PENERIMAAN DARI BANK", "PENGAMBILAN KAS KECIL",
-    "PINJAM KAS KECIL", "UANG BELANJA DARI BU AYU",
+# Transfer antar rekening sendiri — jangan dicatat sebagai beban/pendapatan
+SKIP_KELUAR = [
+    "PENARIKAN TUNAI", "PENGAMBILAN KAS KECIL", "PINJAM KAS KECIL",
+    "PENAMBAHAN CASH", "TOP UP KAS", "SETOR KE KAS",
+]
+
+# Transfer masuk antar rekening sendiri — bukan pendapatan
+SKIP_MASUK = [
+    "PENERIMAAN DARI BANK", "TRANSFER DARI", "PENERIMAAN DARI BCA",
+    "PENERIMAAN DARI BRI", "UANG BELANJA DARI BU AYU",
 ]
 
 PRIVE_KEYWORDS = ["PRIVE"]
 
-GAJI_KEYWORDS = ["GAJI", "KASBON", "FEE MAS", "FEE PAK"]
+# SDM (5-4001 Biaya Gaji & Kasbon)
+GAJI_KEYWORDS = ["GAJI", "KASBON", "FEE MAS", "FEE PAK", "TUNJANGAN"]
 
+# Tenaga Kerja Harian (5-2001)
+LEMBUR_KEYWORDS = ["UANG LEMBUR", "LEMBUR TEAM", "UANG HARIAN"]
+
+# Jasa Vendor — HARUS dicek SEBELUM material agar "CETAK ARTPAPER" tidak jatuh ke material
+JASA_VENDOR_KEYWORDS = [
+    "CETAK STICKER", "CETAK ARTPAPER", "CETAK PNT", "CETAK DTF",
+    "JASA PASANG", "JASA PEMASANGAN", "BAYAR JASA PASANG", "BAYAR JASA",
+    "HURUF TIMBUL", "POTONG GRANIT", "JETPIN",
+    "TAMBAHAN PEMBAYARAN CETAK", "PEMBAYARAN KE PAK",
+]
+
+# Material / Persediaan Bahan Baku (1-1300)
 MATERIAL_KEYWORDS = [
     "AKRILIK", "MAG BENING", "MAG HITAM", "MAG 3MM", "MAG 2MM",
     "PEMBELIAN MAG", "PEMBELIAN AKRILIK", "PEMBELIAN MC",
@@ -55,42 +75,123 @@ MATERIAL_KEYWORDS = [
     "BAYAR CAT", "SETICKER ONEWAY", "STICKER POSPOR",
     "DRILING", "ISI CUTTER", "SEKRUP", "PEMBY SHOPE",
     "PEMBELIAN SILICONE", "PEMBELIAN LAMPU", "PEMBELIAN MAG",
+    # Tambahan: material yang sebelumnya jatuh ke default BBM
+    "ARTPAPER", "BOX BLUDRU", "CAIRAN UNTUK PRASASTI",
+    "DEPOSIT (UANG MUKA PEMBELIAN)",
+    "SIKU", "TAPPING", "KUAS CAT", "SEPROTAN", "SPUIT",
+    "KIKIR", "COLOKAN ELEKTRONIK",
 ]
 
-# Semua lainnya → OPERASIONAL (5-3004)
+# BBM, Tol & Parkir (5-3004) — hanya transport murni
+BBM_KEYWORDS = [
+    "BENSIN", "SOLAR", "BBM", "ISI E-TOL", "ISI  E-TOL", "TOP UP E-TOL",
+    "E-TOL", "PARKIR", "UANG BENSIN", "UANG PARKIR", "PEMBY PICK UP",
+]
+
+# Konsumsi & Pengobatan (5-3001)
+KONSUMSI_KEYWORDS = [
+    "KONSUMSI", "MAKAN", "JAJAN", "KOPI", "GULA PUTIH", "GULA",
+    "MINUM", "GALON", "GAS ELPIJI", "CLUB GELAS", "PEMBELIAN MINUM",
+    "PEMBELIAN GULA", "MINYAK KAYU PUTIH", "WIPOL", "ALCOHOL", "ALKOHOL",
+    "PENGAMEN", "SAMPAH", "UANG MAKAN", "TAMBAHAN SPJ", "KRESEK",
+    "OBAT", "VITAMIN",
+]
+
+# Biaya Pengiriman (5-3011)
+KIRIM_KEYWORDS = [
+    "JASA ONGKIR", "ONGKIR JNT", "KIRIM FAKTUR", "KIRIM INVOICE",
+    "ONGKOS KIRIM", "PENGIRIMAN",
+]
+
+# Listrik & PDAM (5-3006)
+LISTRIK_KEYWORDS = [
+    "LISTRIK", "PLN", "PDAM", "BAYAR LISTRIK",
+]
+
+# Biaya Internet (5-3007)
+INTERNET_KEYWORDS = [
+    "WIFI", "HOSTINGER", "GOOGLE DRIVE", "PEMBAYARAN WEBSITE",
+    "GPPGLE DRIVE", "DOMAIN", "HOSTING",
+]
+
+# Pulsa & Telepon (5-3008)
+PULSA_KEYWORDS = [
+    "PRABAYAR", "PULSA", "XL PRIORITAS", "LANGGANAN SOSMED", "PAKET DATA",
+]
+
+# Admin Bank (5-7001)
+ADMIN_BANK_KEYWORDS = [
+    "ADMIN BULANAN BANK", "ADMIN BANK", "ADMINISTRASI BANK", "BIAYA ADMIN",
+]
+
+# ATK (5-3009)
+ATK_KEYWORDS = [
+    "BOLPOIN", "MATERAI", "SOLASI", "ALAT TULIS", "BUKU TULIS",
+]
+
+# Peralatan & Perlengkapan (5-3003)
+PERALATAN_KEYWORDS = [
+    "CICILAN ONLINE", "CICILAN ALAT", "KREDIT ALAT",
+]
+
+# Bayar Hutang (2-1002 Hutang Usaha) — jangan dicatat sebagai beban
+HUTANG_KEYWORDS = [
+    "ANGSURAN",
+]
+
+# Mapping kategori → kode COA
+COA_KELUAR = {
+    "prive":        "3-3001",   # Laba Ditahan
+    "gaji":         "5-4001",   # Biaya Gaji & Kasbon
+    "lembur":       "5-2001",   # Biaya Tenaga Kerja Harian
+    "jasa_vendor":  "5-2004",   # Biaya Jasa Vendor
+    "material":     "1-1300",   # Persediaan Bahan Baku
+    "bbm":          "5-3004",   # Biaya BBM, Tol & Parkir
+    "konsumsi":     "5-3001",   # Konsumsi & Pengobatan
+    "kirim":        "5-3011",   # Biaya Pengiriman
+    "listrik":      "5-3006",   # Listrik & PDAM
+    "internet":     "5-3007",   # Biaya Internet
+    "pulsa":        "5-3008",   # Pulsa & Telepon
+    "admin_bank":   "5-7001",   # Admin Bank
+    "atk":          "5-3009",   # Pemakaian ATK
+    "peralatan":    "5-3003",   # Peralatan & Perlengkapan
+    "hutang":       "2-1002",   # Hutang Usaha (bayar angsuran, bukan beban)
+    "operasional":  "5-3002",   # Keperluan Kantor (default)
+}
+
+# Urutan pengecekan — jangan ubah tanpa memikirkan overlap antar keyword
+_KELUAR_RULES = [
+    (PRIVE_KEYWORDS,        "prive"),
+    (GAJI_KEYWORDS,         "gaji"),
+    (LEMBUR_KEYWORDS,       "lembur"),
+    (JASA_VENDOR_KEYWORDS,  "jasa_vendor"),   # sebelum material!
+    (MATERIAL_KEYWORDS,     "material"),
+    (HUTANG_KEYWORDS,       "hutang"),
+    (BBM_KEYWORDS,          "bbm"),
+    (KONSUMSI_KEYWORDS,     "konsumsi"),
+    (KIRIM_KEYWORDS,        "kirim"),
+    (LISTRIK_KEYWORDS,      "listrik"),
+    (INTERNET_KEYWORDS,     "internet"),
+    (PULSA_KEYWORDS,        "pulsa"),
+    (ADMIN_BANK_KEYWORDS,   "admin_bank"),
+    (ATK_KEYWORDS,          "atk"),
+    (PERALATAN_KEYWORDS,    "peralatan"),
+]
 
 
 def categorize_keluar(item: str, ket: str) -> str:
-    """
-    Return: 'skip' | 'prive' | 'gaji' | 'material' | 'operasional'
-    """
     text = (item + " " + ket).upper()
-
-    for kw in SKIP_KEYWORDS:
+    for kw in SKIP_KELUAR:
         if kw in text:
             return "skip"
-
-    for kw in PRIVE_KEYWORDS:
-        if kw in text:
-            return "prive"
-
-    for kw in GAJI_KEYWORDS:
-        if kw in text:
-            return "gaji"
-
-    for kw in MATERIAL_KEYWORDS:
-        if kw in text:
-            return "material"
-
+    for keywords, cat in _KELUAR_RULES:
+        for kw in keywords:
+            if kw in text:
+                return cat
     return "operasional"
 
 
 def categorize_masuk(customer: str, ket: str) -> str:
-    """
-    Return: 'dp' | 'pendapatan'
-    """
-    if not customer:
-        return "pendapatan"
     text = (ket or "").upper()
     if "DP" in text.split() or text.startswith("DP"):
         return "dp"
@@ -138,7 +239,7 @@ def get_or_create_account(cur, nama, tipe="bank"):
     return cur.fetchone()[0]
 
 
-def insert_journal(cur, tanggal, memo, debit_coa_id, kredit_coa_id, nominal, nomor, bulan, tahun):
+def insert_journal(cur, tanggal, memo, debit_coa_id, kredit_coa_id, nominal, nomor):
     je_id = str(uuid.uuid4())
     cur.execute("""
         INSERT INTO journal_entries (id, nomor, tanggal, memo, source_type)
@@ -193,7 +294,13 @@ def parse_sheet(ws, bulan, tahun, account_id, kas_coa_id, bank_coa_id,
         nomor = f"{prefix}-{je_counter:04d}"
 
         if is_masuk:
-            # ── INFLOW ─────────────────────────────────────
+            # ── INFLOW ──────────────────────────────────────────────────────
+            # Skip inter-account transfers
+            combined = (item + " " + ket + " " + customer).upper()
+            if any(kw in combined for kw in SKIP_MASUK):
+                n_skip += 1
+                continue
+
             if not dry_run:
                 cur.execute("""
                     SELECT id FROM inflow
@@ -207,22 +314,18 @@ def parse_sheet(ws, bulan, tahun, account_id, kas_coa_id, bank_coa_id,
                     VALUES (%s, %s, %s, %s)
                 """, (tanggal, nominal, memo, account_id))
 
-            # Journal: Debit Kas/Bank, Credit Pendapatan atau Uang Muka
             cat = categorize_masuk(customer, ket)
-            if cat == "dp":
-                kredit_coa = coa.get("2-1001")   # Uang Muka Customer
-            else:
-                kredit_coa = coa.get("4-1001")   # Pendapatan Retail
+            kredit_coa = coa.get("2-1001") if cat == "dp" else coa.get("4-1001")
 
             if not dry_run and kas_bank_coa and kredit_coa:
-                insert_journal(cur, tanggal, memo, kas_bank_coa, kredit_coa, nominal, nomor, bulan, tahun)
+                insert_journal(cur, tanggal, memo, kas_bank_coa, kredit_coa, nominal, nomor)
                 n_je += 1
             elif dry_run:
                 n_je += 1
             n_in += 1
 
         else:
-            # ── OUTFLOW ────────────────────────────────────
+            # ── OUTFLOW ─────────────────────────────────────────────────────
             cat = categorize_keluar(item, ket)
 
             if cat == "skip":
@@ -242,18 +345,11 @@ def parse_sheet(ws, bulan, tahun, account_id, kas_coa_id, bank_coa_id,
                     VALUES (%s, %s, %s, %s)
                 """, (tanggal, nominal, memo, account_id))
 
-            # Journal: Debit COA expense, Credit Kas/Bank
-            if cat == "prive":
-                debit_coa = coa.get("3-3001")    # Laba Ditahan
-            elif cat == "gaji":
-                debit_coa = coa.get("5-4001")    # Biaya Gaji & Kasbon
-            elif cat == "material":
-                debit_coa = coa.get("1-1300")    # Persediaan
-            else:
-                debit_coa = coa.get("5-3004")    # Beban Operasional (default)
+            coa_kode  = COA_KELUAR.get(cat, "5-3002")
+            debit_coa = coa.get(coa_kode)
 
             if not dry_run and debit_coa and kas_bank_coa:
-                insert_journal(cur, tanggal, memo, debit_coa, kas_bank_coa, nominal, nomor, bulan, tahun)
+                insert_journal(cur, tanggal, memo, debit_coa, kas_bank_coa, nominal, nomor)
                 n_je += 1
             elif dry_run:
                 n_je += 1
@@ -282,8 +378,9 @@ def main():
     cur = conn.cursor()
 
     coa = load_coa(cur)
-    kas_coa_id  = coa.get("1-1101")
-    missing = [k for k in ["1-1101","1-1300","2-1001","3-3001","4-1001","5-3004"] if k not in coa]
+    kas_coa_id = coa.get("1-1101")
+    required = list(set(COA_KELUAR.values())) + ["1-1101", "2-1001", "4-1001"]
+    missing = [k for k in required if k not in coa]
     if missing:
         print(f"WARNING: COA tidak ditemukan: {missing}")
 
