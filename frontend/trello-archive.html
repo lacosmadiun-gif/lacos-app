@@ -571,9 +571,95 @@ if(localStorage.getItem('theme')==='light')document.body.classList.add('light');
 // Worker API — semua request pakai cookies webapp (credentials: 'include')
 // ─────────────────────────────────────────────────────────────────────────
 const WORKER_URL = 'https://db-app-worker.lacosmadiun.workers.dev';
+const SAFARI_AUTH_FALLBACK = (() => {
+  const ua = navigator.userAgent || '';
+  const vendor = navigator.vendor || '';
+  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/i.test(ua) && /Apple/i.test(vendor);
+  const isMac = /Macintosh|Mac OS X/i.test(ua) || /Mac/i.test(navigator.platform || '');
+  return isSafari && isMac;
+})();
+const AUTH_ACCESS_KEY = 'lacos.auth.accessToken';
+const AUTH_REFRESH_KEY = 'lacos.auth.refreshToken';
+let _refreshPromise = null;
+
+function authSessionGet(key) {
+  try { return window.sessionStorage.getItem(key) || ''; } catch { return ''; }
+}
+function authSessionSet(key, value) {
+  try {
+    if (value) window.sessionStorage.setItem(key, value);
+    else window.sessionStorage.removeItem(key);
+  } catch { }
+}
+function authStoreGet(key) {
+  try { return window.localStorage.getItem(key) || ''; } catch { return ''; }
+}
+function authStoreSet(key, value) {
+  try {
+    if (value) window.localStorage.setItem(key, value);
+    else window.localStorage.removeItem(key);
+  } catch { }
+}
+function saveBearerAuth(data = {}) {
+  if (!SAFARI_AUTH_FALLBACK) return;
+  if (data.accessToken) authSessionSet(AUTH_ACCESS_KEY, data.accessToken);
+  if (data.refreshToken) authStoreSet(AUTH_REFRESH_KEY, data.refreshToken);
+}
+function clearBearerAuth() {
+  authSessionSet(AUTH_ACCESS_KEY, '');
+  authStoreSet(AUTH_REFRESH_KEY, '');
+}
+function authHeaders(extra = {}, opts = {}) {
+  const headers = { ...extra };
+  if (!SAFARI_AUTH_FALLBACK) return headers;
+  const accessToken = authSessionGet(AUTH_ACCESS_KEY);
+  const refreshToken = authStoreGet(AUTH_REFRESH_KEY);
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (opts.fallback) headers['X-Lacos-Auth-Fallback'] = 'bearer';
+  if (opts.refresh && refreshToken) headers['X-Lacos-Refresh-Token'] = refreshToken;
+  return headers;
+}
+
+async function refreshWebappSession() {
+  if (_refreshPromise) return _refreshPromise;
+  _refreshPromise = (async () => {
+    try {
+      if (SAFARI_AUTH_FALLBACK && !authStoreGet(AUTH_REFRESH_KEY)) return 'expired';
+      const res = await fetch(WORKER_URL + '/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders({}, { fallback: true, refresh: true }),
+      });
+      if (res.status === 401 || res.status === 403) {
+        clearBearerAuth();
+        return 'expired';
+      }
+      if (!res.ok) return 'error';
+      saveBearerAuth(await res.json().catch(() => ({})));
+      return 'ok';
+    } catch {
+      return 'error';
+    } finally {
+      _refreshPromise = null;
+    }
+  })();
+  return _refreshPromise;
+}
 
 async function workerGet(path) {
-  const res = await fetch(WORKER_URL + path, { credentials: 'include' });
+  let res = await fetch(WORKER_URL + path, {
+    credentials: 'include',
+    headers: authHeaders(),
+  });
+  if (res.status === 401) {
+    const refreshed = await refreshWebappSession();
+    if (refreshed !== 'expired') {
+      res = await fetch(WORKER_URL + path, {
+        credentials: 'include',
+        headers: authHeaders(),
+      });
+    }
+  }
   if (res.status === 401) throw new Error('Sesi berakhir. Silakan login ulang ke webapp.');
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
