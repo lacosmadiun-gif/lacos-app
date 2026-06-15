@@ -146,23 +146,24 @@ async function fetchJournalLineSums(
   const dateQ = from
     ? `tanggal=gte.${from}&tanggal=lte.${to}T23:59:59`
     : `tanggal=lte.${to}T23:59:59`;
-  const { data: jeData } = await sbFetch(env, `/journal_entries?${dateQ}&select=id&limit=5000`);
-  const jeIds = asArray<{ id: string }>(jeData).map(j => j.id);
-  if (!jeIds.length) return [];
 
-  const { data: lineData } = await sbFetch(
+  // Embed journal_lines directly to avoid URL-length limit from large in.() lists
+  const { data: jeData } = await sbFetch(
     env,
-    `/journal_lines?journal_entry_id=in.(${jeIds.join(',')})&select=coa_id,debit,kredit&limit=20000`,
+    `/journal_entries?${dateQ}&select=id,journal_lines(coa_id,debit,kredit)&limit=5000`,
   );
-  const lines = asArray<{ coa_id: string; debit: number | string; kredit: number | string }>(lineData);
-  if (!lines.length) return [];
+  const jes = asArray<{ id: string; journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> }>(jeData);
+  if (!jes.length) return [];
 
   const coaDebit  = new Map<string, number>();
   const coaKredit = new Map<string, number>();
-  for (const l of lines) {
-    coaDebit.set(l.coa_id,  (coaDebit.get(l.coa_id)  || 0) + num(l.debit));
-    coaKredit.set(l.coa_id, (coaKredit.get(l.coa_id) || 0) + num(l.kredit));
+  for (const je of jes) {
+    for (const l of (je.journal_lines || [])) {
+      coaDebit.set(l.coa_id,  (coaDebit.get(l.coa_id)  || 0) + num(l.debit));
+      coaKredit.set(l.coa_id, (coaKredit.get(l.coa_id) || 0) + num(l.kredit));
+    }
   }
+  if (!coaDebit.size) return [];
 
   const coaIds = [...coaDebit.keys()];
   const { data: coaData } = await sbFetch(
@@ -743,27 +744,19 @@ export function createFinanceHandler({
 
       // GET /finance/journal — list with optional filter
       if (!sub1 && method === 'GET') {
-        const from        = url.searchParams.get('from');
-        const to          = url.searchParams.get('to');
-        const sourceType  = url.searchParams.get('source_type');
+        const from       = url.searchParams.get('from');
+        const to         = url.searchParams.get('to');
+        const sourceType = url.searchParams.get('source_type');
         let q = '/journal_entries?order=tanggal.desc,created_at.desc&limit=500';
+        q += '&select=id,tanggal,nomor,memo,source_type,created_at,journal_lines(id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama))';
         if (from) q += `&tanggal=gte.${from}`;
         if (to)   q += `&tanggal=lte.${to}`;
         if (sourceType) q += `&source_type=eq.${sourceType}`;
         const { data: entries } = await sbFetch(env, q);
-        const list = asArray<{ id: string }>(entries);
-        if (!list.length) return ok([], origin);
-
-        const ids = list.map((e: { id: string }) => e.id).join(',');
-        const { data: lines } = await sbFetch(env,
-          `/journal_lines?journal_entry_id=in.(${ids})&select=id,journal_entry_id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama)`,
-        );
-        const linesByEntry = new Map<string, unknown[]>();
-        for (const l of asArray<{ journal_entry_id: string }>(lines)) {
-          if (!linesByEntry.has(l.journal_entry_id)) linesByEntry.set(l.journal_entry_id, []);
-          linesByEntry.get(l.journal_entry_id)!.push(l);
-        }
-        const result = list.map((e: { id: string }) => ({ ...e, lines: linesByEntry.get(e.id) || [] }));
+        const result = asArray<{ journal_lines?: unknown[] }>(entries).map(e => ({
+          ...e,
+          lines: (e.journal_lines || []),
+        }));
         return ok(result, origin);
       }
 
