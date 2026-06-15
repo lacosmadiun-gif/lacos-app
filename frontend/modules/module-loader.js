@@ -13,16 +13,6 @@
     return url.href;
   }
 
-  function preloadScripts(paths) {
-    for (const path of paths) {
-      const link = documentRef.createElement('link');
-      link.rel = 'preload';
-      link.as = 'script';
-      link.href = moduleUrl(path);
-      documentRef.head.appendChild(link);
-    }
-  }
-
   function loadScript(path) {
     if (loadedScripts.has(path)) return Promise.resolve();
     if (loadingScripts.has(path)) return loadingScripts.get(path);
@@ -54,7 +44,6 @@
   }
 
   async function loadAll() {
-    preloadScripts(scripts);
     await loadScripts(scripts);
   }
 
