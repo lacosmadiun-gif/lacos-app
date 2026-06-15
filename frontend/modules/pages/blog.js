@@ -284,7 +284,12 @@
               const fd = new FormData();
               fd.append('file', file);
               fd.append('folder', 'articles');
-              const res = await fetch(WORKER_URL + '/media/upload', { method: 'POST', credentials: 'include', body: fd });
+              const res = await fetch(WORKER_URL + '/media/upload', {
+                method: 'POST',
+                credentials: 'include',
+                headers: authHeaders(),
+                body: fd,
+              });
               const json = await res.json();
               if (!res.ok) throw new Error(json.error || 'Upload gagal');
               document.getElementById('article-foto').value = json.url;
@@ -364,7 +369,7 @@
                 fetch(WORKER_URL + '/media/delete', {
                   method: 'POST',
                   credentials: 'include',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: authHeaders({ 'Content-Type': 'application/json' }),
                   body: JSON.stringify({ urls: [a.foto_cover] }),
                 }).catch(() => { });
               }

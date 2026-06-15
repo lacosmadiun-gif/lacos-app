@@ -287,7 +287,10 @@
                 // Refresh token mungkin hilang (session cookie, tab discard) —
                 // fallback ke /auth/me sebelum memutuskan logout
                 try {
-                  const meRes = await fetch(WORKER_URL + '/auth/me', { credentials: 'include' });
+                  const meRes = await fetch(WORKER_URL + '/auth/me', {
+                    credentials: 'include',
+                    headers: authHeaders(),
+                  });
                   if (!meRes.ok) { showLogin(); return; }
                   const meData = await meRes.json();
                   currentEmail     = meData.email;

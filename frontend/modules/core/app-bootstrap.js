@@ -32,7 +32,10 @@
             // Step 1: cek /auth/me (access_token masih valid)
             try {
               document.getElementById('loader-txt').textContent = 'Memeriksa sesi...';
-              const res = await fetch(WORKER_URL + '/auth/me', { credentials: 'include' });
+              const res = await fetch(WORKER_URL + '/auth/me', {
+                credentials: 'include',
+                headers: authHeaders(),
+              });
               if (res.ok) {
                 await applyMeData(await res.json());
                 await bootApp();
@@ -46,9 +49,14 @@
               const refreshRes = await fetch(WORKER_URL + '/auth/refresh', {
                 method: 'POST',
                 credentials: 'include',
+                headers: authHeaders({}, { fallback: true, refresh: true }),
               });
               if (refreshRes.ok) {
-                const meRes = await fetch(WORKER_URL + '/auth/me', { credentials: 'include' });
+                saveBearerAuth(await refreshRes.clone().json().catch(() => ({})));
+                const meRes = await fetch(WORKER_URL + '/auth/me', {
+                  credentials: 'include',
+                  headers: authHeaders(),
+                });
                 if (meRes.ok) {
                   await applyMeData(await meRes.json());
                   await bootApp();
@@ -58,6 +66,7 @@
             } catch { }
 
             // Tidak ada session valid → tampil login
+            clearBearerAuth();
             loader.classList.add('hide');
             document.getElementById('login-page').classList.add('on');
           }

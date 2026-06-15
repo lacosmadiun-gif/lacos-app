@@ -47,12 +47,18 @@
               api('GET', `/orders/${id}/items`),
               api('GET', `/orders/${id}/payments`),
               api('GET', `/orders/${id}/timeline`),
-              fetch(WORKER_URL + `/orders/${id}/attachments`, { credentials: 'include' }).then(async (r) => {
+              fetch(WORKER_URL + `/orders/${id}/attachments`, {
+                credentials: 'include',
+                headers: authHeaders(),
+              }).then(async (r) => {
                 if (!r.ok) return [];
                 const d = await r.json().catch(() => []);
                 return Array.isArray(d) ? d : [];
               }),
-              fetch(WORKER_URL + `/orders/${id}/documents?type=sph`, { credentials: 'include' }).then(async (r) => {
+              fetch(WORKER_URL + `/orders/${id}/documents?type=sph`, {
+                credentials: 'include',
+                headers: authHeaders(),
+              }).then(async (r) => {
                 if (!r.ok) return [];
                 const d = await r.json().catch(() => []);
                 return Array.isArray(d) ? d : [];

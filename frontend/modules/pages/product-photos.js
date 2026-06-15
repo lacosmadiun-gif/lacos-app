@@ -68,7 +68,12 @@
                 const compressed = await compressImage(file);
                 const fd = new FormData();
                 fd.append('file', compressed);
-                const res = await fetch(WORKER_URL + '/media/upload', { method: 'POST', credentials: 'include', body: fd });
+                const res = await fetch(WORKER_URL + '/media/upload', {
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: authHeaders(),
+                  body: fd,
+                });
                 const json = await res.json();
                 if (json.url) {
                   _prodFotos.push(json.url);

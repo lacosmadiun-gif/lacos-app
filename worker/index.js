@@ -70,7 +70,7 @@ function corsHeaders(allowedOrigin) {
   return {
     'Access-Control-Allow-Origin':      allowedOrigin,
     'Access-Control-Allow-Methods':     'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers':     'Content-Type',
+    'Access-Control-Allow-Headers':     'Content-Type, Authorization, X-Lacos-Auth-Fallback, X-Lacos-Refresh-Token',
     'Access-Control-Allow-Credentials': 'true',   // wajib untuk cookie
     'Access-Control-Max-Age':           '86400',
   };
@@ -125,6 +125,16 @@ function getCookie(request, name) {
   const cookies = request.headers.get('Cookie') || '';
   const match = cookies.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
   return match ? decodeURIComponent(match[1]) : null;
+}
+
+function getBearerToken(request) {
+  const header = request.headers.get('Authorization') || '';
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : null;
+}
+
+function wantsBearerAuth(request) {
+  return (request.headers.get('X-Lacos-Auth-Fallback') || '').toLowerCase() === 'bearer';
 }
 
 function cookieSecurityAttrs(origin) {
@@ -394,11 +404,11 @@ async function sbSignIn(env, email, password) {
 // AUTH MIDDLEWARE
 // ─────────────────────────────────────────────────────────────────────────────
 async function requireAuth(request, env) {
-  const token = getCookie(request, 'access_token');
+  const token = getCookie(request, 'access_token') || getBearerToken(request);
   if (!token) return null;
 
   const payload = await verifyToken(token, env.APP_SECRET);
-  if (!payload) return null;
+  if (!payload || payload.type !== 'access') return null;
 
   // Cek apakah token sudah di-revoke
   if (payload.jti && await isRevoked(env, payload.jti)) return null;
@@ -464,8 +474,15 @@ async function handleLogin(request, env, origin) {
     makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
   ]);
 
+  const body = { ok: true, id: data.user.id, email: data.user.email, role, nama, permissions };
+  if (wantsBearerAuth(request)) {
+    body.authMode = 'bearer';
+    body.accessToken = accessToken;
+    body.refreshToken = refreshToken;
+  }
+
   return respond(
-    { ok: true, id: data.user.id, email: data.user.email, role, nama, permissions },
+    body,
     200,
     origin,
     {
@@ -479,7 +496,7 @@ async function handleLogin(request, env, origin) {
 
 // POST /auth/refresh
 async function handleRefresh(request, env, origin) {
-  const refreshToken = getCookie(request, 'refresh_token');
+  const refreshToken = getCookie(request, 'refresh_token') || (request.headers.get('X-Lacos-Refresh-Token') || '').trim();
   if (!refreshToken) return err('Refresh token tidak ada', 401, origin);
 
   const payload = await verifyToken(refreshToken, env.APP_SECRET);
@@ -505,15 +522,21 @@ async function handleRefresh(request, env, origin) {
     ACCESS_TOKEN_TTL
   );
 
+  const body = {
+    ok:          true,
+    email:       payload.email,
+    userId:      payload.userId,
+    role:        payload.role        || 'cs',
+    nama:        payload.nama        || payload.email,
+    permissions: payload.permissions || [],
+  };
+  if (wantsBearerAuth(request) || request.headers.get('X-Lacos-Refresh-Token')) {
+    body.authMode = 'bearer';
+    body.accessToken = newAccessToken;
+  }
+
   return respond(
-    {
-      ok:          true,
-      email:       payload.email,
-      userId:      payload.userId,
-      role:        payload.role        || 'cs',
-      nama:        payload.nama        || payload.email,
-      permissions: payload.permissions || [],
-    },
+    body,
     200,
     origin,
     { 'Set-Cookie': makeCookieHeader('access_token', newAccessToken, ACCESS_TOKEN_TTL, false, false, origin) }
@@ -523,8 +546,8 @@ async function handleRefresh(request, env, origin) {
 // POST /auth/logout
 async function handleLogout(request, env, origin) {
   // Revoke kedua token
-  const accessToken  = getCookie(request, 'access_token');
-  const refreshToken = getCookie(request, 'refresh_token');
+  const accessToken  = getCookie(request, 'access_token') || getBearerToken(request);
+  const refreshToken = getCookie(request, 'refresh_token') || (request.headers.get('X-Lacos-Refresh-Token') || '').trim();
 
   const tasks = [];
   if (accessToken) {

@@ -84,6 +84,55 @@
             });
           }
 
+          const SAFARI_AUTH_FALLBACK = (() => {
+            const ua = navigator.userAgent || '';
+            const vendor = navigator.vendor || '';
+            const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/i.test(ua) && /Apple/i.test(vendor);
+            const isMac = /Macintosh|Mac OS X/i.test(ua) || /Mac/i.test(navigator.platform || '');
+            return isSafari && isMac && !['localhost', '127.0.0.1'].includes(location.hostname);
+          })();
+          const AUTH_ACCESS_KEY = 'lacos.auth.accessToken';
+          const AUTH_REFRESH_KEY = 'lacos.auth.refreshToken';
+          let _refreshPromise = null;
+
+          function authStoreGet(key) {
+            try { return window.localStorage.getItem(key) || ''; } catch { return ''; }
+          }
+          function authStoreSet(key, value) {
+            try {
+              if (value) window.localStorage.setItem(key, value);
+              else window.localStorage.removeItem(key);
+            } catch { }
+          }
+          function authSessionGet(key) {
+            try { return window.sessionStorage.getItem(key) || ''; } catch { return ''; }
+          }
+          function authSessionSet(key, value) {
+            try {
+              if (value) window.sessionStorage.setItem(key, value);
+              else window.sessionStorage.removeItem(key);
+            } catch { }
+          }
+          function saveBearerAuth(data = {}) {
+            if (!SAFARI_AUTH_FALLBACK) return;
+            if (data.accessToken) authSessionSet(AUTH_ACCESS_KEY, data.accessToken);
+            if (data.refreshToken) authStoreSet(AUTH_REFRESH_KEY, data.refreshToken);
+          }
+          function clearBearerAuth() {
+            authSessionSet(AUTH_ACCESS_KEY, '');
+            authStoreSet(AUTH_REFRESH_KEY, '');
+          }
+          function authHeaders(extra = {}, opts = {}) {
+            const headers = { ...extra };
+            if (!SAFARI_AUTH_FALLBACK) return headers;
+            const accessToken = authSessionGet(AUTH_ACCESS_KEY);
+            const refreshToken = authStoreGet(AUTH_REFRESH_KEY);
+            if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+            if (opts.fallback) headers['X-Lacos-Auth-Fallback'] = 'bearer';
+            if (opts.refresh && refreshToken) headers['X-Lacos-Refresh-Token'] = refreshToken;
+            return headers;
+          }
+
           // ── API ──
           // Semua request pakai credentials: 'include' supaya cookie dikirim otomatis
           async function api(method, path, body = null) {
@@ -91,13 +140,18 @@
             try {
               const opts = { method, credentials: 'include' };
               if (body) {
-                opts.headers = { 'Content-Type': 'application/json' };
+                opts.headers = authHeaders({ 'Content-Type': 'application/json' });
                 opts.body = JSON.stringify(body);
+              } else {
+                opts.headers = authHeaders();
               }
               let res = await fetch(WORKER_URL + path, opts);
               if (res.status === 401) {
                 const refreshed = await doRefresh();
                 if (refreshed === 'expired') { showLogin(); return null; }
+                opts.headers = body
+                  ? authHeaders({ 'Content-Type': 'application/json' })
+                  : authHeaders();
                 res = await fetch(WORKER_URL + path, opts);
               }
               if (!res.ok) {
@@ -121,6 +175,7 @@
               const opts = {
                 method,
                 credentials: 'include',
+                headers: authHeaders(),
                 body: formData,
               };
               let res = await fetch(WORKER_URL + path, opts);
@@ -128,6 +183,7 @@
                 const refreshed = await doRefresh();
                 if (refreshed === 'expired') { showLogin(); throw new Error('Session berakhir, silakan login kembali'); }
                 // Retry setelah refresh (FormData bisa di-reuse)
+                opts.headers = authHeaders();
                 res = await fetch(WORKER_URL + path, opts);
                 if (res.status === 401) { showLogin(); throw new Error('Session berakhir, silakan login kembali'); }
               }
@@ -175,11 +231,12 @@
               const res = await fetch(WORKER_URL + '/auth/login', {
                 method: 'POST',
                 credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
+                headers: authHeaders({ 'Content-Type': 'application/json' }, { fallback: true }),
                 body: JSON.stringify({ email, password: pass }),
               });
               const data = await res.json();
               if (!res.ok) throw new Error(data.error || 'Login gagal');
+              saveBearerAuth(data);
 
               // Cookie sudah di-set oleh worker — JavaScript tidak bisa baca isinya
               currentEmail = data.email;
@@ -203,28 +260,40 @@
           }
 
           async function doRefresh() {
-            try {
-              const res = await fetch(WORKER_URL + '/auth/refresh', {
-                method: 'POST',
-                credentials: 'include',
-              });
-              if (res.status === 401 || res.status === 403) return 'expired';
-              if (res.ok) {
-                // Pulihkan state user dari response body (mencegah currentEmail kosong setelah reload)
-                const data = await res.json().catch(() => ({}));
-                if (data.email) {
-                  currentEmail      = data.email;
-                  _currentUserId    = data.userId || '';
-                  _userRole         = data.role   || 'cs';
-                  _userNama         = data.nama   || data.email;
-                  _userPermissions  = data.permissions || _DEFAULT_PERMISSIONS[_userRole] || ['dashboard'];
+            if (_refreshPromise) return _refreshPromise;
+            _refreshPromise = (async () => {
+              try {
+                if (SAFARI_AUTH_FALLBACK && !authStoreGet(AUTH_REFRESH_KEY)) return 'expired';
+                const res = await fetch(WORKER_URL + '/auth/refresh', {
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: authHeaders({}, { fallback: true, refresh: true }),
+                });
+                if (res.status === 401 || res.status === 403) {
+                  clearBearerAuth();
+                  return 'expired';
                 }
-                return 'ok';
+                if (res.ok) {
+                  // Pulihkan state user dari response body (mencegah currentEmail kosong setelah reload)
+                  const data = await res.json().catch(() => ({}));
+                  saveBearerAuth(data);
+                  if (data.email) {
+                    currentEmail      = data.email;
+                    _currentUserId    = data.userId || '';
+                    _userRole         = data.role   || 'cs';
+                    _userNama         = data.nama   || data.email;
+                    _userPermissions  = data.permissions || _DEFAULT_PERMISSIONS[_userRole] || ['dashboard'];
+                  }
+                  return 'ok';
+                }
+                return 'error';
+              } catch {
+                return 'error'; // network hiccup — jangan logout
+              } finally {
+                _refreshPromise = null;
               }
-              return 'error';
-            } catch {
-              return 'error'; // network hiccup — jangan logout
-            }
+            })();
+            return _refreshPromise;
           }
 
           function closeTbDropdowns() {
@@ -263,8 +332,10 @@
               await fetch(WORKER_URL + '/auth/logout', {
                 method: 'POST',
                 credentials: 'include',
+                headers: authHeaders({}, { refresh: true }),
               });
             } catch { }
+            clearBearerAuth();
             showLogin();
             M = [];
             S = [];
@@ -442,6 +513,7 @@
 
           function showLogin() {
             clearTimeout(refreshTimer);
+            clearBearerAuth();
             currentEmail = '';
             _userRole = 'cs';
             _userNama = '';
@@ -449,4 +521,3 @@
             document.getElementById('app').style.display = 'none';
             document.getElementById('login-page').classList.add('on');
           }
-

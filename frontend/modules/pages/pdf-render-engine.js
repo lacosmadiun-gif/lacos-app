@@ -201,7 +201,10 @@
           async function generatePdf(type, data, filename, fallbackFn, opts = {}) {
             let tpl = null;
             try {
-              const r = await fetch(WORKER_URL + '/pdf-templates/active/' + type, { credentials: 'include' });
+              const r = await fetch(WORKER_URL + '/pdf-templates/active/' + type, {
+                credentials: 'include',
+                headers: authHeaders(),
+              });
               if (r.ok) tpl = await r.json();
             } catch (_) {}
 

@@ -298,7 +298,7 @@
                 fetch(WORKER_URL + '/media/delete', {
                   method: 'POST',
                   credentials: 'include',
-                  headers: { 'Content-Type': 'application/json' },
+                  headers: authHeaders({ 'Content-Type': 'application/json' }),
                   body: JSON.stringify({ urls }),
                 }).catch(() => { });
               }

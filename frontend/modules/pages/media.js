@@ -193,7 +193,7 @@
             showConfirm('Hapus file ini?', 'File akan dihapus dari R2 secara permanen.', async () => {
               await fetch(WORKER_URL + '/media/delete', {
                 method: 'POST', credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
+                headers: authHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ urls: [f.url] }),
               });
               _mediaFiles = _mediaFiles.filter((_, i) => i !== _mediaPreviewIdx);
@@ -224,7 +224,7 @@
             showConfirm('Hapus file?', 'File akan dihapus dari R2 permanen.', async () => {
               await fetch(WORKER_URL + '/media/delete', {
                 method: 'POST', credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
+                headers: authHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ urls: [url] }),
               });
               _mediaFiles = _mediaFiles.filter(f => f.key !== key);

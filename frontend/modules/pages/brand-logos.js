@@ -76,7 +76,12 @@
               fd.append('folder', 'brand-logos');
               try {
                 const workerBase = (typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://db-app-worker.lacosmadiun.workers.dev');
-                const res = await fetch(workerBase + '/media/upload', { method: 'POST', body: fd, credentials: 'include' });
+                const res = await fetch(workerBase + '/media/upload', {
+                  method: 'POST',
+                  body: fd,
+                  credentials: 'include',
+                  headers: authHeaders(),
+                });
                 const json = await res.json();
                 if (json.url) {
                   const entry = await api('POST', '/brand-logos', { url: json.url, r2_key: json.key });
