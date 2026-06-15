@@ -34,6 +34,28 @@
               inp.dispatchEvent(new Event('input', { bubbles: true }));
               inp.dispatchEvent(new Event('change', { bubbles: true }));
             };
+            const safeStep = (dir) => {
+              const stepAttr = inp.getAttribute('step');
+              const canUseNativeStep = stepAttr !== 'any';
+              try {
+                if (canUseNativeStep) {
+                  if (dir > 0) inp.stepUp();
+                  else inp.stepDown();
+                  return;
+                }
+              } catch { }
+
+              const min = Number(inp.getAttribute('min'));
+              const max = Number(inp.getAttribute('max'));
+              const step = Number(stepAttr);
+              const delta = Number.isFinite(step) && step > 0 ? step : 1;
+              const current = Number(inp.value);
+              let next = (Number.isFinite(current) ? current : (Number.isFinite(min) ? min : 0)) + (dir * delta);
+              if (Number.isFinite(min)) next = Math.max(min, next);
+              if (Number.isFinite(max)) next = Math.min(max, next);
+              const decimals = String(delta).includes('.') ? String(delta).split('.')[1].length : 0;
+              inp.value = decimals ? next.toFixed(decimals).replace(/\.?0+$/, '') : String(next);
+            };
             const up = document.createElement('button');
             up.type = 'button';
             up.className = 'spin-btn';
@@ -43,7 +65,7 @@
             up.onmousedown = (e) => {
               e.preventDefault();
               if (!inp.readOnly) {
-                inp.stepUp();
+                safeStep(1);
                 fire();
               }
             };
@@ -56,7 +78,7 @@
             dn.onmousedown = (e) => {
               e.preventDefault();
               if (!inp.readOnly) {
-                inp.stepDown();
+                safeStep(-1);
                 fire();
               }
             };

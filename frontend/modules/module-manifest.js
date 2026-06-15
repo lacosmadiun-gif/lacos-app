@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260614-lazy-katalog-neon';
+  globalScope.APP_MODULE_VERSION = '20260615-safari-number-step';
 
   globalScope.APP_MODULE_SCRIPTS = [
     'core/runtime-config.js',
