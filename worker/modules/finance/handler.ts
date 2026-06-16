@@ -63,30 +63,24 @@ async function fetchCashFlowLedger(
   const coaToAccount = new Map(kasCoas.map(c => [c.id, c.linked_account_id]));
   const coaIds = kasCoas.map(c => c.id).join(',');
 
+  // Query journal_entries (top-level, not journal_lines) to bypass PostgREST max_rows cap.
+  // Embedded journal_lines are not subject to max_rows — all lines are returned per JE.
   const { data: jeData } = await sbFetch(
     env,
-    `/journal_entries?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&source_type=neq.transfer&select=id,tanggal&limit=5000`,
-  );
-  const jes = asArray<{ id: string; tanggal: string }>(jeData);
-  if (!jes.length) return { inflows: [], outflows: [] };
-
-  const jeMap = new Map(jes.map(j => [j.id, j.tanggal]));
-  const jeIds = jes.map(j => j.id).join(',');
-
-  const { data: lineData } = await sbFetch(
-    env,
-    `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=in.(${coaIds})&select=journal_entry_id,coa_id,debit,kredit&limit=20000`,
+    `/journal_entries?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&source_type=neq.transfer&select=tanggal,journal_lines(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&limit=5000`,
   );
 
   const inflows:  InflowEntry[]  = [];
   const outflows: OutflowEntry[] = [];
 
-  for (const l of asArray<{ journal_entry_id: string; coa_id: string; debit: number | string; kredit: number | string }>(lineData)) {
-    const accountId = coaToAccount.get(l.coa_id);
-    if (!accountId) continue;
-    const tanggal = jeMap.get(l.journal_entry_id) || from;
-    if (num(l.debit) > 0)  inflows.push({ tanggal, nominal: num(l.debit),  account_id: accountId } as unknown as InflowEntry);
-    if (num(l.kredit) > 0) outflows.push({ tanggal, nominal: num(l.kredit), account_id: accountId } as unknown as OutflowEntry);
+  type JeRow = { tanggal: string; journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> };
+  for (const je of asArray<JeRow>(jeData)) {
+    for (const l of (je.journal_lines || [])) {
+      const accountId = coaToAccount.get(l.coa_id);
+      if (!accountId) continue;
+      if (num(l.debit)  > 0) inflows.push( { tanggal: je.tanggal, nominal: num(l.debit),  account_id: accountId } as unknown as InflowEntry);
+      if (num(l.kredit) > 0) outflows.push({ tanggal: je.tanggal, nominal: num(l.kredit), account_id: accountId } as unknown as OutflowEntry);
+    }
   }
 
   return { inflows, outflows };
@@ -106,16 +100,20 @@ async function computeAccountBalances(
   const coaToAccount = new Map(kasCoas.map(c => [c.id, c.linked_account_id]));
   const coaIds = kasCoas.map(c => c.id).join(',');
 
-  const { data: lineData } = await sbFetch(
+  // Embed journal_lines via journal_entries to bypass PostgREST max_rows cap on top-level queries.
+  const { data: jeData } = await sbFetch(
     env,
-    `/journal_lines?coa_id=in.(${coaIds})&select=coa_id,debit,kredit&limit=50000`,
+    `/journal_entries?select=id,journal_lines(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&limit=5000`,
   );
 
+  type JeLineRow = { coa_id: string; debit: number | string; kredit: number | string };
   const netByAccount = new Map<string, number>();
-  for (const l of asArray<{ coa_id: string; debit: number | string; kredit: number | string }>(lineData)) {
-    const accountId = coaToAccount.get(l.coa_id);
-    if (!accountId) continue;
-    netByAccount.set(accountId, (netByAccount.get(accountId) || 0) + num(l.debit) - num(l.kredit));
+  for (const je of asArray<{ id: string; journal_lines?: JeLineRow[] }>(jeData)) {
+    for (const l of (je.journal_lines || [])) {
+      const accountId = coaToAccount.get(l.coa_id);
+      if (!accountId) continue;
+      netByAccount.set(accountId, (netByAccount.get(accountId) || 0) + num(l.debit) - num(l.kredit));
+    }
   }
 
   return accounts.map(a => ({
@@ -1110,20 +1108,17 @@ export function createFinanceHandler({
         ? (coaData[0] as { id: string }).id
         : null;
 
-      // 2. Compute cumulative 1-1300 balance as-of date (asset: debit normal)
+      // 2. Compute cumulative 1-1300 balance as-of date (asset: debit normal).
+      // Embed journal_lines to bypass PostgREST max_rows — avoids in.(large-id-list) URI issue too.
       let journalPersediaanBalance = 0;
       if (persediaanCoaId) {
         const { data: jeData } = await sbFetch(
           env,
-          `/journal_entries?tanggal=lte.${asOf}T23:59:59&select=id&limit=5000`,
+          `/journal_entries?tanggal=lte.${asOf}T23:59:59&select=id,journal_lines(debit,kredit)&journal_lines.coa_id=eq.${persediaanCoaId}&limit=5000`,
         );
-        const jeIds = asArray<{ id: string }>(jeData).map(j => j.id);
-        if (jeIds.length) {
-          const { data: lineData } = await sbFetch(
-            env,
-            `/journal_lines?journal_entry_id=in.(${jeIds.join(',')})&coa_id=eq.${persediaanCoaId}&select=debit,kredit&limit=20000`,
-          );
-          for (const l of asArray<{ debit: number | string; kredit: number | string }>(lineData)) {
+        type JeRow = { id: string; journal_lines?: Array<{ debit: number | string; kredit: number | string }> };
+        for (const je of asArray<JeRow>(jeData)) {
+          for (const l of (je.journal_lines || [])) {
             journalPersediaanBalance += num(l.debit) - num(l.kredit);
           }
         }
@@ -1150,25 +1145,20 @@ export function createFinanceHandler({
       const allocation: AllocationMap = new Map();
 
       if (persediaanCoaId) {
-        // Fetch all journal entries touching 1-1300 up to as_of, with source info
+        // Fetch purchase/order_done JEs with embedded 1-1300 lines — avoids separate journal_lines query
+        // and bypasses max_rows cap (embedded rows are not subject to it).
         const { data: jeAllData } = await sbFetch(
           env,
-          `/journal_entries?tanggal=lte.${asOf}T23:59:59&source_type=in.(purchase,order_done)&select=id,source_type,source_id&limit=5000`,
+          `/journal_entries?tanggal=lte.${asOf}T23:59:59&source_type=in.(purchase,order_done)&select=id,source_type,source_id,journal_lines(debit,kredit)&journal_lines.coa_id=eq.${persediaanCoaId}&limit=5000`,
         );
-        const jeAll = asArray<{ id: string; source_type: string; source_id: string | null }>(jeAllData);
+        type JeAllocRow = { id: string; source_type: string; source_id: string | null; journal_lines?: Array<{ debit: number | string; kredit: number | string }> };
+        const jeAll = asArray<JeAllocRow>(jeAllData);
 
         if (jeAll.length) {
-          const jeIds = jeAll.map(j => j.id).join(',');
-          // Fetch only 1-1300 lines for these entries
-          const { data: allocLineData } = await sbFetch(
-            env,
-            `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=eq.${persediaanCoaId}&select=journal_entry_id,debit,kredit&limit=20000`,
-          );
-          type AllocLine = { journal_entry_id: string; debit: number | string; kredit: number | string };
           const jeLineMap = new Map<string, number>(); // journal_entry_id → net (debit - kredit) on 1-1300
-          for (const l of asArray<AllocLine>(allocLineData)) {
-            const net = num(l.debit) - num(l.kredit);
-            jeLineMap.set(l.journal_entry_id, (jeLineMap.get(l.journal_entry_id) ?? 0) + net);
+          for (const je of jeAll) {
+            const net = (je.journal_lines || []).reduce((s, l) => s + num(l.debit) - num(l.kredit), 0);
+            if (net !== 0) jeLineMap.set(je.id, net);
           }
 
           // Group JEs by source type
