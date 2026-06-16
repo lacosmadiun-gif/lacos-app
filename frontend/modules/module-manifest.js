@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260615-no-preload-warnings';
+  globalScope.APP_MODULE_VERSION = '20260616-order-deadline-time';
 
   globalScope.APP_MODULE_SCRIPTS = [
     'core/runtime-config.js',

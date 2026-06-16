@@ -95,16 +95,21 @@
           }
           async function saveOrdCustomer(nama, custId) {
             if (!_oj) return;
-            const trimmed = nama.trim();
+            const trimmed = String(nama || '').trim();
             const cust = custId
-              ? CUSTOMERS.find((c) => c.id === custId)
+              ? CUSTOMERS.find((c) => String(c.id) === String(custId))
               : CUSTOMERS.find(
-                (c) => c.nama.toLowerCase() === trimmed.toLowerCase(),
+                (c) => String(c.nama || '').toLowerCase() === trimmed.toLowerCase(),
               );
+            const customerContact = cust ? {
+              customer_telp: String(cust.telepon || '').trim() || null,
+              customer_email: String(cust.email || '').trim() || null,
+            } : {};
             try {
               const updated = await api('PUT', `/orders/${_oj.id}`, {
                 customer_id: cust?.id || null,
                 customer_nama: trimmed || null,
+                ...customerContact,
               });
               _oj = setState('_oj', { ..._oj, ...updated });
               const idx = ORDERS.findIndex((o) => o.id === _oj.id);
@@ -112,6 +117,10 @@
               syncOrdRowPatch(_oj.id, {
                 customer_id: _oj.customer_id || null,
                 customer_nama: _oj.customer_nama || null,
+                ...(cust ? {
+                  customer_telp: _oj.customer_telp || null,
+                  customer_email: _oj.customer_email || null,
+                } : {}),
               });
               renderOrdModal(); // Re-evaluate button state after customer update
               rOrd();
@@ -148,6 +157,271 @@
               renderOrdModal();
               rOrd();
             } catch { }
+          }
+          let _ordTimePortal = null;
+          let _ordTimeHour = 9;
+          let _ordTimeMinute = 0;
+          let _ordTimeMode = 'hour';
+          let _ordTimeDragging = false;
+          let _ordTimePointerId = null;
+          let _ordTimeDragDial = null;
+
+          function _ordTimeNorm(val) {
+            const m = String(val || '').match(/^([01]?\d|2[0-3]):([0-5]\d)/);
+            if (!m) return '';
+            return String(Number(m[1])).padStart(2, '0') + ':' + m[2];
+          }
+
+          function _ordTimeEnsurePortal() {
+            if (_ordTimePortal) return _ordTimePortal;
+            _ordTimePortal = document.createElement('div');
+            _ordTimePortal.id = 'ord-time-pop';
+            _ordTimePortal.className = 'ord-time-pop';
+            document.body.appendChild(_ordTimePortal);
+            return _ordTimePortal;
+          }
+
+          function _ordTimeLabel() {
+            return String(_ordTimeHour).padStart(2, '0') + ':' + String(_ordTimeMinute).padStart(2, '0');
+          }
+
+          function _ordTimeDialCell(label, value, angleDeg, active, ring = 'outer') {
+            const radius = ring === 'inner' ? 62 : 92;
+            const rad = (angleDeg - 90) * Math.PI / 180;
+            const x = 50 + Math.cos(rad) * radius / 2.32;
+            const y = 50 + Math.sin(rad) * radius / 2.32;
+            return `<button type="button" class="ord-time-dial-cell ${ring}${active ? ' on' : ''}" data-value="${value}" style="left:${x}%;top:${y}%" tabindex="-1">${label}</button>`;
+          }
+
+          function _ordTimeHandAngle() {
+            return _ordTimeMode === 'hour' ? (_ordTimeHour % 12) * 30 : _ordTimeMinute * 6;
+          }
+
+          function _ordTimeHandWidth() {
+            return _ordTimeMode === 'hour' && (_ordTimeHour === 0 || _ordTimeHour > 12) ? 50 : 76;
+          }
+
+          function _ordTimeSyncDom() {
+            const pop = _ordTimePortal;
+            if (!pop) return;
+            const isHourMode = _ordTimeMode === 'hour';
+            const title = pop.querySelector('.ord-time-title');
+            const displayParts = pop.querySelectorAll('.ord-time-display-part');
+            const hand = pop.querySelector('.ord-time-hand');
+            if (title) title.textContent = isHourMode ? 'Pilih Jam' : 'Pilih Menit';
+            if (displayParts[0]) {
+              displayParts[0].textContent = String(_ordTimeHour).padStart(2, '0');
+              displayParts[0].classList.toggle('on', isHourMode);
+            }
+            if (displayParts[1]) {
+              displayParts[1].textContent = String(_ordTimeMinute).padStart(2, '0');
+              displayParts[1].classList.toggle('on', !isHourMode);
+            }
+            if (hand) {
+              hand.style.width = _ordTimeHandWidth() + 'px';
+              hand.style.transform = `rotate(${_ordTimeHandAngle() - 90}deg)`;
+            }
+            pop.querySelectorAll('.ord-time-dial-cell').forEach((cell) => {
+              const value = Number(cell.dataset.value || 0);
+              cell.classList.toggle('on', isHourMode ? value === _ordTimeHour : value === _ordTimeMinute);
+            });
+          }
+
+          function _ordTimeRender() {
+            const pop = _ordTimeEnsurePortal();
+            const isHourMode = _ordTimeMode === 'hour';
+            let cells = '';
+            if (isHourMode) {
+              const outerHours = Array.from({ length: 12 }, (_, i) => i + 1);
+              const innerHours = [0, ...Array.from({ length: 11 }, (_, i) => i + 13)];
+              cells = outerHours.map(h =>
+                _ordTimeDialCell(String(h), h, (h % 12) * 30, h === _ordTimeHour, 'outer')
+              ).join('') + innerHours.map(h =>
+                _ordTimeDialCell(String(h).padStart(2, '0'), h, (h % 12) * 30, h === _ordTimeHour, 'inner')
+              ).join('');
+            } else {
+              cells = Array.from({ length: 12 }, (_, i) => {
+                const m = i * 5;
+                return _ordTimeDialCell(String(m).padStart(2, '0'), m, m * 6, m === _ordTimeMinute);
+              }).join('');
+            }
+            pop.innerHTML = `
+              <div class="ord-time-top">
+                <div class="ord-time-title">${isHourMode ? 'Pilih Jam' : 'Pilih Menit'}</div>
+                <div class="ord-time-display">
+                  <button type="button" class="ord-time-display-part${isHourMode ? ' on' : ''}" onclick="_ordTimeSetMode('hour')">${String(_ordTimeHour).padStart(2, '0')}</button>
+                  <span>:</span>
+                  <button type="button" class="ord-time-display-part${!isHourMode ? ' on' : ''}" onclick="_ordTimeSetMode('minute')">${String(_ordTimeMinute).padStart(2, '0')}</button>
+                </div>
+              </div>
+              <div class="ord-time-dial" onpointerdown="_ordTimePointerDown(event)">
+                <div class="ord-time-hand" style="width:${_ordTimeHandWidth()}px;transform:rotate(${_ordTimeHandAngle() - 90}deg)"></div>
+                <div class="ord-time-hand-dot"></div>
+                ${cells}
+              </div>`;
+          }
+
+          function ordTimeToggle(event) {
+            event?.stopPropagation?.();
+            const btn = document.getElementById('ord-deadline-time-trigger');
+            if (!btn || btn.disabled) return;
+            const pop = _ordTimeEnsurePortal();
+            if (pop.classList.contains('on')) {
+              ordTimeClose();
+              return;
+            }
+            const current = _ordTimeNorm(document.getElementById('ord-deadline-time-inp')?.value || _oj?.deadline_time || '');
+            if (current) {
+              const [h, m] = current.split(':').map(Number);
+              const roundedMinute = Math.min(55, Math.round(m / 5) * 5);
+              _ordTimeHour = h;
+              _ordTimeMinute = roundedMinute;
+            }
+            _ordTimeMode = 'hour';
+            _ordTimeRender();
+            const r = btn.getBoundingClientRect();
+            pop.classList.add('on');
+            btn.classList.add('open');
+            const popW = pop.offsetWidth || 316;
+            const popH = pop.offsetHeight || 348;
+            let left = r.left;
+            let top = r.bottom + 6;
+            if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8;
+            if (top + popH > window.innerHeight - 8) top = r.top - popH - 6;
+            pop.style.left = Math.max(8, left) + 'px';
+            pop.style.top = Math.max(8, top) + 'px';
+          }
+
+          function ordTimeClose() {
+            if (_ordTimePortal) _ordTimePortal.classList.remove('on');
+            document.getElementById('ord-deadline-time-trigger')?.classList.remove('open');
+          }
+
+          function _ordTimeSetMode(mode) {
+            _ordTimeMode = mode === 'minute' ? 'minute' : 'hour';
+            _ordTimeRender();
+          }
+
+          function _ordTimePickFromPointer(event, commit = false) {
+            const targetDial = event.target?.closest?.('.ord-time-dial');
+            const dial = _ordTimeDragDial || document.querySelector('#ord-time-pop .ord-time-dial') || targetDial;
+            if (!dial) return;
+            const rect = dial.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const dx = event.clientX - cx;
+            const dy = event.clientY - cy;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const deg = (Math.atan2(dy, dx) * 180 / Math.PI + 450) % 360;
+            if (_ordTimeMode === 'hour') {
+              let hour = Math.round(deg / 30) % 12;
+              const innerRing = distance < rect.width * 0.31;
+              if (innerRing) hour = hour === 0 ? 0 : hour + 12;
+              else hour = hour === 0 ? 12 : hour;
+              _ordTimeHour = hour;
+              if (commit) {
+                _ordTimeMode = 'minute';
+                _ordTimeRender();
+              } else {
+                _ordTimeSyncDom();
+              }
+              return;
+            }
+            _ordTimeMinute = (Math.round(deg / 5) * 5) % 60;
+            _ordTimeSyncDom();
+            if (commit) {
+              _ordTimeCommitMinute();
+            }
+          }
+
+          function _ordTimePointerDown(event) {
+            if (!event.isPrimary) return;
+            event.preventDefault();
+            event.stopPropagation();
+            _ordTimeDragging = true;
+            _ordTimePointerId = event.pointerId;
+            _ordTimeDragDial = event.currentTarget;
+            _ordTimeDragDial.classList.add('dragging');
+            _ordTimeDragDial.setPointerCapture?.(event.pointerId);
+            _ordTimePickFromPointer(event, false);
+          }
+
+          function _ordTimePointerMove(event) {
+            if (!_ordTimeDragging) return;
+            if (_ordTimePointerId !== null && event.pointerId !== _ordTimePointerId) return;
+            event.preventDefault();
+            event.stopPropagation();
+            _ordTimePickFromPointer(event, false);
+          }
+
+          function _ordTimePointerUp(event) {
+            if (!_ordTimeDragging) return;
+            if (_ordTimePointerId !== null && event.pointerId !== _ordTimePointerId) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const shouldCommit = event.type !== 'pointercancel';
+            if (_ordTimeDragDial?.hasPointerCapture?.(event.pointerId)) {
+              _ordTimeDragDial.releasePointerCapture(event.pointerId);
+            }
+            _ordTimeDragDial?.classList.remove('dragging');
+            _ordTimeDragging = false;
+            _ordTimePointerId = null;
+            if (shouldCommit) _ordTimePickFromPointer(event, true);
+            _ordTimeDragDial = null;
+          }
+
+          function _ordTimeSetHour(hour) {
+            _ordTimeHour = Math.max(0, Math.min(23, Number(hour) || 0));
+            _ordTimeMode = 'minute';
+            _ordTimeRender();
+          }
+
+          function _ordTimeSetMinute(minute) {
+            _ordTimeMinute = Number(minute) || 0;
+            _ordTimeRender();
+            _ordTimeCommitMinute();
+          }
+
+          function _ordTimeCommitMinute() {
+            const picked = _ordTimeLabel();
+            const hidden = document.getElementById('ord-deadline-time-inp');
+            const label = document.getElementById('ord-deadline-time-label');
+            const trigger = document.getElementById('ord-deadline-time-trigger');
+            if (hidden) hidden.value = picked;
+            if (label) label.textContent = picked;
+            trigger?.classList.remove('ph');
+            setTimeout(async () => {
+              ordTimeClose();
+              await saveOrdDeadlineTime(picked);
+            }, 120);
+          }
+
+          async function saveOrdDeadlineTime(val) {
+            if (!_oj) return;
+            const clean = _ordTimeNorm(val);
+            try {
+              await api('PUT', `/orders/${_oj.id}`, { deadline_time: clean || null });
+              _oj.deadline_time = clean || null;
+              const idx = ORDERS.findIndex((o) => o.id === _oj.id);
+              if (idx >= 0) ORDERS[idx].deadline_time = _oj.deadline_time;
+              syncOrdRowPatch(_oj.id, { deadline_time: _oj.deadline_time });
+              renderOrdModal();
+              rOrd();
+            } catch { }
+          }
+
+          if (!window._ordTimeOutsideBound) {
+            window._ordTimeOutsideBound = true;
+            document.addEventListener('click', (event) => {
+              if (_ordTimePortal?.classList.contains('on')
+                && !event.target.closest('#ord-time-pop')
+                && !event.target.closest('.ord-time-wrap')) {
+                ordTimeClose();
+              }
+            }, true);
+            document.addEventListener('pointermove', _ordTimePointerMove, true);
+            document.addEventListener('pointerup', _ordTimePointerUp, true);
+            document.addEventListener('pointercancel', _ordTimePointerUp, true);
           }
           function oiPickEl(el) {
             _oiRef = {

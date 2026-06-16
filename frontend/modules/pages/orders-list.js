@@ -191,13 +191,15 @@
             dl.setHours(0, 0, 0, 0);
             const diff = Math.floor((dl - today) / 86400000);
             const dateText = new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+            const timeText = String(o.deadline_time || '').slice(0, 5);
+            const timeHtml = timeText ? `<span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${esc(timeText)}</span>` : '';
             if (diff < 0) {
-              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--danger-soft)"></span><span style="color:var(--danger-soft)">${dateText}</span><span class="ord-dl-tag" style="color:var(--danger-soft);background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.25)">LEWAT</span></div>`;
+              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--danger-soft)"></span><span style="color:var(--danger-soft)">${dateText}</span>${timeHtml}<span class="ord-dl-tag" style="color:var(--danger-soft);background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.25)">LEWAT</span></div>`;
             }
             if (diff <= 2) {
-              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--warning)"></span><span style="color:var(--warning)">${dateText}</span><span class="ord-dl-tag" style="color:var(--warning);background:rgba(251,146,60,.13);border:1px solid rgba(251,146,60,.25)">DEKAT</span></div>`;
+              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--warning)"></span><span style="color:var(--warning)">${dateText}</span>${timeHtml}<span class="ord-dl-tag" style="color:var(--warning);background:rgba(251,146,60,.13);border:1px solid rgba(251,146,60,.25)">DEKAT</span></div>`;
             }
-            return `<div class="ord-dl-cell"><span style="color:var(--text3)">${dateText}</span></div>`;
+            return `<div class="ord-dl-cell"><span style="color:var(--text3)">${dateText}</span>${timeHtml}</div>`;
           }
 
           function rOrdPayment(o) {
@@ -366,6 +368,7 @@
               'Status':       (STATUS_LABEL[o.status]?.label) || o.status || '',
               'Tipe':         o.order_type || '',
               'Deadline':     o.deadline || '',
+              'Jam Deadline': String(o.deadline_time || '').slice(0, 5),
               'Total (Rp)':   o._total || 0,
               'Terbayar (Rp)':o._paid  || 0,
               'Sisa (Rp)':    (o._total || 0) - (o._paid || 0),
