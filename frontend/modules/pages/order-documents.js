@@ -1,6 +1,6 @@
-          // ── NOTA / FAKTUR PDF ──
+﻿          // ── NOTA / FAKTUR PDF ──
           function _orderDocMoney(n) {
-            return n == null ? '-' : 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+            return n == null ? '-' : 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
           }
           function _orderDocDate(d) {
             const date = d ? new Date(d) : new Date();
@@ -487,7 +487,7 @@
             const W = 148, m = 14;
             let y = m;
             const fmtDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-            const money = (n) => n == null ? '-' : 'Rp ' + Math.round(n).toLocaleString('id-ID');
+            const money = (n) => n == null ? '-' : 'Rp ' + Math.round(n).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             const line = (x1, y1, x2, y2) => doc.line(x1, y1, x2, y2);
 
             // Header

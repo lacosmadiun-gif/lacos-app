@@ -1,4 +1,4 @@
-          async function loadProducts() {
+﻿          async function loadProducts() {
             try {
               const d = await api('GET', '/products');
               PRODUCTS = d || [];
@@ -301,7 +301,7 @@
           async function exportProdPDF(id) {
             const p = PRODUCTS.find((x) => x.id === id);
             if (!p) return;
-            const _m = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+            const _m = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             const hjRow = (m) => { const hpp = p.hpp || 0; return m < 100 ? Math.ceil(hpp / (1 - m / 100)) : hpp; };
             const data = {
               produk_nama: p.nama || '',
@@ -375,8 +375,8 @@
                 [
                   dim,
                   p.jumlah_pcs || 1,
-                  'Rp ' + Math.round(p.hpp || 0).toLocaleString('id-ID'),
-                  'Rp ' + Math.round(p.harga_jual || 0).toLocaleString('id-ID'),
+                  'Rp ' + Math.round(p.hpp || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
+                  'Rp ' + Math.round(p.harga_jual || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
                 ],
               ],
               theme: 'grid',
@@ -402,17 +402,17 @@
                 [
                   'Margin #1',
                   cfg.m1 + '%',
-                  'Rp ' + Math.round(hjRow(cfg.m1)).toLocaleString('id-ID'),
+                  'Rp ' + Math.round(hjRow(cfg.m1)).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
                 ],
                 [
                   'Margin #2',
                   cfg.m2 + '%',
-                  'Rp ' + Math.round(hjRow(cfg.m2)).toLocaleString('id-ID'),
+                  'Rp ' + Math.round(hjRow(cfg.m2)).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
                 ],
                 [
                   'Margin #3 (default)',
                   cfg.m3 + '%',
-                  'Rp ' + Math.round(hjRow(cfg.m3)).toLocaleString('id-ID'),
+                  'Rp ' + Math.round(hjRow(cfg.m3)).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
                 ],
               ],
               theme: 'striped',
@@ -442,10 +442,10 @@
                   r.snap_qty_beli || '—',
                   r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
                   r.snap_prop != null
-                    ? 'Rp ' + Math.round(r.snap_prop).toLocaleString('id-ID')
+                    ? 'Rp ' + Math.round(r.snap_prop).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})
                     : '—',
                   r.snap_beli != null
-                    ? 'Rp ' + Math.round(r.snap_beli).toLocaleString('id-ID')
+                    ? 'Rp ' + Math.round(r.snap_beli).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})
                     : '—',
                 ]),
                 foot: [
@@ -453,7 +453,7 @@
                     'Total HPP',
                     '',
                     '',
-                    'Rp ' + Math.round(totalProp).toLocaleString('id-ID'),
+                    'Rp ' + Math.round(totalProp).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
                     '',
                   ],
                 ],
@@ -965,8 +965,8 @@
             const isPcs = (p.pricing_model || 'area') === 'pcs';
             const rows = variants.length ? variants.map((v, i) => {
               const hargaLabel = isPcs
-                ? `Rp ${Number(v.harga_per_pcs || 0).toLocaleString('id-ID')}/pcs · min. ${v.min_order || 1} pcs`
-                : `Rp ${Number(v.harga_per_m2 || 0).toLocaleString('id-ID')}/m²`;
+                ? `Rp ${Number(v.harga_per_pcs || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}/pcs · min. ${v.min_order || 1} pcs`
+                : `Rp ${Number(v.harga_per_m2 || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}/m²`;
               return `<div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--border);border-bottom:${i < variants.length - 1 ? '0' : ''};border-radius:${i === 0 ? '8px 8px 0 0' : i === variants.length - 1 ? '0 0 8px 8px' : '0'}">
                 <div style="flex:1">
                   <div style="font-size:13px;font-weight:600">${esc(v.nama)}</div>
@@ -991,7 +991,7 @@
               <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--border);border-bottom:${i < list.length - 1 ? '0' : ''};border-radius:${i === 0 ? '8px 8px 0 0' : i === list.length - 1 ? '0 0 8px 8px' : '0'}">
                 <div style="flex:1">
                   <div style="font-size:13px;font-weight:600">${esc(f.nama)}</div>
-                  <div style="font-size:11px;color:var(--text3)">+Rp ${Number(f.harga_per_m2).toLocaleString('id-ID')}/m²${f.active ? '' : ' · <span style="color:var(--danger)">nonaktif</span>'}</div>
+                  <div style="font-size:11px;color:var(--text3)">+Rp ${Number(f.harga_per_m2).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}/m²${f.active ? '' : ' · <span style="color:var(--danger)">nonaktif</span>'}</div>
                 </div>
                 <button class="btn btn-sm btn-ghost" onclick="openEditFinishing('${f.id}','${p.id}')">Edit</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteFinishing('${f.id}','${p.id}')">×</button>

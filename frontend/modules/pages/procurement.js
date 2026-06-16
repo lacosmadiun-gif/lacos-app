@@ -1,4 +1,4 @@
-          // PENGADAAN (PURCHASE ORDER)
+﻿          // PENGADAAN (PURCHASE ORDER)
           // ══════════════════════════════════════════════════
           let PURCHASES = [], _poFilter = 'all', _poQ = '', _poEditId = null, _poItems = [], _poDetailId = null, _pengView = 'po';
 
@@ -51,7 +51,7 @@
               const st = PO_STATUS[p.status] || PO_STATUS.draft;
               const sup = p.suppliers?.nama || '—';
               const tgl = new Date(p.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-              const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID') : '—';
+              const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : '—';
               const poNomor = p.nomor_purchase || '—';
               return `<tr onclick="openPODetail('${p.id}')" style="cursor:pointer">
           <td style="font-weight:700;color:var(--accent);white-space:nowrap">${esc(poNomor)}</td>
@@ -143,7 +143,7 @@
                 </div>
                 <div>
                   <div class="peng-sum-label">Total PO</div>
-                  <div class="peng-sum-val">${totalPO.toLocaleString('id-ID')}</div>
+                  <div class="peng-sum-val">${totalPO.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</div>
                   <div class="peng-sum-sub">terkumpul</div>
                 </div>
               </div>
@@ -213,7 +213,7 @@
               const sup = p.suppliers?.nama || '-';
               const dateVal = p.created_at ? new Date(p.created_at) : null;
               const tgl = dateVal && !Number.isNaN(dateVal.getTime()) ? dateVal.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
-              const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID') : '-';
+              const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : '-';
               const poNomor = p.nomor_purchase || '-';
               const poArg = esc(JSON.stringify(poNomor));
               const tipeBadge = p.tipe === 'cash'
@@ -395,7 +395,7 @@
               if (!ACCOUNTS.length) await loadAkun().catch(() => { });
               _confirmPoId = id;
               const nomor = po.nomor_purchase || '—';
-              const total = po.total_amount ? ` — Rp ${Number(po.total_amount).toLocaleString('id-ID')}` : '';
+              const total = po.total_amount ? ` — Rp ${Number(po.total_amount).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}` : '';
               document.getElementById('confirm-po-info').textContent = `PO ${nomor} (Cash)${total} — uang keluar dari akun mana?`;
               csSetOptions('confirm-po-account', [{val:'', label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id, label:`${esc(a.nama)} (${a.tipe})`}))], '');
               oModal('mo-confirm-po');
@@ -480,8 +480,8 @@
               const itemsHtml = (po.purchase_items || []).map(i => `<tr>
           <td>${esc(i.materials?.nama || '—')}</td>
           <td class="tdr">${i.qty} ${i.materials?.u || ''}</td>
-          <td class="tdr">Rp ${Number(i.unit_cost || 0).toLocaleString('id-ID')}</td>
-          <td class="tdr">Rp ${(Number(i.qty) * Number(i.unit_cost || 0)).toLocaleString('id-ID')}</td>
+          <td class="tdr">Rp ${Number(i.unit_cost || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
+          <td class="tdr">Rp ${(Number(i.qty) * Number(i.unit_cost || 0)).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
         </tr>`).join('');
               // Fix #9: tampilkan tombol Void per receipt
               const receiptsHtml = (receipts || []).length ? (receipts || []).map(r => {
@@ -505,7 +505,7 @@
             <div style="font-size:12px"><span style="color:var(--text3)">Supplier:</span> <strong>${esc(sup)}</strong></div>
             <div style="font-size:12px"><span style="color:var(--text3)">Tipe:</span> ${po.tipe === 'cash' ? 'Cash' : 'Kredit'}</div>
             <div style="font-size:12px"><span style="color:var(--text3)">Status:</span> <span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
-            <div style="font-size:12px"><span style="color:var(--text3)">Total:</span> Rp ${Number(po.total_amount || 0).toLocaleString('id-ID')}</div>
+            <div style="font-size:12px"><span style="color:var(--text3)">Total:</span> Rp ${Number(po.total_amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</div>
           </div>
           ${voidInfoHtml}
           <div style="font-weight:600;font-size:12px;margin-bottom:6px">Item Dipesan</div>

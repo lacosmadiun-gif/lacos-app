@@ -1,4 +1,4 @@
-          const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
+﻿          const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
             draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
             confirmed: { label: 'Dikonfirmasi', color: 'var(--info)', bg: 'var(--info-dim)' },
             design_in_progress: { label: 'Sedang Didesain', color: '#a78bfa', bg: 'rgba(167,139,250,.13)' },
@@ -265,7 +265,7 @@
                 </div>
                 <div style="min-width:0">
                   <div class="ord-sum-label">${c.label}</div>
-                  <div class="ord-sum-val">${typeof c.val === 'number' ? c.val.toLocaleString('id-ID') : c.val}</div>
+                  <div class="ord-sum-val">${typeof c.val === 'number' ? c.val.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : c.val}</div>
                 </div>
               </div>`).join('');
           }

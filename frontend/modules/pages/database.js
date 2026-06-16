@@ -1,4 +1,4 @@
-          // ── DATABASE ──
+﻿          // ── DATABASE ──
           function buildPills() {
             document.getElementById('db-pills').innerHTML = [
               'semua',
@@ -46,7 +46,7 @@
               (m) => !m.h,
             ).length;
             const nilaiStok = M.reduce((s, m) => m.j === 'jasa' ? s : s + (m.sq || 0) * (m.h || 0), 0);
-            document.getElementById('dt-nilai').textContent = 'Rp ' + Math.round(nilaiStok).toLocaleString('id-ID');
+            document.getElementById('dt-nilai').textContent = 'Rp ' + Math.round(nilaiStok).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             let list = M.filter((m) => {
               const mj = dbF === 'semua' || m.j === dbF;
               const ms =
@@ -110,7 +110,7 @@
             if (totalSubEl) totalSubEl.textContent = `${fisik.length} fisik, ${jasa.length} jasa`;
             if (noPriceEl) noPriceEl.textContent = M.filter(m => !m.h).length;
             const nilaiStok = fisik.reduce((s, m) => s + (m.sq || 0) * (m.h || 0), 0);
-            if (valueEl) valueEl.textContent = 'Rp ' + Math.round(nilaiStok).toLocaleString('id-ID');
+            if (valueEl) valueEl.textContent = 'Rp ' + Math.round(nilaiStok).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             if (lowEl) lowEl.textContent = fisik.filter(m => m.sm > 0 && (m.sq || 0) < m.sm).length;
 
             let list = M.filter(m => {

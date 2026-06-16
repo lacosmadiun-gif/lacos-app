@@ -1,7 +1,7 @@
-          function _initPdfHandlebars() {
+﻿          function _initPdfHandlebars() {
             if (!window.Handlebars || Handlebars.__lacos_init) return;
             Handlebars.__lacos_init = true;
-            Handlebars.registerHelper('rupiah', v => 'Rp ' + Number(v).toLocaleString('id-ID'));
+            Handlebars.registerHelper('rupiah', v => 'Rp ' + Number(v).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}));
             Handlebars.registerHelper('date_id', v => new Date(v).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
             Handlebars.registerHelper('upper', v => String(v).toUpperCase());
             Handlebars.registerHelper('ifEq', function(a, b, opts) { return a === b ? opts.fn(this) : opts.inverse(this); });

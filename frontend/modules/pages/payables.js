@@ -1,4 +1,4 @@
-          // ── HUTANG DAGANG ──
+﻿          // ── HUTANG DAGANG ──
           let HUTANG = [], _hutangFilter = 'all', _hutangQ = '', _hutangBayarId = null, _hutangBayarSisa = 0;
 
           const HUTANG_STATUS = {
@@ -37,9 +37,9 @@
       </tr></thead><tbody>${list.map(h => {
               const st = HUTANG_STATUS[h.status] || HUTANG_STATUS.unpaid;
               const sup = h.suppliers?.nama || '—';
-              const total = 'Rp ' + Number(h.total_amount || 0).toLocaleString('id-ID');
-              const paid = 'Rp ' + Number(h.paid_amount || 0).toLocaleString('id-ID');
-              const sisa = 'Rp ' + Number(h.remaining_amount || 0).toLocaleString('id-ID');
+              const total = 'Rp ' + Number(h.total_amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
+              const paid = 'Rp ' + Number(h.paid_amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
+              const sisa = 'Rp ' + Number(h.remaining_amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
               // Fix #8: tampilkan tanggal
               const tgl = h.created_at ? new Date(h.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
               const po = PURCHASES.find(p => p.id === h.purchase_id);
@@ -99,7 +99,7 @@
                 alertEl.style.display = 'block';
                 alertEl.innerHTML = `<div class="peng-alert-bar">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                  <span><strong>${activeCount} hutang aktif</strong> - total outstanding Rp ${outstandingTotal.toLocaleString('id-ID')}</span>
+                  <span><strong>${activeCount} hutang aktif</strong> - total outstanding Rp ${outstandingTotal.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</span>
                 </div>`;
               } else {
                 alertEl.style.display = 'none';
@@ -110,7 +110,7 @@
             if (rcEl) {
               const totalOutstanding = list.filter(h => h.status !== 'paid').reduce((s, h) => s + Number(h.remaining_amount || 0), 0);
               const info = totalOutstanding > 0
-                ? `<span style="color:var(--warning);font-weight:700">Rp ${totalOutstanding.toLocaleString('id-ID')} outstanding</span>`
+                ? `<span style="color:var(--warning);font-weight:700">Rp ${totalOutstanding.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})} outstanding</span>`
                 : list.length
                   ? `<span style="color:var(--success-bright);font-weight:600">Semua lunas</span>`
                   : `<span style="color:var(--text2);font-weight:600">${pengMonthLabel(monthVal)}</span>`;
@@ -149,9 +149,9 @@
           <td style="font-size:10px;color:var(--text3);text-align:center">${i + 1}</td>
           <td style="font-weight:600">${esc(sup)}</td>
           <td>${poCell}</td>
-          <td class="tdr" style="font-size:12px">Rp ${total.toLocaleString('id-ID')}</td>
-          <td class="tdr" style="font-size:12px;color:var(--text2)">Rp ${paid.toLocaleString('id-ID')}</td>
-          <td class="tdr" style="font-size:12px;font-weight:700;color:${sisa > 0 ? 'var(--warning)' : 'var(--text3)'}">Rp ${sisa.toLocaleString('id-ID')}</td>
+          <td class="tdr" style="font-size:12px">Rp ${total.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
+          <td class="tdr" style="font-size:12px;color:var(--text2)">Rp ${paid.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
+          <td class="tdr" style="font-size:12px;font-weight:700;color:${sisa > 0 ? 'var(--warning)' : 'var(--text3)'}">Rp ${sisa.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
           <td>
             <div class="peng-pay-wrap">
               <div class="peng-pay-label" style="color:${payColor}">${payLabel}</div>
@@ -169,7 +169,7 @@
             _hutangBayarId = hutangId;
             _hutangBayarSisa = sisa;
             document.getElementById('mo-bayar-title').textContent = `Bayar Hutang — ${supNama}`;
-            document.getElementById('bayar-info').textContent = `Sisa hutang: Rp ${Number(sisa).toLocaleString('id-ID')}`;
+            document.getElementById('bayar-info').textContent = `Sisa hutang: Rp ${Number(sisa).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}`;
             document.getElementById('bayar-amount').value = sisa;
             document.getElementById('bayar-date').value = new Date().toISOString().slice(0, 10);
             document.getElementById('bayar-catatan').value = '';
@@ -181,7 +181,7 @@
           async function saveBayar() {
             const amount = parseFloat(document.getElementById('bayar-amount').value);
             if (!amount || amount <= 0) { toast('Nominal tidak valid', 'error'); return; }
-            if (amount > _hutangBayarSisa) { toast(`Melebihi sisa hutang Rp ${Number(_hutangBayarSisa).toLocaleString('id-ID')}`, 'error'); return; }
+            if (amount > _hutangBayarSisa) { toast(`Melebihi sisa hutang Rp ${Number(_hutangBayarSisa).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}`, 'error'); return; }
             const accountId = csVal('bayar-account');
             if (!accountId) { toast('Pilih akun sumber dulu', 'warn'); return; }
             const paid_date = document.getElementById('bayar-date').value;
@@ -219,7 +219,7 @@
                       const tgl = p.paid_date ? new Date(p.paid_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
                       return `<tr>
                         <td style="font-size:12px;white-space:nowrap">${tgl}</td>
-                        <td class="tdr" style="font-size:12px;font-weight:600">Rp ${Number(p.amount || 0).toLocaleString('id-ID')}</td>
+                        <td class="tdr" style="font-size:12px;font-weight:600">Rp ${Number(p.amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
                         <td style="font-size:12px;color:var(--text3)">${esc(p.catatan || '—')}</td>
                       </tr>`;
                     }).join('')
@@ -236,15 +236,15 @@
                 <div style="display:flex;gap:10px;margin-bottom:20px">
                   <div style="flex:1;background:var(--card2);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Total</div>
-                    <div style="font-size:15px;font-weight:800">Rp ${Number(hutang.total_amount || 0).toLocaleString('id-ID')}</div>
+                    <div style="font-size:15px;font-weight:800">Rp ${Number(hutang.total_amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</div>
                   </div>
                   <div style="flex:1;background:var(--card2);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Dibayar</div>
-                    <div style="font-size:15px;font-weight:800;color:var(--success-bright)">Rp ${Number(hutang.paid_amount || 0).toLocaleString('id-ID')}</div>
+                    <div style="font-size:15px;font-weight:800;color:var(--success-bright)">Rp ${Number(hutang.paid_amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</div>
                   </div>
                   <div style="flex:1;background:var(--card2);border-radius: var(--r-sm);padding:12px;text-align:center">
                     <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:4px">Sisa</div>
-                    <div style="font-size:15px;font-weight:800;color:${hutang.remaining_amount > 0 ? 'var(--warning)' : 'var(--success-bright)'}">${hutang.remaining_amount > 0 ? 'Rp ' + Number(hutang.remaining_amount).toLocaleString('id-ID') : 'Lunas'}</div>
+                    <div style="font-size:15px;font-weight:800;color:${hutang.remaining_amount > 0 ? 'var(--warning)' : 'var(--success-bright)'}">${hutang.remaining_amount > 0 ? 'Rp ' + Number(hutang.remaining_amount).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : 'Lunas'}</div>
                   </div>
                 </div>
                 <div style="font-weight:600;font-size:12px;margin-bottom:8px;color:var(--text2)">Riwayat Pembayaran</div>

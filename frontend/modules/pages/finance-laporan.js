@@ -1,4 +1,4 @@
-          // ── Laba Rugi (incl. toggle Per Bulan) ─────────────────────────────────
+﻿          // ── Laba Rugi (incl. toggle Per Bulan) ─────────────────────────────────
           let _plMode = 'ringkas';
 
           function _switchPlMode(mode) {
@@ -64,7 +64,7 @@
             }
 
             // Ringkas view
-            const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+            const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             const net = (d.pendapatan || 0) - (d.totalBeban || 0);
             const netColor = net >= 0 ? 'var(--success-bright)' : 'var(--accent2)';
             const cards = `<div style="display:flex;gap:0;border-bottom:1px solid var(--border)">

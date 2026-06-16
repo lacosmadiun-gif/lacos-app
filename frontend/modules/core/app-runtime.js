@@ -1,4 +1,4 @@
-          // ── PERMISSION HELPERS ──
+﻿          // ── PERMISSION HELPERS ──
           function hasPermission(perm) {
             return _userPermissions.includes('all') || _userPermissions.includes(perm);
           }
@@ -14,15 +14,15 @@
 
           // ── UTILS ──
           const idr = (n) =>
-            n == null ? '—' : 'Rp ' + Math.round(n).toLocaleString('id-ID');
+            n == null ? '—' : 'Rp ' + Math.round(n).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
           const idrN = (n) =>
-            n == null ? '—' : Math.round(n).toLocaleString('id-ID');
+            n == null ? '—' : Math.round(n).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
           const idrK = (n) => {
             if (n == null) return '—';
             if (n >= 1_000_000_000) return `Rp ${(n / 1_000_000_000).toFixed(1).replace('.0','').replace('.',',')} M`;
             if (n >= 1_000_000) return `Rp ${(n / 1_000_000).toFixed(1).replace('.',',')} jt`;
             if (n >= 1_000) return `Rp ${(n / 1_000).toFixed(0)} rb`;
-            return `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+            return `Rp ${Math.round(n).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}`;
           };
           const esc = (s) =>
             String(s || '')

@@ -1,4 +1,4 @@
-          // ── KEUANGAN CORE ─────────────────────────────────────────────────────────
+﻿          // ── KEUANGAN CORE ─────────────────────────────────────────────────────────
           let _finTab = 'transaksi';
           let _finData = null;
 
@@ -352,7 +352,7 @@
             const totalD    = data?.total_debit  || 0;
             const totalK    = data?.total_kredit || 0;
             const saldoAkhr = data?.saldo_akhir  || 0;
-            const fRp = n => 'Rp '+Number(n||0).toLocaleString('id-ID');
+            const fRp = n => 'Rp '+Number(n||0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             if (!lines.length) return '<div style="padding:24px;text-align:center;color:var(--text3)">Tidak ada transaksi dalam periode ini.</div>';
             let h = '<table style="width:100%;border-collapse:collapse">';
             h += '<thead><tr style="position:sticky;top:0;background:var(--card);z-index:1;border-bottom:2px solid var(--border)">';
@@ -385,6 +385,6 @@
             return h;
           }
 
-          function finRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+          function finRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}); }
           function finPct(n) { return Number(n || 0).toFixed(1) + '%'; }
           function finColor(n) { return Number(n) < 0 ? 'color:var(--danger)' : 'color:var(--accent)'; }
