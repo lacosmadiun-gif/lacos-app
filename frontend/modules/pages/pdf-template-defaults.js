@@ -151,8 +151,6 @@
 
           const _FIN_PDF_TEMPLATE_TYPES = [
             { key: 'laporan_keuangan_laba_rugi', finTab: 'pl', label: 'Laporan Laba Rugi', short: 'Laba Rugi', sub: 'Template PDF khusus sub-tab Laba Rugi', usage: 'Keuangan' },
-            { key: 'laporan_keuangan_rekap', finTab: 'rekap', label: 'Rekap Keuangan', short: 'Rekap', sub: 'Template PDF khusus sub-tab Rekap', usage: 'Keuangan' },
-            { key: 'laporan_keuangan_pos_akun', finTab: 'rekap-pos-akun', label: 'Rekap Pos Akun', short: 'Pos Akun', sub: 'Template PDF khusus sub-tab Pos Akun', usage: 'Keuangan' },
             { key: 'laporan_keuangan_per_order', finTab: 'pl-orders', label: 'Laba Rugi per Order', short: 'Per Order', sub: 'Template PDF khusus sub-tab Per Order', usage: 'Keuangan' },
             { key: 'laporan_keuangan_arus_kas', finTab: 'cashflow', label: 'Laporan Arus Kas', short: 'Arus Kas', sub: 'Template PDF khusus sub-tab Arus Kas', usage: 'Keuangan' },
             { key: 'laporan_keuangan_neraca', finTab: 'neraca', label: 'Neraca', short: 'Neraca', sub: 'Template PDF khusus sub-tab Neraca', usage: 'Keuangan' },

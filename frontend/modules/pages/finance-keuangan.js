@@ -255,10 +255,10 @@
             if (!body) return;
             body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3)">Memuat data...</div>';
             try {
-              if (_finTab === 'pl' || _finTab === 'rekap')
+              if (_finTab === 'pl') {
                 _finData = await api('GET', `/finance/pl?from=${from}&to=${to}`);
-              else if (_finTab === 'rekap-pos-akun')
-                _finData = await api('GET', `/finance/rekap-pos-akun?from=${from}&to=${to}`);
+                if (_plMode === 'bulanan') await loadFinPLAggregate(from, to);
+              }
               else if (_finTab === 'pl-orders') _finData = await api('GET', `/finance/pl-orders?from=${from}&to=${to}`);
               else if (_finTab === 'cashflow') _finData = await api('GET', `/finance/cashflow?from=${from}&to=${to}`);
               else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?to=${to}&from=${to.slice(0,4)+'-01-01'}`);
@@ -267,26 +267,18 @@
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'general-ledger') {
-                await loadFinGeneralLedger(null, from, to);
-                body.innerHTML = '<div id="laporan-cont"></div>';
-              }
-              else if (_finTab === 'pl-aggregate') {
-                await loadFinPLAggregate(from, to);
+                if (!FIN_TRIAL_BALANCE.length) await loadFinTrialBalance(from, to);
+                if (_glSelectedCoa) await loadFinGeneralLedger(_glSelectedCoa, from, to);
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'pl-comparative') {
                 await loadFinPLComparative();
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
-              else if (_finTab === 'inventory-reconciliation') {
-                await loadFinInventoryReconciliation(to);
-                body.innerHTML = '<div id="laporan-cont"></div>';
-              }
               else if (_finTab === 'close-period') {
-                await loadFinClosedPeriods();
+                await Promise.all([loadFinClosedPeriods(), loadFinInventoryReconciliation(to)]);
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
-              if (_finTab === 'rekap' && !ACCOUNTS.length) await loadAkun().catch(() => { });
               rKeuangan();
               rKeuSummary(from, to);
               rKeuSummaryAkun();
@@ -301,23 +293,12 @@
             const body = document.getElementById('laporan-body');
             if (!body) return;
             if (_finTab === 'pl') { if (_finData) body.innerHTML = rFinPL(_finData); }
-            else if (_finTab === 'rekap') { if (_finData) body.innerHTML = rFinRekap(_finData); }
-            else if (_finTab === 'rekap-pos-akun') {
-              if (_finData) {
-                body.innerHTML = rFinRekapPosAkun(_finData);
-                body.querySelectorAll('tr.pos-akun-row[data-coa-id]').forEach(tr => {
-                  tr.addEventListener('click', () => openGlDrawer(tr.dataset.coaId, tr.dataset.nama, tr.dataset.kode));
-                });
-              }
-            }
             else if (_finTab === 'pl-orders') { if (_finData) body.innerHTML = rFinPLOrders(_finData); }
             else if (_finTab === 'cashflow') { if (_finData) body.innerHTML = rFinCashFlow(_finData); }
             else if (_finTab === 'neraca') { if (_finData) body.innerHTML = rFinNeraca(_finData); }
             else if (_finTab === 'trial-balance') rFinTrialBalance();
             else if (_finTab === 'general-ledger') rFinGeneralLedger();
-            else if (_finTab === 'pl-aggregate') rFinPLAggregate();
             else if (_finTab === 'pl-comparative') rFinPLComparative();
-            else if (_finTab === 'inventory-reconciliation') rFinInventoryReconciliation();
             else if (_finTab === 'close-period') rFinPeriodClosing();
           }
 

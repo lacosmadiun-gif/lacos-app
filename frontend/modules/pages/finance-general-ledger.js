@@ -30,43 +30,81 @@
             loadFinGeneralLedger(coaId, from, to).then(() => rFinGeneralLedger());
           }
 
+          function _glCoaPickerHtml() {
+            const selected = FIN_TRIAL_BALANCE.find(c => c.coa_id === _glSelectedCoa);
+            const label = selected ? `${esc(selected.coa_kode)} - ${esc(selected.coa_nama)}` : 'Pilih akun...';
+            const items = FIN_TRIAL_BALANCE.filter(c => !c.is_header).map(c =>
+              `<div onclick="pickGlCoa('${esc(c.coa_id)}','${esc(c.coa_kode)} - ${esc(c.coa_nama)}')"
+                    style="padding:9px 12px;cursor:pointer;font-size:13px;border-radius:4px;"
+                    onmouseenter="this.style.background='var(--surface2)'" onmouseleave="this.style.background=''"
+                    data-gl-opt="${esc((c.coa_kode + ' ' + c.coa_nama).toLowerCase())}">
+                 <span style="color:var(--text3);font-size:11px;font-weight:700;margin-right:8px;">${esc(c.coa_kode)}</span>${esc(c.coa_nama)}
+               </div>`
+            ).join('');
+            return `
+              <div style="position:relative;" id="gl-picker-wrap">
+                <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Pilih Akun</label>
+                <div onclick="toggleGlPicker()" id="gl-picker-trigger"
+                     style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);cursor:pointer;font-size:13px;user-select:none;">
+                  <span id="gl-picker-label">${label}</span>
+                  <span style="color:var(--text3);font-size:11px;">▾</span>
+                </div>
+                <div id="gl-picker-drop"
+                     style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;background:var(--card);border:1px solid var(--border2);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);overflow:hidden;">
+                  <div style="padding:8px;">
+                    <input id="gl-picker-search" type="text" placeholder="Cari kode atau nama akun..."
+                           oninput="filterGlCoa(this.value)"
+                           style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-size:13px;outline:none;">
+                  </div>
+                  <div id="gl-picker-list" style="max-height:240px;overflow-y:auto;padding:0 4px 6px;">
+                    ${items}
+                  </div>
+                </div>
+              </div>`;
+          }
+
+          function toggleGlPicker() {
+            const drop = document.getElementById('gl-picker-drop');
+            if (!drop) return;
+            const open = drop.style.display !== 'none';
+            drop.style.display = open ? 'none' : 'block';
+            if (!open) {
+              const s = document.getElementById('gl-picker-search');
+              if (s) { s.value = ''; filterGlCoa(''); setTimeout(() => s.focus(), 50); }
+            }
+          }
+
+          function filterGlCoa(q) {
+            const term = (q || '').toLowerCase();
+            document.querySelectorAll('#gl-picker-list [data-gl-opt]').forEach(el => {
+              el.style.display = el.dataset.glOpt.includes(term) ? '' : 'none';
+            });
+          }
+
+          function pickGlCoa(coaId, label) {
+            document.getElementById('gl-picker-drop').style.display = 'none';
+            document.getElementById('gl-picker-label').textContent = label;
+            setGlCoa(coaId);
+          }
+
           function rFinGeneralLedger() {
             const cont = document.getElementById('laporan-cont');
             if (!cont) return;
 
-            // COA dropdown uses FIN_TRIAL_BALANCE rows — field names: coa_kode, coa_nama
-            // coa_id is not in trial balance rows; we use coa_kode as the lookup value for display
-            // but the GL endpoint needs coa_id (UUID). We store it in the data attribute.
-            const coaOptions = FIN_TRIAL_BALANCE.map(coa =>
-              `<option value="${esc(coa.coa_id || '')}" ${_glSelectedCoa === (coa.coa_id || '') ? 'selected' : ''}>${esc(coa.coa_kode)} - ${esc(coa.coa_nama)}</option>`
-            ).join('');
+            const pickerHtml = _glCoaPickerHtml();
 
             if (!FIN_GENERAL_LEDGER.length) {
-              cont.innerHTML = `
-                <div style="padding:20px;">
-                  <div style="margin-bottom:14px;">
-                    <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Pilih Akun</label>
-                    <select onchange="setGlCoa(this.value)" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);">
-                      <option value="">-- Pilih Akun --</option>
-                      ${coaOptions}
-                    </select>
-                  </div>
-                  <div class="empty-state"><p>Tidak ada data atau pilih akun terlebih dahulu</p></div>
-                </div>
-              `;
+              cont.innerHTML = `<div style="padding:20px;">${pickerHtml}<div class="empty-state" style="margin-top:20px;"><p>Pilih akun untuk melihat buku besar</p></div></div>`;
               return;
             }
 
-            // Backend pre-computes saldo_running per line — use it directly.
-            // Saldo awal from response for display.
-            const saldoAwal = FIN_GENERAL_LEDGER_DATA?.saldo_awal ?? 0;
+            const saldoAwal  = FIN_GENERAL_LEDGER_DATA?.saldo_awal  ?? 0;
             const saldoAkhir = FIN_GENERAL_LEDGER_DATA?.saldo_akhir ?? 0;
 
             const rows = FIN_GENERAL_LEDGER.map(line => {
               const debit  = line.debit  || 0;
               const kredit = line.kredit || 0;
               const saldo  = line.saldo_running ?? 0;
-
               return `
                 <tr style="border-bottom:1px solid var(--border);">
                   <td style="padding:10px 14px;font-size:13px;">${esc(line.tanggal || '-')}</td>
@@ -75,20 +113,13 @@
                   <td style="padding:10px 14px;text-align:right;">${debit  > 0 ? idr(debit)  : '-'}</td>
                   <td style="padding:10px 14px;text-align:right;">${kredit > 0 ? idr(kredit) : '-'}</td>
                   <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldo >= 0 ? 'var(--green)' : 'var(--err)'};">${idr(saldo)}</td>
-                </tr>
-              `;
+                </tr>`;
             });
 
-            const html = `
+            cont.innerHTML = `
               <div style="padding:20px;">
-                <div style="margin-bottom:14px;">
-                  <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Pilih Akun</label>
-                  <select onchange="setGlCoa(this.value)" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);">
-                    <option value="">-- Pilih Akun --</option>
-                    ${coaOptions}
-                  </select>
-                </div>
-                <div style="overflow-x:auto;">
+                ${pickerHtml}
+                <div style="overflow-x:auto;margin-top:20px;">
                   <table style="border-collapse:collapse;width:100%;">
                     <thead>
                       <tr style="background:var(--surface2);border-bottom:2px solid var(--border2);">
@@ -113,7 +144,16 @@
                     </tbody>
                   </table>
                 </div>
-              </div>
-            `;
-            cont.innerHTML = html;
+              </div>`;
+
+            // close picker on outside click
+            setTimeout(() => {
+              document.addEventListener('click', function _closePicker(e) {
+                if (!document.getElementById('gl-picker-wrap')?.contains(e.target)) {
+                  const d = document.getElementById('gl-picker-drop');
+                  if (d) d.style.display = 'none';
+                  document.removeEventListener('click', _closePicker);
+                }
+              });
+            }, 0);
           }

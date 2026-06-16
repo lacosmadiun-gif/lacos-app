@@ -1,82 +1,130 @@
-          // === Rekap Per Pos Akun (journal-based) ===
+          // ── Laba Rugi (incl. toggle Per Bulan) ─────────────────────────────────
+          let _plMode = 'ringkas';
 
-          function rFinRekapPosAkun(d) {
-            const rows = d?.rows || [];
-            if (!rows.length) return '<div class="card stagger" style="padding:32px;text-align:center;color:var(--text3)">Belum ada data jurnal untuk periode ini.</div>';
-            const tO = ['revenue','expense','asset','liability','equity'];
-            const tL = { revenue:'Pendapatan', expense:'Beban', asset:'Aset', liability:'Liabilitas', equity:'Ekuitas' };
-            const tC = { revenue:'var(--success)', expense:'var(--danger)', asset:'var(--info)', liability:'var(--warning)', equity:'var(--accent)' };
-            const sections = tO.map(tipe => {
-              const items = rows.filter(r=>r.tipe===tipe);
-              if (!items.length) return '';
-              const tD = items.reduce((s,r)=>s+Number(r.total_debit||0),0);
-              const tK = items.reduce((s,r)=>s+Number(r.total_kredit||0),0);
-              const ns = items.reduce((s,r)=>s+Number(r.saldo||0),0);
-              const col = tC[tipe];
-              return '<div class="card stagger" style="margin-bottom:10px">'+
-                '<div style="padding:10px 16px 8px;display:flex;align-items:center;gap:8px">'+
-                '<span style="font-size:11px;font-weight:700;text-transform:uppercase;background:'+col+'22;color:'+col+';padding:3px 10px;border-radius:10px">'+tL[tipe]+'</span>'+
-                '<span style="font-size:12px;font-weight:700;margin-left:auto">'+finRp(ns)+'</span></div>'+
-                '<table style="width:100%;border-collapse:collapse;table-layout:fixed">'+
-                '<colgroup><col style="width:11%"><col><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>'+
-                '<thead><tr style="border-bottom:1px solid var(--border);border-top:1px solid var(--border)">'+
-                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:left">Kode</th>'+
-                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:left">Nama Akun</th>'+
-                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:right">Debit</th>'+
-                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:right">Kredit</th>'+
-                '<th style="padding:6px 16px;font-size:11px;color:var(--text3);text-align:right">Saldo</th>'+
-                '</tr></thead><tbody>'+
-                items.map(r =>
-                  '<tr class="pos-akun-row" data-coa-id="'+(r.coa_id||'')+'" data-kode="'+r.kode+'" data-nama="'+r.nama+'" style="border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s" onmouseenter="this.style.background=\'var(--surface)\'" onmouseleave="this.style.background=\'\'">'+
-                  '<td style="padding:7px 16px;font-size:11px;font-family:monospace;color:var(--text3)">'+r.kode+'</td>'+
-                  '<td style="padding:7px 16px;font-size:12px">'+r.nama+'</td>'+
-                  '<td style="padding:7px 16px;font-size:12px;text-align:right">'+(r.total_debit?finRp(r.total_debit):'-')+'</td>'+
-                  '<td style="padding:7px 16px;font-size:12px;text-align:right">'+(r.total_kredit?finRp(r.total_kredit):'-')+'</td>'+
-                  '<td style="padding:7px 16px;font-size:12px;font-weight:700;text-align:right">'+finRp(r.saldo)+'</td>'+
-                  '</tr>'
-                ).join('')+
-                '<tr style="border-top:2px solid var(--border)">'+
-                '<td colspan="2" style="padding:8px 16px;font-size:12px;font-weight:700;color:var(--text3)">Total '+tL[tipe]+'</td>'+
-                '<td style="padding:8px 16px;font-size:12px;font-weight:700;text-align:right">'+finRp(tD)+'</td>'+
-                '<td style="padding:8px 16px;font-size:12px;font-weight:700;text-align:right">'+finRp(tK)+'</td>'+
-                '<td style="padding:8px 16px;font-size:12px;font-weight:800;text-align:right">'+finRp(ns)+'</td>'+
-                '</tr></tbody></table></div>';
-            }).join('');
-            const per = d?.period ? d.period.from + ' s/d ' + d.period.to : '';
-            return '<div class="card stagger" style="padding:12px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between">'+
-              '<div style="font-size:13px;font-weight:700">Rekap Per Pos Akun (Jurnal)</div>'+
-              '<div style="font-size:11px;color:var(--text3)">'+per+'</div></div>'+sections;
+          function _switchPlMode(mode) {
+            _plMode = mode;
+            const body = document.getElementById('laporan-body');
+            if (!body) return;
+            if (mode === 'bulanan' && !FIN_PL_AGGREGATE.length) {
+              body.innerHTML = rFinPL(_finData);
+              const from = document.getElementById('fin-from')?.value;
+              const to = document.getElementById('fin-to')?.value;
+              loadFinPLAggregate(from, to).then(() => { body.innerHTML = rFinPL(_finData); });
+            } else {
+              body.innerHTML = rFinPL(_finData);
+            }
           }
 
-
-          // ── Laba Rugi Aggregate ──────────────────────────────────────────────────
           function rFinPL(d) {
-            const row = (label, val, isBold, accent) => {
-              const s = isBold
-                ? `border-top:2px solid var(--border);padding:12px 16px;font-weight:800;font-size:14px`
-                : `border-bottom:1px solid var(--border);padding:8px 16px`;
-              return `<tr>
-          <td style="${s}">${label}</td>
-          <td style="${s};text-align:right;${accent || ''}">${finRp(val)}</td>
-        </tr>`;
+            const btnStyle = (active) =>
+              `padding:5px 14px;font-size:11px;font-weight:700;border-radius:20px;cursor:pointer;border:1px solid ${active ? 'var(--acc)' : 'var(--border)'};background:${active ? 'var(--acc)' : 'var(--surface)'};color:${active ? '#fff' : 'var(--text2)'}`;
+            const toggle = `<div style="display:flex;gap:6px">
+              <button onclick="_switchPlMode('ringkas')" style="${btnStyle(_plMode==='ringkas')}">Ringkas</button>
+              <button onclick="_switchPlMode('bulanan')" style="${btnStyle(_plMode==='bulanan')}">Per Bulan</button>
+            </div>`;
+            const header = `<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0">\
+<div style="font-size:13px;font-weight:700">Laporan Laba Rugi</div>${toggle}</div>`;
+
+            if (_plMode === 'bulanan') {
+              if (!FIN_PL_AGGREGATE.length) {
+                return `<div class="card stagger">${header}<div style="padding:28px;text-align:center;color:var(--text3)">Memuat...</div></div>`;
+              }
+              let cumRev = 0, cumCogs = 0, cumOpExp = 0;
+              const monthRows = FIN_PL_AGGREGATE.map(row => {
+                cumRev  += (row.revenue || 0);
+                cumCogs += (row.cogs || 0);
+                cumOpExp += (row.operating_expense || 0);
+                const gross  = (row.revenue || 0) - (row.cogs || 0);
+                const net    = gross - (row.operating_expense || 0);
+                const ytdNet = (cumRev - cumCogs) - cumOpExp;
+                const nc = net > 0 ? 'var(--green)' : net < 0 ? 'var(--err)' : 'var(--text2)';
+                return `<tr style="border-bottom:1px solid var(--border)">
+                  <td style="padding:10px 14px;font-weight:600">${esc(row.period || '-')}</td>
+                  <td style="padding:10px 14px;text-align:right;color:var(--green);font-weight:600">${finRp(row.revenue||0)}</td>
+                  <td style="padding:10px 14px;text-align:right;color:var(--err)">${finRp(row.cogs||0)}</td>
+                  <td style="padding:10px 14px;text-align:right">${finRp(gross)}</td>
+                  <td style="padding:10px 14px;text-align:right">${finRp(row.operating_expense||0)}</td>
+                  <td style="padding:10px 14px;text-align:right;color:${nc};font-weight:700">${finRp(net)}</td>
+                  <td style="padding:10px 14px;text-align:right;color:var(--text2)">${finRp(cumRev)}</td>
+                  <td style="padding:10px 14px;text-align:right;color:var(--text2);font-weight:600">${finRp(ytdNet)}</td>
+                </tr>`;
+              }).join('');
+              const th = s => `<th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase">${s}</th>`;
+              return `<div class="card stagger">${header}
+                <div style="overflow-x:auto;padding-top:12px">
+                  <table style="border-collapse:collapse;width:100%;min-width:700px">
+                    <thead><tr style="background:var(--surface2);border-bottom:2px solid var(--border2)">
+                      <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase">Periode</th>
+                      ${th('Pendapatan')}${th('HPP')}${th('Laba Kotor')}${th('Beban Operasional')}${th('Laba Bersih')}${th('YTD Pendapatan')}${th('YTD Laba Bersih')}
+                    </tr></thead>
+                    <tbody>${monthRows}</tbody>
+                  </table>
+                </div>
+              </div>`;
+            }
+
+            // Ringkas view
+            const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+            const net = (d.pendapatan || 0) - (d.totalBeban || 0);
+            const netColor = net >= 0 ? 'var(--success-bright)' : 'var(--accent2)';
+            const cards = `<div style="display:flex;gap:0;border-bottom:1px solid var(--border)">
+              <div style="flex:1;padding:12px 16px;border-right:1px solid var(--border)">
+                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Total Masuk</div>
+                <div style="font-size:16px;font-weight:700;color:var(--success-bright)">${rp(d.pendapatan)}</div>
+              </div>
+              <div style="flex:1;padding:12px 16px;border-right:1px solid var(--border)">
+                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Total Keluar</div>
+                <div style="font-size:16px;font-weight:700;color:var(--accent2)">${rp(d.totalBeban)}</div>
+              </div>
+              <div style="flex:1;padding:12px 16px">
+                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Net</div>
+                <div style="font-size:16px;font-weight:700;color:${netColor}">${rp(net)}</div>
+              </div>
+            </div>`;
+
+            const plRow = (label, val, isBold, accent) => {
+              const s = isBold ? `border-top:2px solid var(--border);padding:12px 16px;font-weight:800;font-size:14px` : `border-bottom:1px solid var(--border);padding:8px 16px`;
+              return `<tr><td style="${s}">${label}</td><td style="${s};text-align:right;${accent||''}">${finRp(val)}</td></tr>`;
             };
-            const section = label => `<tr><td colspan="2" style="padding:6px 16px 2px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-top:1px solid var(--border)">${label}</td></tr>`;
-            return `
-        <div class="card stagger">
-          <div style="padding:14px 16px 8px;font-size:13px;font-weight:700">Laporan Laba Rugi</div>
-          <table style="width:100%;border-collapse:collapse">
-            <tbody>
-              ${section('Pendapatan')}
-              ${row('Total Penerimaan', d.pendapatan)}
-              ${section('Beban')}
-              ${row('HPP Penjualan', d.bebanHPP)}
-              ${row('Beban Lainnya', d.bebanLain)}
-              ${row('Total Beban', d.totalBeban)}
-              ${row('Laba Bersih', d.labaBersih, true, finColor(d.labaBersih))}
-            </tbody>
-          </table>
-        </div>
-        `;
+            const plSec = lbl => `<tr><td colspan="2" style="padding:6px 16px 2px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-top:1px solid var(--border)">${lbl}</td></tr>`;
+            const plTable = `<table style="width:100%;border-collapse:collapse"><tbody>
+              ${plSec('Pendapatan')}${plRow('Total Penerimaan', d.pendapatan)}
+              ${plSec('Beban')}${plRow('HPP Penjualan', d.bebanHPP)}${plRow('Beban Lainnya', d.bebanLain)}${plRow('Total Beban', d.totalBeban)}
+              ${plRow('Laba Bersih', d.labaBersih, true, finColor(d.labaBersih))}
+            </tbody></table>`;
+
+            const lainEntries = (d.entries?.outflow || []).filter(e => !e.kategori);
+            const cats = [
+              { label: 'HPP Penjualan', val: d.bebanHPP, color: '#a78bfa', drilldown: null },
+              { label: 'Pengeluaran Lainnya', val: d.bebanLain, color: '#94a3b8', drilldown: lainEntries },
+            ].filter(c => c.val > 0);
+            const breakdownRows = cats.map(c => {
+              const pct = d.totalBeban > 0 ? Math.round((c.val / d.totalBeban) * 100) : 0;
+              const hasDrill = c.drilldown && c.drilldown.length > 0;
+              const drillId = 'pl-drill-' + c.label.replace(/\s/g, '_');
+              const drillHtml = hasDrill ? c.drilldown.map(e => `
+                <div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)">
+                  <span style="font-size:11px;color:var(--text3);white-space:nowrap">${(e.tanggal||'').slice(0,10)}</span>
+                  <span style="flex:1;font-size:11px">${esc(e.keterangan||'—')}</span>
+                  <span style="font-size:11px;font-weight:600;white-space:nowrap">${rp(e.nominal)}</span>
+                </div>`).join('') : '';
+              return `<div style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;${hasDrill?'cursor:pointer':''}" ${hasDrill?`onclick="var el=document.getElementById('${drillId}');el.style.display=el.style.display==='none'?'block':'none'"`:''}>
+                  <span style="font-size:12px;font-weight:500">${c.label}${hasDrill?' <span style="font-size:10px;color:var(--text3)">▾</span>':''}</span>
+                  <span style="font-size:12px;font-weight:600">${rp(c.val)} <span style="font-size:10px;color:var(--text3);font-weight:400">(${pct}%)</span></span>
+                </div>
+                <div style="height:6px;border-radius:4px;background:var(--border);overflow:hidden">
+                  <div style="height:100%;width:${pct}%;background:${c.color};border-radius:4px;transition:width .4s"></div>
+                </div>
+                ${hasDrill?`<div id="${drillId}" style="display:none;margin-top:8px;padding:4px 8px;background:var(--card2);border-radius:6px">${drillHtml}</div>`:''}
+              </div>`;
+            }).join('');
+            const breakdown = breakdownRows ? `<div style="padding:14px 16px;border-top:1px solid var(--border)">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:12px">Breakdown Pengeluaran</div>
+              ${breakdownRows}
+            </div>` : '';
+
+            return `<div class="card stagger">${header}${cards}${plTable}${breakdown}</div>`;
           }
 
           function rFinLedger(inflows, outflows) {
@@ -101,90 +149,6 @@
           </tr>`).join('')}
         </tbody>
       </table></div>`;
-          }
-
-          // ── Rekap Per Pos Akun ───────────────────────────────────────────────────
-          function rFinRekap(d) {
-            const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-            const net = d.pendapatan - d.totalBeban;
-            const netColor = net >= 0 ? 'var(--success-bright)' : 'var(--accent2)';
-
-            // Summary cards
-            const cards = `
-        <div class="card stagger" style="display:flex;gap:0;padding:0;overflow:hidden;margin-bottom:10px">
-          <div style="flex:1;padding:14px 16px;border-right:1px solid var(--border)">
-            <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Total Masuk</div>
-            <div style="font-size:18px;font-weight:700;color:var(--success-bright)">${rp(d.pendapatan)}</div>
-          </div>
-          <div style="flex:1;padding:14px 16px;border-right:1px solid var(--border)">
-            <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Total Keluar</div>
-            <div style="font-size:18px;font-weight:700;color:var(--accent2)">${rp(d.totalBeban)}</div>
-          </div>
-          <div style="flex:1;padding:14px 16px">
-            <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Net</div>
-            <div style="font-size:18px;font-weight:700;color:${netColor}">${rp(net)}</div>
-          </div>
-        </div>`;
-
-            // Outflow by kategori
-            const lainEntries = (d.entries?.outflow || []).filter(e => !e.kategori);
-            const cats = [
-              { label: 'HPP Penjualan', val: d.bebanHPP, color: '#a78bfa', drilldown: null },
-              { label: 'Pengeluaran Lainnya', val: d.bebanLain, color: '#94a3b8', drilldown: lainEntries },
-            ].filter(c => c.val > 0);
-
-            const outRows = cats.length ? cats.map(c => {
-              const pct = d.totalBeban > 0 ? Math.round((c.val / d.totalBeban) * 100) : 0;
-              const hasDrill = c.drilldown && c.drilldown.length > 0;
-              const drillId = 'rekap-drill-' + c.label.replace(/\s/g, '_');
-              const drillRows = hasDrill ? c.drilldown.map(e => `
-                <div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)">
-                  <span style="font-size:11px;color:var(--text3);white-space:nowrap">${(e.tanggal||'').slice(0,10)}</span>
-                  <span style="flex:1;font-size:11px">${esc(e.keterangan || '—')}</span>
-                  <span style="font-size:11px;font-weight:600;white-space:nowrap">${rp(e.nominal)}</span>
-                </div>`).join('') : '';
-              return `<div style="margin-bottom:10px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:4px;${hasDrill ? 'cursor:pointer' : ''}" ${hasDrill ? `onclick="var el=document.getElementById('${drillId}');el.style.display=el.style.display==='none'?'block':'none'"` : ''}>
-            <span style="font-size:12px;font-weight:500">${c.label}${hasDrill ? ' <span style="font-size:10px;color:var(--text3)">▾</span>' : ''}</span>
-            <span style="font-size:12px;font-weight:600">${rp(c.val)} <span style="font-size:10px;color:var(--text3);font-weight:400">(${pct}%)</span></span>
-          </div>
-          <div style="height:6px;border-radius:4px;background:var(--border);overflow:hidden">
-            <div style="height:100%;width:${pct}%;background:${c.color};border-radius:4px;transition:width .4s"></div>
-          </div>
-          ${hasDrill ? `<div id="${drillId}" style="display:none;margin-top:8px;padding:4px 8px;background:var(--card2);border-radius:6px">${drillRows}</div>` : ''}
-        </div>`;
-            }).join('') : `<div style="color:var(--text3);font-size:12px;padding:8px 0">Tidak ada pengeluaran</div>`;
-
-            // Inflow by account
-            const inflowEntries = Array.isArray(d.entries?.inflow) ? d.entries.inflow : [];
-            const byAccount = new Map();
-            for (const e of inflowEntries) {
-              const aid = e.account_id || '__none__';
-              byAccount.set(aid, (byAccount.get(aid) || 0) + Number(e.nominal || 0));
-            }
-            const acctMap = Object.fromEntries(ACCOUNTS.map(a => [a.id, a.nama + ' (' + a.tipe + ')']));
-            const acctRows = [...byAccount.entries()]
-              .sort((a, b) => b[1] - a[1])
-              .map(([aid, total]) => {
-                const nama = aid === '__none__' ? 'Belum terhubung akun' : (acctMap[aid] || 'Akun tidak dikenal');
-                const pct = d.pendapatan > 0 ? Math.round((total / d.pendapatan) * 100) : 0;
-                return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
-            <span style="font-size:12px;color:${aid === '__none__' ? 'var(--text3)' : 'var(--text)'}">${esc(nama)}</span>
-            <span style="font-size:12px;font-weight:600">${rp(total)} <span style="font-size:10px;color:var(--text3);font-weight:400">(${pct}%)</span></span>
-          </div>`;
-              }).join('');
-
-            return `${cards}
-        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
-          <div class="card stagger" style="padding:14px 16px">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:12px">Pengeluaran per Kategori</div>
-            ${outRows}
-          </div>
-          <div class="card stagger" style="padding:14px 16px">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:12px">Penerimaan per Akun</div>
-            ${acctRows || '<div style="color:var(--text3);font-size:12px;padding:8px 0">Tidak ada data</div>'}
-          </div>
-        </div>`;
           }
 
           // ── Laba Rugi Per Order ──────────────────────────────────────────────────
@@ -327,8 +291,6 @@
           // ── PDF Export ───────────────────────────────────────────────────────────
           const _FIN_PDF_TITLES = {
             pl: 'Laporan Laba Rugi',
-            rekap: 'Rekap Keuangan',
-            'rekap-pos-akun': 'Rekap Pos Akun',
             'pl-orders': 'Laba Rugi per Order',
             cashflow: 'Laporan Arus Kas',
             neraca: 'Neraca',
@@ -597,55 +559,6 @@
                 ],
                 theme: 'plain', styles: { fontSize: 10, cellPadding: 3 },
                 columnStyles: { 1: { halign: 'right' } },
-              });
-            } else if (_finTab === 'rekap') {
-              doc.autoTable({
-                startY: y, margin: { left: margin, right: margin },
-                body: [
-                  ['Total Masuk', pdfData.total_masuk],
-                  ['Total Keluar', pdfData.total_keluar],
-                  [{ content: 'NET', styles: { fontStyle: 'bold' } }, { content: pdfData.net, styles: { fontStyle: 'bold', halign: 'right' } }],
-                ],
-                theme: 'striped', styles: { fontSize: 10, cellPadding: 3 },
-                columnStyles: { 1: { halign: 'right' } },
-              });
-              y = (doc.lastAutoTable?.finalY || y) + 8;
-              doc.autoTable({
-                startY: y, margin: { left: margin, right: margin },
-                head: [['Pengeluaran per Kategori', 'Nominal', '%']],
-                body: pdfData.rekap_kategori.map(r => [r.kategori, r.nominal, r.pct]),
-                theme: 'striped', styles: { fontSize: 9, cellPadding: 2.5 },
-                headStyles: { fillColor: [50, 50, 50] },
-                columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
-              });
-              y = (doc.lastAutoTable?.finalY || y) + 8;
-              doc.autoTable({
-                startY: y, margin: { left: margin, right: margin },
-                head: [['Penerimaan per Akun', 'Nominal', '%']],
-                body: pdfData.rekap_akun.map(r => [r.akun, r.nominal, r.pct]),
-                theme: 'striped', styles: { fontSize: 9, cellPadding: 2.5 },
-                headStyles: { fillColor: [50, 50, 50] },
-                columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
-              });
-            } else if (_finTab === 'rekap-pos-akun') {
-              const body = [];
-              for (const group of pdfData.pos_akun_groups) {
-                body.push([{ content: group.tipe, colSpan: 5, styles: { fontStyle: 'bold', fillColor: [240, 240, 240] } }]);
-                for (const r of group.rows) body.push([r.kode, r.nama, r.debit, r.kredit, r.saldo]);
-                body.push([
-                  { content: 'Total ' + group.tipe, colSpan: 2, styles: { fontStyle: 'bold' } },
-                  { content: group.total_debit, styles: { fontStyle: 'bold', halign: 'right' } },
-                  { content: group.total_kredit, styles: { fontStyle: 'bold', halign: 'right' } },
-                  { content: group.total_saldo, styles: { fontStyle: 'bold', halign: 'right' } },
-                ]);
-              }
-              doc.autoTable({
-                startY: y, margin: { left: margin, right: margin },
-                head: [['Kode', 'Nama Akun', 'Debit', 'Kredit', 'Saldo']],
-                body,
-                theme: 'plain', styles: { fontSize: 8, cellPadding: 2 },
-                headStyles: { fillColor: [50, 50, 50] },
-                columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
               });
             } else if (_finTab === 'pl-orders') {
               doc.autoTable({
