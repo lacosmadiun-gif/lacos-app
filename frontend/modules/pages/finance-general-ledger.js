@@ -95,58 +95,95 @@
 
             if (!FIN_GENERAL_LEDGER.length) {
               cont.innerHTML = `<div style="padding:20px;">${pickerHtml}<div class="empty-state" style="margin-top:20px;"><p>Pilih akun untuk melihat buku besar</p></div></div>`;
+              _glBindOutsideClick();
               return;
             }
 
-            const saldoAwal  = FIN_GENERAL_LEDGER_DATA?.saldo_awal  ?? 0;
-            const saldoAkhir = FIN_GENERAL_LEDGER_DATA?.saldo_akhir ?? 0;
+            const saldoAwal   = FIN_GENERAL_LEDGER_DATA?.saldo_awal   ?? 0;
+            const saldoAkhir  = FIN_GENERAL_LEDGER_DATA?.saldo_akhir  ?? 0;
+            const totalDebit  = FIN_GENERAL_LEDGER_DATA?.total_debit  ?? 0;
+            const totalKredit = FIN_GENERAL_LEDGER_DATA?.total_kredit ?? 0;
+            const coaObj      = FIN_GENERAL_LEDGER_DATA?.coa ?? {};
+            const coaTipe     = coaObj.tipe || coaObj.coa_tipe || '';
+            const coaNama     = coaObj.nama || coaObj.coa_nama || '';
+            const coaKode     = coaObj.kode || coaObj.coa_kode || '';
 
-            const rows = FIN_GENERAL_LEDGER.map(line => {
+            // saldo merah/hijau sesuai normal balance akun
+            const DEBIT_NORMAL = ['asset', 'expense'];
+            const isDebitNormal = DEBIT_NORMAL.includes(coaTipe);
+            const saldoColor = saldo => {
+              if (saldo === 0) return 'var(--text2)';
+              return isDebitNormal
+                ? (saldo > 0 ? 'var(--green)' : 'var(--err)')
+                : (saldo < 0 ? 'var(--green)' : 'var(--err)');
+            };
+
+            const rows = FIN_GENERAL_LEDGER.map((line, i) => {
               const debit  = line.debit  || 0;
               const kredit = line.kredit || 0;
               const saldo  = line.saldo_running ?? 0;
+              const bg     = i % 2 === 1 ? 'background:var(--surface);' : '';
               return `
-                <tr style="border-bottom:1px solid var(--border);">
-                  <td style="padding:10px 14px;font-size:13px;">${esc(line.tanggal || '-')}</td>
-                  <td style="padding:10px 14px;color:var(--text3);font-size:12px;">${esc(line.nomor_je || '-')}</td>
-                  <td style="padding:10px 14px;">${esc(line.keterangan || '-')}</td>
-                  <td style="padding:10px 14px;text-align:right;">${debit  > 0 ? idr(debit)  : '-'}</td>
-                  <td style="padding:10px 14px;text-align:right;">${kredit > 0 ? idr(kredit) : '-'}</td>
-                  <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldo >= 0 ? 'var(--green)' : 'var(--err)'};">${idr(saldo)}</td>
+                <tr style="${bg}border-bottom:1px solid var(--border);">
+                  <td style="padding:9px 14px;font-size:12px;white-space:nowrap;">${esc(line.tanggal || '-')}</td>
+                  <td style="padding:9px 14px;color:var(--text3);font-size:11px;font-family:monospace;">${esc(line.nomor_je || '-')}</td>
+                  <td style="padding:9px 14px;font-size:13px;">${esc(line.keterangan || '-')}</td>
+                  <td style="padding:9px 14px;text-align:right;font-size:12px;">${debit  > 0 ? idr(debit)  : '-'}</td>
+                  <td style="padding:9px 14px;text-align:right;font-size:12px;">${kredit > 0 ? idr(kredit) : '-'}</td>
+                  <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:600;color:${saldoColor(saldo)};">${idr(Math.abs(saldo))}</td>
                 </tr>`;
             });
+
+            // info bar: nama + kode akun yang sedang dilihat
+            const infoBar = coaNama ? `
+              <div style="margin-top:16px;padding:10px 14px;background:var(--surface);border-radius:6px;border-left:3px solid var(--acc);display:flex;align-items:center;gap:10px;">
+                <span style="font-family:monospace;font-size:11px;font-weight:700;color:var(--acc);">${esc(coaKode)}</span>
+                <span style="font-size:13px;font-weight:600;">${esc(coaNama)}</span>
+                ${coaTipe ? `<span style="font-size:11px;color:var(--text3);margin-left:auto;">${coaTipe}</span>` : ''}
+              </div>` : '';
 
             cont.innerHTML = `
               <div style="padding:20px;">
                 ${pickerHtml}
-                <div style="overflow-x:auto;margin-top:20px;">
-                  <table style="border-collapse:collapse;width:100%;">
+                ${infoBar}
+                <div style="overflow-x:auto;margin-top:12px;">
+                  <table style="border-collapse:collapse;width:100%;min-width:580px;">
                     <thead>
                       <tr style="background:var(--surface2);border-bottom:2px solid var(--border2);">
-                        <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Tanggal</th>
-                        <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">No. Jurnal</th>
-                        <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Keterangan</th>
-                        <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Debit</th>
-                        <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Kredit</th>
-                        <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Saldo Berjalan</th>
+                        <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Tanggal</th>
+                        <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">No. Jurnal</th>
+                        <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Keterangan</th>
+                        <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Debit</th>
+                        <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Kredit</th>
+                        <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Saldo</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr style="border-bottom:1px solid var(--border);background:var(--surface);">
                         <td colspan="5" style="padding:10px 14px;font-size:12px;color:var(--text3);">Saldo Awal</td>
-                        <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldoAwal >= 0 ? 'var(--green)' : 'var(--err)'};">${idr(saldoAwal)}</td>
+                        <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldoColor(saldoAwal)};">${idr(Math.abs(saldoAwal))}</td>
                       </tr>
                       ${rows.join('')}
+                      <tr style="border-top:1px solid var(--border2);background:var(--surface);">
+                        <td colspan="2" style="padding:9px 14px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;">Total Mutasi</td>
+                        <td style="padding:9px 14px;"></td>
+                        <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--green);">${idr(totalDebit)}</td>
+                        <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--err);">${idr(totalKredit)}</td>
+                        <td style="padding:9px 14px;"></td>
+                      </tr>
                       <tr style="border-top:2px solid var(--border2);background:var(--surface2);font-weight:700;">
                         <td colspan="5" style="padding:12px 14px;">Saldo Akhir</td>
-                        <td style="padding:12px 14px;text-align:right;color:${saldoAkhir >= 0 ? 'var(--green)' : 'var(--err)'};">${idr(saldoAkhir)}</td>
+                        <td style="padding:12px 14px;text-align:right;color:${saldoColor(saldoAkhir)};">${idr(Math.abs(saldoAkhir))}</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
               </div>`;
 
-            // close picker on outside click
+            _glBindOutsideClick();
+          }
+
+          function _glBindOutsideClick() {
             setTimeout(() => {
               document.addEventListener('click', function _closePicker(e) {
                 if (!document.getElementById('gl-picker-wrap')?.contains(e.target)) {
