@@ -266,21 +266,25 @@ export function buildPLAggregateFromJournal(
   let pendapatan = 0;
   let bebanHPP   = 0;
   let bebanLain  = 0;
+  const bebanBreakdown: Array<{ kode: string; nama: string; nilai: number }> = [];
 
   for (const l of summaries) {
     if (l.coa_tipe === 'revenue') {
       pendapatan += l.total_kredit - l.total_debit;
     } else if (l.coa_tipe === 'expense') {
       const net = l.total_debit - l.total_kredit;
+      if (net <= 0) continue;
       // 5-1001 (HPP Penjualan) and 5-1002 (Biaya Material) = production/COGS
       if (l.coa_kode === '5-1001' || l.coa_kode === '5-1002') {
         bebanHPP += net;
       } else {
         bebanLain += net;
       }
+      bebanBreakdown.push({ kode: l.coa_kode, nama: l.coa_nama, nilai: net });
     }
   }
 
+  bebanBreakdown.sort((a, b) => b.nilai - a.nilai);
   const totalBeban = bebanHPP + bebanLain;
   return {
     period,
@@ -290,6 +294,7 @@ export function buildPLAggregateFromJournal(
     totalBeban,
     labaBersih: pendapatan - totalBeban,
     entries: { inflow: [], outflow: [] },
+    bebanBreakdown,
   };
 }
 

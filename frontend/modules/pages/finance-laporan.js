@@ -82,49 +82,59 @@
               </div>
             </div>`;
 
-            const plRow = (label, val, isBold, accent) => {
-              const s = isBold ? `border-top:2px solid var(--border);padding:12px 16px;font-weight:800;font-size:14px` : `border-bottom:1px solid var(--border);padding:8px 16px`;
+            const plRow = (label, val, isBold, accent, isSubtotal) => {
+              const s = isBold
+                ? `border-top:2px solid var(--border2);padding:12px 16px;font-weight:800;font-size:14px;background:var(--surface)`
+                : isSubtotal
+                  ? `border-top:1px solid var(--border2);padding:10px 16px;font-weight:700;background:var(--surface)`
+                  : `border-bottom:1px solid var(--border);padding:8px 16px`;
               return `<tr><td style="${s}">${label}</td><td style="${s};text-align:right;${accent||''}">${finRp(val)}</td></tr>`;
             };
-            const plSec = lbl => `<tr><td colspan="2" style="padding:6px 16px 2px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;border-top:1px solid var(--border)">${lbl}</td></tr>`;
+            const plSec = lbl => `<tr><td colspan="2" style="padding:6px 16px 2px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;border-top:1px solid var(--border);background:var(--surface2)">${lbl}</td></tr>`;
+
+            const breakdown = d.bebanBreakdown || [];
+            const hppRows  = breakdown.filter(b => b.kode === '5-1001' || b.kode === '5-1002');
+            const opsRows  = breakdown.filter(b => b.kode !== '5-1001' && b.kode !== '5-1002');
+            const labaKotor = (d.pendapatan || 0) - (d.bebanHPP || 0);
+
+            const hppDetail  = hppRows.map(b => plRow(b.nama, b.nilai)).join('');
+            const opsDetail  = opsRows.map(b => plRow(b.nama, b.nilai)).join('');
+
             const plTable = `<table style="width:100%;border-collapse:collapse"><tbody>
-              ${plSec('Pendapatan')}${plRow('Total Penerimaan', d.pendapatan)}
-              ${plSec('Beban')}${plRow('HPP Penjualan', d.bebanHPP)}${plRow('Beban Lainnya', d.bebanLain)}${plRow('Total Beban', d.totalBeban)}
+              ${plSec('Pendapatan')}
+              ${plRow('Total Penerimaan', d.pendapatan)}
+              ${plSec('Beban Pokok Penjualan (HPP)')}
+              ${hppDetail || plRow('HPP Penjualan', d.bebanHPP)}
+              ${plRow('Total HPP', d.bebanHPP, false, 'color:var(--err)', true)}
+              ${plRow('Laba Kotor', labaKotor, false, finColor(labaKotor), true)}
+              ${plSec('Beban Operasional')}
+              ${opsDetail || plRow('Beban Lainnya', d.bebanLain)}
+              ${plRow('Total Beban Ops', d.bebanLain, false, 'color:var(--err)', true)}
               ${plRow('Laba Bersih', d.labaBersih, true, finColor(d.labaBersih))}
             </tbody></table>`;
 
-            const lainEntries = (d.entries?.outflow || []).filter(e => !e.kategori);
-            const cats = [
-              { label: 'HPP Penjualan', val: d.bebanHPP, color: '#a78bfa', drilldown: null },
-              { label: 'Pengeluaran Lainnya', val: d.bebanLain, color: '#94a3b8', drilldown: lainEntries },
-            ].filter(c => c.val > 0);
-            const breakdownRows = cats.map(c => {
-              const pct = d.totalBeban > 0 ? Math.round((c.val / d.totalBeban) * 100) : 0;
-              const hasDrill = c.drilldown && c.drilldown.length > 0;
-              const drillId = 'pl-drill-' + c.label.replace(/\s/g, '_');
-              const drillHtml = hasDrill ? c.drilldown.map(e => `
-                <div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)">
-                  <span style="font-size:11px;color:var(--text3);white-space:nowrap">${(e.tanggal||'').slice(0,10)}</span>
-                  <span style="flex:1;font-size:11px">${esc(e.keterangan||'—')}</span>
-                  <span style="font-size:11px;font-weight:600;white-space:nowrap">${rp(e.nominal)}</span>
-                </div>`).join('') : '';
-              return `<div style="margin-bottom:10px">
-                <div style="display:flex;justify-content:space-between;margin-bottom:4px;${hasDrill?'cursor:pointer':''}" ${hasDrill?`onclick="var el=document.getElementById('${drillId}');el.style.display=el.style.display==='none'?'block':'none'"`:''}>
-                  <span style="font-size:12px;font-weight:500">${c.label}${hasDrill?' <span style="font-size:10px;color:var(--text3)">▾</span>':''}</span>
-                  <span style="font-size:12px;font-weight:600">${rp(c.val)} <span style="font-size:10px;color:var(--text3);font-weight:400">(${pct}%)</span></span>
+            // Bar chart breakdown — all expense categories sorted by nilai desc
+            const BAR_COLORS = ['#a78bfa','#60a5fa','#34d399','#fb923c','#f472b6','#facc15','#94a3b8','#2dd4bf','#c084fc','#f87171'];
+            const breakdownRows = breakdown.filter(b => b.nilai > 0).map((b, i) => {
+              const pct = d.totalBeban > 0 ? Math.round((b.nilai / d.totalBeban) * 100) : 0;
+              const isHpp = b.kode === '5-1001' || b.kode === '5-1002';
+              const color = isHpp ? '#a78bfa' : BAR_COLORS[(i + 2) % BAR_COLORS.length];
+              return `<div style="margin-bottom:9px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+                  <span style="font-size:12px;color:var(--text2)">${esc(b.nama)}</span>
+                  <span style="font-size:12px;font-weight:600;white-space:nowrap;margin-left:8px">${rp(b.nilai)} <span style="font-size:10px;color:var(--text3);font-weight:400">${pct}%</span></span>
                 </div>
-                <div style="height:6px;border-radius:4px;background:var(--border);overflow:hidden">
-                  <div style="height:100%;width:${pct}%;background:${c.color};border-radius:4px;transition:width .4s"></div>
+                <div style="height:5px;border-radius:3px;background:var(--border);overflow:hidden">
+                  <div style="height:100%;width:${pct}%;background:${color};border-radius:3px"></div>
                 </div>
-                ${hasDrill?`<div id="${drillId}" style="display:none;margin-top:8px;padding:4px 8px;background:var(--card2);border-radius:6px">${drillHtml}</div>`:''}
               </div>`;
             }).join('');
-            const breakdown = breakdownRows ? `<div style="padding:14px 16px;border-top:1px solid var(--border)">
+            const breakdownSection = breakdownRows ? `<div style="padding:14px 16px;border-top:1px solid var(--border)">
               <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:12px">Breakdown Pengeluaran</div>
               ${breakdownRows}
             </div>` : '';
 
-            return `<div class="card stagger">${header}${cards}${plTable}${breakdown}</div>`;
+            return `<div class="card stagger">${header}${cards}${plTable}${breakdownSection}</div>`;
           }
 
           function rFinLedger(inflows, outflows) {
