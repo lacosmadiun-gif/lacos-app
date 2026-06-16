@@ -88,10 +88,11 @@
             if (r) r.style.display = r.style.display === 'none' ? '' : 'none';
           }
 
-          async function deleteJournal(id) {
-            if (!confirm('Hapus jurnal manual ini?')) return;
-            try { await api('DELETE', '/finance/journal/' + id); loadJurnal(); }
-            catch(e) { alert('Gagal hapus: ' + (e?.message||e)); }
+          function deleteJournal(id) {
+            showConfirm('Hapus Jurnal', 'Hapus jurnal manual ini? Aksi ini tidak dapat dibatalkan.', async () => {
+              try { await api('DELETE', '/finance/journal/' + id); loadJurnal(); }
+              catch(e) { toast('Gagal hapus: ' + (e?.message||e), 'error'); }
+            });
           }
 
           async function openManualJournal() {
@@ -187,14 +188,14 @@
               if (!coa_id) { valid = false; return; }
               lines.push({ coa_id, debit, kredit });
             });
-            if (!valid) { alert('Semua baris harus memilih akun COA'); return; }
+            if (!valid) { toast('Semua baris harus memilih akun COA', 'error'); return; }
             const td = lines.reduce((s,l)=>s+l.debit,0);
             const tk = lines.reduce((s,l)=>s+l.kredit,0);
-            if (Math.abs(td-tk) > 0.01) { alert('Debit dan kredit harus seimbang'); return; }
+            if (Math.abs(td-tk) > 0.01) { toast('Debit dan kredit harus seimbang', 'error'); return; }
             try {
               await api('POST', '/finance/journal', { tanggal, memo: memo||null, lines });
               closeManualJournal(); loadJurnal();
-            } catch(e) { alert('Gagal simpan: ' + (e?.message||e)); }
+            } catch(e) { toast('Gagal simpan: ' + (e?.message||e), 'error'); }
           }
 
           // === COA ===
@@ -239,10 +240,11 @@
               '</tr></thead><tbody>'+rows+'</tbody></table></div>';
           }
 
-          async function deleteCoa(id, nama) {
-            if (!confirm('Hapus akun "'+nama+'"?')) return;
-            try { await api('DELETE', '/finance/coa/' + id); loadCoa(); }
-            catch(e) { alert('Gagal hapus: ' + (e?.message||e)); }
+          function deleteCoa(id, nama) {
+            showConfirm('Hapus Akun', 'Hapus akun "'+nama+'"?', async () => {
+              try { await api('DELETE', '/finance/coa/' + id); loadCoa(); }
+              catch(e) { toast('Gagal hapus: ' + (e?.message||e), 'error'); }
+            });
           }
 
           const _coaTipePrefix = { asset:'1-', liability:'2-', equity:'3-', revenue:'4-', expense:'5-' };
@@ -308,12 +310,12 @@
             const nama     = document.getElementById('coa-nama').value.trim();
             const normal   = document.getElementById('coa-normal-balance').value;
             const parentId = document.getElementById('coa-parent').value || null;
-            if (!kode) { alert('Kode akun wajib diisi'); document.getElementById('coa-kode').focus(); return; }
-            if (!nama) { alert('Nama akun wajib diisi'); document.getElementById('coa-nama').focus(); return; }
+            if (!kode) { toast('Kode akun wajib diisi', 'error'); document.getElementById('coa-kode').focus(); return; }
+            if (!nama) { toast('Nama akun wajib diisi', 'error'); document.getElementById('coa-nama').focus(); return; }
             try {
               await api('POST', '/finance/coa', { kode, nama, tipe: _coaActiveTipe, normal_balance: normal, parent_id: parentId });
               closeAddCoa();
               loadCoa();
             }
-            catch(e) { alert('Gagal: ' + (e?.message||e)); }
+            catch(e) { toast('Gagal: ' + (e?.message||e), 'error'); }
           }

@@ -454,14 +454,15 @@
             } catch { toast('Gagal simpan akun'); }
           }
 
-          async function deleteAkun(id, nama) {
-            if (!confirm(`Hapus akun "${nama}"?`)) return;
-            try {
-              await api('DELETE', `/finance/accounts/${id}`);
-              ACCOUNTS = ACCOUNTS.filter(a => a.id !== id);
-              rAkun();
-              toast('Akun dihapus');
-            } catch { toast('Gagal hapus akun'); }
+          function deleteAkun(id, nama) {
+            showConfirm('Hapus Akun', `Hapus akun "${nama}"?`, async () => {
+              try {
+                await api('DELETE', `/finance/accounts/${id}`);
+                ACCOUNTS = ACCOUNTS.filter(a => a.id !== id);
+                rAkun();
+                toast('Akun dihapus');
+              } catch { toast('Gagal hapus akun', 'error'); }
+            });
           }
 
           function openTransfer() {
@@ -510,14 +511,15 @@
             } catch { toast('Gagal simpan transfer'); }
           }
 
-          async function deleteTransfer(id) {
-            if (!confirm('Hapus transfer ini?')) return;
-            try {
-              await api('DELETE', `/finance/accounts/transfers/${id}`);
-              loadTransfers();
-              await loadAkun();
-              rAkun();
-              toast('Transfer dihapus');
-            } catch { toast('Gagal hapus transfer'); }
+          function deleteTransfer(id) {
+            showConfirm('Hapus Transfer', 'Hapus transfer ini?', async () => {
+              try {
+                await api('DELETE', `/finance/accounts/transfers/${id}`);
+                loadTransfers();
+                await loadAkun();
+                rAkun();
+                toast('Transfer dihapus');
+              } catch { toast('Gagal hapus transfer', 'error'); }
+            });
           }
 

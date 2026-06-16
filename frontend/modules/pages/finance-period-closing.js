@@ -11,34 +11,29 @@
             }
           }
 
-          async function closePeriod(periodEnd) {
-            if (!periodEnd) {
-              alert('Pilih tanggal akhir periode');
-              return;
-            }
-            if (!confirm(`Tutup periode hingga ${periodEnd}? Aksi ini tidak dapat dibatalkan.`)) return;
-
-            try {
-              // Backend reads period_end from query params, not body
-              await api('POST', `/finance/close-period?period_end=${encodeURIComponent(periodEnd)}`, {});
-              alert('Periode berhasil ditutup');
-              loadFinClosedPeriods().then(() => rFinPeriodClosing());
-            } catch (e) {
-              alert('Error: ' + (e.message || 'Gagal tutup periode'));
-            }
+          function closePeriod(periodEnd) {
+            if (!periodEnd) { toast('Pilih tanggal akhir periode', 'error'); return; }
+            showConfirm('Tutup Periode', `Tutup periode hingga ${periodEnd}? Aksi ini tidak dapat dibatalkan.`, async () => {
+              try {
+                await api('POST', `/finance/close-period?period_end=${encodeURIComponent(periodEnd)}`, {});
+                toast('Periode berhasil ditutup');
+                loadFinClosedPeriods().then(() => rFinPeriodClosing());
+              } catch (e) {
+                toast('Gagal tutup periode: ' + (e.message || e), 'error');
+              }
+            }, 'Tutup');
           }
 
-          async function reopenPeriod(periodId) {
-            if (!confirm('Buka kembali periode? Hanya admin yang dapat melakukan ini.')) return;
-
-            try {
-              // Backend reads period_id from query params, not body
-              await api('POST', `/finance/reopen-period?period_id=${encodeURIComponent(periodId)}`, {});
-              alert('Periode berhasil dibuka kembali');
-              loadFinClosedPeriods().then(() => rFinPeriodClosing());
-            } catch (e) {
-              alert('Error: ' + (e.message || 'Gagal buka periode'));
-            }
+          function reopenPeriod(periodId) {
+            showConfirm('Buka Kembali Periode', 'Buka kembali periode ini? Hanya admin yang dapat melakukan ini.', async () => {
+              try {
+                await api('POST', `/finance/reopen-period?period_id=${encodeURIComponent(periodId)}`, {});
+                toast('Periode berhasil dibuka kembali');
+                loadFinClosedPeriods().then(() => rFinPeriodClosing());
+              } catch (e) {
+                toast('Gagal buka periode: ' + (e.message || e), 'error');
+              }
+            }, 'Buka');
           }
 
           function _buildInvReconSection() {
