@@ -468,7 +468,7 @@
                     <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<small>Full timeline</small></button>
                     <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
                   </div>
-                  <div class="od-deadline-controls" style="flex-shrink:0;width:240px">
+                  <div class="od-deadline-controls" style="flex-shrink:0;width:260px">
                     <div class="dp-wrap" id="ord-deadline-inp-wrap" style="display:block"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')" style="width:100%;${lockOrdEdits?'opacity:.5;pointer-events:none':''}"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih tanggal'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
                     <div class="ord-time-wrap" id="ord-deadline-time-wrap">
                       <svg class="ord-time-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>

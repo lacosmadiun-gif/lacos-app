@@ -3805,13 +3805,16 @@
             border: 1px solid var(--border);
             border-radius: var(--r);
             padding: 10px 12px;
-            margin-bottom: 20px;
+            margin-bottom: 32px;
           }
           .od-info-group > .od-section {
             margin-bottom: 10px;
           }
           .od-info-group > .od-section:last-child {
             margin-bottom: 0;
+          }
+          .od-info-group .dp-trigger {
+            min-width: 0;
           }
 
           .od-section-title {
