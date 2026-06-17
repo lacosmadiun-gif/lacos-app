@@ -327,7 +327,7 @@
               }
               return;
             }
-            _ordTimeMinute = (Math.round(deg / 5) * 5) % 60;
+            _ordTimeMinute = (Math.round(deg / 30) * 5) % 60;
             _ordTimeSyncDom();
             if (commit) {
               _ordTimeCommitMinute();
