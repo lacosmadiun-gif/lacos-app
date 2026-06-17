@@ -230,7 +230,22 @@
           function _ordTimeRender() {
             const pop = _ordTimeEnsurePortal();
             const isHourMode = _ordTimeMode === 'hour';
-            const displayTop = `
+            let cells = '';
+            if (isHourMode) {
+              const outerHours = Array.from({ length: 12 }, (_, i) => i + 1);
+              const innerHours = [0, ...Array.from({ length: 11 }, (_, i) => i + 13)];
+              cells = outerHours.map(h =>
+                _ordTimeDialCell(String(h), h, (h % 12) * 30, h === _ordTimeHour, 'outer')
+              ).join('') + innerHours.map(h =>
+                _ordTimeDialCell(String(h).padStart(2, '0'), h, (h % 12) * 30, h === _ordTimeHour, 'inner')
+              ).join('');
+            } else {
+              cells = Array.from({ length: 12 }, (_, i) => {
+                const m = i * 5;
+                return _ordTimeDialCell(String(m).padStart(2, '0'), m, m * 6, m === _ordTimeMinute);
+              }).join('');
+            }
+            pop.innerHTML = `
               <div class="ord-time-top">
                 <div class="ord-time-title">${isHourMode ? 'Pilih Jam' : 'Pilih Menit'}</div>
                 <div class="ord-time-display">
@@ -238,28 +253,12 @@
                   <span>:</span>
                   <button type="button" class="ord-time-display-part${!isHourMode ? ' on' : ''}" onclick="_ordTimeSetMode('minute')">${String(_ordTimeMinute).padStart(2, '0')}</button>
                 </div>
+              </div>
+              <div class="ord-time-dial" onpointerdown="_ordTimePointerDown(event)">
+                <div class="ord-time-hand" style="width:${_ordTimeHandWidth()}px;transform:rotate(${_ordTimeHandAngle() - 90}deg)"></div>
+                <div class="ord-time-hand-dot"></div>
+                ${cells}
               </div>`;
-            if (isHourMode) {
-              const outerHours = Array.from({ length: 12 }, (_, i) => i + 1);
-              const innerHours = [0, ...Array.from({ length: 11 }, (_, i) => i + 13)];
-              const cells = outerHours.map(h =>
-                _ordTimeDialCell(String(h), h, (h % 12) * 30, h === _ordTimeHour, 'outer')
-              ).join('') + innerHours.map(h =>
-                _ordTimeDialCell(String(h).padStart(2, '0'), h, (h % 12) * 30, h === _ordTimeHour, 'inner')
-              ).join('');
-              pop.innerHTML = `${displayTop}
-                <div class="ord-time-dial" onpointerdown="_ordTimePointerDown(event)">
-                  <div class="ord-time-hand" style="width:${_ordTimeHandWidth()}px;transform:rotate(${_ordTimeHandAngle() - 90}deg)"></div>
-                  <div class="ord-time-hand-dot"></div>
-                  ${cells}
-                </div>`;
-            } else {
-              const chips = Array.from({ length: 12 }, (_, i) => {
-                const m = i * 5;
-                return `<button type="button" class="ord-time-min-chip${m === _ordTimeMinute ? ' on' : ''}" onclick="_ordTimeSetMinute(${m})">${String(m).padStart(2, '0')}</button>`;
-              }).join('');
-              pop.innerHTML = `${displayTop}<div class="ord-time-min-grid">${chips}</div>`;
-            }
           }
 
           function ordTimeToggle(event) {
