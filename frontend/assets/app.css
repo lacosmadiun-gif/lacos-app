@@ -2031,6 +2031,11 @@
     .ord-time-dial-cell.on{background:var(--accent);color:#fff;transform:translate(-50%,-50%) scale(1.08)}
     .ord-time-dial.dragging .ord-time-hand,.ord-time-dial.dragging .ord-time-dial-cell{transition:none}
     @keyframes ordTimeCellIn{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+    .ord-time-min-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+    .ord-time-min-chip{padding:11px 0;border:1px solid var(--border2);border-radius:8px;background:var(--bg2);color:var(--text);font-family:var(--mono);font-size:15px;font-weight:700;cursor:pointer;transition:background .14s,border-color .14s,color .14s;animation:ordTimeCellFadeIn .15s ease}
+    .ord-time-min-chip:hover{background:var(--card2);border-color:rgba(255,255,255,.22)}
+    .ord-time-min-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+    @keyframes ordTimeCellFadeIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
 
     .mhd {
       padding: 18px 20px;
