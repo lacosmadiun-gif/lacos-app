@@ -501,15 +501,17 @@
                   </div>
                   <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
                 </div>
-                <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:6px">
-                  <div style="position:relative">
-                    <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
-                      oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
-                      onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-                    <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px">
+                    <div style="position:relative">
+                      <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
+                        oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
+                        onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                      <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
+                    </div>
+                    <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
+                      onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                   </div>
-                  <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
-                    onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                   <input class="inp" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
                     onblur="saveOrdEmail(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                   <div class="od-deadline-field">
