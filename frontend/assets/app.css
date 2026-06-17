@@ -847,7 +847,7 @@
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      margin-bottom: 20px;
+      /* margin-bottom: 20px; */
     }
 
     .ptitle {
@@ -3488,7 +3488,7 @@
           .od-modal-split {width: 980px !important;max-height: 92vh;overflow: hidden !important;display: flex !important;flex-direction: column !important;}
           .od-split { display: grid; grid-template-columns: 1.45fr 1fr; flex: 1; min-height: 0; overflow: hidden; }
           .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
-          .od-split-rail {padding: 14px 16px;display: flex;flex-direction: column;gap: 10px;background: var(--bg);border-left: 1px solid var(--border);overflow-y: auto;scrollbar-width: thin;scrollbar-color: var(--border2) transparent;}
+          .od-split-rail {padding: 14px 16px;display: flex;flex-direction: column;gap: 10px;background: var(--card);border-left: 1px solid var(--border);overflow-y: auto;scrollbar-width: thin;scrollbar-color: var(--border2) transparent;}
           .od-rail-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
           .od-rail-kpi { padding: 9px 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); }
           .od-rail-kpi.tot { background: var(--accent-dim); border-color: rgba(232,41,58,.22); }

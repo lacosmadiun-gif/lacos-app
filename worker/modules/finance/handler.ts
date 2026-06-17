@@ -237,12 +237,13 @@ async function fetchPLOrders(
 
   let materialMap = new Map();
   let prodServiceMap = new Map<string, { is_service: boolean; service_type: string | null }>();
+  let prodBomMap = new Map<string, any[]>();
   await Promise.all([
     (async () => {
-      if (!materialIds.length) return;
+      // Fetch semua materials — BOM produk bisa referensikan material di luar order items
       const { data: rawMats } = await sbFetch(
         env,
-        `/materials?id=in.(${materialIds.join(',')})&select=id,harga_beli,unit,vol_1,unit_1,vol_2,unit_2`,
+        `/materials?select=id,harga_beli,unit,vol_1,unit_1,vol_2,unit_2&limit=2000`,
       );
       materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
     })(),
@@ -250,11 +251,13 @@ async function fetchPLOrders(
       if (!prodRefIds.length) return;
       const { data: rawProds } = await sbFetch(
         env,
-        `/products?id=in.(${prodRefIds.join(',')})&select=id,is_service,service_type`,
+        `/products?id=in.(${prodRefIds.join(',')})&select=id,is_service,service_type,items`,
       );
+      const prods = asArray<any>(rawProds);
       prodServiceMap = new Map(
-        asArray<any>(rawProds).map(p => [p.id, { is_service: !!p.is_service, service_type: p.service_type ?? null }]),
+        prods.map(p => [p.id, { is_service: !!p.is_service, service_type: p.service_type ?? null }]),
       );
+      prodBomMap = new Map(prods.map(p => [p.id, Array.isArray(p.items) ? p.items : []]));
     })(),
   ]);
 
@@ -267,7 +270,7 @@ async function fetchPLOrders(
     return it;
   });
 
-  return orders.map(o => buildOrderPL(o, items, pays, materialMap));
+  return orders.map(o => buildOrderPL(o, items, pays, materialMap, prodBomMap));
 }
 
 export function createFinanceHandler({

@@ -500,8 +500,8 @@ export function createOrdersCoreHandler({
           sbFetch(env, `/order_items?order_id=eq.${id}&select=ref_id,material_id,qty,satuan,harga_satuan,hpp,tipe,nama`),
           sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
           sbFetch(env, '/materials?select=id,harga_beli,vol_1,unit_1,vol_2,unit_2&limit=2000'),
-          // Fetch product master to get is_service / service_type for COGS routing
-          sbFetch(env, '/products?select=id,is_service,service_type&limit=2000'),
+          // Fetch product master — is_service/service_type for routing, items (BOM) for material-only HPP
+          sbFetch(env, '/products?select=id,is_service,service_type,items&limit=2000'),
         ]);
         const itemsDone = Array.isArray(itemsRes.data) ? itemsRes.data : [];
         const paysDone  = Array.isArray(paysRes.data)  ? paysRes.data  : [];
@@ -595,15 +595,35 @@ export function createOrdersCoreHandler({
             }
 
             // Bucket D: regular product (is_service=false or not found in prodById)
-            const perUnit = Number(it.hpp) || 0;
-            if (perUnit <= 0) {
-              const subAmt = qty * (Number(it.harga_satuan) || 0);
-              if (subAmt > 0) {
-                cogsWarnings.push(`Item "${it.nama || it.ref_id}" (produk): HPP = 0, COGS tidak dihitung — profit menjadi inflated. Update HPP produk dan recalculate.`);
+            // Opsi B: gunakan HPP material-only dari BOM — komponen jasa in-house tidak masuk
+            // COGS karena sudah tercakup di payroll bulanan (bukan per-order cash outflow).
+            {
+              const bom = Array.isArray(prodMaster?.items) ? prodMaster.items : [];
+              let bomMaterialHpp = 0;
+              for (const row of bom) {
+                if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
+                const rowMat = matById.get(row.material_id || row.ref_id);
+                if (!rowMat) continue;
+                const rowCost = Number(rowMat.harga_beli) || 0;
+                if (rowCost <= 0) continue;
+                bomMaterialHpp += convertQtyToBase(Number(row.qty) || 0, row.satuan, rowMat) * rowCost;
               }
-              continue;
+              if (bomMaterialHpp > 0) {
+                materialHppTotal += qty * bomMaterialHpp;
+              } else {
+                // Fallback: tidak ada BOM material atau semua harga_beli=0
+                const perUnit = Number(it.hpp) || 0;
+                if (perUnit <= 0) {
+                  const subAmt = qty * (Number(it.harga_satuan) || 0);
+                  if (subAmt > 0) {
+                    cogsWarnings.push(`Item "${it.nama || it.ref_id}" (produk): tidak ada BOM material dan HPP = 0 — COGS tidak dihitung`);
+                  }
+                  continue;
+                }
+                cogsWarnings.push(`Item "${it.nama || it.ref_id}" (produk): BOM material kosong, fallback ke HPP aggregate (mungkin include jasa)`);
+                materialHppTotal += qty * perUnit;
+              }
             }
-            materialHppTotal += qty * perUnit;
           }
 
           cogsWarnings.forEach(w => warnings.push(w));

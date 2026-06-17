@@ -16,7 +16,6 @@
     'pages/orders-state.js',
     'core/app-runtime.js',
     'core/data-loader.js',
-    'pages/attendance.js',
     'core/navigation.js',
     'pages/tasks-checklist.js',
     'pages/deadlines.js',
@@ -78,6 +77,9 @@
     ],
     katalog: [
       'pages/neon-fonts.js',
+    ],
+    absensi: [
+      'pages/attendance.js',
     ],
   };
 })(window);

@@ -102,20 +102,21 @@ export function buildOrderPL(
   allItems: OrderItemRow[],
   payments: Array<{ order_id: string; nominal: number | string }>,
   materials: Map<string, MaterialCostRow> = new Map(),
+  products: Map<string, any[]> = new Map(),
 ): PLOrder {
   const pendapatan = payments
     .filter(p => p.order_id === order.id)
     .reduce((s, p) => s + n(p.nominal), 0);
 
-  // Fallback chain untuk COGS di laporan P&L — mirrors 3-bucket routing in
-  // orders-core-handler.js (seksi "── 2. COGS ──") — C1+C2+mixed-jasa alignment.
+  // COGS computation — mirrors 3-bucket routing in orders-core-handler.js.
+  // Opsi B: HPP material-only untuk Bucket D (jasa in-house sudah di payroll, bukan per-order cost).
   //
-  // Bucket A: material                     → hpp tersimpan || harga_beli live || kolom h (legacy)
-  // Bucket B: produk, vendor jasa          → harga_satuan (vendor cost is the line value)
-  // Bucket C: produk, in-house jasa        → excluded (cost already in payroll 5-2001)
-  // Bucket D: produk, regular (not service)→ hpp tersimpan || kolom h (legacy)
+  // Bucket A: material                      → harga_beli live || hpp tersimpan || kolom h (legacy)
+  // Bucket B: produk, vendor jasa           → harga_satuan (vendor cost is the line value)
+  // Bucket C: produk, in-house jasa         → excluded (cost already in payroll 5-2001)
+  // Bucket D: produk, regular (not service) → material-only HPP dari BOM || fallback ke hpp aggregate
   //
-  // PENTING: If one side is changed, change both — journal and P&L must not diverge.
+  // PENTING: Jika salah satu berubah, ubah keduanya — journal dan P&L tidak boleh diverge.
   const hpp = allItems
     .filter(it => it.order_id === order.id)
     .reduce((s, it) => {
@@ -145,9 +146,20 @@ export function buildOrderPL(
         }
       }
 
-      // Bucket D: regular product
-      const cost = n(it.hpp ?? it.h);
-      return s + qty * cost;
+      // Bucket D: regular product — Opsi B: material-only HPP dari BOM
+      {
+        const bom = products.get(String(it.ref_id || '')) ?? [];
+        let bomMaterialHpp = 0;
+        for (const row of bom) {
+          if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
+          const mat = materials.get(String(row.material_id || row.ref_id || ''));
+          if (!mat) continue;
+          bomMaterialHpp += convertQtyToBase(n(row.qty), row.satuan, mat) * n(mat.harga_beli);
+        }
+        if (bomMaterialHpp > 0) return s + qty * bomMaterialHpp;
+        // Fallback: BOM tidak ada atau semua material harga_beli=0 → pakai hpp aggregate
+        return s + qty * n(it.hpp ?? it.h);
+      }
     }, 0);
 
   const labaKotor = pendapatan - hpp;

@@ -32,12 +32,14 @@ INSERT INTO chart_of_accounts (kode, nama, tipe, normal_balance, urutan, is_syst
   ('1-1101', 'Kas Kecil',         'asset', 'debit', 112, true,  false),
   ('1-1102', 'Bank BCA',          'asset', 'debit', 113, true,  false),
   ('1-1103', 'Bank BRI',          'asset', 'debit', 114, false, false),
-  ('1-1200', 'Piutang Usaha',     'asset', 'debit', 120, true,  false),
-  ('1-1300', 'Persediaan Bahan Baku', 'asset', 'debit', 130, true, false);
+  ('1-1200', 'Piutang Usaha',             'asset', 'debit', 120, true,  false),
+  ('1-1300', 'Persediaan Bahan Baku',     'asset', 'debit', 130, true,  false),
+  ('1-1400', 'Kredit Pajak PPh 23',       'asset', 'debit', 140, true,  false),
+  ('1-1500', 'Piutang Kasbon Karyawan',   'asset', 'debit', 150, false, false);
 
 -- Set parent_id untuk ASSET
 UPDATE chart_of_accounts SET parent_id = (SELECT id FROM chart_of_accounts WHERE kode = '1-0000') WHERE kode = '1-1000';
-UPDATE chart_of_accounts SET parent_id = (SELECT id FROM chart_of_accounts WHERE kode = '1-1000') WHERE kode IN ('1-1100','1-1200','1-1300');
+UPDATE chart_of_accounts SET parent_id = (SELECT id FROM chart_of_accounts WHERE kode = '1-1000') WHERE kode IN ('1-1100','1-1200','1-1300','1-1400','1-1500');
 UPDATE chart_of_accounts SET parent_id = (SELECT id FROM chart_of_accounts WHERE kode = '1-1100') WHERE kode IN ('1-1101','1-1102','1-1103');
 
 -- LIABILITY ───────────────────────────────────────────────────────────────────
@@ -100,7 +102,7 @@ INSERT INTO chart_of_accounts (kode, nama, tipe, normal_balance, urutan, is_syst
   ('5-3011', 'Biaya Pengiriman',             'expense', 'debit', 541, false, false),
   ('5-3012', 'Biaya Iuran & Sumbangan',      'expense', 'debit', 542, false, false),
   ('5-4000', 'Beban SDM',                    'expense', 'debit', 550, false, true),
-  ('5-4001', 'Biaya Gaji & Kasbon',          'expense', 'debit', 551, false, false),
+  ('5-4001', 'Biaya Gaji',                   'expense', 'debit', 551, false, false),
   ('5-4002', 'Tunjangan Hari Raya',          'expense', 'debit', 552, false, false),
   ('5-5000', 'Beban Pemeliharaan',           'expense', 'debit', 560, false, true),
   ('5-5001', 'Perawatan Inventaris',         'expense', 'debit', 561, false, false),
