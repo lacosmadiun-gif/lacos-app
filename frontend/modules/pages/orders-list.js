@@ -187,13 +187,23 @@
 
           function rOrdDeadline(o, today) {
             if (!o.deadline) return '<span style="color:var(--text3);font-style:italic">-</span>';
-            const dl = new Date(o.deadline);
-            dl.setHours(0, 0, 0, 0);
-            const diff = Math.floor((dl - today) / 86400000);
             const dateText = new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
             const timeText = String(o.deadline_time || '').slice(0, 5);
             const timeHtml = timeText ? `<span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${esc(timeText)}</span>` : '';
-            if (diff < 0) {
+            // Hari-diff selalu date-only (untuk threshold DEKAT)
+            const dlDay = new Date(o.deadline + 'T00:00:00'); dlDay.setHours(0, 0, 0, 0);
+            const diff = Math.floor((dlDay - today) / 86400000);
+            // Overdue: presisi kalau ada jam, date-only kalau tidak
+            let isLewat;
+            if (timeText) {
+              const [h, m] = timeText.split(':').map(Number);
+              const dlFull = new Date(o.deadline + 'T00:00:00');
+              dlFull.setHours(h || 0, m || 0, 0, 0);
+              isLewat = dlFull < new Date();
+            } else {
+              isLewat = diff < 0;
+            }
+            if (isLewat) {
               return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--danger-soft)"></span><span style="color:var(--danger-soft)">${dateText}</span>${timeHtml}<span class="ord-dl-tag" style="color:var(--danger-soft);background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.25)">LEWAT</span></div>`;
             }
             if (diff <= 2) {
