@@ -461,6 +461,39 @@
                   <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
                 </div>
               </div>`;
+            const infoGroupHtml = isTimelineSnapshot ? `${orderTypeSectionHtml}${customerSectionHtml}` : `
+              <div class="od-info-group">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+                  <div class="od-seg" style="flex:1">
+                    <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<small>Full timeline</small></button>
+                    <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
+                  </div>
+                  <div class="od-deadline-controls" style="flex-shrink:0;width:240px">
+                    <div class="dp-wrap" id="ord-deadline-inp-wrap" style="display:block"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')" style="width:100%;${lockOrdEdits?'opacity:.5;pointer-events:none':''}"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih tanggal'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
+                    <div class="ord-time-wrap" id="ord-deadline-time-wrap">
+                      <svg class="ord-time-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                      <button type="button" class="ord-time-trigger${deadlineTime ? '' : ' ph'}" id="ord-deadline-time-trigger" onclick="ordTimeToggle(event)" ${lockOrdEdits ? 'disabled' : ''}><span id="ord-deadline-time-label">${esc(deadlineTime || 'Pilih jam')}</span></button>
+                      <input type="hidden" id="ord-deadline-time-inp" value="${esc(deadlineTime)}">
+                    </div>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-bottom:6px">
+                  <div style="position:relative">
+                    <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
+                      oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
+                      onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                    <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
+                  </div>
+                  <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
+                    onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                  <input class="inp" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
+                    onblur="saveOrdEmail(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : '<span></span>'}
+                  <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
+                </div>
+              </div>`;
             const customerSectionHtml = isTimelineSnapshot ? `
               <div class="od-snapshot-head">
                 <div class="od-snapshot-eyebrow">
@@ -559,10 +592,7 @@
               </div>` : '';
             const mainHtml = `
               ${snapBannerHtml}
-              ${isTimelineSnapshot
-                ? `${orderTypeSectionHtml}${customerSectionHtml}`
-                : `<div class="od-info-group">${orderTypeSectionHtml}${customerSectionHtml}</div>`
-              }
+              ${infoGroupHtml}
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
