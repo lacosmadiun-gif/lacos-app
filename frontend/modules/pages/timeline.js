@@ -42,6 +42,16 @@
             }
           }
 
+          function _dlDate(o) {
+            if (!o.deadline) return null;
+            const d = new Date(o.deadline + 'T00:00:00');
+            if (o.deadline_time) {
+              const [h, m] = String(o.deadline_time).slice(0, 5).split(':').map(Number);
+              d.setHours(h || 0, m || 0, 0, 0);
+            }
+            return d;
+          }
+
           const TL_COLS = [
             { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:'#4fa3e0', statuses:['confirmed'] },
             { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:'#a78bfa', statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
@@ -85,8 +95,8 @@
                   const ua = a.updated_at ? new Date(a.updated_at).getTime() : 0;
                   const ub = b.updated_at ? new Date(b.updated_at).getTime() : 0;
                   if (ua !== ub) return ub - ua;
-                  const da = a.deadline ? new Date(a.deadline) : null;
-                  const db = b.deadline ? new Date(b.deadline) : null;
+                  const da = _dlDate(a);
+                  const db = _dlDate(b);
                   if (da && db) return da - db;
                   if (da) return -1; if (db) return 1;
                   return new Date(b.updated_at) - new Date(a.updated_at);
@@ -132,12 +142,12 @@
                 let dlHtml = `<div class="kcard-dl"><div class="kcard-dl-track"></div></div>`;
                 if (o.deadline) {
                   const start = new Date(o.created_at); start.setHours(0,0,0,0);
-                  const end   = new Date(o.deadline);   end.setHours(0,0,0,0);
+                  const end   = _dlDate(o);
                   const total = end - start;
                   const pct   = Math.min(Math.max(total > 0 ? Math.round((today - start) / total * 100) : 100, 0), 100);
                   const fc    = pct >= 100 ? 'var(--danger-soft)' : pct >= 80 ? 'var(--warning)' : pct >= 50 ? '#f59e0b' : 'var(--success-bright)';
                   const lbl   = pct >= 100 ? 'Telat' : pct >= 80 ? 'Mepet' : pct >= 50 ? 'Perhatian' : 'On track';
-                  const dt    = end.toLocaleDateString('id-ID',{day:'2-digit',month:'short'});
+                  const dt    = end.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}) + (o.deadline_time ? `, ${String(o.deadline_time).slice(0,5)}` : '');
                   dlHtml = `<div class="kcard-dl">
                     <div class="kcard-dl-row">
                       <span class="kcard-dl-label" style="color:${fc}">${lbl}</span>
@@ -285,7 +295,7 @@
               const color  = STATUS_COL[o.status] || '#64748b';
               const sm     = ORD_ST[o.status] || ORD_ST.draft;
               const start  = o.created_at ? (() => { const d = new Date(o.created_at); d.setHours(0,0,0,0); return d; })() : null;
-              const end    = o.deadline   ? (() => { const d = new Date(o.deadline);   d.setHours(0,0,0,0); return d; })() : null;
+              const end    = _dlDate(o);
 
               let barHtml = '';
               if (start || end) {
