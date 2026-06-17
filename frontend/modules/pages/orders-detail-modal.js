@@ -559,8 +559,10 @@
               </div>` : '';
             const mainHtml = `
               ${snapBannerHtml}
-              ${orderTypeSectionHtml}
-              ${customerSectionHtml}
+              ${isTimelineSnapshot
+                ? `${orderTypeSectionHtml}${customerSectionHtml}`
+                : `<div class="od-info-group">${orderTypeSectionHtml}${customerSectionHtml}</div>`
+              }
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
