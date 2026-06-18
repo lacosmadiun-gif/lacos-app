@@ -308,7 +308,7 @@
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
                 ${_payTipeHtml}
                 <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
-                  <input class="inp spn" id="pay-nom" type="number" min="0" placeholder="Nominal..." style="flex:1;box-sizing:border-box">
+                  <input class="inp spn" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." style="flex:1;box-sizing:border-box" oninput="this.value=fmtNomInput(this.value)">
                   <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap">Isi Sisa</button>
                   <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></button>
                 </div>

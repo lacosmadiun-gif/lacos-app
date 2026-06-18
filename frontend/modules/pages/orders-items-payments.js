@@ -93,15 +93,18 @@
               toast('Gagal simpan item');
             }
           }
+          function fmtNomInput(v) {
+            return v.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+          }
           function fillPayNominal(sisa) {
             const inp = document.getElementById('pay-nom');
             if (inp) {
-              inp.value = Math.max(0, sisa);
+              inp.value = fmtNomInput(String(Math.max(0, sisa)));
               inp.focus();
             }
           }
           async function addOrdPay() {
-            const nom = parseFloat(document.getElementById('pay-nom')?.value) || 0;
+            const nom = parseFloat((document.getElementById('pay-nom')?.value || '').replace(/\./g, '')) || 0;
             if (!nom) {
               toast('Nominal harus diisi');
               return;
