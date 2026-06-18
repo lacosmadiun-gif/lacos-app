@@ -340,7 +340,7 @@
               return `<div style="display:grid;grid-template-columns:1fr 80px 110px 32px;gap:6px;margin-bottom:6px;align-items:center">
           ${matCselHtml}
           <input type="number" class="inp" style="font-size:12px" placeholder="Qty" min="0.001" step="any" value="${it.qty || ''}" onchange="_poItems[${idx}].qty=this.value" />
-          <input type="number" class="inp" style="font-size:12px" placeholder="Harga Beli" min="0" step="any" value="${it.unit_cost || ''}" onchange="_poItems[${idx}].unit_cost=this.value" />
+          <input type="number" class="inp" style="font-size:12px" placeholder="Harga Beli" min="0" step="1" value="${it.unit_cost || ''}" onchange="_poItems[${idx}].unit_cost=this.value" />
           <button class="btn-icon" style="color:var(--accent2)" onclick="removePoItem(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>`;
             }).join('');
