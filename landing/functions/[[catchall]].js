@@ -143,7 +143,10 @@ function applySpaMeta(html, pathname) {
 
 async function serveSpa(request, env, pathname) {
   const clean    = normalizedPath(pathname);
-  const isSpa    = clean === '/';  // only homepage uses applySpaMeta (SPA with dynamic content)
+  // Apply canonical/meta injection for homepage AND article pages.
+  // Article pages have a wrong hardcoded canonical in article.html (/media instead of /media/:slug).
+  // applySpaMeta replaces it with the correct URL before the page reaches any crawler.
+  const isSpa    = clean === '/' || /^\/media\/[^/]+$/.test(clean);
   const filePath = staticPathForRoute(pathname);
 
   const fileRequest = new Request(new URL(filePath, request.url).toString(), {

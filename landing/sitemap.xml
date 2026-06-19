@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FILE INI TIDAK PERNAH DISAJIKAN KE CLIENT.
+  Cloudflare Pages Function ([[catchall]].js) intercept semua request /sitemap.xml
+  dan serve sitemap DINAMIS yang include artikel dari API.
+  Untuk edit sitemap: landing/functions/[[catchall]].js → fungsi serveSitemap().
+-->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
   <!-- Core pages -->
