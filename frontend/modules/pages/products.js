@@ -303,17 +303,29 @@
             if (!p) return;
             const _m = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             const hjRow = (m) => { const hpp = p.hpp || 0; return m < 100 ? Math.ceil(hpp / (1 - m / 100)) : hpp; };
+            const m1h = hjRow(cfg.m1), m2h = hjRow(cfg.m2), m3h = hjRow(cfg.m3);
+            const hj = p.harga_jual || 0;
+            const isM1 = Math.abs(hj - m1h) <= 1;
+            const isM2 = Math.abs(hj - m2h) <= 1;
+            const isM3 = Math.abs(hj - m3h) <= 1;
+            const isKustom = !isM1 && !isM2 && !isM3;
+            const hpp = p.hpp || 0;
+            const marginAktual = hpp > 0 && hj > hpp ? Math.round(((hj - hpp) / hj) * 100) : null;
+            const totalCostProp = (p.items || []).reduce((s, r) => s + (r.snap_prop || 0), 0);
+            const totalCostBeli = (p.items || []).reduce((s, r) => s + (r.snap_beli || 0), 0);
             const data = {
               produk_nama: p.nama || '',
               tanggal_cetak: new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
-              dimensi: p.lebar && p.tinggi ? `${p.lebar} × ${p.tinggi} m` : '—',
+              dimensi: p.lebar && p.tinggi ? `${p.lebar} × ${p.tinggi} m` : null,
               jumlah_pcs: p.jumlah_pcs || 1,
               hpp: _m(p.hpp),
               harga_jual: _m(p.harga_jual),
+              margin_aktual_str: marginAktual !== null ? `${marginAktual}% margin` : '',
+              is_kustom: isKustom,
               margin_rows: [
-                { label: 'Margin #1', persen: cfg.m1 + '%', harga: _m(hjRow(cfg.m1)) },
-                { label: 'Margin #2', persen: cfg.m2 + '%', harga: _m(hjRow(cfg.m2)) },
-                { label: 'Margin #3 (default)', persen: cfg.m3 + '%', harga: _m(hjRow(cfg.m3)) },
+                { label: 'Margin #1', persen: cfg.m1 + '%', harga: _m(m1h), aktif: isM1 },
+                { label: 'Margin #2', persen: cfg.m2 + '%', harga: _m(m2h), aktif: isM2 },
+                { label: 'Margin #3', persen: cfg.m3 + '%', harga: _m(m3h), aktif: isM3 },
               ],
               bahan_rows: (p.items || []).map(r => ({
                 nama: r.nama || '—',
@@ -322,6 +334,8 @@
                 cost_prop: r.snap_prop != null ? _m(r.snap_prop) : '—',
                 cost_beli: r.snap_beli != null ? _m(r.snap_beli) : '—',
               })),
+              total_cost_prop: _m(totalCostProp),
+              total_cost_beli: _m(totalCostBeli),
             };
             const fname = (p.nama || 'produk').replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-') + '-laporan.pdf';
             await generatePdf('laporan_produk', data, fname, () => _exportProdPDFLegacy(id));
