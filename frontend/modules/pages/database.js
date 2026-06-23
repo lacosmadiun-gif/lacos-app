@@ -24,7 +24,7 @@
               dbSortCol = col;
               dbSortDir = 1;
             }
-            ['n', 'j', 's', 'h'].forEach((c) => {
+            ['n', 'j', 's', 'h', 'q'].forEach((c) => {
               const el = document.getElementById('th-' + c);
               if (!el) return;
               el.classList.remove('sort-asc', 'sort-desc');
@@ -38,6 +38,7 @@
             if (col === 'j') return (m.j || '').toLowerCase();
             if (col === 's') return (m.s || '').toLowerCase();
             if (col === 'h') return m.h || 0;
+            if (col === 'q') return m.sq != null ? m.sq : -1;
             return 0;
           }
           function rDBLegacy() {
