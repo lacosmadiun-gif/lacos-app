@@ -95,6 +95,7 @@
           const AUTH_REFRESH_KEY = 'lacos.auth.refreshToken';
           let _refreshPromise = null;
           let _loginCountdown = null;
+          const RATELIMIT_EXPIRES_KEY = 'lacos.ratelimit.expires';
 
           function authStoreGet(key) {
             try { return window.localStorage.getItem(key) || ''; } catch { return ''; }
@@ -242,6 +243,7 @@
                 return;
               }
               if (!res.ok) throw new Error(data.error || 'Login gagal');
+              localStorage.removeItem(RATELIMIT_EXPIRES_KEY);
               saveBearerAuth(data);
 
               // Cookie sudah di-set oleh worker — JavaScript tidak bisa baca isinya
@@ -267,6 +269,7 @@
 
           function startLoginCountdown(seconds) {
             if (_loginCountdown) clearInterval(_loginCountdown);
+            localStorage.setItem(RATELIMIT_EXPIRES_KEY, String(Date.now() + seconds * 1000));
             const errEl  = document.getElementById('login-err');
             const btn    = document.getElementById('l-btn');
             const emailEl = document.getElementById('l-email');
@@ -284,6 +287,7 @@
               if (remaining <= 0) {
                 clearInterval(_loginCountdown);
                 _loginCountdown = null;
+                localStorage.removeItem(RATELIMIT_EXPIRES_KEY);
                 errEl.classList.remove('on');
                 btn.disabled = false;
                 emailEl.disabled = false;
@@ -559,4 +563,8 @@
             _userPermissions = [];
             document.getElementById('app').style.display = 'none';
             document.getElementById('login-page').classList.add('on');
+            // Resume countdown setelah refresh browser jika rate limit masih aktif
+            const rlExpires = +localStorage.getItem(RATELIMIT_EXPIRES_KEY) || 0;
+            const rlRemaining = Math.ceil((rlExpires - Date.now()) / 1000);
+            if (rlRemaining > 0) startLoginCountdown(rlRemaining);
           }
