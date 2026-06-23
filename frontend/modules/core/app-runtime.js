@@ -94,6 +94,7 @@
           const AUTH_ACCESS_KEY = 'lacos.auth.accessToken';
           const AUTH_REFRESH_KEY = 'lacos.auth.refreshToken';
           let _refreshPromise = null;
+          let _loginCountdown = null;
 
           function authStoreGet(key) {
             try { return window.localStorage.getItem(key) || ''; } catch { return ''; }
@@ -153,6 +154,7 @@
                   ? authHeaders({ 'Content-Type': 'application/json' })
                   : authHeaders();
                 res = await fetch(WORKER_URL + path, opts);
+                if (res.status === 401) { showLogin(); return null; }
               }
               if (!res.ok) {
                 const d = await res.json().catch(() => ({}));
@@ -235,6 +237,10 @@
                 body: JSON.stringify({ email, password: pass }),
               });
               const data = await res.json();
+              if (res.status === 429) {
+                startLoginCountdown(data.retryAfter || 300);
+                return;
+              }
               if (!res.ok) throw new Error(data.error || 'Login gagal');
               saveBearerAuth(data);
 
@@ -257,6 +263,39 @@
             }
             btn.disabled = false;
             btn.innerHTML = 'Masuk';
+          }
+
+          function startLoginCountdown(seconds) {
+            if (_loginCountdown) clearInterval(_loginCountdown);
+            const errEl  = document.getElementById('login-err');
+            const btn    = document.getElementById('l-btn');
+            const emailEl = document.getElementById('l-email');
+            const passEl  = document.getElementById('l-pass');
+            btn.disabled = true;
+            btn.innerHTML = 'Masuk';
+            emailEl.disabled = true;
+            passEl.disabled = true;
+            let remaining = Math.max(0, seconds);
+            function fmt(s) {
+              const m = Math.floor(s / 60);
+              return m > 0 ? `${m}:${String(s % 60).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`;
+            }
+            function tick() {
+              if (remaining <= 0) {
+                clearInterval(_loginCountdown);
+                _loginCountdown = null;
+                errEl.classList.remove('on');
+                btn.disabled = false;
+                emailEl.disabled = false;
+                passEl.disabled = false;
+                return;
+              }
+              errEl.textContent = `Terlalu banyak percobaan. Coba lagi dalam ${fmt(remaining)}`;
+              errEl.classList.add('on');
+              remaining--;
+            }
+            tick();
+            _loginCountdown = setInterval(tick, 1000);
           }
 
           async function doRefresh() {

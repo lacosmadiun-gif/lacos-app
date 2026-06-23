@@ -44,7 +44,7 @@ import { getTrelloStatusConfig } from './modules/trello-workflow.js';
 const ACCESS_TOKEN_TTL  = 60 * 60 * 8;        // 8 jam (detik)
 const REFRESH_TOKEN_TTL = 60 * 60 * 24 * 7;  // 7 hari (detik)
 const LOGIN_MAX_ATTEMPTS = 5;                 // max gagal login
-const LOGIN_WINDOW_SEC   = 60 * 15;          // per 15 menit
+const LOGIN_WINDOW_SEC   = 60 * 5;           // per 5 menit
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CORS
@@ -154,7 +154,7 @@ function makeCookieHeader(name, value, maxAge, clear = false, session = false, o
 
 // ─────────────────────────────────────────────────────────────────────────────
 // RATE LIMITING (pakai KV)
-// TTL hanya di-set pada attempt pertama — supaya window tidak reset setiap gagal
+// Setiap put harus sertakan expirationTtl — tanpanya CF KV akan buat entry permanent
 // ─────────────────────────────────────────────────────────────────────────────
 async function checkRateLimit(env, email) {
   if (!env.SESSIONS) return false;
@@ -162,11 +162,7 @@ async function checkRateLimit(env, email) {
   const { value: raw } = await env.SESSIONS.getWithMetadata(key);
   const attempts = raw ? parseInt(raw) : 0;
   if (attempts >= LOGIN_MAX_ATTEMPTS) return true;
-  if (attempts === 0) {
-    await env.SESSIONS.put(key, '1', { expirationTtl: LOGIN_WINDOW_SEC });
-  } else {
-    await env.SESSIONS.put(key, String(attempts + 1));
-  }
+  await env.SESSIONS.put(key, String(attempts + 1), { expirationTtl: LOGIN_WINDOW_SEC });
   return false;
 }
 
@@ -437,7 +433,7 @@ async function handleLogin(request, env, origin) {
   const blocked = await checkRateLimit(env, email);
   if (blocked) {
     return new Response(
-      JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.` }),
+      JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.`, retryAfter: LOGIN_WINDOW_SEC }),
       { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), ...corsHeaders(origin) } },
     );
   }
@@ -446,10 +442,13 @@ async function handleLogin(request, env, origin) {
   if (!signedIn || !data.user) {
     const attempts = await getRateLimitAttempts(env, email);
     const remaining = Math.max(0, LOGIN_MAX_ATTEMPTS - attempts);
-    const msg = remaining > 0
-      ? `Email atau password salah. Sisa percobaan: ${remaining}`
-      : `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.`;
-    return err(msg, 401, origin);
+    if (remaining > 0) {
+      return err(`Email atau password salah. Sisa percobaan: ${remaining}`, 401, origin);
+    }
+    return new Response(
+      JSON.stringify({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${LOGIN_WINDOW_SEC / 60} menit.`, retryAfter: LOGIN_WINDOW_SEC }),
+      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': String(LOGIN_WINDOW_SEC), ...corsHeaders(origin) } },
+    );
   }
 
   // Login berhasil — reset rate limit
@@ -459,16 +458,16 @@ async function handleLogin(request, env, origin) {
   const { data: appUserData } = await sbFetch(env, `/app_users?id=eq.${data.user.id}&select=*,roles(permissions)`);
   const appUser = Array.isArray(appUserData) ? appUserData[0] : null;
 
-  // Cek active — block login jika dinonaktifkan
-  if (appUser && appUser.active === false) {
-    return err('Akun Anda telah dinonaktifkan. Hubungi admin.', 403, origin);
+  // Default-deny: harus ada record app_users yang aktif
+  if (!appUser || appUser.active === false) {
+    return err('Akun tidak terdaftar atau telah dinonaktifkan. Hubungi admin.', 403, origin);
   }
 
-  const role        = appUser?.role || 'cs';
-  const nama        = appUser?.nama || data.user.email;
-  const permissions = appUser?.roles?.permissions || appUser?.role_permissions || resolveDefaultPermissions(role);
+  const role        = appUser.role || 'cs';
+  const nama        = appUser.nama || data.user.email;
+  const permissions = appUser.roles?.permissions || appUser.role_permissions || resolveDefaultPermissions(role);
 
-  // Buat access token (15 menit) + refresh token (7 hari)
+  // Buat access token (8 jam) + refresh token (7 hari)
   const [accessToken, refreshToken] = await Promise.all([
     makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, type: 'access' }, env.APP_SECRET, ACCESS_TOKEN_TTL),
     makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
@@ -508,14 +507,30 @@ async function handleRefresh(request, env, origin) {
     return err('Refresh token sudah direvoke', 401, origin);
   }
 
-  // Buat access token baru — bawa ulang role/nama/permissions dari refresh token
+  // Re-fetch app_users — biar perubahan active/role berlaku tanpa perlu re-login
+  const { data: auData } = await sbFetch(env, `/app_users?id=eq.${payload.userId}&select=active,role,nama,roles(permissions)`);
+  const au = Array.isArray(auData) ? auData[0] : null;
+  if (!au || au.active === false) {
+    return respond({ error: 'Akun dinonaktifkan' }, 403, origin, {
+      'Set-Cookie': [
+        makeCookieHeader('access_token',  '', 0, true, false, origin),
+        makeCookieHeader('refresh_token', '', 0, true, false, origin),
+      ],
+    });
+  }
+
+  const freshRole  = au.role || payload.role || 'cs';
+  const freshNama  = au.nama || payload.nama || payload.email;
+  const freshPerms = au.roles?.permissions || resolveDefaultPermissions(freshRole);
+
+  // Buat access token baru dengan data fresh dari DB
   const newAccessToken = await makeToken(
     {
       userId:      payload.userId,
       email:       payload.email,
-      role:        payload.role        || 'cs',
-      nama:        payload.nama        || payload.email,
-      permissions: payload.permissions || [],
+      role:        freshRole,
+      nama:        freshNama,
+      permissions: freshPerms,
       type:        'access',
     },
     env.APP_SECRET,
@@ -526,9 +541,9 @@ async function handleRefresh(request, env, origin) {
     ok:          true,
     email:       payload.email,
     userId:      payload.userId,
-    role:        payload.role        || 'cs',
-    nama:        payload.nama        || payload.email,
-    permissions: payload.permissions || [],
+    role:        freshRole,
+    nama:        freshNama,
+    permissions: freshPerms,
   };
   if (wantsBearerAuth(request) || request.headers.get('X-Lacos-Refresh-Token')) {
     body.authMode = 'bearer';
