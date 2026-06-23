@@ -65,10 +65,9 @@
               }
             } catch { }
 
-            // Tidak ada session valid → tampil login
-            clearBearerAuth();
+            // Tidak ada session valid → tampil login (termasuk resume countdown rate-limit)
             loader.classList.add('hide');
-            document.getElementById('login-page').classList.add('on');
+            showLogin();
           }
 
           function showApp() {
