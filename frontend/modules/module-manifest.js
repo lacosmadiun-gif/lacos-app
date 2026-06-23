@@ -1,17 +1,25 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260616-order-deadline-time';
+  globalScope.APP_MODULE_VERSION = '20260623-perf-lazy-cdn';
+
+  globalScope.APP_CDN_LIBS = {
+    XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+    JSPDF:      'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+    JSPDF_AUTO: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js',
+    OPENTYPE:   'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js',
+    HANDLEBARS: 'https://cdnjs.cloudflare.com/ajax/libs/handlebars.js/4.7.8/handlebars.min.js',
+    CM:         'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js',
+    CM_XML:     'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js',
+    CM_CSS_M:   'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js',
+    CM_HTML:    'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js',
+    CM_STYLE:   'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css',
+    H2C:        'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+    QR:         'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+  };
 
   globalScope.APP_MODULE_SCRIPTS = [
     'core/runtime-config.js',
     'core/shell-ui.js',
     'core/legacy-state.js',
-    'pages/finance-transactions.js',
-    'pages/finance-trial-balance.js',
-    'pages/finance-pl-aggregate.js',
-    'pages/finance-general-ledger.js',
-    'pages/finance-pl-comparative.js',
-    'pages/finance-period-closing.js',
-    'pages/finance-inventory-reconciliation.js',
     'pages/timeline.js',
     'pages/orders-state.js',
     'core/app-runtime.js',
@@ -21,8 +29,6 @@
     'pages/deadlines.js',
     'pages/dashboard.js',
     'core/global-search.js',
-    'pages/user-manager.js',
-    'pages/calculator.js',
     'pages/database.js',
     'pages/masters-leads.js',
     'pages/orders-list.js',
@@ -36,7 +42,6 @@
     'pages/order-documents.js',
     'core/header-search.js',
     'pages/data-dump.js',
-    'pages/settings.js',
     'pages/pdf-template-defaults.js',
     'pages/pdf-render-engine.js',
     'pages/public-catalog.js',
@@ -47,13 +52,9 @@
     'pages/material-supplier-forms.js',
     'pages/products.js',
     'core/app-bootstrap.js',
-    'pages/procurement.js',
-    'pages/payables.js',
-    'pages/finance-keuangan.js',
-    'pages/finance-jurnal-coa.js',
-    'pages/finance-laporan.js',
+    'pages/calculator.js',
+    'pages/user-manager.js',
     'core/app-init.js',
-    'pages/finance-modals.js',
   ];
 
   globalScope.APP_PAGE_MODULES = {
@@ -80,6 +81,26 @@
     ],
     absensi: [
       'pages/attendance.js',
+    ],
+    keuangan: [
+      'pages/finance-transactions.js',
+      'pages/finance-trial-balance.js',
+      'pages/finance-pl-aggregate.js',
+      'pages/finance-general-ledger.js',
+      'pages/finance-pl-comparative.js',
+      'pages/finance-period-closing.js',
+      'pages/finance-inventory-reconciliation.js',
+      'pages/finance-keuangan.js',
+      'pages/finance-jurnal-coa.js',
+      'pages/finance-laporan.js',
+      'pages/finance-modals.js',
+    ],
+    pengadaan: [
+      'pages/procurement.js',
+      'pages/payables.js',
+    ],
+    settings: [
+      'pages/settings.js',
     ],
   };
 })(window);

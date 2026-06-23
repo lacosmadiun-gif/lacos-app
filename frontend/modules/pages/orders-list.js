@@ -368,9 +368,10 @@
             loadAndRenderOrders();
           }
 
-          function exportOrderExcel() {
+          async function exportOrderExcel() {
             const exportRows = _ordRows.length ? _ordRows : ORDERS;
             if (!exportRows.length) { toast('Tidak ada data order'); return; }
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
             const STATUS_LABEL = window.AppWorkflow?.ORDER_STATUS_META || {};
             const rows = exportRows.map(o => ({
               'No. Order':    o.nomor_order || '',

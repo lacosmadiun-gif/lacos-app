@@ -66,11 +66,8 @@
             toast('Export CSV berhasil');
           }
 
-          function exportExcel() {
-            if (typeof XLSX === 'undefined') {
-              toast('Library belum dimuat, coba lagi', 'error');
-              return;
-            }
+          async function exportExcel() {
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
             const data = [EXPORT_HEADERS];
             M.forEach((m) => {
               data.push([m.n, m.s, m.j, m.h, m.u, m.v1, m.u1, m.v2, m.u2]);
@@ -128,11 +125,7 @@
                   return obj;
                 });
               } else {
-                if (typeof XLSX === 'undefined') {
-                  statusEl.innerHTML =
-                    '<span style="color:var(--accent2)">Library XLSX belum dimuat</span>';
-                  return;
-                }
+                await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
                 const wb = XLSX.read(buf, { type: 'array' });
                 const ws = wb.Sheets[wb.SheetNames[0]];
                 const raw = XLSX.utils.sheet_to_json(ws, { defval: null });

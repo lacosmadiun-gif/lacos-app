@@ -54,6 +54,7 @@
 
     async function _loadOTFont(key) {
       if (_neonOTFonts[key]) return _neonOTFonts[key];
+      await AppModuleLoader.ensureLib(APP_CDN_LIBS.OPENTYPE);
       const res = await fetch(WORKER_URL + '/public/font/' + key + '?v=2');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const buf = await res.arrayBuffer();

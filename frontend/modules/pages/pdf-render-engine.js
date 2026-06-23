@@ -8,6 +8,7 @@
           }
 
           async function _qrToDataUrl(url) {
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.QR);
             return new Promise(resolve => {
               const div = document.createElement('div');
               div.style.cssText = 'position:fixed;left:-9999px;top:0;';
@@ -72,6 +73,8 @@
           }
 
           async function renderDesignToPdf(designJson, data, filename, { preview = false } = {}) {
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF);
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO);
             const { jsPDF } = window.jspdf;
             const { pageWidth = 210, pageHeight = 297, marginTop = 10, marginBottom = 10, marginLeft = 15, marginRight = 15, bands = [] } = designJson;
             const doc = new jsPDF({ unit: 'mm', format: [pageWidth, pageHeight], orientation: pageWidth > pageHeight ? 'landscape' : 'portrait' });
@@ -199,6 +202,13 @@
           }
 
           async function generatePdf(type, data, filename, fallbackFn, opts = {}) {
+            await Promise.all([
+              AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF),
+              AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO),
+              AppModuleLoader.ensureLib(APP_CDN_LIBS.HANDLEBARS),
+              AppModuleLoader.ensureLib(APP_CDN_LIBS.H2C),
+              AppModuleLoader.ensureLib(APP_CDN_LIBS.QR),
+            ]);
             let tpl = null;
             try {
               const r = await fetch(WORKER_URL + '/pdf-templates/active/' + type, {

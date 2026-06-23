@@ -276,7 +276,7 @@
           }
           async function exportProdExcel() {
             if (!PRODUCTS.length) { toast('Tidak ada produk', 'error'); return; }
-            if (typeof XLSX === 'undefined') return toast('Library Excel belum dimuat', 'error');
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
             const rows = PRODUCTS.map(p => {
               const margin = _prodMargin(p);
               return {
@@ -343,10 +343,8 @@
           async function _exportProdPDFLegacy(id) {
             const p = PRODUCTS.find((x) => x.id === id);
             if (!p) return;
-            if (!window.jspdf) {
-              toast('Library PDF belum siap', 'error');
-              return;
-            }
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF);
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO);
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ unit: 'mm', format: 'a4' });
             const W = doc.internal.pageSize.getWidth();

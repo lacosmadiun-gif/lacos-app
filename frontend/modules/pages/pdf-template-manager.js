@@ -322,6 +322,7 @@
             }
             const html = tpl?.html || _PDF_DEFAULT_TEMPLATES[type] || '';
             if (!html) { toast('Template kosong', 'error'); return; }
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.HANDLEBARS);
             _initPdfHandlebars();
             let rendered;
             try { rendered = Handlebars.compile(html)(sample); }
@@ -403,6 +404,13 @@
                 </div>
               </div>`;
             document.body.appendChild(overlay);
+            await AppModuleLoader.ensureCss(APP_CDN_LIBS.CM_STYLE);
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.CM);
+            await Promise.all([
+              AppModuleLoader.ensureLib(APP_CDN_LIBS.CM_XML),
+              AppModuleLoader.ensureLib(APP_CDN_LIBS.CM_CSS_M),
+              AppModuleLoader.ensureLib(APP_CDN_LIBS.CM_HTML),
+            ]);
             _tplEditorHtml = CodeMirror(document.getElementById('tpl-editor-html-wrap'), { value: initHtml, mode: 'htmlmixed', lineNumbers: true, lineWrapping: true, tabSize: 2 });
             _tplEditorHtml.setSize('100%', 'calc(100vh - 89px)');
             _tplEditorCss  = CodeMirror(document.getElementById('tpl-editor-css-wrap'),  { value: initCss,  mode: 'css',       lineNumbers: true, lineWrapping: true, tabSize: 2 });
@@ -472,7 +480,8 @@
           }
 
           async function previewPdfTemplate() {
-            if (!_tplEditorHtml || !window.Handlebars) { toast('Editor atau Handlebars belum siap', 'error'); return; }
+            if (!_tplEditorHtml) { toast('Editor belum siap', 'error'); return; }
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.HANDLEBARS);
             _initPdfHandlebars();
             const html = _tplEditorHtml.getValue();
             const css  = _tplEditorCss?.getValue() || '';

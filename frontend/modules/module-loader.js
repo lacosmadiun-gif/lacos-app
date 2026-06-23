@@ -38,9 +38,7 @@
   }
 
   async function loadScripts(paths) {
-    for (const path of paths) {
-      await loadScript(path);
-    }
+    await Promise.all(paths.map(path => loadScript(path)));
   }
 
   async function loadAll() {
@@ -51,11 +49,44 @@
     return loadScripts(pageModules[page] || []);
   }
 
+  const loadedLibs = new Set();
+  const loadingLibs = new Map();
+
+  function ensureLib(url) {
+    if (loadedLibs.has(url)) return Promise.resolve();
+    if (loadingLibs.has(url)) return loadingLibs.get(url);
+    const p = new Promise((res, rej) => {
+      const s = documentRef.createElement('script');
+      s.src = url;
+      s.onload = () => { loadedLibs.add(url); loadingLibs.delete(url); res(); };
+      s.onerror = () => { loadingLibs.delete(url); rej(new Error('Failed to load: ' + url)); };
+      documentRef.head.appendChild(s);
+    });
+    loadingLibs.set(url, p);
+    return p;
+  }
+
+  function ensureCss(url) {
+    if (loadedLibs.has(url)) return Promise.resolve();
+    if (loadingLibs.has(url)) return loadingLibs.get(url);
+    const p = new Promise((res) => {
+      const l = documentRef.createElement('link');
+      l.rel = 'stylesheet'; l.href = url;
+      l.onload = () => { loadedLibs.add(url); loadingLibs.delete(url); res(); };
+      l.onerror = () => { loadingLibs.delete(url); res(); };
+      documentRef.head.appendChild(l);
+    });
+    loadingLibs.set(url, p);
+    return p;
+  }
+
   globalScope.AppModuleLoader = {
     scripts,
     pageModules,
     loadAll,
     ensurePageModules,
+    ensureLib,
+    ensureCss,
   };
 
   loadAll().catch((error) => {

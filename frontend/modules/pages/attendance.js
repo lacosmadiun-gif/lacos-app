@@ -200,10 +200,10 @@
             URL.revokeObjectURL(url);
             toast('Export CSV berhasil');
           }
-          function exportAttendanceExcel() {
+          async function exportAttendanceExcel() {
             const rows = currentAttendanceRowsForExport();
             if (!rows.length) return toast('Tab ini belum mendukung export', 'error');
-            if (typeof XLSX === 'undefined') return toast('Library Excel belum dimuat', 'error');
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
             const ws = XLSX.utils.aoa_to_sheet(rows);
             ws['!cols'] = rows[0].map((h) => ({ wch: Math.max(String(h).length + 4, 14) }));
             const wb = XLSX.utils.book_new();
@@ -217,7 +217,7 @@
             const file = input.files[0];
             input.value = '';
             if (!file) return;
-            if (typeof XLSX === 'undefined') return toast('Library SheetJS belum dimuat', 'error');
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
 
             toast('Membaca file XLS...', 'info');
             const buf  = await file.arrayBuffer();

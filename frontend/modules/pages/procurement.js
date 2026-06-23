@@ -238,8 +238,8 @@
             rPengSummary();
           }
 
-          function exportPengadaan() {
-            if (typeof XLSX === 'undefined') return toast('Library Excel belum dimuat', 'error');
+          async function exportPengadaan() {
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
             const isHutang = _pengView === 'hutang';
             const rows = isHutang
               ? HUTANG.map(h => ({

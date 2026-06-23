@@ -540,6 +540,8 @@
 
           async function _exportLaporanPDFLegacy() {
             if (!_finData) { toast('Muat data dulu sebelum export.', 'error'); return; }
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF);
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO);
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
             const margin = 14;

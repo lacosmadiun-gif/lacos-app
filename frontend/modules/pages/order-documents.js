@@ -480,8 +480,10 @@
             return saved;
           }
 
-          function _printNotaLegacy() {
+          async function _printNotaLegacy() {
             if (!_oj) return;
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF);
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO);
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait' });
             const W = 148, m = 14;
