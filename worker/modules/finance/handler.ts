@@ -590,6 +590,7 @@ export function createFinanceHandler({
 
           // Auto-create COA entry dan link ke akun baru
           let coaWarning: string | null = null;
+          let createdCoaKode: string | null = null;
           try {
             const [parentRes, existRes] = await Promise.all([
               sbFetch(env, '/chart_of_accounts?kode=eq.1-1100&select=id&limit=1'),
@@ -618,8 +619,26 @@ export function createFinanceHandler({
               }),
             });
             if (!coaSaved) coaWarning = 'Akun dibuat, tapi COA entry gagal. Link manual dari tab COA.';
+            else createdCoaKode = newKode;
           } catch {
             coaWarning = 'Akun dibuat, tapi COA entry gagal. Link manual dari tab COA.';
+          }
+
+          // Opening balance journal entry jika saldo_awal > 0
+          const salAwal = Number(body.saldo_awal) || 0;
+          if (salAwal > 0 && createdCoaKode) {
+            ctx.waitUntil(
+              createJournalEntry(sbFetch, env, {
+                tanggal: new Date().toISOString().slice(0, 10),
+                memo: `Saldo Awal — ${body.nama}`,
+                source_type: 'opening_balance',
+                source_id: String(newAccount.id),
+                lines: [
+                  { coa_kode: createdCoaKode, debit: salAwal, kredit: 0, keterangan: 'Saldo awal akun' },
+                  { coa_kode: '3-3001',        debit: 0, kredit: salAwal, keterangan: 'Ekuitas pembuka' },
+                ],
+              }).catch(() => { /* non-blocking */ }),
+            );
           }
 
           return ok({ ...newAccount, coa_warning: coaWarning }, origin);
@@ -641,6 +660,48 @@ export function createFinanceHandler({
           body: JSON.stringify(patch),
         });
         if (!saved) return err('Gagal update akun', 500, origin);
+
+        // Jika saldo_awal diubah: hapus JE opening_balance lama, buat baru
+        if (body.saldo_awal !== undefined) {
+          ctx.waitUntil((async () => {
+            try {
+              // Hapus JE opening_balance lama untuk akun ini
+              const { data: oldJEs } = await sbFetch(
+                env,
+                `/journal_entries?source_type=eq.opening_balance&source_id=eq.${accountId}&select=id`,
+              );
+              if (Array.isArray(oldJEs) && oldJEs.length > 0) {
+                const ids = (oldJEs as Record<string, string>[]).map(j => j.id);
+                await sbFetch(env, `/journal_lines?journal_entry_id=in.(${ids.join(',')})`, { method: 'DELETE' });
+                await sbFetch(env, `/journal_entries?id=in.(${ids.join(',')})`, { method: 'DELETE' });
+              }
+              // Buat JE baru jika saldo_awal > 0
+              const newSal = Number(body.saldo_awal) || 0;
+              if (newSal > 0) {
+                const { data: coaRows } = await sbFetch(
+                  env,
+                  `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`,
+                );
+                const coaKode = Array.isArray(coaRows) && coaRows[0]
+                  ? (coaRows[0] as Record<string, string>).kode : null;
+                if (coaKode) {
+                  const akun = Array.isArray(data) ? data[0] : data as Record<string, unknown>;
+                  await createJournalEntry(sbFetch, env, {
+                    tanggal: new Date().toISOString().slice(0, 10),
+                    memo: `Saldo Awal — ${akun?.nama ?? accountId}`,
+                    source_type: 'opening_balance',
+                    source_id: accountId,
+                    lines: [
+                      { coa_kode: coaKode, debit: newSal, kredit: 0, keterangan: 'Saldo awal akun' },
+                      { coa_kode: '3-3001', debit: 0, kredit: newSal, keterangan: 'Ekuitas pembuka' },
+                    ],
+                  });
+                }
+              }
+            } catch { /* non-blocking */ }
+          })());
+        }
+
         return ok(Array.isArray(data) ? data[0] : data, origin);
       }
       if (method === 'DELETE') {
