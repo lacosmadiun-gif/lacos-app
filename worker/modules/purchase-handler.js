@@ -158,7 +158,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       const orderId = url.searchParams.get('order_id');
       if (!orderId) return err('order_id wajib', 400, origin);
 
-      const { data: itemsD } = await sbFetch(env, `/order_items?order_id=eq.${orderId}&select=tipe,ref_id,material_id,qty,satuan`);
+      const { data: itemsD } = await sbFetch(env, `/order_items?order_id=eq.${orderId}&select=tipe,ref_id,qty,satuan`);
       const items = Array.isArray(itemsD) ? itemsD : [];
       if (!items.length) return ok([], origin);
 
@@ -179,7 +179,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       const matByName = new Map(allMats.map(m => [(m.nama || '').toLowerCase(), m]));
 
       // Check if there are any order items at all that we can resolve
-      const hasMaterial = items.some(it => it.tipe === 'material' && (it.ref_id || it.material_id));
+      const hasMaterial = items.some(it => it.tipe === 'material' && it.ref_id);
       const hasProduk = items.some(it => it.tipe === 'produk' && prodMap[it.ref_id]?.items?.length);
       if (!hasMaterial && !hasProduk) return ok([], origin);
 
@@ -201,7 +201,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       }
 
       for (const it of items.filter(i => i.tipe === 'material')) {
-        const mat = matById.get(it.ref_id || it.material_id);
+        const mat = matById.get(it.ref_id);
         if (mat) addNeed(mat, toBase(it.qty, it.satuan, mat));
       }
       for (const it of items.filter(i => i.tipe === 'produk')) {
