@@ -179,9 +179,14 @@
               const _srcBadgeColor = r.source_type === 'manual' ? 'var(--text3)' : 'var(--success-bright)';
               const sourceBadge = `<span style="margin-left:6px;font-size:10px;color:${_srcBadgeColor};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${_srcBadgeLabel[r.source_type] || r.source_type || 'Manual'}</span>`;
               keteranganCell += sourceBadge;
-              const dt = new Date(r.tanggal || r.created_at);
-              const dateStr = dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-              const timeStr = dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+              // tanggal adalah DATE-only → parse dengan noon lokal agar tidak terpengaruh UTC offset
+              const dateStr = r.tanggal
+                ? new Date(r.tanggal + 'T12:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                : new Date(r.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+              // created_at adalah timestamp penuh → pakai untuk jam yang akurat
+              const timeStr = r.created_at
+                ? new Date(r.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+                : '—';
               const canDelete = r.source_type === 'manual';
               const deleteBtn = canDelete
                 ? `<button class="btn-icon" style="width:24px;height:24px;opacity:.5" onclick="delPbEntry('${r.id}')" title="Hapus">${xS}</button>`
