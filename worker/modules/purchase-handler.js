@@ -160,6 +160,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
 
       const { data: itemsD } = await sbFetch(env, `/order_items?order_id=eq.${orderId}&select=tipe,ref_id,qty,satuan`);
       const items = Array.isArray(itemsD) ? itemsD : [];
+      console.log('[qbn] items:', JSON.stringify(items));
       if (!items.length) return ok([], origin);
 
       // Fetch products BOM for produk items
@@ -169,18 +170,21 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         const { data: prodsD } = await sbFetch(env, `/products?id=in.(${productIds.join(',')})&select=id,items`);
         (Array.isArray(prodsD) ? prodsD : []).forEach(p => { prodMap[p.id] = p; });
       }
+      console.log('[qbn] productIds:', productIds, 'prodMap keys:', Object.keys(prodMap));
 
       // Fetch all materials — BOM rows only have `nama`, no material_id/ref_id
       const { data: matsD } = await sbFetch(env,
-        '/materials?select=id,nama,unit,stok_qty,harga_beli,supplier_id,vol_1,unit_1,vol_2,unit_2&limit=2000',
+        '/materials?select=id,nama,unit,stok_qty,harga_beli,supplier,vol_1,unit_1,vol_2,unit_2&limit=2000',
       );
       const allMats = Array.isArray(matsD) ? matsD : [];
       const matById = new Map(allMats.map(m => [m.id, m]));
       const matByName = new Map(allMats.map(m => [(m.nama || '').toLowerCase(), m]));
+      console.log('[qbn] allMats count:', allMats.length);
 
       // Check if there are any order items at all that we can resolve
       const hasMaterial = items.some(it => it.tipe === 'material' && it.ref_id);
       const hasProduk = items.some(it => it.tipe === 'produk' && prodMap[it.ref_id]?.items?.length);
+      console.log('[qbn] hasMaterial:', hasMaterial, 'hasProduk:', hasProduk);
       if (!hasMaterial && !hasProduk) return ok([], origin);
 
       function normUnit(s) { return (s || '').toLowerCase().trim(); }
@@ -225,7 +229,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           stok_qty: stok,
           shortfall_qty: round3(Math.max(0, required - stok)),
           harga_beli: Number(mat.harga_beli) || 0,
-          supplier_id: mat.supplier_id || null,
+          supplier_id: mat.supplier || null,
         };
       });
       return ok(result, origin);
