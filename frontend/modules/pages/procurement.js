@@ -307,22 +307,15 @@
             csSetVal('po-tipe', 'cash');
             document.getElementById('po-catatan').value = '';
             document.getElementById('po-faktur').value = '';
-            const qbEl = document.getElementById('po-qb-section');
-            if (qbEl) { qbEl.style.display = 'none'; document.getElementById('po-qb-preview').innerHTML = ''; }
-            const qbBtn = document.getElementById('po-qb-btn-toggle');
-            if (qbBtn) qbBtn.textContent = 'Dari Order';
             renderPoItems();
             oModal('mo-po');
           }
 
-          async function toggleQbSection() {
-            _poQbOpen = !_poQbOpen;
-            const el = document.getElementById('po-qb-section');
-            const btn = document.getElementById('po-qb-btn-toggle');
-            if (!el) return;
-            el.style.display = _poQbOpen ? '' : 'none';
-            if (btn) btn.textContent = _poQbOpen ? 'Tutup' : 'Dari Order';
-            if (!_poQbOpen) return;
+          async function openQbPicker() {
+            _qbNeeds = [];
+            document.getElementById('po-qb-preview').innerHTML = '';
+            const applyBtn = document.getElementById('mo-qb-apply-btn');
+            if (applyBtn) applyBtn.style.display = 'none';
 
             if (!_poActiveOrders.length) {
               try {
@@ -332,7 +325,7 @@
             }
 
             const opts = [
-              { val: '', label: '— Pilih order —' },
+              { val: '', label: '— Cari order —' },
               ..._poActiveOrders.map(o => ({
                 val: o.id,
                 label: `${o.nomor_order || o.id.slice(0,8)} — ${o.customer_nama || '—'}`,
@@ -340,7 +333,7 @@
             ];
             csSetOptions('po-qb-order-id', opts, '');
             CSEL_ONCHANGE['po-qb-order-id'] = v => loadQbPreview(v);
-            document.getElementById('po-qb-preview').innerHTML = '';
+            oModal('mo-qb-picker');
           }
 
           async function loadQbPreview(orderId) {
@@ -388,6 +381,8 @@
                 ` : '<div style="padding:4px 0;font-size:12px;color:var(--green)">Stok semua material mencukupi — tidak perlu beli.</div>'}
               `;
               _qbNeeds = shortage;
+              const applyBtn = document.getElementById('mo-qb-apply-btn');
+              if (applyBtn) applyBtn.style.display = shortage.length ? '' : 'none';
 
               // Auto-pilih supplier jika semua material punya supplier yang sama
               if (shortage.length) {
@@ -410,11 +405,8 @@
               unit_cost: String(n.harga_beli || ''),
             }));
             renderPoItems();
-            _poQbOpen = false;
-            const el = document.getElementById('po-qb-section');
-            if (el) el.style.display = 'none';
-            const btn = document.getElementById('po-qb-btn-toggle');
-            if (btn) btn.textContent = 'Dari Order';
+            cModal('mo-qb-picker');
+            oModal('mo-po');
           }
 
           function openEditPO(id) {
