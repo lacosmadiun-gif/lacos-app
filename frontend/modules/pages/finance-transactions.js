@@ -11,7 +11,7 @@
                 params.set('from', from);
                 params.set('to', to);
               }
-              params.set('sort', 'asc');
+              params.set('sort', 'desc');
               const q = `?${params.toString()}`;
               const d = await api('GET', `/pembukuan${q}`);
               PEMBUKUAN = Array.isArray(d) ? d : [];
@@ -97,9 +97,9 @@
               ? new Date(row.created_at).getTime()
               : new Date(`${pbDateKey(row) || '1970-01-01'}T00:00:00`).getTime();
             list = list.slice().sort((a, b) =>
-              pbDateKey(a).localeCompare(pbDateKey(b)) ||
-              pbTimeMs(a) - pbTimeMs(b) ||
-              String(a.id || '').localeCompare(String(b.id || ''))
+              pbDateKey(b).localeCompare(pbDateKey(a)) ||
+              pbTimeMs(b) - pbTimeMs(a) ||
+              String(b.id || '').localeCompare(String(a.id || ''))
             );
 
             // Render kategori filter tabs (for outflow)
