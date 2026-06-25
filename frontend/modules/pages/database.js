@@ -248,5 +248,5 @@
           });
           document
             .querySelector('main')
-            ?.addEventListener('scroll', mcCloseAll, { passive: true });
+            ?.addEventListener('scroll', () => mcCloseAll?.(), { passive: true });
 
