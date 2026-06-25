@@ -3133,7 +3133,7 @@
           <div class="modal" style="width:540px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle">Beli dari Order</span>
-              <button class="btn-icon" onclick="cModal('mo-qb-picker')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-qb-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
               <div class="fld" style="margin-bottom:14px">
@@ -3150,7 +3150,7 @@
               <div id="po-qb-preview"></div>
             </div>
             <div class="mft">
-              <button class="btn btn-ghost" onclick="cModal('mo-qb-picker')">Batal</button>
+              <button class="btn btn-ghost" onclick="cModal('mo-qb-picker');oModal('mo-po')">Batal</button>
               <button class="btn btn-acc" id="mo-qb-apply-btn" style="display:none" onclick="applyQbItems()">Terapkan ke PO</button>
             </div>
           </div>

@@ -317,12 +317,14 @@
             const applyBtn = document.getElementById('mo-qb-apply-btn');
             if (applyBtn) applyBtn.style.display = 'none';
 
-            if (!_poActiveOrders.length) {
-              try {
-                const data = await api('GET', '/orders?order=created_at.desc&limit=200');
-                _poActiveOrders = Array.isArray(data) ? data.filter(o => !['cancelled', 'done'].includes(o.status)) : [];
-              } catch { _poActiveOrders = []; }
-            }
+            // Tutup PO modal dulu agar tidak ada 2 modal sekaligus
+            cModal('mo-po');
+
+            try {
+              const res = await api('GET', '/orders?order=created_at.desc&limit=500');
+              const all = Array.isArray(res) ? res : (res?.data || []);
+              _poActiveOrders = all.filter(o => !['cancelled', 'done'].includes(o.status));
+            } catch { _poActiveOrders = []; }
 
             const opts = [
               { val: '', label: '— Cari order —' },
