@@ -358,16 +358,9 @@
           }
 
           // ── AKUN ──────────────────────────────────────────────────────────────────
-          let ACCOUNTS = [];
+          // ACCOUNTS and loadAkun() declared in core/legacy-state.js (eager)
           let _akunEditId = null;
           let _transferEditId = null;
-
-          async function loadAkun() {
-            try {
-              const data = await api('GET', '/finance/accounts');
-              ACCOUNTS = Array.isArray(data) ? data : [];
-            } catch { ACCOUNTS = []; }
-          }
 
           function rAkun() {
             const el = document.getElementById('keu-akun');

@@ -22,3 +22,13 @@
           let _ojStageDeadlines = null;
           let _ordOverdueSet = new Set();
           // Finance transactions module is loaded here to preserve the original global dependency order.
+
+          // ACCOUNTS + loadAkun must be eager — referenced by orders-detail-modal, procurement, payables
+          // (finance-transactions.js is lazy-loaded, so these cannot live there)
+          let ACCOUNTS = [];
+          async function loadAkun() {
+            try {
+              const data = await api('GET', '/finance/accounts');
+              ACCOUNTS = Array.isArray(data) ? data : [];
+            } catch { ACCOUNTS = []; }
+          }
