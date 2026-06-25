@@ -209,7 +209,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         const mult = Number(it.qty) || 1;
         for (const row of bom) {
           if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
-          const mat = matById.get(row.material_id || row.ref_id) || matByName.get((row.nama || '').toLowerCase());
+          const mat = matById.get(row.mat_id || row.material_id || row.ref_id) || matByName.get((row.nama || '').toLowerCase());
           if (mat) addNeed(mat, toBase((Number(row.qty) || 0) * mult, row.satuan, mat));
         }
       }

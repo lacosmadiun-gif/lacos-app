@@ -224,6 +224,7 @@
             r.nama = val;
             const mat = M.find((x) => x.n === val);
             if (mat) {
+              r.mat_id = mat.id || null;
               r.satuan = mat.u1 || mat.u;
               if (SATUAN_AREA.includes(r.satuan) && getLuasCm2() > 0) {
                 r.mode = 'auto';
@@ -870,7 +871,10 @@
             // Load data produk ke state calculator
             _editingProdId = prodId;
             _tmplEditId = null;
-            calcRows = (p.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            calcRows = (p.items || []).map((it) => {
+              const mat = !it.mat_id ? M.find((m) => m.n === it.nama) : null;
+              return { ...it, mat_id: it.mat_id || mat?.id || null, id: calcRId++ };
+            });
             document.getElementById('calc-nama').value = p.nama || '';
             document.getElementById('calc-lebar').value = p.lebar || '';
             document.getElementById('calc-tinggi').value = p.tinggi || '';
