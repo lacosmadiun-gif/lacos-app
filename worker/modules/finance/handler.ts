@@ -627,18 +627,16 @@ export function createFinanceHandler({
           // Opening balance journal entry jika saldo_awal > 0
           const salAwal = Number(body.saldo_awal) || 0;
           if (salAwal > 0 && createdCoaKode) {
-            ctx.waitUntil(
-              createJournalEntry(sbFetch, env, {
-                tanggal: new Date().toISOString().slice(0, 10),
-                memo: `Saldo Awal — ${body.nama}`,
-                source_type: 'opening_balance',
-                source_id: String(newAccount.id),
-                lines: [
-                  { coa_kode: createdCoaKode, debit: salAwal, kredit: 0, keterangan: 'Saldo awal akun' },
-                  { coa_kode: '3-3001',        debit: 0, kredit: salAwal, keterangan: 'Ekuitas pembuka' },
-                ],
-              }).catch(() => { /* non-blocking */ }),
-            );
+            await createJournalEntry(sbFetch, env, {
+              tanggal: new Date().toISOString().slice(0, 10),
+              memo: `Saldo Awal — ${body.nama}`,
+              source_type: 'opening_balance',
+              source_id: String(newAccount.id),
+              lines: [
+                { coa_kode: createdCoaKode, debit: salAwal, kredit: 0, keterangan: 'Saldo awal akun' },
+                { coa_kode: '3-3001',        debit: 0, kredit: salAwal, keterangan: 'Ekuitas pembuka' },
+              ],
+            }).catch(() => { /* non-blocking */ });
           }
 
           return ok({ ...newAccount, coa_warning: coaWarning }, origin);
@@ -663,7 +661,7 @@ export function createFinanceHandler({
 
         // Jika saldo_awal diubah: hapus JE opening_balance lama, buat baru
         if (body.saldo_awal !== undefined) {
-          ctx.waitUntil((async () => {
+          await (async () => {
             try {
               // Hapus JE opening_balance lama untuk akun ini
               const { data: oldJEs } = await sbFetch(
@@ -698,8 +696,8 @@ export function createFinanceHandler({
                   });
                 }
               }
-            } catch { /* non-blocking */ }
-          })());
+            } catch { /* best-effort */ }
+          })();
         }
 
         return ok(Array.isArray(data) ? data[0] : data, origin);
