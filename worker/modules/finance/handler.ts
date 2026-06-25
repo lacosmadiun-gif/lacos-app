@@ -101,14 +101,16 @@ async function computeAccountBalances(
   const coaIds = kasCoas.map(c => c.id).join(',');
 
   // Embed journal_lines via journal_entries to bypass PostgREST max_rows cap on top-level queries.
+  // Exclude opening_balance entries — saldo_awal sudah dihitung terpisah via accounts.saldo_awal.
   const { data: jeData } = await sbFetch(
     env,
-    `/journal_entries?select=id,journal_lines(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&limit=5000`,
+    `/journal_entries?select=id,source_type,journal_lines(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&limit=5000`,
   );
 
   type JeLineRow = { coa_id: string; debit: number | string; kredit: number | string };
   const netByAccount = new Map<string, number>();
-  for (const je of asArray<{ id: string; journal_lines?: JeLineRow[] }>(jeData)) {
+  for (const je of asArray<{ id: string; source_type?: string; journal_lines?: JeLineRow[] }>(jeData)) {
+    if (je.source_type === 'opening_balance') continue;
     for (const l of (je.journal_lines || [])) {
       const accountId = coaToAccount.get(l.coa_id);
       if (!accountId) continue;
