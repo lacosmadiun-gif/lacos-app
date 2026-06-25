@@ -152,6 +152,91 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     const sub = segments[2] || null;
     const subId = segments[3] || null;
 
+    // ── QUICK BUY NEEDS: GET /purchases/quick-buy-needs?order_id=X ──
+    if (purchaseId === 'quick-buy-needs' && method === 'GET') {
+      const url = new URL(request.url);
+      const orderId = url.searchParams.get('order_id');
+      if (!orderId) return err('order_id wajib', 400, origin);
+
+      const { data: itemsD } = await sbFetch(env, `/order_items?order_id=eq.${orderId}&select=tipe,ref_id,material_id,qty,satuan`);
+      const items = Array.isArray(itemsD) ? itemsD : [];
+      if (!items.length) return ok([], origin);
+
+      // Fetch products BOM for produk items
+      const productIds = [...new Set(items.filter(it => it.tipe === 'produk').map(it => it.ref_id).filter(Boolean))];
+      const prodMap = {};
+      if (productIds.length) {
+        const { data: prodsD } = await sbFetch(env, `/products?id=in.(${productIds.join(',')})&select=id,items`);
+        (Array.isArray(prodsD) ? prodsD : []).forEach(p => { prodMap[p.id] = p; });
+      }
+
+      // Collect all material IDs needed
+      const directMatIds = items.filter(it => it.tipe === 'material').map(it => it.ref_id || it.material_id).filter(Boolean);
+      const bomMatIds = [];
+      for (const it of items.filter(it => it.tipe === 'produk')) {
+        for (const row of (Array.isArray(prodMap[it.ref_id]?.items) ? prodMap[it.ref_id].items : [])) {
+          if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
+          const mid = row.material_id || row.ref_id;
+          if (mid) bomMatIds.push(mid);
+        }
+      }
+      const allMatIds = [...new Set([...directMatIds, ...bomMatIds])];
+      if (!allMatIds.length) return ok([], origin);
+
+      const { data: matsD } = await sbFetch(env,
+        `/materials?id=in.(${allMatIds.join(',')})&select=id,nama,unit,stok_qty,harga_beli,supplier_id,vol_1,unit_1,vol_2,unit_2`,
+      );
+      const matMap = {};
+      (Array.isArray(matsD) ? matsD : []).forEach(m => { matMap[m.id] = m; });
+
+      function normUnit(s) { return (s || '').toLowerCase().trim(); }
+      function toBase(qty, satuan, mat) {
+        let q = Number(qty) || 0;
+        const u = normUnit(satuan);
+        if (u && mat.unit_1 && u === normUnit(mat.unit_1) && mat.vol_1) q /= Number(mat.vol_1);
+        else if (u && mat.unit_2 && u === normUnit(mat.unit_2) && mat.vol_2) q /= Number(mat.vol_2);
+        return q;
+      }
+
+      const needsMap = new Map();
+      function addNeed(mat, qtyBase) {
+        if (!mat || qtyBase <= 0) return;
+        const ex = needsMap.get(mat.id);
+        if (ex) ex.required += qtyBase;
+        else needsMap.set(mat.id, { mat, required: qtyBase });
+      }
+
+      for (const it of items.filter(i => i.tipe === 'material')) {
+        const mat = matMap[it.ref_id || it.material_id];
+        if (mat) addNeed(mat, toBase(it.qty, it.satuan, mat));
+      }
+      for (const it of items.filter(i => i.tipe === 'produk')) {
+        const bom = Array.isArray(prodMap[it.ref_id]?.items) ? prodMap[it.ref_id].items : [];
+        const mult = Number(it.qty) || 1;
+        for (const row of bom) {
+          if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
+          const mat = matMap[row.material_id || row.ref_id];
+          if (mat) addNeed(mat, toBase((Number(row.qty) || 0) * mult, row.satuan, mat));
+        }
+      }
+
+      const round3 = n => Math.round(n * 1000) / 1000;
+      const result = [...needsMap.values()].map(({ mat, required }) => {
+        const stok = Number(mat.stok_qty) || 0;
+        return {
+          material_id: mat.id,
+          nama: mat.nama,
+          unit: mat.unit,
+          required_qty: round3(required),
+          stok_qty: stok,
+          shortfall_qty: round3(Math.max(0, required - stok)),
+          harga_beli: Number(mat.harga_beli) || 0,
+          supplier_id: mat.supplier_id || null,
+        };
+      });
+      return ok(result, origin);
+    }
+
     // ── LIST / CREATE PURCHASES ──
     if (!purchaseId) {
       if (method === 'GET') {

@@ -1,6 +1,7 @@
 ﻿          // PENGADAAN (PURCHASE ORDER)
           // ══════════════════════════════════════════════════
           let PURCHASES = [], _poFilter = 'all', _poQ = '', _poEditId = null, _poItems = [], _poDetailId = null, _pengView = 'po';
+          let _poQbOpen = false, _poActiveOrders = [], _qbNeeds = [];
 
           const PO_STATUS = {
             draft: { label: 'Draft', color: '#94a3b8', bg: 'rgba(148,163,184,.12)' },
@@ -299,13 +300,121 @@
           function openAddPO() {
             _poEditId = null;
             _poItems = [{ material_id: '', qty: '', unit_cost: '' }];
+            _poQbOpen = false;
+            _qbNeeds = [];
             document.getElementById('mo-po-title').textContent = 'Buat Purchase Order';
             csSetOptions('po-supplier-id', [{val:'', label:'— Pilih Supplier —'}, ...S.map(s => ({val:s.id, label:s.n}))], '');
             csSetVal('po-tipe', 'cash');
             document.getElementById('po-catatan').value = '';
             document.getElementById('po-faktur').value = '';
+            const qbEl = document.getElementById('po-qb-section');
+            if (qbEl) { qbEl.style.display = 'none'; document.getElementById('po-qb-preview').innerHTML = ''; }
+            const qbBtn = document.getElementById('po-qb-btn-toggle');
+            if (qbBtn) qbBtn.textContent = 'Dari Order';
             renderPoItems();
             oModal('mo-po');
+          }
+
+          async function toggleQbSection() {
+            _poQbOpen = !_poQbOpen;
+            const el = document.getElementById('po-qb-section');
+            const btn = document.getElementById('po-qb-btn-toggle');
+            if (!el) return;
+            el.style.display = _poQbOpen ? '' : 'none';
+            if (btn) btn.textContent = _poQbOpen ? 'Tutup' : 'Dari Order';
+            if (!_poQbOpen) return;
+
+            if (!_poActiveOrders.length) {
+              try {
+                const data = await api('GET', '/orders?order=created_at.desc&limit=200');
+                _poActiveOrders = Array.isArray(data) ? data.filter(o => !['cancelled', 'done'].includes(o.status)) : [];
+              } catch { _poActiveOrders = []; }
+            }
+
+            const opts = [
+              { val: '', label: '— Pilih order —' },
+              ..._poActiveOrders.map(o => ({
+                val: o.id,
+                label: `${o.nomor_order || o.id.slice(0,8)} — ${o.customer_nama || '—'}`,
+              })),
+            ];
+            csSetOptions('po-qb-order-id', opts, '');
+            CSEL_ONCHANGE['po-qb-order-id'] = v => loadQbPreview(v);
+            document.getElementById('po-qb-preview').innerHTML = '';
+          }
+
+          async function loadQbPreview(orderId) {
+            const previewEl = document.getElementById('po-qb-preview');
+            if (!orderId) { previewEl.innerHTML = ''; return; }
+            previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--text3)">Menghitung kebutuhan bahan baku...</div>';
+            try {
+              const needs = await api('GET', `/purchases/quick-buy-needs?order_id=${orderId}`);
+              if (!Array.isArray(needs) || !needs.length) {
+                previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--text3)">Tidak ada bahan baku teridentifikasi untuk order ini.</div>';
+                return;
+              }
+              const shortage = needs.filter(n => n.shortfall_qty > 0);
+              const sufficient = needs.filter(n => n.shortfall_qty <= 0);
+              const fq = n => {
+                const v = Number(n) || 0;
+                return v % 1 === 0 ? v.toLocaleString('id-ID') : v.toLocaleString('id-ID', { maximumFractionDigits: 3 });
+              };
+              previewEl.innerHTML = `
+                ${sufficient.length ? `<div style="font-size:11px;color:var(--text3);margin-bottom:6px">${sufficient.length} material stok cukup.</div>` : ''}
+                ${shortage.length ? `
+                  <div class="tw" style="margin-bottom:10px">
+                    <table style="font-size:11px">
+                      <thead><tr>
+                        <th>Material</th>
+                        <th class="tdr">Butuh</th>
+                        <th class="tdr">Stok</th>
+                        <th class="tdr" style="color:var(--warning)">Perlu Beli</th>
+                        <th class="tdr">Harga Beli</th>
+                      </tr></thead>
+                      <tbody>${shortage.map(n => `
+                        <tr>
+                          <td>${esc(n.nama)} <span style="color:var(--text3)">${n.unit || ''}</span></td>
+                          <td class="tdr">${fq(n.required_qty)}</td>
+                          <td class="tdr" style="color:var(--text3)">${fq(n.stok_qty)}</td>
+                          <td class="tdr" style="font-weight:700;color:var(--warning)">${fq(n.shortfall_qty)}</td>
+                          <td class="tdr">${n.harga_beli ? 'Rp ' + Number(n.harga_beli).toLocaleString('id-ID') : '—'}</td>
+                        </tr>`).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                  <button class="btn btn-acc" style="width:100%;font-size:12px" onclick="applyQbItems()">
+                    Terapkan ${shortage.length} item ke form PO
+                  </button>
+                ` : '<div style="padding:4px 0;font-size:12px;color:var(--green)">Stok semua material mencukupi — tidak perlu beli.</div>'}
+              `;
+              _qbNeeds = shortage;
+
+              // Auto-pilih supplier jika semua material punya supplier yang sama
+              if (shortage.length) {
+                const supIds = [...new Set(shortage.map(n => n.supplier_id).filter(Boolean))];
+                if (supIds.length === 1) {
+                  const sup = S.find(s => s.id === supIds[0]);
+                  if (sup) csSetOptions('po-supplier-id', [{ val: '', label: '— Pilih Supplier —' }, ...S.map(s => ({ val: s.id, label: s.n }))], sup.id);
+                }
+              }
+            } catch {
+              previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--err)">Gagal menghitung kebutuhan bahan baku.</div>';
+            }
+          }
+
+          function applyQbItems() {
+            if (!_qbNeeds.length) return;
+            _poItems = _qbNeeds.map(n => ({
+              material_id: n.material_id,
+              qty: String(n.shortfall_qty),
+              unit_cost: String(n.harga_beli || ''),
+            }));
+            renderPoItems();
+            _poQbOpen = false;
+            const el = document.getElementById('po-qb-section');
+            if (el) el.style.display = 'none';
+            const btn = document.getElementById('po-qb-btn-toggle');
+            if (btn) btn.textContent = 'Dari Order';
           }
 
           function openEditPO(id) {

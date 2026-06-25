@@ -3077,6 +3077,21 @@
                 </svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
+              <!-- Quick Buy Section -->
+              <div id="po-qb-section" style="display:none;margin-bottom:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px">
+                <div class="fld" style="margin-bottom:8px">
+                  <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3)">Pilih Order</label>
+                  <div class="csel" style="margin-top:4px">
+                    <input type="hidden" id="po-qb-order-id" value="">
+                    <div class="csel-trigger" onclick="csToggle(this)">
+                      <span class="csel-val ph">— Pilih order aktif —</span>
+                      <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="csel-dd"></div>
+                  </div>
+                </div>
+                <div id="po-qb-preview"></div>
+              </div>
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
                 <div class="fld">
                   <label>Supplier</label>
@@ -3114,7 +3129,10 @@
                   <input class="inp" id="po-catatan" placeholder="Opsional" />
                 </div>
               </div>
-              <div style="font-weight:600;font-size:12px;margin-bottom:8px;color:var(--text2)">Item Material</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <span style="font-weight:600;font-size:12px;color:var(--text2)">Item Material</span>
+                <button id="po-qb-btn-toggle" class="btn btn-ghost btn-sm" style="font-size:11px;padding:3px 10px" onclick="toggleQbSection()">Dari Order</button>
+              </div>
               <div id="po-items-wrap"></div>
               <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="addPoItem()">+ Tambah Item</button>
             </div>
