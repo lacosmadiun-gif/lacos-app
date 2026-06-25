@@ -205,9 +205,11 @@
 
             // ESC → tutup modal yang sedang terbuka
             if (e.key === 'Escape') {
-              const open = document.querySelector('.overlay.on');
-              if (open) {
-                cModal(open.id);
+              const all = [...document.querySelectorAll('.overlay.on')];
+              if (all.length) {
+                const top = all.reduce((a, b) =>
+                  (parseInt(b.style.zIndex) || 0) > (parseInt(a.style.zIndex) || 0) ? b : a);
+                cModal(top.id);
                 return;
               }
             }

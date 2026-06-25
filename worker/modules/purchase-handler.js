@@ -170,24 +170,18 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         (Array.isArray(prodsD) ? prodsD : []).forEach(p => { prodMap[p.id] = p; });
       }
 
-      // Collect all material IDs needed
-      const directMatIds = items.filter(it => it.tipe === 'material').map(it => it.ref_id || it.material_id).filter(Boolean);
-      const bomMatIds = [];
-      for (const it of items.filter(it => it.tipe === 'produk')) {
-        for (const row of (Array.isArray(prodMap[it.ref_id]?.items) ? prodMap[it.ref_id].items : [])) {
-          if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
-          const mid = row.material_id || row.ref_id;
-          if (mid) bomMatIds.push(mid);
-        }
-      }
-      const allMatIds = [...new Set([...directMatIds, ...bomMatIds])];
-      if (!allMatIds.length) return ok([], origin);
-
+      // Fetch all materials — BOM rows only have `nama`, no material_id/ref_id
       const { data: matsD } = await sbFetch(env,
-        `/materials?id=in.(${allMatIds.join(',')})&select=id,nama,unit,stok_qty,harga_beli,supplier_id,vol_1,unit_1,vol_2,unit_2`,
+        '/materials?select=id,nama,unit,stok_qty,harga_beli,supplier_id,vol_1,unit_1,vol_2,unit_2&limit=2000',
       );
-      const matMap = {};
-      (Array.isArray(matsD) ? matsD : []).forEach(m => { matMap[m.id] = m; });
+      const allMats = Array.isArray(matsD) ? matsD : [];
+      const matById = new Map(allMats.map(m => [m.id, m]));
+      const matByName = new Map(allMats.map(m => [(m.nama || '').toLowerCase(), m]));
+
+      // Check if there are any order items at all that we can resolve
+      const hasMaterial = items.some(it => it.tipe === 'material' && (it.ref_id || it.material_id));
+      const hasProduk = items.some(it => it.tipe === 'produk' && prodMap[it.ref_id]?.items?.length);
+      if (!hasMaterial && !hasProduk) return ok([], origin);
 
       function normUnit(s) { return (s || '').toLowerCase().trim(); }
       function toBase(qty, satuan, mat) {
@@ -207,7 +201,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       }
 
       for (const it of items.filter(i => i.tipe === 'material')) {
-        const mat = matMap[it.ref_id || it.material_id];
+        const mat = matById.get(it.ref_id || it.material_id);
         if (mat) addNeed(mat, toBase(it.qty, it.satuan, mat));
       }
       for (const it of items.filter(i => i.tipe === 'produk')) {
@@ -215,7 +209,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         const mult = Number(it.qty) || 1;
         for (const row of bom) {
           if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
-          const mat = matMap[row.material_id || row.ref_id];
+          const mat = matById.get(row.material_id || row.ref_id) || matByName.get((row.nama || '').toLowerCase());
           if (mat) addNeed(mat, toBase((Number(row.qty) || 0) * mult, row.satuan, mat));
         }
       }
