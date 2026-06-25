@@ -137,7 +137,7 @@
             const canManageAttachment = _ordModalSource !== 'pembukuan';
             const canEditCatatan = !lockOrdEdits || isTimelineSnapshot;
             const canEditChecklist = hasPermission('tasks') && (!lockOrdEdits || isTimelineSnapshot);
-            const canShowDangerAction = !lockOrdEdits && _ordModalSource === 'penjualan';
+            const canShowDangerAction = _ordModalSource === 'penjualan';
             const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
             const _hasDim = _ojItems.some(it => it.panjang && it.lebar);
             const curType = o.order_type || 'design_prod';
