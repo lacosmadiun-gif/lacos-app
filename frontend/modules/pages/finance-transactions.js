@@ -6,7 +6,13 @@
 
           async function loadPembukuan(from, to) {
             try {
-              const q = from && to ? `?from=${from}&to=${to}` : '';
+              const params = new URLSearchParams();
+              if (from && to) {
+                params.set('from', from);
+                params.set('to', to);
+              }
+              params.set('sort', 'asc');
+              const q = `?${params.toString()}`;
               const d = await api('GET', `/pembukuan${q}`);
               PEMBUKUAN = Array.isArray(d) ? d : [];
             } catch { PEMBUKUAN = []; }
@@ -86,8 +92,15 @@
               list = list.filter(r => (r.keterangan || '').toLowerCase().includes(q));
             }
 
-            // Sort by tanggal DESC (newest first)
-            list = list.sort((a, b) => new Date(b.tanggal || b.created_at) - new Date(a.tanggal || a.created_at));
+            const pbDateKey = row => String(row.tanggal || row.created_at || '').slice(0, 10);
+            const pbTimeMs = row => row.created_at
+              ? new Date(row.created_at).getTime()
+              : new Date(`${pbDateKey(row) || '1970-01-01'}T00:00:00`).getTime();
+            list = list.slice().sort((a, b) =>
+              pbDateKey(a).localeCompare(pbDateKey(b)) ||
+              pbTimeMs(a) - pbTimeMs(b) ||
+              String(a.id || '').localeCompare(String(b.id || ''))
+            );
 
             // Render kategori filter tabs (for outflow)
             const katTabs = document.getElementById('pb-kategori-tabs');

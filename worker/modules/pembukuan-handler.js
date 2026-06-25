@@ -44,16 +44,17 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
       const from   = url.searchParams.get('from');
       const to     = url.searchParams.get('to');
       const srcFilter = url.searchParams.get('source_type'); // optional filter
+      const sortDir = url.searchParams.get('sort') === 'asc' ? 'asc' : 'desc';
 
       // 1. Fetch kas/bank COA map
       const { coaById, coaIds } = await fetchKasCoaMap(sbFetch, env);
       if (!coaIds.length) return ok([], origin);
 
       // 2. Fetch journal entries for period (exclude transfers)
-      let jeQ = '/journal_entries?source_type=neq.transfer&order=tanggal.desc';
+      let jeQ = `/journal_entries?source_type=neq.transfer&order=tanggal.${sortDir},created_at.${sortDir}`;
       if (from && to) jeQ += `&tanggal=gte.${from}&tanggal=lte.${to}T23:59:59`;
       if (srcFilter)  jeQ += `&source_type=eq.${srcFilter}`;
-      jeQ += `&select=id,tanggal,memo,source_type,source_id&limit=2000`;
+      jeQ += `&select=id,tanggal,memo,source_type,source_id,created_at&limit=2000`;
       const { data: jeData } = await sbFetch(env, jeQ);
       const jes = Array.isArray(jeData) ? jeData : [];
       if (!jes.length) return ok([], origin);
@@ -105,6 +106,7 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
         rows.push({
           id:          je.id,
           tanggal:     je.tanggal,
+          created_at:  je.created_at,
           keterangan:  je.memo,
           tipe:        rowTipe,
           nominal,
@@ -115,8 +117,16 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
         });
       }
 
-      // Sort by tanggal desc, then slice to limit
-      rows.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+      const dateKey = row => String(row.tanggal || row.created_at || '').slice(0, 10);
+      const timeMs = row => row.created_at
+        ? new Date(row.created_at).getTime()
+        : new Date(`${dateKey(row) || '1970-01-01'}T00:00:00`).getTime();
+      rows.sort((a, b) => {
+        const dateCmp = dateKey(a).localeCompare(dateKey(b));
+        const timeCmp = timeMs(a) - timeMs(b);
+        const cmp = dateCmp || timeCmp || String(a.id || '').localeCompare(String(b.id || ''));
+        return sortDir === 'asc' ? cmp : -cmp;
+      });
       return ok(rows.slice(0, limit), origin);
     }
 
