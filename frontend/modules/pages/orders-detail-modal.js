@@ -266,14 +266,15 @@
               </div>`;
             }).join('');
             // ── Pay rows ──
-            const payRows = _ojPays.map(p =>
-              `<div class="od-pay-row">
-                <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${p.tipe}</span>
+            const payRows = _ojPays.map(p => {
+              const tipeLabel = p.tipe === 'dp' && p.nomor_seq ? `DP #${p.nomor_seq}` : p.tipe;
+              return `<div class="od-pay-row">
+                <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${tipeLabel}</span>
                 <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
                 <span style="font-size:10px;color:var(--text3)">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
                 <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${lockOrdEdits ? 'none' : 'block'}">${xS}</button>
-              </div>`
-            ).join('');
+              </div>`;
+            }).join('');
             // ── Summary HTML (for rail) ──
             const hasTax = taxPpn || taxPph;
             const showTaxSection = _ordTaxMode && (!lockOrdEdits || hasTax);

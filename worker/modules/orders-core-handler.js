@@ -760,11 +760,26 @@ export function createOrdersCoreHandler({
       const oldRes = await sbFetch(env, `/orders?id=eq.${id}&select=trello_card_id,status`);
       const oldOrder = oldRes.ok && Array.isArray(oldRes.data) ? oldRes.data[0] : null;
       const trelloCardId = oldOrder?.trello_card_id || null;
-      // 1.4 Larang hapus jika stok sudah pernah dipotong untuk order ini
+      // Larang hapus jika stok sudah pernah dipotong untuk order ini
       const mutCheck = await sbFetch(env, `/stok_mutasi?ref_id=eq.${id}&select=id&limit=1`);
       if (mutCheck.ok && Array.isArray(mutCheck.data) && mutCheck.data.length > 0) {
         return err('Order tidak bisa dihapus karena stok material sudah dipotong. Hubungi admin untuk koreksi manual.', 422, origin);
       }
+      // Hapus journal payment (source_id = payment_id, bukan order_id)
+      const { data: paysD } = await sbFetch(env, `/order_payments?order_id=eq.${id}&select=id`);
+      const payIds = Array.isArray(paysD) ? paysD.map(p => p.id) : [];
+      if (payIds.length) {
+        await sbFetch(env,
+          `/journal_entries?source_type=eq.order_payment&source_id=in.(${payIds.join(',')})`,
+          { method: 'DELETE' },
+        ).catch(() => {});
+      }
+      // Hapus journal order-level (order_done, order_ppn, order_pph, order_vendor_jasa)
+      await sbFetch(env,
+        `/journal_entries?source_id=eq.${id}&source_type=in.(order_done,order_ppn,order_pph,order_vendor_jasa)`,
+        { method: 'DELETE' },
+      ).catch(() => {});
+      // Hapus legacy inflow/outflow
       await sbFetch(env, `/inflow?ref_id=eq.${id}`, { method: 'DELETE' }).catch(() => {});
       await sbFetch(env, `/outflow?ref_id=eq.${id}`, { method: 'DELETE' }).catch(() => {});
       const { ok: delOk } = await sbFetch(env, `/orders?id=eq.${id}`, { method: 'DELETE' });

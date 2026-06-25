@@ -26,9 +26,12 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
       delete body.account_id;
       body.order_id = orderId;
 
-      const [orderRes, itemsRes] = await Promise.all([
+      const [orderRes, itemsRes, existingDpRes] = await Promise.all([
         sbFetch(env, `/orders?id=eq.${orderId}&select=nomor_order,order_type`),
         sbFetch(env, `/order_items?order_id=eq.${orderId}&select=id`),
+        body.tipe === 'dp'
+          ? sbFetch(env, `/order_payments?order_id=eq.${orderId}&tipe=eq.dp&select=id`)
+          : Promise.resolve({ data: [] }),
       ]);
       const order = orderRes.ok && Array.isArray(orderRes.data) ? orderRes.data[0] : null;
       if (!order) return err('Order tidak ditemukan', 404, origin);
@@ -37,6 +40,12 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
         return err('Order harus memiliki item sebelum pembayaran dicatat.', 422, origin);
       }
 
+      // Hitung nomor urut DP (hanya untuk tipe 'dp')
+      const nomor_seq = body.tipe === 'dp'
+        ? (Array.isArray(existingDpRes.data) ? existingDpRes.data.length : 0) + 1
+        : null;
+      if (nomor_seq !== null) body.nomor_seq = nomor_seq;
+
       const { ok: saveOk, data } = await sbFetch(env, '/order_payments', {
         method: 'POST',
         body: JSON.stringify(body),
@@ -44,8 +53,8 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
       if (!saveOk) return err('Gagal catat pembayaran', 500, origin);
       const saved = Array.isArray(data) ? data[0] : data;
 
-      const tipeLabel = saved.tipe === 'dp'
-        ? 'DP'
+      const tipeLabel = saved.tipe === 'dp' && saved.nomor_seq
+        ? `DP #${saved.nomor_seq}`
         : saved.tipe
           ? saved.tipe.charAt(0).toUpperCase() + saved.tipe.slice(1)
           : 'Pembayaran';
