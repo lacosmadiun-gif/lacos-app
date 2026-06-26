@@ -39,7 +39,7 @@
                   <button class="btn-icon" onclick="cModal('mo-ord-att-preview')" title="Tutup" style="width:30px;height:30px">×</button>
                 </div>
                 <div style="padding:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;min-height:220px;overflow:auto">
-                  <img id="ord-att-preview-img" alt="" style="max-width:100%;max-height:calc(92vh - 112px);object-fit:contain;border-radius:var(--r-sm);box-shadow:var(--shadow-lg)">
+                  <img id="ord-att-preview-img" alt="" style="max-width:100%;max-height:calc(92vh - 112px);object-fit:contain;border-radius:var(--r-sm)">
                   <div id="ord-att-preview-error" style="display:none;text-align:center;color:var(--text3);font-size:12px;padding:32px">Gambar tidak bisa dimuat. Coba buka di tab baru.</div>
                 </div>
               </div>`;
