@@ -883,6 +883,7 @@
     }
 
     .ptitle {
+      display: none; /* judul halaman sekarang tampil di topbar — hindari redundansi */
       font-size: 24px;
       font-weight: 800;
       letter-spacing: -0.7px;
