@@ -3,6 +3,7 @@ import { TIMELINE_ACTIVE_STATUSES } from './modules/workflow.js';
 import { createTimelineHandlers } from './modules/timeline-handlers.js';
 import { createOrderPaymentHandler } from './modules/order-payment-handler.js';
 import { createOrdersCoreHandler } from './modules/orders-core-handler.js';
+import { createOrderMaterialAuditHandler } from './modules/order-material-audit-handler.js';
 import { createPembukuanHandler } from './modules/pembukuan-handler.js';
 import { createPurchaseHandler } from './modules/purchase-handler.js';
 import { createHutangHandler } from './modules/hutang-handler.js';
@@ -339,6 +340,8 @@ const handleOrders = createOrdersCoreHandler({
   trelloDeleteCard,
   ensureTrelloCard: ensureOrderTrelloCard,
 });
+
+const handleOrderMaterialAudit = createOrderMaterialAuditHandler({ sbFetch, ok, err });
 
 const handlePembukuan = createPembukuanHandler({
   sbFetch,
@@ -2543,6 +2546,7 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         handleOrderPayments,
         handleOrderItems,
         handleOrders,
+        handleOrderMaterialAudit,
         handleTimelineOrders,
         handleAppUsers,
         handleRoles,

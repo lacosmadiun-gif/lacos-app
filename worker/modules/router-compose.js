@@ -34,6 +34,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleDeadlines,
     handleAttachmentImage,
     handleTrello,
+    handleOrderMaterialAudit,
   } = handlers;
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
@@ -58,6 +59,9 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const custMatch = path.match(/^\/customers(?:\/([^/]+))?$/);
   if (custMatch) return handleCustomers(request, env, origin, custMatch[1]);
+
+  const auditMatch = path.match(/^\/orders\/([^/]+)\/material-audit(?:\/(mark-ok))?$/);
+  if (auditMatch) return handleOrderMaterialAudit(request, env, origin, auditMatch[1], auditMatch[2]);
 
   const stageDeadlineMatch = path.match(/^\/orders\/([^/]+)\/stage-deadlines$/);
   if (stageDeadlineMatch) return handleDeadlines(request, env, origin, stageDeadlineMatch[1], 'order', user);

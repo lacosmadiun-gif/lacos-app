@@ -115,6 +115,20 @@
             badge.textContent = st.label;
             badge.style.color = st.color;
             badge.style.background = st.bg;
+            // ── Audit badge (hanya order done yang punya material) ──
+            const auditBadge = document.getElementById('mo-ord-audit-badge');
+            if (auditBadge) {
+              const hasMat = _ojItems.some(it => it.tipe === 'material' || it.tipe === 'produk');
+              if (o.status === 'done' && hasMat) {
+                const isAudited = !!o.material_audited_at;
+                auditBadge.textContent = isAudited ? 'Teraudit' : 'Belum Diaudit';
+                auditBadge.style.color   = isAudited ? 'var(--green)'  : 'var(--orange)';
+                auditBadge.style.background = isAudited ? 'rgba(16,185,129,.12)' : 'rgba(249,115,22,.12)';
+                auditBadge.style.display = '';
+              } else {
+                auditBadge.style.display = 'none';
+              }
+            }
             // ── Computed values ──
             const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
             const discPct = o.diskon || 0;
@@ -747,4 +761,129 @@
               const b = document.getElementById(`oi-tp-${x}`);
               if (b) b.className = _oiTipe === x ? 'on' : '';
             });
+          }
+
+          // ── MATERIAL AUDIT ──────────────────────────────────────────────────
+          let _auditData = null;
+
+          async function openMaterialAudit() {
+            const o = _oj;
+            if (!o) return;
+            document.getElementById('mo-audit-title').textContent = `Audit Material — ${o.nomor_order || ''}`;
+            document.getElementById('mo-audit-body').innerHTML = '<div style="padding:16px;font-size:12px;color:var(--text3)">Memuat data...</div>';
+            document.getElementById('mo-audit-footer').style.display = 'none';
+            oModal('mo-material-audit');
+            try {
+              _auditData = await api('GET', `/orders/${o.id}/material-audit`);
+              renderAuditModal();
+            } catch (e) {
+              document.getElementById('mo-audit-body').innerHTML = `<div style="padding:16px;font-size:12px;color:var(--err)">${e.message || 'Gagal memuat data audit'}</div>`;
+            }
+          }
+
+          function renderAuditModal() {
+            if (!_auditData) return;
+            const { audited_at, items } = _auditData;
+            const fq = v => { const n = Number(v) || 0; return n % 1 === 0 ? n.toLocaleString('id-ID') : n.toLocaleString('id-ID', { maximumFractionDigits: 3 }); };
+            const isReadOnly = !!audited_at;
+
+            const rows = items.map((item, i) => {
+              const diff = Number(item.estimated_qty) - Number(item.actual_qty);
+              const diffStyle = Math.abs(diff) < 0.001 ? '' : diff > 0
+                ? 'color:var(--green)'
+                : 'color:var(--err)';
+              const diffLabel = Math.abs(diff) < 0.001 ? '—'
+                : diff > 0 ? `+${fq(diff)} sisa` : `${fq(Math.abs(diff))} kurang`;
+              if (isReadOnly) {
+                return `<tr>
+                  <td>${esc(item.material_nama)} <span style="color:var(--text3)">${item.satuan || ''}</span></td>
+                  <td class="tdr">${fq(item.estimated_qty)}</td>
+                  <td class="tdr">${fq(item.actual_qty)}</td>
+                  <td class="tdr" style="${diffStyle}">${diffLabel}</td>
+                </tr>`;
+              }
+              return `<tr>
+                <td>${esc(item.material_nama)} <span style="color:var(--text3)">${item.satuan || ''}</span></td>
+                <td class="tdr">${fq(item.estimated_qty)}</td>
+                <td class="tdr"><input type="number" step="any" value="${item.actual_qty}"
+                  style="width:72px;text-align:right;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px"
+                  oninput="updateAuditItem(${i}, this.value)" min="0"></td>
+                <td class="tdr" id="audit-diff-${i}" style="${diffStyle}">${diffLabel}</td>
+              </tr>`;
+            }).join('');
+
+            const headerExtra = isReadOnly ? '<th class="tdr">Selisih</th>' : '<th class="tdr">Selisih</th>';
+            const auditedInfo = isReadOnly
+              ? `<div style="font-size:11px;color:var(--green);margin-bottom:10px;font-weight:600">Diaudit pada ${new Date(audited_at).toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}</div>`
+              : `<div style="font-size:11px;color:var(--text3);margin-bottom:10px">Isi qty aktual yang dipakai. Biarkan sama jika sesuai estimasi.</div>`;
+
+            document.getElementById('mo-audit-body').innerHTML = `
+              ${auditedInfo}
+              ${items.length ? `
+              <div class="tw">
+                <table style="font-size:11px">
+                  <thead><tr>
+                    <th>Material</th>
+                    <th class="tdr">Estimasi</th>
+                    <th class="tdr">${isReadOnly ? 'Aktual' : 'Aktual (edit)'}</th>
+                    ${headerExtra}
+                  </tr></thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>` : '<div style="padding:8px 0;font-size:12px;color:var(--text3)">Tidak ada material teridentifikasi untuk order ini.</div>'}
+            `;
+
+            const footer = document.getElementById('mo-audit-footer');
+            footer.style.display = items.length ? '' : '';
+            document.getElementById('mo-audit-btn-ok').style.display   = isReadOnly ? 'none' : '';
+            document.getElementById('mo-audit-btn-save').style.display = isReadOnly ? 'none' : '';
+            footer.style.display = isReadOnly ? 'flex' : 'flex';
+            if (isReadOnly) {
+              footer.innerHTML = '<button class="btn btn-ghost" onclick="cModal(\'mo-material-audit\')">Tutup</button>';
+            } else {
+              footer.innerHTML = `
+                <button class="btn btn-ghost" onclick="cModal('mo-material-audit')">Batal</button>
+                <button class="btn btn-acc" style="background:var(--surface);border:1px solid var(--border2);color:var(--text2)" onclick="markAuditOk()">Tandai Sesuai</button>
+                <button class="btn btn-acc" onclick="submitAudit()">Simpan Audit</button>
+              `;
+            }
+          }
+
+          function updateAuditItem(idx, val) {
+            if (!_auditData?.items) return;
+            _auditData.items[idx].actual_qty = parseFloat(val) || 0;
+            const item = _auditData.items[idx];
+            const diff = Number(item.estimated_qty) - Number(item.actual_qty);
+            const fq = v => { const n = Number(v) || 0; return n % 1 === 0 ? n.toLocaleString('id-ID') : n.toLocaleString('id-ID', { maximumFractionDigits: 3 }); };
+            const el = document.getElementById(`audit-diff-${idx}`);
+            if (!el) return;
+            if (Math.abs(diff) < 0.001) { el.textContent = '—'; el.style.color = ''; }
+            else if (diff > 0) { el.textContent = `+${fq(diff)} sisa`; el.style.color = 'var(--green)'; }
+            else { el.textContent = `${fq(Math.abs(diff))} kurang`; el.style.color = 'var(--err)'; }
+          }
+
+          async function submitAudit() {
+            if (!_auditData || !_oj) return;
+            try {
+              const res = await api('POST', `/orders/${_oj.id}/material-audit`, { items: _auditData.items });
+              _oj.material_audited_at = new Date().toISOString();
+              cModal('mo-material-audit');
+              renderOrdModal();
+              showToast(`Audit disimpan — ${res.corrections || 0} koreksi dibuat`);
+            } catch (e) {
+              showToast(e.message || 'Gagal simpan audit', 'err');
+            }
+          }
+
+          async function markAuditOk() {
+            if (!_oj) return;
+            try {
+              await api('POST', `/orders/${_oj.id}/material-audit/mark-ok`);
+              _oj.material_audited_at = new Date().toISOString();
+              cModal('mo-material-audit');
+              renderOrdModal();
+              showToast('Pemakaian material ditandai sesuai estimasi');
+            } catch (e) {
+              showToast(e.message || 'Gagal', 'err');
+            }
           }
