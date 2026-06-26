@@ -588,6 +588,35 @@
       gap: 2px;
     }
 
+    /* ── Sidebar account (bawah) ── */
+    .sb-acct-wrap { position: relative; width: 100%; margin-top: 6px; }
+    .sb-acct {
+      display: flex; align-items: center; gap: 9px;
+      width: 40px; height: 44px; margin: 0 auto;
+      padding: 0; border: 1px solid transparent; background: none;
+      border-radius: 10px; cursor: pointer;
+      transition: background .16s, border-color .16s;
+      font-family: var(--font); justify-content: center;
+    }
+    .sb-acct:hover, .sb-acct.open { background: var(--card2); }
+    .sidebar.expanded .sb-acct {
+      width: 100%; padding: 0 8px; justify-content: flex-start;
+      border-color: var(--border); background: var(--card);
+    }
+    .sidebar.expanded .sb-acct:hover,
+    .sidebar.expanded .sb-acct.open { background: var(--card2); }
+    .sb-acct-info { display: none; flex-direction: column; min-width: 0; flex: 1; text-align: left; }
+    .sidebar.expanded .sb-acct-info { display: flex; }
+    .sb-acct .tb-uname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-acct .tb-chevron { display: none; flex-shrink: 0; }
+    .sidebar.expanded .sb-acct .tb-chevron { display: block; }
+    .sb-acct.open .tb-chevron { transform: rotate(180deg); }
+
+    /* Dropdown account — fixed agar lolos dari overflow:hidden sidebar */
+    .sb-acct-dd { position: fixed; top: auto; right: auto; width: 212px; }
+    .sidebar:not(.expanded) .sb-acct-dd { left: 76px; bottom: 16px; }
+    .sidebar.expanded .sb-acct-dd { left: 12px; bottom: 76px; }
+
     /* ── Sidebar groups ── */
     .ni-group-children.open {
       max-height: 320px;
@@ -722,7 +751,7 @@
       position: relative;
       z-index: 20;
     }
-    .tb-page-name { font-size: 13px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; flex-shrink: 0; }
+    .tb-page-name { font-size: 17px; font-weight: 700; letter-spacing: -.3px; white-space: nowrap; flex-shrink: 0; color: var(--text); }
     .tb-search {
       display: flex; align-items: center; gap: 7px;
       height: 30px; padding: 0 10px;
@@ -2436,7 +2465,7 @@
       background: var(--text3);
       display: block;
       flex-shrink: 0;
-      margin-left: 0;
+      margin-left: 8px;
       transition: background 0.3s;
     }
 

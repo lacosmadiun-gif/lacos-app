@@ -244,48 +244,6 @@
       </div>
 
       <div class="sb-bot">
-        <div class="ni" id="theme-toggle" onclick="toggleTheme()" title="Light/Dark Mode">
-          <svg id="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" style="display:none">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-          <svg id="theme-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2">
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-          </svg>
-          <span class="ni-label">Tema</span>
-        </div>
-        <div class="ni" data-perm="user_manager" onclick="go('user-manager')" title="User Manager">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            <line x1="19" y1="8" x2="19" y2="14" />
-            <line x1="22" y1="11" x2="16" y2="11" />
-          </svg>
-          <span class="ni-label">User Manager</span>
-        </div>
-        <div class="ni" data-perm="admin" onclick="go('template')" title="Template Dokumen">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>
-          </svg>
-          <span class="ni-label">Template</span>
-        </div>
-        <div class="ni" onclick="window.open('/trello-archive.html','_blank')" title="Trello Archive">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8"/><path d="M10 12h4"/>
-          </svg>
-          <span class="ni-label">Trello Archive</span>
-        </div>
         <div class="ni" id="sb-toggle" onclick="toggleSidebar()" title="Expand/Collapse menu">
           <svg id="sb-toggle-icon" width="16" height="16" viewBox="0 0 64 64" fill="currentColor" stroke="none">
             <path
@@ -294,13 +252,63 @@
           </svg>
           <span class="ni-label" id="sb-toggle-label">Collapse</span>
         </div>
+
+        <!-- Hidden theme icons — toggleTheme() referensi ID ini (sekarang di menu account) -->
+        <div class="sb-acct-wrap">
+          <button class="sb-acct" id="tb-user-btn" onclick="toggleTbUser()" title="Akun">
+            <div class="tb-av" id="tb-av">AK</div>
+            <div class="sb-acct-info">
+              <span class="tb-uname" id="tb-name">—</span>
+              <span class="tb-urole" id="tb-role-label">—</span>
+            </div>
+            <svg class="tb-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="tb-dropdown sb-acct-dd" id="tb-dd-user" style="display:none">
+            <div class="tb-dd-head">
+              <div class="tb-dd-fullname" id="tb-dd-fullname">—</div>
+              <div class="tb-dd-email-text" id="tb-dd-email">—</div>
+              <span class="tb-dd-rolebadge" id="tb-dd-rolebadge">—</span>
+            </div>
+            <button class="tb-dd-item" onclick="closeTbDropdowns();go('settings')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Pengaturan
+            </button>
+            <button class="tb-dd-item" id="tb-dd-usermgr" data-perm="user_manager" onclick="closeTbDropdowns();go('user-manager')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Kelola User
+            </button>
+            <button class="tb-dd-item" data-perm="admin" onclick="closeTbDropdowns();go('template')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+              Template Dokumen
+            </button>
+            <button class="tb-dd-item" onclick="closeTbDropdowns();window.open('/trello-archive.html','_blank')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8"/><path d="M10 12h4"/></svg>
+              Trello Archive
+            </button>
+            <div class="tb-dd-sep"></div>
+            <button class="tb-dd-item" onclick="toggleTheme()">
+              <svg id="theme-icon-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="display:none">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <svg id="theme-icon-sun" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+              </svg>
+              Ganti Tema
+            </button>
+            <div class="tb-dd-sep"></div>
+            <button class="tb-dd-item tb-dd-danger" onclick="doLogout()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Keluar
+            </button>
+          </div>
+        </div>
       </div>
     </aside>
 
     <main class="main" onclick="sbDismissFlyout()">
       <div class="topbar">
+        <span class="tb-page-name" id="pname">Dashboard</span>
         <span class="save-dot" id="save-dot"></span>
-        <span class="tb-page-name" id="pname" hidden>Dashboard</span>
         <div style="flex:1"></div>
         <div class="tb-search" onclick="gsOpen()">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -323,38 +331,6 @@
               <div id="tb-notif-list">
                 <div class="tb-notif-empty">Tidak ada notifikasi baru</div>
               </div>
-            </div>
-          </div>
-          <div class="tb-sep-v"></div>
-          <!-- User menu -->
-          <div style="position:relative">
-            <button class="tb-user-btn" id="tb-user-btn" onclick="toggleTbUser()">
-              <div class="tb-av" id="tb-av">AK</div>
-              <div>
-                <span class="tb-uname" id="tb-name">—</span>
-                <span class="tb-urole" id="tb-role-label">—</span>
-              </div>
-              <svg class="tb-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-            </button>
-            <div class="tb-dropdown tb-dd-user" id="tb-dd-user" style="display:none">
-              <div class="tb-dd-head">
-                <div class="tb-dd-fullname" id="tb-dd-fullname">—</div>
-                <div class="tb-dd-email-text" id="tb-dd-email">—</div>
-                <span class="tb-dd-rolebadge" id="tb-dd-rolebadge">—</span>
-              </div>
-              <button class="tb-dd-item" onclick="closeTbDropdowns();go('settings')">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                Pengaturan
-              </button>
-              <button class="tb-dd-item" id="tb-dd-usermgr" onclick="closeTbDropdowns();go('user-manager')" style="display:none">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                Kelola User
-              </button>
-              <div class="tb-dd-sep"></div>
-              <button class="tb-dd-item tb-dd-danger" onclick="doLogout()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                Keluar
-              </button>
             </div>
           </div>
         </div>
