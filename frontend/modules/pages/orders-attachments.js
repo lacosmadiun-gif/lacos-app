@@ -239,3 +239,31 @@
               'Hapus'
             );
           }
+
+          // Paste gambar dari clipboard (Ctrl+V) — ala Trello.
+          // Aktif hanya saat modal order terbuka & lampiran bisa dikelola.
+          async function onOrdPasteUpload(e) {
+            const modal = document.getElementById('mo-ord');
+            if (!modal || !modal.classList.contains('on')) return;
+            if (!_oj?.id || _ordModalSource === 'pembukuan') return;
+            const items = e.clipboardData?.items;
+            if (!items) return;
+            const files = [];
+            for (const it of items) {
+              if (it.kind === 'file' && (it.type || '').startsWith('image/')) {
+                const f = it.getAsFile();
+                if (!f) continue;
+                const ext = ((f.type.split('/')[1]) || 'png').replace('jpeg', 'jpg');
+                files.push(new File([f], `paste-${Date.now()}.${ext}`, { type: f.type }));
+              }
+            }
+            if (!files.length) return; // bukan gambar → biarkan paste default (teks ke textarea dll)
+            e.preventDefault();
+            await _uploadOrdFiles(files);
+            const acc = document.getElementById('ord-att-acc');
+            if (acc) acc.open = true;
+          }
+          if (!window.__ordPasteBound) {
+            window.__ordPasteBound = true;
+            document.addEventListener('paste', onOrdPasteUpload);
+          }
