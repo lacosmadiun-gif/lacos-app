@@ -1102,9 +1102,9 @@
     .kcard-type { font-size:9px;font-weight:800;padding:2px 7px;border-radius:5px;white-space:nowrap;flex-shrink:0;border:1px solid rgba(255,255,255,.08); }
     .kcard-customer {font-size: 14px;color:var(--text);font-weight: bold;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .kcard-note { font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px; }
-    .kcard-thumb { position:relative;height:58px;margin:8px 0;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--card2); }
-    .kcard-thumb img { width:100%;height:100%;object-fit:cover;display:block; }
-    .kcard-thumb-fb { display:none;width:100%;height:100%;align-items:center;justify-content:center;gap:5px;color:var(--text3);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px; }
+    .kcard-thumb { position:relative;margin:8px 0;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--card2); }
+    .kcard-thumb img { width:100%;height:auto;max-height:240px;object-fit:contain;display:block; }
+    .kcard-thumb-fb { display:none;width:100%;height:72px;align-items:center;justify-content:center;gap:5px;color:var(--text3);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px; }
     .kcard-thumb.no-img img { display:none; }
     .kcard-thumb.no-img .kcard-thumb-fb { display:flex; }
     .kcard-footer { display:flex;align-items:center;justify-content:space-between;gap:6px; }
