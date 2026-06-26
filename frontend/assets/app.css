@@ -612,10 +612,11 @@
     .sidebar.expanded .sb-acct .tb-chevron { display: block; }
     .sb-acct.open .tb-chevron { transform: rotate(180deg); }
 
-    /* Dropdown account — fixed agar lolos dari overflow:hidden sidebar */
-    .sb-acct-dd { position: fixed; top: auto; right: auto; width: 212px; }
-    .sidebar:not(.expanded) .sb-acct-dd { left: 76px; bottom: 16px; }
-    .sidebar.expanded .sb-acct-dd { left: 12px; bottom: 76px; }
+    /* Dropdown account — fixed agar lolos dari overflow:hidden sidebar.
+       Pakai ID supaya menang specificity atas .tb-dropdown (position:absolute). */
+    #tb-dd-user.sb-acct-dd { position: fixed; top: auto; right: auto; width: 212px; }
+    .sidebar:not(.expanded) #tb-dd-user.sb-acct-dd { left: 76px; bottom: 16px; }
+    .sidebar.expanded #tb-dd-user.sb-acct-dd { left: 12px; bottom: 76px; }
 
     /* ── Sidebar groups ── */
     .ni-group-children.open {
