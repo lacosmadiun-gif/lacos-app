@@ -1096,6 +1096,9 @@
     .kanban-col-cnt { font-size:11px;font-weight:800;padding:2px 9px;border-radius:10px;min-width:24px;text-align:center; }
     .kcard { background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px 11px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden; }
     .kcard:hover { border-color:var(--border2);transform:translateY(-1px);box-shadow:var(--shadow-md); }
+    .kcard.kdrag { border-color:var(--accent);border-style:dashed;background:var(--accent-dim);box-shadow:0 0 0 2px var(--accent-glow); }
+    .kcard.kdrag * { pointer-events:none; }
+    .kcard.kuploading { opacity:.6;pointer-events:none; }
     .kcard-stripe { position:absolute;left:0;top:0;bottom:0;width:3px; }
     .kcard-top { display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px; }
     .kcard-nomor { font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--accent); }

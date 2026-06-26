@@ -9,6 +9,36 @@
             TIMELINE_ORDERS = setState('TIMELINE_ORDERS', data || []);
           }
 
+          // ── Drag & drop file langsung ke kartu kanban (ala Trello) ──
+          function tlCardDragOver(ev, el) {
+            if (!Array.from(ev.dataTransfer?.types || []).includes('Files')) return;
+            ev.preventDefault();
+            el.classList.add('kdrag');
+          }
+          function tlCardDragLeave(ev, el) {
+            el.classList.remove('kdrag');
+          }
+          async function tlCardDrop(ev, orderId, el) {
+            if (!ev.dataTransfer?.files?.length) return;
+            ev.preventDefault();
+            el.classList.remove('kdrag');
+            const files = Array.from(ev.dataTransfer.files);
+            el.classList.add('kuploading');
+            let ok = 0, fail = 0;
+            for (const f of files) {
+              try {
+                const fd = new FormData();
+                fd.append('file', f);
+                await apiForm('POST', `/orders/${orderId}/attachments`, fd);
+                ok++;
+              } catch { fail++; }
+            }
+            el.classList.remove('kuploading');
+            toast(fail ? `${ok} lampiran diupload, ${fail} gagal` : `${ok} lampiran diupload ke kartu`);
+            await loadTimelineOrders();
+            rTimeline();
+          }
+
           async function refreshTimelineNow() {
             const btn = document.getElementById('tl-refresh-btn');
             if (btn) {
@@ -157,7 +187,7 @@
                   </div>`;
                 }
 
-                return `<div class="kcard" onclick="openOrdFromTimeline('${o.id}')">
+                return `<div class="kcard" onclick="openOrdFromTimeline('${o.id}')" ondragover="tlCardDragOver(event,this)" ondragleave="tlCardDragLeave(event,this)" ondrop="tlCardDrop(event,'${o.id}',this)">
                   <div class="kcard-stripe" style="background:${col.color}"></div>
                   <div class="kcard-top">
                     <span class="kcard-nomor">${esc(o.nomor_order)}</span>
