@@ -351,59 +351,75 @@
                 const v = Number(n) || 0;
                 return v % 1 === 0 ? v.toLocaleString('id-ID') : v.toLocaleString('id-ID', { maximumFractionDigits: 3 });
               };
-              previewEl.innerHTML = `
-                ${sufficient.length ? `<div style="font-size:11px;color:var(--text3);margin-bottom:6px">${sufficient.length} material stok cukup.</div>` : ''}
-                ${shortage.length ? `
-                  <div class="tw" style="margin-bottom:10px">
-                    <table style="font-size:11px">
-                      <thead><tr>
-                        <th>Material</th>
-                        <th class="tdr">Butuh</th>
-                        <th class="tdr">Stok</th>
-                        <th class="tdr" style="color:var(--warning)">Perlu Beli</th>
-                        <th class="tdr">Harga Beli</th>
-                      </tr></thead>
-                      <tbody>${shortage.map(n => `
-                        <tr>
-                          <td>${esc(n.nama)} <span style="color:var(--text3)">${n.unit || ''}</span></td>
-                          <td class="tdr">${fq(n.required_qty)}</td>
-                          <td class="tdr" style="color:var(--text3)">${fq(n.stok_qty)}</td>
-                          <td class="tdr" style="font-weight:700;color:var(--warning)">${fq(n.shortfall_qty)}</td>
-                          <td class="tdr">${n.harga_beli ? 'Rp ' + Number(n.harga_beli).toLocaleString('id-ID') : '—'}</td>
-                        </tr>`).join('')}
-                      </tbody>
-                    </table>
-                  </div>
-                  <button class="btn btn-acc" style="width:100%;font-size:12px" onclick="applyQbItems()">
-                    Terapkan ${shortage.length} item ke form PO
-                  </button>
-                ` : '<div style="padding:4px 0;font-size:12px;color:var(--green)">Stok semua material mencukupi — tidak perlu beli.</div>'}
-              `;
-              _qbNeeds = shortage;
-              const applyBtn = document.getElementById('mo-qb-apply-btn');
-              if (applyBtn) applyBtn.style.display = shortage.length ? '' : 'none';
 
-              // Auto-pilih supplier jika semua material punya supplier yang sama
-              if (shortage.length) {
-                const supIds = [...new Set(shortage.map(n => n.supplier_id).filter(Boolean))];
-                if (supIds.length === 1) {
-                  const sup = S.find(s => s.id === supIds[0]);
-                  if (sup) csSetOptions('po-supplier-id', [{ val: '', label: '— Pilih Supplier —' }, ...S.map(s => ({ val: s.id, label: s.n }))], sup.id);
-                }
+              // Group shortage by supplier (mat.supplier is text)
+              const groupMap = new Map();
+              for (const n of shortage) {
+                const key = n.supplier_id || '';
+                if (!groupMap.has(key)) groupMap.set(key, []);
+                groupMap.get(key).push(n);
               }
+              const groups = [...groupMap.entries()].sort((a, b) => {
+                if (!a[0]) return 1;
+                if (!b[0]) return -1;
+                return a[0].localeCompare(b[0]);
+              });
+
+              const groupHtml = groups.map(([supplierName, items], gi) => {
+                const supLabel = supplierName || 'Tanpa Supplier';
+                const tableRows = items.map(n => `
+                  <tr>
+                    <td>${esc(n.nama)} <span style="color:var(--text3)">${n.unit || ''}</span></td>
+                    <td class="tdr">${fq(n.required_qty)}</td>
+                    <td class="tdr" style="color:var(--text3)">${fq(n.stok_qty)}</td>
+                    <td class="tdr" style="font-weight:700;color:var(--orange)">${fq(n.shortfall_qty)}</td>
+                    <td class="tdr">${n.harga_beli ? 'Rp ' + Number(n.harga_beli).toLocaleString('id-ID') : '—'}</td>
+                  </tr>`).join('');
+                return `
+                  <div style="margin-bottom:12px">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px">${esc(supLabel)}</div>
+                    <div class="tw" style="margin-bottom:6px">
+                      <table style="font-size:11px">
+                        <thead><tr>
+                          <th>Material</th>
+                          <th class="tdr">Butuh</th>
+                          <th class="tdr">Stok</th>
+                          <th class="tdr">Perlu Beli</th>
+                          <th class="tdr">Harga Beli</th>
+                        </tr></thead>
+                        <tbody>${tableRows}</tbody>
+                      </table>
+                    </div>
+                    <button class="btn btn-acc" style="width:100%;font-size:12px" onclick="applyQbItems(${gi})">
+                      Terapkan ${items.length} item ke form PO
+                    </button>
+                  </div>`;
+              }).join('');
+
+              previewEl.innerHTML = `
+                ${sufficient.length ? `<div style="font-size:11px;color:var(--text3);margin-bottom:8px">${sufficient.length} material stok cukup.</div>` : ''}
+                ${shortage.length ? groupHtml : '<div style="padding:4px 0;font-size:12px;color:var(--green)">Stok semua material mencukupi — tidak perlu beli.</div>'}
+              `;
+              _qbNeeds = groups;
+              const applyBtn = document.getElementById('mo-qb-apply-btn');
+              if (applyBtn) applyBtn.style.display = 'none';
             } catch {
               previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--err)">Gagal menghitung kebutuhan bahan baku.</div>';
             }
           }
 
-          function applyQbItems() {
-            if (!_qbNeeds.length) return;
-            _poItems = _qbNeeds.map(n => ({
+          function applyQbItems(groupIdx) {
+            if (!_qbNeeds || !_qbNeeds.length) return;
+            const [supplierName, items] = _qbNeeds[groupIdx];
+            _poItems = items.map(n => ({
               material_id: n.material_id,
               qty: String(n.shortfall_qty),
               unit_cost: String(n.harga_beli || ''),
             }));
             renderPoItems();
+            // Pre-fill supplier jika nama cocok dengan master suppliers
+            const sup = supplierName ? S.find(s => s.n === supplierName) : null;
+            csSetOptions('po-supplier-id', [{ val: '', label: '— Pilih Supplier —' }, ...S.map(s => ({ val: s.id, label: s.n }))], sup ? sup.id : '');
             cModal('mo-qb-picker');
             oModal('mo-po');
           }
