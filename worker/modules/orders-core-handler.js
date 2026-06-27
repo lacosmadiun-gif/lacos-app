@@ -373,59 +373,6 @@ export function createOrdersCoreHandler({
         return [...needs.values()];
       }
 
-      async function deductStockNeeds(needs, orderLabel) {
-        const applied = [];
-        async function rollbackApplied() {
-          for (const entry of applied.reverse()) {
-            await sbFetch(env, `/materials?id=eq.${entry.matId}`, {
-              method: 'PATCH',
-              body: JSON.stringify({ stok_qty: entry.stokLama, updated_at: new Date().toISOString() }),
-            }).catch(() => {});
-            if (entry.mutasiId) {
-              await sbFetch(env, `/stok_mutasi?id=eq.${entry.mutasiId}`, { method: 'DELETE' }).catch(() => {});
-            }
-          }
-        }
-
-        for (const need of needs) {
-          const matId = need.mat.id;
-          const stokLama = Number(need.mat.stok_qty) || 0;
-          const stokBaru = stokLama - need.qtyBase;
-          const nowIso = new Date().toISOString();
-          const patchStock = await sbFetch(env, `/materials?id=eq.${matId}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ stok_qty: stokBaru, updated_at: nowIso }),
-          });
-          if (!patchStock.ok) {
-            warnings.push(`Stok ${need.mat.nama || matId} gagal diupdate`);
-            await rollbackApplied();
-            return;
-          }
-          const mutRes = await sbFetch(env, '/stok_mutasi', {
-            method: 'POST',
-            body: JSON.stringify({
-              material_id: matId,
-              tipe: 'penjualan',
-              qty_delta: -need.qtyBase,
-              keterangan: `Order ${orderLabel}`,
-              ref_id: id,
-              stok_qty_baru: stokBaru,
-            }),
-          });
-          if (!mutRes.ok) {
-            await sbFetch(env, `/materials?id=eq.${matId}`, {
-              method: 'PATCH',
-              body: JSON.stringify({ stok_qty: stokLama, updated_at: new Date().toISOString() }),
-            }).catch(() => {});
-            warnings.push(`Mutasi stok ${need.mat.nama || matId} gagal dicatat`);
-            await rollbackApplied();
-            return;
-          }
-          const mutasi = Array.isArray(mutRes.data) ? mutRes.data[0] : mutRes.data;
-          applied.push({ matId, stokLama, mutasiId: mutasi?.id || null });
-        }
-      }
-
       const willDeductStock =
         (newStatus === 'production_done' && oldStatus && oldStatus !== 'production_done') ||
         (newStatus === 'done' && oldStatus !== 'done' && (oldOrderType === 'direct' || body.order_type === 'direct'));
@@ -435,6 +382,7 @@ export function createOrdersCoreHandler({
       // Stok boleh minus — dicatat sebagai hutang material yang perlu diselesaikan
       // via audit koreksi (Sebab A: BOM meleset) atau pencatatan beli susulan (Sebab B: lupa input).
       const warnings = [];
+      const deductErrors = []; // error teknis saat deduct — pisah dari info warnings
       const willGoNegative = stockNeeds.filter(n => (Number(n.mat.stok_qty) || 0) - n.qtyBase < 0);
       if (willGoNegative.length) {
         const names = willGoNegative.map(n => n.mat.nama || n.mat.id);
@@ -443,9 +391,61 @@ export function createOrdersCoreHandler({
         warnings.push(`Stok negatif setelah produksi (${willGoNegative.length} item): ${preview}${more} — perlu audit material atau pencatatan penerimaan susulan`);
       }
       if (stockNeeds.length) {
-        await deductStockNeeds(stockNeeds, oldNomorOrder || id);
-        if (warnings.length > 0) {
-          return err(`Gagal memotong stok material: ${warnings.join('; ')}`, 500, origin);
+        // deductStockNeeds push ke deductErrors (bukan warnings) jika gagal teknis
+        async function deductStockNeedsGuarded(needs, label) {
+          const applied = [];
+          async function rollback() {
+            for (const entry of applied.reverse()) {
+              await sbFetch(env, `/materials?id=eq.${entry.matId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ stok_qty: entry.stokLama, updated_at: new Date().toISOString() }),
+              }).catch(() => {});
+              if (entry.mutasiId) {
+                await sbFetch(env, `/stok_mutasi?id=eq.${entry.mutasiId}`, { method: 'DELETE' }).catch(() => {});
+              }
+            }
+          }
+          for (const need of needs) {
+            const matId = need.mat.id;
+            const stokLama = Number(need.mat.stok_qty) || 0;
+            const stokBaru = stokLama - need.qtyBase;
+            const nowIso = new Date().toISOString();
+            const patchStock = await sbFetch(env, `/materials?id=eq.${matId}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ stok_qty: stokBaru, updated_at: nowIso }),
+            });
+            if (!patchStock.ok) {
+              deductErrors.push(`Stok ${need.mat.nama || matId} gagal diupdate`);
+              await rollback();
+              return;
+            }
+            const mutRes = await sbFetch(env, '/stok_mutasi', {
+              method: 'POST',
+              body: JSON.stringify({
+                material_id: matId,
+                tipe: 'penjualan',
+                qty_delta: -need.qtyBase,
+                keterangan: `Order ${label}`,
+                ref_id: id,
+                stok_qty_baru: stokBaru,
+              }),
+            });
+            if (!mutRes.ok) {
+              await sbFetch(env, `/materials?id=eq.${matId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ stok_qty: stokLama, updated_at: new Date().toISOString() }),
+              }).catch(() => {});
+              deductErrors.push(`Mutasi stok ${need.mat.nama || matId} gagal dicatat`);
+              await rollback();
+              return;
+            }
+            const mutasi = Array.isArray(mutRes.data) ? mutRes.data[0] : mutRes.data;
+            applied.push({ matId, stokLama, mutasiId: mutasi?.id || null });
+          }
+        }
+        await deductStockNeedsGuarded(stockNeeds, oldNomorOrder || id);
+        if (deductErrors.length > 0) {
+          return err(`Gagal memotong stok material: ${deductErrors.join('; ')}`, 500, origin);
         }
       }
 
