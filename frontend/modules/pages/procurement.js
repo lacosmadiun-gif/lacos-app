@@ -188,7 +188,6 @@
             }
             el.innerHTML = chips.join('');
           }
-          }
 
           function rPengadaan() {
             const q = (_poQ || '').toLowerCase();
