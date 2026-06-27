@@ -146,7 +146,14 @@
             // Untuk draft order: paksa isDraft=true, reset override kalau sempat keisi 'live'
             if (o.status === 'draft' && _ordViewOverride === 'live') _ordViewOverride = null;
             const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : o.status === 'draft';
-            const lockOrdEdits = _ordSnapshot || !isDraft;
+            // ── Capability flags (eksplisit, dihitung sekali) ──
+            // isReadOnly      : snapshot read-only (timeline/pembukuan) — tidak bisa apa-apa
+            // canEditFields   : edit item/customer/tipe/tax/deadline — hanya draft & bukan snapshot
+            // canManagePayment: catat/hapus pembayaran — semua order dari Penjualan (draft & live)
+            const isReadOnly = _ordSnapshot;
+            const canEditFields = !isReadOnly && isDraft;
+            const canManagePayment = !isReadOnly;
+            const lockOrdEdits = !canEditFields; // alias lama: gating khusus EDIT FIELD order
             const allowStatusAction = _ordModalSource !== 'pembukuan';
             const canManageAttachment = _ordModalSource !== 'pembukuan';
             const canEditCatatan = !lockOrdEdits || isTimelineSnapshot;
@@ -286,7 +293,7 @@
                 <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${tipeLabel}</span>
                 <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
                 <span style="font-size:10px;color:var(--text3)">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
-                <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${lockOrdEdits ? 'none' : 'block'}">${xS}</button>
+                <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${canManagePayment ? 'block' : 'none'}">${xS}</button>
               </div>`;
             }).join('');
             // ── Summary HTML (for rail) ──
@@ -318,7 +325,7 @@
               : `<div class="od-seg mini" id="pay-tipe-seg">
                   <button data-v="pelunasan" class="on" onclick="setPayTipe('pelunasan')">Pelunasan</button>
                 </div>`;
-            const payFormHtml = (showFinanceValues && !_ordSnapshot && sisa > 0) ? `
+            const payFormHtml = (showFinanceValues && canManagePayment && sisa > 0) ? `
               <div>
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
                 ${_payTipeHtml}
