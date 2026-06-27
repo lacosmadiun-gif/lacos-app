@@ -246,6 +246,18 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         const body = await request.json();
         const { items, ...purchaseBody } = body;
         purchaseBody.nomor_purchase = await generatePurchaseNumber(sbFetch, env);
+        // Guard: jasa tidak bisa masuk PO — cek semua items sekaligus
+        if (Array.isArray(items) && items.length) {
+          const matIds = [...new Set(items.map(i => i.material_id).filter(Boolean))];
+          if (matIds.length) {
+            const { data: matsCheck } = await sbFetch(env, `/materials?id=in.(${matIds.join(',')})&select=id,jenis,nama`);
+            const jasaMats = (Array.isArray(matsCheck) ? matsCheck : []).filter(m => m.jenis === 'jasa');
+            if (jasaMats.length) {
+              const names = jasaMats.map(m => m.nama || m.id).join(', ');
+              return err(`Material jasa tidak bisa masuk Purchase Order: ${names}`, 422, origin);
+            }
+          }
+        }
         const { ok: saveOk, data } = await sbFetch(env, '/purchases', {
           method: 'POST',
           body: JSON.stringify({ ...purchaseBody, status: 'draft', total_amount: 0 }),
@@ -339,6 +351,12 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           const guard = await requireDraftPurchase(env, purchaseId, 'Item purchase');
           if (guard.error) return err(guard.error[0], guard.error[1], origin);
           const body = await request.json();
+          // Guard: jasa tidak bisa masuk PO
+          if (body.material_id) {
+            const { data: matCheck } = await sbFetch(env, `/materials?id=eq.${body.material_id}&select=jenis&limit=1`);
+            const matJenis = Array.isArray(matCheck) ? matCheck[0]?.jenis : null;
+            if (matJenis === 'jasa') return err('Material jasa tidak bisa masuk Purchase Order', 422, origin);
+          }
           const { ok: saveOk, data } = await sbFetch(env, '/purchase_items', {
             method: 'POST',
             body: JSON.stringify({ purchase_id: purchaseId, material_id: body.material_id, qty: body.qty, unit_cost: body.unit_cost }),

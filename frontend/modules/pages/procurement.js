@@ -449,7 +449,8 @@
           }
           function renderPoItems() {
             document.getElementById('po-items-wrap').innerHTML = _poItems.map((it, idx) => {
-              const matItems = [{val:'',label:'— Material —'}, ...M.map(m => ({val:m.id,label:esc(m.n)+(m.u?' ('+m.u+')':'')}))];
+              // Jasa tidak bisa dibeli — filter hanya material fisik
+              const matItems = [{val:'',label:'— Material —'}, ...M.filter(m => m.j !== 'jasa').map(m => ({val:m.id,label:esc(m.n)+(m.u?' ('+m.u+')':'')}))];
               const matCselHtml = _cselSearchHtml('po-mat-'+idx, matItems, it.material_id || '', 'font-size:12px', 'Cari material...');
               // wire onchange after render via CSEL_ONCHANGE
               setTimeout(() => { CSEL_ONCHANGE['po-mat-'+idx] = v => poPickMaterial(idx, v); }, 0);
@@ -474,6 +475,16 @@
             if (!supplier_id) { toast('Pilih supplier dulu', 'error'); return; }
             const items = _poItems.filter(i => i.material_id && Number(i.qty) > 0).map(i => ({ material_id: i.material_id, qty: Number(i.qty), unit_cost: Number(i.unit_cost) || 0 }));
             if (!items.length) { toast('Minimal 1 item material', 'error'); return; }
+            // Guard: jangan izinkan material jasa masuk ke PO
+            const jasaItems = items.filter(i => {
+              const mat = M.find(m => m.id === i.material_id);
+              return mat?.j === 'jasa';
+            });
+            if (jasaItems.length) {
+              const names = jasaItems.map(i => M.find(m => m.id === i.material_id)?.n || i.material_id).join(', ');
+              toast(`Material jasa tidak bisa dibeli via PO: ${names}`, 'error');
+              return;
+            }
             const btn = document.getElementById('mo-po-btn');
             btn.disabled = true;
             try {
