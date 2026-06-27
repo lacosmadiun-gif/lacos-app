@@ -797,10 +797,7 @@
             `;
 
             const footer = document.getElementById('mo-audit-footer');
-            footer.style.display = items.length ? '' : '';
-            document.getElementById('mo-audit-btn-ok').style.display   = isReadOnly ? 'none' : '';
-            document.getElementById('mo-audit-btn-save').style.display = isReadOnly ? 'none' : '';
-            footer.style.display = isReadOnly ? 'flex' : 'flex';
+            if (footer) footer.style.display = 'flex';
             if (isReadOnly) {
               footer.innerHTML = '<button class="btn btn-ghost" onclick="cModal(\'mo-material-audit\')">Tutup</button>';
             } else {
