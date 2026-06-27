@@ -131,8 +131,10 @@
           function rPengSummary() {
             const el = document.getElementById('peng-summary');
             if (!el) return;
-            const totalPO = PURCHASES.length;
-            const nilaiPO = PURCHASES.reduce((s, p) => s + Number(p.total_amount || 0), 0);
+            // PO void tidak dihitung di summary (sudah dibatalkan)
+            const activePO = PURCHASES.filter(p => p.status !== 'voided');
+            const totalPO = activePO.length;
+            const nilaiPO = activePO.reduce((s, p) => s + Number(p.total_amount || 0), 0);
             const hutangAktif = HUTANG.filter(h => h.status !== 'paid').reduce((s, h) => s + Number(h.remaining_amount || 0), 0);
             const hutangLunasRows = HUTANG.filter(h => h.status === 'paid');
             const hutangLunas = hutangLunasRows.reduce((s, h) => s + Number(h.total_amount || 0), 0);
