@@ -138,9 +138,11 @@
                 ok++;
               } catch { fail++; }
             }
-            await refreshOrdAttachments();
-            syncTimelineOrderSideData();
-            _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
+            // Refresh data — jangan biarkan kegagalan fetch timeline membatalkan render.
+            // (Jika throw sebelum renderOrdModal, modal nyangkut & tombol action hilang.)
+            try { await refreshOrdAttachments(); } catch {}
+            try { syncTimelineOrderSideData(); } catch {}
+            try { _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || []; } catch {}
             renderOrdModal();
             const _accEl = document.getElementById('ord-att-acc');
             if (_accEl) _accEl.open = true;
