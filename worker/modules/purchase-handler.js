@@ -172,7 +172,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       );
       const allMats = Array.isArray(matsD) ? matsD : [];
       const round3 = n => Math.round(n * 1000) / 1000;
-      const JASA = new Set(['jasa', 'job', 'ls', 'mnt']);
+      // Beli dibulatkan ke ATAS ke satuan beli utuh (tidak bisa beli pecahan).
+      const ceilUnit = n => { const v = Math.max(0, n); return v > 0.0001 ? Math.ceil(v - 1e-9) : 0; };
       const result = allMats
         .filter(m => (m.jenis || '').toLowerCase() !== 'jasa')
         .map(m => {
@@ -189,7 +190,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           stok_qty:     round3(stok),
           stok_min:     Number(m.stok_min) || 0,
           target_qty:   round3(target),
-          shortfall_qty: round3(shortfall),
+          shortfall_qty: ceilUnit(shortfall),
           harga_beli:   Number(m.harga_beli) || 0,
           supplier_id:  m.supplier || null,
           is_negative:  stok < 0,
@@ -265,6 +266,9 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       }
 
       const round3 = n => Math.round(n * 1000) / 1000;
+      // Beli dibulatkan ke ATAS ke satuan beli utuh (1 box, dst) — tidak bisa beli pecahan box.
+      // Kekurangan = ceil(butuh − stok). Sisa masuk stok (self-correcting di order berikutnya).
+      const ceilUnit = n => { const v = Math.max(0, n); return v > 0.0001 ? Math.ceil(v - 1e-9) : 0; };
       const result = [...needsMap.values()].map(({ mat, required }) => {
         const stok = Number(mat.stok_qty) || 0;
         return {
@@ -272,8 +276,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           nama: mat.nama,
           unit: mat.unit,
           required_qty: round3(required),
-          stok_qty: stok,
-          shortfall_qty: round3(Math.max(0, required - stok)),
+          stok_qty: round3(stok),
+          shortfall_qty: ceilUnit(required - stok),
           harga_beli: Number(mat.harga_beli) || 0,
           supplier_id: mat.supplier || null,
         };
