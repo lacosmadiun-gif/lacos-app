@@ -1,8 +1,38 @@
 # Project State
 
-Last updated: 2026-06-14
+Last updated: 2026-06-24
 
 This file captures the latest project state in the repo root so new agents do not need to discover it from `memory/` first.
+
+## Perubahan Sesi 2026-06-23/24
+
+### Auth Rate Limit Fixes (Commits f03af03, 5beb444, 916cd59)
+- Rate limit countdown 5 menit setelah 5 gagal login — timer survive browser refresh via localStorage
+- Countdown resume setelah `/auth/refresh` via `showLogin()` di boot
+- Bug A/B/C fixed (detail di commit messages)
+
+### Frontend Modularization + Performance Optimization (Commits 1bd86d6, 3c4df18)
+- **`frontend/index.html`** bukan lagi monolith — sekarang shell document; semua logic ada di `frontend/modules/`
+- **Module loader parallelized**: `loadScripts` pakai `Promise.all` bukan `for+await` sequential — hemat 52×RTT
+- **CDN lazy-loading**: 11 CDN scripts (~2.2 MB) dihapus dari `<head>`, diganti `AppModuleLoader.ensureLib(url)` / `ensureCss(url)` yang load on-demand saat fitur pertama kali dipakai
+- **`APP_CDN_LIBS`** global constants object di `module-manifest.js` — URL CDN terpusat
+- **Route-split**: finance (11 file), pengadaan (2 file), settings (1 file) pindah ke `APP_PAGE_MODULES` → lazy-loaded hanya saat halaman dibuka
+- **Preconnect hints** ditambah ke worker domain dan CDN domains
+- **Lighthouse score**: 56 → 94 (FCP 4.2s→0.5s, LCP 6.8s→1.6s, TTI 6.8s→1.6s)
+- `APP_MODULE_VERSION = '20260623-perf-lazy-cdn'`
+
+### Sort by Stok pada Tabel Bahan Baku (Commit 3c4df18)
+- Header `Stok` di tabel Database menjadi sortable — klik untuk sort ascending/descending
+- `getSV()` menambah `if (col === 'q') return m.sq != null ? m.sq : -1` (item tanpa stok sort ke bawah)
+- `sortDB()` extend kolom yang di-support: tambah `'q'`
+- Header HTML: `<th class="sortable" onclick="sortDB('q')">Stok <span class="sort-arrow"></span></th>`
+
+### Referensi Files
+- `frontend/modules/module-manifest.js` — `APP_CDN_LIBS`, `APP_MODULE_SCRIPTS`, `APP_PAGE_MODULES`
+- `frontend/modules/module-loader.js` — `ensureLib`, `ensureCss`, parallel loader
+- `frontend/modules/README.md` — boot rules, load order, domain map
+
+---
 
 ## Perubahan Sesi 2026-06-14: Finance Overhaul Complete ✅
 

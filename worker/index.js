@@ -15,7 +15,6 @@ import { createArticlesHandler } from './modules/articles-handler.js';
 import { createPdfTemplatesHandler } from './modules/pdf-templates-handler.js';
 import { createOrderDocumentsHandler } from './modules/order-documents-handler.js';
 import { createTaskHandler } from './modules/task-handler.js';
-import { createDeadlineHandler } from './modules/deadline-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
@@ -386,7 +385,6 @@ const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
 const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err, respond, insertTimeline });
 
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
-const handleDeadlines = createDeadlineHandler({ sbFetch, ok, err, respond });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -2563,7 +2561,6 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         handlePdfTemplates,
         handleLeads,
         handleTasks,
-        handleDeadlines,
         handleTrello,
       },
     });

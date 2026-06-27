@@ -59,18 +59,13 @@
           }
           async function loadOrders() {
             try {
-              const [ordRes, dlRes] = await Promise.allSettled([
-                api('GET', '/orders?tab=all&page=1&limit=2000&counts=0&sort=created_at&dir=desc'),
-                api('GET', '/deadlines'),
-              ]);
-              const ordPayload = ordRes.status === 'fulfilled' ? ordRes.value : [];
+              const ordPayload = await api('GET', '/orders?tab=all&page=1&limit=2000&counts=0&sort=created_at&dir=desc');
               ORDERS = setState('ORDERS', Array.isArray(ordPayload) ? ordPayload : (ordPayload?.data || []));
-              if (dlRes.status === 'fulfilled') {
-                const dls = dlRes.value?.deadlines || [];
-                _ordOverdueSet = new Set(
-                  dls.filter(d => d.computed_status === 'overdue').map(d => d.order_id).filter(Boolean)
-                );
-              }
+              // Overdue dari orders.deadline (deadline tunggal) — order lewat tenggat & belum selesai
+              const _today = new Date(); _today.setHours(0, 0, 0, 0);
+              _ordOverdueSet = new Set(
+                ORDERS.filter(o => o.deadline && !['done', 'cancelled'].includes(o.status) && new Date(o.deadline) < _today).map(o => o.id)
+              );
               ORDERS.forEach(o => {
                 o._total = Number(o._total) || 0;
                 o._paid = Number(o._paid) || 0;

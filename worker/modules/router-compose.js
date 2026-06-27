@@ -31,7 +31,6 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handlePdfTemplates,
     handleLeads,
     handleTasks,
-    handleDeadlines,
     handleAttachmentImage,
     handleTrello,
     handleOrderMaterialAudit,
@@ -62,9 +61,6 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const auditMatch = path.match(/^\/orders\/([^/]+)\/material-audit(?:\/(mark-ok))?$/);
   if (auditMatch) return handleOrderMaterialAudit(request, env, origin, auditMatch[1], auditMatch[2]);
-
-  const stageDeadlineMatch = path.match(/^\/orders\/([^/]+)\/stage-deadlines$/);
-  if (stageDeadlineMatch) return handleDeadlines(request, env, origin, stageDeadlineMatch[1], 'order', user);
 
   const timelineMatch = path.match(/^\/orders\/([^/]+)\/timeline$/);
   if (timelineMatch) return handleOrderTimeline(request, env, origin, timelineMatch[1]);
@@ -143,7 +139,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   const leadsMatch = path.match(/^\/leads(?:\/([^/]+))?$/);
   if (leadsMatch) return handleLeads(request, env, origin, leadsMatch[1] || null);
 
-  // ── Phase 2: Tasks + Deadlines ──
+  // ── Phase 2: Tasks ──
   const trelloMatch = path.match(/^\/trello\/(.+)$/);
   if (trelloMatch) return handleTrello(request, env, origin, trelloMatch[1]);
 
@@ -152,8 +148,6 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const taskMatch = path.match(/^\/tasks(?:\/([^/]+))?$/);
   if (taskMatch) return handleTasks(request, env, origin, taskMatch[1] || null, null, user, ctx);
-
-  if (path === '/deadlines') return handleDeadlines(request, env, origin, null, 'list', user);
 
   return null;
 }

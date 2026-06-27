@@ -3,16 +3,20 @@
 ## Arsitektur
 
 - **Page HTML**: `id="page-keuangan"`
-- **7 Tab**: Transaksi, Akun, Rekap, Laba Rugi, Per Order, Arus Kas, Neraca
+- **3 Tab utama** (setelah redesign 2026-06-08): Transaksi, Akun, Laporan
+  - Sub-tab Laporan: Laba Rugi, Rekap, Per Order, Arus Kas, Neraca
+  - Contextual action buttons di kanan nav
 - **Period filter**: date range + shortcut (Bulan Ini, Bulan Lalu, 30 Hari, Kuartal Ini, Tahun Ini)
 - **Data**: `PEMBUKUAN` array (period-filtered), `ACCOUNTS` array, `_finData` object (per tab laporan)
 - **Key functions**:
   - `loadPembukuan(from, to)`, `rPembukuan()`
-  - `switchKeuTab()`, `loadKeuangan()`, `rKeuangan()`
+  - `switchKeuTab()`, `switchLaporanTab()`, `loadKeuangan()`, `rKeuangan()`
   - `rFinPL()`, `rFinRekap()`, `rFinPLOrders()`, `rFinCashFlow()`, `rFinNeraca()`
   - `loadAkun()`, `rAkun()`, `saveTransfer()`
   - `openAddInflow()`, `openAddOutflow()`
   - `exportLaporanPDF()` → `generatePdf('laporan_keuangan', data, ...)`
+- **Modul file**: 11 file lazy-loaded ke `APP_PAGE_MODULES.keuangan` (finance-transactions.js, finance-trial-balance.js, finance-pl-aggregate.js, finance-general-ledger.js, finance-pl-comparative.js, finance-period-closing.js, finance-inventory-reconciliation.js, finance-keuangan.js, finance-jurnal-coa.js, finance-laporan.js, finance-modals.js)
+- **Accrual accounting** (2026-06-14): journal-based SOT, trial balance, general ledger, PL comparative, inventory reconciliation, period closing — lihat CLAUDE.md section "Finance Scope"
 
 ## Koneksi ke Modul Lain
 

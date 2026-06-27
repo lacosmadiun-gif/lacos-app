@@ -48,9 +48,16 @@ Worker pakai modular handlers di `worker/modules/`. Deploy worker wajib `npm ins
 
 ---
 
-## 3. Frontend Webapp (`frontend/index.html`)
+## 3. Frontend Webapp (`frontend/index.html` + `frontend/modules/`)
 
-Single-file monolith. Semua modul ada di sini.
+`index.html` adalah shell document (markup + CDN hints + head scripts). Semua logic ada di `frontend/modules/`.
+
+### Arsitektur Modul
+- **Eager scripts** (dimuat di boot): `order-workflow.js`, `core/app-state.js`, lalu semua `APP_MODULE_SCRIPTS` secara paralel via `module-loader.js`
+- **Lazy page modules** (`APP_PAGE_MODULES`): keuangan (11 file), pengadaan (2 file), settings, template, portfolio, blog, dll — dimuat saat halaman pertama kali dibuka
+- **CDN lazy-loading**: semua CDN libs (XLSX, jsPDF, CodeMirror, dll) tidak ada di `<head>` — dimuat on-demand via `AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX)` dll
+- **`APP_CDN_LIBS`**: constants object di `module-manifest.js` — URL CDN terpusat
+- Baca `frontend/modules/README.md` untuk boot rules dan domain map
 
 ### Sidebar
 Urutan: Dashboard → Penjualan → Timeline → Pengadaan → Keuangan → Pelanggan → Database → Supplier → Produk → Calculator  

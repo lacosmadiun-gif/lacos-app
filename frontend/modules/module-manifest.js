@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260627-paste-render-guard';
+  globalScope.APP_MODULE_VERSION = '20260627-remove-stage-deadline';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -26,7 +26,6 @@
     'core/data-loader.js',
     'core/navigation.js',
     'pages/tasks-checklist.js',
-    'pages/deadlines.js',
     'pages/dashboard.js',
     'core/global-search.js',
     'pages/database.js',

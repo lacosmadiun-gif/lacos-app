@@ -19,7 +19,6 @@
           let _sphDraftData = null;
           let _spkDraftData = null;
           let _ojTasks = [];
-          let _ojStageDeadlines = null;
           let _ordOverdueSet = new Set();
           // Finance transactions module is loaded here to preserve the original global dependency order.
 

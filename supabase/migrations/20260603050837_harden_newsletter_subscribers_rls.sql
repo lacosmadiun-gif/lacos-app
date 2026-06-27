@@ -7,8 +7,6 @@ create table if not exists public.newsletter_subscribers (
   email text not null unique,
   created_at timestamptz default now()
 );
-
 alter table public.newsletter_subscribers enable row level security;
-
 revoke all privileges on table public.newsletter_subscribers from anon, authenticated;
 grant all privileges on table public.newsletter_subscribers to service_role;

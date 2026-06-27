@@ -15,7 +15,7 @@ Before changing code, read these root files in this order:
 If a task touches a specific area, also read the matching memory file:
 
 - `landing/`: `memory/landing_seo_indexing.md`
-- `frontend/`: `WEBAPP_PROOF_OF_STATE.md`, `memory/project_penjualan_bugfix_plan.md`
+- `frontend/`: `WEBAPP_PROOF_OF_STATE.md`, `frontend/modules/README.md`, `memory/project_frontend_architecture.md`, `memory/project_penjualan_bugfix_plan.md`
 - `worker/`: `PROJECT_CONTEXT.md`, `memory/project_mobile.md`
 - `mobile/`: `memory/project_mobile.md`
 - `supabase/`: `memory/local_dev_supabase.md`, `memory/local_dummy_expected.md`

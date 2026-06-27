@@ -28,7 +28,6 @@ ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_type_check
     'order_ppn',
     'order_pph'
   ));
-
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 2. Ensure tax COA exist (idempotent; skips if kode already present)
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -37,12 +36,10 @@ VALUES
   ('2-1003', 'Hutang PPN',          'liability', 'kredit', 213, true, false),
   ('1-1400', 'Kredit Pajak PPh 23', 'asset',     'debit',  140, true, false)
 ON CONFLICT (kode) DO NOTHING;
-
 -- Set parent untuk COA pajak yang baru di-insert (hanya yang belum punya parent)
 UPDATE chart_of_accounts
    SET parent_id = (SELECT id FROM chart_of_accounts WHERE kode = '2-1000')
  WHERE kode = '2-1003' AND parent_id IS NULL;
-
 UPDATE chart_of_accounts
    SET parent_id = (SELECT id FROM chart_of_accounts WHERE kode = '1-1000')
  WHERE kode = '1-1400' AND parent_id IS NULL;

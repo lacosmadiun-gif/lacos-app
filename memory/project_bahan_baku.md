@@ -32,6 +32,10 @@ Field yang dipakai di frontend: `id`, `n` (nama), `j` (jenis), `s` (supplier nam
 
 Tidak pakai `stok_mutasi` langsung (tabel itu guarded di Worker, frontend tidak boleh akses langsung).
 
+## Update 2026-06-23
+
+- BB12 DONE: Sort by stok ditambahkan ke tabel Bahan Baku. Header `Stok` menjadi sortable via `sortDB('q')`. `getSV()` handle `col === 'q'` dengan fallback `-1` untuk item null/jasa (sort ke bawah). `sortDB()` extend kolom ke `['n', 'j', 's', 'h', 'q']`.
+
 ## Batasan Yang Tidak Boleh Diubah
 
 - **`M` array structure** — dipakai di kalkulasi produk, PO item picker, dan order item picker

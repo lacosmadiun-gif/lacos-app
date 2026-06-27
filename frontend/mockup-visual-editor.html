@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mockup Visual Editor Dokumen</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0e0e12;
+      --bg2: #13131a;
+      --card: #17171f;
+      --card2: #20202e;
+      --border: rgba(255, 255, 255, 0.09);
+      --border2: rgba(255, 255, 255, 0.13);
+      --accent: #e8293a;
+      --accent2: #ff5566;
+      --accent-dim: rgba(232, 41, 58, 0.13);
+      --accent-glow: rgba(232, 41, 58, 0.28);
+      --text: #f0f0f5;
+      --text2: #8b8b9e;
+      --text3: #6b6b82;
+      --success: #22c55e;
+      --success-dim: rgba(34, 197, 94, .13);
+      --info: #4fa3e0;
+      --info-dim: rgba(79, 163, 224, .13);
+      --warning: #fb923c;
+      --warning-dim: rgba(251, 146, 60, .15);
+      --danger: #e8293a;
+      --danger-dim: rgba(232, 41, 58, .13);
+      --font: 'Plus Jakarta Sans', sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+      --r: 8px;
+      --control-h: 34px;
+      --shadow-sm: 0 1px 4px rgba(0,0,0,.25);
+      --shadow-md: 0 4px 14px rgba(0,0,0,.4);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    .ve-app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 48px 1fr 28px;
+      background: var(--bg);
+    }
+
+    .ve-topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .ve-title-stack {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .ve-kicker {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      color: var(--text3);
+      line-height: 1;
+    }
+
+    .ve-template-name {
+      height: 24px;
+      width: min(320px, 28vw);
+      min-width: 190px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0 7px;
+      font-size: 13px;
+      font-weight: 800;
+      outline: none;
+    }
+
+    .ve-template-name:hover,
+    .ve-template-name:focus {
+      background: var(--card);
+      border-color: var(--border2);
+    }
+
+    .ve-spacer {
+      flex: 1;
+      min-width: 8px;
+    }
+
+    .ve-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border2);
+      flex-shrink: 0;
+    }
+
+    .ve-btn,
+    .ve-icon-btn,
+    .ve-chip,
+    .ve-tool {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text2);
+      border-radius: 7px;
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 10px;
+      font-size: 11px;
+      font-weight: 750;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+    }
+
+    .ve-btn:hover,
+    .ve-icon-btn:hover,
+    .ve-chip:hover,
+    .ve-tool:hover {
+      background: var(--card2);
+      border-color: var(--border2);
+      color: var(--text);
+    }
+
+    .ve-btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-color: rgba(255, 255, 255, .16);
+      color: #fff;
+      box-shadow: 0 3px 12px var(--accent-glow);
+    }
+
+    .ve-btn.ghost,
+    .ve-icon-btn.ghost {
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .ve-icon-btn {
+      width: 32px;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .ve-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .ve-chip {
+      min-height: 28px;
+      background: transparent;
+      color: var(--text3);
+      border-color: transparent;
+      padding: 0 9px;
+    }
+
+    .ve-chip.on {
+      background: var(--card2);
+      color: var(--text);
+      border-color: var(--border2);
+    }
+
+    .ve-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 3px var(--success-dim);
+      flex-shrink: 0;
+    }
+
+    .ve-workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 288px minmax(520px, 1fr) 330px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .ve-panel {
+      min-height: 0;
+      background: var(--bg2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ve-left {
+      border-right: 1px solid var(--border);
+    }
+
+    .ve-right {
+      border-left: 1px solid var(--border);
+    }
+
+    .ve-panel-head {
+      min-height: 48px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .ve-panel-title {
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 800;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ve-panel-sub {
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: var(--text3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ve-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .ve-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text3);
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .ve-tab:hover {
+      color: var(--text2);
+      background: rgba(255,255,255,.025);
+    }
+
+    .ve-tab.on {
+      color: var(--text);
+      background: var(--card2);
+      border-color: var(--border2);
+    }
+
+    .ve-panel-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .ve-section {
+      margin-bottom: 16px;
+    }
+
+    .ve-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .ve-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      color: var(--text3);
+    }
+
+    .ve-muted {
+      color: var(--text3);
+    }
+
+    .ve-grid-tools {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .ve-tool {
+      width: 100%;
+      justify-content: flex-start;
+      min-height: 38px;
+      padding: 0 10px;
+      background: var(--card);
+    }
+
+    .ve-tool .ve-icon {
+      color: var(--text3);
+    }
+
+    .ve-search {
+      width: 100%;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
+      outline: none;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .ve-search:focus {
+      border-color: rgba(232, 41, 58, .45);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .ve-data-group,
+    .ve-layer-group,
+    .ve-prop-group {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .ve-data-row,
+    .ve-layer-row {
+      min-height: 34px;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      color: var(--text2);
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .ve-data-row:last-child,
+    .ve-layer-row:last-child {
+      border-bottom: 0;
+    }
+
+    .ve-data-row:hover,
+    .ve-layer-row:hover {
+      background: rgba(255,255,255,.025);
+      color: var(--text);
+    }
+
+    .ve-layer-row.on {
+      background: var(--accent-dim);
+      color: var(--text);
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+
+    .ve-layer-row.band {
+      grid-template-columns: 10px minmax(0, 1fr) auto;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--text3);
+      background: rgba(255,255,255,.018);
+    }
+
+    .ve-row-title {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ve-row-meta {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text3);
+    }
+
+    .ve-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: .7;
+    }
+
+    .ve-main {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 44px 1fr;
+      background: #202124;
+      overflow: hidden;
+    }
+
+    .ve-canvas-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      padding: 7px 12px;
+      background: #15161b;
+      border-bottom: 1px solid rgba(255,255,255,.09);
+      color: var(--text2);
+    }
+
+    .ve-canvas-title {
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .ve-zoom-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+      border-radius: 8px;
+    }
+
+    .ve-zoom-label {
+      width: 52px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: var(--mono);
+      color: var(--text2);
+    }
+
+    .ve-stage {
+      min-height: 0;
+      overflow: auto;
+      padding: 28px;
+      background:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px),
+        #d2d4d8;
+      background-size: 20px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .ve-page-shell {
+      display: grid;
+      grid-template-columns: 34px auto;
+      grid-template-rows: 24px auto;
+      gap: 0;
+      filter: drop-shadow(0 12px 34px rgba(0,0,0,.34));
+    }
+
+    .ve-ruler-corner {
+      background: #eff1f5;
+      border-right: 1px solid #d1d5db;
+      border-bottom: 1px solid #d1d5db;
+    }
+
+    .ve-ruler-top,
+    .ve-ruler-left {
+      background: #f7f7f9;
+      color: #6b7280;
+      font-family: var(--mono);
+      font-size: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ve-ruler-top {
+      height: 24px;
+      border-bottom: 1px solid #d1d5db;
+      display: flex;
+    }
+
+    .ve-ruler-top span {
+      width: 64px;
+      padding-left: 4px;
+      border-left: 1px solid #e1e4e8;
+      line-height: 23px;
+      flex-shrink: 0;
+    }
+
+    .ve-ruler-left {
+      width: 34px;
+      border-right: 1px solid #d1d5db;
+    }
+
+    .ve-ruler-left span {
+      display: block;
+      height: 58px;
+      padding-top: 4px;
+      text-align: center;
+      border-top: 1px solid #e1e4e8;
+    }
+
+    .ve-page {
+      width: 742px;
+      min-height: 1050px;
+      background: #fff;
+      color: #111827;
+      position: relative;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .ve-page::before {
+      content: '';
+      position: absolute;
+      inset: 54px 54px 54px 54px;
+      border: 1px dashed rgba(79, 163, 224, .35);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .ve-band {
+      position: relative;
+      border-bottom: 1px solid rgba(17,24,39,.1);
+      min-height: 110px;
+      overflow: hidden;
+    }
+
+    .ve-band.header {
+      height: 174px;
+      background: rgba(79, 163, 224, .08);
+    }
+
+    .ve-band.detail {
+      min-height: 420px;
+      background: rgba(251, 146, 60, .08);
+    }
+
+    .ve-band.footer {
+      height: 178px;
+      background: rgba(34, 197, 94, .08);
+    }
+
+    .ve-band-label {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 5;
+      height: 19px;
+      border: 0;
+      border-bottom-right-radius: 4px;
+      padding: 0 7px;
+      color: #fff;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0;
+      font-family: var(--font);
+      cursor: pointer;
+    }
+
+    .ve-band.header .ve-band-label {
+      background: #4fa3e0;
+    }
+
+    .ve-band.detail .ve-band-label {
+      background: #fb923c;
+    }
+
+    .ve-band.footer .ve-band-label {
+      background: #22c55e;
+    }
+
+    .ve-band.on {
+      outline: 2px solid #4fa3e0;
+      outline-offset: -2px;
+    }
+
+    .ve-band.detail.on {
+      outline-color: #fb923c;
+    }
+
+    .ve-page-el {
+      position: absolute;
+      z-index: 4;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .ve-page-el.text {
+      font-size: 13px;
+      color: #111827;
+      line-height: 1.25;
+    }
+
+    .ve-page-el.title {
+      font-size: 27px;
+      font-weight: 800;
+      color: #111827;
+    }
+
+    .ve-page-el.muted {
+      font-size: 10px;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .ve-page-el.var {
+      font-family: var(--mono);
+      color: #0f172a;
+      background: rgba(79, 163, 224, .08);
+      border-color: rgba(79, 163, 224, .25);
+      padding: 2px 4px;
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .ve-page-el.box {
+      background: #111827;
+      color: #fff;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .ve-page-el.line {
+      border: 0;
+      border-top: 2px solid #111827;
+      height: 1px;
+    }
+
+    .ve-page-el.selected {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, .16);
+    }
+
+    .ve-page-el.selected::before,
+    .ve-page-el.selected::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: #3b82f6;
+      border: 1.5px solid #fff;
+      border-radius: 2px;
+    }
+
+    .ve-page-el.selected::before {
+      right: -5px;
+      bottom: -5px;
+    }
+
+    .ve-page-el.selected::after {
+      left: -5px;
+      top: -5px;
+    }
+
+    .ve-table {
+      position: absolute;
+      left: 54px;
+      top: 48px;
+      right: 54px;
+      border: 1px solid rgba(17, 24, 39, .14);
+      background: rgba(255,255,255,.55);
+      z-index: 3;
+      font-size: 10.5px;
+      color: #111827;
+    }
+
+    .ve-table-row {
+      display: grid;
+      grid-template-columns: 1.2fr 52px 88px 92px;
+      min-height: 32px;
+      border-bottom: 1px solid rgba(17, 24, 39, .1);
+    }
+
+    .ve-table-row:last-child {
+      border-bottom: 0;
+    }
+
+    .ve-table-row.head {
+      background: #111827;
+      color: #fff;
+      font-weight: 800;
+      min-height: 30px;
+    }
+
+    .ve-table-row > div {
+      padding: 8px 10px;
+      border-right: 1px solid rgba(17, 24, 39, .09);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ve-table-row > div:last-child {
+      border-right: 0;
+      text-align: right;
+    }
+
+    .ve-guide-v,
+    .ve-guide-h {
+      position: absolute;
+      z-index: 3;
+      pointer-events: none;
+      background: rgba(59, 130, 246, .45);
+    }
+
+    .ve-guide-v {
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      left: 54px;
+    }
+
+    .ve-guide-h {
+      left: 0;
+      right: 0;
+      height: 1px;
+      top: 174px;
+    }
+
+    .ve-prop-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .ve-selected-summary {
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ve-selected-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .ve-selected-name {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .ve-selected-kind {
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: var(--text3);
+    }
+
+    .ve-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 22px;
+      padding: 0 8px;
+      border-radius: 20px;
+      background: var(--info-dim);
+      color: var(--info);
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .ve-badge.warn {
+      background: var(--warning-dim);
+      color: var(--warning);
+    }
+
+    .ve-badge.ok {
+      background: var(--success-dim);
+      color: var(--success);
+    }
+
+    .ve-field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ve-field {
+      min-width: 0;
+    }
+
+    .ve-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .ve-field label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    .ve-input,
+    .ve-select {
+      width: 100%;
+      height: 32px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      border-radius: 7px;
+      outline: none;
+      padding: 0 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .ve-select {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text3) 50%), linear-gradient(135deg, var(--text3) 50%, transparent 50%);
+      background-position: calc(100% - 13px) 13px, calc(100% - 8px) 13px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 24px;
+    }
+
+    .ve-prop-group {
+      margin-bottom: 10px;
+    }
+
+    .ve-prop-head {
+      min-height: 38px;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 850;
+    }
+
+    .ve-prop-content {
+      padding: 11px;
+    }
+
+    .ve-align-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .ve-toggle-row {
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding: 7px 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text2);
+    }
+
+    .ve-toggle-row:last-child {
+      border-bottom: 0;
+    }
+
+    .ve-switch {
+      width: 34px;
+      height: 19px;
+      border-radius: 20px;
+      background: var(--card2);
+      border: 1px solid var(--border2);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .ve-switch::before {
+      content: '';
+      display: block;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--text3);
+    }
+
+    .ve-switch.on {
+      background: var(--success-dim);
+      border-color: rgba(34, 197, 94, .32);
+    }
+
+    .ve-switch.on::before {
+      background: var(--success);
+      transform: translateX(15px);
+    }
+
+    .ve-footerbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      color: var(--text3);
+      font-size: 10.5px;
+      font-weight: 700;
+      min-width: 0;
+    }
+
+    .ve-footerbar .right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .ve-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 20px;
+      padding: 0 7px;
+      border-radius: 20px;
+      background: var(--card2);
+      color: var(--text3);
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .ve-panel-body::-webkit-scrollbar,
+    .ve-prop-body::-webkit-scrollbar,
+    .ve-stage::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .ve-panel-body::-webkit-scrollbar-thumb,
+    .ve-prop-body::-webkit-scrollbar-thumb,
+    .ve-stage::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 20px;
+    }
+
+    @media (max-width: 1100px) {
+      .ve-workspace {
+        grid-template-columns: 248px minmax(460px, 1fr) 300px;
+      }
+
+      .ve-btn span.hide-sm,
+      .ve-canvas-title {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ve-app">
+    <header class="ve-topbar">
+      <button class="ve-icon-btn ghost" aria-label="Tutup">
+        <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+      <div class="ve-title-stack">
+        <div class="ve-kicker">Template Dokumen / Invoice</div>
+        <input class="ve-template-name" value="Invoice Default Modern">
+      </div>
+      <span class="ve-pill">A4</span>
+      <span class="ve-pill">Design JSON</span>
+      <span class="ve-status-dot"></span>
+      <div class="ve-spacer"></div>
+      <button class="ve-icon-btn ghost" aria-label="Undo">
+        <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-1"/>
+        </svg>
+      </button>
+      <button class="ve-icon-btn ghost" aria-label="Redo">
+        <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h1"/>
+        </svg>
+      </button>
+      <div class="ve-sep"></div>
+      <button class="ve-btn ghost">
+        <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span class="hide-sm">Preview</span>
+      </button>
+      <button class="ve-btn primary">
+        <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/>
+          <path d="M17 21v-8H7v8M7 3v5h8"/>
+        </svg>
+        Simpan
+      </button>
+    </header>
+
+    <main class="ve-workspace">
+      <aside class="ve-panel ve-left">
+        <div class="ve-panel-head">
+          <div>
+            <div class="ve-panel-title">Library</div>
+            <div class="ve-panel-sub">Elemen, layer, dan data</div>
+          </div>
+          <button class="ve-icon-btn ghost" aria-label="Collapse panel">
+            <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="m15 18-6-6 6-6"/>
+            </svg>
+          </button>
+        </div>
+        <div class="ve-tabs">
+          <button class="ve-tab on" data-tab="elements">Elemen</button>
+          <button class="ve-tab" data-tab="layers">Layer</button>
+          <button class="ve-tab" data-tab="data">Data</button>
+        </div>
+        <div class="ve-panel-body" id="tab-elements">
+          <div class="ve-section">
+            <div class="ve-label">Elemen Dasar</div>
+            <div class="ve-grid-tools">
+              <button class="ve-tool">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M4 7V4h16v3M9 20h6M12 4v16"/>
+                </svg>
+                Teks
+              </button>
+              <button class="ve-tool">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M4 7V4h16v3M8 20h8"/><path d="M12 4v16"/><path d="M19 13H5"/>
+                </svg>
+                Variabel
+              </button>
+              <button class="ve-tool">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M5 12h14"/>
+                </svg>
+                Garis
+              </button>
+              <button class="ve-tool">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="5" y="5" width="14" height="14" rx="2"/>
+                </svg>
+                Kotak
+              </button>
+              <button class="ve-tool">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="3" y="5" width="18" height="16" rx="2"/>
+                  <circle cx="8" cy="10" r="2"/>
+                  <path d="m21 16-5-5L5 21"/>
+                </svg>
+                Gambar
+              </button>
+              <button class="ve-tool">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/>
+                  <path d="M15 15h1v1h-1zM19 15h1v1h-1zM15 19h1v1h-1zM18 18h2v2h-2z"/>
+                </svg>
+                QR
+              </button>
+            </div>
+          </div>
+
+          <div class="ve-section">
+            <div class="ve-label">Komponen Cepat</div>
+            <div class="ve-data-group">
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--info);"></span>
+                <span class="ve-row-title">Header invoice</span>
+                <span class="ve-row-meta">4 el</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--warning);"></span>
+                <span class="ve-row-title">Tabel item</span>
+                <span class="ve-row-meta">detail</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--success);"></span>
+                <span class="ve-row-title">Total pembayaran</span>
+                <span class="ve-row-meta">footer</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ve-section">
+            <div class="ve-label">Variabel Populer</div>
+            <input class="ve-search" value="{{customer.name}}">
+            <div class="ve-data-group" style="margin-top: 8px;">
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--info);"></span>
+                <span class="ve-row-title">{{invoice.number}}</span>
+                <span class="ve-row-meta">text</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--info);"></span>
+                <span class="ve-row-title">{{customer.name}}</span>
+                <span class="ve-row-meta">text</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--warning);"></span>
+                <span class="ve-row-title">{{item.name}}</span>
+                <span class="ve-row-meta">loop</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--success);"></span>
+                <span class="ve-row-title">{{invoice.total}}</span>
+                <span class="ve-row-meta">money</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ve-panel-body" id="tab-layers" hidden>
+          <div class="ve-section">
+            <div class="ve-label">Page Tree <span>12 item</span></div>
+            <div class="ve-layer-group">
+              <div class="ve-layer-row band">
+                <span class="ve-dot" style="color: var(--info);"></span>
+                <span class="ve-row-title">HEADER</span>
+                <span class="ve-row-meta">42mm</span>
+              </div>
+              <div class="ve-layer-row">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M4 7V4h16v3M9 20h6M12 4v16"/>
+                </svg>
+                <span class="ve-row-title">Invoice title</span>
+                <span class="ve-row-meta">text</span>
+              </div>
+              <div class="ve-layer-row">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M4 7V4h16v3M8 20h8"/><path d="M12 4v16"/><path d="M19 13H5"/>
+                </svg>
+                <span class="ve-row-title">Customer name</span>
+                <span class="ve-row-meta">var</span>
+              </div>
+              <div class="ve-layer-row band">
+                <span class="ve-dot" style="color: var(--warning);"></span>
+                <span class="ve-row-title">DETAIL</span>
+                <span class="ve-row-meta">items</span>
+              </div>
+              <div class="ve-layer-row on">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M4 7V4h16v3M8 20h8"/><path d="M12 4v16"/><path d="M19 13H5"/>
+                </svg>
+                <span class="ve-row-title">Item name</span>
+                <span class="ve-row-meta">var</span>
+              </div>
+              <div class="ve-layer-row">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="5" y="5" width="14" height="14" rx="2"/>
+                </svg>
+                <span class="ve-row-title">Table border</span>
+                <span class="ve-row-meta">box</span>
+              </div>
+              <div class="ve-layer-row band">
+                <span class="ve-dot" style="color: var(--success);"></span>
+                <span class="ve-row-title">FOOTER</span>
+                <span class="ve-row-meta">bottom</span>
+              </div>
+              <div class="ve-layer-row">
+                <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M4 7V4h16v3M8 20h8"/><path d="M12 4v16"/><path d="M19 13H5"/>
+                </svg>
+                <span class="ve-row-title">Invoice total</span>
+                <span class="ve-row-meta">money</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ve-panel-body" id="tab-data" hidden>
+          <div class="ve-section">
+            <div class="ve-label">Sumber Data</div>
+            <div class="ve-data-group">
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--info);"></span>
+                <span class="ve-row-title">invoice</span>
+                <span class="ve-row-meta">root</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--warning);"></span>
+                <span class="ve-row-title">items</span>
+                <span class="ve-row-meta">loop</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--success);"></span>
+                <span class="ve-row-title">company</span>
+                <span class="ve-row-meta">root</span>
+              </div>
+            </div>
+          </div>
+          <div class="ve-section">
+            <div class="ve-label">Invoice</div>
+            <div class="ve-data-group">
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--info);"></span>
+                <span class="ve-row-title">{{invoice.number}}</span>
+                <span class="ve-row-meta">text</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--info);"></span>
+                <span class="ve-row-title">{{invoice.date}}</span>
+                <span class="ve-row-meta">date</span>
+              </div>
+              <div class="ve-data-row">
+                <span class="ve-dot" style="color: var(--success);"></span>
+                <span class="ve-row-title">{{invoice.total}}</span>
+                <span class="ve-row-meta">money</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="ve-main">
+        <div class="ve-canvas-toolbar">
+          <span class="ve-canvas-title">Canvas</span>
+          <div class="ve-zoom-group">
+            <button class="ve-icon-btn ghost" aria-label="Zoom out">
+              <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M5 12h14"/>
+              </svg>
+            </button>
+            <span class="ve-zoom-label">100%</span>
+            <button class="ve-icon-btn ghost" aria-label="Zoom in">
+              <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+            </button>
+          </div>
+          <button class="ve-chip on">Snap 1mm</button>
+          <button class="ve-chip on">Guides</button>
+          <button class="ve-chip">Grid</button>
+          <div class="ve-spacer"></div>
+          <span class="ve-pill">210 x 297 mm</span>
+          <span class="ve-pill">X 15.0 Y 68.5</span>
+        </div>
+        <div class="ve-stage">
+          <div class="ve-page-shell">
+            <div class="ve-ruler-corner"></div>
+            <div class="ve-ruler-top">
+              <span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><span>120</span><span>140</span><span>160</span><span>180</span>
+            </div>
+            <div class="ve-ruler-left">
+              <span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><span>120</span><span>140</span><span>160</span><span>180</span>
+            </div>
+            <div class="ve-page">
+              <div class="ve-guide-v"></div>
+              <div class="ve-guide-h"></div>
+
+              <div class="ve-band header" data-band="Header">
+                <button class="ve-band-label">HEADER</button>
+                <div class="ve-page-el box" style="left:54px;top:42px;width:52px;height:52px;">L</div>
+                <div class="ve-page-el title" style="left:430px;top:42px;width:150px;height:40px;">INVOICE</div>
+                <div class="ve-page-el muted" style="left:54px;top:104px;width:210px;height:48px;">PT Lacos Indonesia<br>Jl. Industri No. 12<br>admin@lacos.test</div>
+                <div class="ve-page-el var" style="left:430px;top:92px;width:156px;height:22px;">{{invoice.number}}</div>
+                <div class="ve-page-el var" style="left:430px;top:121px;width:132px;height:22px;">{{invoice.date}}</div>
+                <div class="ve-page-el line" style="left:54px;top:158px;width:634px;"></div>
+              </div>
+
+              <div class="ve-band detail on" data-band="Detail">
+                <button class="ve-band-label">DETAIL (items)</button>
+                <div class="ve-table">
+                  <div class="ve-table-row head">
+                    <div>Produk</div>
+                    <div>Qty</div>
+                    <div>Harga</div>
+                    <div>Total</div>
+                  </div>
+                  <div class="ve-table-row">
+                    <div>Neon Box Acrylic 120 x 80</div>
+                    <div>1</div>
+                    <div>1.850.000</div>
+                    <div>1.850.000</div>
+                  </div>
+                  <div class="ve-table-row">
+                    <div>Huruf Timbul Stainless</div>
+                    <div>14</div>
+                    <div>95.000</div>
+                    <div>1.330.000</div>
+                  </div>
+                  <div class="ve-table-row">
+                    <div>Instalasi area luar</div>
+                    <div>1</div>
+                    <div>450.000</div>
+                    <div>450.000</div>
+                  </div>
+                </div>
+                <div class="ve-page-el var selected" style="left:64px;top:91px;width:178px;height:24px;">{{item.name}}</div>
+                <div class="ve-page-el muted" style="left:54px;top:228px;width:318px;height:50px;">Catatan: pembayaran diterima maksimal 7 hari setelah invoice diterbitkan.</div>
+              </div>
+
+              <div class="ve-band footer" data-band="Footer">
+                <button class="ve-band-label">FOOTER</button>
+                <div class="ve-page-el text" style="left:430px;top:34px;width:88px;height:24px;text-align:right;">Subtotal</div>
+                <div class="ve-page-el var" style="left:542px;top:34px;width:112px;height:24px;text-align:right;">{{subtotal}}</div>
+                <div class="ve-page-el text" style="left:430px;top:66px;width:88px;height:24px;text-align:right;">PPN</div>
+                <div class="ve-page-el var" style="left:542px;top:66px;width:112px;height:24px;text-align:right;">{{tax}}</div>
+                <div class="ve-page-el line" style="left:430px;top:100px;width:224px;"></div>
+                <div class="ve-page-el text" style="left:430px;top:116px;width:88px;height:28px;text-align:right;font-weight:800;">Total</div>
+                <div class="ve-page-el var" style="left:542px;top:114px;width:112px;height:28px;text-align:right;font-weight:800;">{{total}}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="ve-panel ve-right">
+        <div class="ve-panel-head">
+          <div>
+            <div class="ve-panel-title">Properties</div>
+            <div class="ve-panel-sub">Item name di band Detail</div>
+          </div>
+          <button class="ve-icon-btn ghost" aria-label="Lock">
+            <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="5" y="11" width="14" height="10" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+          </button>
+        </div>
+        <div class="ve-tabs">
+          <button class="ve-tab on">Elemen</button>
+          <button class="ve-tab">Band</button>
+          <button class="ve-tab">Page</button>
+        </div>
+        <div class="ve-prop-body">
+          <div class="ve-selected-summary">
+            <div class="ve-selected-top">
+              <div>
+                <div class="ve-selected-name" id="selected-name">Item name</div>
+                <div class="ve-selected-kind" id="selected-kind">Variable text - Detail</div>
+              </div>
+              <span class="ve-badge">Variable</span>
+            </div>
+            <div class="ve-field full">
+              <label>Binding</label>
+              <select class="ve-select">
+                <option>{{item.name}}</option>
+                <option>{{item.qty}}</option>
+                <option>{{item.price}}</option>
+                <option>{{item.total}}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ve-prop-group">
+            <div class="ve-prop-head">
+              <span>Layout</span>
+              <span class="ve-badge ok">mm</span>
+            </div>
+            <div class="ve-prop-content">
+              <div class="ve-field-grid">
+                <div class="ve-field">
+                  <label>X</label>
+                  <input class="ve-input" value="15.0">
+                </div>
+                <div class="ve-field">
+                  <label>Y</label>
+                  <input class="ve-input" value="23.2">
+                </div>
+                <div class="ve-field">
+                  <label>W</label>
+                  <input class="ve-input" value="50.4">
+                </div>
+                <div class="ve-field">
+                  <label>H</label>
+                  <input class="ve-input" value="6.8">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ve-prop-group">
+            <div class="ve-prop-head">
+              <span>Typography</span>
+              <span class="ve-badge warn">Style</span>
+            </div>
+            <div class="ve-prop-content">
+              <div class="ve-field-grid">
+                <div class="ve-field full">
+                  <label>Font</label>
+                  <select class="ve-select">
+                    <option>Plus Jakarta Sans</option>
+                    <option>Outfit</option>
+                    <option>Fraunces</option>
+                  </select>
+                </div>
+                <div class="ve-field">
+                  <label>Size</label>
+                  <input class="ve-input" value="10.5">
+                </div>
+                <div class="ve-field">
+                  <label>Weight</label>
+                  <select class="ve-select">
+                    <option>700</option>
+                    <option>400</option>
+                    <option>800</option>
+                  </select>
+                </div>
+                <div class="ve-field full">
+                  <label>Align</label>
+                  <div class="ve-align-grid">
+                    <button class="ve-icon-btn" aria-label="Align left">
+                      <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M4 6h16M4 12h10M4 18h14"/>
+                      </svg>
+                    </button>
+                    <button class="ve-icon-btn" aria-label="Align center">
+                      <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M4 6h16M7 12h10M5 18h14"/>
+                      </svg>
+                    </button>
+                    <button class="ve-icon-btn" aria-label="Align right">
+                      <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M4 6h16M10 12h10M6 18h14"/>
+                      </svg>
+                    </button>
+                    <button class="ve-icon-btn" aria-label="Align justify">
+                      <svg class="ve-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ve-prop-group">
+            <div class="ve-prop-head">
+              <span>Band Detail</span>
+              <span class="ve-badge">items</span>
+            </div>
+            <div class="ve-prop-content">
+              <div class="ve-field-grid">
+                <div class="ve-field full">
+                  <label>Data source</label>
+                  <select class="ve-select">
+                    <option>items</option>
+                    <option>invoice</option>
+                    <option>company</option>
+                  </select>
+                </div>
+                <div class="ve-field">
+                  <label>Height</label>
+                  <input class="ve-input" value="104.0">
+                </div>
+                <div class="ve-field">
+                  <label>Repeat</label>
+                  <select class="ve-select">
+                    <option>Per item</option>
+                    <option>Sekali</option>
+                  </select>
+                </div>
+              </div>
+              <div style="margin-top: 8px;">
+                <div class="ve-toggle-row">
+                  <span>Repeat header on new page</span>
+                  <span class="ve-switch on"></span>
+                </div>
+                <div class="ve-toggle-row">
+                  <span>Keep row together</span>
+                  <span class="ve-switch on"></span>
+                </div>
+                <div class="ve-toggle-row">
+                  <span>Print footer at bottom</span>
+                  <span class="ve-switch"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="ve-footerbar">
+      <span>Siap</span>
+      <span>12 element</span>
+      <span>3 band</span>
+      <span class="right">
+        <span>Local mockup</span>
+        <span>Template Dokumen</span>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll('.ve-left .ve-tab');
+    const panes = {
+      elements: document.getElementById('tab-elements'),
+      layers: document.getElementById('tab-layers'),
+      data: document.getElementById('tab-data')
+    };
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('on'));
+        tab.classList.add('on');
+        Object.entries(panes).forEach(([key, pane]) => {
+          pane.hidden = key !== tab.dataset.tab;
+        });
+      });
+    });
+
+    document.querySelectorAll('.ve-layer-row:not(.band), .ve-page-el, .ve-band-label').forEach(node => {
+      node.addEventListener('click', event => {
+        event.stopPropagation();
+        document.querySelectorAll('.ve-layer-row.on').forEach(el => el.classList.remove('on'));
+        document.querySelectorAll('.ve-page-el.selected').forEach(el => el.classList.remove('selected'));
+        document.querySelectorAll('.ve-band.on').forEach(el => el.classList.remove('on'));
+
+        if (node.classList.contains('ve-band-label')) {
+          const band = node.closest('.ve-band');
+          band.classList.add('on');
+          document.getElementById('selected-name').textContent = band.dataset.band + ' band';
+          document.getElementById('selected-kind').textContent = 'Band properties';
+          return;
+        }
+
+        if (node.classList.contains('ve-page-el')) {
+          node.classList.add('selected');
+          document.getElementById('selected-name').textContent = node.textContent.trim().replace(/\s+/g, ' ').slice(0, 28) || 'Element';
+          document.getElementById('selected-kind').textContent = node.classList.contains('var') ? 'Variable text' : 'Page element';
+          return;
+        }
+
+        node.classList.add('on');
+        document.querySelector('.ve-page-el.var').classList.add('selected');
+        document.getElementById('selected-name').textContent = node.querySelector('.ve-row-title')?.textContent || 'Layer';
+        document.getElementById('selected-kind').textContent = 'Layer selection';
+      });
+    });
+  </script>
+</body>
+</html>

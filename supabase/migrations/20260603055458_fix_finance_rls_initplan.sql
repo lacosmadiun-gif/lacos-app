@@ -7,7 +7,6 @@ create policy "auth_only"
   to authenticated
   using ((select auth.uid()) is not null)
   with check ((select auth.uid()) is not null);
-
 drop policy if exists "auth_only" on public.account_transfers;
 create policy "auth_only"
   on public.account_transfers

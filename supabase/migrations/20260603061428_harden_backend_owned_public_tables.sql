@@ -49,7 +49,6 @@ begin
     end if;
   end loop;
 end $$;
-
 drop policy if exists "auth_only" on public.accounts;
 create policy "service_role_all"
   on public.accounts
@@ -57,7 +56,6 @@ create policy "service_role_all"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "auth_only" on public.account_transfers;
 create policy "service_role_all"
   on public.account_transfers
@@ -65,7 +63,6 @@ create policy "service_role_all"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "Service role full access" on public.app_users;
 create policy "Service role full access"
   on public.app_users
@@ -73,7 +70,6 @@ create policy "Service role full access"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_only" on public.attendance_device_users;
 create policy "service_only"
   on public.attendance_device_users
@@ -81,7 +77,6 @@ create policy "service_only"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_only" on public.attendance_devices;
 create policy "service_only"
   on public.attendance_devices
@@ -89,7 +84,6 @@ create policy "service_only"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_only" on public.attendance_logs;
 create policy "service_only"
   on public.attendance_logs
@@ -97,7 +91,6 @@ create policy "service_only"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_only" on public.attendance_sync_runs;
 create policy "service_only"
   on public.attendance_sync_runs
@@ -105,7 +98,6 @@ create policy "service_only"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "auth_all" on public.brand_logos;
 drop policy if exists "service_role_all" on public.brand_logos;
 create policy "service_role_all"
@@ -114,7 +106,6 @@ create policy "service_role_all"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_role_all" on public.customers;
 create policy "service_role_all"
   on public.customers
@@ -122,7 +113,6 @@ create policy "service_role_all"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service role full access goods_receipt_items" on public.goods_receipt_items;
 create policy "service role full access goods_receipt_items"
   on public.goods_receipt_items
@@ -130,7 +120,6 @@ create policy "service role full access goods_receipt_items"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service role full access goods_receipts" on public.goods_receipts;
 create policy "service role full access goods_receipts"
   on public.goods_receipts
@@ -138,7 +127,6 @@ create policy "service role full access goods_receipts"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_all_hutang" on public.hutang;
 create policy "service_all_hutang"
   on public.hutang
@@ -146,7 +134,6 @@ create policy "service_all_hutang"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_all_hutang_payments" on public.hutang_payments;
 create policy "service_all_hutang_payments"
   on public.hutang_payments
@@ -154,7 +141,6 @@ create policy "service_all_hutang_payments"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_role_all" on public.order_items;
 create policy "service_role_all"
   on public.order_items
@@ -162,7 +148,6 @@ create policy "service_role_all"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_role_all" on public.order_payments;
 create policy "service_role_all"
   on public.order_payments
@@ -170,7 +155,6 @@ create policy "service_role_all"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "order_stage_deadlines_all" on public.order_stage_deadlines;
 create policy "order_stage_deadlines_all"
   on public.order_stage_deadlines
@@ -178,7 +162,6 @@ create policy "order_stage_deadlines_all"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "Service role full access" on public.order_timeline;
 create policy "Service role full access"
   on public.order_timeline
@@ -186,7 +169,6 @@ create policy "Service role full access"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service_role_all" on public.orders;
 create policy "service_role_all"
   on public.orders
@@ -194,7 +176,6 @@ create policy "service_role_all"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service role full access purchase_items" on public.purchase_items;
 create policy "service role full access purchase_items"
   on public.purchase_items
@@ -202,7 +183,6 @@ create policy "service role full access purchase_items"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "service role full access purchases" on public.purchases;
 create policy "service role full access purchases"
   on public.purchases
@@ -210,7 +190,6 @@ create policy "service role full access purchases"
   to service_role
   using (true)
   with check (true);
-
 drop policy if exists "staff_tasks_all" on public.staff_tasks;
 create policy "staff_tasks_all"
   on public.staff_tasks

@@ -22,14 +22,12 @@ ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_type_check
     'closing',
     'order_vendor_jasa'
   ));
-
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 2. Ensure COA 5-2004 Biaya Jasa Vendor exists (idempotent)
 -- ─────────────────────────────────────────────────────────────────────────────
 INSERT INTO chart_of_accounts (kode, nama, tipe, normal_balance, urutan, is_system, is_header)
 VALUES ('5-2004', 'Biaya Jasa Vendor', 'expense', 'debit', 524, false, false)
 ON CONFLICT (kode) DO NOTHING;
-
 -- Attach to parent COA 5-2000 (Beban Operasional / Beban Jasa) if it exists
 UPDATE chart_of_accounts
    SET parent_id = (SELECT id FROM chart_of_accounts WHERE kode = '5-2000')

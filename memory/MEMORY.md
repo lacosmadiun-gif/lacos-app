@@ -26,6 +26,7 @@
 - [Taxation Module Full](project_tax_module.md) — DESAIN SELESAI (FigJam), DEFER: schema 6 tabel baru + 4 tabel kolom tambahan, 19 API routes, workflow Coretax, period lock + audit log. Kerjakan setelah ada orang pajak.
 
 ## Webapp Desktop — Arsitektur & Keputusan Desain
+- [Frontend Architecture](project_frontend_architecture.md) — SELESAI 2026-06-17: modular JS, parallel loader, CDN lazy-loading, route-split. Lighthouse 56→94. Baca ini sebelum ubah module-manifest/loader.
 - [Order Cost Model](project_order_cost_model.md) — 3 model bisnis Lacos (in-house/hybrid/makelar), keputusan input lewat Calculator bukan order detail, scope implementasi, dan alasan skip financial reporting diferensiasi untuk sekarang (2026-06-08)
 
 ## Webapp Desktop — Referensi
@@ -44,14 +45,3 @@
 - [Modul Keuangan](project_keuangan.md) — audit + implementasi 2026-05-20: K1–K5 selesai; K6/K7/K8 pending
 - [Modul Produk](project_produk.md) — audit state 2026-05-20: semua gap MEDIUM/LOW belum dikerjakan
 
-## Implementation Roadmap (LACOS_IMPLEMENTATION_PROMPT_PACK.md)
-| Phase | Judul | Status |
-|---|---|---|
-| Phase 1 | Core Order Management | ✅ Selesai (pre-audit) |
-| Phase 2 | Task Assignment + Stage Deadline | ✅ Selesai 2026-05-25 |
-| Phase 3 | Customer Portal / WhatsApp Integration | ⏳ Belum dimulai |
-| Phase 4 | Advanced Reporting & Analytics | ⏳ Belum dimulai |
-| Phase 5 | Inventory & Procurement | ⏳ Belum dimulai |
-| Phase 6 | HR & Payroll | ⏳ Belum dimulai |
-| Phase 7 | Multi-branch Support | ⏳ Belum dimulai |
-| Phase 8 | Mobile Native App | ⏳ Belum dimulai |

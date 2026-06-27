@@ -556,7 +556,7 @@
               const overdue = dashOverdueCount();
               setHealthCard('d-hutang-card', { label:'Order Baru', badge:'7 hari', value:String(recent), sub:'order masuk minggu ini', color:'var(--info)', onclick:"go('penjualan')" });
               setHealthCard('d-piutang-card', { label:'Belum Lunas', badge:`${out.count} order`, value:idrK(out.total), sub:'perlu follow-up pembayaran', color:'var(--warning)', borderColor: out.total ? 'rgba(251,146,60,.25)' : 'var(--border)', onclick:"go('penjualan')" });
-              setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge: overdue ? `${overdue} overdue` : 'aman', value:String(overdue), sub:'order melewati tenggat stage', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', borderColor: overdue ? 'rgba(248,113,113,.25)' : 'var(--border)', onclick:"go('timeline')" });
+              setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge: overdue ? `${overdue} overdue` : 'aman', value:String(overdue), sub:'order melewati tenggat', color: overdue ? 'var(--danger-soft)' : 'var(--success-bright)', borderColor: overdue ? 'rgba(248,113,113,.25)' : 'var(--border)', onclick:"go('timeline')" });
               return;
             }
             if (role === 'design') {
@@ -579,7 +579,7 @@
             }
             setHealthCard('d-hutang-card', { label:'Hutang Belum Lunas', badge:'—', value:'—', sub:'memuat...', color:'var(--danger-soft)', onclick:"go('pengadaan')" });
             setHealthCard('d-piutang-card', { label:'Piutang Outstanding', badge:'—', value:'—', sub:'belum lunas dari order aktif', color:'var(--warning)', onclick:"go('penjualan')" });
-            setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge:'—', value:'—', sub:'order melewati tenggat stage', color:'var(--danger-soft)', onclick:"go('timeline')" });
+            setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge:'—', value:'—', sub:'order melewati tenggat', color:'var(--danger-soft)', onclick:"go('timeline')" });
             // Piutang dari data order lokal (o._total & o._paid set saat loadOrders)
             let piutangTotal = 0, piutangCount = 0;
             ORDERS.forEach(o => {

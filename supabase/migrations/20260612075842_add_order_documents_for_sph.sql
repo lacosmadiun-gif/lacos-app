@@ -15,15 +15,11 @@ CREATE TABLE IF NOT EXISTS public.order_documents (
   voided_at timestamptz,
   UNIQUE (order_id, doc_type, version)
 );
-
 CREATE INDEX IF NOT EXISTS order_documents_order_type_idx
   ON public.order_documents(order_id, doc_type, version DESC);
-
 ALTER TABLE public.order_documents ENABLE ROW LEVEL SECURITY;
-
 REVOKE ALL PRIVILEGES ON TABLE public.order_documents FROM anon, authenticated;
 GRANT ALL PRIVILEGES ON TABLE public.order_documents TO service_role;
-
 DROP POLICY IF EXISTS "service_role_all" ON public.order_documents;
 CREATE POLICY "service_role_all"
   ON public.order_documents

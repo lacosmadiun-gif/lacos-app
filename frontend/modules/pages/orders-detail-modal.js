@@ -43,7 +43,7 @@
               _backToPembukuan = false;
             }
             if (!ACCOUNTS.length) await loadAkun().catch(() => { });
-            const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes, stDeadlineRes] = await Promise.allSettled([
+            const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes] = await Promise.allSettled([
               api('GET', `/orders/${id}/items`),
               api('GET', `/orders/${id}/payments`),
               api('GET', `/orders/${id}/timeline`),
@@ -64,7 +64,6 @@
                 return Array.isArray(d) ? d : [];
               }),
               api('GET', `/tasks?entity_type=order&entity_id=${id}`),
-              api('GET', `/orders/${id}/stage-deadlines`),
             ]);
             _ojItems = setState('_ojItems', itemsRes.status === 'fulfilled' ? (itemsRes.value || []) : []);
             _ojPays = setState('_ojPays', paysRes.status === 'fulfilled' ? (paysRes.value || []) : []);
@@ -72,7 +71,6 @@
             _ojAttachments = attRes.status === 'fulfilled' ? (attRes.value || []) : [];
             _ojDocs = docsRes.status === 'fulfilled' ? (Array.isArray(docsRes.value) ? docsRes.value : []) : [];
             _ojTasks = tasksRes.status === 'fulfilled' ? (Array.isArray(tasksRes.value) ? tasksRes.value : []) : [];
-            _ojStageDeadlines = stDeadlineRes.status === 'fulfilled' ? (stDeadlineRes.value || null) : null;
             _updOrdTotal();
             _updOrdPaid();
             _ordTaxMode = !!((_oj?.tax_ppn) || (_oj?.tax_pph));
@@ -345,11 +343,7 @@
             // ── Stage timeline visual (for live rail) ──
             const _stageKeys = ['design', 'production', 'delivery'];
             const _stageLbls = { design: 'Desain', production: 'Produksi', delivery: 'Finalisasi' };
-            const sdRows = _ojStageDeadlines?.stages || [];
             const getStageCls = (key) => {
-              const s = sdRows.find(r => r.stage === key);
-              if (s?.computed_status === 'completed') return 'stg-done';
-              if (['active', 'overdue', 'warning'].includes(s?.computed_status)) return 'stg-act';
               const ordSt = o.status;
               const dDone = ['design_approved', 'ready_for_production', 'in_production', 'production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
               const pDone = ['production_done', 'handover_pending', 'picked_up', 'installation_scheduled', 'installation_done', 'done'].includes(ordSt);
@@ -366,14 +360,9 @@
                 ${_stageKeys.map((key, i) => {
                   const cls = getStageCls(key);
                   const isLast = i === _stageKeys.length - 1;
-                  const sdRow = sdRows.find(r => r.stage === key);
-                  const dlTxt = sdRow?.days_left != null && sdRow.computed_status !== 'completed'
-                    ? (sdRow.days_left < 0 ? `${Math.abs(sdRow.days_left)}h lalu` : sdRow.days_left === 0 ? 'Hari ini' : `${sdRow.days_left}h`)
-                    : '';
                   return `<div class="od-stage-node ${cls}">
                       <div class="od-stage-dot">${cls === 'stg-done' ? '&#10003;' : String(i + 1)}</div>
                       <span class="od-stage-label">${_stageLbls[key]}</span>
-                      ${dlTxt ? `<span style="font-size:9px;color:${cls === 'stg-act' ? 'var(--warning)' : 'var(--text3)'}">${dlTxt}</span>` : ''}
                     </div>${!isLast ? `<div class="od-stage-line ${cls === 'stg-done' ? 'fill' : ''}"></div>` : ''}`;
                 }).join('')}
               </div>`;
@@ -392,29 +381,6 @@
             const checklistFormHtml = canEditChecklist
               ? `<div class="od-check-add"><input class="inp" id="ck-new-input" placeholder="Tambah checklist..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>`
               : '';
-            // ── Stage deadlines list (for live rail) ──
-            const _sdColor2 = { overdue: 'var(--accent2)', warning: 'var(--warning)', active: 'var(--success)', completed: 'var(--text3)' };
-            const _sdLabel2 = { overdue: 'Terlambat', warning: 'Segera', active: 'Aktif', completed: 'Selesai' };
-            const _editSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
-            const _canEditDl = hasPermission('tasks') && !lockOrdEdits;
-            const stageDeadlineRows = sdRows.map(s => {
-              const hasDue = !!s.due_at;
-              const col = s.computed_status ? (_sdColor2[s.computed_status] || 'var(--text3)') : 'var(--text3)';
-              const lbl = s.computed_status ? (_sdLabel2[s.computed_status] || s.computed_status) : null;
-              const dl = s.days_left;
-              const dlTxt = dl === null ? '' : dl < 0 ? `${Math.abs(dl)}h lalu` : dl === 0 ? 'Hari ini' : `${dl}h lagi`;
-              const editBtnHtml = _canEditDl
-                ? `<button class="btn-icon" style="width:22px;height:22px;flex-shrink:0;color:var(--text3)" title="Edit deadline" onclick="openDeadlineEdit('${o.id}','${s.stage}','${s.due_at||''}','${s.warning_at||''}','${esc(o.nomor_order)}')">${_editSvg}</button>`
-                : '';
-              const _stgNames = { design: 'Desain', production: 'Produksi', delivery: 'Finalisasi' };
-              return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
-                <span style="font-size:12px;font-weight:700;min-width:68px;flex-shrink:0">${_stgNames[s.stage]||s.stage}</span>
-                <span style="flex:1;font-size:12px;color:${hasDue?'var(--text)':'var(--text3)'}">${hasDue?new Date(s.due_at).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'Belum diset'}</span>
-                ${lbl?`<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;color:${col};background:${col}18;border:1px solid ${col}33">${lbl}</span>`:''}
-                ${dlTxt&&s.computed_status!=='completed'?`<span style="font-size:10px;color:var(--text3);flex-shrink:0">${dlTxt}</span>`:''}
-                ${editBtnHtml}
-              </div>`;
-            }).join('');
             // ── Riwayat ──
             const riwayatHtml = _ojTimeline.length ? _ojTimeline.map(t => {
               const isRevisi = t.status_to === 'revision_requested';
@@ -714,10 +680,6 @@
                     <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
                   </div>
                 </div>
-                <div class="od-rail-card od-trello-side-card">
-                  <div class="od-section-title" style="margin-bottom:8px">Deadline Stage</div>
-                  ${sdRows.length ? stageDeadlineRows : '<div style="font-size:12px;color:var(--text3);padding:4px 0">Belum ada data deadline</div>'}
-                </div>
                 ${railFooterHtml}`;
               } else {
                 railHtml = `
@@ -735,14 +697,8 @@
                 </div>` : ''}
                 ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
                 ${payFormHtml}
-                <div class="od-rail-tabs">
-                  <button class="od-rail-tab-btn on" onclick="odRailTab(this,'dl')">Deadline</button>
-                  <button class="od-rail-tab-btn" onclick="odRailTab(this,'act')">Aktivitas</button>
-                </div>
-                <div id="od-rtab-dl" class="od-rail-tab-pane on">
-                  ${sdRows.length ? stageDeadlineRows : '<div style="font-size:12px;color:var(--text3);padding:4px 0">Belum ada data deadline</div>'}
-                </div>
-                <div id="od-rtab-act" class="od-rail-tab-pane">
+                <div>
+                  <div class="od-section-title" style="margin-bottom:6px">Aktivitas</div>
                   ${riwayatHtml}
                 </div>
                 ${railFooterHtml}`;

@@ -10,7 +10,6 @@ create table if not exists public.suppliers (
   kontak text,
   created_at timestamptz default now()
 );
-
 create table if not exists public.materials (
   id uuid primary key default gen_random_uuid(),
   nama text not null,
@@ -24,7 +23,6 @@ create table if not exists public.materials (
   unit_2 text,
   created_at timestamptz default now()
 );
-
 create table if not exists public.data_dump (
   id uuid primary key default gen_random_uuid(),
   tipe text not null,
@@ -32,7 +30,6 @@ create table if not exists public.data_dump (
   icon text,
   created_at timestamptz default now()
 );
-
 create table if not exists public.settings (
   id integer primary key default 1,
   margin numeric,
@@ -42,7 +39,6 @@ create table if not exists public.settings (
   margin3 numeric,
   hero_video_url text
 );
-
 create table if not exists public.templates (
   id uuid primary key default gen_random_uuid(),
   nama text not null,
@@ -53,7 +49,6 @@ create table if not exists public.templates (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
-
 create table if not exists public.purchases (
   id uuid primary key default gen_random_uuid(),
   supplier_id uuid references public.suppliers(id) on delete restrict,
@@ -70,7 +65,6 @@ create table if not exists public.purchases (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
-
 create table if not exists public.purchase_items (
   id uuid primary key default gen_random_uuid(),
   purchase_id uuid not null references public.purchases(id) on delete cascade,
@@ -79,7 +73,6 @@ create table if not exists public.purchase_items (
   unit_cost numeric not null default 0,
   created_at timestamptz default now()
 );
-
 create table if not exists public.goods_receipts (
   id uuid primary key default gen_random_uuid(),
   purchase_id uuid not null references public.purchases(id) on delete cascade,
@@ -89,7 +82,6 @@ create table if not exists public.goods_receipts (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
-
 create table if not exists public.goods_receipt_items (
   id uuid primary key default gen_random_uuid(),
   goods_receipt_id uuid not null references public.goods_receipts(id) on delete cascade,
@@ -97,7 +89,6 @@ create table if not exists public.goods_receipt_items (
   qty_received numeric not null default 0,
   created_at timestamptz default now()
 );
-
 alter table public.suppliers enable row level security;
 alter table public.materials enable row level security;
 alter table public.data_dump enable row level security;
@@ -107,7 +98,6 @@ alter table public.purchases enable row level security;
 alter table public.purchase_items enable row level security;
 alter table public.goods_receipts enable row level security;
 alter table public.goods_receipt_items enable row level security;
-
 grant usage on schema public to anon, authenticated, service_role;
 grant all on all tables in schema public to anon, authenticated, service_role;
 grant all on all sequences in schema public to anon, authenticated, service_role;

@@ -1209,37 +1209,6 @@
           </div>
         </div>
 
-        <!-- DEADLINE -->
-        <div class="page" id="page-deadlines">
-          <div class="ph stagger">
-            <div>
-              <div class="ptitle">Deadline</div>
-              <div class="psub">Monitoring tenggat per stage order</div>
-            </div>
-          </div>
-          <!-- Summary cards -->
-          <div class="stagger" id="dl-summary-grid" style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap"></div>
-          <div class="card stagger">
-            <div id="dl-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px">
-              <button class="ord-tab on" onclick="setDlFilter('all')">Semua</button>
-              <button class="ord-tab" onclick="setDlFilter('overdue')">Overdue</button>
-              <button class="ord-tab" onclick="setDlFilter('warning')">Warning</button>
-              <button class="ord-tab" onclick="setDlFilter('today')">Hari Ini</button>
-              <button class="ord-tab" onclick="setDlFilter('active')">Aktif</button>
-              <button class="ord-tab" onclick="setDlFilter('completed')">Selesai</button>
-              <div style="margin-left:auto;flex-shrink:0;display:flex;gap:6px;align-items:center">
-                <select class="inp" id="dl-stage-filter" style="font-size:11px;padding:5px 8px;width:120px" onchange="_dlStage=this.value;loadDeadlines().then(rDeadlines)">
-                  <option value="">Semua Stage</option>
-                  <option value="design">Design</option>
-                  <option value="production">Production</option>
-                  <option value="delivery">Delivery</option>
-                </select>
-              </div>
-            </div>
-            <div id="dl-body" style="padding:8px 0"></div>
-          </div>
-        </div>
-
         <!-- PENJUALAN -->
         <div class="page" id="page-penjualan">
           <div class="ph stagger">
@@ -1549,34 +1518,6 @@
             <div class="mft">
               <button class="btn btn-ghost" onclick="cModal('mo-task-block')">Batal</button>
               <button class="btn btn-acc" id="task-block-btn" onclick="submitBlockTask()" style="background:var(--danger)">Block Task</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Modal: Edit Stage Deadline -->
-        <div class="overlay" id="mo-deadline-edit">
-          <div class="modal" style="max-width:420px">
-            <div class="mhd">
-              <span class="mtitle" id="mo-dl-title">Set Deadline Stage</span>
-              <button class="btn-icon" onclick="cModal('mo-deadline-edit')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-            </div>
-            <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
-              <div style="background:var(--bg2);border-radius: var(--r-sm);padding:10px 12px;font-size:12px;color:var(--text2)">
-                Order: <strong id="mo-dl-order"></strong> &nbsp;|&nbsp; Stage: <strong id="mo-dl-stage-label"></strong>
-              </div>
-              <div>
-                <label class="lbl">Tenggat (Due Date) <span style="color:var(--danger)">*</span></label>
-                <input class="inp" id="dl-due-at" type="datetime-local">
-              </div>
-              <div>
-                <label class="lbl">Warning sejak (opsional)</label>
-                <input class="inp" id="dl-warning-at" type="datetime-local">
-                <div style="font-size:11px;color:var(--text3);margin-top:4px">Notifikasi warning akan muncul setelah waktu ini</div>
-              </div>
-            </div>
-            <div class="mft">
-              <button class="btn btn-ghost" onclick="cModal('mo-deadline-edit')">Batal</button>
-              <button class="btn btn-acc" id="dl-save-btn" onclick="saveDeadlineEdit()">Simpan</button>
             </div>
           </div>
         </div>

@@ -7,7 +7,6 @@ ALTER TABLE public.data_dump
 ADD COLUMN urutan integer,
 ADD COLUMN is_system boolean NOT NULL DEFAULT false,
 ADD COLUMN description text;
-
 -- Mark existing common jenis/satuan entries as system entries
 -- These are the seed values that come pre-installed
 UPDATE public.data_dump

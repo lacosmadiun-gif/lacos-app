@@ -8,7 +8,6 @@ ALTER TABLE public.products
   ADD COLUMN IF NOT EXISTS is_service  boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS service_type text
     CHECK (service_type IN ('in-house', 'vendor'));
-
 -- Constraint: service_type is required when is_service=true, must be null when is_service=false
 ALTER TABLE public.products
   ADD CONSTRAINT products_service_type_required
@@ -17,7 +16,6 @@ ALTER TABLE public.products
       OR
       (is_service = true  AND service_type IS NOT NULL)
     );
-
 -- Backfill: products that look like design or installation services → in-house
 -- These are salaried-team services; cost is already in monthly payroll (5-2001).
 UPDATE public.products
