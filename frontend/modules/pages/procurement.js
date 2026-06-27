@@ -137,18 +137,20 @@
             const hutangLunasRows = HUTANG.filter(h => h.status === 'paid');
             const hutangLunas = hutangLunasRows.reduce((s, h) => s + Number(h.total_amount || 0), 0);
 
-            el.innerHTML = `
-              <div class="peng-sum-chip">
+            const chips = [];
+            // Total PO — selalu
+            chips.push(`<div class="peng-sum-chip">
                 <div class="peng-sum-icon" style="background:var(--info-dim)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 </div>
                 <div>
                   <div class="peng-sum-label">Total PO</div>
-                  <div class="peng-sum-val">${totalPO.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</div>
+                  <div class="peng-sum-val">${totalPO.toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:0})}</div>
                   <div class="peng-sum-sub">terkumpul</div>
                 </div>
-              </div>
-              <div class="peng-sum-chip">
+              </div>`);
+            // Nilai PO — selalu
+            chips.push(`<div class="peng-sum-chip">
                 <div class="peng-sum-icon" style="background:rgba(148,163,184,.1)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
                 </div>
@@ -157,18 +159,23 @@
                   <div class="peng-sum-val" style="font-size:12px">${idrK(nilaiPO)}</div>
                   <div class="peng-sum-sub">total pembelian</div>
                 </div>
-              </div>
-              <div class="peng-sum-chip">
+              </div>`);
+            // Hutang Aktif — hanya kalau ada
+            if (hutangAktif > 0) {
+              chips.push(`<div class="peng-sum-chip">
                 <div class="peng-sum-icon" style="background:var(--warning-dim)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 </div>
                 <div>
                   <div class="peng-sum-label">Hutang Aktif</div>
-                  <div class="peng-sum-val" style="font-size:12px;color:${hutangAktif > 0 ? 'var(--warning)' : 'var(--text)'}">${idrK(hutangAktif)}</div>
+                  <div class="peng-sum-val" style="font-size:12px;color:var(--warning)">${idrK(hutangAktif)}</div>
                   <div class="peng-sum-sub">belum lunas</div>
                 </div>
-              </div>
-              <div class="peng-sum-chip">
+              </div>`);
+            }
+            // Total Lunas — hanya kalau ada
+            if (hutangLunas > 0) {
+              chips.push(`<div class="peng-sum-chip">
                 <div class="peng-sum-icon" style="background:var(--success-dim)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success-bright)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
@@ -177,7 +184,10 @@
                   <div class="peng-sum-val" style="font-size:12px">${idrK(hutangLunas)}</div>
                   <div class="peng-sum-sub">${hutangLunasRows.length} hutang</div>
                 </div>
-              </div>`;
+              </div>`);
+            }
+            el.innerHTML = chips.join('');
+          }
           }
 
           function rPengadaan() {

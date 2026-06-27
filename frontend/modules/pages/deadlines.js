@@ -46,13 +46,26 @@
           }
 
           function rDeadlines() {
-            // Update summary cards
+            // Summary cards — kondisional
             const s = DEADLINES.summary || {};
-            const setNum = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val ?? '0'; };
-            setNum('dl-sum-total',   s.total);
-            setNum('dl-sum-overdue', s.overdue);
-            setNum('dl-sum-today',   s.today);
-            setNum('dl-sum-done',    s.completed);
+            const total   = s.total    ?? 0;
+            const overdue = s.overdue  ?? 0;
+            const today   = s.today    ?? 0;
+            const done    = s.completed ?? 0;
+            const dlCard = (label, val, color) =>
+              `<div class="card csm" style="min-width:110px">
+                <div style="font-size:11px;color:${color};text-transform:uppercase;letter-spacing:.5px;font-weight:700">${label}</div>
+                <div style="font-size:24px;font-weight:800;color:${color};margin-top:4px">${val}</div>
+              </div>`;
+            const grid = document.getElementById('dl-summary-grid');
+            if (grid) {
+              const cards = [];
+              cards.push(dlCard('Total', total, 'var(--text)'));
+              if (overdue > 0) cards.push(dlCard('Overdue', overdue, 'var(--danger-soft)'));
+              if (today   > 0) cards.push(dlCard('Hari Ini', today, '#fbbf24'));
+              if (done    > 0) cards.push(dlCard('Selesai', done, '#4ade80'));
+              grid.innerHTML = cards.join('');
+            }
 
             const body = document.getElementById('dl-body');
             if (!body) return;

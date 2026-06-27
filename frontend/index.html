@@ -1218,24 +1218,7 @@
             </div>
           </div>
           <!-- Summary cards -->
-          <div class="stagger" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
-            <div class="card" style="padding:14px 16px">
-              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:700">Total</div>
-              <div id="dl-sum-total" style="font-size:24px;font-weight:800;margin-top:4px">—</div>
-            </div>
-            <div class="card" style="padding:14px 16px">
-              <div style="font-size:11px;color:var(--danger-soft);text-transform:uppercase;letter-spacing:.5px;font-weight:700">Overdue</div>
-              <div id="dl-sum-overdue" style="font-size:24px;font-weight:800;color:var(--danger-soft);margin-top:4px">—</div>
-            </div>
-            <div class="card" style="padding:14px 16px">
-              <div style="font-size:11px;color:#fbbf24;text-transform:uppercase;letter-spacing:.5px;font-weight:700">Hari Ini</div>
-              <div id="dl-sum-today" style="font-size:24px;font-weight:800;color:#fbbf24;margin-top:4px">—</div>
-            </div>
-            <div class="card" style="padding:14px 16px">
-              <div style="font-size:11px;color:#4ade80;text-transform:uppercase;letter-spacing:.5px;font-weight:700">Selesai</div>
-              <div id="dl-sum-done" style="font-size:24px;font-weight:800;color:#4ade80;margin-top:4px">—</div>
-            </div>
-          </div>
+          <div class="stagger" id="dl-summary-grid" style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap"></div>
           <div class="card stagger">
             <div id="dl-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;padding-right:12px">
               <button class="ord-tab on" onclick="setDlFilter('all')">Semua</button>

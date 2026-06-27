@@ -264,12 +264,15 @@
             const el = document.getElementById('ord-summary');
             if (!el) return;
             const piutang = _ordRows.reduce((s, o) => o.status === 'cancelled' ? s : s + Math.max(0, (Number(o._total) || 0) - (Number(o._paid) || 0)), 0);
-            const chips = [
-              { label: 'Total Hasil', val: _ordTotal || _ordRows.length, color: '#4fa3e0', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
-              { label: 'Sedang Berjalan', val: _ordCounts.aktif ?? 0, color: '#fb923c', icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
-              { label: 'Piutang Halaman', val: idrK(piutang), color: '#f87171', icon: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
-              { label: 'Selesai', val: _ordCounts.done ?? 0, color: '#34d399', icon: '<polyline points="20 6 9 17 4 12"/>' },
+            const aktif = _ordCounts.aktif ?? 0;
+            const done  = _ordCounts.done  ?? 0;
+            const allChips = [
+              { label: 'Total Hasil',      val: _ordTotal || _ordRows.length, color: '#4fa3e0', always: true,  icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
+              { label: 'Sedang Berjalan',  val: aktif,                        color: '#fb923c', always: false, icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+              { label: 'Piutang Halaman',  val: idrK(piutang),                color: '#f87171', always: false, rawNum: piutang, icon: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
+              { label: 'Selesai',          val: done,                         color: '#34d399', always: false, icon: '<polyline points="20 6 9 17 4 12"/>' },
             ];
+            const chips = allChips.filter(c => c.always || (c.rawNum !== undefined ? c.rawNum > 0 : (typeof c.val === 'number' ? c.val > 0 : true)));
             el.innerHTML = chips.map(c => `
               <div class="ord-sum-chip">
                 <div class="ord-sum-icon" style="background:${c.color}22">

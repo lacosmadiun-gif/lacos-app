@@ -134,27 +134,29 @@
             const margins = PRODUCTS.map(_prodMargin).filter(m => m !== null);
             const avgMargin = margins.length ? Math.round(margins.reduce((a, b) => a + b, 0) / margins.length) : 0;
             const kats = [...new Set(PRODUCTS.map(p => p.kategori).filter(Boolean))];
-            el.innerHTML = `
-    <div class="prod-sum-chip">
+
+            const chips = [];
+            chips.push(`<div class="prod-sum-chip">
       <div class="prod-sum-label">Total Produk</div>
       <div class="prod-sum-val">${total}</div>
       <div class="prod-sum-sub">di katalog</div>
-    </div>
-    <div class="prod-sum-chip">
+    </div>`);
+            if (shopCount > 0) chips.push(`<div class="prod-sum-chip">
       <div class="prod-sum-label">Aktif di Shop</div>
       <div class="prod-sum-val" style="color:var(--success-bright)">${shopCount}</div>
       <div class="prod-sum-sub">${simCount} di simulator</div>
-    </div>
-    <div class="prod-sum-chip">
+    </div>`);
+            if (avgMargin > 0) chips.push(`<div class="prod-sum-chip">
       <div class="prod-sum-label">Avg Margin</div>
       <div class="prod-sum-val" style="color:var(--info)">${avgMargin}%</div>
       <div class="prod-sum-sub">dari produk bermargin</div>
-    </div>
-    <div class="prod-sum-chip">
+    </div>`);
+            chips.push(`<div class="prod-sum-chip">
       <div class="prod-sum-label">Kategori</div>
       <div class="prod-sum-val">${kats.length}</div>
       <div class="prod-sum-sub">jenis produk</div>
-    </div>`;
+    </div>`);
+            el.innerHTML = chips.join('');
           }
           function rProdFilterChips() {
             const el = document.getElementById('prod-kat-chips');
