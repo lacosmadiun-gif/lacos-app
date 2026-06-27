@@ -27,7 +27,7 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
       body.order_id = orderId;
 
       const [orderRes, itemsRes, existingDpRes] = await Promise.all([
-        sbFetch(env, `/orders?id=eq.${orderId}&select=nomor_order,order_type`),
+        sbFetch(env, `/orders?id=eq.${orderId}&select=nomor_order,order_type,status`),
         sbFetch(env, `/order_items?order_id=eq.${orderId}&select=id`),
         body.tipe === 'dp'
           ? sbFetch(env, `/order_payments?order_id=eq.${orderId}&tipe=eq.dp&select=id`)
@@ -62,9 +62,10 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
       const tglPayment = (saved.tanggal || new Date().toISOString()).slice(0, 10);
 
       // Double-entry journal — accrual basis.
-      // SEMUA tipe pembayaran (dp/pelunasan/lunas) dicatat sebagai Uang Muka
-      // Customer (2-1001). Pendapatan baru diakui saat order done (lihat
-      // orders-core-handler.js), bukan saat uang diterima.
+      // - Order BELUM done: pendapatan belum diakui → pembayaran masuk Uang Muka (2-1001).
+      // - Order SUDAH done: pendapatan & piutang sudah diakui saat selesai →
+      //   pelunasan menutup Piutang Usaha (1-1200), bukan Uang Muka.
+      const lawanCoa = order.status === 'done' ? '1-1200' : '2-1001';
       const journalTask = resolveAccountCoa(sbFetch, env, accountId).then(kasCoa =>
         createJournalEntry(sbFetch, env, {
           tanggal: tglPayment,
@@ -72,8 +73,8 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
           source_type: 'order_payment',
           source_id: saved.id,
           lines: [
-            { coa_kode: kasCoa,   debit: Number(saved.nominal), kredit: 0, keterangan: memo },
-            { coa_kode: '2-1001', debit: 0, kredit: Number(saved.nominal), keterangan: memo },
+            { coa_kode: kasCoa,    debit: Number(saved.nominal), kredit: 0, keterangan: memo },
+            { coa_kode: lawanCoa,  debit: 0, kredit: Number(saved.nominal), keterangan: memo },
           ],
         }),
       ).catch(e => console.warn('[journal] order_payment gagal:', e.message));
