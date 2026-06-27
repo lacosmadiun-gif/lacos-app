@@ -81,35 +81,46 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
   }
 
   async function processReceipt(env, purchaseId, receiptId, receiptItems) {
-    const mutations = [];
+    // Agregasi qty per material (antisipasi material muncul >1x), buang yang invalid.
+    const qtyByMat = new Map();
     for (const ri of receiptItems) {
-      const { material_id, qty_received } = ri;
-      const qty = Number(qty_received) || 0;
-      if (!material_id || qty <= 0) continue;
-      const { data: matD } = await sbFetch(env, `/materials?id=eq.${material_id}&select=id,stok_qty`);
-      const mat = Array.isArray(matD) ? matD[0] : null;
-      if (!mat) continue;
-      const stokBaru = (Number(mat.stok_qty) || 0) + qty;
-      const nowIso = new Date().toISOString();
-      mutations.push((async () => {
-        await sbFetch(env, `/materials?id=eq.${material_id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ stok_qty: stokBaru, updated_at: nowIso }),
-        });
-        await sbFetch(env, '/stok_mutasi', {
-          method: 'POST',
-          body: JSON.stringify({
-            material_id,
-            tipe: 'pembelian',
-            qty_delta: qty,
-            stok_qty_baru: stokBaru,
-            keterangan: `Goods Receipt #${receiptId.slice(-8)}`,
-            ref_id: receiptId,
-          }),
-        });
-      })());
+      const qty = Number(ri.qty_received) || 0;
+      if (!ri.material_id || qty <= 0) continue;
+      qtyByMat.set(ri.material_id, (qtyByMat.get(ri.material_id) || 0) + qty);
     }
-    await Promise.all(mutations);
+    const matIds = [...qtyByMat.keys()];
+    if (!matIds.length) return;
+
+    // 1 fetch untuk semua material (bukan per-item) → hemat subrequest.
+    const { data: matsD } = await sbFetch(env,
+      `/materials?id=in.(${matIds.join(',')})&select=id,stok_qty`);
+    const stokById = new Map((Array.isArray(matsD) ? matsD : []).map(m => [m.id, Number(m.stok_qty) || 0]));
+    const nowIso = new Date().toISOString();
+
+    // PATCH stok tetap per-material (PostgREST tak bisa update beda nilai sekaligus),
+    // tapi insert stok_mutasi dibatch jadi 1 request.
+    const mutasiRows = [];
+    const patches = [];
+    for (const matId of matIds) {
+      if (!stokById.has(matId)) continue;
+      const stokBaru = stokById.get(matId) + qtyByMat.get(matId);
+      patches.push(sbFetch(env, `/materials?id=eq.${matId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stok_qty: stokBaru, updated_at: nowIso }),
+      }));
+      mutasiRows.push({
+        material_id: matId,
+        tipe: 'pembelian',
+        qty_delta: qtyByMat.get(matId),
+        stok_qty_baru: stokBaru,
+        keterangan: `Goods Receipt #${receiptId.slice(-8)}`,
+        ref_id: receiptId,
+      });
+    }
+    await Promise.all(patches);
+    if (mutasiRows.length) {
+      await sbFetch(env, '/stok_mutasi', { method: 'POST', body: JSON.stringify(mutasiRows) });
+    }
   }
 
   async function getSupplierName(env, supplierId) {
@@ -567,12 +578,12 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           if (!grOk) return err('Gagal buat receipt', 500, origin);
           const gr = Array.isArray(grSaved) ? grSaved[0] : grSaved;
 
-          await Promise.all(receiptItems.map(ri =>
-            sbFetch(env, '/goods_receipt_items', {
-              method: 'POST',
-              body: JSON.stringify({ goods_receipt_id: gr.id, material_id: ri.material_id, qty_received: ri.qty_received }),
-            })
-          ));
+          await sbFetch(env, '/goods_receipt_items', {
+            method: 'POST',
+            body: JSON.stringify(receiptItems.map(ri => ({
+              goods_receipt_id: gr.id, material_id: ri.material_id, qty_received: ri.qty_received,
+            }))),
+          });
 
           await processReceipt(env, purchaseId, gr.id, receiptItems);
           await updatePurchaseStatusAfterReceipt(env, purchaseId);
