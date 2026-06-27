@@ -330,24 +330,31 @@ export function createOrdersCoreHandler({
         return qtyBase;
       }
 
+      const JASA_UNITS = new Set(['jasa', 'job', 'ls', 'mnt']);
+      const isJasaUnit = (u) => JASA_UNITS.has(normalizeUnit(u));
+
       async function collectOrderStockNeeds(orderId) {
         const { data: itemsD } = await sbFetch(env, `/order_items?order_id=eq.${orderId}`);
         const items = Array.isArray(itemsD) ? itemsD : [];
         if (!items.length) return [];
 
-        const { data: matsD } = await sbFetch(env, '/materials?select=id,nama,unit,stok_qty,vol_1,unit_1,vol_2,unit_2&limit=2000');
+        const { data: matsD } = await sbFetch(env, '/materials?select=id,nama,jenis,unit,stok_qty,vol_1,unit_1,vol_2,unit_2&limit=2000');
         const materials = Array.isArray(matsD) ? matsD : [];
         const matById = new Map(materials.map(m => [m.id, m]));
         const matByName = new Map(materials.map(m => [(m.nama || '').toLowerCase(), m]));
         const needs = new Map();
         const addNeed = (mat, qtyBase) => {
           if (!mat || qtyBase <= 0) return;
+          // Jasa tidak punya stok fisik — skip
+          if (mat.jenis === 'jasa' || isJasaUnit(mat.unit)) return;
           const current = needs.get(mat.id);
           if (current) current.qtyBase += qtyBase;
           else needs.set(mat.id, { mat, qtyBase });
         };
 
         for (const item of items.filter(it => it.tipe === 'material')) {
+          // Skip jasa dari satuan order item itu sendiri
+          if (isJasaUnit(item.satuan)) continue;
           const mat = matById.get(item.ref_id || item.material_id);
           if (!mat) continue;
           addNeed(mat, convertQtyToBase(Number(item.qty) || 0, item.satuan, mat));
@@ -362,7 +369,7 @@ export function createOrdersCoreHandler({
             const bom = Array.isArray(product?.items) ? product.items : [];
             const multiplier = Number(item.qty) || 1;
             for (const row of bom) {
-              if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
+              if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor' || isJasaUnit(row.satuan)) continue;
               const mat = matById.get(row.material_id || row.ref_id) || matByName.get((row.nama || '').toLowerCase());
               if (!mat) continue;
               addNeed(mat, convertQtyToBase((Number(row.qty) || 0) * multiplier, row.satuan, mat));
