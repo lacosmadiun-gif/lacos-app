@@ -152,6 +152,41 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     const sub = segments[2] || null;
     const subId = segments[3] || null;
 
+    // ── RESTOCK NEEDS: GET /purchases/restock-needs ──
+    // Material yang perlu di-restock: stok_qty < target (target = stok_min, atau 0 jika min kosong).
+    // suggested_qty = target - stok_qty → nutup minus + isi sampai stok_min.
+    if (purchaseId === 'restock-needs' && method === 'GET') {
+      const { data: matsD } = await sbFetch(env,
+        '/materials?select=id,nama,unit,jenis,stok_qty,stok_min,harga_beli,supplier&limit=5000',
+      );
+      const allMats = Array.isArray(matsD) ? matsD : [];
+      const round3 = n => Math.round(n * 1000) / 1000;
+      const JASA = new Set(['jasa', 'job', 'ls', 'mnt']);
+      const result = allMats
+        .filter(m => (m.jenis || '').toLowerCase() !== 'jasa')
+        .map(m => {
+          const stok = Number(m.stok_qty) || 0;
+          const target = Math.max(Number(m.stok_min) || 0, 0);
+          const shortfall = target - stok;
+          return { m, stok, target, shortfall };
+        })
+        .filter(x => x.shortfall > 0.0001)
+        .map(({ m, stok, target, shortfall }) => ({
+          material_id:  m.id,
+          nama:         m.nama,
+          unit:         m.unit,
+          stok_qty:     round3(stok),
+          stok_min:     Number(m.stok_min) || 0,
+          target_qty:   round3(target),
+          shortfall_qty: round3(shortfall),
+          harga_beli:   Number(m.harga_beli) || 0,
+          supplier_id:  m.supplier || null,
+          is_negative:  stok < 0,
+        }))
+        .sort((a, b) => Number(a.stok_qty) - Number(b.stok_qty)); // paling minus dulu
+      return ok(result, origin);
+    }
+
     // ── QUICK BUY NEEDS: GET /purchases/quick-buy-needs?order_id=X ──
     if (purchaseId === 'quick-buy-needs' && method === 'GET') {
       const url = new URL(request.url);

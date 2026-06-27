@@ -3054,7 +3054,10 @@
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
                 <span style="font-weight:600;font-size:12px;color:var(--text2)">Item Material</span>
-                <button class="btn btn-ghost btn-sm" style="font-size:11px;padding:3px 10px" onclick="openQbPicker()">Dari Order</button>
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-ghost btn-sm" style="font-size:11px;padding:3px 10px" onclick="openRestockPicker()">Tutup Stok Minus</button>
+                  <button class="btn btn-ghost btn-sm" style="font-size:11px;padding:3px 10px" onclick="openQbPicker()">Dari Order</button>
+                </div>
               </div>
               <div id="po-items-wrap"></div>
               <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="addPoItem()">+ Tambah Item</button>
@@ -3140,6 +3143,23 @@
             <div class="mft">
               <button class="btn btn-ghost" onclick="cModal('mo-gr')">Batal</button>
               <button class="btn btn-acc" id="mo-gr-btn" onclick="saveGR()">Konfirmasi Terima</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL TUTUP STOK MINUS (RESTOCK) -->
+        <div class="overlay" id="mo-restock-picker">
+          <div class="modal" style="width:580px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
+            <div class="mhd">
+              <span class="mtitle">Tutup Stok Minus</span>
+              <button class="btn-icon" onclick="cModal('mo-restock-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div class="mbd" style="overflow-y:auto;flex:1">
+              <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Material dengan stok di bawah minimum. Qty beli = target (stok min) − stok sekarang. Bisa diedit per baris.</div>
+              <div id="restock-preview"></div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-restock-picker');oModal('mo-po')">Batal</button>
             </div>
           </div>
         </div>

@@ -433,6 +433,85 @@
             oModal('mo-po');
           }
 
+          // ── Tutup Stok Minus (restock berbasis stok_min, bukan order) ──
+          let _restockNeeds = [];
+          async function openRestockPicker() {
+            const previewEl = document.getElementById('restock-preview');
+            previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--text3)">Mengambil daftar stok minus...</div>';
+            oModal('mo-restock-picker');
+            _restockNeeds = [];
+            try {
+              const needs = await api('GET', '/purchases/restock-needs');
+              if (!Array.isArray(needs) || !needs.length) {
+                previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--green)">Semua stok aman — tidak ada yang perlu di-restock.</div>';
+                return;
+              }
+              const fq = n => { const v = Number(n) || 0; return v % 1 === 0 ? v.toLocaleString('id-ID') : v.toLocaleString('id-ID', { maximumFractionDigits: 3 }); };
+
+              // Group by supplier (mat.supplier text)
+              const groupMap = new Map();
+              for (const n of needs) {
+                const key = n.supplier_id || '';
+                if (!groupMap.has(key)) groupMap.set(key, []);
+                groupMap.get(key).push(n);
+              }
+              const groups = [...groupMap.entries()].sort((a, b) => {
+                if (!a[0]) return 1;
+                if (!b[0]) return -1;
+                return a[0].localeCompare(b[0]);
+              });
+              _restockNeeds = groups;
+
+              previewEl.innerHTML = groups.map(([supplierName, items], gi) => {
+                const rows = items.map((n, ri) => `
+                  <tr>
+                    <td>${esc(n.nama)} <span style="color:var(--text3)">${n.unit || ''}</span></td>
+                    <td class="tdr" style="font-weight:700;color:${n.is_negative ? 'var(--err)' : 'var(--text3)'}">${fq(n.stok_qty)}</td>
+                    <td class="tdr" style="color:var(--text3)">${fq(n.stok_min)}</td>
+                    <td class="tdr"><input type="number" step="any" min="0" value="${n.shortfall_qty}" id="rk-${gi}-${ri}" style="width:72px;text-align:right;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px"></td>
+                    <td class="tdr">${n.harga_beli ? 'Rp ' + Number(n.harga_beli).toLocaleString('id-ID') : '—'}</td>
+                  </tr>`).join('');
+                return `
+                  <div style="margin-bottom:12px">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px">${esc(supplierName || 'Tanpa Supplier')}</div>
+                    <div class="tw" style="margin-bottom:6px">
+                      <table style="font-size:11px">
+                        <thead><tr>
+                          <th>Material</th>
+                          <th class="tdr">Stok</th>
+                          <th class="tdr">Min</th>
+                          <th class="tdr">Beli</th>
+                          <th class="tdr">Harga</th>
+                        </tr></thead>
+                        <tbody>${rows}</tbody>
+                      </table>
+                    </div>
+                    <button class="btn btn-acc" style="width:100%;font-size:12px" onclick="applyRestockItems(${gi})">
+                      Terapkan ${items.length} item ke form PO
+                    </button>
+                  </div>`;
+              }).join('');
+            } catch {
+              previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--err)">Gagal mengambil daftar stok minus.</div>';
+            }
+          }
+
+          function applyRestockItems(groupIdx) {
+            if (!_restockNeeds || !_restockNeeds.length) return;
+            const [supplierName, items] = _restockNeeds[groupIdx];
+            _poItems = items.map((n, ri) => {
+              const inp = document.getElementById(`rk-${groupIdx}-${ri}`);
+              const qty = inp ? (parseFloat(inp.value) || 0) : Number(n.shortfall_qty);
+              return { material_id: n.material_id, qty: String(qty), unit_cost: String(n.harga_beli || '') };
+            }).filter(it => Number(it.qty) > 0);
+            if (!_poItems.length) { toast('Qty beli semua 0 — tidak ada yang ditambahkan', 'warn'); return; }
+            renderPoItems();
+            const sup = supplierName ? S.find(s => s.n === supplierName) : null;
+            csSetOptions('po-supplier-id', [{ val: '', label: '— Pilih Supplier —' }, ...S.map(s => ({ val: s.id, label: s.n }))], sup ? sup.id : '');
+            cModal('mo-restock-picker');
+            oModal('mo-po');
+          }
+
           function openEditPO(id) {
             const p = PURCHASES.find(x => x.id === id);
             if (!p) return;
