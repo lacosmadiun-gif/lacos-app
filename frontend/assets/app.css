@@ -347,12 +347,15 @@
       font-weight: 600;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       min-width: 200px;
+      max-width: 420px;
       box-shadow: var(--shadow-md);
       animation: slideIn 0.2s ease;
       color: var(--text);
     }
+
+    .toast-item span { line-height: 1.4; }
 
     .toast-item.success {
       border-color: rgba(34, 197, 94, 0.3);
@@ -362,6 +365,16 @@
     .toast-item.error {
       border-color: rgba(232, 41, 58, 0.3);
       color: var(--accent2);
+    }
+
+    .toast-item.warn {
+      border-color: rgba(251, 146, 60, 0.35);
+      color: var(--warning);
+    }
+
+    .toast-item.info {
+      border-color: rgba(79, 163, 224, 0.3);
+      color: var(--info);
     }
 
     @keyframes slideIn {
