@@ -937,33 +937,7 @@
             </div>
             <button class="btn btn-acc" onclick="openAddMat()">+ Tambah Material</button>
           </div>
-          <div class="g5 stagger">
-            <div class="card csm">
-              <div class="clbl">Total Material</div>
-              <div class="sv" id="dt-tot">0</div>
-              <span class="tag tg" id="dt-tot-sub">aktif</span>
-            </div>
-            <div class="card csm">
-              <div class="clbl">Tanpa Harga</div>
-              <div class="sv" id="dt-np" style="color:var(--warning)">0</div>
-              <span class="tag" style="background:var(--warning-dim);color:var(--warning)">perlu diisi</span>
-            </div>
-            <div class="card csm">
-              <div class="clbl">Nilai Stok</div>
-              <div class="sv" id="dt-nilai" style="font-size:16px;letter-spacing:-.5px">-</div>
-              <span class="tag tg">estimasi modal</span>
-            </div>
-            <div class="card csm">
-              <div class="clbl">Stok Rendah</div>
-              <div class="sv" id="dt-low" style="color:var(--danger-soft)">0</div>
-              <span class="tag" style="background:rgba(248,113,113,.12);color:var(--danger-soft)">di bawah minimum</span>
-            </div>
-            <div class="card csm">
-              <div class="clbl">Stok Minus</div>
-              <div class="sv" id="dt-neg" style="color:#ef4444">0</div>
-              <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">perlu tindakan</span>
-            </div>
-          </div>
+          <div class="stagger" id="dt-summary-grid" style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap"></div>
           <div class="stagger" style="display:flex;align-items:center;gap:8px;margin-bottom:13px;flex-wrap:wrap">
             <div class="pills" id="db-pills" style="margin-bottom:0;flex:1"></div>
             <div style="position:relative;flex-shrink:0">

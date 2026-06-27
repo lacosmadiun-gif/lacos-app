@@ -102,24 +102,53 @@
           function rDB() {
             const fisik = M.filter(m => m.j !== 'jasa');
             const jasa = M.filter(m => m.j === 'jasa');
-            const totalEl = document.getElementById('dt-tot');
-            const totalSubEl = document.getElementById('dt-tot-sub');
-            const noPriceEl = document.getElementById('dt-np');
-            const valueEl = document.getElementById('dt-nilai');
-            const lowEl = document.getElementById('dt-low');
-            const negEl = document.getElementById('dt-neg');
-            if (totalEl) totalEl.textContent = M.length;
-            if (totalSubEl) totalSubEl.textContent = `${fisik.length} fisik, ${jasa.length} jasa`;
-            if (noPriceEl) noPriceEl.textContent = M.filter(m => !m.h).length;
+
+            // ── Summary cards — hanya tampil kalau ada value ──
             const nilaiStok = fisik.reduce((s, m) => s + (m.sq || 0) * (m.h || 0), 0);
-            if (valueEl) valueEl.textContent = 'Rp ' + Math.round(nilaiStok).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
-            if (lowEl) lowEl.textContent = fisik.filter(m => m.sm > 0 && (m.sq || 0) < m.sm).length;
-            const negCount = fisik.filter(m => (m.sq || 0) < 0).length;
-            if (negEl) {
-              negEl.textContent = negCount;
-              negEl.style.color = negCount > 0 ? '#ef4444' : 'var(--text3)';
-              if (negEl.parentElement) negEl.parentElement.style.opacity = negCount > 0 ? '1' : '0.5';
+            const npCount   = M.filter(m => !m.h).length;
+            const lowCount  = fisik.filter(m => m.sm > 0 && (m.sq || 0) < m.sm).length;
+            const negCount  = fisik.filter(m => (m.sq || 0) < 0).length;
+
+            const cards = [];
+            // Total Material — selalu tampil
+            cards.push(`<div class="card csm">
+              <div class="clbl">Total Material</div>
+              <div class="sv" id="dt-tot">${M.length}</div>
+              <span class="tag tg" id="dt-tot-sub">${fisik.length} fisik, ${jasa.length} jasa</span>
+            </div>`);
+            // Nilai Stok — selalu tampil
+            cards.push(`<div class="card csm">
+              <div class="clbl">Nilai Stok</div>
+              <div class="sv" id="dt-nilai" style="font-size:16px;letter-spacing:-.5px">Rp ${Math.round(nilaiStok).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:0})}</div>
+              <span class="tag tg">estimasi modal</span>
+            </div>`);
+            // Tanpa Harga — tampil kalau ada
+            if (npCount > 0) {
+              cards.push(`<div class="card csm">
+                <div class="clbl">Tanpa Harga</div>
+                <div class="sv" id="dt-np" style="color:var(--warning)">${npCount}</div>
+                <span class="tag" style="background:var(--warning-dim);color:var(--warning)">perlu diisi</span>
+              </div>`);
             }
+            // Stok Rendah — tampil kalau ada
+            if (lowCount > 0) {
+              cards.push(`<div class="card csm">
+                <div class="clbl">Stok Rendah</div>
+                <div class="sv" id="dt-low" style="color:var(--danger-soft)">${lowCount}</div>
+                <span class="tag" style="background:rgba(248,113,113,.12);color:var(--danger-soft)">di bawah minimum</span>
+              </div>`);
+            }
+            // Stok Minus — tampil kalau ada
+            if (negCount > 0) {
+              cards.push(`<div class="card csm">
+                <div class="clbl">Stok Minus</div>
+                <div class="sv" id="dt-neg" style="color:#ef4444">${negCount}</div>
+                <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">perlu tindakan</span>
+              </div>`);
+            }
+
+            const grid = document.getElementById('dt-summary-grid');
+            if (grid) grid.innerHTML = cards.join('');
 
             let list = M.filter(m => {
               const mj = dbF === 'semua' || m.j === dbF;
