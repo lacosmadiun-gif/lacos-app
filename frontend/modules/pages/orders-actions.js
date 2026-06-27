@@ -74,13 +74,36 @@
                 return;
               }
             }
+
+            // Pre-warn: cek stok minus sebelum production_done atau direct done
+            const willDeductStock =
+              next === 'production_done' ||
+              (next === 'done' && (_oj.order_type === 'direct'));
+            if (willDeductStock) {
+              const negItems = await _checkWillGoNegative();
+              if (negItems.length) {
+                const names = negItems.slice(0, 3).map(n => n.nama).join(', ');
+                const more = negItems.length > 3 ? ` +${negItems.length - 3} lainnya` : '';
+                const confirmed = await new Promise(resolve => {
+                  showConfirm(
+                    'Stok Akan Minus',
+                    `${negItems.length} bahan akan menjadi stok negatif setelah produksi ini selesai: ${names}${more}.\n\nProduksi tetap bisa diselesaikan. Perbaiki nanti via audit material (koreksi BOM) atau catat penerimaan bahan susulan.`,
+                    () => resolve(true),
+                    'Tetap Selesaikan',
+                    () => resolve(false)
+                  );
+                });
+                if (!confirmed) return;
+              }
+            }
+
             try {
               const res = await api('PUT', `/orders/${_oj.id}`, { status: next });
               _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
               _oj.status = next;
               syncOrdRowPatch(_oj.id, { status: next, updated_at: res?.updated_at || _oj.updated_at });
               // Reload stok di M array jika ada deduct
-              if (next === 'in_production') loadAll().catch(() => { });
+              if (next === 'production_done' || (next === 'done' && _oj.order_type === 'direct')) loadAll().catch(() => { });
               // Tampilkan warning stok kurang
               if (res?.warnings?.length) {
                 res.warnings.forEach(w => toast(w, 'warn'));
@@ -100,6 +123,29 @@
               if (document.querySelector('.page.on')?.id === 'page-penjualan') loadAndRenderOrders();
               toast('Status diupdate');
             } catch { /* api() sudah tampilkan error spesifik */ }
+          }
+
+          // Hitung estimasi material yang akan menjadi stok negatif setelah produksi selesai.
+          // Menggunakan data lokal M (bahan baku) dan _ojItems — tidak ada request tambahan.
+          async function _checkWillGoNegative() {
+            if (!Array.isArray(M) || !M.length || !Array.isArray(_ojItems) || !_ojItems.length) return [];
+            const matById = new Map(M.map(m => [m.id, m]));
+
+            // Aggregasi kebutuhan dari items order (material langsung saja — produk perlu BOM)
+            const needs = new Map(); // matId → { nama, needed }
+            for (const it of _ojItems) {
+              if (it.tipe !== 'material') continue;
+              const mat = matById.get(it.ref_id);
+              if (!mat || mat.j === 'jasa') continue;
+              const qty = Number(it.qty) || 0;
+              if (qty <= 0) continue;
+              const ex = needs.get(mat.id);
+              if (ex) ex.needed += qty;
+              else needs.set(mat.id, { nama: mat.n || mat.nama || mat.id, stok: Number(mat.sq ?? mat.stok_qty ?? 0), needed: qty });
+            }
+            // Catatan: item tipe 'produk' butuh BOM lookup — skip untuk preview lokal,
+            // worker tetap akan catat minus dan warning akan muncul di toast.
+            return [...needs.values()].filter(n => n.stok - n.needed < 0);
           }
           async function cancelOrder() {
             showConfirm(

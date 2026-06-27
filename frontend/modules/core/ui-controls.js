@@ -198,7 +198,7 @@
             oModal('mo-prompt');
           }
 
-          function showConfirm(title, msg, onOk, okLabel = 'Hapus') {
+          function showConfirm(title, msg, onOk, okLabel = 'Hapus', onCancel) {
             document.getElementById('conf-title').textContent = title;
             document.getElementById('conf-msg').textContent = msg;
             const btn = document.getElementById('conf-ok-btn');
@@ -207,5 +207,13 @@
               cModal('mo-confirm');
               onOk();
             };
+            // Wire cancel button to optional callback
+            const cancelBtn = document.querySelector('#mo-confirm .btn-ghost');
+            if (cancelBtn) {
+              cancelBtn.onclick = () => {
+                cModal('mo-confirm');
+                if (onCancel) onCancel();
+              };
+            }
             oModal('mo-confirm');
           }

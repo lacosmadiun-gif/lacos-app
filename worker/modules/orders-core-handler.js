@@ -430,16 +430,18 @@ export function createOrdersCoreHandler({
         (newStatus === 'production_done' && oldStatus && oldStatus !== 'production_done') ||
         (newStatus === 'done' && oldStatus !== 'done' && (oldOrderType === 'direct' || body.order_type === 'direct'));
       const stockNeeds = willDeductStock ? await collectOrderStockNeeds(id) : [];
-      const insufficient = stockNeeds.filter(n => (Number(n.mat.stok_qty) || 0) - n.qtyBase < 0);
-      if (insufficient.length) {
-        const names = insufficient.map(n => n.mat.nama || n.mat.id);
-        const preview = names.slice(0, 3).join(', ');
-        const more = names.length > 3 ? ` +${names.length - 3} lainnya` : '';
-        return err(`Stok material tidak cukup (${names.length} item): ${preview}${more}`, 422, origin);
-      }
 
       // 1.5 Deduct stock SEBELUM patch status agar rollback bisa dilakukan jika gagal
+      // Stok boleh minus — dicatat sebagai hutang material yang perlu diselesaikan
+      // via audit koreksi (Sebab A: BOM meleset) atau pencatatan beli susulan (Sebab B: lupa input).
       const warnings = [];
+      const willGoNegative = stockNeeds.filter(n => (Number(n.mat.stok_qty) || 0) - n.qtyBase < 0);
+      if (willGoNegative.length) {
+        const names = willGoNegative.map(n => n.mat.nama || n.mat.id);
+        const preview = names.slice(0, 3).join(', ');
+        const more = names.length > 3 ? ` +${names.length - 3} lainnya` : '';
+        warnings.push(`Stok negatif setelah produksi (${willGoNegative.length} item): ${preview}${more} — perlu audit material atau pencatatan penerimaan susulan`);
+      }
       if (stockNeeds.length) {
         await deductStockNeeds(stockNeeds, oldNomorOrder || id);
         if (warnings.length > 0) {

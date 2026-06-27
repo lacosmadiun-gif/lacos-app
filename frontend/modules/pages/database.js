@@ -107,12 +107,19 @@
             const noPriceEl = document.getElementById('dt-np');
             const valueEl = document.getElementById('dt-nilai');
             const lowEl = document.getElementById('dt-low');
+            const negEl = document.getElementById('dt-neg');
             if (totalEl) totalEl.textContent = M.length;
             if (totalSubEl) totalSubEl.textContent = `${fisik.length} fisik, ${jasa.length} jasa`;
             if (noPriceEl) noPriceEl.textContent = M.filter(m => !m.h).length;
             const nilaiStok = fisik.reduce((s, m) => s + (m.sq || 0) * (m.h || 0), 0);
             if (valueEl) valueEl.textContent = 'Rp ' + Math.round(nilaiStok).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             if (lowEl) lowEl.textContent = fisik.filter(m => m.sm > 0 && (m.sq || 0) < m.sm).length;
+            const negCount = fisik.filter(m => (m.sq || 0) < 0).length;
+            if (negEl) {
+              negEl.textContent = negCount;
+              negEl.style.color = negCount > 0 ? '#ef4444' : 'var(--text3)';
+              if (negEl.parentElement) negEl.parentElement.style.opacity = negCount > 0 ? '1' : '0.5';
+            }
 
             let list = M.filter(m => {
               const mj = dbF === 'semua' || m.j === dbF;
@@ -146,9 +153,11 @@
               } else {
                 const qty = m.sq != null ? (Number.isInteger(m.sq) ? m.sq : parseFloat(m.sq.toFixed(2))) : 0;
                 const qtyStr = m.sq != null ? qty + (m.u ? ' ' + m.u : '') : '-';
-                const qtyColor = isLow ? 'var(--danger-soft)' : m.sq === 0 ? 'var(--text3)' : 'var(--text)';
+                const isNeg = m.sq != null && m.sq < 0;
+                const qtyColor = isNeg ? '#ef4444' : isLow ? 'var(--danger-soft)' : m.sq === 0 ? 'var(--text3)' : 'var(--text)';
                 const tags = [];
-                if (isLow) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
+                if (isNeg) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(239,68,68,.18);color:#ef4444;font-weight:700">Minus</span>`);
+                else if (isLow) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
                 if (ageBadge) tags.push(ageBadge);
                 stokCell = `<td class="tdr">
                   <div style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px">
