@@ -117,6 +117,16 @@
                 ? (saldo > 0 ? 'var(--green)' : 'var(--err)')
                 : (saldo < 0 ? 'var(--green)' : 'var(--err)');
             };
+            // saldo_running di-sign sebagai (debit - kredit) kumulatif:
+            //   > 0 = saldo Debit, < 0 = saldo Kredit. Tampilkan sisi-nya agar
+            //   user tahu akun ini sedang bersaldo di sisi mana (bukan cuma angka abs).
+            const saldoSide = s => (s > 0 ? 'Dr' : s < 0 ? 'Kr' : '');
+            const fmtSaldo = s => {
+              const side = saldoSide(s);
+              if (!side) return idr(0);
+              return `${idr(Math.abs(s))} <span style="font-size:10px;font-weight:700;color:var(--text3);">${side}</span>`;
+            };
+            const normalSide = isDebitNormal ? 'Dr' : 'Kr';
 
             const rows = FIN_GENERAL_LEDGER.map((line, i) => {
               const debit  = line.debit  || 0;
@@ -130,7 +140,7 @@
                   <td style="padding:9px 14px;font-size:13px;">${esc(line.keterangan || '-')}</td>
                   <td style="padding:9px 14px;text-align:right;font-size:12px;">${debit  > 0 ? idr(debit)  : '-'}</td>
                   <td style="padding:9px 14px;text-align:right;font-size:12px;">${kredit > 0 ? idr(kredit) : '-'}</td>
-                  <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:600;color:${saldoColor(saldo)};">${idr(Math.abs(saldo))}</td>
+                  <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:600;color:${saldoColor(saldo)};">${fmtSaldo(saldo)}</td>
                 </tr>`;
             });
 
@@ -142,10 +152,26 @@
                 ${coaTipe ? `<span style="font-size:11px;color:var(--text3);margin-left:auto;">${coaTipe}</span>` : ''}
               </div>` : '';
 
+            // Peringatan saldo abnormal: akun bersaldo di sisi yang berlawanan dengan
+            // normal balance-nya (mis. Persediaan/aset bersaldo Kredit). Bukan bug jurnal,
+            // tapi sinyal: ada transaksi yang belum dicatat (mis. pembelian) atau koreksi perlu.
+            const actualSide = saldoSide(saldoAkhir);
+            const isAbnormal = saldoAkhir !== 0 && actualSide && actualSide !== normalSide;
+            const abnormalNote = isAbnormal ? `
+              <div style="margin-top:10px;padding:10px 14px;background:rgba(var(--err-rgb,220,50,50),0.06);border-left:3px solid var(--err);border-radius:4px;font-size:13px;color:var(--text2);">
+                <b style="color:var(--err);">Saldo di sisi yang salah.</b>
+                Akun ini normalnya bersaldo <b>${normalSide === 'Dr' ? 'Debit' : 'Kredit'}</b>,
+                tetapi saldo akhir berada di <b>${actualSide === 'Dr' ? 'Debit' : 'Kredit'} ${idr(Math.abs(saldoAkhir))}</b>.
+                ${normalSide === 'Dr'
+                  ? 'Untuk akun aset, ini biasanya berarti ada pembelian/penerimaan yang belum dicatat sehingga nilai jadi minus.'
+                  : 'Periksa apakah ada transaksi yang salah arah atau perlu koreksi.'}
+              </div>` : '';
+
             cont.innerHTML = `
               <div style="padding:20px;">
                 ${pickerHtml}
                 ${infoBar}
+                ${abnormalNote}
                 <div style="overflow-x:auto;margin-top:12px;">
                   <table style="border-collapse:collapse;width:100%;min-width:580px;">
                     <thead>
@@ -161,7 +187,7 @@
                     <tbody>
                       <tr style="border-bottom:1px solid var(--border);background:var(--surface);">
                         <td colspan="5" style="padding:10px 14px;font-size:12px;color:var(--text3);">Saldo Awal</td>
-                        <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldoColor(saldoAwal)};">${idr(Math.abs(saldoAwal))}</td>
+                        <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldoColor(saldoAwal)};">${fmtSaldo(saldoAwal)}</td>
                       </tr>
                       ${rows.join('')}
                       <tr style="border-top:1px solid var(--border2);background:var(--surface);">
@@ -173,7 +199,7 @@
                       </tr>
                       <tr style="border-top:2px solid var(--border2);background:var(--surface2);font-weight:700;">
                         <td colspan="5" style="padding:12px 14px;">Saldo Akhir</td>
-                        <td style="padding:12px 14px;text-align:right;color:${saldoColor(saldoAkhir)};">${idr(Math.abs(saldoAkhir))}</td>
+                        <td style="padding:12px 14px;text-align:right;color:${saldoColor(saldoAkhir)};">${fmtSaldo(saldoAkhir)}</td>
                       </tr>
                     </tbody>
                   </table>
