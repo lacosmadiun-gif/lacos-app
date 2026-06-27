@@ -318,7 +318,7 @@
               : `<div class="od-seg mini" id="pay-tipe-seg">
                   <button data-v="pelunasan" class="on" onclick="setPayTipe('pelunasan')">Pelunasan</button>
                 </div>`;
-            const payFormHtml = (showFinanceValues && !lockOrdEdits && sisa > 0) ? `
+            const payFormHtml = (showFinanceValues && !_ordSnapshot && sisa > 0) ? `
               <div>
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
                 ${_payTipeHtml}
