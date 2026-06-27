@@ -272,7 +272,35 @@ async function fetchPLOrders(
     return it;
   });
 
-  return orders.map(o => buildOrderPL(o, items, pays, materialMap, prodBomMap));
+  // Koreksi HPP dari audit material (order_material_audit): buildOrderPL menghitung
+  // ulang HPP dari order_items (estimasi). Pemakaian aktual yang berbeda dicatat sebagai
+  // jurnal koreksi (Dr/Cr 5-1001) saat audit, BUKAN dengan mengubah order_items — jadi
+  // recompute saja akan meleset. Tambahkan net debit 5-1001 dari jurnal audit per order.
+  const auditMap = new Map<string, number>();
+  {
+    const { data: auditJes } = await sbFetch(env,
+      `/journal_entries?source_type=eq.order_material_audit&source_id=in.(${ids})` +
+      `&select=source_id,journal_lines(debit,kredit,chart_of_accounts(kode))`,
+    );
+    for (const je of asArray<{ source_id: string; journal_lines?: Array<{ debit: number | string; kredit: number | string; chart_of_accounts?: { kode?: string } }> }>(auditJes)) {
+      let net = 0;
+      for (const ln of je.journal_lines ?? []) {
+        if (ln.chart_of_accounts?.kode === '5-1001') net += (Number(ln.debit) || 0) - (Number(ln.kredit) || 0);
+      }
+      if (net) auditMap.set(je.source_id, (auditMap.get(je.source_id) ?? 0) + net);
+    }
+  }
+
+  return orders.map(o => {
+    const pl = buildOrderPL(o, items, pays, materialMap, prodBomMap);
+    const adj = auditMap.get(o.id) ?? 0;
+    if (adj) {
+      pl.hpp += adj;
+      pl.labaKotor = pl.pendapatan - pl.hpp;
+      pl.marginPct = pl.pendapatan > 0 ? (pl.labaKotor / pl.pendapatan) * 100 : 0;
+    }
+    return pl;
+  });
 }
 
 export function createFinanceHandler({
