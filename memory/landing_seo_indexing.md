@@ -201,4 +201,8 @@ Update 2026-06-30:
   - More specific titles, meta descriptions, OG descriptions, and Service JSON-LD descriptions.
   - Added `Panduan Order` sections to reduce generic copy and answer what customers need to send before asking for a quote.
   - Replaced generic FAQs with questions based on real customer language, such as neon box per-unit vs per-meter pricing, DP/pelunasan, huruf timbul spons vs akrilik, file format, cutting-only akrilik, and outdoor sticker handling.
+- Follow-up geo targeting:
+  - Service page hero copy was expanded from only `Madiun` to `Madiun & Sekitarnya`.
+  - Service JSON-LD `areaServed` now includes Madiun, Magetan, Ngawi, Ponorogo, Pacitan, and Jawa Timur.
+  - Keep `Madiun` as the primary title/meta anchor; use Karesidenan Madiun and Jawa Timur as supporting coverage unless there are enough project-specific area pages later.
 - Raw WhatsApp exports stayed outside the repo under the user's Downloads folder and should not be committed.
