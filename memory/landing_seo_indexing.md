@@ -181,3 +181,24 @@ Workflow baru:
 6. Verifikasi live `https://lacosindonesia.com`.
 
 Jangan gunakan manual `wrangler pages deploy . --project-name lacos-landing` untuk landing kecuali emergency. Manual deploy bisa membuat production berbeda dari GitHub dan membuat session berikutnya mengejar state yang salah. Jika manual deploy terpaksa dilakukan, commit dan push state yang sama segera setelahnya.
+
+## Service Page Rewrite from WhatsApp Insights
+
+Update 2026-06-30:
+
+- Rewrote three landing service pages from aggregated/anonymized WhatsApp export insights, without storing raw chat files in the repo:
+  - `landing/layanan/neon-box.html`
+  - `landing/layanan/huruf-timbul.html`
+  - `landing/layanan/akrilik.html`
+- Main intent patterns used:
+  - price/DP/payment flow
+  - size, layout, and proportion questions
+  - material choices and thickness
+  - install vs self-install
+  - lead time and pickup questions
+  - service/repair for dim or dead neon box lights
+- Content changes:
+  - More specific titles, meta descriptions, OG descriptions, and Service JSON-LD descriptions.
+  - Added `Panduan Order` sections to reduce generic copy and answer what customers need to send before asking for a quote.
+  - Replaced generic FAQs with questions based on real customer language, such as neon box per-unit vs per-meter pricing, DP/pelunasan, huruf timbul spons vs akrilik, file format, cutting-only akrilik, and outdoor sticker handling.
+- Raw WhatsApp exports stayed outside the repo under the user's Downloads folder and should not be committed.
