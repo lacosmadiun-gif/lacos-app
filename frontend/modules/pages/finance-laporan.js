@@ -187,7 +187,9 @@
               <th style="padding:8px 12px;text-align:right;font-size:11px;color:var(--text3)">Margin</th>
             </tr></thead>
             <tbody>${d.orders.map(o => `
-              <tr style="border-bottom:1px solid var(--border)">
+              <tr style="border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s"
+                  onclick="openOrderPLDetail('${o.orderId}')"
+                  onmouseenter="this.style.background='var(--surface)'" onmouseleave="this.style.background=''">
                 <td style="padding:8px 12px;font-size:12px;font-weight:600">${o.nomorOrder}</td>
                 <td style="padding:8px 12px;font-size:12px">${o.customerNama}</td>
                 <td style="padding:8px 12px;font-size:12px;color:var(--text2)">${o.tanggalSelesai || '-'}</td>
@@ -206,6 +208,97 @@
             </tr></tfoot>
           </table></div>
         </div>`;
+          }
+
+          // ── Detail Laba per Order (modal: ringkasan + jejak jurnal) ──────────────
+          const _PL_JE_LABELS = {
+            order_done:          'Pengakuan Pendapatan & HPP',
+            order_payment:       'Pembayaran',
+            order_ppn:           'PPN Keluaran',
+            order_pph:           'PPh 23',
+            order_vendor_jasa:   'Biaya Jasa Vendor',
+            order_material_audit:'Koreksi Audit Material',
+          };
+
+          async function openOrderPLDetail(orderId) {
+            const ord = (_finData?.orders || []).find(o => o.orderId === orderId);
+            let ov = document.getElementById('modal-order-pl-detail');
+            if (!ov) {
+              ov = document.createElement('div');
+              ov.className = 'overlay';
+              ov.id = 'modal-order-pl-detail';
+              ov.setAttribute('onclick', "if(event.target===this)cModal('modal-order-pl-detail')");
+              document.body.appendChild(ov);
+            }
+            const head = ord ? `${ord.nomorOrder} — ${ord.customerNama}` : 'Detail Order';
+            ov.innerHTML = `
+              <div class="modal" style="width:680px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
+                <div class="mhd">
+                  <span class="mtitle">${esc(head)}</span>
+                  <button class="btn-icon" onclick="cModal('modal-order-pl-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                </div>
+                <div class="mbd" id="opd-body" style="flex:1;overflow-y:auto">
+                  <div style="padding:28px;text-align:center;color:var(--text3)">Memuat detail...</div>
+                </div>
+              </div>`;
+            oModal('modal-order-pl-detail');
+            try {
+              const trail = await api('GET', `/finance/order/${orderId}/journal-trail`);
+              document.getElementById('opd-body').innerHTML = _rOrderPLDetail(ord, trail);
+            } catch (e) {
+              document.getElementById('opd-body').innerHTML = `<div style="padding:24px;text-align:center;color:var(--danger)">Gagal memuat detail jurnal.</div>`;
+            }
+          }
+
+          function _rOrderPLDetail(ord, trail) {
+            const summary = ord ? `
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden;margin-bottom:14px">
+                <div style="padding:10px 12px;border-right:1px solid var(--border)"><div style="font-size:10px;color:var(--text3);text-transform:uppercase">Pendapatan</div><div style="font-size:14px;font-weight:700;color:var(--accent)">${finRp(ord.pendapatan)}</div></div>
+                <div style="padding:10px 12px;border-right:1px solid var(--border)"><div style="font-size:10px;color:var(--text3);text-transform:uppercase">HPP</div><div style="font-size:14px;font-weight:700">${finRp(ord.hpp)}</div></div>
+                <div style="padding:10px 12px;border-right:1px solid var(--border)"><div style="font-size:10px;color:var(--text3);text-transform:uppercase">Laba Kotor</div><div style="font-size:14px;font-weight:700;${finColor(ord.labaKotor)}">${finRp(ord.labaKotor)}</div></div>
+                <div style="padding:10px 12px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase">Margin</div><div style="font-size:14px;font-weight:700">${finPct(ord.marginPct)}</div></div>
+              </div>` : '';
+
+            const entries = (trail && Array.isArray(trail.entries)) ? trail.entries : [];
+            if (!entries.length) {
+              return summary + `<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada jurnal untuk order ini.</div>`;
+            }
+
+            const entriesHtml = entries.map(e => {
+              const label = _PL_JE_LABELS[e.source_type] || e.source_type || 'Jurnal';
+              const lines = (e.lines || []).map(l => {
+                const coa = l.chart_of_accounts || {};
+                const d = Number(l.debit) || 0, k = Number(l.kredit) || 0;
+                return `<tr style="border-bottom:1px solid var(--border)">
+                  <td style="padding:6px 10px;font-size:11px;font-family:monospace;color:var(--text3)">${esc(coa.kode || '-')}</td>
+                  <td style="padding:6px 10px;font-size:12px">${esc(coa.nama || '-')}</td>
+                  <td style="padding:6px 10px;text-align:right;font-size:12px">${d > 0 ? finRp(d) : '-'}</td>
+                  <td style="padding:6px 10px;text-align:right;font-size:12px">${k > 0 ? finRp(k) : '-'}</td>
+                </tr>`;
+              }).join('');
+              return `
+                <div style="margin-bottom:12px;border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden">
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2)">
+                    <div><span style="font-size:12px;font-weight:700">${esc(label)}</span>
+                      <span style="font-size:11px;color:var(--text3);margin-left:8px">${esc((e.tanggal || '').slice(0,10))}</span></div>
+                    <span style="font-size:10px;font-family:monospace;color:var(--text3)">${esc(e.nomor || '')}</span>
+                  </div>
+                  ${e.memo ? `<div style="padding:6px 12px;font-size:11px;color:var(--text2);border-bottom:1px solid var(--border)">${esc(e.memo)}</div>` : ''}
+                  <table style="width:100%;border-collapse:collapse">
+                    <thead><tr style="border-bottom:1px solid var(--border)">
+                      <th style="padding:6px 10px;text-align:left;font-size:10px;color:var(--text3);text-transform:uppercase">Kode</th>
+                      <th style="padding:6px 10px;text-align:left;font-size:10px;color:var(--text3);text-transform:uppercase">Akun</th>
+                      <th style="padding:6px 10px;text-align:right;font-size:10px;color:var(--text3);text-transform:uppercase">Debit</th>
+                      <th style="padding:6px 10px;text-align:right;font-size:10px;color:var(--text3);text-transform:uppercase">Kredit</th>
+                    </tr></thead>
+                    <tbody>${lines}</tbody>
+                  </table>
+                </div>`;
+            }).join('');
+
+            return `<div style="padding:16px">${summary}
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Jejak Jurnal</div>
+              ${entriesHtml}</div>`;
           }
 
           // ── Arus Kas ─────────────────────────────────────────────────────────────
