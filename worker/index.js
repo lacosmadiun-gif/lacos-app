@@ -2400,33 +2400,44 @@ ${portfolioUrls}
     if (path === '/ai/generate-article' && request.method === 'POST') {
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
-      if (!env.ANTHROPIC_API_KEY && !env.GROQ_API_KEY) return err('Tidak ada AI API key yang dikonfigurasi', 500, origin);
+      if (!env.GROQ_API_KEY && !env.ANTHROPIC_API_KEY) return err('Tidak ada AI API key yang dikonfigurasi', 500, origin);
       let body;
       try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
       const { judul, ringkasan, kategori } = body;
       if (!judul) return err('Judul wajib ada', 400, origin);
 
-      const prompt = `Kamu adalah SEO content writer profesional untuk perusahaan percetakan dan signage bernama LACOS Indonesia, berlokasi di Madiun, Jawa Timur. Spesialisasi: neon sign, signage, CNC, booth pameran, cutting sticker, akrilik, dan branding visual.
+      const prompt = `Kamu adalah tim konten LACOS Advertising — bisnis signage/branding visual (neon box, huruf timbul, akrilik, banner, stiker cutting) berbasis di Madiun, Jawa Timur, melayani individu, UMKM, klinik, instansi pemerintah, hingga cabang brand nasional sejak 2020. Kamu paham proses produksi dari dalam, bukan cuma jualan dari luar.
 
 Buat artikel blog SEO-optimized dalam Bahasa Indonesia dengan detail:
 - Judul: ${judul}
 - Kategori: ${kategori || 'Umum'}
 - Ringkasan: ${ringkasan || '(tulis sesuai judul)'}
 
-PANDUAN KONTEN:
+SUARA & GAYA BAHASA (wajib):
+- Sapa pembaca dengan "Anda" — formal-profesional, bukan "kamu"/"gan"/"sob"
+- Jujur teknis dulu, jualan belakangan: jelaskan trade-off/keterbatasan apa adanya sebelum menonjolkan keunggulan — jangan cuma memuji produk sendiri
+- Kalau relevan, pakai jargon asli industri: "bibir/bibiran" (ketebalan sisi huruf timbul), "lis" (border akrilik), "akrilik santan/susu" (warna krem/putih semi-transparan), "frontlight/backlight" (menyala depan/belakang), "finishing sticker/cat/gravir" — JANGAN pakai istilah generik seperti "extrusion depth", "premium coating", "sistem perekat canggih"
+
+Kalau topiknya cocok, jawab dengan jawaban nyata berikut (bukan jawaban generik):
+- "Nanti lepas lagi nggak kalau kena angin/panas?" → huruf timbul LACOS dibaut/disekrup ke dinding, bukan cuma dilem
+- "Berapa lama pengerjaannya?" → 2-3 hari untuk item custom standar, bisa same-day untuk item kecil, hingga 1 minggu untuk proyek kompleks
+- "Budget terbatas, bisa nggak?" → tawarkan penurunan spek (misal ketebalan material) untuk mendekati budget, bukan langsung tolak
+- "File logo resolusi kecil, bisa dicetak?" → bisa, tapi hasilnya pecah/kurang tajam — sarankan file vector/resolusi tinggi
+- "Kalau ukurannya kurang pas, bisa diperkecil lagi?" → tidak, ukuran yang sudah dipotong jadi konstrain permanen
+
+DILARANG:
+- Opening klise: "Di era digital saat ini...", "Belakangan ini, semakin banyak...", "Seperti yang kita ketahui...", "Dalam dunia bisnis yang semakin kompetitif..."
+- Klaim tanpa penjelasan teknis: "kualitas terbaik", "harga bersaing", "pelayanan memuaskan" tanpa contoh/mekanisme konkret
+- Menyebut nama klien/brand/instansi pihak ketiga asli — kalau perlu contoh kasus, pakai deskriptor generik ("klinik kecantikan cabang nasional", "instansi pemerintah kota")
+- Penutup generik "Jadi, tunggu apa lagi? Hubungi kami sekarang!" — buat CTA spesifik ke konteks artikel
+
+PANDUAN FORMAT & SEO:
 - Format Markdown: gunakan ## untuk heading utama, ### untuk sub-heading, **bold** untuk keyword penting, bullet list untuk tips
 - Panjang: 500-700 kata
-- Tone: profesional, informatif, ramah — seperti konsultan yang membantu
-- Mulai dengan paragraf pembuka yang engaging (jangan tulis ulang judul)
-- Sisipkan keyword utama dan variasinya secara natural (keyword density ~1-2%)
-- Sertakan tips praktis, contoh kasus nyata, atau insight industri
-- Akhiri dengan call-to-action yang jelas untuk menghubungi LACOS Indonesia (WA/konsultasi)
-
-PANDUAN SEO:
-- Gunakan keyword lokal seperti "Madiun", "Jawa Timur" secara natural di dalam konten
-- Heading harus mengandung keyword target
-- Paragraf pendek (3-4 kalimat), mudah dibaca
-- Sertakan sinonim dan kata terkait untuk semantic SEO
+- Mulai dengan hook dari skenario nyata atau pertanyaan yang sering ditanyakan — jangan definisi umum dulu
+- Sisipkan keyword utama dan variasinya secara natural (keyword density ~1-2%), termasuk "Madiun"/"Jawa Timur" secara natural
+- Heading harus mengandung keyword target; paragraf pendek (3-4 kalimat)
+- Akhiri dengan call-to-action yang spesifik ke topik artikel untuk menghubungi LACOS Indonesia (WA/konsultasi)
 
 OUTPUT FORMAT (wajib ikuti persis, dalam JSON):
 {
@@ -2445,6 +2456,25 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         } catch {
           return { konten: raw, meta_title: '', meta_description: '', keyword_utama: '' };
         }
+      }
+
+      async function tryGroq() {
+        if (!env.GROQ_API_KEY) return null;
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${env.GROQ_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            max_tokens: 2048,
+            messages: [{ role: 'user', content: prompt }],
+          }),
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return parseAiJson(data.choices?.[0]?.message?.content || '');
       }
 
       async function tryAnthropic() {
@@ -2467,27 +2497,8 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         return parseAiJson(data.content?.[0]?.text || '');
       }
 
-      async function tryGroq() {
-        if (!env.GROQ_API_KEY) return null;
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${env.GROQ_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
-            max_tokens: 2048,
-            messages: [{ role: 'user', content: prompt }],
-          }),
-        });
-        if (!res.ok) return null;
-        const data = await res.json();
-        return parseAiJson(data.choices?.[0]?.message?.content || '');
-      }
-
       try {
-        const parsed = (await tryAnthropic()) ?? (await tryGroq());
+        const parsed = (await tryGroq()) ?? (await tryAnthropic());
         if (!parsed) return err('Semua AI provider tidak tersedia saat ini', 503, origin);
         return ok({
           konten:           parsed.konten || '',

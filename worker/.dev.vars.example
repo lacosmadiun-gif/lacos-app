@@ -12,5 +12,7 @@ TRELLO_BOARD_NAME_DESIGN=replace-with-design-board-name
 TRELLO_BOARD_NAME_PRODUCTION=replace-with-production-board-name
 
 # Optional feature-specific secrets.
-ANTHROPIC_API_KEY=replace-if-using-pdf-ai-features
+# AI generate-article: coba GROQ_API_KEY dulu, fallback ke ANTHROPIC_API_KEY. ANTHROPIC_API_KEY juga dipakai pdf-ai-features.
+GROQ_API_KEY=replace-if-using-ai-generate-article
+ANTHROPIC_API_KEY=replace-if-using-pdf-ai-features-or-ai-generate-article-fallback
 ATTENDANCE_AGENT_TOKEN=replace-if-using-attendance-agent

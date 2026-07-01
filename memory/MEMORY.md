@@ -32,6 +32,7 @@
 ## Webapp Desktop — Referensi
 - [Deploy Workflow](feedback_deploy_workflow.md) — urutan deploy worker → pages, jangan skip npm install
 - [Landing SEO Indexing](landing_seo_indexing.md) — GSC canonical/crawled-not-indexed reports, live fixes, GitHub auto deploy proof, dan direct article route fix
+- [Landing Content Prompt](landing_content_prompt.md) — prompt artikel blog di `landing/CONTENT_PROMPT.md`, hasil ekstraksi voice/topik dari 21 chat WA customer asli (2026-07-01), cegah artikel generic
 - [Landing Multipage Rebuild](landing_multipage_rebuild.md) — **IN PROGRESS 2026-06-09**: rebuild SPA monolith → multi-page static HTML. `main.css` + `main.js` DONE. `index.html` dan semua halaman lainnya BELUM. Baca ini sebelum lanjut task ini.
 - [Project Backlog](project_backlog.md) — fitur planned landing page & webapp (low priority); lihat juga LACOS_IMPLEMENTATION_PROMPT_PACK.md untuk roadmap 8 phase
 - [Neon Sign LED Simulator](project_neon_simulator.md) — arsitektur server-side calc, IP protection, SVG annotation gotcha
