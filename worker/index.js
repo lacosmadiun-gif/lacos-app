@@ -2413,23 +2413,18 @@ Buat artikel blog SEO-optimized dalam Bahasa Indonesia dengan detail:
 - Kategori: ${kategori || 'Umum'}
 - Ringkasan: ${ringkasan || '(tulis sesuai judul)'}
 
-SUARA & GAYA BAHASA (wajib):
-- Sapa pembaca dengan "Anda" — formal-profesional, bukan "kamu"/"gan"/"sob"
-- Jujur teknis dulu, jualan belakangan: jelaskan trade-off/keterbatasan apa adanya sebelum menonjolkan keunggulan — jangan cuma memuji produk sendiri
-- Kalau relevan, pakai jargon asli industri: "bibir/bibiran" (ketebalan sisi huruf timbul), "lis" (border akrilik), "akrilik santan/susu" (warna krem/putih semi-transparan), "frontlight/backlight" (menyala depan/belakang), "finishing sticker/cat/gravir" — JANGAN pakai istilah generik seperti "extrusion depth", "premium coating", "sistem perekat canggih"
-
-Kalau topiknya cocok, jawab dengan jawaban nyata berikut (bukan jawaban generik):
-- "Nanti lepas lagi nggak kalau kena angin/panas?" → huruf timbul LACOS dibaut/disekrup ke dinding, bukan cuma dilem
-- "Berapa lama pengerjaannya?" → 2-3 hari untuk item custom standar, bisa same-day untuk item kecil, hingga 1 minggu untuk proyek kompleks
-- "Budget terbatas, bisa nggak?" → tawarkan penurunan spek (misal ketebalan material) untuk mendekati budget, bukan langsung tolak
-- "File logo resolusi kecil, bisa dicetak?" → bisa, tapi hasilnya pecah/kurang tajam — sarankan file vector/resolusi tinggi
-- "Kalau ukurannya kurang pas, bisa diperkecil lagi?" → tidak, ukuran yang sudah dipotong jadi konstrain permanen
+SUARA & GAYA BAHASA (wajib, jangan dilanggar satu pun):
+- WAJIB sapa pembaca dengan "Anda" di setiap kalimat — JANGAN PERNAH pakai "kamu", "gan", atau "sob", termasuk di judul/heading
+- JANGAN tulis ulang atau parafrasekan judul artikel sebagai kalimat/paragraf pembuka — langsung mulai dengan isi yang relevan ke topik "${judul}"
+- Jujur teknis dulu, jualan belakangan: kalau ada keterbatasan/trade-off yang benar-benar relevan ke topik ini, jelaskan apa adanya sebelum menonjolkan keunggulan — jangan cuma memuji produk sendiri
+- Boleh pakai SATU istilah asli industri kalau memang relevan ke topik (contoh: "bibir/bibiran" untuk ketebalan sisi huruf timbul, "lis" untuk border akrilik, "frontlight/backlight" untuk arah menyala) — JANGAN jadikan daftar definisi berturut-turut kalau topiknya tidak menyentuh istilah itu, dan JANGAN pakai istilah generik seperti "extrusion depth"/"premium coating"
 
 DILARANG:
 - Opening klise: "Di era digital saat ini...", "Belakangan ini, semakin banyak...", "Seperti yang kita ketahui...", "Dalam dunia bisnis yang semakin kompetitif..."
 - Klaim tanpa penjelasan teknis: "kualitas terbaik", "harga bersaing", "pelayanan memuaskan" tanpa contoh/mekanisme konkret
 - Menyebut nama klien/brand/instansi pihak ketiga asli — kalau perlu contoh kasus, pakai deskriptor generik ("klinik kecantikan cabang nasional", "instansi pemerintah kota")
-- Penutup generik "Jadi, tunggu apa lagi? Hubungi kami sekarang!" — buat CTA spesifik ke konteks artikel
+- Heading generik "Kesimpulan"/"Penutup" atau penutup template "Jadi, tunggu apa lagi? Hubungi kami sekarang!" — buat CTA yang spesifik ke topik "${judul}"
+- Membuat section "FAQ"/"Pertanyaan yang Sering Ditanyakan" KECUALI diminta eksplisit lewat judul/ringkasan — jangan mengada-adakan pertanyaan yang tidak diminta
 
 PANDUAN FORMAT & SEO:
 - Format Markdown: gunakan ## untuk heading utama, ### untuk sub-heading, **bold** untuk keyword penting, bullet list untuk tips
