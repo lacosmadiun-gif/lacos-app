@@ -243,6 +243,28 @@
             }
           }
 
+          async function generateRingkasanAI() {
+            const judul = document.getElementById('article-judul').value.trim();
+            const kategori = document.getElementById('article-kategori').value;
+            if (!judul) { toast('Isi judul dulu sebelum generate', true); return; }
+
+            const btn = document.getElementById('btn-ai-generate-ringkasan');
+            btn.disabled = true;
+            btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg> Generating...`;
+            toast('AI sedang menulis ringkasan...');
+
+            try {
+              const data = await api('POST', '/ai/generate-summary', { judul, kategori });
+              document.getElementById('article-ringkasan').value = data.ringkasan || '';
+              toast('Ringkasan berhasil digenerate');
+            } catch (e) {
+              toast(e.message || 'Gagal generate', true);
+            } finally {
+              btn.disabled = false;
+              btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg> Generate AI`;
+            }
+          }
+
           function renderMdPreview() {
             const konten = document.getElementById('article-konten').value;
             const prev = document.getElementById('article-preview');

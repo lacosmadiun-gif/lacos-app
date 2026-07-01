@@ -2306,8 +2306,22 @@
                       oninput="_slugEdited=true;document.getElementById('slug-auto-badge').textContent='manual'" />
                   </div>
                 </div>
-                <div><label class="lbl">Ringkasan</label><textarea class="inp" id="article-ringkasan" rows="2"
-                    placeholder="Deskripsi singkat (tampil di card landing page)"></textarea></div>
+                <div>
+                  <label class="lbl" style="margin-bottom:6px;display:flex;align-items:center;justify-content:space-between">
+                    <span>Ringkasan</span>
+                    <button class="btn btn-ghost btn-sm" id="btn-ai-generate-ringkasan" onclick="generateRingkasanAI()"
+                      style="display:flex;align-items:center;gap:5px">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path
+                          d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
+                      </svg>
+                      Generate AI
+                    </button>
+                  </label>
+                  <textarea class="inp" id="article-ringkasan" rows="2"
+                    placeholder="Deskripsi singkat (tampil di card landing page)"></textarea>
+                </div>
                 <div>
                   <label class="lbl">Foto Cover</label>
                   <div style="display:flex;gap:8px;align-items:center">

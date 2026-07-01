@@ -2396,6 +2396,62 @@ ${portfolioUrls}
       }
     }
 
+    // ── AI HELPERS: Groq (utama) + Anthropic (fallback) ──────────────────────
+    async function callGroq(env, prompt, maxTokens) {
+      if (!env.GROQ_API_KEY) return null;
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${env.GROQ_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          max_tokens: maxTokens,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content || '';
+    }
+
+    async function callAnthropic(env, prompt, maxTokens) {
+      if (!env.ANTHROPIC_API_KEY) return null;
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': env.ANTHROPIC_API_KEY,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: maxTokens,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data.content?.[0]?.text || '';
+    }
+
+    function parseAiSections(raw) {
+      const text = String(raw || '').trim();
+      const parts = text.split(/<{3,}\s*([A-Z_]+)\s*>{3,}/);
+      if (parts.length < 3) return { konten: text, meta_title: '', meta_description: '', keyword_utama: '' };
+      const map = {};
+      for (let i = 1; i < parts.length; i += 2) {
+        map[parts[i].trim().toUpperCase()] = (parts[i + 1] || '').trim();
+      }
+      return {
+        konten:           map.KONTEN || '',
+        meta_title:       map.META_TITLE || '',
+        meta_description: map.META_DESCRIPTION || '',
+        keyword_utama:    map.KEYWORD_UTAMA || '',
+      };
+    }
+
     // ── AI GENERATE ARTICLE ──────────────────────────────────────────────────
     if (path === '/ai/generate-article' && request.method === 'POST') {
       const u = await requireAuth(request, env);
@@ -2447,70 +2503,47 @@ kalimat deskripsi natural 1-2 kalimat max 160 karakter, BUKAN daftar keyword, BU
 isi artikel markdown lengkap, boleh multi-paragraf dan multi-heading
 <<<END>>>`;
 
-      function parseAiSections(raw) {
-        const text = String(raw || '').trim();
-        const parts = text.split(/<{3,}\s*([A-Z_]+)\s*>{3,}/);
-        if (parts.length < 3) return { konten: text, meta_title: '', meta_description: '', keyword_utama: '' };
-        const map = {};
-        for (let i = 1; i < parts.length; i += 2) {
-          map[parts[i].trim().toUpperCase()] = (parts[i + 1] || '').trim();
-        }
-        return {
-          konten:           map.KONTEN || '',
-          meta_title:       map.META_TITLE || '',
-          meta_description: map.META_DESCRIPTION || '',
-          keyword_utama:    map.KEYWORD_UTAMA || '',
-        };
-      }
-
-      async function tryGroq() {
-        if (!env.GROQ_API_KEY) return null;
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${env.GROQ_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
-            max_tokens: 2048,
-            messages: [{ role: 'user', content: prompt }],
-          }),
-        });
-        if (!res.ok) return null;
-        const data = await res.json();
-        return parseAiSections(data.choices?.[0]?.message?.content || '');
-      }
-
-      async function tryAnthropic() {
-        if (!env.ANTHROPIC_API_KEY) return null;
-        const res = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': env.ANTHROPIC_API_KEY,
-            'anthropic-version': '2023-06-01',
-          },
-          body: JSON.stringify({
-            model: 'claude-haiku-4-5-20251001',
-            max_tokens: 2048,
-            messages: [{ role: 'user', content: prompt }],
-          }),
-        });
-        if (!res.ok) return null;
-        const data = await res.json();
-        return parseAiSections(data.content?.[0]?.text || '');
-      }
-
       try {
-        const parsed = (await tryGroq()) ?? (await tryAnthropic());
-        if (!parsed) return err('Semua AI provider tidak tersedia saat ini', 503, origin);
+        const raw = (await callGroq(env, prompt, 2048)) ?? (await callAnthropic(env, prompt, 2048));
+        if (raw == null) return err('Semua AI provider tidak tersedia saat ini', 503, origin);
+        const parsed = parseAiSections(raw);
         return ok({
           konten:           parsed.konten || '',
           meta_title:       (parsed.meta_title || '').substring(0, 60),
           meta_description: (parsed.meta_description || '').substring(0, 160),
           keyword_utama:    parsed.keyword_utama || '',
         }, origin);
+      } catch (e) {
+        return err('Gagal menghubungi AI', 500, origin);
+      }
+    }
+
+    // ── AI GENERATE SUMMARY (ringkasan card) ─────────────────────────────────
+    if (path === '/ai/generate-summary' && request.method === 'POST') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      if (!env.GROQ_API_KEY && !env.ANTHROPIC_API_KEY) return err('Tidak ada AI API key yang dikonfigurasi', 500, origin);
+      let body;
+      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const { judul, kategori } = body;
+      if (!judul) return err('Judul wajib ada', 400, origin);
+
+      const prompt = `Kamu adalah tim konten LACOS Advertising — bisnis signage/branding visual (neon box, huruf timbul, akrilik, banner, stiker cutting) berbasis di Madiun, Jawa Timur.
+
+Tulis SATU ringkasan singkat (1-2 kalimat, maksimal 160 karakter) untuk card preview artikel blog di landing page, dengan judul: "${judul}"${kategori ? ` (kategori: ${kategori})` : ''}.
+
+ATURAN:
+- WAJIB sapa dengan "Anda" kalau menyapa pembaca — JANGAN "kamu"/"gan"/"sob"
+- JANGAN tulis ulang judul persis sebagai ringkasan
+- JANGAN opening klise seperti "Di era digital saat ini..."
+- JANGAN sebut nama klien/brand pihak ketiga asli
+- Tulis HANYA kalimat ringkasannya saja — tanpa tanda kutip pembuka/penutup, tanpa label seperti "Ringkasan:", tanpa penjelasan tambahan`;
+
+      try {
+        const raw = (await callGroq(env, prompt, 200)) || (await callAnthropic(env, prompt, 200));
+        if (!raw) return err('Semua AI provider tidak tersedia saat ini', 503, origin);
+        const ringkasan = raw.trim().replace(/^["'“]+|["'”]+$/g, '').substring(0, 200);
+        return ok({ ringkasan }, origin);
       } catch (e) {
         return err('Gagal menghubungi AI', 500, origin);
       }
