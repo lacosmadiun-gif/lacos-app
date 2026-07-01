@@ -2434,23 +2434,33 @@ PANDUAN FORMAT & SEO:
 - Heading harus mengandung keyword target; paragraf pendek (3-4 kalimat)
 - Akhiri dengan call-to-action yang spesifik ke topik artikel untuk menghubungi LACOS Indonesia (WA/konsultasi)
 
-OUTPUT FORMAT (wajib ikuti persis, dalam JSON):
-{
-  "konten": "[isi artikel markdown lengkap]",
-  "meta_title": "[kalimat judul natural max 60 karakter — BUKAN daftar keyword, BUKAN dipisah koma. Contoh: 'Jasa Neon Box Madiun Profesional — LACOS Indonesia']",
-  "meta_description": "[kalimat deskripsi natural 1-2 kalimat max 160 karakter — BUKAN daftar keyword, BUKAN dipisah koma. Tulis benefit + lokasi dalam kalimat yang mengalir]",
-  "keyword_utama": "[1 keyword utama yang ditarget]"
-}
+OUTPUT FORMAT (wajib ikuti persis, JANGAN pakai format JSON — konten artikel multi-baris tidak aman ditaruh dalam JSON):
+Tulis persis dengan delimiter berikut, tanpa penjelasan tambahan sebelum/sesudahnya:
 
-Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
+<<<META_TITLE>>>
+kalimat judul natural max 60 karakter, BUKAN daftar keyword, BUKAN dipisah koma. Contoh: Jasa Neon Box Madiun Profesional — LACOS Indonesia
+<<<META_DESCRIPTION>>>
+kalimat deskripsi natural 1-2 kalimat max 160 karakter, BUKAN daftar keyword, BUKAN dipisah koma
+<<<KEYWORD_UTAMA>>>
+1 keyword utama yang ditarget
+<<<KONTEN>>>
+isi artikel markdown lengkap, boleh multi-paragraf dan multi-heading
+<<<END>>>`;
 
-      function parseAiJson(raw) {
-        try {
-          const jsonMatch = raw.match(/\{[\s\S]*\}/);
-          return JSON.parse(jsonMatch ? jsonMatch[0] : raw);
-        } catch {
-          return { konten: raw, meta_title: '', meta_description: '', keyword_utama: '' };
+      function parseAiSections(raw) {
+        const text = String(raw || '').trim();
+        const parts = text.split(/<{3,}\s*([A-Z_]+)\s*>{3,}/);
+        if (parts.length < 3) return { konten: text, meta_title: '', meta_description: '', keyword_utama: '' };
+        const map = {};
+        for (let i = 1; i < parts.length; i += 2) {
+          map[parts[i].trim().toUpperCase()] = (parts[i + 1] || '').trim();
         }
+        return {
+          konten:           map.KONTEN || '',
+          meta_title:       map.META_TITLE || '',
+          meta_description: map.META_DESCRIPTION || '',
+          keyword_utama:    map.KEYWORD_UTAMA || '',
+        };
       }
 
       async function tryGroq() {
@@ -2469,7 +2479,7 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         });
         if (!res.ok) return null;
         const data = await res.json();
-        return parseAiJson(data.choices?.[0]?.message?.content || '');
+        return parseAiSections(data.choices?.[0]?.message?.content || '');
       }
 
       async function tryAnthropic() {
@@ -2489,7 +2499,7 @@ Tulis hanya JSON-nya saja, tanpa penjelasan tambahan.`;
         });
         if (!res.ok) return null;
         const data = await res.json();
-        return parseAiJson(data.content?.[0]?.text || '');
+        return parseAiSections(data.content?.[0]?.text || '');
       }
 
       try {
