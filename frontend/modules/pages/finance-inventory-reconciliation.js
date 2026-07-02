@@ -9,7 +9,7 @@
 
           function setInvReconAsOf(dateStr) {
             _invReconAsOf = dateStr;
-            loadFinInventoryReconciliation(dateStr).then(() => rFinPeriodClosing());
+            loadFinInventoryReconciliation(dateStr).then(() => rFinInventoryReconciliation());
           }
 
           async function loadFinInventoryReconciliation(asOf) {

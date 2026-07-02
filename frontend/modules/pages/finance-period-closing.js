@@ -156,12 +156,6 @@
                 </div>
               </div>
             `;
-            const reconSection = `
-              <div style="margin-top:28px;border-top:1px solid var(--border);padding-top:4px;">
-                <div style="padding:16px 20px 0;font-size:13px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;">Rekonsiliasi Persediaan</div>
-                ${_buildInvReconSection()}
-              </div>`;
-            cont.innerHTML = html + reconSection;
+            cont.innerHTML = html;
             dpInitFromEl('close-period-inp', { ph: 'Pilih tanggal tutup' });
-            dpInitFromEl('inv-recon-asof', { ph: 'Pilih tanggal', onChange: v => setInvReconAsOf(v) });
           }
