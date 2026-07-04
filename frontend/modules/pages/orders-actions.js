@@ -67,6 +67,12 @@
                 return;
               }
             }
+            // Validasi: item masih bisa diedit sepanjang fase desain (lihat canEditItems di
+            // orders-detail-modal.js) — pastikan tetap ada minimal 1 item begitu dikirim ke produksi.
+            if (next === 'ready_for_production' && !_ojItems.length) {
+              toast('Minimal ada 1 item sebelum kirim ke produksi!', 'error');
+              return;
+            }
             // Validasi: wajib foto sebelum production_done
             if (next === 'production_done') {
               if (!_ojAttachments.length) {

@@ -128,9 +128,11 @@
               }
             }
             // ── Computed values ──
-            const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
+            // Dibulatkan ke rupiah penuh di tiap langkah — hindari sisa desimal (mis. dari harga
+            // satuan hasil hitung P×L) merembes ke form pembayaran yang tidak support desimal.
+            const sub = Math.round(_ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0));
             const discPct = o.diskon || 0;
-            const discNom = sub * discPct / 100;
+            const discNom = Math.round(sub * discPct / 100);
             const dpp = sub - discNom;
             const taxPpn = !!(o.tax_ppn);
             const taxPph = !!(o.tax_pph);
@@ -138,7 +140,7 @@
             const pphAmount = taxPph ? Math.round(dpp * 0.02) : 0;
             const total = dpp + ppnAmount - pphAmount;
             const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-            const sisa = total - paid;
+            const sisa = Math.round(total - paid);
             const pct = total > 0 ? Math.round(paid / total * 100) : 0;
             // ── Flags ──
             // Untuk draft order: paksa isDraft=true, reset override kalau sempat keisi 'live'
@@ -152,6 +154,12 @@
             const canEditFields = !isReadOnly && isDraft;
             const canManagePayment = !isReadOnly;
             const lockOrdEdits = !canEditFields; // alias lama: gating khusus EDIT FIELD order
+            // canEditItems: tambah/edit/hapus item — dibuka sepanjang fase desain, dikunci begitu
+            // "Kirim File ke Produksi" (status jadi ready_for_production ke atas), karena setelah itu
+            // BOM/qty dipakai buat potong stok & COGS.
+            const ITEM_EDITABLE_STATUSES = ['draft', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved'];
+            const canEditItems = !isReadOnly && ITEM_EDITABLE_STATUSES.includes(o.status);
+            const lockOrdItems = !canEditItems;
             const allowStatusAction = _ordModalSource !== 'pembukuan';
             const canManageAttachment = _ordModalSource !== 'pembukuan';
             const canEditCatatan = !lockOrdEdits || isTimelineSnapshot;
@@ -245,7 +253,7 @@
             const itemRows = _ojItems.map((it) => {
               const itDim = !!(it.panjang && it.lebar);
               const grid = _hasDim ? _dimGrid : _plainGrid;
-              if (it.id === _editItemId && !lockOrdEdits) {
+              if (it.id === _editItemId && !lockOrdItems) {
                 const saveSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
                 return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid}">
                   <span style="display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden">
@@ -281,7 +289,7 @@
                 <span style="text-align:center;font-size:10px;color:var(--text3)">${esc(unitVal)}</span>
                 ${showFinanceValues ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
                 ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
-                <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdEdits ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
+                <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdItems ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
               </div>`;
             }).join('');
             // ── Pay rows ──
@@ -584,12 +592,12 @@
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
-                  ${!lockOrdEdits ? `<div class="od-seg mini">
+                  ${!lockOrdItems ? `<div class="od-seg mini">
                     <button id="oi-tp-produk" class="${_oiTipe==='produk'?'on':''}" onclick="setOiTipe('produk')">Produk</button>
                     <button id="oi-tp-material" class="${_oiTipe==='material'?'on':''}" onclick="setOiTipe('material')">Material</button>
                   </div>` : ''}
                 </div>
-                ${!lockOrdEdits ? `<div>
+                ${!lockOrdItems ? `<div>
                   <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
                     <div style="flex:1;min-width:0;position:relative">
                       <input class="inp" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off" style="width:100%;box-sizing:border-box">
@@ -616,7 +624,7 @@
                 </div>` : ''}
                 ${_ojItems.length
                   ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${showFinanceValues ? '<span style="text-align:right">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}`
-                  : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdEdits ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
+                  : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdItems ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
               </div>
               ${checklistMainHtml}
               ${catatanHtml}
@@ -629,14 +637,17 @@
                     ${_ojAttachments.length ? _ojAttachments.map((a, attIdx) => {
                       const attUrl = orderAttachmentUrl(a);
                       const canPreviewImage = isOrderImageAttachment(a) && attUrl;
-                      const openControl = attUrl
-                        ? (canPreviewImage
-                          ? `<button class="btn btn-sm btn-ghost" onclick="openOrderAttachmentPreview(${attIdx})">Lihat</button>`
-                          : `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`)
+                      const thumbHtml = canPreviewImage
+                        ? `<div style="width:40px;height:40px;border-radius:var(--r-sm);overflow:hidden;flex-shrink:0;cursor:pointer;background:var(--bg)" onclick="openOrderAttachmentPreview(${attIdx})" title="Lihat gambar">
+                             <img src="${esc(attUrl)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">
+                           </div>`
+                        : `<div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>`;
+                      const openControl = attUrl && !canPreviewImage
+                        ? `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`
                         : '';
                       return `
                       <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
-                        <div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>
+                        ${thumbHtml}
                         <div style="min-width:0;flex:1">
                           <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</div>
                           <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
