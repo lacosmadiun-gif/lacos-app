@@ -4798,3 +4798,63 @@
             color: var(--text2);
             margin-top: 2px;
           }
+
+          /* ── Quill rich-text editor (Catatan/Deskripsi order) — override Snow theme (light-mode
+             default) supaya nyambung sama tema gelap app ini. ── */
+          .ord-cat-quill .ql-toolbar.ql-snow {
+            background: var(--card2);
+            border: 1px solid var(--border2);
+            border-bottom: none;
+            border-radius: var(--r-sm) var(--r-sm) 0 0;
+            padding: 5px 6px;
+          }
+          .ord-cat-quill .ql-toolbar.ql-snow .ql-stroke {
+            stroke: var(--text3);
+          }
+          .ord-cat-quill .ql-toolbar.ql-snow .ql-fill {
+            fill: var(--text3);
+          }
+          .ord-cat-quill .ql-toolbar.ql-snow button:hover .ql-stroke,
+          .ord-cat-quill .ql-toolbar.ql-snow button.ql-active .ql-stroke {
+            stroke: var(--accent);
+          }
+          .ord-cat-quill .ql-toolbar.ql-snow button:hover .ql-fill,
+          .ord-cat-quill .ql-toolbar.ql-snow button.ql-active .ql-fill {
+            fill: var(--accent);
+          }
+          .ord-cat-quill .ql-container.ql-snow {
+            border: 1px solid var(--border2);
+            border-radius: 0 0 var(--r-sm) var(--r-sm);
+            background: var(--card2);
+            font-family: var(--font);
+          }
+          .ord-cat-quill .ql-editor {
+            color: var(--text);
+            min-height: 72px;
+            font-size: 13px;
+            line-height: 1.5;
+          }
+          .ord-cat-quill .ql-editor.ql-blank::before {
+            color: var(--text3);
+            font-style: normal;
+          }
+          .ord-cat-quill .ql-editor a {
+            color: var(--accent);
+          }
+          .ord-cat-quill .ql-snow .ql-tooltip {
+            background: var(--card);
+            border: 1px solid var(--border2);
+            border-radius: var(--r-sm);
+            color: var(--text);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .4);
+          }
+          .ord-cat-quill .ql-snow .ql-tooltip input[type=text] {
+            background: var(--card2);
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            color: var(--text);
+          }
+          .ord-cat-quill .ql-snow .ql-tooltip a.ql-action,
+          .ord-cat-quill .ql-snow .ql-tooltip a.ql-remove {
+            color: var(--accent);
+          }

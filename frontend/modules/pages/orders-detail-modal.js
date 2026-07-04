@@ -119,6 +119,78 @@
             if (inList) html += '</ul>';
             return html;
           }
+          // Sama kayak mdLite tapi tanpa placeholder '—' — dipakai buat nge-load konten awal ke Quill.
+          function mdLiteToEditorHtml(text) {
+            const raw = String(text || '');
+            return raw.trim() ? mdLite(raw) : '';
+          }
+          // Serialize balik konten Quill (HTML) ke format markdown-lite yang SAMA dipakai mdLite()
+          // di atas — supaya format simpanan (kolom orders.catatan) TIDAK berubah. Konsumen lain
+          // (kartu kanban Timeline, dokumen SPH/SPK, PDF) tetap terima plain text apa adanya, jadi
+          // nggak perlu disentuh sama sekali.
+          // Keterbatasan yang disengaja: bold+italic bertumpuk (mis. ***teks***) tidak dijamin
+          // round-trip sempurna — regex mdLite() nggak nangani ambiguitas emphasis bertingkat.
+          function quillDomToMdLite(rootEl) {
+            function inlineToMd(node) {
+              if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+              if (node.nodeType !== Node.ELEMENT_NODE) return '';
+              const tag = node.tagName.toLowerCase();
+              if (tag === 'img') return ''; // paste gambar nggak didukung di sini — pakai Lampiran
+              if (tag === 'br') return '\n';
+              const inner = Array.from(node.childNodes).map(inlineToMd).join('');
+              if (tag === 'strong' || tag === 'b') return inner ? `**${inner}**` : '';
+              if (tag === 'em' || tag === 'i') return inner ? `*${inner}*` : '';
+              if (tag === 'a') {
+                const href = node.getAttribute('href') || '';
+                return /^https?:\/\//i.test(href) ? `[${inner}](${href})` : inner;
+              }
+              return inner;
+            }
+            function blockToMd(node) {
+              if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+              if (node.nodeType !== Node.ELEMENT_NODE) return '';
+              if (node.tagName.toLowerCase() === 'ul') {
+                return Array.from(node.children).map(li => `- ${inlineToMd(li).trim()}`).join('\n');
+              }
+              return inlineToMd(node).trim();
+            }
+            return Array.from(rootEl.childNodes).map(blockToMd).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+          }
+          // Quill rich-text editor buat Catatan/Deskripsi — WYSIWYG asli (format langsung kelihatan
+          // sambil ngetik, satu kotak, bukan textarea+preview terpisah), matching behavior Trello.
+          // Data yang DISIMPAN tetap markdown-lite plain text (lihat catatan di quillDomToMdLite di
+          // atas) — Quill cuma dipakai sebagai lapisan editing, bukan format penyimpanan baru.
+          let _ordCatQuill = null;
+          let _ordCatEditorGen = 0;
+          async function initOrdCatEditor(catatanValue) {
+            const gen = ++_ordCatEditorGen;
+            if (!document.getElementById('ord-cat-editor-wrap')) return;
+            await AppModuleLoader.ensureCss(APP_CDN_LIBS.QUILL_CSS);
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.QUILL_JS);
+            // Kalau ada render/init lain nyusul selagi library masih di-load (mis. user pindah tab
+            // atau nambah item), batalkan instance ini — jangan bikin Quill dobel/nempel ke node basi.
+            if (gen !== _ordCatEditorGen) return;
+            const wrap = document.getElementById('ord-cat-editor-wrap');
+            if (!wrap) return;
+            const Delta = Quill.import('delta');
+            _ordCatQuill = new Quill(wrap, {
+              theme: 'snow',
+              placeholder: 'Tambah catatan untuk order ini...',
+              modules: {
+                toolbar: [['bold', 'italic'], [{ list: 'bullet' }], ['link']],
+                clipboard: { matchers: [['img', () => new Delta()]] },
+              },
+            });
+            const html = mdLiteToEditorHtml(catatanValue);
+            if (html) _ordCatQuill.clipboard.dangerouslyPasteHTML(html);
+            // Guard: baru anggap "blur" (dan simpan) kalau sebelumnya beneran pernah fokus dulu —
+            // hindari save sia-sia kalau Quill nembak selection-change(null) pas baru di-mount.
+            let hasFocused = false;
+            _ordCatQuill.on('selection-change', (range) => {
+              if (range !== null) { hasFocused = true; return; }
+              if (hasFocused && _ordCatQuill) saveOrdCatatan(quillDomToMdLite(_ordCatQuill.root));
+            });
+          }
           function renderOrdModal() {
             const o = _oj;
             const st = ORD_ST[o.status] || ORD_ST.draft;
@@ -588,15 +660,7 @@
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div class="od-section-title">${isTimelineSnapshot ? 'Deskripsi' : 'Catatan'}</div>
                 ${canEditCatatan
-                  ? `<div style="display:flex;gap:4px;margin-bottom:4px">
-                       <button type="button" class="btn-icon" onmousedown="event.preventDefault()" onclick="ordCatWrap('**')" title="Bold (Ctrl+B)" style="width:24px;height:24px;padding:0;font-weight:800;font-size:12px">B</button>
-                       <button type="button" class="btn-icon" onmousedown="event.preventDefault()" onclick="ordCatWrap('*')" title="Italic (Ctrl+I)" style="width:24px;height:24px;padding:0;font-style:italic;font-size:12px">I</button>
-                       <button type="button" class="btn-icon" onmousedown="event.preventDefault()" onclick="ordCatBullet()" title="Bullet list" style="width:24px;height:24px;padding:0;font-size:16px">•</button>
-                     </div>
-                     <textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical;margin:0" oninput="ordCatPreview(this.value)" onblur="saveOrdCatatan(this.value)" onkeydown="ordCatKeydown(event)">${esc(o.catatan || '')}</textarea>
-                     <div style="font-size:10px;color:var(--text3);margin:4px 0 2px">**bold**, *italic*, - list, [teks](url) — preview:</div>
-                     <div id="ord-cat-preview" style="font-size:12px;color:var(--text2);line-height:1.5;padding:6px 8px;background:var(--card2);border-radius:var(--r-sm);min-height:18px">${mdLite(o.catatan)}</div>
-                     <div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:2px"></div>`
+                  ? `<div class="ord-cat-quill"><div id="ord-cat-editor-wrap"></div></div>`
                   : `<div style="font-size:13px;color:${o.catatan ? 'var(--text)' : 'var(--text3)'};line-height:1.5">${mdLite(o.catatan)}</div>`
                 }
               </div>` : '';
@@ -759,6 +823,8 @@
             // ── Post-render date picker ──
             dpInitFromEl('ord-deadline-inp', { ph: 'Pilih tanggal', disabled: lockOrdEdits, onChange: v => saveOrdDeadline(v) });
             // ── Post-render ──
+            if (canEditCatatan) { initOrdCatEditor(o.catatan).catch(() => {}); }
+            else { _ordCatQuill = null; }
             const discInput = document.getElementById('ord-disc-input');
             if (discInput) { discInput.disabled = !!lockOrdEdits; discInput.onchange = () => saveOrdDiskon(discInput.value); }
             if (hasDPPayment && _payTipe === 'dp') _payTipe = 'pelunasan';
