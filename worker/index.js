@@ -42,7 +42,7 @@ import { getTrelloStatusConfig } from './modules/trello-workflow.js';
 // CONFIG
 // ─────────────────────────────────────────────────────────────────────────────
 const ACCESS_TOKEN_TTL  = 60 * 60 * 8;        // 8 jam (detik)
-const REFRESH_TOKEN_TTL = 60 * 60 * 24 * 7;  // 7 hari (detik)
+const REFRESH_TOKEN_TTL = 60 * 60 * 24 * 30; // 30 hari (detik)
 const LOGIN_MAX_ATTEMPTS = 5;                 // max gagal login
 const LOGIN_WINDOW_SEC   = 60 * 5;           // per 5 menit
 
