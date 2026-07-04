@@ -94,6 +94,31 @@
             _editItemId = null,
             _showFinanceInfo = false,
             _ordTaxMode = false;
+          // Markdown ringan buat tampilan read-only Catatan/Deskripsi: **bold**, *italic*,
+          // "- item" list, [text](url) link. Textarea saat edit tetap plain text apa adanya —
+          // ini cuma dipakai buat rendering, bukan syntax yang perlu diajarkan ke user.
+          function mdLite(text) {
+            const raw = String(text || '');
+            if (!raw.trim()) return '—';
+            const inlineFmt = (s) => esc(s)
+              .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+              .replace(/\*(.+?)\*/g, '<em>$1</em>')
+              .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+            let html = '', inList = false;
+            for (const line of raw.split('\n')) {
+              const trimmed = line.trim();
+              const isBullet = /^[-*]\s+/.test(trimmed);
+              if (isBullet) {
+                if (!inList) { html += '<ul style="margin:4px 0;padding-left:18px">'; inList = true; }
+                html += `<li>${inlineFmt(trimmed.replace(/^[-*]\s+/, ''))}</li>`;
+              } else {
+                if (inList) { html += '</ul>'; inList = false; }
+                html += trimmed ? `<div>${inlineFmt(line)}</div>` : '<div style="height:8px"></div>';
+              }
+            }
+            if (inList) html += '</ul>';
+            return html;
+          }
           function renderOrdModal() {
             const o = _oj;
             const st = ORD_ST[o.status] || ORD_ST.draft;
@@ -563,9 +588,15 @@
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div class="od-section-title">${isTimelineSnapshot ? 'Deskripsi' : 'Catatan'}</div>
                 ${canEditCatatan
-                  ? `<textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical;margin:0" onblur="saveOrdCatatan(this.value)">${esc(o.catatan || '')}</textarea>
-                     <div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:4px"></div>`
-                  : `<div style="font-size:13px;color:${o.catatan ? 'var(--text)' : 'var(--text3)'};line-height:1.5;white-space:pre-wrap">${esc(o.catatan || '—')}</div>`
+                  ? `<div style="display:flex;gap:4px;margin-bottom:4px">
+                       <button type="button" class="btn-icon" onmousedown="event.preventDefault()" onclick="ordCatWrap('**')" title="Bold (Ctrl+B)" style="width:24px;height:24px;padding:0;font-weight:800;font-size:12px">B</button>
+                       <button type="button" class="btn-icon" onmousedown="event.preventDefault()" onclick="ordCatWrap('*')" title="Italic (Ctrl+I)" style="width:24px;height:24px;padding:0;font-style:italic;font-size:12px">I</button>
+                       <button type="button" class="btn-icon" onmousedown="event.preventDefault()" onclick="ordCatBullet()" title="Bullet list" style="width:24px;height:24px;padding:0;font-size:16px">•</button>
+                     </div>
+                     <textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical;margin:0" onblur="saveOrdCatatan(this.value)" onkeydown="ordCatKeydown(event)">${esc(o.catatan || '')}</textarea>
+                     <div style="font-size:10px;color:var(--text3);margin-top:4px">**bold**, *italic*, - list, [teks](url)</div>
+                     <div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:2px"></div>`
+                  : `<div style="font-size:13px;color:${o.catatan ? 'var(--text)' : 'var(--text3)'};line-height:1.5">${mdLite(o.catatan)}</div>`
                 }
               </div>` : '';
             const checklistMainHtml = !isDraft ? `
@@ -628,7 +659,7 @@
               </div>
               ${checklistMainHtml}
               ${catatanHtml}
-              <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" ${isTimelineSnapshot && _ojAttachments.length ? 'open' : ''}>
+              <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
                 <summary><span>Lampiran (${_ojAttachments.length})</span></summary>
                 <div class="od-acc-body"><div class="od-section">
                   <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">

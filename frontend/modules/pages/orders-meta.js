@@ -13,6 +13,39 @@
               if (sts) { sts.textContent = 'Gagal menyimpan'; sts.style.color = 'var(--danger)'; }
             }
           }
+          // Wrap selected text (atau sisip di posisi kursor) dengan penanda markdown, mis. ** buat bold.
+          function ordCatWrap(marker) {
+            const ta = document.getElementById('ord-cat-inp');
+            if (!ta) return;
+            const start = ta.selectionStart, end = ta.selectionEnd;
+            const val = ta.value;
+            const selected = val.slice(start, end);
+            ta.value = val.slice(0, start) + marker + selected + marker + val.slice(end);
+            ta.focus();
+            ta.selectionStart = start + marker.length;
+            ta.selectionEnd = start + marker.length + selected.length;
+          }
+          // Tambah prefix "- " ke tiap baris yang lagi di-select (atau baris kursor kalau nggak ada seleksi).
+          function ordCatBullet() {
+            const ta = document.getElementById('ord-cat-inp');
+            if (!ta) return;
+            const start = ta.selectionStart, end = ta.selectionEnd;
+            const val = ta.value;
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const lineEnd = val.indexOf('\n', end) === -1 ? val.length : val.indexOf('\n', end);
+            const block = val.slice(lineStart, lineEnd);
+            const newBlock = block.split('\n').map(l => /^[-*]\s+/.test(l) ? l : `- ${l}`).join('\n');
+            ta.value = val.slice(0, lineStart) + newBlock + val.slice(lineEnd);
+            ta.focus();
+            ta.selectionStart = lineStart;
+            ta.selectionEnd = lineEnd + (newBlock.length - block.length);
+          }
+          function ordCatKeydown(ev) {
+            if (!(ev.ctrlKey || ev.metaKey)) return;
+            const k = ev.key.toLowerCase();
+            if (k === 'b') { ev.preventDefault(); ordCatWrap('**'); }
+            else if (k === 'i') { ev.preventDefault(); ordCatWrap('*'); }
+          }
           async function saveOrdType(val) {
             if (!_oj) return;
             try {
