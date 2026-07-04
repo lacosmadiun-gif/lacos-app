@@ -677,6 +677,9 @@
                       const openControl = attUrl && !canPreviewImage
                         ? `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`
                         : '';
+                      const downloadControl = attUrl
+                        ? `<button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${attIdx})" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`
+                        : '';
                       return `
                       <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
                         ${thumbHtml}
@@ -686,6 +689,7 @@
                         </div>
                         <div style="display:flex;gap:4px;flex-shrink:0">
                           ${openControl}
+                          ${downloadControl}
                           <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')" ${canManageAttachment ? '' : 'disabled'}>Hapus</button>
                         </div>
                       </div>`;

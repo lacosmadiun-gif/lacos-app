@@ -86,6 +86,32 @@
             showOrderAttachmentPreview(url, a.file_name || a.filename || a.name || 'Lampiran', a.trello_url || url);
           }
 
+          async function downloadOrdAttachment(idx) {
+            const a = _ojAttachments[idx];
+            const url = orderAttachmentUrl(a);
+            const filename = a?.file_name || a?.filename || a?.name || 'lampiran';
+            if (!url) {
+              toast('URL lampiran tidak tersedia', 'warn');
+              return;
+            }
+            try {
+              const res = await fetch(url);
+              if (!res.ok) throw new Error('fetch gagal');
+              const blob = await res.blob();
+              const objUrl = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = objUrl;
+              link.download = filename;
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+            } catch {
+              // Fallback kalau fetch gagal (mis. CORS) — minimal user tetap bisa save-as manual
+              window.open(url, '_blank', 'noopener,noreferrer');
+            }
+          }
+
           async function saveOrdTrelloCard() {
             if (!_oj?.id) return;
             const inp = document.getElementById('ord-trello-card');
