@@ -728,10 +728,14 @@ export function createOrdersCoreHandler({
       if (newStatus && oldStatus !== newStatus) {
         // Saat pertama kali confirmed: auto-create Trello card jika belum ada
         if (newStatus === 'confirmed' && !oldTrelloCardId && ensureTrelloCard) {
-          const cardTask = ensureTrelloCard(env, { ...updated, id }).catch(() => {});
+          const cardTask = ensureTrelloCard(env, { ...updated, id })
+            .then(res => console.log('[trello] ensureTrelloCard', id, JSON.stringify(res)))
+            .catch(e => console.warn('[trello] ensureTrelloCard gagal', id, e.message));
           if (ctx?.waitUntil) ctx.waitUntil(cardTask);
         }
-        const syncTask = syncTrelloByOrderStatus(env, updated, newStatus).catch(() => {});
+        const syncTask = syncTrelloByOrderStatus(env, updated, newStatus)
+          .then(res => console.log('[trello] syncTrelloByOrderStatus', id, newStatus, 'cardId=', updated?.trello_card_id || oldTrelloCardId, JSON.stringify(res)))
+          .catch(e => console.warn('[trello] syncTrelloByOrderStatus gagal', id, newStatus, e.message));
         if (ctx?.waitUntil) ctx.waitUntil(syncTask);
       }
 
