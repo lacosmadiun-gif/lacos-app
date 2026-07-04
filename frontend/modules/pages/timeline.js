@@ -96,18 +96,18 @@
 
             const today = new Date(); today.setHours(0,0,0,0);
             const TL_STEP = {
-              confirmed: 'Antrian',
-              design_in_progress: 'Desain',
-              design_review: 'Review',
-              revision_requested: 'Revisi',
-              design_approved: 'Approved',
-              ready_for_production: 'Siap Produksi',
-              in_production: 'Produksi',
-              production_done: 'QC/Selesai',
-              handover_pending: 'Finalisasi',
-              picked_up: 'Diambil',
-              installation_scheduled: 'Jadwal Pasang',
-              installation_done: 'Pasang Selesai',
+              confirmed:              'Menunggu Desain',
+              design_in_progress:     'Sedang Didesain',
+              design_review:          'Menunggu Approval',
+              revision_requested:     'Revisi Desain',
+              design_approved:        'Siap Kirim ke Produksi',
+              ready_for_production:   'Menunggu Produksi',
+              in_production:          'Sedang Diproduksi',
+              production_done:        'Produksi Selesai',
+              handover_pending:       'Menunggu Pengambilan',
+              picked_up:              'Diambil Customer',
+              installation_scheduled: 'Jadwal Pemasangan',
+              installation_done:      'Pemasangan Selesai',
             };
             const sub = document.getElementById('timeline-sub');
             if (sub) sub.textContent = `${TIMELINE_ORDERS.length} order aktif`;
@@ -185,9 +185,9 @@
                   <div class="kcard-stripe" style="background:${col.color}"></div>
                   <div class="kcard-top">
                     <span class="kcard-nomor">${esc(o.nomor_order)}</span>
-                    <span class="kcard-type" style="color:${sm.color};background:${sm.bg}">${esc(TL_STEP[o.status] || sm.label)}</span>
                   </div>
                   <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
+                  <div style="margin:4px 0 2px"><span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span></div>
                   ${o.catatan ? `<div class="kcard-note">${esc(o.catatan)}</div>` : '<div style="height:2px"></div>'}
                   ${thumbHtml}
                   <div class="kcard-footer">
