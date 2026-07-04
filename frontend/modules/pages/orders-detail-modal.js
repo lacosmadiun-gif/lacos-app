@@ -593,8 +593,9 @@
                        <button type="button" class="btn-icon" onmousedown="event.preventDefault()" onclick="ordCatWrap('*')" title="Italic (Ctrl+I)" style="width:24px;height:24px;padding:0;font-style:italic;font-size:12px">I</button>
                        <button type="button" class="btn-icon" onmousedown="event.preventDefault()" onclick="ordCatBullet()" title="Bullet list" style="width:24px;height:24px;padding:0;font-size:16px">•</button>
                      </div>
-                     <textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical;margin:0" onblur="saveOrdCatatan(this.value)" onkeydown="ordCatKeydown(event)">${esc(o.catatan || '')}</textarea>
-                     <div style="font-size:10px;color:var(--text3);margin-top:4px">**bold**, *italic*, - list, [teks](url)</div>
+                     <textarea class="inp" id="ord-cat-inp" rows="3" placeholder="Tambah catatan untuk order ini..." style="width:100%;box-sizing:border-box;resize:vertical;margin:0" oninput="ordCatPreview(this.value)" onblur="saveOrdCatatan(this.value)" onkeydown="ordCatKeydown(event)">${esc(o.catatan || '')}</textarea>
+                     <div style="font-size:10px;color:var(--text3);margin:4px 0 2px">**bold**, *italic*, - list, [teks](url) — preview:</div>
+                     <div id="ord-cat-preview" style="font-size:12px;color:var(--text2);line-height:1.5;padding:6px 8px;background:var(--card2);border-radius:var(--r-sm);min-height:18px">${mdLite(o.catatan)}</div>
                      <div id="ord-cat-sts" style="font-size:11px;min-height:14px;margin-top:2px"></div>`
                   : `<div style="font-size:13px;color:${o.catatan ? 'var(--text)' : 'var(--text3)'};line-height:1.5">${mdLite(o.catatan)}</div>`
                 }

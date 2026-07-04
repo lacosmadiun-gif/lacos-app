@@ -13,6 +13,11 @@
               if (sts) { sts.textContent = 'Gagal menyimpan'; sts.style.color = 'var(--danger)'; }
             }
           }
+          // Render ulang preview markdown ringan di bawah textarea Catatan/Deskripsi.
+          function ordCatPreview(val) {
+            const el = document.getElementById('ord-cat-preview');
+            if (el) el.innerHTML = mdLite(val);
+          }
           // Wrap selected text (atau sisip di posisi kursor) dengan penanda markdown, mis. ** buat bold.
           function ordCatWrap(marker) {
             const ta = document.getElementById('ord-cat-inp');
@@ -24,6 +29,7 @@
             ta.focus();
             ta.selectionStart = start + marker.length;
             ta.selectionEnd = start + marker.length + selected.length;
+            ordCatPreview(ta.value);
           }
           // Tambah prefix "- " ke tiap baris yang lagi di-select (atau baris kursor kalau nggak ada seleksi).
           function ordCatBullet() {
@@ -39,6 +45,7 @@
             ta.focus();
             ta.selectionStart = lineStart;
             ta.selectionEnd = lineEnd + (newBlock.length - block.length);
+            ordCatPreview(ta.value);
           }
           function ordCatKeydown(ev) {
             if (!(ev.ctrlKey || ev.metaKey)) return;
