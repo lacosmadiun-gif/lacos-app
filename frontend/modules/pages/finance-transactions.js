@@ -292,7 +292,10 @@
             _populateAccountSelects('of-account');
             csSetVal('of-account', '');
             csSetVal('of-coa', '');
-            csSetOptions('of-coa', COA_EXPENSE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })), '');
+            csSetOptions('of-coa', [
+              ...COA_EXPENSE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })),
+              ...COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (koreksi/retur pendapatan)` })),
+            ], '');
             csSetOptions('of-mat-id', M.map(m => ({ val: m.id, label: `${m.n}${m.u ? ' · ' + m.u : ''}` })), '');
             CSEL_ONCHANGE['of-mat-id'] = () => calcKerugianNominal();
             oModal('mo-outflow');
@@ -341,7 +344,10 @@
             _populateAccountSelects('if-account');
             csSetVal('if-account', '');
             csSetVal('if-coa', '');
-            csSetOptions('if-coa', COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })), '');
+            csSetOptions('if-coa', [
+              ...COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })),
+              ...COA_EXPENSE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (koreksi/kembalian beban)` })),
+            ], '');
             oModal('mo-inflow');
           }
 
