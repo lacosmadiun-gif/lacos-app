@@ -109,16 +109,10 @@
               installation_scheduled: 'Jadwal Pasang',
               installation_done: 'Pasang Selesai',
             };
-            const activeCols = TL_COLS.filter(col => TIMELINE_ORDERS.some(o => col.statuses.includes(o.status)));
             const sub = document.getElementById('timeline-sub');
             if (sub) sub.textContent = `${TIMELINE_ORDERS.length} order aktif`;
 
-            if (!activeCols.length) {
-              boardEl.innerHTML = `<div class="empty" style="padding:40px 0"><p style="font-size:12px">Tidak ada order aktif</p></div>`;
-              return;
-            }
-
-            boardEl.innerHTML = activeCols.map(col => {
+            boardEl.innerHTML = TL_COLS.map(col => {
               const items = TIMELINE_ORDERS
                 .filter(o => col.statuses.includes(o.status))
                 .sort((a,b) => {
@@ -213,7 +207,7 @@
                   </div>
                   <span class="kanban-col-cnt" style="background:${col.color}20;color:${col.color}">${items.length}</span>
                 </div>
-                ${cards}
+                ${cards || `<div style="padding:18px 12px;text-align:center;color:var(--text3);font-size:11px;">Kosong</div>`}
               </div>`;
             }).join('');
           }
