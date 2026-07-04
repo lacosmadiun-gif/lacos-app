@@ -19,23 +19,23 @@
           const ORD_NEXT_MAP = window.AppWorkflow?.ORDER_NEXT_MAP || {
             // role → { fromStatus: { label, next } }
             cs: {
-              draft: { label: 'Konfirmasi Order', next: 'confirmed' },
-              design_review: { label: 'Setujui Desain', next: 'design_approved' },
-              production_done: { label: 'Mulai Finalisasi', next: 'handover_pending' },
-              handover_pending: { label: 'Diambil Customer', next: 'picked_up' },
-              picked_up: { label: 'Tutup Order', next: 'done' },
-              installation_done: { label: 'Tutup Order', next: 'done' },
+              draft:                  { label: 'Konfirmasi Order',    next: 'confirmed' },
+              design_review:          { label: 'Setujui Desain',      next: 'design_approved' },
+              production_done:        { label: 'Mulai Finalisasi',    next: 'handover_pending' },
+              handover_pending:       { label: 'Diambil Customer',    next: 'picked_up' },
+              installation_scheduled: { label: 'Pemasangan Selesai',  next: 'installation_done' },
+              picked_up:              { label: 'Tutup Order',         next: 'done' },
+              installation_done:      { label: 'Tutup Order',         next: 'done' },
             },
             design: {
-              confirmed: { label: 'Mulai Desain', next: 'design_in_progress' },
-              revision_requested: { label: 'Mulai Revisi', next: 'design_in_progress' },
-              design_in_progress: { label: 'Selesai Desain', next: 'design_review' },
-              design_approved: { label: 'Kirim File ke Produksi', next: 'ready_for_production' },
+              confirmed:          { label: 'Mulai Desain',            next: 'design_in_progress' },
+              revision_requested: { label: 'Mulai Revisi',            next: 'design_in_progress' },
+              design_in_progress: { label: 'Selesai Desain',          next: 'design_review' },
+              design_approved:    { label: 'Kirim File ke Produksi',  next: 'ready_for_production' },
             },
             production: {
-              ready_for_production: { label: 'Mulai Produksi', next: 'in_production' },
-              in_production: { label: 'Selesai Produksi', next: 'production_done' },
-              installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
+              ready_for_production: { label: 'Mulai Produksi',    next: 'in_production' },
+              in_production:        { label: 'Selesai Produksi',  next: 'production_done' },
             },
           };
           const CAN_CANCEL = ['draft', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved', 'ready_for_production', 'in_production'];
