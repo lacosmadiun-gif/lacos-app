@@ -83,7 +83,6 @@
           }
 
           const TL_COLS = [
-            { key:'nego',    label:'Negosiasi', sub:'Diskusi & nego harga', color:'#eab308', statuses:['negotiation'] },
             { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:'#4fa3e0', statuses:['confirmed'] },
             { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:'#a78bfa', statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
             { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:'#fb923c', statuses:['ready_for_production','in_production','production_done'] },
