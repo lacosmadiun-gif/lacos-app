@@ -97,23 +97,25 @@
           // Markdown ringan buat tampilan read-only Catatan/Deskripsi: **bold**, *italic*,
           // "- item" list, [text](url) link. Textarea saat edit tetap plain text apa adanya —
           // ini cuma dipakai buat rendering, bukan syntax yang perlu diajarkan ke user.
-          function mdLite(text) {
-            const raw = String(text || '');
-            if (!raw.trim()) return '—';
-            const inlineFmt = (s) => esc(s)
+          function mdLiteInlineFmt(s) {
+            return esc(s)
               .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
               .replace(/\*(.+?)\*/g, '<em>$1</em>')
               .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+          }
+          function mdLite(text) {
+            const raw = String(text || '');
+            if (!raw.trim()) return '—';
             let html = '', inList = false;
             for (const line of raw.split('\n')) {
               const trimmed = line.trim();
               const isBullet = /^[-*]\s+/.test(trimmed);
               if (isBullet) {
                 if (!inList) { html += '<ul style="margin:4px 0;padding-left:18px">'; inList = true; }
-                html += `<li>${inlineFmt(trimmed.replace(/^[-*]\s+/, ''))}</li>`;
+                html += `<li>${mdLiteInlineFmt(trimmed.replace(/^[-*]\s+/, ''))}</li>`;
               } else {
                 if (inList) { html += '</ul>'; inList = false; }
-                html += trimmed ? `<div>${inlineFmt(line)}</div>` : '<div style="height:8px"></div>';
+                html += trimmed ? `<div>${mdLiteInlineFmt(line)}</div>` : '<div style="height:8px"></div>';
               }
             }
             if (inList) html += '</ul>';
@@ -123,6 +125,14 @@
           function mdLiteToEditorHtml(text) {
             const raw = String(text || '');
             return raw.trim() ? mdLite(raw) : '';
+          }
+          // Versi satu-baris buat kartu kanban (Timeline) — dipotong ellipsis lewat CSS, jadi baris
+          // baru/bullet cukup digabung pakai spasi, bukan <div>/<ul> block yang bakal merusak nowrap.
+          function mdLiteInline(text) {
+            const raw = String(text || '');
+            if (!raw.trim()) return '';
+            const joined = raw.split('\n').map(l => l.trim().replace(/^[-*]\s+/, '')).filter(Boolean).join(' ');
+            return mdLiteInlineFmt(joined);
           }
           // Serialize balik konten Quill (HTML) ke format markdown-lite yang SAMA dipakai mdLite()
           // di atas — supaya format simpanan (kolom orders.catatan) TIDAK berubah. Konsumen lain
@@ -181,6 +191,29 @@
                 clipboard: { matchers: [['img', () => new Delta()]] },
               },
             });
+            // Tooltip native di tombol toolbar — icon 'link' bawaan Quill (mirip paperclip) sering
+            // dikira tombol lampirkan gambar, padahal cuma buat sisip hyperlink manual.
+            const _boldBtn = wrap.parentElement?.querySelector('.ql-toolbar button.ql-bold');
+            if (_boldBtn) _boldBtn.title = 'Tebal';
+            const _italicBtn = wrap.parentElement?.querySelector('.ql-toolbar button.ql-italic');
+            if (_italicBtn) _italicBtn.title = 'Miring';
+            const _listBtn = wrap.parentElement?.querySelector('.ql-toolbar button.ql-list[value="bullet"]');
+            if (_listBtn) _listBtn.title = 'Daftar bullet';
+            const _linkBtn = wrap.parentElement?.querySelector('.ql-toolbar button.ql-link');
+            if (_linkBtn) _linkBtn.title = 'Sisipkan tautan (bukan buat lampiran gambar)';
+            // Klik langsung buka link di tab baru — tanpa munculin tooltip kecil bawaan Quill
+            // (edit/remove/visit) dulu. Pakai capture:true di ancestor biar handler ini jalan
+            // duluan sebelum click listener tooltip milik Quill sendiri yang nempel di .ql-editor.
+            // Ctrl/Cmd+click tetap dibiarkan lolos ke Quill kalau user perlu edit/hapus link-nya.
+            wrap.addEventListener('click', (e) => {
+              if (e.ctrlKey || e.metaKey) return;
+              const a = e.target.closest && e.target.closest('a[href]');
+              if (a && wrap.contains(a)) {
+                e.preventDefault();
+                e.stopPropagation();
+                window.open(a.getAttribute('href'), '_blank', 'noopener,noreferrer');
+              }
+            }, true);
             const html = mdLiteToEditorHtml(catatanValue);
             if (html) _ordCatQuill.clipboard.dangerouslyPasteHTML(html);
             // Guard: baru anggap "blur" (dan simpan) kalau sebelumnya beneran pernah fokus dulu —
@@ -189,6 +222,45 @@
             _ordCatQuill.on('selection-change', (range) => {
               if (range !== null) { hasFocused = true; return; }
               if (hasFocused && _ordCatQuill) saveOrdCatatan(quillDomToMdLite(_ordCatQuill.root));
+            });
+            // Auto-linkify URL yang diketik/paste (kayak Trello) — tanpa ini user harus select teks
+            // + klik tombol link manual tiap kali, padahal ekspektasinya otomatis kayak app lain.
+            const URL_FULL_RE = /^https?:\/\/\S+$/;
+            _ordCatQuill.on('text-change', (delta, _old, source) => {
+              if (source !== 'user') return;
+              let idx = 0;
+              delta.ops.forEach((op) => {
+                if (typeof op.insert === 'string') {
+                  const inserted = op.insert;
+                  // Quill mewarisi format inline (termasuk link) ke karakter baru yang diketik persis
+                  // di batas akhir teks yang sudah ber-format — tanpa guard ini, lanjut ngetik apapun
+                  // setelah URL bakal ikut ke-link-in terus-menerus. Lucuti link yang ke-inherit itu
+                  // segera kalau teks yang baru diketik BUKAN url yang sama persis.
+                  if (op.attributes && op.attributes.link && op.attributes.link !== inserted.trim()) {
+                    _ordCatQuill.formatText(idx, inserted.length, 'link', false, 'api');
+                  } else if (/\s$/.test(inserted)) {
+                    const upTo = idx + inserted.length;
+                    const context = _ordCatQuill.getText(Math.max(0, upTo - 500), Math.min(500, upTo));
+                    const m = context.match(/(https?:\/\/\S+)(\s)$/);
+                    if (m) {
+                      const url = m[1];
+                      const start = upTo - m[0].length;
+                      const fmt = _ordCatQuill.getFormat(start, url.length);
+                      if (!fmt.link) _ordCatQuill.formatText(start, url.length, 'link', url, 'api');
+                    }
+                  } else {
+                    const trimmed = inserted.trim();
+                    if (trimmed && URL_FULL_RE.test(trimmed)) {
+                      const off = inserted.indexOf(trimmed);
+                      const fmt = _ordCatQuill.getFormat(idx + off, trimmed.length);
+                      if (!fmt.link) _ordCatQuill.formatText(idx + off, trimmed.length, 'link', trimmed, 'api');
+                    }
+                  }
+                  idx += inserted.length;
+                } else if (op.retain) {
+                  idx += op.retain;
+                }
+              });
             });
           }
           function renderOrdModal() {
@@ -724,11 +796,14 @@
               </div>
               ${checklistMainHtml}
               ${catatanHtml}
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
+                <div class="od-section-title">Lampiran</div>
+                <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
+                ${canManageAttachment ? `<div id="ord-att-drop" class="att-drop" onclick="pickOrdAttachment()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrdAttDrop(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span class="att-drop-lbl">Klik, seret, atau paste (Ctrl+V) ke sini</span><span class="att-drop-sub">Semua format · gambar bisa langsung paste dari clipboard</span></div>` : ''}
+              </div>
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
-                <summary><span>Lampiran (${_ojAttachments.length})</span></summary>
-                <div class="od-acc-body"><div class="od-section">
-                  <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
-                  ${canManageAttachment ? `<div id="ord-att-drop" class="att-drop" onclick="pickOrdAttachment()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrdAttDrop(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span class="att-drop-lbl">Klik, seret, atau paste (Ctrl+V) ke sini</span><span class="att-drop-sub">Semua format · gambar bisa langsung paste dari clipboard</span></div>` : ''}
+                <summary><span>Daftar Lampiran (${_ojAttachments.length})</span></summary>
+                <div class="od-acc-body">
                   <div style="display:grid;gap:5px">
                     ${_ojAttachments.length ? _ojAttachments.map((a, attIdx) => {
                       const attUrl = orderAttachmentUrl(a);
@@ -760,7 +835,7 @@
                     }).join('')
                     : `<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>`}
                   </div>
-                </div></div>
+                </div>
               </details>
               ${timelineActivityHtml}
               ${dangerActionHtml}`;
