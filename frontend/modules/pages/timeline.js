@@ -188,7 +188,7 @@
                   </div>
                   <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
                   <div style="margin:4px 0 2px"><span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span></div>
-                  ${o.catatan ? `<div class="kcard-note">${esc(o.catatan)}</div>` : '<div style="height:2px"></div>'}
+                  ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
                   ${thumbHtml}
                   <div class="kcard-footer">
                     ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
