@@ -307,12 +307,18 @@
               </tbody>
             </table>
 
+            {{#if is_alternatif}}
+            <div style="margin:24px 54px 0 54px;padding:9px 12px;border-left:3px solid #d40000;background:#fff5f5;font-size:10.5px;color:#444;line-height:1.6;">
+              Harga di atas merupakan penawaran per opsi. Silakan pilih satu opsi yang sesuai dengan kebutuhan Anda.
+            </div>
+            {{else}}
             <div style="display:flex;justify-content:flex-end;margin:148px 54px 0 54px;">
               <div style="display:grid;grid-template-columns:78px 120px;align-items:center;font-size:11px;">
                 <div style="text-align:right;padding-right:8px;">Grand Total</div>
                 <div style="background:#d40000;color:#fff;font-weight:800;text-align:right;padding:6px 8px;">{{total}}</div>
               </div>
             </div>
+            {{/if}}
 
             {{#if catatan}}
             <div style="margin:12px 54px 0 54px;padding:8px 10px;border-left:3px solid #d40000;background:#fff5f5;font-size:10.5px;line-height:1.5;">

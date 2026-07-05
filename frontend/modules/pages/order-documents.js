@@ -211,6 +211,10 @@
                       <input class="inp" id="sph-recipient-role" value="${esc(data.recipient_role || '')}" style="width:100%;box-sizing:border-box">
                     </div>
                   </div>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:var(--surface);border-radius:6px;">
+                    <input type="checkbox" id="sph-mode-alternatif" style="width:14px;height:14px;cursor:pointer;accent-color:var(--acc);flex-shrink:0;" ${last?.is_alternatif ? 'checked' : ''}>
+                    <label for="sph-mode-alternatif" style="font-size:12px;color:var(--text2);cursor:pointer;user-select:none;">Mode Opsi Alternatif — customer pilih satu dari beberapa opsi</label>
+                  </div>
                   <div style="font-size:11px;color:var(--text3);margin-bottom:7px">Spesifikasi disimpan di snapshot SPH, bukan di tabel order utama.</div>
                   <div style="display:grid;gap:9px;margin-bottom:10px">${itemsHtml}</div>
                   <div class="fld" style="margin:0">
@@ -252,6 +256,11 @@
                 spesifikasi: specText.trim(),
               };
             });
+            const isAlternatif = document.getElementById('sph-mode-alternatif')?.checked || false;
+            data.is_alternatif = isAlternatif;
+            if (isAlternatif) {
+              data.items = data.items.map((item, idx) => ({ ...item, no: 'Opsi ' + (idx + 1) }));
+            }
             return data;
           }
           async function saveSPHReview() {
