@@ -1,5 +1,6 @@
 ﻿          const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
             draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
+            negotiation: { label: 'Negosiasi', color: '#eab308', bg: 'rgba(234,179,8,.13)' },
             confirmed: { label: 'Dikonfirmasi', color: 'var(--info)', bg: 'var(--info-dim)' },
             design_in_progress: { label: 'Sedang Didesain', color: '#a78bfa', bg: 'rgba(167,139,250,.13)' },
             design_review: { label: 'Menunggu Approval', color: 'var(--warning)', bg: 'rgba(245,158,11,.13)' },
@@ -19,7 +20,8 @@
           const ORD_NEXT_MAP = window.AppWorkflow?.ORDER_NEXT_MAP || {
             // role → { fromStatus: { label, next } }
             cs: {
-              draft:                  { label: 'Konfirmasi Order',    next: 'confirmed' },
+              draft:                  { label: 'Mulai Negosiasi',     next: 'negotiation' },
+              negotiation:            { label: 'Konfirmasi Order',    next: 'confirmed' },
               design_review:          { label: 'Setujui Desain',      next: 'design_approved' },
               production_done:        { label: 'Mulai Finalisasi',    next: 'handover_pending' },
               handover_pending:       { label: 'Diambil Customer',    next: 'picked_up' },
@@ -38,7 +40,7 @@
               in_production:        { label: 'Selesai Produksi',  next: 'production_done' },
             },
           };
-          const CAN_CANCEL = ['draft', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved', 'ready_for_production', 'in_production'];
+          const CAN_CANCEL = ['draft', 'negotiation', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved', 'ready_for_production', 'in_production'];
           function ordBadge(s) {
             const t = ORD_ST[s] || ORD_ST.draft;
             return `<span class="ord-sbadge" style="color:${t.color};background:${t.bg}">${t.label}</span>`;
@@ -286,7 +288,7 @@
           }
 
           function rOrdTabCounts() {
-            ['aktif','draft','confirmed','design','produksi','serah','done','cancelled','all'].forEach(k => {
+            ['aktif','draft','negotiation','confirmed','design','produksi','serah','done','cancelled','all'].forEach(k => {
               const el = document.getElementById(`otc-${k}`);
               if (el) el.textContent = _ordCounts[k] == null ? '' : String(_ordCounts[k]);
             });

@@ -312,9 +312,12 @@
             const sisa = Math.round(total - paid);
             const pct = total > 0 ? Math.round(paid / total * 100) : 0;
             // ── Flags ──
-            // Untuk draft order: paksa isDraft=true, reset override kalau sempat keisi 'live'
-            if (o.status === 'draft' && _ordViewOverride === 'live') _ordViewOverride = null;
-            const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : o.status === 'draft';
+            // 'negotiation' diperlakukan sama kayak 'draft' buat rail/editability — deal belum
+            // final, harga/diskon/tipe order masih lumrah berubah selama proses nego jalan.
+            const isDraftLikeStatus = (s) => s === 'draft' || s === 'negotiation';
+            // Untuk draft/negotiation order: paksa isDraft=true, reset override kalau sempat keisi 'live'
+            if (isDraftLikeStatus(o.status) && _ordViewOverride === 'live') _ordViewOverride = null;
+            const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : isDraftLikeStatus(o.status);
             // ── Capability flags (eksplisit, dihitung sekali) ──
             // isReadOnly      : snapshot read-only (timeline/pembukuan) — tidak bisa apa-apa
             // canEditFields   : edit item/customer/tipe/tax/deadline — hanya draft & bukan snapshot
@@ -326,7 +329,7 @@
             // canEditItems: tambah/edit/hapus item — dibuka sepanjang fase desain, dikunci begitu
             // "Kirim File ke Produksi" (status jadi ready_for_production ke atas), karena setelah itu
             // BOM/qty dipakai buat potong stok & COGS.
-            const ITEM_EDITABLE_STATUSES = ['draft', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved'];
+            const ITEM_EDITABLE_STATUSES = ['draft', 'negotiation', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved'];
             const canEditItems = !isReadOnly && ITEM_EDITABLE_STATUSES.includes(o.status);
             const lockOrdItems = !canEditItems;
             const allowStatusAction = _ordModalSource !== 'pembukuan';
@@ -337,7 +340,7 @@
             const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
             const _hasDim = _ojItems.some(it => it.panjang && it.lebar);
             const curType = o.order_type || 'design_prod';
-            const ordTypeDisabled = lockOrdEdits || o.status !== 'draft' ? 'disabled' : '';
+            const ordTypeDisabled = lockOrdEdits || !isDraftLikeStatus(o.status) ? 'disabled' : '';
             const sisaLabel = sisa <= 0 ? 'Lunas' : idr(sisa);
             const sisaColor = sisa <= 0 ? 'var(--success)' : 'var(--danger-soft)';
             // ── Sync & show/hide STATUS toggle (hanya untuk order non-draft) ──
@@ -345,7 +348,7 @@
             if (seg) {
               seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (isDraft ? 'draft' : 'live')));
               const toggleWrap = seg.parentElement;
-              if (toggleWrap) toggleWrap.style.display = (o.status === 'draft' || isTimelineSnapshot) ? 'none' : '';
+              if (toggleWrap) toggleWrap.style.display = (isDraftLikeStatus(o.status) || isTimelineSnapshot) ? 'none' : '';
             }
             // ── Action button computation (pre-render) ──
             let actLabel = '', actNext = '', actDisabled = false, actHint = '';
@@ -358,7 +361,7 @@
               if (nxt) {
                 actLabel = nxt.label;
                 actNext = nxt.next;
-                if (nxt.next === 'confirmed') {
+                if (nxt.next === 'confirmed' || nxt.next === 'negotiation') {
                   const hasCust = o.customer_nama && o.customer_nama.trim();
                   const hasItems = _ojItems.length > 0;
                   if (!hasCust || !hasItems) { actDisabled = true; actHint = !hasCust ? 'Isi nama pelanggan dulu' : 'Tambah minimal 1 item dulu'; }

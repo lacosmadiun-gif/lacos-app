@@ -2,6 +2,8 @@ import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 
 const STATUS_ACTIONS = {
+  'draft→negotiation': 'Order masuk tahap negosiasi',
+  'negotiation→confirmed': 'Negosiasi selesai, order dikonfirmasi',
   'draft→confirmed': 'Order dikonfirmasi',
   'confirmed→design_in_progress': 'Desain dimulai',
   'design_in_progress→design_review': 'Desain selesai, menunggu approval',
@@ -21,7 +23,8 @@ const STATUS_ACTIONS = {
 };
 
 const VALID_TRANSITIONS = {
-  draft: ['confirmed', 'cancelled'],
+  draft: ['negotiation', 'confirmed', 'cancelled'],
+  negotiation: ['confirmed', 'cancelled'],
   confirmed: ['design_in_progress', 'cancelled'],
   design_in_progress: ['design_review', 'cancelled'],
   design_review: ['design_approved', 'revision_requested', 'cancelled'],
@@ -98,6 +101,7 @@ function ordersStatusFilter(tab) {
   const filters = {
     aktif: 'status=not.in.(done,cancelled)',
     draft: 'status=eq.draft',
+    negotiation: 'status=eq.negotiation',
     confirmed: 'status=eq.confirmed',
     design: 'status=in.(design_in_progress,design_review,revision_requested,design_approved)',
     produksi: 'status=in.(ready_for_production,in_production,production_done)',
@@ -172,7 +176,7 @@ async function enrichOrdersWithTotals(sbFetch, env, orders) {
 }
 
 async function countOrdersByTabs(sbFetch, env, baseFilters) {
-  const tabs = ['aktif', 'draft', 'confirmed', 'design', 'produksi', 'serah', 'done', 'cancelled', 'all'];
+  const tabs = ['aktif', 'draft', 'negotiation', 'confirmed', 'design', 'produksi', 'serah', 'done', 'cancelled', 'all'];
   const counts = {};
   await Promise.all(tabs.map(async (tab) => {
     const parts = ['select=id', 'limit=1', ...baseFilters];
@@ -300,7 +304,7 @@ export function createOrdersCoreHandler({
       }
 
       // Pre-confirmed: wajib ada minimal 1 item
-      if (newStatus === 'confirmed' && oldStatus === 'draft') {
+      if (newStatus === 'confirmed' && (oldStatus === 'draft' || oldStatus === 'negotiation')) {
         const { data: chkItems } = await sbFetch(env, `/order_items?order_id=eq.${id}&select=id&limit=1`);
         if (!Array.isArray(chkItems) || chkItems.length === 0) {
           return err('Order harus memiliki minimal 1 item sebelum dikonfirmasi.', 422, origin);
@@ -726,8 +730,10 @@ export function createOrdersCoreHandler({
       }
 
       if (newStatus && oldStatus !== newStatus) {
-        // Saat pertama kali confirmed: auto-create Trello card jika belum ada
-        if (newStatus === 'confirmed' && !oldTrelloCardId && ensureTrelloCard) {
+        // Saat pertama kali negotiation ATAU confirmed: auto-create Trello card jika belum ada.
+        // Negotiation duluan karena card harus sudah ada dari awal fase nego, bukan nunggu confirmed
+        // (order direct yang skip negotiation tetap kebentuk kartu pas confirmed seperti biasa).
+        if ((newStatus === 'negotiation' || newStatus === 'confirmed') && !oldTrelloCardId && ensureTrelloCard) {
           const cardTask = ensureTrelloCard(env, { ...updated, id })
             .then(res => console.log('[trello] ensureTrelloCard', id, JSON.stringify(res)))
             .catch(e => console.warn('[trello] ensureTrelloCard gagal', id, e.message));

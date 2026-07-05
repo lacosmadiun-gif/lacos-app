@@ -4,6 +4,7 @@ export function getTrelloStatusConfig(env, status) {
   const productionBoard = env.TRELLO_BOARD_NAME_PRODUCTION || env.TRELLO_BOARD_NAME || null;
   const cfg = {
     draft: { boardName: designBoard, listName: env.TRELLO_LIST_BRIEF || 'Brief' },
+    negotiation: { boardName: designBoard, listName: env.TRELLO_LIST_NEGOTIATION || 'Negosiasi' },
     confirmed: { boardName: designBoard, listName: env.TRELLO_LIST_BRIEF || 'Brief' },
     design_in_progress: { boardName: designBoard, listName: env.TRELLO_LIST_ON_PROGRESS || 'On Progress' },
     design_review: { boardName: designBoard, listName: env.TRELLO_LIST_ON_PROGRESS || 'On Progress' },

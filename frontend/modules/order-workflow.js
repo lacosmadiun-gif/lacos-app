@@ -1,6 +1,7 @@
 (function attachOrderWorkflow(globalScope) {
   const ORDER_STATUS_META = {
     draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
+    negotiation: { label: 'Negosiasi', color: '#eab308', bg: 'rgba(234,179,8,.13)' },
     confirmed: { label: 'Dikonfirmasi', color: '#4fa3e0', bg: 'rgba(79,163,224,.13)' },
     design_in_progress: { label: 'Sedang Didesain', color: '#a78bfa', bg: 'rgba(167,139,250,.13)' },
     design_review: { label: 'Menunggu Approval', color: '#f59e0b', bg: 'rgba(245,158,11,.13)' },
@@ -19,7 +20,8 @@
 
   const ORDER_NEXT_MAP = {
     cs: {
-      draft: { label: 'Konfirmasi Order', next: 'confirmed' },
+      draft: { label: 'Mulai Negosiasi', next: 'negotiation' },
+      negotiation: { label: 'Konfirmasi Order', next: 'confirmed' },
       design_review: { label: 'Setujui Desain', next: 'design_approved' },
       production_done: { label: 'Mulai Finalisasi', next: 'handover_pending' },
       handover_pending: { label: 'Diambil Customer', next: 'picked_up' },
