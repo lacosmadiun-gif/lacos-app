@@ -580,39 +580,54 @@
             hr(y); y += 3;
 
             // ── ITEMS TABLE ──
+            const hasDim = _ojItems.some(it => (it.panjang && it.lebar) || it.dimensi);
+            const tableHead = hasDim
+              ? ['No', 'Deskripsi', 'Dimensi', 'Unit', 'Qty.', 'Harga', 'Total Harga']
+              : ['No', 'Deskripsi', 'Unit', 'Qty.', 'Harga', 'Total Harga'];
             const tableBody = _ojItems.map((it, i) => {
-              const dim = (it.panjang && it.lebar)
-                ? it.panjang + ' x ' + it.lebar + (it.jumlah && it.jumlah > 1 ? ' x ' + it.jumlah : '')
-                : (it.dimensi || '');
-              return [
+              const row = [
                 i + 1,
                 it.nama || '-',
-                dim || '',
                 it.satuan || 'pcs',
                 Number(it.qty) || 0,
                 money(it.harga_satuan),
                 money((Number(it.qty) || 0) * (Number(it.harga_satuan) || 0)),
               ];
+              if (hasDim) {
+                const dim = (it.panjang && it.lebar)
+                  ? it.panjang + ' x ' + it.lebar + (it.jumlah && it.jumlah > 1 ? ' x ' + it.jumlah : '')
+                  : (it.dimensi || '');
+                row.splice(2, 0, dim);
+              }
+              return row;
             });
-
+            const colStylesWithDim = {
+              0: { cellWidth: 12, halign: 'center' },
+              1: { cellWidth: 'auto' },
+              2: { cellWidth: 30, halign: 'center' },
+              3: { cellWidth: 14, halign: 'center' },
+              4: { cellWidth: 12, halign: 'left' },
+              5: { cellWidth: 30, halign: 'right' },
+              6: { cellWidth: 32, halign: 'right' },
+            };
+            const colStylesNoDim = {
+              0: { cellWidth: 12, halign: 'center' },
+              1: { cellWidth: 'auto' },
+              2: { cellWidth: 14, halign: 'center' },
+              3: { cellWidth: 12, halign: 'left' },
+              4: { cellWidth: 30, halign: 'right' },
+              5: { cellWidth: 32, halign: 'right' },
+            };
             doc.autoTable({
               startY: y,
               margin: { left: mL, right: W - mR },
-              head: [['No', 'Deskripsi', 'Dimensi', 'Unit', 'Qty.', 'Harga', 'Total Harga']],
+              head: [tableHead],
               body: tableBody,
               theme: 'grid',
               headStyles: { fillColor: [30, 30, 30], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5, cellPadding: 3, halign: 'center' },
               bodyStyles: { fontSize: 8.5, cellPadding: 2.5, textColor: [30, 30, 30] },
               alternateRowStyles: { fillColor: [250, 250, 250] },
-              columnStyles: {
-                0: { cellWidth: 8,  halign: 'center' },
-                1: { cellWidth: 'auto' },
-                2: { cellWidth: 30, halign: 'center' },
-                3: { cellWidth: 14, halign: 'center' },
-                4: { cellWidth: 12, halign: 'center' },
-                5: { cellWidth: 30, halign: 'right' },
-                6: { cellWidth: 32, halign: 'right' },
-              },
+              columnStyles: hasDim ? colStylesWithDim : colStylesNoDim,
             });
 
             y = doc.lastAutoTable.finalY + 7;
