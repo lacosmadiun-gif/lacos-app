@@ -522,24 +522,27 @@
             const sisa = total - paid;
 
             // ── HEADER ──
-            // Logo box kiri
-            doc.setFillColor(160, 20, 20);
-            doc.rect(mL, y, 18, 18, 'F');
-            doc.setFillColor(255, 255, 255);
-            doc.rect(mL + 2, y + 2, 8, 14, 'F');
-            doc.rect(mL + 2, y + 12, 14, 4, 'F');
-            doc.setFillColor(160, 20, 20);
+            // Logo SVG — scale viewBox 138.4×146.1 → 20mm lebar
+            // Polygon 1 — hitam (kiri)
+            doc.setFillColor(0, 0, 0);
+            doc.lines([[-4.71, 0], [-5.88, 12.05], [4.71, 0]], mL + 10.59, y + 4.83, [1, 1], 'F', true);
+            // Polygon 2 — merah #cd232c (kanan)
+            doc.setFillColor(205, 35, 44);
+            doc.lines([[4.71, 0], [7.05, 14.46], [-4.71, 0]], mL + 8.24, y, [1, 1], 'F', true);
+            // Polygon 3 — hitam (bawah)
+            doc.setFillColor(0, 0, 0);
+            doc.lines([[2.05, 4.23], [9.42, 0], [-2.06, -4.23]], mL + 4.71, y + 16.88, [1, 1], 'F', true);
 
             // Company info
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(15);
             doc.setTextColor(20, 20, 20);
-            doc.text('Lacos Advertising', mL + 22, y + 8);
+            doc.text('Lacos Advertising', mL + 24, y + 8);
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(8.5);
             doc.setTextColor(80, 80, 80);
-            doc.text('Jl. Panti Karya No. 11, Taman, Mojorejo Madiun 63139', mL + 22, y + 14);
-            doc.text('Telp: 081803390888  |  lacosmadiun@gmail.com', mL + 22, y + 19);
+            doc.text('Jl. Panti Karya No. 11, Taman, Mojorejo Madiun 63139', mL + 24, y + 14);
+            doc.text('Telp: 081803390888  |  lacosmadiun@gmail.com', mL + 24, y + 19);
 
             // Title kanan
             doc.setFont('helvetica', 'bold');
