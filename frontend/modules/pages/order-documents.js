@@ -585,14 +585,14 @@
             // ── ITEMS TABLE ──
             const hasDim = _ojItems.some(it => (it.panjang && it.lebar) || it.dimensi);
             const tableHead = hasDim
-              ? ['No', 'Deskripsi', 'Dimensi', 'Unit', 'Qty.', 'Harga', 'Total Harga']
-              : ['No', 'Deskripsi', 'Unit', 'Qty.', 'Harga', 'Total Harga'];
+              ? ['No', 'Item', 'Dimensi', 'Qty', 'Unit', 'Harga', 'Total Harga']
+              : ['No', 'Item', 'Qty', 'Unit', 'Harga', 'Total Harga'];
             const tableBody = _ojItems.map((it, i) => {
               const row = [
                 i + 1,
                 it.nama || '-',
-                it.satuan || 'pcs',
                 Number(it.qty) || 0,
+                it.satuan || 'pcs',
                 money(it.harga_satuan),
                 money((Number(it.qty) || 0) * (Number(it.harga_satuan) || 0)),
               ];
@@ -608,16 +608,16 @@
               0: { cellWidth: 12, halign: 'center' },
               1: { cellWidth: 'auto' },
               2: { cellWidth: 30, halign: 'center' },
-              3: { cellWidth: 14, halign: 'center' },
-              4: { cellWidth: 12, halign: 'left' },
+              3: { cellWidth: 12, halign: 'center' },
+              4: { cellWidth: 14, halign: 'center' },
               5: { cellWidth: 30, halign: 'right' },
               6: { cellWidth: 32, halign: 'right' },
             };
             const colStylesNoDim = {
               0: { cellWidth: 12, halign: 'center' },
               1: { cellWidth: 'auto' },
-              2: { cellWidth: 14, halign: 'center' },
-              3: { cellWidth: 12, halign: 'left' },
+              2: { cellWidth: 12, halign: 'center' },
+              3: { cellWidth: 14, halign: 'center' },
               4: { cellWidth: 30, halign: 'right' },
               5: { cellWidth: 32, halign: 'right' },
             };
