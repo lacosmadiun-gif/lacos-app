@@ -628,9 +628,16 @@
               head: [tableHead],
               body: tableBody,
               theme: 'plain',
-              headStyles: { textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8.5, cellPadding: { top: 3, bottom: 3, left: 1, right: 1 }, halign: 'center', lineWidth: { bottom: 0.3 }, lineColor: [0, 0, 0] },
+              headStyles: { textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8.5, cellPadding: { top: 3, bottom: 3, left: 1, right: 1 }, halign: 'center' },
               bodyStyles: { fontSize: 8.5, cellPadding: { top: 2, bottom: 2, left: 1, right: 1 }, textColor: [30, 30, 30] },
               columnStyles: hasDim ? colStylesWithDim : colStylesNoDim,
+              didDrawRow: (data) => {
+                if (data.row.section === 'head') {
+                  doc.setDrawColor(0, 0, 0);
+                  doc.setLineWidth(0.3);
+                  doc.line(mL, data.row.y + data.row.height, mR, data.row.y + data.row.height);
+                }
+              },
             });
             hr(doc.lastAutoTable.finalY);
 
