@@ -112,12 +112,18 @@
             el.className = 'visible' + (pinned ? ' pinned' : '');
             // Cari halaman aktif
             const activePage = document.querySelector('.page.on')?.id?.replace('page-', '') || '';
-            const items = group.children.map(c => {
+            const items = group.children.filter(c => {
+              // Cari data-perm dari elemen sidebar yang sesuai
+              const el = document.querySelector(`.ni[onclick*="'${c.id}'"][data-perm]`);
+              const perm = el?.getAttribute('data-perm') || c.id;
+              return hasPermission(perm);
+            }).map(c => {
               const isOn = c.id === activePage;
               return `<div class="sb-flyout-item${isOn ? ' on' : ''}" onclick="go('${c.id}');sbCloseFlyout()">` +
                 `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${c.icon}</svg>` +
                 `<span>${c.label}</span></div>`;
             }).join('');
+            if (!items) { sbCloseFlyout(); return; }
             el.innerHTML = `<div class="sb-flyout-label"><span>${group.label}</span><div class="sb-flyout-dot"></div></div>${items}`;
             // Update pinned visual pada group header
             document.querySelectorAll('.ni-group-header').forEach(h => h.classList.remove('pinned'));
