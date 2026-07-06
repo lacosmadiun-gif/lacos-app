@@ -485,132 +485,216 @@
             await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF);
             await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO);
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait' });
-            const W = 148, m = 14;
-            let y = m;
-            const fmtDate = (d) => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-            const money = (n) => n == null ? '-' : 'Rp ' + Math.round(n).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
-            const line = (x1, y1, x2, y2) => doc.line(x1, y1, x2, y2);
+            const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+            const W = 210, mL = 12, mR = 198;
+            let y = 12;
 
-            // Header
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(15);
-            doc.text('NOTA PENJUALAN', W / 2, y, { align: 'center' }); y += 6;
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(9);
-            doc.setTextColor(120);
-            doc.text('Lacos', W / 2, y, { align: 'center' }); y += 2;
-            doc.setTextColor(0);
+            const money = n => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            const fmtDate = d => { const dt = d ? new Date(d) : new Date(); return dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }); };
+            const hr = (yy, c = 180) => { doc.setDrawColor(c); doc.setLineWidth(0.3); doc.line(mL, yy, mR, yy); };
 
-            // Divider
-            y += 5;
-            doc.setDrawColor(180);
-            line(m, y, W - m, y); y += 5;
+            // ── Terbilang ──
+            function _terb(n) {
+              const s = ['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+              n = Math.round(Math.abs(n));
+              if (n === 0) return 'nol';
+              if (n < 12) return s[n];
+              if (n < 20) return s[n - 10] + ' belas';
+              if (n < 100) return s[Math.floor(n / 10)] + ' puluh' + (n % 10 ? ' ' + s[n % 10] : '');
+              if (n < 200) return 'seratus' + (n % 100 ? ' ' + _terb(n % 100) : '');
+              if (n < 1000) return s[Math.floor(n / 100)] + ' ratus' + (n % 100 ? ' ' + _terb(n % 100) : '');
+              if (n < 2000) return 'seribu' + (n % 1000 ? ' ' + _terb(n % 1000) : '');
+              if (n < 1e6) return _terb(Math.floor(n / 1000)) + ' ribu' + (n % 1000 ? ' ' + _terb(n % 1000) : '');
+              if (n < 1e9) return _terb(Math.floor(n / 1e6)) + ' juta' + (n % 1e6 ? ' ' + _terb(n % 1e6) : '');
+              return _terb(Math.floor(n / 1e9)) + ' miliar' + (n % 1e9 ? ' ' + _terb(n % 1e9) : '');
+            }
+            const terbilang = n => { const t = _terb(n); return t.charAt(0).toUpperCase() + t.slice(1) + ' rupiah'; };
 
-            // Order info
-            doc.setFontSize(9);
-            const info = [
-              ['No. Order', _oj.nomor_order],
-              ['Tanggal', fmtDate(_oj.created_at)],
-              ['Pelanggan', _oj.customer_nama || 'Walk-in'],
-            ];
-            if (_oj.catatan) info.push(['Catatan', _oj.catatan]);
-            info.forEach(([k, v]) => {
-              doc.setFont('helvetica', 'bold');
-              doc.text(k, m, y);
-              doc.setFont('helvetica', 'normal');
-              doc.text(': ' + v, m + 26, y);
-              y += 5;
-            });
-            y += 3;
-
-            // Items table header
-            doc.setFillColor(235, 235, 235);
-            doc.rect(m, y - 4, W - m * 2, 6.5, 'F');
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
-            doc.text('No', m + 1, y);
-            doc.text('Nama Item', m + 8, y);
-            doc.text('Qty', W - 60, y, { align: 'right' });
-            doc.text('Harga Sat.', W - 36, y, { align: 'right' });
-            doc.text('Subtotal', W - m, y, { align: 'right' });
-            y += 3;
-            doc.setDrawColor(180);
-            line(m, y, W - m, y); y += 4;
-
-            // Item rows
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(9);
-            _ojItems.forEach((it, i) => {
-              const nama = doc.splitTextToSize(it.nama, 60)[0];
-              doc.text(String(i + 1), m + 1, y);
-              doc.text(nama, m + 8, y);
-              doc.text(String(it.qty), W - 60, y, { align: 'right' });
-              doc.text(money(it.harga_satuan), W - 36, y, { align: 'right' });
-              doc.text(money(it.qty * it.harga_satuan), W - m, y, { align: 'right' });
-              y += 5;
-            });
-            doc.setDrawColor(180);
-            line(m, y - 1, W - m, y - 1); y += 4;
-
-            // Summary
-            const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
-            const discPct = _oj.diskon || 0, discNom = sub * discPct / 100;
-            const dppJs = sub - discNom;
-            const taxPpnJs = !!_oj.tax_ppn, taxPphJs = !!_oj.tax_pph;
-            const ppnJs = taxPpnJs ? Math.round(dppJs * 0.11) : 0;
-            const pphJs = taxPphJs ? Math.round(dppJs * 0.02) : 0;
-            const total = dppJs + ppnJs - pphJs;
+            // ── Totals ──
+            const sub = _ojItems.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
+            const discFlat = Number(_oj.diskon_flat) || 0;
+            const discPct  = Number(_oj.diskon) || 0;
+            const discNom  = discFlat > 0 ? Math.min(discFlat, sub) : Math.round(sub * discPct / 100);
+            const dpp  = sub - discNom;
+            const ppn  = _oj.tax_ppn ? Math.round(dpp * 0.11) : 0;
+            const pph  = _oj.tax_pph ? Math.round(dpp * 0.02) : 0;
+            const total = dpp + ppn - pph;
             const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
             const sisa = total - paid;
-            doc.setFontSize(9);
-            const sumRow = (label, val, bold) => {
-              doc.setFont('helvetica', bold ? 'bold' : 'normal');
-              doc.text(label, W - 68, y, { align: 'right' });
-              doc.text(val, W - m, y, { align: 'right' });
-              y += 5;
-            };
-            sumRow('Subtotal', money(sub));
-            if (discPct > 0) sumRow(`Diskon (${discPct}%)`, '- ' + money(discNom));
-            if (taxPpnJs || taxPphJs) sumRow('DPP', money(dppJs));
-            if (taxPpnJs) sumRow('PPN 11%', '+ ' + money(ppnJs));
-            if (taxPphJs) sumRow('PPh 23 2%', '- ' + money(pphJs));
-            sumRow('TOTAL', money(total), true);
-            y += 2;
 
-            // Payments
-            if (_ojPays.length) {
-              doc.setFont('helvetica', 'bold');
-              doc.setFontSize(8);
-              doc.text('Pembayaran:', m, y); y += 5;
-              doc.setFont('helvetica', 'normal');
-              _ojPays.forEach(p => {
-                const tipeLabel = p.tipe.charAt(0).toUpperCase() + p.tipe.slice(1);
-                doc.text(tipeLabel, m + 4, y);
-                doc.text(money(p.nominal), W - m, y, { align: 'right' });
-                y += 5;
-              });
-              doc.setDrawColor(180);
-              line(m, y - 1, W - m, y - 1); y += 4;
-              doc.setFont('helvetica', 'bold');
-              doc.setFontSize(9);
-              if (sisa <= 0) {
-                doc.setTextColor(34, 197, 94);
-                doc.text('★ LUNAS ★', W / 2, y, { align: 'center' });
-                doc.setTextColor(0);
-              } else {
-                doc.text('Sisa Bayar', W - 68, y, { align: 'right' });
-                doc.text(money(sisa), W - m, y, { align: 'right' });
-              }
-              y += 10;
+            // ── HEADER ──
+            // Logo box kiri
+            doc.setFillColor(160, 20, 20);
+            doc.rect(mL, y, 18, 18, 'F');
+            doc.setFillColor(255, 255, 255);
+            doc.rect(mL + 2, y + 2, 8, 14, 'F');
+            doc.rect(mL + 2, y + 12, 14, 4, 'F');
+            doc.setFillColor(160, 20, 20);
+
+            // Company info
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(15);
+            doc.setTextColor(20, 20, 20);
+            doc.text('Lacos Advertising', mL + 22, y + 8);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(80, 80, 80);
+            doc.text('Jl. Panti Karya No. 11, Taman, Mojorejo Madiun 63139', mL + 22, y + 14);
+            doc.text('Telp: 081803390888  |  lacosmadiun@gmail.com', mL + 22, y + 19);
+
+            // Title kanan
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(18);
+            doc.setTextColor(20, 20, 20);
+            doc.text('Faktur Penjualan', mR, y + 8, { align: 'right' });
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(60, 60, 60);
+            doc.text('No: ' + (_oj.nomor_order || '-'), mR, y + 14, { align: 'right' });
+            doc.text('Tanggal: ' + fmtDate(_oj.created_at), mR, y + 19, { align: 'right' });
+
+            y += 24;
+            hr(y); y += 5;
+
+            // ── CUSTOMER + PAYMENT INFO ──
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(0);
+            doc.text(_oj.customer_nama || 'Walk-in Customer', mL, y);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(80, 80, 80);
+            if (_oj.customer_telp) doc.text('Telp: ' + _oj.customer_telp, mL, y + 5);
+            if (_oj.catatan) {
+              const catatanLines = doc.splitTextToSize('Catatan: ' + _oj.catatan, 90);
+              doc.text(catatanLines, mL, y + (_oj.customer_telp ? 10 : 5));
             }
 
-            // Footer
-            doc.setFont('helvetica', 'italic');
-            doc.setFontSize(8);
-            doc.setTextColor(150);
-            doc.text('Terima kasih atas kepercayaan Anda.', W / 2, y, { align: 'center' });
+            // Payment info kanan
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(60, 60, 60);
+            doc.text('Transfer Payment  :  BCA 1772 645 206', mR, y, { align: 'right' });
+            doc.text('a/n Ayu Kusuma', mR, y + 5, { align: 'right' });
+
+            y += 12;
+            hr(y); y += 3;
+
+            // ── ITEMS TABLE ──
+            const tableBody = _ojItems.map((it, i) => {
+              const dim = (it.panjang && it.lebar)
+                ? it.panjang + ' x ' + it.lebar + (it.jumlah && it.jumlah > 1 ? ' x ' + it.jumlah : '')
+                : (it.dimensi || '');
+              return [
+                i + 1,
+                it.nama || '-',
+                dim || '-',
+                it.satuan || 'pcs',
+                Number(it.qty) || 0,
+                money(it.harga_satuan),
+                money((Number(it.qty) || 0) * (Number(it.harga_satuan) || 0)),
+              ];
+            });
+
+            doc.autoTable({
+              startY: y,
+              margin: { left: mL, right: W - mR },
+              head: [['No', 'Deskripsi', 'Dimensi', 'Unit', 'Qty.', 'Harga', 'Total Harga']],
+              body: tableBody,
+              theme: 'grid',
+              headStyles: { fillColor: [30, 30, 30], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5, cellPadding: 3, halign: 'center' },
+              bodyStyles: { fontSize: 8.5, cellPadding: 2.5, textColor: [30, 30, 30] },
+              alternateRowStyles: { fillColor: [250, 250, 250] },
+              columnStyles: {
+                0: { cellWidth: 8,  halign: 'center' },
+                1: { cellWidth: 'auto' },
+                2: { cellWidth: 30, halign: 'center' },
+                3: { cellWidth: 14, halign: 'center' },
+                4: { cellWidth: 12, halign: 'center' },
+                5: { cellWidth: 30, halign: 'right' },
+                6: { cellWidth: 32, halign: 'right' },
+              },
+            });
+
+            y = doc.lastAutoTable.finalY + 7;
+
+            // ── FOOTER: Terbilang (kiri) + Summary (kanan) ──
+            const sumX = 118;
+
+            // Terbilang
+            doc.setFont('helvetica', 'bolditalic');
+            doc.setFontSize(8.5);
+            doc.setTextColor(30, 30, 30);
+            const terbLines = doc.splitTextToSize(terbilang(total), sumX - mL - 4);
+            doc.text(terbLines, mL, y);
+
+            // Terms
+            const terms = [
+              'Barang yang sudah dibeli tidak dapat dikembalikan',
+              'tanpa adanya perjanjian sebelumnya.',
+              'Terima kasih atas kepercayaan Anda.',
+              'Kami berharap untuk pesanan berikutnya.',
+            ];
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.5);
+            doc.setTextColor(110, 110, 110);
+            doc.text(terms, mL, y + terbLines.length * 4.5 + 3);
+
+            // Summary rows (kanan)
+            const sumRows = [['Sub Total', money(sub)]];
+            if (discNom > 0) sumRows.push(['Diskon' + (discPct > 0 ? ' (' + discPct + '%)' : ''), '- ' + money(discNom)]);
+            if (_oj.tax_ppn || _oj.tax_pph) sumRows.push(['DPP', money(dpp)]);
+            if (paid > 0) sumRows.push(['DP', money(paid)]);
+            if (ppn > 0) sumRows.push(['PPN (11%)', '+ ' + money(ppn)]);
+            if (pph > 0) sumRows.push(['PPh 23 (2%)', '- ' + money(pph)]);
+
+            const rowH = 6;
+            let sy = y;
+            doc.setFontSize(8.5);
+            for (const [label, val] of sumRows) {
+              doc.setFont('helvetica', 'normal');
+              doc.setTextColor(60, 60, 60);
+              doc.text(label, sumX + 2, sy);
+              doc.text(val, mR, sy, { align: 'right' });
+              sy += rowH;
+            }
+
+            // Total (bold, background)
+            doc.setFillColor(235, 235, 235);
+            doc.rect(sumX, sy - 4, mR - sumX, rowH, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
             doc.setTextColor(0);
+            doc.text('Total', sumX + 2, sy + 0.5);
+            doc.text(money(total), mR, sy + 0.5, { align: 'right' });
+            sy += rowH + 3;
+
+            // Status lunas / sisa
+            if (sisa <= 0) {
+              doc.setFillColor(34, 197, 94);
+              doc.roundedRect(mR - 32, sy - 4, 34, 7, 2, 2, 'F');
+              doc.setTextColor(255, 255, 255);
+              doc.setFontSize(9);
+              doc.text('LUNAS', mR - 15, sy + 0.5, { align: 'center' });
+              doc.setTextColor(0);
+            } else if (paid > 0) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8.5);
+              doc.setTextColor(60, 60, 60);
+              doc.text('Sisa Bayar', sumX + 2, sy);
+              doc.setFont('helvetica', 'bold');
+              doc.setTextColor(180, 20, 20);
+              doc.text(money(sisa), mR, sy, { align: 'right' });
+              doc.setTextColor(0);
+            }
+
+            // Bottom line + operator
+            const botY = Math.max(sy + 15, y + 45);
+            hr(botY, 210);
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(7.5);
+            doc.setTextColor(160, 160, 160);
+            doc.text('Dicetak: ' + new Date().toLocaleDateString('id-ID') + '  |  ' + (currentEmail || ''), mL, botY + 5);
 
             const blobUrl = URL.createObjectURL(doc.output('blob'));
             showPdfPreviewModal(blobUrl, 'Nota-' + _oj.nomor_order + '.pdf');
