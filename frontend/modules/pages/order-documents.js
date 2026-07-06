@@ -587,7 +587,7 @@
               return [
                 i + 1,
                 it.nama || '-',
-                dim || '-',
+                dim || '',
                 it.satuan || 'pcs',
                 Number(it.qty) || 0,
                 money(it.harga_satuan),
