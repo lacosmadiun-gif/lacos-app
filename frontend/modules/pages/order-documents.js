@@ -627,7 +627,7 @@
               head: [tableHead],
               body: tableBody,
               theme: 'grid',
-              headStyles: { fillColor: [30, 30, 30], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5, cellPadding: 3, halign: 'center' },
+              headStyles: { fillColor: false, textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8.5, cellPadding: 3, halign: 'center' },
               bodyStyles: { fontSize: 8.5, cellPadding: 2.5, textColor: [30, 30, 30] },
               alternateRowStyles: { fillColor: [250, 250, 250] },
               columnStyles: hasDim ? colStylesWithDim : colStylesNoDim,
