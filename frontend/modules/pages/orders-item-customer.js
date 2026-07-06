@@ -96,11 +96,19 @@
           async function saveOrdCustomer(nama, custId) {
             if (!_oj) return;
             const trimmed = String(nama || '').trim();
-            const cust = custId
+            let cust = custId
               ? CUSTOMERS.find((c) => String(c.id) === String(custId))
               : CUSTOMERS.find(
                 (c) => String(c.nama || '').toLowerCase() === trimmed.toLowerCase(),
               );
+            // Walk-in: auto-create customer jika nama diisi tapi tidak ada di list
+            // dan order belum punya customer_id (bukan edit order yang sudah linked)
+            if (!cust && trimmed && !custId && !_oj.customer_id) {
+              try {
+                const newCust = await api('POST', '/customers', { nama: trimmed });
+                if (newCust?.id) { CUSTOMERS.unshift(newCust); cust = newCust; }
+              } catch { }
+            }
             const customerContact = cust ? {
               customer_telp: String(cust.telepon || '').trim() || null,
               customer_email: String(cust.email || '').trim() || null,
