@@ -13,6 +13,28 @@
           let _tlRtClient = null;
           let _tlRtChannel = null;
 
+          // Notifikasi per role: status → { roles yang diberitahu, pesan }
+          const _TL_NOTIF = {
+            confirmed:            { roles: ['design', 'admin'],              msg: n => `Order baru perlu didesain: ${n}` },
+            design_review:        { roles: ['cs', 'admin'],                  msg: n => `Desain siap di-review: ${n}` },
+            revision_requested:   { roles: ['design', 'admin'],              msg: n => `Revisi diminta untuk: ${n}` },
+            design_approved:      { roles: ['design', 'admin'],              msg: n => `Desain disetujui, kirim ke produksi: ${n}` },
+            ready_for_production: { roles: ['production', 'admin'],          msg: n => `File siap diproduksi: ${n}` },
+            production_done:      { roles: ['cs', 'admin'],                  msg: n => `Produksi selesai: ${n}` },
+            installation_done:    { roles: ['cs', 'admin'],                  msg: n => `Pemasangan selesai: ${n}` },
+          };
+
+          function _tlHandleBroadcast(ev) {
+            refreshTimelineNowGuarded();
+            const { status, nomor_order, changed_by } = ev?.payload || {};
+            // Jangan notif user yang melakukan perubahan itu sendiri
+            if (changed_by && changed_by === _currentUserId) return;
+            const notif = _TL_NOTIF[status];
+            if (notif && notif.roles.includes(_userRole)) {
+              toast(notif.msg(nomor_order || 'order'), 'info');
+            }
+          }
+
           async function initTimelineRealtime() {
             if (_tlRtChannel) return;
             try {
@@ -22,7 +44,7 @@
                 realtime: { params: { eventsPerSecond: 10 } },
               });
               _tlRtChannel = _tlRtClient.channel('orders-board')
-                .on('broadcast', { event: 'order_changed' }, () => refreshTimelineNowGuarded())
+                .on('broadcast', { event: 'order_changed' }, _tlHandleBroadcast)
                 .subscribe((status) => {
                   if (status === 'SUBSCRIBED') console.info('[realtime] timeline connected');
                 });

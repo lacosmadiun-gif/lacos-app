@@ -167,9 +167,10 @@ async function enrichOrdersWithTotals(sbFetch, env, orders) {
   return orders.map((order) => {
     const subtotal = totalByOrder.get(order.id) || 0;
     const diskon = Number(order.diskon) || 0;
+    const diskonFlat = Number(order.diskon_flat) || 0;
     return {
       ...order,
-      _total: subtotal * (1 - diskon / 100),
+      _total: diskonFlat > 0 ? Math.max(0, subtotal - diskonFlat) : subtotal * (1 - diskon / 100),
       _paid: paidByOrder.get(order.id) || 0,
     };
   });
@@ -523,7 +524,8 @@ export function createOrdersCoreHandler({
         const prodById  = new Map((Array.isArray(prodsRes.data) ? prodsRes.data : []).map(p => [p.id, p]));
 
         const subDone = itemsDone.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
-        const dppDone = subDone * (1 - (Number(updated?.diskon) || 0) / 100);
+        const diskonFlatDone = Number(updated?.diskon_flat) || 0;
+        const dppDone = diskonFlatDone > 0 ? Math.max(0, subDone - diskonFlatDone) : subDone * (1 - (Number(updated?.diskon) || 0) / 100);
         const sumPaid = paysDone.reduce((s, p) => s + (Number(p.nominal) || 0), 0);
 
         // ── 2. COGS computation (eager, before response, so warnings surface to frontend) ──
@@ -771,6 +773,22 @@ export function createOrdersCoreHandler({
           })().catch(() => {});
           if (ctx?.waitUntil) ctx.waitUntil(descTask);
         }
+      }
+
+      // Broadcast ke Supabase Realtime agar semua klien langsung refresh timeline
+      if (newStatus && oldStatus !== newStatus) {
+        const broadcastTask = fetch(`${env.SUPABASE_URL}/realtime/v1/api/broadcast`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': env.SUPABASE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_KEY}`,
+          },
+          body: JSON.stringify({
+            messages: [{ topic: 'realtime:orders-board', event: 'order_changed', payload: { order_id: id, status: newStatus, nomor_order: updated?.nomor_order || id, changed_by: user?.userId || null } }],
+          }),
+        }).catch(e => console.warn('[realtime] broadcast gagal:', e.message));
+        if (ctx?.waitUntil) ctx.waitUntil(broadcastTask);
       }
 
       return ok({ ...updated, warnings }, origin);

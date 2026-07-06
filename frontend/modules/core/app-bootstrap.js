@@ -99,6 +99,7 @@
               ? _hashPage
               : (firstAllowed ? firstAllowed.page : 'dash');
             go(_startPage);
+            initTimelineRealtime(); // mulai realtime notifikasi sejak login
           }
 
           // ── DEV ONLY: role switcher — hapus sebelum production ──
