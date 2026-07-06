@@ -435,3 +435,137 @@
           </div>`;
           _TPL_SAMPLE_DATA.spk = { nomor_spk: 'SPK-ORD-001-V1', nomor_order: 'ORD-001', customer_nama: 'PT. Maju Jaya', customer_telp: '08123456789', tanggal_spk: '19 Mei 2026', tanggal_order: '1 Mei 2026', deadline: '26 Mei 2026', created_by: 'Admin', operator: 'admin@lacosmadiun.com', catatan_produksi: 'Warna sesuai referensi. Cek proof sebelum produksi.', status: 'DP', dp: 'Rp 500.000', sisa: 'Rp 1.500.000', company_name: 'Lacos Advertising', company_phone: '081803390888', company_email: 'lacosmadiun@gmail.com', company_address_lines: ['Jl. Panti Karya No. 11, Taman', 'Mojorejo Madiun, 63139'], items: [{ no: 1, deskripsi: 'Neon Sign LED', dimensi: '60×30 cm', qty: 1, satuan: 'pcs', panjang: 60, lebar: 30, specification: ['Akrilik Susu 3mm', 'LED Strip 5050 Putih', 'Rangka Besi 1.5mm'], spesifikasi: 'Akrilik Susu 3mm\nLED Strip 5050 Putih\nRangka Besi 1.5mm' }], kebutuhan_material: [{ no: 1, nama: 'Akrilik Susu 3mm', qty: 2, satuan: 'lembar' }, { no: 2, nama: 'LED Strip 5050 Putih', qty: 3, satuan: 'meter' }, { no: 3, nama: 'Rangka Besi Hollow 2cm', qty: 1.5, satuan: 'meter' }] };
           _TPL_VARS.spk = [['nomor_spk','No. SPK'],['nomor_order','No. order'],['customer_nama','Nama customer'],['customer_telp','No. telp customer'],['tanggal_spk','Tanggal SPK'],['tanggal_order','Tanggal order dibuat'],['deadline','Deadline produksi'],['items','Array {no,deskripsi,dimensi,qty,satuan,specification,spesifikasi,panjang,lebar}'],['kebutuhan_material','Array {no,nama,qty,satuan} — daftar material dibutuhkan'],['catatan_produksi','Catatan / instruksi produksi'],['status','Status bayar: Lunas / DP / Belum Bayar'],['dp','Nominal DP (formatted)'],['sisa','Sisa tagihan (formatted)'],['created_by','Dibuat oleh'],['operator','Email operator yang generate'],['company_name','Nama perusahaan'],['company_phone','No. HP perusahaan'],['company_email','Email perusahaan'],['company_address_lines','Array alamat 2 baris']];
+
+          // ─── DESIGN JSON STARTERS ─────────────────────────────────────────────────
+          // Fast vector-PDF starters via renderDesignToPdf — replaces html2canvas for SPH/SPK.
+          // Used by generatePdf() as Path 2b when no DB template & no fallbackFn is provided.
+          // Create a DB template via the visual designer to override these defaults.
+          const _DESIGN_JSON_STARTERS = {
+
+            // ── SPH ──────────────────────────────────────────────────────────────────
+            sph: {
+              version: 1, pageWidth: 210, pageHeight: 297,
+              marginTop: 12, marginBottom: 15, marginLeft: 20, marginRight: 15,
+              bands: [
+                // HEADER — company info (left) + SPH details (right) + customer row
+                { id: 'hdr', type: 'header', height: 47, elements: [
+                  // Left: company
+                  { id: 'h01', type: 'label',    x: 0,   y: 0,  w: 88, h: 7, value: 'Lacos Advertising', fontSize: 12, bold: true, color: '#000000' },
+                  { id: 'h02', type: 'variable', x: 0,   y: 8,  w: 88, h: 5, expression: 'company_tagline', fontSize: 8, color: '#555555' },
+                  { id: 'h03', type: 'label',    x: 0,   y: 14, w: 88, h: 4, value: 'Jl. Panti Karya No. 11, Mojorejo Madiun  63139', fontSize: 7, color: '#888888' },
+                  { id: 'h04', type: 'label',    x: 0,   y: 19, w: 88, h: 4, value: 'WA: 081803390888  |  lacosmadiun@gmail.com', fontSize: 7, color: '#888888' },
+                  // Right: SPH info
+                  { id: 'h05', type: 'label',    x: 90,  y: 0,  w: 85, h: 8, value: 'SURAT PENAWARAN HARGA', fontSize: 10.5, bold: true, color: '#000000', align: 'right' },
+                  { id: 'h06', type: 'label',    x: 90,  y: 10, w: 55, h: 4, value: 'No. SPH :', fontSize: 7, color: '#555555', align: 'right' },
+                  { id: 'h07', type: 'variable', x: 147, y: 10, w: 28, h: 4, expression: 'nomor_sph', fontSize: 7, bold: true, color: '#000000', align: 'right' },
+                  { id: 'h08', type: 'label',    x: 90,  y: 15, w: 55, h: 4, value: 'No. Order :', fontSize: 7, color: '#555555', align: 'right' },
+                  { id: 'h09', type: 'variable', x: 147, y: 15, w: 28, h: 4, expression: 'nomor_order', fontSize: 7, color: '#333333', align: 'right' },
+                  { id: 'h10', type: 'label',    x: 90,  y: 20, w: 55, h: 4, value: 'Tanggal :', fontSize: 7, color: '#555555', align: 'right' },
+                  { id: 'h11', type: 'variable', x: 147, y: 20, w: 28, h: 4, expression: 'tanggal_sph', fontSize: 7, color: '#333333', align: 'right' },
+                  { id: 'h12', type: 'label',    x: 90,  y: 25, w: 55, h: 4, value: 'Berlaku s/d :', fontSize: 7, color: '#555555', align: 'right' },
+                  { id: 'h13', type: 'variable', x: 147, y: 25, w: 28, h: 4, expression: 'berlaku_sampai', fontSize: 7, color: '#333333', align: 'right' },
+                  // Separator + customer
+                  { id: 'h14', type: 'line',     x: 0,   y: 31, w: 175, h: 1, color: '#333333', thickness: 0.4, horizontal: true },
+                  { id: 'h15', type: 'label',    x: 0,   y: 34, w: 22,  h: 4, value: 'Kepada :', fontSize: 7.5, color: '#555555' },
+                  { id: 'h16', type: 'variable', x: 23,  y: 34, w: 80,  h: 4, expression: 'customer_nama', fontSize: 7.5, bold: true, color: '#000000' },
+                  { id: 'h17', type: 'variable', x: 105, y: 34, w: 70,  h: 4, expression: 'recipient_role', fontSize: 7, color: '#666666', align: 'right' },
+                  { id: 'h18', type: 'label',    x: 0,   y: 40, w: 22,  h: 4, value: 'Perihal :', fontSize: 7.5, color: '#555555' },
+                  { id: 'h19', type: 'variable', x: 23,  y: 40, w: 152, h: 4, expression: 'perihal', fontSize: 7.5, color: '#000000' },
+                  { id: 'h20', type: 'line',     x: 0,   y: 46, w: 175, h: 1, color: '#cccccc', thickness: 0.2, horizontal: true },
+                ]},
+                // TABLE HEADER — No(12) | Nama Item(68) | Qty(20) | Unit(17) | Harga(28) | Subtotal(30) = 175
+                { id: 'tbl', type: 'table_header', height: 9, repeatOnNewPage: true, elements: [
+                  { id: 'th0', type: 'rectangle', x: 0,   y: 0, w: 175, h: 9, fillColor: '#111111' },
+                  { id: 'th1', type: 'label', x: 2,   y: 2, w: 8,  h: 5, value: 'No',        fontSize: 7, bold: true, color: '#ffffff', align: 'center' },
+                  { id: 'th2', type: 'label', x: 14,  y: 2, w: 64, h: 5, value: 'Nama Item', fontSize: 7, bold: true, color: '#ffffff' },
+                  { id: 'th3', type: 'label', x: 82,  y: 2, w: 16, h: 5, value: 'Qty',       fontSize: 7, bold: true, color: '#ffffff', align: 'center' },
+                  { id: 'th4', type: 'label', x: 100, y: 2, w: 15, h: 5, value: 'Unit',      fontSize: 7, bold: true, color: '#ffffff', align: 'center' },
+                  { id: 'th5', type: 'label', x: 117, y: 2, w: 26, h: 5, value: 'Harga',     fontSize: 7, bold: true, color: '#ffffff', align: 'right' },
+                  { id: 'th6', type: 'label', x: 147, y: 2, w: 26, h: 5, value: 'Subtotal',  fontSize: 7, bold: true, color: '#ffffff', align: 'right' },
+                ]},
+                // DETAIL — one row per item
+                { id: 'dtl', type: 'detail', height: 7, dataSource: 'items', elements: [
+                  { id: 'd0', type: 'line',     x: 0,   y: 6.5, w: 175, h: 1, color: '#cccccc', thickness: 0.2, horizontal: true },
+                  { id: 'd1', type: 'variable', x: 2,   y: 1.5, w: 8,  h: 4, expression: 'no',       fontSize: 7, color: '#555555', align: 'center' },
+                  { id: 'd2', type: 'variable', x: 14,  y: 1.5, w: 64, h: 4, expression: 'nama_item', fontSize: 7, color: '#111111' },
+                  { id: 'd3', type: 'variable', x: 82,  y: 1.5, w: 16, h: 4, expression: 'qty',       fontSize: 7, color: '#444444', align: 'center' },
+                  { id: 'd4', type: 'variable', x: 100, y: 1.5, w: 15, h: 4, expression: 'satuan',    fontSize: 7, color: '#444444', align: 'center' },
+                  { id: 'd5', type: 'variable', x: 117, y: 1.5, w: 26, h: 4, expression: 'harga',     fontSize: 7, color: '#444444', align: 'right' },
+                  { id: 'd6', type: 'variable', x: 147, y: 1.5, w: 26, h: 4, expression: 'subtotal',  fontSize: 7, bold: true, color: '#111111', align: 'right' },
+                ]},
+                // FOOTER — grand total (right) + catatan + terms + signature
+                { id: 'ftr', type: 'footer', height: 40, elements: [
+                  { id: 'f0', type: 'line',     x: 0,   y: 0,  w: 175, h: 1, color: '#333333', thickness: 0.4, horizontal: true },
+                  { id: 'f1', type: 'label',    x: 90,  y: 3,  w: 55,  h: 5, value: 'Grand Total', fontSize: 9, bold: true, color: '#000000', align: 'right' },
+                  { id: 'f2', type: 'variable', x: 147, y: 3,  w: 28,  h: 5, expression: 'total', fontSize: 9, bold: true, color: '#000000', align: 'right' },
+                  { id: 'f3', type: 'label',    x: 0,   y: 3,  w: 22,  h: 4, value: 'Catatan :', fontSize: 7, color: '#555555' },
+                  { id: 'f4', type: 'variable', x: 23,  y: 3,  w: 62,  h: 4, expression: 'catatan', fontSize: 7, color: '#333333' },
+                  { id: 'f5', type: 'label',    x: 0,   y: 12, w: 88,  h: 4, value: 'Harga berlaku sesuai tanggal. Produksi dimulai setelah DP & desain disetujui.', fontSize: 6.5, color: '#aaaaaa' },
+                  { id: 'f6', type: 'label',    x: 0,   y: 22, w: 40,  h: 4, value: 'Hormat kami,', fontSize: 8, color: '#555555' },
+                  { id: 'f7', type: 'label',    x: 0,   y: 34, w: 50,  h: 4, value: 'Lacos Advertising', fontSize: 8, bold: true, color: '#000000' },
+                  { id: 'f8', type: 'label',    x: 115, y: 35, w: 60,  h: 4, value: 'LACOS WebApp - auto-generated', fontSize: 6, color: '#cccccc', align: 'right' },
+                ]},
+              ],
+            },
+
+            // ── SPK ──────────────────────────────────────────────────────────────────
+            spk: {
+              version: 1, pageWidth: 210, pageHeight: 297,
+              marginTop: 12, marginBottom: 15, marginLeft: 20, marginRight: 15,
+              bands: [
+                // HEADER — company info (left) + SPK details (right) + customer
+                { id: 'hdr', type: 'header', height: 47, elements: [
+                  { id: 'h01', type: 'label',    x: 0,   y: 0,  w: 88, h: 7, value: 'Lacos Advertising', fontSize: 12, bold: true, color: '#000000' },
+                  { id: 'h02', type: 'variable', x: 0,   y: 8,  w: 88, h: 5, expression: 'company_tagline', fontSize: 8, color: '#555555' },
+                  { id: 'h03', type: 'label',    x: 0,   y: 14, w: 88, h: 4, value: 'Jl. Panti Karya No. 11, Mojorejo Madiun  63139', fontSize: 7, color: '#888888' },
+                  { id: 'h04', type: 'label',    x: 0,   y: 19, w: 88, h: 4, value: 'WA: 081803390888  |  lacosmadiun@gmail.com', fontSize: 7, color: '#888888' },
+                  { id: 'h05', type: 'label',    x: 90,  y: 0,  w: 85, h: 8, value: 'SURAT PERINTAH KERJA', fontSize: 10.5, bold: true, color: '#000000', align: 'right' },
+                  { id: 'h06', type: 'label',    x: 90,  y: 10, w: 55, h: 4, value: 'No. SPK :', fontSize: 7, color: '#555555', align: 'right' },
+                  { id: 'h07', type: 'variable', x: 147, y: 10, w: 28, h: 4, expression: 'nomor_spk', fontSize: 7, bold: true, color: '#000000', align: 'right' },
+                  { id: 'h08', type: 'label',    x: 90,  y: 15, w: 55, h: 4, value: 'No. Order :', fontSize: 7, color: '#555555', align: 'right' },
+                  { id: 'h09', type: 'variable', x: 147, y: 15, w: 28, h: 4, expression: 'nomor_order', fontSize: 7, color: '#333333', align: 'right' },
+                  { id: 'h10', type: 'label',    x: 90,  y: 20, w: 55, h: 4, value: 'Tanggal :', fontSize: 7, color: '#555555', align: 'right' },
+                  { id: 'h11', type: 'variable', x: 147, y: 20, w: 28, h: 4, expression: 'tanggal_spk', fontSize: 7, color: '#333333', align: 'right' },
+                  { id: 'h12', type: 'label',    x: 90,  y: 25, w: 55, h: 4, value: 'Deadline :', fontSize: 7, color: '#555555', align: 'right' },
+                  { id: 'h13', type: 'variable', x: 147, y: 25, w: 28, h: 4, expression: 'deadline', fontSize: 7, bold: true, color: '#000000', align: 'right' },
+                  { id: 'h14', type: 'line',     x: 0,   y: 31, w: 175, h: 1, color: '#333333', thickness: 0.4, horizontal: true },
+                  { id: 'h15', type: 'label',    x: 0,   y: 34, w: 22,  h: 4, value: 'Customer :', fontSize: 7.5, color: '#555555' },
+                  { id: 'h16', type: 'variable', x: 23,  y: 34, w: 80,  h: 4, expression: 'customer_nama', fontSize: 7.5, bold: true, color: '#000000' },
+                  { id: 'h17', type: 'label',    x: 0,   y: 40, w: 22,  h: 4, value: 'Catatan :', fontSize: 7, color: '#555555' },
+                  { id: 'h18', type: 'variable', x: 23,  y: 40, w: 152, h: 4, expression: 'catatan_produksi', fontSize: 7, color: '#000000' },
+                  { id: 'h19', type: 'line',     x: 0,   y: 46, w: 175, h: 1, color: '#cccccc', thickness: 0.2, horizontal: true },
+                ]},
+                // TABLE HEADER — No(12) | Deskripsi(54) | Dimensi(22) | Qty(15) | Unit(14) | Spesifikasi(58) = 175
+                { id: 'tbl', type: 'table_header', height: 9, repeatOnNewPage: true, elements: [
+                  { id: 'th0', type: 'rectangle', x: 0,   y: 0, w: 175, h: 9, fillColor: '#111111' },
+                  { id: 'th1', type: 'label', x: 2,   y: 2, w: 8,  h: 5, value: 'No',          fontSize: 7, bold: true, color: '#ffffff', align: 'center' },
+                  { id: 'th2', type: 'label', x: 14,  y: 2, w: 50, h: 5, value: 'Deskripsi',   fontSize: 7, bold: true, color: '#ffffff' },
+                  { id: 'th3', type: 'label', x: 66,  y: 2, w: 20, h: 5, value: 'Dimensi',     fontSize: 7, bold: true, color: '#ffffff', align: 'center' },
+                  { id: 'th4', type: 'label', x: 88,  y: 2, w: 13, h: 5, value: 'Qty',         fontSize: 7, bold: true, color: '#ffffff', align: 'center' },
+                  { id: 'th5', type: 'label', x: 103, y: 2, w: 12, h: 5, value: 'Unit',        fontSize: 7, bold: true, color: '#ffffff', align: 'center' },
+                  { id: 'th6', type: 'label', x: 117, y: 2, w: 56, h: 5, value: 'Spesifikasi', fontSize: 7, bold: true, color: '#ffffff' },
+                ]},
+                // DETAIL — one row per item (taller to allow spec text)
+                { id: 'dtl', type: 'detail', height: 10, dataSource: 'items', elements: [
+                  { id: 'd0', type: 'line',     x: 0,   y: 9.5, w: 175, h: 1, color: '#cccccc', thickness: 0.2, horizontal: true },
+                  { id: 'd1', type: 'variable', x: 2,   y: 2,   w: 8,  h: 6, expression: 'no',         fontSize: 7, color: '#555555', align: 'center' },
+                  { id: 'd2', type: 'variable', x: 14,  y: 2,   w: 50, h: 6, expression: 'deskripsi',  fontSize: 7, color: '#111111' },
+                  { id: 'd3', type: 'variable', x: 66,  y: 2,   w: 20, h: 6, expression: 'dimensi',    fontSize: 7, color: '#444444', align: 'center' },
+                  { id: 'd4', type: 'variable', x: 88,  y: 2,   w: 13, h: 6, expression: 'qty',        fontSize: 7, color: '#444444', align: 'center' },
+                  { id: 'd5', type: 'variable', x: 103, y: 2,   w: 12, h: 6, expression: 'satuan',     fontSize: 7, color: '#444444', align: 'center' },
+                  { id: 'd6', type: 'variable', x: 117, y: 2,   w: 56, h: 6, expression: 'spesifikasi', fontSize: 6.5, color: '#555555' },
+                ]},
+                // FOOTER — catatan produksi + checklist reminder + signature
+                { id: 'ftr', type: 'footer', height: 38, elements: [
+                  { id: 'f0', type: 'line',     x: 0,   y: 0,  w: 175, h: 1, color: '#333333', thickness: 0.4, horizontal: true },
+                  { id: 'f1', type: 'label',    x: 0,   y: 4,  w: 22,  h: 4, value: 'Catatan :', fontSize: 7.5, color: '#555555' },
+                  { id: 'f2', type: 'variable', x: 23,  y: 4,  w: 152, h: 4, expression: 'catatan_produksi', fontSize: 7.5, color: '#000000' },
+                  { id: 'f3', type: 'label',    x: 0,   y: 12, w: 175, h: 4, value: 'Checklist Produksi:  [ ] Desain  [ ] CNC/Cutting  [ ] Fabrikasi  [ ] QC  [ ] Packing  [ ] Pengiriman', fontSize: 6.5, color: '#aaaaaa' },
+                  { id: 'f4', type: 'label',    x: 0,   y: 22, w: 50,  h: 4, value: 'Disiapkan oleh,', fontSize: 8, color: '#555555' },
+                  { id: 'f5', type: 'label',    x: 0,   y: 32, w: 60,  h: 4, value: 'Lacos Advertising', fontSize: 8, bold: true, color: '#000000' },
+                  { id: 'f6', type: 'label',    x: 115, y: 33, w: 60,  h: 4, value: 'LACOS WebApp - auto-generated', fontSize: 6, color: '#cccccc', align: 'right' },
+                ]},
+              ],
+            },
+
+          };

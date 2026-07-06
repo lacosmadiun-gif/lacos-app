@@ -288,7 +288,18 @@
 
             // Path 2: html Handlebars (existing template)
             let html = tpl?.html || null;
-            if (!html) { if (fallbackFn) { await fallbackFn(); return; } html = _PDF_DEFAULT_TEMPLATES[type] || ''; }
+            if (!html) {
+              if (fallbackFn) { await fallbackFn(); return; }
+              // Path 2b: built-in design_json starters — fast vector PDF, no html2canvas
+              if (typeof _DESIGN_JSON_STARTERS !== 'undefined' && _DESIGN_JSON_STARTERS[type]) {
+                try {
+                  const blobUrl = await renderDesignToPdf(_DESIGN_JSON_STARTERS[type], data, filename, { preview: true });
+                  if (blobUrl) showPdfPreviewModal(blobUrl, filename || 'LACOS_' + type + '_' + Date.now() + '.pdf');
+                } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
+                return;
+              }
+              html = _PDF_DEFAULT_TEMPLATES[type] || '';
+            }
             if (!html) { toast('Tidak ada template untuk ' + type, 'error'); return; }
             _initPdfHandlebars();
             if (data.qr_url) { try { data.qr_dataurl = await _qrToDataUrl(data.qr_url); } catch (_) {} }
