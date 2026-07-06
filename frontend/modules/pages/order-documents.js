@@ -482,8 +482,7 @@
 
           async function _printNotaLegacy() {
             if (!_oj) return;
-            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF);
-            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO);
+            await AppModuleLoader.ensureJsPdfWithAutoTable();
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
             const W = 210, mL = 12, mR = 198;

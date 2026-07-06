@@ -66,6 +66,29 @@
     return p;
   }
 
+  async function ensureJsPdfWithAutoTable() {
+    const cdnLibs = globalScope.APP_CDN_LIBS || {};
+    await ensureLib(cdnLibs.JSPDF);
+    await ensureLib(cdnLibs.JSPDF_AUTO);
+    const jsPDF = globalScope.jspdf && globalScope.jspdf.jsPDF;
+    if (!jsPDF) return;
+    if (typeof jsPDF.prototype.autoTable !== 'function') {
+      if (jsPDF.API && typeof jsPDF.API.autoTable === 'function') {
+        // jsPDF v2.x: API methods are copied to instances at construction time but not onto
+        // prototype — patching prototype directly ensures post-load instances get autoTable.
+        jsPDF.prototype.autoTable = jsPDF.API.autoTable;
+      } else {
+        // autoTable didn't register at all (likely silent throw in UMD); clear cache and retry.
+        loadedLibs.delete(cdnLibs.JSPDF_AUTO);
+        loadingLibs.delete(cdnLibs.JSPDF_AUTO);
+        await ensureLib(cdnLibs.JSPDF_AUTO);
+        if (jsPDF.API && typeof jsPDF.API.autoTable === 'function') {
+          jsPDF.prototype.autoTable = jsPDF.API.autoTable;
+        }
+      }
+    }
+  }
+
   function ensureCss(url) {
     if (loadedLibs.has(url)) return Promise.resolve();
     if (loadingLibs.has(url)) return loadingLibs.get(url);
@@ -87,6 +110,7 @@
     ensurePageModules,
     ensureLib,
     ensureCss,
+    ensureJsPdfWithAutoTable,
   };
 
   loadAll().catch((error) => {
