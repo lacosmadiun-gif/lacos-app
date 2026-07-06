@@ -101,13 +101,22 @@
               : CUSTOMERS.find(
                 (c) => String(c.nama || '').toLowerCase() === trimmed.toLowerCase(),
               );
-            // Walk-in: auto-create customer jika nama diisi tapi tidak ada di list
-            // dan order belum punya customer_id (bukan edit order yang sudah linked)
-            if (!cust && trimmed && !custId && !_oj.customer_id) {
-              try {
-                const newCust = await api('POST', '/customers', { nama: trimmed });
-                if (newCust?.id) { CUSTOMERS.unshift(newCust); cust = newCust; }
-              } catch { }
+            if (!cust && trimmed && !custId) {
+              if (!_oj.customer_id) {
+                // Walk-in baru: auto-create customer
+                try {
+                  const newCust = await api('POST', '/customers', { nama: trimmed });
+                  if (newCust?.id) { CUSTOMERS.unshift(newCust); cust = newCust; }
+                } catch { }
+              } else {
+                // Koreksi nama: update nama customer yang sudah terhubung, jangan unlink
+                try {
+                  await api('PUT', `/customers/${_oj.customer_id}`, { nama: trimmed });
+                  const idx = CUSTOMERS.findIndex(c => String(c.id) === String(_oj.customer_id));
+                  if (idx >= 0) CUSTOMERS[idx].nama = trimmed;
+                  cust = CUSTOMERS.find(c => String(c.id) === String(_oj.customer_id));
+                } catch { }
+              }
             }
             const customerContact = cust ? {
               customer_telp: String(cust.telepon || '').trim() || null,
