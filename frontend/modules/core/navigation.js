@@ -104,6 +104,7 @@
             }
             if (p === 'timeline') {
               loadTimelineOrders().then(rTimeline);
+              initTimelineRealtime();
             }
             if (p === 'pengadaan') {
               initPengMonth();

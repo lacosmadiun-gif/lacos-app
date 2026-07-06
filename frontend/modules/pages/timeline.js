@@ -9,6 +9,38 @@
             TIMELINE_ORDERS = setState('TIMELINE_ORDERS', data || []);
           }
 
+          // ── Supabase Realtime — auto-refresh kanban saat ada perubahan status ──
+          let _tlRtClient = null;
+          let _tlRtChannel = null;
+
+          async function initTimelineRealtime() {
+            if (_tlRtChannel) return;
+            try {
+              await AppModuleLoader.ensureLib(APP_CDN_LIBS.SUPABASE);
+              if (!window.supabase?.createClient) return;
+              _tlRtClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                realtime: { params: { eventsPerSecond: 10 } },
+              });
+              _tlRtChannel = _tlRtClient.channel('orders-board')
+                .on('broadcast', { event: 'order_changed' }, () => refreshTimelineNowGuarded())
+                .subscribe((status) => {
+                  if (status === 'SUBSCRIBED') console.info('[realtime] timeline connected');
+                });
+            } catch (e) {
+              console.warn('[realtime] init gagal:', e.message);
+            }
+          }
+
+          function destroyTimelineRealtime() {
+            if (_tlRtChannel && _tlRtClient) {
+              _tlRtClient.removeChannel(_tlRtChannel).catch(() => {});
+              _tlRtChannel = null;
+              _tlRtClient = null;
+            }
+          }
+
+          window.addEventListener('beforeunload', destroyTimelineRealtime);
+
           // ── Drag & drop file langsung ke kartu kanban (ala Trello) ──
           function tlCardDragOver(ev, el) {
             if (!Array.from(ev.dataTransfer?.types || []).includes('Files')) return;
