@@ -621,17 +621,18 @@
               4: { cellWidth: 30, halign: 'right' },
               5: { cellWidth: 32, halign: 'right' },
             };
+            hr(y);
             doc.autoTable({
               startY: y,
               margin: { left: mL, right: W - mR },
               head: [tableHead],
               body: tableBody,
-              theme: 'grid',
-              headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8.5, cellPadding: 3, halign: 'center', lineColor: [0, 0, 0], lineWidth: 0.3 },
-              bodyStyles: { fontSize: 8.5, cellPadding: 2.5, textColor: [30, 30, 30] },
-              alternateRowStyles: { fillColor: [250, 250, 250] },
+              theme: 'plain',
+              headStyles: { textColor: [0, 0, 0], fontStyle: 'bold', fontSize: 8.5, cellPadding: { top: 3, bottom: 3, left: 1, right: 1 }, halign: 'center', lineWidth: { bottom: 0.3 }, lineColor: [0, 0, 0] },
+              bodyStyles: { fontSize: 8.5, cellPadding: { top: 2, bottom: 2, left: 1, right: 1 }, textColor: [30, 30, 30] },
               columnStyles: hasDim ? colStylesWithDim : colStylesNoDim,
             });
+            hr(doc.lastAutoTable.finalY);
 
             y = doc.lastAutoTable.finalY + 7;
 
