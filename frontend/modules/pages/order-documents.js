@@ -7,6 +7,23 @@
             if (Number.isNaN(date.getTime())) return '-';
             return date.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
           }
+          function _orderDocTerbilang(n) {
+            const s = ['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+            const r = (x) => {
+              x = Math.round(Math.abs(x));
+              if (x === 0) return 'nol';
+              if (x < 12) return s[x];
+              if (x < 20) return s[x - 10] + ' belas';
+              if (x < 100) return s[Math.floor(x / 10)] + ' puluh' + (x % 10 ? ' ' + s[x % 10] : '');
+              if (x < 200) return 'seratus' + (x % 100 ? ' ' + r(x % 100) : '');
+              if (x < 1000) return s[Math.floor(x / 100)] + ' ratus' + (x % 100 ? ' ' + r(x % 100) : '');
+              if (x < 2000) return 'seribu' + (x % 1000 ? ' ' + r(x % 1000) : '');
+              if (x < 1e6) return r(Math.floor(x / 1000)) + ' ribu' + (x % 1000 ? ' ' + r(x % 1000) : '');
+              if (x < 1e9) return r(Math.floor(x / 1e6)) + ' juta' + (x % 1e6 ? ' ' + r(x % 1e6) : '');
+              return r(Math.floor(x / 1e9)) + ' miliar' + (x % 1e9 ? ' ' + r(x % 1e9) : '');
+            };
+            const t = r(n); return t.charAt(0).toUpperCase() + t.slice(1) + ' rupiah';
+          }
           function _orderDocFileName(name) {
             return String(name || 'LACOS-Dokumen').replace(/[\\/:*?"<>|]/g, '-');
           }
@@ -30,7 +47,9 @@
           function buildOrderPdfData(docType = 'invoice') {
             if (!_oj) return null;
             const sub = _ojItems.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
-            const discPct = _oj.diskon || 0, discNom = sub * discPct / 100;
+            const discFlat = Number(_oj.diskon_flat) || 0;
+            const discPct  = Number(_oj.diskon) || 0;
+            const discNom  = discFlat > 0 ? Math.min(discFlat, sub) : Math.round(sub * discPct / 100);
             const dppPdf = sub - discNom;
             const ppnPdf = !!_oj.tax_ppn, pphPdf = !!_oj.tax_pph;
             const ppnAmtPdf = ppnPdf ? Math.round(dppPdf * 0.11) : 0;
@@ -96,7 +115,8 @@
               items,
               subtotal: _orderDocMoney(sub),
               diskon_pct: discPct,
-              diskon_nom: discPct > 0 ? _orderDocMoney(discNom) : null,
+              diskon_nom: discNom > 0 ? _orderDocMoney(discNom) : null,
+              diskon_label: discFlat > 0 ? 'Diskon' : (discPct > 0 ? 'Diskon (' + discPct + '%)' : null),
               dpp: (ppnPdf || pphPdf) ? _orderDocMoney(dppPdf) : null,
               tax_ppn: ppnPdf,
               tax_pph: pphPdf,
@@ -105,6 +125,13 @@
               total: _orderDocMoney(total),
               dp: _orderDocMoney(paid),
               sisa: _orderDocMoney(sisa),
+              has_dp: paid > 0,
+              has_sisa: sisa > 0,
+              is_lunas: sisa <= 0 && paid > 0,
+              sisa_bayar: sisa > 0 ? _orderDocMoney(sisa) : null,
+              terbilang_total: _orderDocTerbilang(total),
+              has_dimensi: _ojItems.some(it => (it.panjang && it.lebar) || it.dimensi),
+              tanggal_cetak: _orderDocDate(new Date()),
               catatan: _oj.catatan || '',
               operator: currentEmail || '',
               payments: _ojPays.map(p => ({ tipe: p.tipe, nominal: _orderDocMoney(p.nominal) })),
