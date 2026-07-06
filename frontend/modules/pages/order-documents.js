@@ -612,7 +612,8 @@
             doc.text('Terima kasih atas kepercayaan Anda.', W / 2, y, { align: 'center' });
             doc.setTextColor(0);
 
-            doc.save('Nota-' + _oj.nomor_order + '.pdf');
+            const blobUrl = URL.createObjectURL(doc.output('blob'));
+            showPdfPreviewModal(blobUrl, 'Nota-' + _oj.nomor_order + '.pdf');
           }
 
           // ── GLOBAL SEARCH ──

@@ -201,6 +201,64 @@
             doc.save(filename || 'LACOS_' + Date.now() + '.pdf');
           }
 
+          function showPdfPreviewModal(url, filename) {
+            const old = document.getElementById('mo-pdf-preview');
+            if (old) {
+              const oldIframe = old.querySelector('iframe');
+              if (oldIframe?.src?.startsWith('blob:')) URL.revokeObjectURL(oldIframe.src);
+              old.remove();
+            }
+            const overlay = document.createElement('div');
+            overlay.className = 'overlay';
+            overlay.id = 'mo-pdf-preview';
+            overlay.innerHTML = `
+              <div class="modal" style="width:min(900px,96vw);height:90vh;overflow:hidden;display:flex;flex-direction:column">
+                <div class="mhd" style="flex-shrink:0">
+                  <span class="mtitle">Preview Dokumen</span>
+                  <button class="btn-icon" onclick="closePdfPreview()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+                <div style="flex:1;min-height:0;overflow:hidden">
+                  <iframe id="pdf-preview-iframe" src="${url}" style="width:100%;height:100%;border:none;display:block" title="Preview PDF"></iframe>
+                </div>
+                <div class="mft" style="flex-shrink:0">
+                  <button class="btn btn-ghost" onclick="closePdfPreview()">Tutup</button>
+                  <button class="btn btn-ghost" onclick="printPdfPreview()" style="display:flex;align-items:center;gap:6px">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    Cetak
+                  </button>
+                  <a class="btn btn-acc" href="${url}" download="${esc(filename || 'LACOS-Dokumen.pdf')}" style="display:flex;align-items:center;gap:6px;text-decoration:none;color:inherit">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Download
+                  </a>
+                </div>
+              </div>`;
+            document.body.appendChild(overlay);
+            oModal('mo-pdf-preview');
+          }
+
+          function closePdfPreview() {
+            const mo = document.getElementById('mo-pdf-preview');
+            if (!mo) return;
+            const iframe = mo.querySelector('iframe');
+            if (iframe?.src?.startsWith('blob:')) URL.revokeObjectURL(iframe.src);
+            cModal('mo-pdf-preview');
+            setTimeout(() => document.getElementById('mo-pdf-preview')?.remove(), 120);
+          }
+
+          function printPdfPreview() {
+            const iframe = document.getElementById('pdf-preview-iframe');
+            if (!iframe) return;
+            try {
+              iframe.contentWindow.focus();
+              iframe.contentWindow.print();
+            } catch {
+              const w = window.open(iframe.src);
+              if (w) w.onload = () => w.print();
+            }
+          }
+
           async function generatePdf(type, data, filename, fallbackFn, opts = {}) {
             await Promise.all([
               AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF),
@@ -221,7 +279,10 @@
             // Path 1: design_json → renderDesignToPdf (visual designer)
             if (tpl?.design_json) {
               if (data.qr_url) { try { data.qr_dataurl = await _qrToDataUrl(data.qr_url); } catch (_) {} }
-              try { await renderDesignToPdf(tpl.design_json, data, filename); } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
+              try {
+                const blobUrl = await renderDesignToPdf(tpl.design_json, data, filename, { preview: true });
+                if (blobUrl) showPdfPreviewModal(blobUrl, filename || 'LACOS_' + Date.now() + '.pdf');
+              } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
               return;
             }
 
@@ -260,7 +321,8 @@
                   } catch (_) {}
                 }
               }
-              pdf.save(filename || 'LACOS_' + type + '_' + Date.now() + '.pdf');
+              const blobUrl = URL.createObjectURL(pdf.output('blob'));
+              showPdfPreviewModal(blobUrl, filename || 'LACOS_' + type + '_' + Date.now() + '.pdf');
             } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
             finally { container.innerHTML = ''; }
           }
