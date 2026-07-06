@@ -301,7 +301,10 @@
             // satuan hasil hitung P×L) merembes ke form pembayaran yang tidak support desimal.
             const sub = Math.round(_ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0));
             const discPct = o.diskon || 0;
-            const discNom = Math.round(sub * discPct / 100);
+            const discFlat = Number(o.diskon_flat) || 0;
+            if (_ordDiscModeOrderId !== o.id) { _ordDiscMode = discFlat > 0 ? 'flat' : 'pct'; _ordDiscModeOrderId = o.id; }
+            const discMode = _ordDiscMode;
+            const discNom = discMode === 'flat' ? Math.round(Math.min(discFlat, sub)) : Math.round(sub * discPct / 100);
             const dpp = sub - discNom;
             const taxPpn = !!(o.tax_ppn);
             const taxPph = !!(o.tax_pph);
@@ -483,7 +486,7 @@
               : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN 11%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<input id="ord-disc-input" type="number" min="0" max="100" step="any" value="${discPct}" class="spn" style="width:44px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">%</span><span style="color:var(--danger-soft)">${discPct > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discPct > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon (${discPct}%)</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>

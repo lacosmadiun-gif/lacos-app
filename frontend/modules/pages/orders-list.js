@@ -57,8 +57,9 @@
           }
           function _updOrdTotal() {
             const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
+            const flat = Number(_oj.diskon_flat) || 0;
             const pct = _oj.diskon || 0;
-            _oj._total = sub * (1 - pct / 100);
+            _oj._total = flat > 0 ? Math.max(0, sub - flat) : sub * (1 - pct / 100);
             const i = ORDERS.findIndex((o) => o.id === _oj.id);
             if (i >= 0) ORDERS[i]._total = _oj._total;
             const ri = _ordRows.findIndex((o) => o.id === _oj.id);
