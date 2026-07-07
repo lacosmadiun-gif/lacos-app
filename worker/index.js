@@ -1970,15 +1970,17 @@ async function handleAttachmentImage(request, env, origin, orderId, attachmentId
     return err(`Gambar tidak dapat diakses (Trello: ${trelloStatus})`, 502, origin);
   }
 
-  const ct = imgRes.headers.get('Content-Type') || att.mime_type || 'image/jpeg';
-  return new Response(imgRes.body, {
-    status: 200,
-    headers: {
-      'Content-Type': ct,
-      'Cache-Control': 'private, max-age=3600',
-      'Access-Control-Allow-Origin': origin || '*',
-    },
-  });
+  const ct = imgRes.headers.get('Content-Type') || att.mime_type || 'application/octet-stream';
+  const isImage = /^image\//i.test(ct);
+  const respHeaders = {
+    'Content-Type': ct,
+    'Cache-Control': 'private, max-age=3600',
+    'Access-Control-Allow-Origin': origin || '*',
+  };
+  if (!isImage && att.file_name) {
+    respHeaders['Content-Disposition'] = `attachment; filename="${att.file_name.replace(/"/g, '_')}"`;
+  }
+  return new Response(imgRes.body, { status: 200, headers: respHeaders });
 }
 
 // Public — <img src> cannot carry auth headers; URL must be a trello.com/S3 URL

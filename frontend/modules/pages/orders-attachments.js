@@ -17,7 +17,7 @@
             if (!a) return '';
             if (a.url) return a.url;
             if (a.file_url) return a.file_url;
-            if (isOrderImageAttachment(a) && a.id && orderId) return `${WORKER_URL}/orders/${orderId}/attachments/${a.id}/image`;
+            if (a.id && orderId) return `${WORKER_URL}/orders/${orderId}/attachments/${a.id}/image`;
             return a.trello_url || '';
           }
 
