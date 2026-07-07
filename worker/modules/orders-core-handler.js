@@ -829,13 +829,9 @@ export function createOrdersCoreHandler({
           },
           body: JSON.stringify({
             messages: [{
-              topic: 'realtime:orders-board',
-              event: 'broadcast',
-              payload: {
-                type: 'broadcast',
-                event: 'order_changed',
-                payload: { order_id: id, status: newStatus, nomor_order: updated?.nomor_order || id, changed_by: user?.userId || null },
-              },
+              topic: 'orders-board',
+              event: 'order_changed',
+              payload: { order_id: id, status: newStatus, nomor_order: updated?.nomor_order || id, changed_by: user?.userId || null },
             }],
           }),
         }).then(r => { if (!r.ok) r.text().then(t => console.warn('[realtime] broadcast HTTP', r.status, t)); })
