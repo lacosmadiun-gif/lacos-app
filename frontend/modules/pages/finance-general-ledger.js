@@ -133,10 +133,16 @@
               const kredit = line.kredit || 0;
               const saldo  = line.saldo_running ?? 0;
               const bg     = i % 2 === 1 ? 'background:var(--surface);' : '';
+              const canNav = line.source_type && line.source_id && !['opening_balance','closing'].includes(line.source_type);
+              const jeCell = canNav
+                ? `<span onclick="glJeNavigate('${esc(line.source_type)}','${esc(line.source_id)}')"
+                          style="color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px;"
+                          title="Buka sumber">${esc(line.nomor_je || '-')}</span>`
+                : `<span>${esc(line.nomor_je || '-')}</span>`;
               return `
                 <tr style="${bg}border-bottom:1px solid var(--border);">
                   <td style="padding:9px 14px;font-size:12px;white-space:nowrap;">${esc(line.tanggal || '-')}</td>
-                  <td style="padding:9px 14px;color:var(--text3);font-size:11px;font-family:monospace;">${esc(line.nomor_je || '-')}</td>
+                  <td style="padding:9px 14px;color:var(--text3);font-size:11px;font-family:monospace;">${jeCell}</td>
                   <td style="padding:9px 14px;font-size:13px;">${esc(line.keterangan || '-')}</td>
                   <td style="padding:9px 14px;text-align:right;font-size:12px;">${debit  > 0 ? idr(debit)  : '-'}</td>
                   <td style="padding:9px 14px;text-align:right;font-size:12px;">${kredit > 0 ? idr(kredit) : '-'}</td>
@@ -207,6 +213,40 @@
               </div>`;
 
             _glBindOutsideClick();
+          }
+
+          async function glJeNavigate(sourceType, sourceId) {
+            if (!sourceType || !sourceId) return;
+            const ORDER_TYPES = ['order_done', 'order_ppn', 'order_pph', 'order_material_audit'];
+            if (ORDER_TYPES.includes(sourceType)) {
+              // source_id is the order_id
+              await openOrd(sourceId);
+              return;
+            }
+            if (sourceType === 'order_payment') {
+              // source_id is payment_id — look up the order
+              try {
+                const pay = await api('GET', `/order_payments?id=eq.${sourceId}&select=order_id&limit=1`);
+                const orderId = Array.isArray(pay) ? pay[0]?.order_id : pay?.order_id;
+                if (orderId) { await openOrd(orderId); return; }
+              } catch { /* fall through */ }
+              toast('Tidak bisa menemukan order untuk pembayaran ini', 'warn');
+              return;
+            }
+            if (sourceType === 'purchase') {
+              nav('pengadaan');
+              toast('Cari nomor PO di halaman Pengadaan');
+              return;
+            }
+            if (sourceType === 'hutang_payment' || sourceType === 'transfer') {
+              nav('keuangan');
+              return;
+            }
+            if (sourceType === 'manual') {
+              nav('keuangan');
+              toast('Jurnal manual — buka tab Jurnal di Keuangan');
+              return;
+            }
           }
 
           function _glBindOutsideClick() {
