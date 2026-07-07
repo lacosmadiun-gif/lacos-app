@@ -202,7 +202,7 @@
           });
           document.addEventListener('keydown', (e) => {
             const tag = e.target.tagName;
-            const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+            const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target.isContentEditable;
 
             // ESC → tutup modal yang sedang terbuka
             if (e.key === 'Escape') {
