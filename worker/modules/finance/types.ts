@@ -244,6 +244,9 @@ export interface GLLine {
   kredit:         number;
   keterangan:     string | null;
   saldo_running:  number;
+  source_type:    string | null;
+  source_id:      string | null;
+  je_id:          string | null;
 }
 
 export interface GeneralLedgerReport {

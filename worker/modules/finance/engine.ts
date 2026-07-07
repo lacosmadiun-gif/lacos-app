@@ -406,11 +406,14 @@ export function buildTrialBalance(
 // ── General Ledger (per-COA drill-down) ──────────────────────────────────────
 
 type GLRawLine = {
-  tanggal:   string;
-  nomor_je:  string;
-  debit:     number | string;
-  kredit:    number | string;
-  keterangan: string | null;
+  tanggal:     string;
+  nomor_je:    string;
+  debit:       number | string;
+  kredit:      number | string;
+  keterangan:  string | null;
+  source_type: string | null;
+  source_id:   string | null;
+  je_id:       string;
 };
 
 export function buildGeneralLedger(
@@ -440,6 +443,9 @@ export function buildGeneralLedger(
       kredit:        k,
       keterangan:    l.keterangan,
       saldo_running: running,
+      source_type:   l.source_type,
+      source_id:     l.source_id,
+      je_id:         l.je_id,
     };
   });
 

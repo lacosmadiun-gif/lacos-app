@@ -133,11 +133,11 @@
               const kredit = line.kredit || 0;
               const saldo  = line.saldo_running ?? 0;
               const bg     = i % 2 === 1 ? 'background:var(--surface);' : '';
-              const canNav = line.source_type && line.source_id && !['opening_balance','closing'].includes(line.source_type);
+              const canNav = !!line.je_id;
               const jeCell = canNav
-                ? `<span onclick="glJeNavigate('${esc(line.source_type)}','${esc(line.source_id)}')"
+                ? `<span onclick="glJeNavigate('${esc(line.je_id)}')"
                           style="color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px;"
-                          title="Buka sumber">${esc(line.nomor_je || '-')}</span>`
+                          title="Lihat detail jurnal">${esc(line.nomor_je || '-')}</span>`
                 : `<span>${esc(line.nomor_je || '-')}</span>`;
               return `
                 <tr style="${bg}border-bottom:1px solid var(--border);">
@@ -215,16 +215,122 @@
             _glBindOutsideClick();
           }
 
-          async function glJeNavigate(sourceType, sourceId) {
-            if (!sourceType || !sourceId) return;
+          const _GL_SOURCE_LABELS = {
+            order_done:           { label: 'Selesai Order',      cta: 'Buka Order' },
+            order_ppn:            { label: 'PPN Order',          cta: 'Buka Order' },
+            order_pph:            { label: 'PPh Order',          cta: 'Buka Order' },
+            order_material_audit: { label: 'Audit Material',     cta: 'Buka Order' },
+            order_payment:        { label: 'Pembayaran Order',   cta: 'Buka Order' },
+            purchase:             { label: 'Pembelian',          cta: 'Buka Pengadaan' },
+            hutang_payment:       { label: 'Bayar Hutang',       cta: 'Buka Keuangan' },
+            transfer:             { label: 'Transfer Kas/Bank',  cta: 'Buka Keuangan' },
+            manual:               { label: 'Jurnal Manual',      cta: 'Buka Jurnal' },
+            opening_balance:      { label: 'Saldo Awal',         cta: null },
+            closing:              { label: 'Penutup Periode',    cta: null },
+          };
+
+          function _ensureGlJeModal() {
+            if (document.getElementById('mo-gl-je')) return;
+            const el = document.createElement('div');
+            el.className = 'overlay';
+            el.id = 'mo-gl-je';
+            el.onclick = ev => { if (ev.target === el) cModal('mo-gl-je'); };
+            el.innerHTML = `
+              <div class="modal" style="width:min(600px,96vw);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;">
+                <div class="mhd" style="gap:10px;">
+                  <div style="min-width:0;flex:1;">
+                    <div class="mtitle" id="gl-je-nomor" style="font-family:monospace;"></div>
+                    <div id="gl-je-meta" style="font-size:11px;color:var(--text3);margin-top:2px;"></div>
+                  </div>
+                  <button class="btn-icon" onclick="cModal('mo-gl-je')" style="width:30px;height:30px;">×</button>
+                </div>
+                <div id="gl-je-body" style="padding:14px 16px;overflow-y:auto;flex:1;"></div>
+                <div id="gl-je-footer" style="padding:10px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;justify-content:flex-end;"></div>
+              </div>`;
+            document.body.appendChild(el);
+          }
+
+          function _renderGlJeModal(je) {
+            _ensureGlJeModal();
+            const meta = _GL_SOURCE_LABELS[je.source_type] || { label: je.source_type || '-', cta: null };
+            document.getElementById('gl-je-nomor').textContent = je.nomor || '-';
+            document.getElementById('gl-je-meta').textContent =
+              `${je.tanggal || ''} · ${meta.label}${je.memo ? ' · ' + je.memo : ''}`;
+
+            const lines = je.lines || [];
+            const totalD = lines.reduce((s, l) => s + (Number(l.debit)  || 0), 0);
+            const totalK = lines.reduce((s, l) => s + (Number(l.kredit) || 0), 0);
+
+            const bodyRows = lines.map(l => {
+              const coa = l.chart_of_accounts || {};
+              return `
+                <tr style="border-bottom:1px solid var(--border);">
+                  <td style="padding:8px 10px;font-family:monospace;font-size:11px;font-weight:700;color:var(--acc);white-space:nowrap;">${esc(coa.kode || l.coa_id || '-')}</td>
+                  <td style="padding:8px 10px;font-size:12px;">${esc(coa.nama || '-')}</td>
+                  <td style="padding:8px 10px;font-size:12px;color:var(--text3);">${esc(l.keterangan || '')}</td>
+                  <td style="padding:8px 10px;text-align:right;font-size:12px;">${Number(l.debit)  > 0 ? idr(l.debit)  : ''}</td>
+                  <td style="padding:8px 10px;text-align:right;font-size:12px;">${Number(l.kredit) > 0 ? idr(l.kredit) : ''}</td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('gl-je-body').innerHTML = `
+              <div style="overflow-x:auto;">
+                <table style="border-collapse:collapse;width:100%;min-width:440px;">
+                  <thead>
+                    <tr style="background:var(--surface2);border-bottom:2px solid var(--border2);">
+                      <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Kode</th>
+                      <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Akun</th>
+                      <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Keterangan</th>
+                      <th style="padding:7px 10px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Debit</th>
+                      <th style="padding:7px 10px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Kredit</th>
+                    </tr>
+                  </thead>
+                  <tbody>${bodyRows}</tbody>
+                  <tfoot>
+                    <tr style="border-top:2px solid var(--border2);background:var(--surface);">
+                      <td colspan="3" style="padding:8px 10px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;">Total</td>
+                      <td style="padding:8px 10px;text-align:right;font-size:12px;font-weight:700;color:var(--green);">${idr(totalD)}</td>
+                      <td style="padding:8px 10px;text-align:right;font-size:12px;font-weight:700;color:var(--err);">${idr(totalK)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>`;
+
+            const footerEl = document.getElementById('gl-je-footer');
+            const ctaAttr = meta.cta
+              ? `data-je-src-type="${esc(je.source_type)}" data-je-src-id="${esc(je.source_id || '')}"`
+              : '';
+            footerEl.innerHTML = `
+              <button class="btn btn-sm" onclick="cModal('mo-gl-je')"
+                      style="background:var(--surface);border:1px solid var(--border2);color:var(--text2);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;">
+                Tutup
+              </button>
+              ${meta.cta ? `
+              <button class="btn btn-sm" ${ctaAttr}
+                      onclick="glJeOpenSource(this.dataset.jeSrcType, this.dataset.jeSrcId)"
+                      style="background:var(--acc);color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;border:none;">
+                ${esc(meta.cta)}
+              </button>` : ''}`;
+
+            oModal('mo-gl-je');
+          }
+
+          async function glJeNavigate(jeId) {
+            try {
+              const je = await api('GET', `/finance/journal/${jeId}`);
+              if (je?.id) { _renderGlJeModal(je); return; }
+            } catch { /* fall through */ }
+            toast('Gagal memuat detail jurnal', 'error');
+          }
+
+          async function glJeOpenSource(sourceType, sourceId) {
+            cModal('mo-gl-je');
             const ORDER_TYPES = ['order_done', 'order_ppn', 'order_pph', 'order_material_audit'];
             if (ORDER_TYPES.includes(sourceType)) {
-              // source_id is the order_id
               await openOrd(sourceId);
               return;
             }
             if (sourceType === 'order_payment') {
-              // source_id is payment_id — look up the order
               try {
                 const pay = await api('GET', `/order_payments?id=eq.${sourceId}&select=order_id&limit=1`);
                 const orderId = Array.isArray(pay) ? pay[0]?.order_id : pay?.order_id;
@@ -235,16 +341,10 @@
             }
             if (sourceType === 'purchase') {
               nav('pengadaan');
-              toast('Cari nomor PO di halaman Pengadaan');
               return;
             }
-            if (sourceType === 'hutang_payment' || sourceType === 'transfer') {
+            if (sourceType === 'hutang_payment' || sourceType === 'transfer' || sourceType === 'manual') {
               nav('keuangan');
-              return;
-            }
-            if (sourceType === 'manual') {
-              nav('keuangan');
-              toast('Jurnal manual — buka tab Jurnal di Keuangan');
               return;
             }
           }
