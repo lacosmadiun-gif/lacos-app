@@ -520,8 +520,9 @@
             const qty = parseFloat(document.getElementById('oi-qty')?.value) || 1;
             const satSel = document.getElementById('oi-satuan');
             const satWrap = document.getElementById('oi-satuan-wrap');
-            const satuan = (_oiTipe === 'material' && satWrap?.style.display !== 'none' && satSel?.value)
-              ? satSel.value : null;
+            const satuan = _oiTipe === 'material'
+              ? ((satWrap?.style.display !== 'none' && satSel?.value) ? satSel.value : (_oiRef?.u || null))
+              : null;
             const dimWrap = document.getElementById('oi-dimension-wrap');
             const isDim = dimWrap?.style.display !== 'none';
             const panjang = isDim ? (parseFloat(document.getElementById('oi-dim-p')?.value) || null) : null;

@@ -437,7 +437,7 @@
                   </span>
                   ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
                   <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
-                  <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
+                  <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || (it.tipe === 'material' ? (M.find(m => String(m.id) === String(it.ref_id))?.u || 'pcs') : 'pcs')))}</span>
                   ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="1" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
                   ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
                   <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
@@ -447,7 +447,8 @@
               const subAmt = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
               const margin = it.harga_satuan && hppAmt > 0 ? Math.round((1 - hppAmt / subAmt) * 100) : null;
               const qtyVal = itDim ? (it.jumlah || 1) : it.qty;
-              const unitVal = itDim ? 'pcs' : (it.satuan || 'pcs');
+              const itMat = it.tipe === 'material' && it.ref_id ? M.find(m => String(m.id) === String(it.ref_id)) : null;
+              const unitVal = itDim ? 'pcs' : (it.satuan || itMat?.u || 'pcs');
               // Enrich with product service-type from in-memory PRODUCTS array
               const _itProd = it.tipe !== 'material' && it.ref_id
                 ? (PRODUCTS || []).find(p => p.id === it.ref_id)
