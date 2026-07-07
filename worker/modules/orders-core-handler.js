@@ -1,5 +1,6 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
+import { sendPushToMany } from './web-push.js';
 
 const STATUS_ACTIONS = {
   'draft→negotiation': 'Order masuk tahap negosiasi',
@@ -772,6 +773,48 @@ export function createOrdersCoreHandler({
             });
           })().catch(() => {});
           if (ctx?.waitUntil) ctx.waitUntil(descTask);
+        }
+      }
+
+      // Push notification ke user yang relevan saat status berubah
+      if (newStatus && oldStatus !== newStatus) {
+        const PUSH_TRIGGERS = {
+          confirmed:              { role: 'design',      title: 'Order Baru Perlu Didesain' },
+          revision_requested:     { role: 'design',      title: 'Revisi Diminta' },
+          ready_for_production:   { role: 'production',  title: 'File Siap Diproduksi' },
+          production_done:        { role: 'cs',          title: 'Produksi Selesai' },
+          installation_scheduled: { role: 'production',  title: 'Jadwal Pemasangan' },
+        };
+        const trigger = PUSH_TRIGGERS[newStatus];
+        if (trigger) {
+          const pushTask = (async () => {
+            const orderNomor = updated?.nomor_order || id;
+            const custNama   = updated?.customer_nama || 'Walk-in';
+            const payload    = { title: trigger.title, body: `${orderNomor} · ${custNama}`, tag: `order-${id}`, url: `/?order=${id}` };
+            const assignedId = updated?.assigned_user_id || null;
+            let subs = [];
+            if (assignedId) {
+              // Cek apakah assigned user punya role yang sesuai
+              const { data: auData } = await sbFetch(env, `/app_users?id=eq.${assignedId}&select=role&limit=1`);
+              const au = Array.isArray(auData) ? auData[0] : null;
+              if (au?.role === trigger.role) {
+                // Kirim hanya ke assigned user
+                const { data: subData } = await sbFetch(env, `/push_subscriptions?user_id=eq.${assignedId}&select=id,endpoint,p256dh,auth`);
+                subs = Array.isArray(subData) ? subData : [];
+              }
+            }
+            if (!subs.length) {
+              // Fallback: semua aktif user dengan role yang sesuai
+              const { data: users } = await sbFetch(env, `/app_users?role=eq.${trigger.role}&active=eq.true&select=id`);
+              const userIds = (Array.isArray(users) ? users : []).map(u => u.id);
+              if (userIds.length) {
+                const { data: subData } = await sbFetch(env, `/push_subscriptions?user_id=in.(${userIds.join(',')})&select=id,endpoint,p256dh,auth`);
+                subs = Array.isArray(subData) ? subData : [];
+              }
+            }
+            if (subs.length) await sendPushToMany(subs, payload, env, sbFetch);
+          })().catch(e => console.warn('[push] trigger error:', e.message));
+          if (ctx?.waitUntil) ctx.waitUntil(pushTask);
         }
       }
 

@@ -1627,12 +1627,14 @@ async function trelloCreateCardForOrder(env, order, boardNameOverride = null, li
   if (!list?.id) return { ok: false, error: `List open tidak ditemukan di board '${boardName}'` };
 
   const cardName = `${order.nomor_order || order.id} - ${order.customer_nama || 'Walk-in'}`;
-  const desc = [
+  const descParts = [
     `Order ID: ${order.id}`,
     `Nomor: ${order.nomor_order || '-'}`,
     `Customer: ${order.customer_nama || 'Walk-in'}`,
     `Status: ${order.status || '-'}`,
-  ].join('\n');
+  ];
+  if (order.catatan) descParts.push('', order.catatan);
+  const desc = descParts.join('\n');
   const url = `https://api.trello.com/1/cards?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
   const body = new URLSearchParams({
     idList: list.id,
@@ -2220,6 +2222,43 @@ async function handleRoles(request, env, origin, id, user) {
   return err('Method tidak diizinkan', 405, origin);
 }
 
+// ── PUSH NOTIFICATIONS ───────────────────────────────────────────────────────
+// POST /push/subscribe   — simpan browser push subscription
+// DELETE /push/subscribe — hapus subscription (unsubscribe)
+async function handlePush(request, env, origin, sub, user) {
+  if (!user) return err('Unauthorized', 401, origin);
+  const method = request.method;
+
+  if (sub === 'subscribe') {
+    if (method === 'POST') {
+      let body;
+      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const { endpoint, p256dh, auth } = body || {};
+      if (!endpoint || !p256dh || !auth) return err('endpoint, p256dh, auth wajib', 400, origin);
+
+      // Upsert — kalau endpoint sudah ada, update user_id-nya (re-login di browser yang sama)
+      const { ok: o } = await sbFetch(env, '/push_subscriptions', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({ user_id: user.userId, endpoint, p256dh, auth }),
+      });
+      if (!o) return err('Gagal simpan subscription', 500, origin);
+      return ok({ ok: true }, origin);
+    }
+
+    if (method === 'DELETE') {
+      let body;
+      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const { endpoint } = body || {};
+      if (!endpoint) return err('endpoint wajib', 400, origin);
+      await sbFetch(env, `/push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}&user_id=eq.${user.userId}`, { method: 'DELETE' });
+      return ok({ ok: true }, origin);
+    }
+  }
+
+  return err('Not found', 404, origin);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN ROUTER
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2319,6 +2358,13 @@ ${portfolioUrls}
     if (path === '/auth/refresh' && request.method === 'POST') return handleRefresh(request, env, origin);
     if (path === '/auth/logout'  && request.method === 'POST') return handleLogout(request, env, origin);
     if (path === '/auth/me'      && request.method === 'GET')  return handleMe(request, env, origin);
+
+    // Public — VAPID public key tidak perlu auth (dibutuhkan sebelum login untuk subscribe)
+    if (path === '/push/vapid-public-key' && request.method === 'GET') {
+      const key = env.VAPID_PUBLIC_KEY;
+      if (!key) return err('Push notifications not configured', 503, origin);
+      return ok({ public_key: key }, origin);
+    }
 
     const attendanceAgentMatch = path.match(/^\/attendance\/agent\/(.+)$/);
     if (attendanceAgentMatch) return handleAttendance(request, env, origin, `agent/${attendanceAgentMatch[1]}`, null);
@@ -2599,6 +2645,7 @@ ATURAN:
         handleTimelineOrders,
         handleAppUsers,
         handleRoles,
+        handlePush,
         handleStokMutasi,
         handlePembukuan,
         handlePurchases,

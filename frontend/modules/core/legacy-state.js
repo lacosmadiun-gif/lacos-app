@@ -16,6 +16,7 @@
             _ordSnapshot = APP_STATE?.get('_ordSnapshot', false); // true saat buka dari buku besar (read-only)
           let _ordModalSource = APP_STATE?.get('_ordModalSource', 'penjualan'); // penjualan | timeline | pembukuan
           let _ojDocs = [];
+          let _ordAssignUsers = []; // lazy-loaded saat order modal dibuka (untuk dropdown assign)
           let _sphDraftData = null;
           let _spkDraftData = null;
           let _ojTasks = [];
