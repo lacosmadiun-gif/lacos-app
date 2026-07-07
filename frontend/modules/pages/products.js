@@ -84,7 +84,7 @@
         <div style="font-size:13px;font-weight:700;line-height:1.4;margin-bottom:4px">${esc(p.nama)}</div>
         <div style="display:flex;gap:5px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
           ${p.kategori ? `<span style="font-size:9.5px;font-weight:600;color:var(--text3);background:var(--card2);padding:2px 7px;border-radius:10px">${esc(p.kategori)}</span>` : ''}
-          <span style="font-size:10.5px;color:var(--text3)">${dim} · ${(p.items || []).length} bahan · ${tgl}</span>
+          <span style="font-size:10.5px;color:var(--text3)">${dim} · ${(p.items || []).filter(r => r.nama).length} bahan · ${tgl}</span>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
           <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
@@ -250,7 +250,7 @@
         </div>
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
           ${katBadge}${jasaBadge}${shopBadge}${simBadge}
-          <span style="font-size:10px;color:var(--text3)">${_prodDim(p)} / ${(p.items || []).length} bahan</span>
+          <span style="font-size:10px;color:var(--text3)">${_prodDim(p)} / ${(p.items || []).filter(r => r.nama).length} bahan</span>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px">
           <div class="prod-price-chip">
@@ -329,7 +329,7 @@
                 { label: 'Margin #2', persen: cfg.m2 + '%', harga: _m(m2h), aktif: isM2 },
                 { label: 'Margin #3', persen: cfg.m3 + '%', harga: _m(m3h), aktif: isM3 },
               ],
-              bahan_rows: (p.items || []).map(r => ({
+              bahan_rows: (p.items || []).filter(r => r.nama).map(r => ({
                 nama: r.nama || '—',
                 qty_beli: r.snap_qty_beli || '—',
                 qty_pakai: r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
@@ -451,7 +451,7 @@
                 head: [
                   ['Bahan', 'Qty Beli', 'Qty Pakai', 'Cost Prop', 'Cost Beli'],
                 ],
-                body: (p.items || []).map((r) => [
+                body: (p.items || []).filter(r => r.nama).map((r) => [
                   r.nama || '—',
                   r.snap_qty_beli || '—',
                   r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
@@ -892,6 +892,7 @@
             const dim = p.lebar && p.tinggi ? `${p.lebar} × ${p.tinggi} m` : '—';
             const fotos = parseProdFotos(p.foto_url);
             const rows = (p.items || [])
+              .filter(r => r.nama)
               .map(
                 (r) => `<div class="breakdown-row">
     <div>${esc(r.nama || '—')}</div>
@@ -905,7 +906,7 @@
             const fotoHtml = fotos.length
               ? `<div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px">${fotos.map(u => `<img src="${esc(u)}" style="height:140px;min-width:140px;object-fit:cover;border-radius: var(--r-sm);border:1px solid var(--border);flex-shrink:0">`).join('')}</div>`
               : '';
-            const bahancnt = (p.items || []).length;
+            const bahancnt = (p.items || []).filter(r => r.nama).length;
             document.getElementById('mo-prod-body').innerHTML = `
     ${fotoHtml}
     ${p.kode_produk ? `<div style="font-size:10px;font-weight:700;color:var(--text3);background:var(--card2);display:inline-flex;padding:3px 8px;border-radius:8px;margin-bottom:10px;font-family:monospace">SKU ${esc(p.kode_produk)}</div>` : ''}
