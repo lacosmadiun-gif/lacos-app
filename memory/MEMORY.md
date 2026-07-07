@@ -2,47 +2,37 @@
 
 > Memory dipindah ke dalam repo (`memory/`) agar portabel di semua PC. Baca ini PERTAMA setiap sesi baru.
 
-## Repo Hygiene
-- [Repo Cleanup Audit](repo_cleanup_audit.md) - peta working tree `lacos-app`, risiko per layer, urutan commit/branch, dan aturan staging agar cleanup tidak mencampur fitur
-
 ## Local Dev
-- [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live (2026-05-25). Lihat juga README.md section "Local Dev" untuk instruksi lengkap per device baru.
+- [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live
+- [Local Dummy Seed Expected](local_dummy_expected.md) — angka patokan audit seed 3 bulan untuk regression lokal; verifikasi ulang pasca accrual engine
 
-## Mobile App (Aktif dikerjakan)
-- [Mobile App](project_mobile.md) — **BACA INI DULU** jika menyentuh folder `mobile/`. Quasar v2 + Capacitor v7, semua fitur, gotchas, API endpoints, status implementasi (2026-05-21)
+## Mobile App
+- [Mobile App](project_mobile.md) — **BACA INI DULU** jika menyentuh folder `mobile/`. Quasar v2 + Capacitor v7, semua fitur, gotchas, API endpoints, status implementasi
 
-## Webapp Desktop — Fitur Terbaru
-- [Dashboard](project_dashboard.md) — SELESAI 2026-06-06: hero KPIs, health row (hutang/piutang/overdue), SVG area chart, period picker, order pipeline
-- [Sidebar Navbar](project_sidebar.md) — SELESAI 2026-06-06: grouped nav + flyout (Untitled UI style), arsitektur JS/CSS lengkap, permission integration
-- [Phase 2 — Tasks & Deadlines](project_phase2.md) — ⚠️ OUTDATED 2026-06-06: halaman Tugas + Deadline dihapus dari navbar. Diganti checklist inline di order detail (lihat PROJECT_STATE.md sesi 2). `staff_tasks` tabel masih dipakai, sekarang dengan `trello_checklist_id` + `trello_item_id`.
-- [Penjualan Redesign](project_penjualan_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-07: eliminasi N+1, server-side pagination, default tab Aktif, kolom Tipe+Deadline+Pembayaran. Mockup: `design-system/penjualan-mockup.html`. Scope: Worker orders-core-handler.js + frontend index.html.
-- [Bahan Baku Redesign](project_bahan_baku_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-07: summary g2→g4 + card Stok Rendah, pills+search satu baris, hapus kolom Harga Jual, age badge inline ke stok cell. Mockup: `design-system/bahan-baku-mockup.html`. Scope: frontend index.html only.
-- [Pengadaan Redesign](project_pengadaan_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-08: KPI strip 4 kartu, section tabs PO|Hutang, filter bar terpisah, progress bar hutang, alert outstanding, fix HUTANG_STATUS hardcoded hex. Mockup: `design-system/pengadaan-mockup.html`. Scope: frontend index.html only.
-- [Keuangan Redesign](project_keuangan_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-08: 4 KPI chips selalu visible, 3 tab utama (Transaksi|Akun|Laporan), contextual actions di nav, chip period, sub-tabs Laporan. Mockup: `design-system/keuangan-mockup.html`. Scope: frontend index.html only.
-- [Produk Redesign](project_produk_redesign.md) — DIIMPLEMENTASIKAN LOKAL 2026-06-08: summary strip 4 KPI, filter kategori chips, margin% + color coding, kode_produk SKU, duplikat product, Export Excel, list view + margin pill. Mockup: `design-system/produk-mockup.html`. DB: `20260608140000_add_kode_produk_kode_material.sql`.
-
-## Webapp Desktop — Modul Pajak
-- [Tax Antisipasi](project_tax_antisipasi.md) — SIAP DIKERJAKAN 2026-06-08: MVP data capture PPh 23 — NPWP di customer/supplier, tab Pajak di order detail, tab Pajak di Keuangan, tabel tax_withholding. Bukan Coretax/PPN/period lock.
-- [Taxation Module Full](project_tax_module.md) — DESAIN SELESAI (FigJam), DEFER: schema 6 tabel baru + 4 tabel kolom tambahan, 19 API routes, workflow Coretax, period lock + audit log. Kerjakan setelah ada orang pajak.
+## Webapp Desktop — Modul Utama
+- [Modul Penjualan](project_penjualan.md) — fitur, batasan snapshot harga_satuan, fungsi lintas-modul
+- [Modul Timeline](project_timeline.md) — arsitektur, koneksi ke Penjualan, batasan shared state, TL4 pending
+- [Modul Bahan Baku](project_bahan_baku.md) — struktur array M, batasan stok_mutasi, BB10 pending (stok belum atomic)
+- [Modul Pengadaan](project_pengadaan.md) — rules lifecycle void PO/GR, rollback behavior
+- [Modul Keuangan](project_keuangan.md) — gap frontend open (K6/K7/K8/K11/K13/K15), batasan ref_id/routing
+- [Modul Produk](project_produk.md) — batasan hpp auto-calc, struktur PRODUCT_VARIANTS/FINISHING_OPTIONS
 
 ## Webapp Desktop — Arsitektur & Keputusan Desain
-- [Frontend Architecture](project_frontend_architecture.md) — SELESAI 2026-06-17: modular JS, parallel loader, CDN lazy-loading, route-split. Lighthouse 56→94. Baca ini sebelum ubah module-manifest/loader.
-- [Order Cost Model](project_order_cost_model.md) — 3 model bisnis Lacos (in-house/hybrid/makelar), keputusan input lewat Calculator bukan order detail, scope implementasi, dan alasan skip financial reporting diferensiasi untuk sekarang (2026-06-08)
+- [Frontend Architecture](project_frontend_architecture.md) — modular JS, boot rules, batasan keras loader (wajib baca sebelum ubah module-manifest)
+- [Dashboard](project_dashboard.md) — peta widget→data source, fungsi render
+- [Sidebar Navbar](project_sidebar.md) — arsitektur flyout portal, permission integration
+- [Order Cost Model](project_order_cost_model.md) — 3 model bisnis Lacos, keputusan skip financial reporting diferensiasi
+- [PDF Visual Designer](project_pdf_designer.md) — cara tambah variabel, custom fonts, batasan produksi; perlu refresh untuk nota/SPH/SPK terbaru
+- [User Manager Permission Plan](project_user_manager_permission_plan.md) — desain RBAC target (pending implementasi)
 
-## Webapp Desktop — Referensi
-- [Deploy Workflow](feedback_deploy_workflow.md) — urutan deploy worker → pages, jangan skip npm install
-- [Landing SEO Indexing](landing_seo_indexing.md) — GSC canonical/crawled-not-indexed reports, live fixes, GitHub auto deploy proof, dan direct article route fix
-- [Landing Content Prompt](landing_content_prompt.md) — prompt artikel blog di `landing/CONTENT_PROMPT.md`, hasil ekstraksi voice/topik dari 21 chat WA customer asli (2026-07-01), cegah artikel generic
-- [Landing Multipage Rebuild](landing_multipage_rebuild.md) — **IN PROGRESS 2026-06-09**: rebuild SPA monolith → multi-page static HTML. `main.css` + `main.js` DONE. `index.html` dan semua halaman lainnya BELUM. Baca ini sebelum lanjut task ini.
-- [Project Backlog](project_backlog.md) — fitur planned landing page & webapp (low priority); lihat juga LACOS_IMPLEMENTATION_PROMPT_PACK.md untuk roadmap 8 phase
-- [Neon Sign LED Simulator](project_neon_simulator.md) — arsitektur server-side calc, IP protection, SVG annotation gotcha
-- [PDF Visual Designer](project_pdf_designer.md) — arsitektur designer LIVE: cara tambah variabel baru, custom fonts, batasan yang tidak boleh diubah
-- [User Role System](project_user_roles.md) — role/permission model, _DEFAULT_PERMISSIONS, hasPermission(), audit fixes 2026-05-20
-- [User Manager Permission Acceptance Plan](project_user_manager_permission_plan.md) - plan RBAC backend/frontend untuk sesi berikutnya: refresh permission dari DB, route permission map, delegation rules
-- [Modul Penjualan](project_penjualan.md) — audit + implementasi 2026-05-20: SEMUA gap HIGH/MEDIUM/LOW selesai
-- [Modul Timeline](project_timeline.md) — audit + implementasi 2026-05-20: TL1/TL2/TL3 selesai
-- [Modul Bahan Baku](project_bahan_baku.md) — audit + implementasi 2026-05-20: BB1/BB2 selesai
-- [Modul Pengadaan](project_pengadaan.md) — audit + implementasi 2026-05-20: SEMUA gap HIGH/MEDIUM/LOW selesai
-- [Modul Keuangan](project_keuangan.md) — audit + implementasi 2026-05-20: K1–K5 selesai; K6/K7/K8 pending
-- [Modul Produk](project_produk.md) — audit state 2026-05-20: semua gap MEDIUM/LOW belum dikerjakan
+## Webapp Desktop — Modul Pajak
+- [Tax Antisipasi](project_tax_antisipasi.md) — MVP data capture PPh 23 siap dikerjakan (migration SQL sudah ditulis)
+- [Taxation Module Full](project_tax_module.md) — desain full modul pajak dari FigJam; defer sampai ada orang pajak
 
+## Webapp Desktop — Backlog
+- [Project Backlog](project_backlog.md) — fitur planned webapp & landing (K6-K8, TL4, ZKTeco, WA notif, security hardening)
+
+## Landing Page
+- [Landing Multipage Rebuild](landing_multipage_rebuild.md) — peta fungsi main.js yang WAJIB di-override di index.html + konstanta NEON_FONTS/API
+- [Landing SEO Indexing](landing_seo_indexing.md) — GSC fixes, queue Request Indexing pending, histori fix SEO
+- [Landing Content Prompt](landing_content_prompt.md) — pointer ke CONTENT_PROMPT.md + aturan etika nama klien

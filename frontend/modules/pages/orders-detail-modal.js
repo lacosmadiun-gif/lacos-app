@@ -46,6 +46,15 @@
             if (isAdmin() && !_ordAssignUsers.length) {
               api('GET', '/users').then(d => { if (Array.isArray(d)) _ordAssignUsers = d; }).catch(() => {});
             }
+            if (!LABELS.length) {
+              api('GET', '/labels').then(d => { if (Array.isArray(d)) LABELS = d; }).catch(() => {});
+            }
+            _ojLabels = [];
+            api('GET', `/orders/${id}/labels`).then(d => {
+              _ojLabels = Array.isArray(d) ? d : [];
+              const wrap = document.getElementById('ord-labels-wrap');
+              if (wrap) wrap.innerHTML = _renderOrdLabelPills();
+            }).catch(() => {});
             const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes] = await Promise.allSettled([
               api('GET', `/orders/${id}/items`),
               api('GET', `/orders/${id}/payments`),
@@ -895,6 +904,13 @@
                 <div class="od-rail-kpis">
                   <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
                   <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
+                </div>
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                    <span class="od-section-title" style="margin:0">Label</span>
+                    ${!isReadOnly ? `<button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>` : ''}
+                  </div>
+                  <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>
                 ${showFinanceValues ? `<div>
                   <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>

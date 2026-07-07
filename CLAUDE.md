@@ -1,7 +1,6 @@
 # Lacos WebApp — CLAUDE.md
 
-> Baca `AGENTS.md`, `README.md`, dan `PROJECT_STATE.md` sebelum mulai task apapun.
-> Baca `PROJECT_CONTEXT.md` sebelum mulai task apapun.
+> Baca `AGENTS.md`, `README.md`, dan `PROJECT_CONTEXT.md` sebelum mulai task apapun.
 > Memory ada di `memory/` (dalam repo ini) — baca `memory/MEMORY.md` untuk index lengkap.
 > Untuk task mobile (folder `mobile/`) — baca `memory/project_mobile.md` terlebih dahulu.
 

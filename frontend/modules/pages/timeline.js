@@ -93,6 +93,87 @@
             rTimeline();
           }
 
+          // ── Label Manager ──
+          async function openLabelMgr() {
+            if (!isAdmin()) return;
+            if (!LABELS.length) {
+              try { const d = await api('GET', '/labels'); if (Array.isArray(d)) LABELS = d; } catch { /* ignore */ }
+            }
+            let modal = document.getElementById('mo-label-mgr');
+            if (!modal) {
+              modal = document.createElement('div');
+              modal.id = 'mo-label-mgr';
+              modal.className = 'overlay';
+              modal.style.cssText = 'z-index:8000';
+              modal.innerHTML = `<div class="modal-box" style="max-width:400px;width:92vw">
+                <div class="modal-hd"><span class="modal-title">Kelola Label</span><button class="modal-close" onclick="cModal('mo-label-mgr')">×</button></div>
+                <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+                  <div id="lmgr-list" style="display:flex;flex-direction:column;gap:6px"></div>
+                  <div style="border-top:1px solid var(--border);padding-top:12px">
+                    <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;margin-bottom:8px">Tambah Label Baru</div>
+                    <div style="display:flex;gap:8px;align-items:center">
+                      <input id="lmgr-text" class="inp" placeholder="Nama label..." style="flex:1;font-size:13px">
+                      <input id="lmgr-color" type="color" value="#6366f1" style="width:36px;height:36px;border:1px solid var(--border2);border-radius:6px;cursor:pointer;background:none;padding:2px">
+                      <button class="btn btn-acc btn-sm" onclick="saveLabelNew()">Tambah</button>
+                    </div>
+                  </div>
+                </div>
+              </div>`;
+              document.body.appendChild(modal);
+            }
+            _renderLabelMgrList();
+            oModal('mo-label-mgr');
+          }
+
+          function _renderLabelMgrList() {
+            const list = document.getElementById('lmgr-list');
+            if (!list) return;
+            if (!LABELS.length) { list.innerHTML = '<div style="font-size:12px;color:var(--text3)">Belum ada label.</div>'; return; }
+            list.innerHTML = LABELS.map(l => `
+              <div style="display:flex;align-items:center;gap:8px">
+                <span style="width:12px;height:12px;border-radius:50%;background:${esc(l.color)};flex-shrink:0"></span>
+                <input class="inp" value="${esc(l.text)}" style="flex:1;font-size:12px;padding:5px 8px" onchange="saveLabelEdit('${esc(l.id)}',this.value)">
+                <input type="color" value="${esc(l.color)}" style="width:30px;height:30px;border:1px solid var(--border2);border-radius:4px;cursor:pointer;background:none;padding:1px" onchange="saveLabelColor('${esc(l.id)}',this.value)">
+                <button class="btn btn-ghost btn-sm" style="color:var(--err);padding:0 6px" onclick="deleteLabelItem('${esc(l.id)}')">Hapus</button>
+              </div>`).join('');
+          }
+
+          async function saveLabelNew() {
+            const text = document.getElementById('lmgr-text')?.value?.trim();
+            const color = document.getElementById('lmgr-color')?.value || '#6366f1';
+            if (!text) return;
+            try {
+              const d = await api('POST', '/labels', { text, color });
+              if (d?.id) { LABELS = [...LABELS, d]; _renderLabelMgrList(); document.getElementById('lmgr-text').value = ''; }
+            } catch { toast('Gagal tambah label', 'error'); }
+          }
+
+          async function saveLabelEdit(id, text) {
+            if (!text.trim()) return;
+            try {
+              await api('PUT', `/labels/${id}`, { text: text.trim() });
+              LABELS = LABELS.map(l => l.id === id ? { ...l, text: text.trim() } : l);
+            } catch { toast('Gagal update label', 'error'); }
+          }
+
+          async function saveLabelColor(id, color) {
+            try {
+              await api('PUT', `/labels/${id}`, { color });
+              LABELS = LABELS.map(l => l.id === id ? { ...l, color } : l);
+              _renderLabelMgrList();
+            } catch { toast('Gagal update warna', 'error'); }
+          }
+
+          async function deleteLabelItem(id) {
+            try {
+              await api('DELETE', `/labels/${id}`);
+              LABELS = LABELS.filter(l => l.id !== id);
+              TIMELINE_ORDERS.forEach(o => { if (Array.isArray(o.labels)) o.labels = o.labels.filter(l => l.id !== id); });
+              _renderLabelMgrList();
+              rTimeline();
+            } catch { toast('Gagal hapus label', 'error'); }
+          }
+
           async function refreshTimelineNow() {
             const btn = document.getElementById('tl-refresh-btn');
             if (btn) {
@@ -243,6 +324,7 @@
                   </div>
                   <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
                   <div style="margin:4px 0 2px"><span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span></div>
+                  ${Array.isArray(o.labels) && o.labels.length ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin:3px 0">${o.labels.map(l=>`<span style="font-size:10px;padding:1px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600">${esc(l.text)}</span>`).join('')}</div>` : ''}
                   ${thumbHtml}
                   ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
                   <div class="kcard-footer">

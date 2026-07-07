@@ -17,6 +17,8 @@
           let _ordModalSource = APP_STATE?.get('_ordModalSource', 'penjualan'); // penjualan | timeline | pembukuan
           let _ojDocs = [];
           let _ordAssignUsers = []; // lazy-loaded saat order modal dibuka (untuk dropdown assign)
+          let LABELS = [];          // semua label global — lazy-loaded, cached
+          let _ojLabels = [];       // labels yang assigned ke order yang sedang dibuka
           let _sphDraftData = null;
           let _spkDraftData = null;
           let _ojTasks = [];

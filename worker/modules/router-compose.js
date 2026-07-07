@@ -35,6 +35,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleTrello,
     handleOrderMaterialAudit,
     handlePush,
+    handleLabels,
   } = handlers;
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
@@ -152,6 +153,14 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const pushMatch = path.match(/^\/push\/(subscribe)$/);
   if (pushMatch) return handlePush(request, env, origin, pushMatch[1], user);
+
+  // /labels — CRUD global labels (admin)
+  // /orders/:id/labels/:labelId — assign / remove
+  const orderLabelMatch = path.match(/^\/orders\/([^/]+)\/labels(?:\/([^/]+))?$/);
+  if (orderLabelMatch) return handleLabels(request, env, origin, orderLabelMatch[1], orderLabelMatch[2] || null, user);
+
+  const labelMatch = path.match(/^\/labels(?:\/([^/]+))?$/);
+  if (labelMatch) return handleLabels(request, env, origin, null, labelMatch[1] || null, user);
 
   return null;
 }
