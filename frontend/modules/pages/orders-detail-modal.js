@@ -43,7 +43,7 @@
               _backToPembukuan = false;
             }
             if (!ACCOUNTS.length) await loadAkun().catch(() => { });
-            if (!_ordAssignUsers.length) {
+            if (isAdmin() && !_ordAssignUsers.length) {
               api('GET', '/users').then(d => { if (Array.isArray(d)) _ordAssignUsers = d; }).catch(() => {});
             }
             const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes] = await Promise.allSettled([
