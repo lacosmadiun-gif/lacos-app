@@ -20,7 +20,7 @@
 
   const ORDER_NEXT_MAP = {
     cs: {
-      draft: { label: 'Mulai Negosiasi', next: 'negotiation' },
+      draft: { label: 'Konfirmasi Order', next: 'confirmed' },
       negotiation: { label: 'Konfirmasi Order', next: 'confirmed' },
       design_review: { label: 'Setujui Desain', next: 'design_approved' },
       production_done: { label: 'Mulai Finalisasi', next: 'handover_pending' },
