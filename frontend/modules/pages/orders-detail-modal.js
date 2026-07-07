@@ -43,9 +43,6 @@
               _backToPembukuan = false;
             }
             if (!ACCOUNTS.length) await loadAkun().catch(() => { });
-            if (isAdmin() && !_ordAssignUsers.length) {
-              api('GET', '/users').then(d => { if (Array.isArray(d)) _ordAssignUsers = d; }).catch(() => {});
-            }
             if (!LABELS.length) {
               api('GET', '/labels').then(d => { if (Array.isArray(d)) LABELS = d; }).catch(() => {});
             }
@@ -745,19 +742,6 @@
                   ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : '<span></span>'}
                   <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
                 </div>
-                ${isAdmin() ? (() => {
-                  const assignOpts = [['', '— Tidak ada —'], ..._ordAssignUsers.filter(u => u.active !== false).map(u => [u.id, u.nama || u.email || u.id])];
-                  return `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-                    <span style="font-size:11px;color:var(--text3);white-space:nowrap;">Penanggungjawab</span>
-                    <select id="ord-assign-sel" onchange="saveOrdAssignedUser(this.value)"
-                            style="flex:1;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:6px;background:var(--card);color:var(--text);cursor:pointer;">
-                      ${assignOpts.map(([v, l]) => `<option value="${esc(v)}" ${o.assigned_user_id === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-                    </select>
-                  </div>`;
-                })() : (o.assigned_user_id && _ordAssignUsers.length ? (() => {
-                  const au = _ordAssignUsers.find(u => u.id === o.assigned_user_id);
-                  return au ? `<div style="font-size:11px;color:var(--text3);margin-top:6px;">Penanggungjawab: <b style="color:var(--text)">${esc(au.nama || au.email)}</b></div>` : '';
-                })() : '')}
               </div>`;
             // ══ BUILD LEFT SIDE (main) ══
             const catatanHtml = (canEditCatatan || o.catatan) ? `
@@ -898,6 +882,13 @@
                     <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
                   </div>
                 </div>
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                    <span class="od-section-title" style="margin:0">Label</span>
+                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                  </div>
+                  <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
+                </div>
                 ${railFooterHtml}`;
               } else {
                 railHtml = `
@@ -908,7 +899,7 @@
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                     <span class="od-section-title" style="margin:0">Label</span>
-                    ${!isReadOnly ? `<button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>` : ''}
+                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
                   </div>
                   <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>
