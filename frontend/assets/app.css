@@ -847,9 +847,13 @@
     .tb-notif-item { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .1s; }
     .tb-notif-item:hover { background: var(--card2); }
     .tb-notif-item:last-child { border-bottom: none; }
+    .tb-notif-item.read .tb-notif-title,
+    .tb-notif-item.read .tb-notif-body { color: var(--text3); }
     .tb-notif-ndot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
-    .tb-notif-text { font-size: 11.5px; font-weight: 500; line-height: 1.5; color: var(--text); }
-    .tb-notif-meta { font-size: 10px; color: var(--text3); margin-top: 2px; }
+    .tb-notif-content { flex: 1; min-width: 0; }
+    .tb-notif-title { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--text); word-break: break-word; }
+    .tb-notif-body { font-size: 11.5px; font-weight: 500; line-height: 1.5; color: var(--text); word-break: break-word; }
+    .tb-notif-meta { font-size: 10px; color: var(--text3); margin-top: 3px; }
     .tb-notif-empty { padding: 28px 14px; text-align: center; font-size: 12px; color: var(--text3); }
 
     .content {

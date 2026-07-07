@@ -16,6 +16,7 @@ import { createPdfTemplatesHandler } from './modules/pdf-templates-handler.js';
 import { createOrderDocumentsHandler } from './modules/order-documents-handler.js';
 import { createTaskHandler } from './modules/task-handler.js';
 import { createLabelsHandler } from './modules/labels-handler.js';
+import { createNotificationsHandler } from './modules/notifications-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
@@ -387,6 +388,7 @@ const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err,
 
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
 const handleLabels    = createLabelsHandler({ sbFetch, ok, err });
+const { handleNotifications, handleNotificationRead } = createNotificationsHandler({ sbFetch, ok, err, corsHeaders });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -2666,6 +2668,8 @@ ATURAN:
         handleAppUsers,
         handleRoles,
         handlePush,
+        handleNotifications,
+        handleNotificationRead,
         handleStokMutasi,
         handlePembukuan,
         handlePurchases,

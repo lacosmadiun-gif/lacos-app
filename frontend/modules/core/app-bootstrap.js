@@ -91,6 +91,7 @@
             uCalc();
             buildPills();
             rDevPanel();
+            refreshNotifications().catch(() => {});
             // Navigasi ke halaman pertama yang diizinkan
             const firstAllowed = PAGE_PERM_MAP.find(({ perm }) => hasPermission(perm));
             const _hashPage = location.hash.slice(1);

@@ -27,6 +27,7 @@
 
           function _tlHandleBroadcast(ev) {
             refreshTimelineNowGuarded();
+            refreshNotifications().catch(() => {});
             const { status, nomor_order, changed_by } = ev?.payload || {};
             // Jangan notif user yang melakukan perubahan itu sendiri
             if (changed_by && changed_by === _currentUserId) return;

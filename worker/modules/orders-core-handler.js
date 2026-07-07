@@ -776,45 +776,55 @@ export function createOrdersCoreHandler({
         }
       }
 
-      // Push notification ke user yang relevan saat status berubah
+      // Push + in-app notification ke user yang relevan saat status berubah
       if (newStatus && oldStatus !== newStatus) {
-        const PUSH_TRIGGERS = {
+        const NOTIF_TRIGGERS = {
           confirmed:              { role: 'design',      title: 'Order Baru Perlu Didesain' },
           revision_requested:     { role: 'design',      title: 'Revisi Diminta' },
           ready_for_production:   { role: 'production',  title: 'File Siap Diproduksi' },
           production_done:        { role: 'cs',          title: 'Produksi Selesai' },
           installation_scheduled: { role: 'production',  title: 'Jadwal Pemasangan' },
         };
-        const trigger = PUSH_TRIGGERS[newStatus];
+        const trigger = NOTIF_TRIGGERS[newStatus];
         if (trigger) {
-          const pushTask = (async () => {
+          const notifTask = (async () => {
             const orderNomor = updated?.nomor_order || id;
             const custNama   = updated?.customer_nama || 'Walk-in';
-            const payload    = { title: trigger.title, body: `${orderNomor} · ${custNama}`, tag: `order-${id}`, url: `/?order=${id}` };
+            const msgBody    = `${orderNomor} · ${custNama}`;
             const assignedId = updated?.assigned_user_id || null;
-            let subs = [];
+
+            // Resolve target: assigned user (jika role cocok) atau broadcast ke role
+            let targetUserIds = [];
+            let notifTarget   = { user_id: null, role_tag: trigger.role }; // default: role broadcast
+
             if (assignedId) {
-              // Cek apakah assigned user punya role yang sesuai
               const { data: auData } = await sbFetch(env, `/app_users?id=eq.${assignedId}&select=role&limit=1`);
               const au = Array.isArray(auData) ? auData[0] : null;
               if (au?.role === trigger.role) {
-                // Kirim hanya ke assigned user
-                const { data: subData } = await sbFetch(env, `/push_subscriptions?user_id=eq.${assignedId}&select=id,endpoint,p256dh,auth`);
-                subs = Array.isArray(subData) ? subData : [];
+                targetUserIds = [assignedId];
+                notifTarget   = { user_id: assignedId, role_tag: null };
               }
             }
-            if (!subs.length) {
-              // Fallback: semua aktif user dengan role yang sesuai
+            if (!targetUserIds.length) {
               const { data: users } = await sbFetch(env, `/app_users?role=eq.${trigger.role}&active=eq.true&select=id`);
-              const userIds = (Array.isArray(users) ? users : []).map(u => u.id);
-              if (userIds.length) {
-                const { data: subData } = await sbFetch(env, `/push_subscriptions?user_id=in.(${userIds.join(',')})&select=id,endpoint,p256dh,auth`);
-                subs = Array.isArray(subData) ? subData : [];
-              }
+              targetUserIds = (Array.isArray(users) ? users : []).map(u => u.id);
             }
-            if (subs.length) await sendPushToMany(subs, payload, env, sbFetch);
-          })().catch(e => console.warn('[push] trigger error:', e.message));
-          if (ctx?.waitUntil) ctx.waitUntil(pushTask);
+
+            // Push notification
+            if (targetUserIds.length) {
+              const pushPayload = { title: trigger.title, body: msgBody, tag: `order-${id}`, url: `/?order=${id}` };
+              const { data: subData } = await sbFetch(env, `/push_subscriptions?user_id=in.(${targetUserIds.join(',')})&select=id,endpoint,p256dh,auth`);
+              const subs = Array.isArray(subData) ? subData : [];
+              if (subs.length) await sendPushToMany(subs, pushPayload, env, sbFetch);
+            }
+
+            // In-app notification
+            await sbFetch(env, '/notifications', {
+              method: 'POST',
+              body: JSON.stringify({ ...notifTarget, title: trigger.title, body: msgBody, type: 'order', ref_id: id, read: false }),
+            });
+          })().catch(e => console.warn('[notif] trigger error:', e.message));
+          if (ctx?.waitUntil) ctx.waitUntil(notifTask);
         }
       }
 
