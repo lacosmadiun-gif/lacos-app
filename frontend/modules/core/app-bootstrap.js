@@ -107,7 +107,8 @@
           async function initPushSubscription() {
             if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
             try {
-              const reg = await navigator.serviceWorker.register('/sw.js');
+              await navigator.serviceWorker.register('/sw.js');
+              const reg = await navigator.serviceWorker.ready;
               const existing = await reg.pushManager.getSubscription();
               if (existing) return; // sudah terdaftar di browser ini
 

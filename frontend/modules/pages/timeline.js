@@ -12,6 +12,7 @@
           // ── Supabase Realtime — auto-refresh kanban saat ada perubahan status ──
           let _tlRtClient = null;
           let _tlRtChannel = null;
+          let _tlRtInitializing = false;
 
           // Notifikasi per role: status → { roles yang diberitahu, pesan }
           const _TL_NOTIF = {
@@ -36,11 +37,13 @@
           }
 
           async function initTimelineRealtime() {
-            if (_tlRtChannel) return;
+            if (_tlRtChannel || _tlRtInitializing) return;
+            _tlRtInitializing = true;
             try {
               await AppModuleLoader.ensureLib(APP_CDN_LIBS.SUPABASE);
               if (!window.supabase?.createClient) return;
               _tlRtClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
                 realtime: { params: { eventsPerSecond: 10 } },
               });
               _tlRtChannel = _tlRtClient.channel('orders-board')
