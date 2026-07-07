@@ -214,7 +214,7 @@
                   ? `<div class="kcard-flags">${flagItems.map(f => `<span class="kcard-flag ${f.done ? 'done' : ''}" title="${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${f.icon}</svg>${f.text ? `<span>${esc(f.text)}</span>` : ''}</span>`).join('')}</div>`
                   : '';
                 const thumbHtml = thumbUrl
-                  ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" loading="lazy" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Gambar</span></div></div>`
+                  ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" loading="lazy" style="max-height:90px;width:100%;object-fit:cover" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Gambar</span></div></div>`
                   : '';
 
                 // Progressive deadline bar
@@ -242,8 +242,10 @@
                     <span class="kcard-nomor">${esc(o.nomor_order)}</span>
                   </div>
                   <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
-                  <div style="margin:4px 0 2px"><span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span></div>
-                  ${Array.isArray(o.labels) && o.labels.length ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin:3px 0">${o.labels.map(l=>`<span style="font-size:10px;padding:1px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600">${esc(l.text)}</span>`).join('')}</div>` : ''}
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px">
+                    <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span>
+                    ${Array.isArray(o.labels) && o.labels.length ? o.labels.map(l=>`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600;white-space:nowrap">${esc(l.text)}</span>`).join('') : ''}
+                  </div>
                   ${thumbHtml}
                   ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
                   <div class="kcard-footer">
