@@ -308,7 +308,7 @@
               ${meta.cta ? `
               <button class="btn btn-sm" ${ctaAttr}
                       onclick="glJeOpenSource(this.dataset.jeSrcType, this.dataset.jeSrcId)"
-                      style="background:var(--acc);color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;border:none;">
+                      style="background:var(--blue);color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;border:none;">
                 ${esc(meta.cta)}
               </button>` : ''}`;
 
