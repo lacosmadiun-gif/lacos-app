@@ -31,6 +31,7 @@
             picker.style.top = (rect.bottom + 4) + 'px';
             picker.style.right = (window.innerWidth - rect.right) + 'px';
             document.body.appendChild(picker);
+            picker.addEventListener('click', e => e.stopPropagation());
             const close = (e) => { if (!picker.contains(e.target) && e.target !== btn) { picker.remove(); document.removeEventListener('click', close); } };
             setTimeout(() => document.addEventListener('click', close), 0);
             if (!LABELS.length) {
