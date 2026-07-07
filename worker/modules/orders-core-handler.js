@@ -785,9 +785,18 @@ export function createOrdersCoreHandler({
             'Authorization': `Bearer ${env.SUPABASE_KEY}`,
           },
           body: JSON.stringify({
-            messages: [{ topic: 'realtime:orders-board', event: 'order_changed', payload: { order_id: id, status: newStatus, nomor_order: updated?.nomor_order || id, changed_by: user?.userId || null } }],
+            messages: [{
+              topic: 'realtime:orders-board',
+              event: 'broadcast',
+              payload: {
+                type: 'broadcast',
+                event: 'order_changed',
+                payload: { order_id: id, status: newStatus, nomor_order: updated?.nomor_order || id, changed_by: user?.userId || null },
+              },
+            }],
           }),
-        }).catch(e => console.warn('[realtime] broadcast gagal:', e.message));
+        }).then(r => { if (!r.ok) r.text().then(t => console.warn('[realtime] broadcast HTTP', r.status, t)); })
+          .catch(e => console.warn('[realtime] broadcast gagal:', e.message));
         if (ctx?.waitUntil) ctx.waitUntil(broadcastTask);
       }
 
