@@ -214,7 +214,7 @@
                   ? `<div class="kcard-flags">${flagItems.map(f => `<span class="kcard-flag ${f.done ? 'done' : ''}" title="${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${f.icon}</svg>${f.text ? `<span>${esc(f.text)}</span>` : ''}</span>`).join('')}</div>`
                   : '';
                 const thumbHtml = thumbUrl
-                  ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" loading="lazy" style="max-height:90px;width:100%;object-fit:cover" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Gambar</span></div></div>`
+                  ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" loading="lazy" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Gambar</span></div></div>`
                   : '';
 
                 // Progressive deadline bar

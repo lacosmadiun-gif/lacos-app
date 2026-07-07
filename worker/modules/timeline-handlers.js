@@ -27,7 +27,7 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
     const idFilter = ids.join(',');
     const [taskRes, attachmentRes, labelRes] = await Promise.all([
       sbFetch(env, `/staff_tasks?entity_type=eq.order&entity_id=in.(${idFilter})&select=entity_id,status`),
-      sbFetch(env, `/order_attachments?order_id=in.(${idFilter})&is_deleted=eq.false&select=id,order_id,file_name,mime_type,trello_url,url,created_at&order=created_at.desc`),
+      sbFetch(env, `/order_attachments?order_id=in.(${idFilter})&is_deleted=eq.false&select=id,order_id,file_name,mime_type,trello_url,url,created_at,sort_order&order=sort_order.asc,created_at.asc`),
       sbFetch(env, `/order_labels?order_id=in.(${idFilter})&select=order_id,labels(id,text,color)`),
     ]);
 

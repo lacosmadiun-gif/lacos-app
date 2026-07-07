@@ -1,3 +1,67 @@
+          let _attDragIdx = null;
+
+          function _renderOrdAttList() {
+            if (!_ojAttachments.length) return '<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>';
+            const firstImgIdx = _ojAttachments.findIndex(a => isOrderImageAttachment(a) && orderAttachmentUrl(a));
+            return _ojAttachments.map((a, attIdx) => {
+              const attUrl = orderAttachmentUrl(a);
+              const canPreviewImage = isOrderImageAttachment(a) && attUrl;
+              const isCover = attIdx === firstImgIdx;
+              const thumbHtml = canPreviewImage
+                ? `<div style="width:40px;height:40px;border-radius:var(--r-sm);overflow:hidden;flex-shrink:0;cursor:pointer;background:var(--bg)" onclick="openOrderAttachmentPreview(${attIdx})" title="Lihat gambar">
+                     <img src="${esc(attUrl)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">
+                   </div>`
+                : `<div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>`;
+              const openControl = attUrl && !canPreviewImage
+                ? `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`
+                : '';
+              const downloadControl = attUrl
+                ? `<button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${attIdx})" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`
+                : '';
+              return `<div draggable="true"
+                ondragstart="attDragStart(${attIdx})"
+                ondragover="event.preventDefault();this.style.outline='2px solid var(--blue)'"
+                ondragleave="this.style.outline=''"
+                ondrop="attDrop(event,${attIdx});this.style.outline=''"
+                style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
+                <span style="cursor:grab;color:var(--text3);font-size:14px;flex-shrink:0;user-select:none;line-height:1" title="Drag untuk ubah urutan">⠿</span>
+                ${thumbHtml}
+                <div style="min-width:0;flex:1">
+                  <div style="display:flex;align-items:center;gap:4px">
+                    <span style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</span>
+                    ${isCover ? `<span style="font-size:9px;font-weight:700;color:var(--blue);background:var(--blue)18;border-radius:3px;padding:1px 5px;flex-shrink:0;white-space:nowrap">Cover</span>` : ''}
+                  </div>
+                  <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+                </div>
+                <div style="display:flex;gap:4px;flex-shrink:0">
+                  ${openControl}
+                  ${downloadControl}
+                  <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')" ${_ordSnapshot ? 'disabled' : ''}>Hapus</button>
+                </div>
+              </div>`;
+            }).join('');
+          }
+
+          function attDragStart(idx) {
+            _attDragIdx = idx;
+          }
+
+          async function attDrop(ev, toIdx) {
+            ev.preventDefault();
+            if (_attDragIdx === null || _attDragIdx === toIdx) { _attDragIdx = null; return; }
+            const arr = [..._ojAttachments];
+            const [moved] = arr.splice(_attDragIdx, 1);
+            arr.splice(toIdx, 0, moved);
+            _attDragIdx = null;
+            _ojAttachments = arr;
+            const listEl = document.getElementById('ord-att-list');
+            if (listEl) listEl.innerHTML = _renderOrdAttList();
+            try {
+              await api('PUT', `/orders/${_oj.id}/attachments/reorder`, { ids: arr.map(a => a.id) });
+              syncTimelineOrderSideData();
+            } catch { toast('Gagal simpan urutan lampiran', 'error'); }
+          }
+
           async function refreshOrdAttachments() {
             if (!_oj?.id) return;
             try {

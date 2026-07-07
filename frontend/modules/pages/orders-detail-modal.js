@@ -820,36 +820,8 @@
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
                 <summary><span>Daftar Lampiran (${_ojAttachments.length})</span></summary>
                 <div class="od-acc-body">
-                  <div style="display:grid;gap:5px">
-                    ${_ojAttachments.length ? _ojAttachments.map((a, attIdx) => {
-                      const attUrl = orderAttachmentUrl(a);
-                      const canPreviewImage = isOrderImageAttachment(a) && attUrl;
-                      const thumbHtml = canPreviewImage
-                        ? `<div style="width:40px;height:40px;border-radius:var(--r-sm);overflow:hidden;flex-shrink:0;cursor:pointer;background:var(--bg)" onclick="openOrderAttachmentPreview(${attIdx})" title="Lihat gambar">
-                             <img src="${esc(attUrl)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">
-                           </div>`
-                        : `<div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>`;
-                      const openControl = attUrl && !canPreviewImage
-                        ? `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`
-                        : '';
-                      const downloadControl = attUrl
-                        ? `<button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${attIdx})" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`
-                        : '';
-                      return `
-                      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
-                        ${thumbHtml}
-                        <div style="min-width:0;flex:1">
-                          <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</div>
-                          <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-                        </div>
-                        <div style="display:flex;gap:4px;flex-shrink:0">
-                          ${openControl}
-                          ${downloadControl}
-                          <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')" ${canManageAttachment ? '' : 'disabled'}>Hapus</button>
-                        </div>
-                      </div>`;
-                    }).join('')
-                    : `<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>`}
+                  <div id="ord-att-list" style="display:grid;gap:5px">
+                    ${_renderOrdAttList()}
                   </div>
                 </div>
               </details>

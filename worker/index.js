@@ -1838,9 +1838,21 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
   const method = request.method;
 
   if (method === 'GET' && !attachmentId) {
-    const { ok: o, data } = await sbFetch(env, `/order_attachments?order_id=eq.${orderId}&is_deleted=eq.false&order=created_at.desc`);
+    const { ok: o, data } = await sbFetch(env, `/order_attachments?order_id=eq.${orderId}&is_deleted=eq.false&order=sort_order.asc,created_at.asc`);
     if (!o) return err('Gagal ambil lampiran', 500, origin);
     return ok(data || [], origin);
+  }
+
+  if (method === 'PUT' && attachmentId === 'reorder') {
+    const body = await request.json().catch(() => null);
+    if (!body || !Array.isArray(body.ids)) return err('ids wajib (array)', 400, origin);
+    await Promise.all(body.ids.map((id, idx) =>
+      sbFetch(env, `/order_attachments?id=eq.${id}&order_id=eq.${orderId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ sort_order: idx }),
+      })
+    ));
+    return ok({ ok: true }, origin);
   }
 
   if (method === 'POST' && !attachmentId) {
@@ -1872,6 +1884,11 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
     if (!up.ok) return err(`Gagal upload ke Trello: ${up.error || up.status}`, 500, origin);
 
     const att = up.data || {};
+    const maxRes = await sbFetch(env, `/order_attachments?order_id=eq.${orderId}&is_deleted=eq.false&select=sort_order&order=sort_order.desc&limit=1`);
+    const nextSort = maxRes.ok && Array.isArray(maxRes.data) && maxRes.data.length
+      ? Number(maxRes.data[0].sort_order ?? 0) + 1
+      : 0;
+
     const payload = {
       order_id: orderId,
       trello_attachment_id: att.id || null,
@@ -1882,6 +1899,7 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
       uploaded_by_user_id: user.userId || null,
       uploaded_by_name: user.nama || user.email || 'Unknown',
       is_deleted: false,
+      sort_order: nextSort,
     };
     const ins = await sbFetch(env, '/order_attachments', { method: 'POST', body: JSON.stringify(payload) });
     if (!ins.ok) {
