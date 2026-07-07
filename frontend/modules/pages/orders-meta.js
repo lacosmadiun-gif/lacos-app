@@ -25,10 +25,10 @@
             const btn = event.currentTarget;
             const picker = document.createElement('div');
             picker.id = 'ord-label-picker';
-            picker.style.cssText = 'position:absolute;z-index:9999;background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:10px;min-width:210px;max-height:360px;overflow-y:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)';
+            picker.style.cssText = 'position:fixed;z-index:30000;background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:10px;min-width:210px;max-height:360px;overflow-y:auto;box-shadow:0 4px 20px rgba(0,0,0,.3)';
             picker.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:4px 0">Memuat...</div>';
             const rect = btn.getBoundingClientRect();
-            picker.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+            picker.style.top = (rect.bottom + 4) + 'px';
             picker.style.right = (window.innerWidth - rect.right) + 'px';
             document.body.appendChild(picker);
             const close = (e) => { if (!picker.contains(e.target) && e.target !== btn) { picker.remove(); document.removeEventListener('click', close); } };
