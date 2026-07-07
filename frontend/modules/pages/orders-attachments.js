@@ -33,10 +33,10 @@
                   </div>
                   <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
                 </div>
+                ${downloadControl}
                 <div style="display:flex;gap:4px;flex-shrink:0">
                   ${openControl}
-                  ${downloadControl}
-                  <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')" ${_ordSnapshot ? 'disabled' : ''}>Hapus</button>
+                  <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')">Hapus</button>
                 </div>
               </div>`;
             }).join('');
