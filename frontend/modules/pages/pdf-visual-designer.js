@@ -55,7 +55,8 @@
                 { key: 'items', label: 'Item invoice', fields: _dsFieldDefs([['nama','Nama item'],['qty','Qty'],['satuan','Satuan'],['harga','Harga'],['subtotal','Subtotal']]) },
               ],
               sph: [
-                { key: 'items', label: 'Item SPH', fields: _dsFieldDefs([['no','No'],['nama_item','Nama item'],['deskripsi','Deskripsi'],['qty','Qty'],['satuan','Satuan'],['harga','Harga'],['subtotal','Subtotal']]) },
+                { key: 'items', label: 'Item SPH', fields: _dsFieldDefs([['no','No'],['nama_item','Nama item'],['deskripsi','Deskripsi'],['spec_bullets','Spesifikasi (bullet)'],['qty','Qty'],['satuan','Satuan'],['harga','Harga'],['subtotal','Subtotal']]) },
+                { key: 'summary_rows', label: 'Ringkasan total', fields: _dsFieldDefs([['label','Label'],['value','Nominal']]) },
               ],
               spk: [
                 { key: 'items', label: 'Item SPK', fields: _dsFieldDefs([['no','No'],['deskripsi','Deskripsi'],['dimensi','Dimensi'],['qty','Qty'],['satuan','Satuan'],['panjang','Panjang'],['lebar','Lebar'],['spesifikasi','Spesifikasi']]) },

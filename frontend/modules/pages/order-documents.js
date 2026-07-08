@@ -44,6 +44,11 @@
           function _sphTextToLines(value) {
             return String(value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
           }
+          function _sphSpecBullets(value) {
+            // Marker pakai middot "·" — jsPDF standard font (WinAnsi) tidak merender "•" (U+2022).
+            const lines = Array.isArray(value) ? value : _sphTextToLines(value);
+            return lines.filter(Boolean).map(s => '·  ' + s).join('\n');
+          }
           function buildOrderPdfData(docType = 'invoice') {
             if (!_oj) return null;
             const sub = _ojItems.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
@@ -78,6 +83,7 @@
                 deskripsi: it.nama || '',
                 specification: specLines,
                 spesifikasi: specLines.join('\n'),
+                spec_bullets: _sphSpecBullets(specLines),
                 qty,
                 satuan: it.satuan || 'pcs',
                 harga: _orderDocMoney(harga),
@@ -92,6 +98,26 @@
                 is_jasa_inhouse: _isJasaDoc && _jasaTypeDoc === 'in-house',
               };
             });
+            const introLines = [
+              'Bersama ini kami sampaikan Surat Penawaran Harga sesuai permintaan yang kami terima.',
+              'Berikut kami sampaikan penawaran harga beserta spesifikasi pekerjaan tersebut:'
+            ];
+            const closingLines = [
+              'Demikian Surat Penawaran ini kami sampaikan. Besar harapan kami agar penawaran ini disetujui dan terjalin kerja sama yang saling menguntungkan untuk ke depannya.',
+              'Atas kesempatan dan kepercayaan yang diberikan, kami ucapkan terima kasih.'
+            ];
+            const termsLines = [
+              'Harga berlaku sampai tanggal yang tercantum pada dokumen.',
+              'Harga dapat berubah jika spesifikasi, material, atau quantity berubah.',
+              'Produksi dimulai setelah desain, spesifikasi, dan pembayaran awal disetujui.',
+            ];
+            const summaryRows = [{ label: 'Sub Total', value: _orderDocMoney(sub) }];
+            if (discNom > 0) summaryRows.push({ label: discFlat > 0 ? 'Diskon' : ('Diskon (' + discPct + '%)'), value: '- ' + _orderDocMoney(discNom) });
+            if (ppnPdf || pphPdf) summaryRows.push({ label: 'DPP', value: _orderDocMoney(dppPdf) });
+            if (ppnPdf) summaryRows.push({ label: 'PPN 11%', value: '+ ' + _orderDocMoney(ppnAmtPdf) });
+            if (pphPdf) summaryRows.push({ label: 'PPh 23 (2%)', value: '- ' + _orderDocMoney(pphAmtPdf) });
+            summaryRows.push({ label: 'TOTAL', value: _orderDocMoney(total) });
+            const signerCity = 'Madiun';
             return {
               doc_type: docType,
               company_name: 'Lacos Advertising',
@@ -135,19 +161,17 @@
               catatan: _oj.catatan || '',
               operator: currentEmail || '',
               payments: _ojPays.map(p => ({ tipe: p.tipe, nominal: _orderDocMoney(p.nominal) })),
-              intro_lines: [
-                'Bersama ini kami sampaikan Surat Penawaran untuk Signage sesuai permintaan yang kami terima.',
-                'Berikut Penawaran dan Spesifikasi Pekerjaan tersebut:'
-              ],
-              closing_lines: [
-                'Demikian Surat Penawaran ini kami sampaikan untuk pertimbangan Bapak/Ibu. Kami berharap penawaran ini disetujui dan dapat terjalin kerja sama yang saling menguntungkan.',
-                'Kami siap memberikan layanan terbaik. Terima kasih atas kesempatan dan kepercayaan yang diberikan.'
-              ],
-              terms: [
-                'Harga berlaku sampai tanggal yang tercantum pada dokumen.',
-                'Harga dapat berubah jika spesifikasi, material, atau quantity berubah.',
-                'Produksi dimulai setelah desain, spesifikasi, dan pembayaran awal disetujui.',
-              ],
+              intro_lines: introLines,
+              intro_text: introLines.join(' '),
+              closing_lines: closingLines,
+              closing_text: closingLines.join(' '),
+              terms: termsLines,
+              terbilang_hash: '# ' + _orderDocTerbilang(total) + ' #',
+              summary_rows: summaryRows,
+              company_address: 'Jl. Panti Karya No. 11, Taman, Mojorejo Madiun 63139',
+              company_contact: 'WA 081803390888   ·   lacosmadiun@gmail.com',
+              signer_city: signerCity,
+              tempat_tanggal: signerCity + ', ' + _orderDocDate(new Date()),
             };
           }
           async function printNota() {
@@ -277,6 +301,7 @@
                 satuan: unit,
                 specification: _sphTextToLines(specText),
                 spesifikasi: specText.trim(),
+                spec_bullets: _sphSpecBullets(specText),
               };
             });
             return data;
