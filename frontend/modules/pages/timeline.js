@@ -148,6 +148,7 @@
           ];
 
           function rTimeline() {
+            document.body.classList.toggle('tl-kanban-mode', _tlView === 'kanban');
             if (_tlView === 'calendar') { rTimelineCalendar(); return; }
             const boardEl = document.getElementById('kanban-board');
             if (!boardEl) return;
@@ -269,7 +270,10 @@
                   </div>
                   <span class="kanban-col-cnt" style="background:${col.color}20;color:${col.color}">${items.length}</span>
                 </div>
-                ${cards || `<div style="padding:18px 12px;text-align:center;color:var(--text3);font-size:11px;">Kosong</div>`}
+                <div class="kanban-col-body">
+                  ${cards || `<div class="kanban-col-empty">Kosong</div>`}
+                </div>
+                <div class="kanban-col-ft"></div>
               </div>`;
             }).join('');
           }
@@ -287,6 +291,7 @@
 
           function setTlView(v) {
             _tlView = v;
+            document.body.classList.toggle('tl-kanban-mode', v === 'kanban');
             document.querySelectorAll('#tl-view-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
             const kb = document.getElementById('kanban-board');
             const cal = document.getElementById('tl-calendar');
