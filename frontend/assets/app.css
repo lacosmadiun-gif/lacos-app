@@ -789,7 +789,7 @@
     .tb-icon-btn:hover { background: var(--card2); color: var(--text2); }
     .tb-icon-btn.on { background: var(--card2); color: var(--text); }
     .tb-notif-badge {
-      position: absolute; top: 5px; right: 5px;
+      position: absolute; top: 8px; right: 6px;
       width: 7px; height: 7px; border-radius: 50%;
       background: var(--accent); border: 1.5px solid var(--bg2);
     }
@@ -839,7 +839,7 @@
     .tb-dd-danger { color: var(--accent2); }
     .tb-dd-danger:hover { background: var(--accent-dim); color: var(--accent2); }
     .tb-dd-danger svg, .tb-dd-danger:hover svg { color: var(--accent2); }
-    .tb-dd-notif { width: 300px; }
+    .tb-dd-notif { width: 300px; top: calc(100% + 9px); }
     .tb-notif-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px 9px; border-bottom: 1px solid var(--border); }
     .tb-notif-title { font-size: 12px; font-weight: 700; }
     .tb-notif-clear { font-size: 10.5px; font-weight: 600; color: var(--text3); cursor: pointer; border: none; background: none; font-family: var(--font); padding: 0; }
