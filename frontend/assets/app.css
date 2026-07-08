@@ -1093,6 +1093,7 @@
     /* ── Kanban Timeline ── */
     .kanban-col { flex: 0 0 304px; width: 304px; min-width: 304px; max-width: 304px; display: flex; flex-direction: column; background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: var(--r2); padding: 10px; gap: 8px; }
     .kanban-col-body { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; padding-right: 2px; }
+    .kanban-col-body > * { flex-shrink: 0; }
     .kanban-col-body::-webkit-scrollbar { width: 3px; }
     .kanban-col-body::-webkit-scrollbar-track { background: transparent; }
     .kanban-col-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
