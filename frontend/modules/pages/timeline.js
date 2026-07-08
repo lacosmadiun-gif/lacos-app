@@ -269,7 +269,9 @@
                   </div>
                   <span class="kanban-col-cnt" style="background:${col.color}20;color:${col.color}">${items.length}</span>
                 </div>
-                ${cards || `<div style="padding:18px 12px;text-align:center;color:var(--text3);font-size:11px;">Kosong</div>`}
+                <div class="kanban-col-body">
+                  ${cards || `<div class="kanban-col-empty">Kosong</div>`}
+                </div>
               </div>`;
             }).join('');
           }
