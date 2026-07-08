@@ -148,6 +148,7 @@
           ];
 
           function rTimeline() {
+            document.body.classList.toggle('tl-kanban-mode', _tlView === 'kanban');
             if (_tlView === 'calendar') { rTimelineCalendar(); return; }
             const boardEl = document.getElementById('kanban-board');
             if (!boardEl) return;
@@ -289,6 +290,7 @@
 
           function setTlView(v) {
             _tlView = v;
+            document.body.classList.toggle('tl-kanban-mode', v === 'kanban');
             document.querySelectorAll('#tl-view-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
             const kb = document.getElementById('kanban-board');
             const cal = document.getElementById('tl-calendar');
