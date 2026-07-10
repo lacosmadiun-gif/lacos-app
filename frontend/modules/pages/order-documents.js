@@ -46,8 +46,13 @@
           }
           function _sphSpecBullets(value) {
             // Marker pakai middot "·" — jsPDF standard font (WinAnsi) tidak merender "•" (U+2022).
+            // Strip marker yang mungkin sudah diketik user (-, •, ·, *) biar tidak dobel.
             const lines = Array.isArray(value) ? value : _sphTextToLines(value);
-            return lines.filter(Boolean).map(s => '·  ' + s).join('\n');
+            return lines
+              .map(s => String(s).replace(/^\s*[-•·*▪]\s*/, '').trim())
+              .filter(Boolean)
+              .map(s => '·  ' + s)
+              .join('\n');
           }
           function buildOrderPdfData(docType = 'invoice') {
             if (!_oj) return null;
@@ -111,11 +116,16 @@
               'Harga dapat berubah jika spesifikasi, material, atau quantity berubah.',
               'Produksi dimulai setelah desain, spesifikasi, dan pembayaran awal disetujui.',
             ];
-            const summaryRows = [{ label: 'Sub Total', value: _orderDocMoney(sub) }];
-            if (discNom > 0) summaryRows.push({ label: discFlat > 0 ? 'Diskon' : ('Diskon (' + discPct + '%)'), value: '- ' + _orderDocMoney(discNom) });
-            if (ppnPdf || pphPdf) summaryRows.push({ label: 'DPP', value: _orderDocMoney(dppPdf) });
-            if (ppnPdf) summaryRows.push({ label: 'PPN 11%', value: '+ ' + _orderDocMoney(ppnAmtPdf) });
-            if (pphPdf) summaryRows.push({ label: 'PPh 23 (2%)', value: '- ' + _orderDocMoney(pphAmtPdf) });
+            // Sub Total + breakdown hanya muncul kalau ada diskon/PPN/PPh; kalau tidak, cukup TOTAL.
+            const hasAdjust = discNom > 0 || ppnPdf || pphPdf;
+            const summaryRows = [];
+            if (hasAdjust) {
+              summaryRows.push({ label: 'Sub Total', value: _orderDocMoney(sub) });
+              if (discNom > 0) summaryRows.push({ label: discFlat > 0 ? 'Diskon' : ('Diskon (' + discPct + '%)'), value: '- ' + _orderDocMoney(discNom) });
+              if (ppnPdf || pphPdf) summaryRows.push({ label: 'DPP', value: _orderDocMoney(dppPdf) });
+              if (ppnPdf) summaryRows.push({ label: 'PPN 11%', value: '+ ' + _orderDocMoney(ppnAmtPdf) });
+              if (pphPdf) summaryRows.push({ label: 'PPh 23 (2%)', value: '- ' + _orderDocMoney(pphAmtPdf) });
+            }
             summaryRows.push({ label: 'TOTAL', value: _orderDocMoney(total) });
             const signerCity = 'Madiun';
             return {
@@ -166,7 +176,6 @@
               closing_lines: closingLines,
               closing_text: closingLines.join(' '),
               terms: termsLines,
-              terbilang_hash: '# ' + _orderDocTerbilang(total) + ' #',
               summary_rows: summaryRows,
               company_address: 'Jl. Panti Karya No. 11, Taman, Mojorejo Madiun 63139',
               company_contact: 'WA 081803390888   ·   lacosmadiun@gmail.com',
