@@ -25,6 +25,7 @@
       design_review: { label: 'Setujui Desain', next: 'design_approved' },
       production_done: { label: 'Mulai Finalisasi', next: 'handover_pending' },
       handover_pending: { label: 'Diambil Customer', next: 'picked_up' },
+      installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
       picked_up: { label: 'Tutup Order', next: 'done' },
       installation_done: { label: 'Tutup Order', next: 'done' },
     },
