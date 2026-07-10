@@ -276,7 +276,9 @@
           function rOrdSummary() {
             const el = document.getElementById('ord-summary');
             if (!el) return;
-            const piutang = _ordRows.reduce((s, o) => o.status === 'cancelled' ? s : s + Math.max(0, (Number(o._total) || 0) - (Number(o._paid) || 0)), 0);
+            // Order belum dikonfirmasi (draft/negosiasi) & batal tidak dihitung sebagai piutang.
+            const _piutangSkip = new Set(['cancelled', 'draft', 'negotiation']);
+            const piutang = _ordRows.reduce((s, o) => _piutangSkip.has(o.status) ? s : s + Math.max(0, (Number(o._total) || 0) - (Number(o._paid) || 0)), 0);
             const aktif = _ordCounts.aktif ?? 0;
             const done  = _ordCounts.done  ?? 0;
             const allChips = [
