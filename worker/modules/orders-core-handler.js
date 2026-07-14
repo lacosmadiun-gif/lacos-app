@@ -828,8 +828,14 @@ export function createOrdersCoreHandler({
         }
       }
 
-      // Broadcast ke Supabase Realtime agar semua klien langsung refresh timeline
-      if (newStatus && oldStatus !== newStatus) {
+      // Broadcast ke Supabase Realtime agar semua klien langsung refresh timeline.
+      // Dikirim saat status berubah ATAU field yang tampil di board/modal berubah
+      // (catatan/deskripsi, customer, deadline) — `change` membedakan keduanya
+      // supaya klien tidak salah menampilkan notifikasi status.
+      const bcStatusChanged = !!newStatus && oldStatus !== newStatus;
+      const bcFieldsChanged = ['catatan', 'customer_nama', 'deadline', 'deadline_time']
+        .some(k => typeof body[k] !== 'undefined');
+      if (bcStatusChanged || bcFieldsChanged) {
         const broadcastTask = fetch(`${env.SUPABASE_URL}/realtime/v1/api/broadcast`, {
           method: 'POST',
           headers: {
@@ -841,7 +847,13 @@ export function createOrdersCoreHandler({
             messages: [{
               topic: 'orders-board',
               event: 'order_changed',
-              payload: { order_id: id, status: newStatus, nomor_order: updated?.nomor_order || id, changed_by: user?.userId || null },
+              payload: {
+                order_id: id,
+                status: newStatus || updated?.status || oldStatus || null,
+                nomor_order: updated?.nomor_order || id,
+                changed_by: user?.userId || null,
+                change: bcStatusChanged ? 'status' : 'fields',
+              },
             }],
           }),
         }).then(r => { if (!r.ok) r.text().then(t => console.warn('[realtime] broadcast HTTP', r.status, t)); })

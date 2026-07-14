@@ -28,13 +28,42 @@
           function _tlHandleBroadcast(ev) {
             refreshTimelineNowGuarded();
             refreshNotifications().catch(() => {});
-            const { status, nomor_order, changed_by } = ev?.payload || {};
+            const { status, nomor_order, changed_by, order_id, change } = ev?.payload || {};
+            _tlRefreshOpenOrdModal(order_id, changed_by);
             // Jangan notif user yang melakukan perubahan itu sendiri
             if (changed_by && changed_by === _currentUserId) return;
+            // Edit field (deskripsi/customer/deadline) tanpa ganti status → tanpa toast
+            if (change === 'fields') return;
             const notif = _TL_NOTIF[status];
             if (notif && notif.roles.includes(_userRole)) {
               toast(notif.msg(nomor_order || 'order'), 'info');
             }
+          }
+
+          // Modal order dari timeline yang lagi terbuka ikut di-refresh saat broadcast masuk —
+          // deskripsi/status yang diubah user lain langsung kelihatan tanpa tutup-buka modal.
+          async function _tlRefreshOpenOrdModal(orderId, changedBy) {
+            if (!orderId || _oj?.id !== orderId) return;
+            if (_ordModalSource !== 'timeline') return;               // modal penjualan banyak form edit — jangan stomp
+            if (changedBy && changedBy === _currentUserId) return;    // perubahan sendiri sudah dirender lokal
+            const modalEl = document.getElementById('mo-ord');
+            if (!modalEl?.classList.contains('on')) return;
+            // Jangan timpa ketikan user — skip kalau ada input/editor aktif di dalam modal
+            const ae = document.activeElement;
+            if (ae && modalEl.contains(ae) && (ae.matches('input,textarea,select') || ae.isContentEditable)) return;
+            try {
+              const [freshRes, tlRes] = await Promise.allSettled([
+                api('GET', `/orders/${orderId}`),
+                api('GET', `/orders/${orderId}/timeline`),
+              ]);
+              const fresh = freshRes.status === 'fulfilled' ? freshRes.value : null;
+              if (!fresh?.id || _oj?.id !== fresh.id) return;          // modal keburu ganti order
+              _oj = setState('_oj', { ..._oj, ...fresh });
+              const i = ORDERS.findIndex(o => o.id === fresh.id);
+              if (i >= 0) ORDERS[i] = { ...ORDERS[i], ...fresh };
+              if (tlRes.status === 'fulfilled' && Array.isArray(tlRes.value)) _ojTimeline = tlRes.value;
+              renderOrdModal();
+            } catch { /* silent — refresh board tetap jalan */ }
           }
 
           async function initTimelineRealtime() {
