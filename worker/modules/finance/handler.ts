@@ -1119,18 +1119,21 @@ export function createFinanceHandler({
       // Embed journal_lines filtered by coa_id — avoids in.(uuid-list) URL length limit
       const { data: jeData } = await sbFetch(
         env,
-        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc&select=id,tanggal,nomor,journal_lines(debit,kredit,keterangan)&journal_lines.coa_id=eq.${coaId}&limit=5000`,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc&select=id,tanggal,nomor,source_type,source_id,journal_lines(debit,kredit,keterangan)&journal_lines.coa_id=eq.${coaId}&limit=5000`,
       );
 
-      type JeWithLines = { id: string; tanggal: string; nomor: string; journal_lines?: Array<{ debit: number | string; kredit: number | string; keterangan: string | null }> };
+      type JeWithLines = { id: string; tanggal: string; nomor: string; source_type: string | null; source_id: string | null; journal_lines?: Array<{ debit: number | string; kredit: number | string; keterangan: string | null }> };
       const glLines = asArray<JeWithLines>(jeData)
         .filter(je => je.journal_lines && je.journal_lines.length > 0)
         .flatMap(je => (je.journal_lines || []).map(l => ({
-          tanggal:    je.tanggal,
-          nomor_je:   je.nomor,
-          debit:      l.debit,
-          kredit:     l.kredit,
-          keterangan: l.keterangan,
+          tanggal:     je.tanggal,
+          nomor_je:    je.nomor,
+          debit:       l.debit,
+          kredit:      l.kredit,
+          keterangan:  l.keterangan,
+          source_type: je.source_type,
+          source_id:   je.source_id,
+          je_id:       je.id,
         })))
         .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.nomor_je.localeCompare(b.nomor_je));
 

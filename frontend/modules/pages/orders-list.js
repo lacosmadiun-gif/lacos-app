@@ -20,7 +20,17 @@
           const ORD_NEXT_MAP = window.AppWorkflow?.ORDER_NEXT_MAP || {
             // role → { fromStatus: { label, next } }
             cs: {
-              draft:                  { label: 'Mulai Negosiasi',     next: 'negotiation' },
+              draft:                  { label: 'Konfirmasi Order',    next: 'confirmed' },
+              negotiation:            { label: 'Konfirmasi Order',    next: 'confirmed' },
+              design_review:          { label: 'Setujui Desain',      next: 'design_approved' },
+              production_done:        { label: 'Mulai Finalisasi',    next: 'handover_pending' },
+              handover_pending:       { label: 'Diambil Customer',    next: 'picked_up' },
+              installation_scheduled: { label: 'Pemasangan Selesai',  next: 'installation_done' },
+              picked_up:              { label: 'Tutup Order',         next: 'done' },
+              installation_done:      { label: 'Tutup Order',         next: 'done' },
+            },
+            cs_direct: {
+              draft:                  { label: 'Konfirmasi Order',    next: 'confirmed' },
               negotiation:            { label: 'Konfirmasi Order',    next: 'confirmed' },
               design_review:          { label: 'Setujui Desain',      next: 'design_approved' },
               production_done:        { label: 'Mulai Finalisasi',    next: 'handover_pending' },
@@ -57,8 +67,9 @@
           }
           function _updOrdTotal() {
             const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
+            const flat = Number(_oj.diskon_flat) || 0;
             const pct = _oj.diskon || 0;
-            _oj._total = sub * (1 - pct / 100);
+            _oj._total = flat > 0 ? Math.max(0, sub - flat) : sub * (1 - pct / 100);
             const i = ORDERS.findIndex((o) => o.id === _oj.id);
             if (i >= 0) ORDERS[i]._total = _oj._total;
             const ri = _ordRows.findIndex((o) => o.id === _oj.id);
@@ -265,7 +276,9 @@
           function rOrdSummary() {
             const el = document.getElementById('ord-summary');
             if (!el) return;
-            const piutang = _ordRows.reduce((s, o) => o.status === 'cancelled' ? s : s + Math.max(0, (Number(o._total) || 0) - (Number(o._paid) || 0)), 0);
+            // Order belum dikonfirmasi (draft/negosiasi) & batal tidak dihitung sebagai piutang.
+            const _piutangSkip = new Set(['cancelled', 'draft', 'negotiation']);
+            const piutang = _ordRows.reduce((s, o) => _piutangSkip.has(o.status) ? s : s + Math.max(0, (Number(o._total) || 0) - (Number(o._paid) || 0)), 0);
             const aktif = _ordCounts.aktif ?? 0;
             const done  = _ordCounts.done  ?? 0;
             const allChips = [

@@ -156,13 +156,28 @@
             const ri = _ordRows.findIndex((o) => o.id === _oj.id);
             if (ri >= 0) _ordRows[ri]._paid = paid;
           }
+          let _ordDiscMode = 'pct'; // 'pct' | 'flat'
+          let _ordDiscModeOrderId = null;
+
+          function ordDiscMode(mode) {
+            _ordDiscMode = mode;
+            renderOrdModal();
+          }
+
           async function saveOrdDiskon(val) {
-            const pct = Math.min(100, Math.max(0, parseFloat(val) || 0));
             try {
-              await api('PUT', `/orders/${_oj.id}`, { diskon: pct });
-              _oj.diskon = pct;
+              if (_ordDiscMode === 'flat') {
+                const flat = Math.max(0, parseFloat(val) || 0);
+                await api('PUT', `/orders/${_oj.id}`, { diskon_flat: flat, diskon: 0 });
+                _oj.diskon_flat = flat;
+                _oj.diskon = 0;
+              } else {
+                const pct = Math.min(100, Math.max(0, parseFloat(val) || 0));
+                await api('PUT', `/orders/${_oj.id}`, { diskon: pct, diskon_flat: 0 });
+                _oj.diskon = pct;
+                _oj.diskon_flat = 0;
+              }
               _updOrdTotal();
-              // Reset snapshot flags since this is edit action
               _ordSnapshot = setState('_ordSnapshot', false);
               _backToPembukuan = false;
               renderOrdModal();

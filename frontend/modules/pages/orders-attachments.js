@@ -1,3 +1,139 @@
+          let _attDrag = null;
+
+          function _renderOrdAttList() {
+            if (!_ojAttachments.length) return '<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>';
+            if (!document.getElementById('att-drag-style')) {
+              const s = document.createElement('style');
+              s.id = 'att-drag-style';
+              s.textContent = '.att-placeholder{opacity:.15!important;background:transparent!important;border:1.5px dashed var(--border2)!important;}';
+              document.head.appendChild(s);
+            }
+            const firstImgIdx = _ojAttachments.findIndex(a => isOrderImageAttachment(a) && orderAttachmentUrl(a));
+            return _ojAttachments.map((a, attIdx) => {
+              const attUrl = orderAttachmentUrl(a);
+              const canPreviewImage = isOrderImageAttachment(a) && attUrl;
+              const isCover = attIdx === firstImgIdx;
+              const thumbHtml = canPreviewImage
+                ? `<div style="width:40px;height:40px;border-radius:var(--r-sm);overflow:hidden;flex-shrink:0;cursor:pointer;background:var(--bg)" onclick="openOrderAttachmentPreview(${attIdx})" title="Lihat gambar">
+                     <img src="${esc(attUrl)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">
+                   </div>`
+                : `<div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>`;
+              const openControl = attUrl && !canPreviewImage
+                ? `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`
+                : '';
+              const downloadControl = attUrl
+                ? `<button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${attIdx})" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`
+                : '';
+              return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
+                <span style="cursor:grab;color:var(--text3);font-size:14px;flex-shrink:0;user-select:none;line-height:1;touch-action:none" title="Drag untuk ubah urutan" onpointerdown="attDragHandleDown(event,${attIdx})">⠿</span>
+                ${thumbHtml}
+                <div style="min-width:0;flex:1">
+                  <div style="display:flex;align-items:center;gap:4px">
+                    <span style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</span>
+                    ${isCover ? `<span style="font-size:9px;font-weight:700;color:var(--blue);background:var(--blue)18;border-radius:3px;padding:1px 5px;flex-shrink:0;white-space:nowrap">Cover</span>` : ''}
+                  </div>
+                  <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+                </div>
+                ${downloadControl}
+                <div style="display:flex;gap:4px;flex-shrink:0">
+                  ${openControl}
+                  <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')">Hapus</button>
+                </div>
+              </div>`;
+            }).join('');
+          }
+
+          function attDragHandleDown(ev, idx) {
+            ev.preventDefault();
+            if (_attDrag) return;
+            const listEl = document.getElementById('ord-att-list');
+            if (!listEl) return;
+            const itemEls = Array.from(listEl.children);
+            const srcEl = itemEls[idx];
+            if (!srcEl) return;
+
+            const cachedRects = itemEls.map(el => el.getBoundingClientRect());
+            const rect = cachedRects[idx];
+            const offsetY = ev.clientY - rect.top;
+            const offsetX = ev.clientX - rect.left;
+
+            const clone = srcEl.cloneNode(true);
+            clone.style.cssText = srcEl.style.cssText + `;position:fixed;top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;z-index:99999;pointer-events:none;transform:scale(1.04) rotate(1.2deg);box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:.97;transition:transform .12s ease,box-shadow .12s ease`;
+            document.body.appendChild(clone);
+
+            srcEl.classList.add('att-placeholder');
+            itemEls.forEach((el, i) => { if (i !== idx) el.style.transition = 'transform .18s cubic-bezier(.4,0,.2,1)'; });
+
+            _attDrag = { idx, toIdx: idx, clone, srcEl, listEl, itemEls, cachedRects, offsetY, offsetX };
+
+            if (navigator.vibrate) navigator.vibrate(28);
+            document.addEventListener('pointermove', _attPtrMove, { passive: false });
+            document.addEventListener('pointerup', _attPtrUp, { once: true });
+            document.addEventListener('pointercancel', _attPtrUp, { once: true });
+          }
+
+          function _attPtrMove(ev) {
+            if (!_attDrag) return;
+            ev.preventDefault();
+            const { clone, itemEls, idx, cachedRects, offsetY, offsetX } = _attDrag;
+
+            clone.style.top = (ev.clientY - offsetY) + 'px';
+            clone.style.left = (ev.clientX - offsetX) + 'px';
+
+            const cloneMidY = ev.clientY - offsetY + cachedRects[idx].height / 2;
+            let newToIdx = 0, bestDist = Infinity;
+            for (let i = 0; i < itemEls.length; i++) {
+              const r = cachedRects[i];
+              const d = Math.abs(cloneMidY - (r.top + r.height / 2));
+              if (d < bestDist) { bestDist = d; newToIdx = i; }
+            }
+            if (newToIdx === _attDrag.toIdx) return;
+            _attDrag.toIdx = newToIdx;
+
+            const shiftH = cachedRects[idx].height + 5;
+            itemEls.forEach((el, i) => {
+              if (i === idx) return;
+              let shift = 0;
+              if (idx < newToIdx && i > idx && i <= newToIdx) shift = -shiftH;
+              else if (idx > newToIdx && i >= newToIdx && i < idx) shift = shiftH;
+              el.style.transform = shift ? `translateY(${shift}px)` : '';
+            });
+          }
+
+          async function _attPtrUp() {
+            if (!_attDrag) return;
+            document.removeEventListener('pointermove', _attPtrMove);
+
+            const { clone, srcEl, itemEls, idx, toIdx, cachedRects } = _attDrag;
+            _attDrag = null;
+
+            const targetRect = cachedRects[toIdx];
+            clone.style.transition = 'top .14s ease,left .14s ease,transform .14s ease,opacity .1s ease';
+            clone.style.top = targetRect.top + 'px';
+            clone.style.left = targetRect.left + 'px';
+            clone.style.transform = 'scale(1) rotate(0deg)';
+            clone.style.opacity = '0';
+
+            await new Promise(r => setTimeout(r, 150));
+            clone.remove();
+
+            srcEl.classList.remove('att-placeholder');
+            itemEls.forEach(el => { el.style.transform = ''; el.style.transition = ''; });
+
+            if (idx !== toIdx) {
+              const arr = [..._ojAttachments];
+              const [moved] = arr.splice(idx, 1);
+              arr.splice(toIdx, 0, moved);
+              _ojAttachments = arr;
+              const listElFresh = document.getElementById('ord-att-list');
+              if (listElFresh) listElFresh.innerHTML = _renderOrdAttList();
+              try {
+                await api('PUT', `/orders/${_oj.id}/attachments/reorder`, { ids: arr.map(a => a.id) });
+                syncTimelineOrderSideData();
+              } catch { toast('Gagal simpan urutan lampiran', 'error'); }
+            }
+          }
+
           async function refreshOrdAttachments() {
             if (!_oj?.id) return;
             try {
@@ -17,7 +153,7 @@
             if (!a) return '';
             if (a.url) return a.url;
             if (a.file_url) return a.file_url;
-            if (isOrderImageAttachment(a) && a.id && orderId) return `${WORKER_URL}/orders/${orderId}/attachments/${a.id}/image`;
+            if (a.id && orderId) return `${WORKER_URL}/orders/${orderId}/attachments/${a.id}/image`;
             return a.trello_url || '';
           }
 

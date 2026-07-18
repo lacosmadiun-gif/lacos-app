@@ -43,6 +43,15 @@
               _backToPembukuan = false;
             }
             if (!ACCOUNTS.length) await loadAkun().catch(() => { });
+            if (!LABELS.length) {
+              api('GET', '/labels').then(d => { if (Array.isArray(d)) LABELS = d; }).catch(() => {});
+            }
+            _ojLabels = [];
+            api('GET', `/orders/${id}/labels`).then(d => {
+              _ojLabels = Array.isArray(d) ? d : [];
+              const wrap = document.getElementById('ord-labels-wrap');
+              if (wrap) wrap.innerHTML = _renderOrdLabelPills();
+            }).catch(() => {});
             const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes] = await Promise.allSettled([
               api('GET', `/orders/${id}/items`),
               api('GET', `/orders/${id}/payments`),
@@ -301,7 +310,10 @@
             // satuan hasil hitung P×L) merembes ke form pembayaran yang tidak support desimal.
             const sub = Math.round(_ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0));
             const discPct = o.diskon || 0;
-            const discNom = Math.round(sub * discPct / 100);
+            const discFlat = Number(o.diskon_flat) || 0;
+            if (_ordDiscModeOrderId !== o.id) { _ordDiscMode = discFlat > 0 ? 'flat' : 'pct'; _ordDiscModeOrderId = o.id; }
+            const discMode = _ordDiscMode;
+            const discNom = discMode === 'flat' ? Math.round(Math.min(discFlat, sub)) : Math.round(sub * discPct / 100);
             const dpp = sub - discNom;
             const taxPpn = !!(o.tax_ppn);
             const taxPph = !!(o.tax_pph);
@@ -434,7 +446,7 @@
                   </span>
                   ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
                   <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
-                  <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || 'pcs'))}</span>
+                  <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || (it.tipe === 'material' ? (M.find(m => String(m.id) === String(it.ref_id))?.u || 'pcs') : 'pcs')))}</span>
                   ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="1" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
                   ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
                   <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
@@ -444,7 +456,8 @@
               const subAmt = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
               const margin = it.harga_satuan && hppAmt > 0 ? Math.round((1 - hppAmt / subAmt) * 100) : null;
               const qtyVal = itDim ? (it.jumlah || 1) : it.qty;
-              const unitVal = itDim ? 'pcs' : (it.satuan || 'pcs');
+              const itMat = it.tipe === 'material' && it.ref_id ? M.find(m => String(m.id) === String(it.ref_id)) : null;
+              const unitVal = itDim ? 'pcs' : (it.satuan || itMat?.u || 'pcs');
               // Enrich with product service-type from in-memory PRODUCTS array
               const _itProd = it.tipe !== 'material' && it.ref_id
                 ? (PRODUCTS || []).find(p => p.id === it.ref_id)
@@ -483,7 +496,7 @@
               : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN 11%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<input id="ord-disc-input" type="number" min="0" max="100" step="any" value="${discPct}" class="spn" style="width:44px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">%</span><span style="color:var(--danger-soft)">${discPct > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discPct > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon (${discPct}%)</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
@@ -725,7 +738,7 @@
                   <input class="inp" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
                     onblur="saveOrdEmail(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                 </div>
-                <div style="display:flex;align-items:center;justify-content:space-between">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
                   ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : '<span></span>'}
                   <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
                 </div>
@@ -807,36 +820,8 @@
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
                 <summary><span>Daftar Lampiran (${_ojAttachments.length})</span></summary>
                 <div class="od-acc-body">
-                  <div style="display:grid;gap:5px">
-                    ${_ojAttachments.length ? _ojAttachments.map((a, attIdx) => {
-                      const attUrl = orderAttachmentUrl(a);
-                      const canPreviewImage = isOrderImageAttachment(a) && attUrl;
-                      const thumbHtml = canPreviewImage
-                        ? `<div style="width:40px;height:40px;border-radius:var(--r-sm);overflow:hidden;flex-shrink:0;cursor:pointer;background:var(--bg)" onclick="openOrderAttachmentPreview(${attIdx})" title="Lihat gambar">
-                             <img src="${esc(attUrl)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">
-                           </div>`
-                        : `<div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>`;
-                      const openControl = attUrl && !canPreviewImage
-                        ? `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`
-                        : '';
-                      const downloadControl = attUrl
-                        ? `<button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${attIdx})" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>`
-                        : '';
-                      return `
-                      <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
-                        ${thumbHtml}
-                        <div style="min-width:0;flex:1">
-                          <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</div>
-                          <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-                        </div>
-                        <div style="display:flex;gap:4px;flex-shrink:0">
-                          ${openControl}
-                          ${downloadControl}
-                          <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')" ${canManageAttachment ? '' : 'disabled'}>Hapus</button>
-                        </div>
-                      </div>`;
-                    }).join('')
-                    : `<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>`}
+                  <div id="ord-att-list" style="display:grid;gap:5px">
+                    ${_renderOrdAttList()}
                   </div>
                 </div>
               </details>
@@ -869,12 +854,26 @@
                     <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
                   </div>
                 </div>
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                    <span class="od-section-title" style="margin:0">Label</span>
+                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                  </div>
+                  <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
+                </div>
                 ${railFooterHtml}`;
               } else {
                 railHtml = `
                 <div class="od-rail-kpis">
                   <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
                   <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
+                </div>
+                <div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                    <span class="od-section-title" style="margin:0">Label</span>
+                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                  </div>
+                  <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>
                 ${showFinanceValues ? `<div>
                   <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>

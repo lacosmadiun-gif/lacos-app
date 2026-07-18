@@ -96,11 +96,28 @@
           async function saveOrdCustomer(nama, custId) {
             if (!_oj) return;
             const trimmed = String(nama || '').trim();
-            const cust = custId
+            let cust = custId
               ? CUSTOMERS.find((c) => String(c.id) === String(custId))
               : CUSTOMERS.find(
                 (c) => String(c.nama || '').toLowerCase() === trimmed.toLowerCase(),
               );
+            if (!cust && trimmed && !custId) {
+              if (!_oj.customer_id) {
+                // Walk-in baru: auto-create customer
+                try {
+                  const newCust = await api('POST', '/customers', { nama: trimmed });
+                  if (newCust?.id) { CUSTOMERS.unshift(newCust); cust = newCust; }
+                } catch { }
+              } else {
+                // Koreksi nama: update nama customer yang sudah terhubung, jangan unlink
+                try {
+                  await api('PUT', `/customers/${_oj.customer_id}`, { nama: trimmed });
+                  const idx = CUSTOMERS.findIndex(c => String(c.id) === String(_oj.customer_id));
+                  if (idx >= 0) CUSTOMERS[idx].nama = trimmed;
+                  cust = CUSTOMERS.find(c => String(c.id) === String(_oj.customer_id));
+                } catch { }
+              }
+            }
             const customerContact = cust ? {
               customer_telp: String(cust.telepon || '').trim() || null,
               customer_email: String(cust.email || '').trim() || null,
@@ -503,8 +520,9 @@
             const qty = parseFloat(document.getElementById('oi-qty')?.value) || 1;
             const satSel = document.getElementById('oi-satuan');
             const satWrap = document.getElementById('oi-satuan-wrap');
-            const satuan = (_oiTipe === 'material' && satWrap?.style.display !== 'none' && satSel?.value)
-              ? satSel.value : null;
+            const satuan = _oiTipe === 'material'
+              ? ((satWrap?.style.display !== 'none' && satSel?.value) ? satSel.value : (_oiRef?.u || null))
+              : null;
             const dimWrap = document.getElementById('oi-dimension-wrap');
             const isDim = dimWrap?.style.display !== 'none';
             const panjang = isDim ? (parseFloat(document.getElementById('oi-dim-p')?.value) || null) : null;

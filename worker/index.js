@@ -15,6 +15,8 @@ import { createArticlesHandler } from './modules/articles-handler.js';
 import { createPdfTemplatesHandler } from './modules/pdf-templates-handler.js';
 import { createOrderDocumentsHandler } from './modules/order-documents-handler.js';
 import { createTaskHandler } from './modules/task-handler.js';
+import { createLabelsHandler } from './modules/labels-handler.js';
+import { createNotificationsHandler } from './modules/notifications-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
@@ -385,6 +387,8 @@ const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
 const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err, respond, insertTimeline });
 
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
+const handleLabels    = createLabelsHandler({ sbFetch, ok, err });
+const { handleNotifications, handleNotificationRead } = createNotificationsHandler({ sbFetch, ok, err, corsHeaders });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -1627,12 +1631,14 @@ async function trelloCreateCardForOrder(env, order, boardNameOverride = null, li
   if (!list?.id) return { ok: false, error: `List open tidak ditemukan di board '${boardName}'` };
 
   const cardName = `${order.nomor_order || order.id} - ${order.customer_nama || 'Walk-in'}`;
-  const desc = [
+  const descParts = [
     `Order ID: ${order.id}`,
     `Nomor: ${order.nomor_order || '-'}`,
     `Customer: ${order.customer_nama || 'Walk-in'}`,
     `Status: ${order.status || '-'}`,
-  ].join('\n');
+  ];
+  if (order.catatan) descParts.push('', order.catatan);
+  const desc = descParts.join('\n');
   const url = `https://api.trello.com/1/cards?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
   const body = new URLSearchParams({
     idList: list.id,
@@ -1834,9 +1840,21 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
   const method = request.method;
 
   if (method === 'GET' && !attachmentId) {
-    const { ok: o, data } = await sbFetch(env, `/order_attachments?order_id=eq.${orderId}&is_deleted=eq.false&order=created_at.desc`);
+    const { ok: o, data } = await sbFetch(env, `/order_attachments?order_id=eq.${orderId}&is_deleted=eq.false&order=sort_order.asc,created_at.asc`);
     if (!o) return err('Gagal ambil lampiran', 500, origin);
     return ok(data || [], origin);
+  }
+
+  if (method === 'PUT' && attachmentId === 'reorder') {
+    const body = await request.json().catch(() => null);
+    if (!body || !Array.isArray(body.ids)) return err('ids wajib (array)', 400, origin);
+    await Promise.all(body.ids.map((id, idx) =>
+      sbFetch(env, `/order_attachments?id=eq.${id}&order_id=eq.${orderId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ sort_order: idx }),
+      })
+    ));
+    return ok({ ok: true }, origin);
   }
 
   if (method === 'POST' && !attachmentId) {
@@ -1868,6 +1886,11 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
     if (!up.ok) return err(`Gagal upload ke Trello: ${up.error || up.status}`, 500, origin);
 
     const att = up.data || {};
+    const maxRes = await sbFetch(env, `/order_attachments?order_id=eq.${orderId}&is_deleted=eq.false&select=sort_order&order=sort_order.desc&limit=1`);
+    const nextSort = maxRes.ok && Array.isArray(maxRes.data) && maxRes.data.length
+      ? Number(maxRes.data[0].sort_order ?? 0) + 1
+      : 0;
+
     const payload = {
       order_id: orderId,
       trello_attachment_id: att.id || null,
@@ -1878,6 +1901,7 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
       uploaded_by_user_id: user.userId || null,
       uploaded_by_name: user.nama || user.email || 'Unknown',
       is_deleted: false,
+      sort_order: nextSort,
     };
     const ins = await sbFetch(env, '/order_attachments', { method: 'POST', body: JSON.stringify(payload) });
     if (!ins.ok) {
@@ -1970,15 +1994,17 @@ async function handleAttachmentImage(request, env, origin, orderId, attachmentId
     return err(`Gambar tidak dapat diakses (Trello: ${trelloStatus})`, 502, origin);
   }
 
-  const ct = imgRes.headers.get('Content-Type') || att.mime_type || 'image/jpeg';
-  return new Response(imgRes.body, {
-    status: 200,
-    headers: {
-      'Content-Type': ct,
-      'Cache-Control': 'private, max-age=3600',
-      'Access-Control-Allow-Origin': origin || '*',
-    },
-  });
+  const ct = imgRes.headers.get('Content-Type') || att.mime_type || 'application/octet-stream';
+  const isImage = /^image\//i.test(ct);
+  const respHeaders = {
+    'Content-Type': ct,
+    'Cache-Control': 'private, max-age=3600',
+    'Access-Control-Allow-Origin': origin || '*',
+  };
+  if (!isImage && att.file_name) {
+    respHeaders['Content-Disposition'] = `attachment; filename="${att.file_name.replace(/"/g, '_')}"`;
+  }
+  return new Response(imgRes.body, { status: 200, headers: respHeaders });
 }
 
 // Public — <img src> cannot carry auth headers; URL must be a trello.com/S3 URL
@@ -2218,6 +2244,43 @@ async function handleRoles(request, env, origin, id, user) {
   return err('Method tidak diizinkan', 405, origin);
 }
 
+// ── PUSH NOTIFICATIONS ───────────────────────────────────────────────────────
+// POST /push/subscribe   — simpan browser push subscription
+// DELETE /push/subscribe — hapus subscription (unsubscribe)
+async function handlePush(request, env, origin, sub, user) {
+  if (!user) return err('Unauthorized', 401, origin);
+  const method = request.method;
+
+  if (sub === 'subscribe') {
+    if (method === 'POST') {
+      let body;
+      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const { endpoint, p256dh, auth } = body || {};
+      if (!endpoint || !p256dh || !auth) return err('endpoint, p256dh, auth wajib', 400, origin);
+
+      // Upsert — kalau endpoint sudah ada, update user_id-nya (re-login di browser yang sama)
+      const { ok: o } = await sbFetch(env, '/push_subscriptions', {
+        method: 'POST',
+        headers: { 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({ user_id: user.userId, endpoint, p256dh, auth }),
+      });
+      if (!o) return err('Gagal simpan subscription', 500, origin);
+      return ok({ ok: true }, origin);
+    }
+
+    if (method === 'DELETE') {
+      let body;
+      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+      const { endpoint } = body || {};
+      if (!endpoint) return err('endpoint wajib', 400, origin);
+      await sbFetch(env, `/push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}&user_id=eq.${user.userId}`, { method: 'DELETE' });
+      return ok({ ok: true }, origin);
+    }
+  }
+
+  return err('Not found', 404, origin);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN ROUTER
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2317,6 +2380,13 @@ ${portfolioUrls}
     if (path === '/auth/refresh' && request.method === 'POST') return handleRefresh(request, env, origin);
     if (path === '/auth/logout'  && request.method === 'POST') return handleLogout(request, env, origin);
     if (path === '/auth/me'      && request.method === 'GET')  return handleMe(request, env, origin);
+
+    // Public — VAPID public key tidak perlu auth (dibutuhkan sebelum login untuk subscribe)
+    if (path === '/push/vapid-public-key' && request.method === 'GET') {
+      const key = env.VAPID_PUBLIC_KEY;
+      if (!key) return err('Push notifications not configured', 503, origin);
+      return ok({ public_key: key }, origin);
+    }
 
     const attendanceAgentMatch = path.match(/^\/attendance\/agent\/(.+)$/);
     if (attendanceAgentMatch) return handleAttendance(request, env, origin, `agent/${attendanceAgentMatch[1]}`, null);
@@ -2597,6 +2667,9 @@ ATURAN:
         handleTimelineOrders,
         handleAppUsers,
         handleRoles,
+        handlePush,
+        handleNotifications,
+        handleNotificationRead,
         handleStokMutasi,
         handlePembukuan,
         handlePurchases,
@@ -2611,6 +2684,7 @@ ATURAN:
         handleLeads,
         handleTasks,
         handleTrello,
+        handleLabels,
       },
     });
     if (routed) return routed;

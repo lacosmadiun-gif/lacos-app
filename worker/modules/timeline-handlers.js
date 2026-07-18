@@ -25,9 +25,10 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
 
     const ids = orders.map((o) => o.id).filter(Boolean);
     const idFilter = ids.join(',');
-    const [taskRes, attachmentRes] = await Promise.all([
+    const [taskRes, attachmentRes, labelRes] = await Promise.all([
       sbFetch(env, `/staff_tasks?entity_type=eq.order&entity_id=in.(${idFilter})&select=entity_id,status`),
-      sbFetch(env, `/order_attachments?order_id=in.(${idFilter})&is_deleted=eq.false&select=id,order_id,file_name,mime_type,trello_url,url,created_at&order=created_at.desc`),
+      sbFetch(env, `/order_attachments?order_id=in.(${idFilter})&is_deleted=eq.false&select=id,order_id,file_name,mime_type,trello_url,url,created_at,sort_order&order=sort_order.asc,created_at.asc`),
+      sbFetch(env, `/order_labels?order_id=in.(${idFilter})&select=order_id,labels(id,text,color)`),
     ]);
 
     const taskCounts = new Map();
@@ -37,6 +38,15 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
         if (!task.entity_id) continue;
         taskCounts.set(task.entity_id, (taskCounts.get(task.entity_id) || 0) + 1);
         if (task.status === 'done') taskDoneCounts.set(task.entity_id, (taskDoneCounts.get(task.entity_id) || 0) + 1);
+      }
+    }
+
+    const orderLabelsMap = new Map();
+    if (labelRes.ok && Array.isArray(labelRes.data)) {
+      for (const row of labelRes.data) {
+        if (!row.order_id || !row.labels) continue;
+        if (!orderLabelsMap.has(row.order_id)) orderLabelsMap.set(row.order_id, []);
+        orderLabelsMap.get(row.order_id).push(row.labels);
       }
     }
 
@@ -67,6 +77,7 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
       attachment_count: attachmentCounts.get(order.id) || 0,
       attachment_thumb: attachmentThumbs.get(order.id) || null,
       has_catatan: !!(order.catatan && String(order.catatan).trim()),
+      labels: orderLabelsMap.get(order.id) || [],
     })), origin);
   }
 

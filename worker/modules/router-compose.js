@@ -34,6 +34,10 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleAttachmentImage,
     handleTrello,
     handleOrderMaterialAudit,
+    handlePush,
+    handleLabels,
+    handleNotifications,
+    handleNotificationRead,
   } = handlers;
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
@@ -139,7 +143,6 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   const leadsMatch = path.match(/^\/leads(?:\/([^/]+))?$/);
   if (leadsMatch) return handleLeads(request, env, origin, leadsMatch[1] || null);
 
-  // ── Phase 2: Tasks ──
   const trelloMatch = path.match(/^\/trello\/(.+)$/);
   if (trelloMatch) return handleTrello(request, env, origin, trelloMatch[1]);
 
@@ -148,6 +151,21 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const taskMatch = path.match(/^\/tasks(?:\/([^/]+))?$/);
   if (taskMatch) return handleTasks(request, env, origin, taskMatch[1] || null, null, user, ctx);
+
+  const pushMatch = path.match(/^\/push\/(subscribe)$/);
+  if (pushMatch) return handlePush(request, env, origin, pushMatch[1], user);
+
+  const notificationsMatch = path.match(/^\/notifications(?:\/([^/]+))?$/);
+  if (notificationsMatch) return handleNotifications(request, env, origin, notificationsMatch[1] || null, user);
+
+  const notifReadMatch = path.match(/^\/notifications\/([^/]+)\/read$/);
+  if (notifReadMatch) return handleNotificationRead(request, env, origin, notifReadMatch[1], user);
+
+  const orderLabelMatch = path.match(/^\/orders\/([^/]+)\/labels(?:\/([^/]+))?$/);
+  if (orderLabelMatch) return handleLabels(request, env, origin, orderLabelMatch[1], orderLabelMatch[2] || null, user);
+
+  const labelMatch = path.match(/^\/labels(?:\/([^/]+))?$/);
+  if (labelMatch) return handleLabels(request, env, origin, null, labelMatch[1] || null, user);
 
   return null;
 }

@@ -9,6 +9,93 @@
             TIMELINE_ORDERS = setState('TIMELINE_ORDERS', data || []);
           }
 
+          // ── Supabase Realtime — auto-refresh kanban saat ada perubahan status ──
+          let _tlRtClient = null;
+          let _tlRtChannel = null;
+          let _tlRtInitializing = false;
+
+          // Notifikasi per role: status → { roles yang diberitahu, pesan }
+          const _TL_NOTIF = {
+            confirmed:            { roles: ['design', 'admin'],              msg: n => `Order baru perlu didesain: ${n}` },
+            design_review:        { roles: ['cs', 'admin'],                  msg: n => `Desain siap di-review: ${n}` },
+            revision_requested:   { roles: ['design', 'admin'],              msg: n => `Revisi diminta untuk: ${n}` },
+            design_approved:      { roles: ['design', 'admin'],              msg: n => `Desain disetujui, kirim ke produksi: ${n}` },
+            ready_for_production: { roles: ['production', 'admin'],          msg: n => `File siap diproduksi: ${n}` },
+            production_done:      { roles: ['cs', 'admin'],                  msg: n => `Produksi selesai: ${n}` },
+            installation_done:    { roles: ['cs', 'admin'],                  msg: n => `Pemasangan selesai: ${n}` },
+          };
+
+          function _tlHandleBroadcast(ev) {
+            refreshTimelineNowGuarded();
+            refreshNotifications().catch(() => {});
+            const { status, nomor_order, changed_by, order_id, change } = ev?.payload || {};
+            _tlRefreshOpenOrdModal(order_id, changed_by);
+            // Jangan notif user yang melakukan perubahan itu sendiri
+            if (changed_by && changed_by === _currentUserId) return;
+            // Edit field (deskripsi/customer/deadline) tanpa ganti status → tanpa toast
+            if (change === 'fields') return;
+            const notif = _TL_NOTIF[status];
+            if (notif && notif.roles.includes(_userRole)) {
+              toast(notif.msg(nomor_order || 'order'), 'info');
+            }
+          }
+
+          // Modal order dari timeline yang lagi terbuka ikut di-refresh saat broadcast masuk —
+          // deskripsi/status yang diubah user lain langsung kelihatan tanpa tutup-buka modal.
+          async function _tlRefreshOpenOrdModal(orderId, changedBy) {
+            if (!orderId || _oj?.id !== orderId) return;
+            if (_ordModalSource !== 'timeline') return;               // modal penjualan banyak form edit — jangan stomp
+            if (changedBy && changedBy === _currentUserId) return;    // perubahan sendiri sudah dirender lokal
+            const modalEl = document.getElementById('mo-ord');
+            if (!modalEl?.classList.contains('on')) return;
+            // Jangan timpa ketikan user — skip kalau ada input/editor aktif di dalam modal
+            const ae = document.activeElement;
+            if (ae && modalEl.contains(ae) && (ae.matches('input,textarea,select') || ae.isContentEditable)) return;
+            try {
+              const [freshRes, tlRes] = await Promise.allSettled([
+                api('GET', `/orders/${orderId}`),
+                api('GET', `/orders/${orderId}/timeline`),
+              ]);
+              const fresh = freshRes.status === 'fulfilled' ? freshRes.value : null;
+              if (!fresh?.id || _oj?.id !== fresh.id) return;          // modal keburu ganti order
+              _oj = setState('_oj', { ..._oj, ...fresh });
+              const i = ORDERS.findIndex(o => o.id === fresh.id);
+              if (i >= 0) ORDERS[i] = { ...ORDERS[i], ...fresh };
+              if (tlRes.status === 'fulfilled' && Array.isArray(tlRes.value)) _ojTimeline = tlRes.value;
+              renderOrdModal();
+            } catch { /* silent — refresh board tetap jalan */ }
+          }
+
+          async function initTimelineRealtime() {
+            if (_tlRtChannel || _tlRtInitializing) return;
+            _tlRtInitializing = true;
+            try {
+              await AppModuleLoader.ensureLib(APP_CDN_LIBS.SUPABASE);
+              if (!window.supabase?.createClient) return;
+              _tlRtClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+                realtime: { params: { eventsPerSecond: 10 } },
+              });
+              _tlRtChannel = _tlRtClient.channel('orders-board')
+                .on('broadcast', { event: 'order_changed' }, _tlHandleBroadcast)
+                .subscribe((status) => {
+                  if (status === 'SUBSCRIBED') console.info('[realtime] timeline connected');
+                });
+            } catch (e) {
+              console.warn('[realtime] init gagal:', e.message);
+            }
+          }
+
+          function destroyTimelineRealtime() {
+            if (_tlRtChannel && _tlRtClient) {
+              _tlRtClient.removeChannel(_tlRtChannel).catch(() => {});
+              _tlRtChannel = null;
+              _tlRtClient = null;
+            }
+          }
+
+          window.addEventListener('beforeunload', destroyTimelineRealtime);
+
           // ── Drag & drop file langsung ke kartu kanban (ala Trello) ──
           function tlCardDragOver(ev, el) {
             if (!Array.from(ev.dataTransfer?.types || []).includes('Files')) return;
@@ -85,11 +172,12 @@
           const TL_COLS = [
             { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:'#4fa3e0', statuses:['confirmed'] },
             { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:'#a78bfa', statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
-            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:'#fb923c', statuses:['ready_for_production','in_production','production_done'] },
-            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      color:'#14b8a6', statuses:['handover_pending','picked_up','installation_scheduled','installation_done'] },
+            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:'#fb923c', statuses:['ready_for_production','in_production'] },
+            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      color:'#14b8a6', statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
           ];
 
           function rTimeline() {
+            document.body.classList.toggle('tl-kanban-mode', _tlView === 'kanban');
             if (_tlView === 'calendar') { rTimelineCalendar(); return; }
             const boardEl = document.getElementById('kanban-board');
             if (!boardEl) return;
@@ -188,9 +276,12 @@
                     <span class="kcard-nomor">${esc(o.nomor_order)}</span>
                   </div>
                   <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
-                  <div style="margin:4px 0 2px"><span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span></div>
-                  ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px">
+                    <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span>
+                    ${Array.isArray(o.labels) && o.labels.length ? o.labels.map(l=>`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600;white-space:nowrap">${esc(l.text)}</span>`).join('') : ''}
+                  </div>
                   ${thumbHtml}
+                  ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
                   <div class="kcard-footer">
                     ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
                     ${flagHtml}
@@ -208,7 +299,10 @@
                   </div>
                   <span class="kanban-col-cnt" style="background:${col.color}20;color:${col.color}">${items.length}</span>
                 </div>
-                ${cards || `<div style="padding:18px 12px;text-align:center;color:var(--text3);font-size:11px;">Kosong</div>`}
+                <div class="kanban-col-body">
+                  ${cards || `<div class="kanban-col-empty">Kosong</div>`}
+                </div>
+                <div class="kanban-col-ft"></div>
               </div>`;
             }).join('');
           }
@@ -226,6 +320,7 @@
 
           function setTlView(v) {
             _tlView = v;
+            document.body.classList.toggle('tl-kanban-mode', v === 'kanban');
             document.querySelectorAll('#tl-view-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
             const kb = document.getElementById('kanban-board');
             const cal = document.getElementById('tl-calendar');

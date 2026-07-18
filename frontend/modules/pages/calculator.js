@@ -112,6 +112,9 @@
                 hargaPerSat: 0,
                 unitBeli: '',
               };
+            // Jasa in-house tidak masuk HPP — biaya tercakup di payroll bulanan, bukan modal per-order
+            if (mat.j === 'jasa')
+              return { prop: 0, beli: 0, qtyBeli: 0, qtyBeliSat: '', hargaPerSat: 0, unitBeli: mat.u };
             const hj = mat.h || 0; // harga beli (cost price) — bukan harga jual, untuk HPP yang akurat
             if (!hj)
               return {

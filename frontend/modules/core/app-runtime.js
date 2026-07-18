@@ -104,6 +104,114 @@
           let _loginCountdown = null;
           const RATELIMIT_EXPIRES_KEY = 'lacos.ratelimit.expires';
 
+          // Notification state
+          let _notifications = [];
+
+          function setNotifications(items) {
+            _notifications = Array.isArray(items) ? items : [];
+            renderNotificationBadge();
+          }
+          function getUnreadCount() {
+            return _notifications.filter(n => !n.read).length;
+          }
+          function renderNotificationBadge() {
+            const badge = document.getElementById('tb-notif-badge');
+            const count = getUnreadCount();
+            if (!badge) return;
+            badge.style.display = count > 0 ? '' : 'none';
+            badge.textContent = count > 99 ? '99+' : String(count);
+          }
+          function escapeHtml(str) {
+            return String(str || '')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;');
+          }
+          function formatTime(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+            const now = new Date();
+            const diffMs = now - d;
+            const diffMin = Math.floor(diffMs / 60000);
+            if (diffMin < 1) return 'Baru saja';
+            if (diffMin < 60) return `${diffMin} menit lalu`;
+            const diffH = Math.floor(diffMin / 60);
+            if (diffH < 24) return `${diffH} jam lalu`;
+            const diffDay = Math.floor(diffH / 24);
+            if (diffDay < 7) return `${diffDay} hari lalu`;
+            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+          }
+          function getNotifLink(n) {
+            if (!n || !n.ref_id) return '#';
+            if (n.type === 'order') return `#timeline&id=${n.ref_id}`;
+            return '#timeline';
+          }
+          async function refreshNotifications() {
+            try {
+              const rows = await api('GET', '/notifications');
+              setNotifications(Array.isArray(rows) ? rows : []);
+            } catch {
+              // silent
+            }
+          }
+          function renderNotificationList() {
+            const list = document.getElementById('tb-notif-list');
+            if (!list) return;
+            const items = _notifications;
+            if (!items.length) {
+              list.innerHTML = '<div class="tb-notif-empty">Tidak ada notifikasi baru</div>';
+              return;
+            }
+            list.innerHTML = items
+              .map(
+                (n) => `
+              <a class="tb-notif-item${n.read ? ' read' : ''}" data-id="${n.id}" href="${getNotifLink(n)}" data-notif-link>
+                <div class="tb-notif-ndot" style="background:${n.read ? 'var(--border2)' : 'var(--accent)'}"></div>
+                <div class="tb-notif-content">
+                  <div class="tb-notif-title">${escapeHtml(n.title || 'Notifikasi')}</div>
+                  <div class="tb-notif-body">${escapeHtml(n.body || '')}</div>
+                  <div class="tb-notif-meta">${escapeHtml(n.type || 'order')} · ${formatTime(n.created_at)}</div>
+                </div>
+              </a>
+            `,
+              )
+              .join('');
+            list.querySelectorAll('[data-notif-link]').forEach((el) => {
+              el.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                const id = el.dataset.id;
+                if (id) markNotificationRead(id);
+                closeTbDropdowns();
+                const href = el.getAttribute('href') || '';
+                if (href && href !== '#') {
+                  const target = href.replace(/^#/, '');
+                  if (target.startsWith('timeline')) go('timeline');
+                  else go(target.split('&')[0]);
+                }
+              });
+            });
+          }
+          async function markNotificationRead(id) {
+            if (!id) return;
+            try {
+              await api('POST', `/notifications/${id}/read`);
+              const idx = _notifications.findIndex(n => n.id === id);
+              if (idx >= 0) {
+                _notifications[idx] = { ..._notifications[idx], read: true };
+                renderNotificationBadge();
+                const item = document.querySelector(`.tb-notif-item[data-id="${id}"]`);
+                if (item) {
+                  item.classList.add('read');
+                  const dot = item.querySelector('.tb-notif-ndot');
+                  if (dot) dot.style.background = 'var(--border2)';
+                }
+              }
+            } catch {
+              // silent
+            }
+          }
+
           function authStoreGet(key) {
             try { return window.localStorage.getItem(key) || ''; } catch { return ''; }
           }
@@ -368,13 +476,22 @@
             const btn = document.getElementById('tb-notif-btn');
             const isOpen = dd && dd.style.display !== 'none';
             closeTbDropdowns();
-            if (!isOpen && dd) { dd.style.display = ''; btn.classList.add('on'); }
+            if (!isOpen && dd) {
+              dd.style.display = '';
+              btn.classList.add('on');
+              renderNotificationList();
+              refreshNotifications().catch(() => {});
+            }
           }
-          function tbNotifClear() {
+          async function tbNotifClear() {
             const badge = document.getElementById('tb-notif-badge');
             if (badge) badge.style.display = 'none';
             const list = document.getElementById('tb-notif-list');
             if (list) list.querySelectorAll('.tb-notif-ndot').forEach(d => d.style.background = 'var(--border2)');
+            for (const n of _notifications.filter(n => !n.read)) {
+              try { await api('POST', `/notifications/${n.id}/read`); } catch { }
+            }
+            setNotifications((_notifications || []).map(n => ({ ...n, read: true })));
           }
           async function doLogout() {
             clearTimeout(refreshTimer);

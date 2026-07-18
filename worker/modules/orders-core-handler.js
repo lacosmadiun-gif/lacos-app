@@ -1,5 +1,6 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
+import { sendPushToMany } from './web-push.js';
 
 const STATUS_ACTIONS = {
   'draft→negotiation': 'Order masuk tahap negosiasi',
@@ -167,9 +168,10 @@ async function enrichOrdersWithTotals(sbFetch, env, orders) {
   return orders.map((order) => {
     const subtotal = totalByOrder.get(order.id) || 0;
     const diskon = Number(order.diskon) || 0;
+    const diskonFlat = Number(order.diskon_flat) || 0;
     return {
       ...order,
-      _total: subtotal * (1 - diskon / 100),
+      _total: diskonFlat > 0 ? Math.max(0, subtotal - diskonFlat) : subtotal * (1 - diskon / 100),
       _paid: paidByOrder.get(order.id) || 0,
     };
   });
@@ -523,7 +525,8 @@ export function createOrdersCoreHandler({
         const prodById  = new Map((Array.isArray(prodsRes.data) ? prodsRes.data : []).map(p => [p.id, p]));
 
         const subDone = itemsDone.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
-        const dppDone = subDone * (1 - (Number(updated?.diskon) || 0) / 100);
+        const diskonFlatDone = Number(updated?.diskon_flat) || 0;
+        const dppDone = diskonFlatDone > 0 ? Math.max(0, subDone - diskonFlatDone) : subDone * (1 - (Number(updated?.diskon) || 0) / 100);
         const sumPaid = paysDone.reduce((s, p) => s + (Number(p.nominal) || 0), 0);
 
         // ── 2. COGS computation (eager, before response, so warnings surface to frontend) ──
@@ -771,6 +774,91 @@ export function createOrdersCoreHandler({
           })().catch(() => {});
           if (ctx?.waitUntil) ctx.waitUntil(descTask);
         }
+      }
+
+      // Push + in-app notification ke user yang relevan saat status berubah
+      if (newStatus && oldStatus !== newStatus) {
+        const NOTIF_TRIGGERS = {
+          confirmed:              { role: 'design',      title: 'Order Baru Perlu Didesain' },
+          revision_requested:     { role: 'design',      title: 'Revisi Diminta' },
+          ready_for_production:   { role: 'production',  title: 'File Siap Diproduksi' },
+          production_done:        { role: 'cs',          title: 'Produksi Selesai' },
+          installation_scheduled: { role: 'production',  title: 'Jadwal Pemasangan' },
+        };
+        const trigger = NOTIF_TRIGGERS[newStatus];
+        if (trigger) {
+          const notifTask = (async () => {
+            const orderNomor = updated?.nomor_order || id;
+            const custNama   = updated?.customer_nama || 'Walk-in';
+            const msgBody    = `${orderNomor} · ${custNama}`;
+            const assignedId = updated?.assigned_user_id || null;
+
+            // Resolve target: assigned user (jika role cocok) atau broadcast ke role
+            let targetUserIds = [];
+            let notifTarget   = { user_id: null, role_tag: trigger.role }; // default: role broadcast
+
+            if (assignedId) {
+              const { data: auData } = await sbFetch(env, `/app_users?id=eq.${assignedId}&select=role&limit=1`);
+              const au = Array.isArray(auData) ? auData[0] : null;
+              if (au?.role === trigger.role) {
+                targetUserIds = [assignedId];
+                notifTarget   = { user_id: assignedId, role_tag: null };
+              }
+            }
+            if (!targetUserIds.length) {
+              const { data: users } = await sbFetch(env, `/app_users?role=eq.${trigger.role}&active=eq.true&select=id`);
+              targetUserIds = (Array.isArray(users) ? users : []).map(u => u.id);
+            }
+
+            // Push notification
+            if (targetUserIds.length) {
+              const pushPayload = { title: trigger.title, body: msgBody, tag: `order-${id}`, url: `/?order=${id}` };
+              const { data: subData } = await sbFetch(env, `/push_subscriptions?user_id=in.(${targetUserIds.join(',')})&select=id,endpoint,p256dh,auth`);
+              const subs = Array.isArray(subData) ? subData : [];
+              if (subs.length) await sendPushToMany(subs, pushPayload, env, sbFetch);
+            }
+
+            // In-app notification
+            await sbFetch(env, '/notifications', {
+              method: 'POST',
+              body: JSON.stringify({ ...notifTarget, title: trigger.title, body: msgBody, type: 'order', ref_id: id, read: false }),
+            });
+          })().catch(e => console.warn('[notif] trigger error:', e.message));
+          if (ctx?.waitUntil) ctx.waitUntil(notifTask);
+        }
+      }
+
+      // Broadcast ke Supabase Realtime agar semua klien langsung refresh timeline.
+      // Dikirim saat status berubah ATAU field yang tampil di board/modal berubah
+      // (catatan/deskripsi, customer, deadline) — `change` membedakan keduanya
+      // supaya klien tidak salah menampilkan notifikasi status.
+      const bcStatusChanged = !!newStatus && oldStatus !== newStatus;
+      const bcFieldsChanged = ['catatan', 'customer_nama', 'deadline', 'deadline_time']
+        .some(k => typeof body[k] !== 'undefined');
+      if (bcStatusChanged || bcFieldsChanged) {
+        const broadcastTask = fetch(`${env.SUPABASE_URL}/realtime/v1/api/broadcast`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': env.SUPABASE_KEY,
+            'Authorization': `Bearer ${env.SUPABASE_KEY}`,
+          },
+          body: JSON.stringify({
+            messages: [{
+              topic: 'orders-board',
+              event: 'order_changed',
+              payload: {
+                order_id: id,
+                status: newStatus || updated?.status || oldStatus || null,
+                nomor_order: updated?.nomor_order || id,
+                changed_by: user?.userId || null,
+                change: bcStatusChanged ? 'status' : 'fields',
+              },
+            }],
+          }),
+        }).then(r => { if (!r.ok) r.text().then(t => console.warn('[realtime] broadcast HTTP', r.status, t)); })
+          .catch(e => console.warn('[realtime] broadcast gagal:', e.message));
+        if (ctx?.waitUntil) ctx.waitUntil(broadcastTask);
       }
 
       return ok({ ...updated, warnings }, origin);

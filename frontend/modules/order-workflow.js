@@ -20,17 +20,25 @@
 
   const ORDER_NEXT_MAP = {
     cs: {
-      draft: { label: 'Mulai Negosiasi', next: 'negotiation' },
+      draft: { label: 'Konfirmasi Order', next: 'confirmed' },
       negotiation: { label: 'Konfirmasi Order', next: 'confirmed' },
       design_review: { label: 'Setujui Desain', next: 'design_approved' },
       production_done: { label: 'Mulai Finalisasi', next: 'handover_pending' },
       handover_pending: { label: 'Diambil Customer', next: 'picked_up' },
+      installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
       picked_up: { label: 'Tutup Order', next: 'done' },
       installation_done: { label: 'Tutup Order', next: 'done' },
     },
     cs_direct: {
-      draft: { label: 'Konfirmasi Order', next: 'confirmed' },
-      confirmed: { label: 'Tandai Selesai', next: 'done' },
+      draft:                  { label: 'Konfirmasi Order',   next: 'confirmed' },
+      negotiation:            { label: 'Konfirmasi Order',   next: 'confirmed' },
+      confirmed:              { label: 'Tandai Selesai',     next: 'done' },
+      design_review:          { label: 'Setujui Desain',     next: 'design_approved' },
+      production_done:        { label: 'Mulai Finalisasi',   next: 'handover_pending' },
+      handover_pending:       { label: 'Diambil Customer',   next: 'picked_up' },
+      installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
+      picked_up:              { label: 'Tutup Order',        next: 'done' },
+      installation_done:      { label: 'Tutup Order',        next: 'done' },
     },
     design: {
       confirmed: { label: 'Mulai Desain', next: 'design_in_progress' },

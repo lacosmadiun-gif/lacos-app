@@ -43,6 +43,7 @@
           ];
 
           async function go(p, _fromPop = false) {
+            if (p !== 'timeline') document.body.classList.remove('tl-kanban-mode');
             const pageEl = document.getElementById('page-' + p);
             if (!pageEl) return;
             // Permission check — blok akses langsung via URL hash atau console
@@ -104,6 +105,7 @@
             }
             if (p === 'timeline') {
               loadTimelineOrders().then(rTimeline);
+              initTimelineRealtime();
             }
             if (p === 'pengadaan') {
               initPengMonth();

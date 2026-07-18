@@ -91,6 +91,7 @@
             uCalc();
             buildPills();
             rDevPanel();
+            refreshNotifications().catch(() => {});
             // Navigasi ke halaman pertama yang diizinkan
             const firstAllowed = PAGE_PERM_MAP.find(({ perm }) => hasPermission(perm));
             const _hashPage = location.hash.slice(1);
@@ -99,6 +100,57 @@
               ? _hashPage
               : (firstAllowed ? firstAllowed.page : 'dash');
             go(_startPage);
+            initTimelineRealtime(); // mulai realtime notifikasi sejak login
+            initPushSubscription().catch(() => {});
+          }
+
+          // ── PUSH NOTIFICATION REGISTRATION ──
+          async function initPushSubscription() {
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+            try {
+              await navigator.serviceWorker.register('/sw.js');
+              const reg = await navigator.serviceWorker.ready;
+              const existing = await reg.pushManager.getSubscription();
+              if (existing) return; // sudah terdaftar di browser ini
+
+              // Minta permission — hanya tampil jika belum ditolak
+              if (Notification.permission === 'denied') return;
+              const perm = await Notification.requestPermission();
+              if (perm !== 'granted') return;
+
+              const { public_key } = await api('GET', '/push/vapid-public-key');
+              if (!public_key) return;
+
+              const sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: _vapidB64ToUint8(public_key),
+              });
+              const keys = { p256dh: _arrayToB64url(sub.getKey('p256dh')), auth: _arrayToB64url(sub.getKey('auth')) };
+              await api('POST', '/push/subscribe', { endpoint: sub.endpoint, ...keys });
+              console.log('[push] subscribed');
+            } catch (e) {
+              console.warn('[push] subscription gagal:', e.message);
+            }
+          }
+
+          function _vapidB64ToUint8(b64) {
+            const s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+            return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+          }
+
+          function _arrayToB64url(buf) {
+            return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+          }
+
+          // Terima PUSH_CLICK dari service worker (klik notif saat tab sudah buka)
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', ev => {
+              if (ev.data?.type === 'PUSH_CLICK' && ev.data?.url) {
+                const params = new URLSearchParams(ev.data.url.split('?')[1] || '');
+                const orderId = params.get('order');
+                if (orderId) openOrd(orderId).catch(() => {});
+              }
+            });
           }
 
           // ── DEV ONLY: role switcher — hapus sebelum production ──
@@ -201,7 +253,7 @@
           });
           document.addEventListener('keydown', (e) => {
             const tag = e.target.tagName;
-            const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+            const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target.isContentEditable;
 
             // ESC → tutup modal yang sedang terbuka
             if (e.key === 'Escape') {
