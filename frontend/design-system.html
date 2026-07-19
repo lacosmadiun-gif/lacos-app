@@ -219,6 +219,7 @@
       <a href="#menu">Dropdown Menu</a>
       <a href="#kartu">Kartu</a>
       <a href="#kpi">KPI &amp; Statistik</a>
+      <a href="#chart">Chart (Chart.js)</a>
       <a href="#progress">Progress &amp; Stepper</a>
       <a href="#toast">Toast</a>
       <a href="#modal">Modal</a>
@@ -896,6 +897,75 @@
           </div>
         </section>
 
+        <!-- ═══════════ CHART ═══════════ -->
+        <section class="sg-sec" id="chart">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Chart</h3>
+            <span class="sg-status sg-status--ok"><span class="d"></span>Standar baru — Chart.js (MIT)</span></div>
+            <p>Library: <b>Chart.js</b> via CDN (<code>APP_CDN_LIBS.CHARTJS</code>), lisensi MIT. Warna dari metodologi <b>dataviz skill</b> — 8-hue kategorikal urutan tetap, tervalidasi CVD-safe lewat <code>validate_palette.js</code> langsung terhadap surface asli Lacos (<code>--card</code>: <code>#ffffff</code> terang / <code>#17171f</code> gelap), bukan surface generik. Status/ink/surface <b>reuse token existing</b> — nol warna baru untuk itu. Helper: <code>modules/core/chart-theme.js</code> → <code>AppChartTheme.apply()</code> sekali panggil, semua chart baru otomatis ikut standar.</p>
+          </div>
+
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Kategorikal — 8 hue, urutan tetap</h4><span class="sg-cls">--chart-1…--chart-8</span><span class="sg-desc">identitas series — JANGAN diacak/di-cycle</span></div>
+            <div class="sg-sw-grid">
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#3987e5"></div><div class="sg-sw-meta"><div class="sg-sw-name">--chart-1</div><div class="sg-sw-val">blue</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#199e70"></div><div class="sg-sw-meta"><div class="sg-sw-name">--chart-2</div><div class="sg-sw-val">aqua</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#c98500"></div><div class="sg-sw-meta"><div class="sg-sw-name">--chart-3</div><div class="sg-sw-val">yellow</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#008300"></div><div class="sg-sw-meta"><div class="sg-sw-name">--chart-4</div><div class="sg-sw-val">green</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#9085e9"></div><div class="sg-sw-meta"><div class="sg-sw-name">--chart-5</div><div class="sg-sw-val">violet</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#e66767"></div><div class="sg-sw-meta"><div class="sg-sw-name">--chart-6</div><div class="sg-sw-val">red</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#d55181"></div><div class="sg-sw-meta"><div class="sg-sw-name">--chart-7</div><div class="sg-sw-val">magenta</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#d95926"></div><div class="sg-sw-meta"><div class="sg-sw-name">--chart-8</div><div class="sg-sw-val">orange</div></div></div>
+            </div>
+            <div class="sg-code">Tervalidasi: <b>dark</b> (surface #17171f) — lightness ✓, chroma ✓, CVD worst-adjacent ΔE 10.3 (floor band → wajib direct label/legend), kontras ✓ semua ≥3:1. <b>light</b> (surface #ffffff) — lightness ✓, chroma ✓, CVD ΔE 24.2 (jauh di atas target), kontras: 3 slot (aqua/yellow/magenta) di bawah 3:1 → relief via label/table view.</div>
+          </div>
+
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Sequential — 1 hue, untuk magnitude</h4><span class="sg-cls">--chart-seq-100…700</span><span class="sg-desc">heatmap / choropleth, terang→gelap</span></div>
+            <div class="sg-demo" style="gap:0;padding:0;border:none;background:none">
+              <div style="display:flex;width:100%;height:32px;border-radius:8px;overflow:hidden">
+                <div style="flex:1;background:#cde2fb"></div><div style="flex:1;background:#b7d3f6"></div><div style="flex:1;background:#9ec5f4"></div><div style="flex:1;background:#86b6ef"></div><div style="flex:1;background:#6da7ec"></div><div style="flex:1;background:#5598e7"></div><div style="flex:1;background:#3987e5"></div><div style="flex:1;background:#2a78d6"></div><div style="flex:1;background:#256abf"></div><div style="flex:1;background:#1c5cab"></div><div style="flex:1;background:#184f95"></div><div style="flex:1;background:#104281"></div><div style="flex:1;background:#0d366b"></div>
+              </div>
+            </div>
+            <div class="sg-code">13 step (100→700). Konteks <b>sequential</b> kontinu: step paling terang = "mendekati nol", boleh nyaris nyatu surface. Konteks <b>ordinal</b> (funnel/tier diskrit): step terang jangan lebih muda dari 250 (terang) / 600 (gelap) — harus tetap ≥2:1.</div>
+          </div>
+
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Diverging &amp; Status</h4><span class="sg-desc">polaritas (blue↔red) · state (reuse token existing)</span></div>
+            <div class="sg-grid2">
+              <div class="card">
+                <div class="ds-label" style="margin-bottom:8px">Diverging — blue ↔ red</div>
+                <div style="display:flex;height:20px;border-radius:6px;overflow:hidden">
+                  <div style="flex:1;background:#104281"></div><div style="flex:1;background:#3987e5"></div><div style="flex:1;background:#383835"></div><div style="flex:1;background:#e66767"></div><div style="flex:1;background:#8a2020"></div>
+                </div>
+                <p class="ds-sm" style="color:var(--text3);margin-top:8px">Reuse <code style="font-family:var(--mono);font-size:11px">--chart-1</code>/<code style="font-family:var(--mono);font-size:11px">--chart-6</code> + <code style="font-family:var(--mono);font-size:11px">--chart-div-neutral</code> di tengah (netral, "bukan apa-apa").</p>
+              </div>
+              <div class="card">
+                <div class="ds-label" style="margin-bottom:8px">Status (reuse token, bukan warna baru)</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <span class="badge bg-success-dim">● good</span>
+                  <span class="badge bg-warning-dim">● warning</span>
+                  <span class="badge" style="background:var(--danger-dim);color:var(--danger-soft)">● serious</span>
+                  <span class="badge bg-danger-dim">● critical</span>
+                </div>
+                <p class="ds-sm" style="color:var(--text3);margin-top:8px"><code style="font-family:var(--mono);font-size:11px">--success</code> / <code style="font-family:var(--mono);font-size:11px">--warning</code> / <code style="font-family:var(--mono);font-size:11px">--danger-soft</code> / <code style="font-family:var(--mono);font-size:11px">--danger</code> — token yang SUDAH ADA, nol token baru.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="sg-warn sg-warn--partial">
+            <span class="sg-warn-ic">!</span>
+            <div><b>Collision rule (wajib dipatuhi):</b> jangan campur series ber-makna status (baik/buruk) dengan series identitas biasa dalam satu chart. Kalau series berarti "tingkat error" → pakai token status. Kalau cuma "series ke-4" → pakai <code>--chart-*</code>. Nggak pernah dua-duanya dalam satu chart yang sama.</div>
+          </div>
+
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Live demo</h4><span class="sg-desc">render Chart.js sungguhan lewat AppChartTheme.apply() — bukan mockup</span></div>
+            <div class="card" style="height:220px">
+              <canvas id="sgChartDemo"></canvas>
+            </div>
+            <div class="sg-code">Legend selalu ada untuk ≥2 series (satu series → judul aja, nggak perlu legend box). Titik data nongol pas hover doang, bukan tiap titik — garis tipis 2px, tooltip pakai token surface/ink, bukan hitam generik.</div>
+          </div>
+        </section>
+
         <!-- ═══════════ PROGRESS & STEPPER ═══════════ -->
         <section class="sg-sec" id="progress">
           <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Progress Bar &amp; Stage Stepper</h3>
@@ -1372,6 +1442,9 @@
     </main>
   </div>
 
+  <!-- Chart.js (MIT) + theme bootstrap ASLI dari modules/core/chart-theme.js — nol drift, sama seperti app.css. -->
+  <script src="./modules/core/chart-theme.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.7/chart.umd.min.js"></script>
   <script>
     function sgToggleTheme() {
       const light = document.body.classList.toggle('light');
@@ -1386,6 +1459,25 @@
     }, { rootMargin: '-15% 0px -75% 0px', threshold: 0 });
     Object.keys(map).forEach(id => spy.observe(document.getElementById(id)));
     links.forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+
+    // Live demo — Chart.js sungguhan lewat AppChartTheme.apply() (file asli, bukan reimplementasi).
+    if (window.Chart && window.AppChartTheme) {
+      AppChartTheme.apply();
+      const ctx = document.getElementById('sgChartDemo');
+      if (ctx) {
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul'],
+            datasets: [
+              { label: 'Omzet', data: [320, 410, 380, 460, 500, 480], borderColor: AppChartTheme.categorical(0), backgroundColor: AppChartTheme.categorical(0), fill: false },
+              { label: 'Target', data: [350, 350, 400, 400, 450, 450], borderColor: AppChartTheme.categorical(1), backgroundColor: AppChartTheme.categorical(1), fill: false, borderDash: [4, 4] },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false } },
+        });
+      }
+    }
   </script>
 </body>
 </html>

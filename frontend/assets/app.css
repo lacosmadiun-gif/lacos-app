@@ -139,6 +139,45 @@
       --fs-13: 13px;
       --fs-14: 14px;
 
+      /* Chart palette — dataviz skill standard (Chart.js, MIT). 8-hue categorical,
+         fixed order (CVD-safety mechanism, never cycled/reordered). Validated via
+         scripts/validate_palette.js against Lacos's ACTUAL card surface (#17171f
+         dark / #ffffff light) — both modes PASS (dark: worst adjacent CVD ΔE 10.3,
+         floor band, ships with direct labels/legend per skill rule; light: 3 slots
+         sub-3:1, relief via visible labels/table view). Values = reference palette
+         hues (skill's pre-validated instance), NOT reinvented — same hue family
+         already clears Lacos's surfaces so no re-derivation needed.
+         Status/ink/surface roles REUSE existing tokens (zero new colors):
+         good=--success warning=--warning serious=--danger-soft critical=--danger
+         ink=--text/--text2/--text3  grid=--border  axis=--border2  surface=--card
+         COLLISION RULE: never mix status-colored and categorical-colored series
+         in one chart — when a series means good/bad it wears status tokens, when
+         it's just "series N" it wears --chart-*, never both. */
+      --chart-1: #3987e5; /* blue */
+      --chart-2: #199e70; /* aqua */
+      --chart-3: #c98500; /* yellow */
+      --chart-4: #008300; /* green */
+      --chart-5: #9085e9; /* violet */
+      --chart-6: #e66767; /* red */
+      --chart-7: #d55181; /* magenta */
+      --chart-8: #d95926; /* orange */
+      /* Sequential — one hue (blue), light→dark, for magnitude (heatmap-style). */
+      --chart-seq-100: #cde2fb;
+      --chart-seq-150: #b7d3f6;
+      --chart-seq-200: #9ec5f4;
+      --chart-seq-250: #86b6ef;
+      --chart-seq-300: #6da7ec;
+      --chart-seq-350: #5598e7;
+      --chart-seq-400: #3987e5;
+      --chart-seq-450: #2a78d6;
+      --chart-seq-500: #256abf;
+      --chart-seq-550: #1c5cab;
+      --chart-seq-600: #184f95;
+      --chart-seq-650: #104281;
+      --chart-seq-700: #0d366b;
+      /* Diverging — blue (--chart-1) vs red (--chart-6), neutral midpoint below. */
+      --chart-div-neutral: #383835;
+
       /* Accent gradient */
       --accent-grad: linear-gradient(135deg, #e8293a, #ff5566);
 
@@ -2743,6 +2782,16 @@
       --bdg-red:    #c41e2e;
       --bdg-purple: #7c3aed;
       --bdg-blue:   #2563eb;
+      /* Chart categorical — light-mode step (dataviz skill), validated vs --card #ffffff */
+      --chart-1: #2a78d6;
+      --chart-2: #1baf7a;
+      --chart-3: #eda100;
+      --chart-4: #008300;
+      --chart-5: #4a3aa7;
+      --chart-6: #e34948;
+      --chart-7: #e87ba4;
+      --chart-8: #eb6834;
+      --chart-div-neutral: #f0efec;
     }
 
     body.light input[type='number'] {
