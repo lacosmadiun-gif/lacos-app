@@ -400,10 +400,10 @@
           <div class="sg-sec-hd">
             <div class="sg-sec-hd-top">
               <h3>Tipografi</h3>
-              <span class="sg-status sg-status--paper"><span class="d"></span>Di atas kertas</span>
-              <span class="sg-data"><b>14</b> pakai .ds-* / <b>321</b> font-size mentah</span>
+              <span class="sg-status sg-status--partial"><span class="d"></span>Nilai tertoken, kelas .ds-* tetap jarang</span>
+              <span class="sg-data"><b>14</b> pakai .ds-* / <b>285</b> pemakaian var(--fs-*)</span>
             </div>
-            <p>Font <b>Plus Jakarta Sans</b> (<code>--font</code>), angka pakai <b>JetBrains Mono</b> (<code>--mono</code>). Skala <code>.ds-*</code> di bawah <b>ada &amp; benar</b>, tapi komponen hampir nggak memakainya — kebanyakan nulis <code>font-size</code> sendiri.</p>
+            <p>Font <b>Plus Jakarta Sans</b> (<code>--font</code>), angka pakai <b>JetBrains Mono</b> (<code>--mono</code>). Dua hal berbeda di sini — jangan tertukar: <b>kelas</b> <code>.ds-*</code> (dipakai di markup, masih cuma 14×) vs <b>nilai</b> <code>font-size</code> mentah (sekarang 10 di antaranya tertoken lewat <code>--fs-*</code>, dipakai di CSS internal komponen). Tokenisasi ini <b>tidak</b> memaksa komponen pindah pakai kelas <code>.ds-*</code> — itu perubahan markup/JS di banyak file, beda pekerjaan.</p>
           </div>
           <div class="sg-block">
             <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-display</b>28px / 800</div><div class="ds-display">Neon Sign Custom</div></div>
@@ -415,9 +415,26 @@
             <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-label</b>10.5px / 700</div><div class="ds-label">Label Uppercase</div></div>
             <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-mono</b>tabular</div><div class="ds-mono" style="font-size:15px">Rp 142.500.000</div></div>
           </div>
-          <div class="sg-warn sg-warn--paper">
-            <span class="sg-warn-ic">✕</span>
-            <div><b>Skala tidak mengikat.</b> app.css punya <b>321</b> deklarasi <code>font-size</code> mentah, tapi kelas <code>.ds-*</code> cuma dipakai <b>14</b> kali di markup. Ukuran aktual tersebar: 9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14.5px… Untuk re-theme tipografi dari satu tempat, ini harus dikonsolidasi dulu.</div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Token nilai font-size</h4><span class="sg-cls">--fs-*</span><span class="sg-desc">reuse ≥8×, exact-value preservation (termasuk desimal)</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-9</div><div class="sg-sp-bar" style="width:9px;height:9px"></div><span class="sg-desc" style="margin-left:8px">16×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-9-5</div><div class="sg-sp-bar" style="width:9.5px;height:9px"></div><span class="sg-desc" style="margin-left:8px">13×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-10</div><div class="sg-sp-bar" style="width:10px;height:9px"></div><span class="sg-desc" style="margin-left:8px">64× — terpakai plg banyak</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-10-5</div><div class="sg-sp-bar" style="width:10.5px;height:9px"></div><span class="sg-desc" style="margin-left:8px">25×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-11</div><div class="sg-sp-bar" style="width:11px;height:9px"></div><span class="sg-desc" style="margin-left:8px">44×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-11-5</div><div class="sg-sp-bar" style="width:11.5px;height:9px"></div><span class="sg-desc" style="margin-left:8px">25×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-12</div><div class="sg-sp-bar" style="width:12px;height:9px"></div><span class="sg-desc" style="margin-left:8px">48×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-12-5</div><div class="sg-sp-bar" style="width:12.5px;height:9px"></div><span class="sg-desc" style="margin-left:8px">17×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-13</div><div class="sg-sp-bar" style="width:13px;height:9px"></div><span class="sg-desc" style="margin-left:8px">25×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--fs-14</div><div class="sg-sp-bar" style="width:14px;height:9px"></div><span class="sg-desc" style="margin-left:8px">8×</span></div>
+          </div>
+          <div class="sg-warn sg-warn--info">
+            <span class="sg-warn-ic">i</span>
+            <div><b>Desimal sengaja tidak disatukan.</b> <code>10px</code> dan <code>10.5px</code> tetap 2 token terpisah (juga <code>9/9.5</code>, <code>11/11.5</code>, <code>12/12.5</code>) — beda setengah pixel itu kemungkinan besar keputusan hierarki visual yang halus, bukan typo, jadi bukan hal yang aman digabung sepihak.</div>
+          </div>
+          <div class="sg-warn sg-warn--partial">
+            <span class="sg-warn-ic">!</span>
+            <div><b>Masih ada 2 gap:</b> (1) nilai reuse rendah/hero-number (20/18/22/15/42/30px dkk, ~35 deklarasi) sengaja dibiarkan literal — kemungkinan besar angka besar yang disengaja (KPI, saldo), bukan drift. (2) Kelas <code>.ds-*</code> di markup masih 14× — tokenisasi nilai ini <b>tidak</b> mendorong adopsi kelas, itu pekerjaan terpisah (ubah markup/JS di banyak file, bukan cuma app.css).</div>
           </div>
         </section>
 
