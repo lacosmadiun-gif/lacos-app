@@ -1303,6 +1303,10 @@
     .hc-val { font-size: 20px; font-weight: 800; letter-spacing: -.8px; line-height: 1; margin-bottom: var(--space-4); }
     .hc-sub { font-size: var(--fs-11); color: var(--text3); }
     .chart-wrap svg { display: block; width: 100%; overflow: visible; }
+    /* canvas default-nya inline — biarin Chart.js atur width/height sendiri via JS,
+       cuma pastikan block-level (bukan soal ukuran, biar nggak ada phantom-space
+       inline-baseline yang bikin sizing meleset dikit). */
+    .chart-wrap canvas { display: block; }
     .spark-labels { display: flex; justify-content: space-between; font-size: var(--fs-9); color: var(--text3); margin-top: var(--space-5); }
     .pipeline { display: flex; flex-direction: column; gap: var(--space-5); }
     .ps { display: flex; align-items: center; justify-content: space-between; padding: 7px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); transition: all var(--dur-150); }
@@ -1631,7 +1635,13 @@
       margin-top: var(--space-7);
     }
 
-    canvas {
+    /* :not(#d-area-chart) - Chart.js butuh kendali penuh atas style.width/height
+       canvas-nya sendiri (bagian dari resize + devicePixelRatio scaling) via inline
+       style yang di-set JS. !important APA PUN (termasuk override baru) selalu
+       menang atas inline style, jadi solusinya bukan "lawan !important dgn
+       !important lain" (masih ngeblok Chart.js) - canvas Chart.js harus di-exclude
+       total dari rule ini, baru inline style-nya bisa berlaku. */
+    canvas:not(#d-area-chart) {
       width: 100% !important;
       height: 100% !important;
     }
