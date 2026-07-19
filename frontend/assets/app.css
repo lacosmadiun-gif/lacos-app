@@ -412,7 +412,7 @@
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
       vertical-align: middle;
-      margin-right: 6px;
+      margin-right: var(--space-6);
     }
 
     @keyframes spin {
@@ -512,7 +512,7 @@
     }
 
     .sidebar.expanded .logo {
-      margin-left: 4px;
+      margin-left: var(--space-4);
     }
 
     .sidebar.expanded .sb-bot {
@@ -1803,7 +1803,7 @@
     .sort-arrow {
       display: inline-flex;
       align-items: center;
-      margin-left: 5px;
+      margin-left: var(--space-5);
       opacity: 0.4;
       vertical-align: middle;
     }
@@ -2104,7 +2104,7 @@
     .pf-brand-chip.selected { border-color:var(--accent);background:var(--accent-dim);color:var(--accent); }
     .pf-brand-chip img { width:22px;height:22px;object-fit:contain;border-radius:3px;flex-shrink:0; }
     .pf-brand-chip .chip-star {
-      margin-left:2px;font-size:var(--fs-13);opacity:.35;cursor:pointer;transition:opacity var(--dur-150);line-height:1;
+      margin-left:var(--space-2);font-size:var(--fs-13);opacity:.35;cursor:pointer;transition:opacity var(--dur-150);line-height:1;
     }
     .pf-brand-chip.selected .chip-star { opacity:.55; }
     .pf-brand-chip.selected .chip-star.lit { opacity:1; }
@@ -2601,7 +2601,7 @@
       background: var(--text3);
       display: block;
       flex-shrink: 0;
-      margin-left: 8px;
+      margin-left: var(--space-8);
       transition: background var(--dur-300);
     }
 
@@ -3305,7 +3305,7 @@
             min-width: 18px;
             text-align: center;
             display: inline-block;
-            margin-left: 4px;
+            margin-left: var(--space-4);
           }
           .ord-tab.on .ord-tab-count { background: var(--accent-dim); color: var(--accent); }
           .ord-tipe-badge {
@@ -3405,7 +3405,7 @@
           .prod-fchip { font-size: var(--fs-11); font-weight: 600; font-family: inherit; padding: 4px 11px; border-radius: 20px; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; transition: all var(--dur-150); white-space: nowrap; }
           .prod-fchip:hover { color: var(--text2); }
           .prod-fchip.on { background: var(--card2); border-color: var(--border2); color: var(--text); }
-          .prod-fchip-count { font-size: var(--fs-9); font-weight: 700; background: var(--card2); color: var(--text3); padding: 1px 5px; border-radius: 10px; margin-left: 3px; }
+          .prod-fchip-count { font-size: var(--fs-9); font-weight: 700; background: var(--card2); color: var(--text3); padding: 1px 5px; border-radius: 10px; margin-left: var(--space-3); }
           .prod-fchip.on .prod-fchip-count { background: var(--accent-dim); color: var(--accent); }
           .prod-view-toggle { display: flex; background: var(--card); border: 1px solid var(--border2); border-radius: var(--r-sm); overflow: hidden; flex-shrink: 0; }
           .prod-view-btn { font-family: inherit; padding: 6px 10px; border: none; background: none; color: var(--text3); cursor: pointer; display: flex; align-items: center; justify-content: center; }

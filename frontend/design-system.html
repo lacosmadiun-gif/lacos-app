@@ -443,13 +443,13 @@
           <div class="sg-sec-hd">
             <div class="sg-sec-hd-top">
               <h3>Spacing</h3>
-              <span class="sg-status sg-status--ok"><span class="d"></span>gap + padding + margin tertoken</span>
-              <span class="sg-data"><b>364</b> pemakaian var(--space-*)</span>
+              <span class="sg-status sg-status--ok"><span class="d"></span>gap + padding + margin (4 arah) tertoken</span>
+              <span class="sg-data"><b>371</b> pemakaian var(--space-*)</span>
             </div>
-            <p><b>19 token nilai</b> (<code>--space-1</code>…<code>--space-32</code>, dinamai sesuai px asli) mencakup semua deklarasi <code>gap:</code>, <code>padding:</code> nilai-tunggal, dan <code>margin-top</code>/<code>margin-bottom</code>. Exact-value preservation — <b>menamai apa yang ada</b>, bukan nge-snap ke grid, meski untuk slice margin ini boleh dilakukan value-change (izin eksplisit untuk verifikasi di dev sebelum production).</p>
+            <p><b>19 token nilai</b> (<code>--space-1</code>…<code>--space-32</code>, dinamai sesuai px asli) mencakup semua deklarasi <code>gap:</code>, <code>padding:</code> nilai-tunggal, dan <code>margin</code> keempat arah (top/bottom/left/right). Exact-value preservation — <b>menamai apa yang ada</b>, bukan nge-snap ke grid. <code>margin-left</code>/<code>margin-right</code> ternyata kecil (7 deklarasi) dan semua nilainya sudah punya token dari slice sebelumnya — reuse langsung, nol token baru.</p>
           </div>
           <div class="sg-block">
-            <div class="sg-block-hd"><h4>Semua token spacing</h4><span class="sg-cls">--space-*</span><span class="sg-desc">gap + padding + margin-vertikal, nol drift nilai</span></div>
+            <div class="sg-block-hd"><h4>Semua token spacing</h4><span class="sg-cls">--space-*</span><span class="sg-desc">gap + padding + margin 4 arah, nol drift nilai</span></div>
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-1</div><div class="sg-sp-bar" style="width:1px"></div><span class="sg-desc" style="margin-left:8px">5× · margin saja</span></div>
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-2</div><div class="sg-sp-bar" style="width:2px"></div><span class="sg-desc" style="margin-left:8px">21×</span></div>
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-3</div><div class="sg-sp-bar" style="width:3px"></div><span class="sg-desc" style="margin-left:8px">25×</span></div>
@@ -486,7 +486,7 @@
           </div>
           <div class="sg-warn sg-warn--partial">
             <span class="sg-warn-ic">!</span>
-            <div><b>Sengaja belum disentuh:</b> padding/gap shorthand majemuk (mis. <code>padding: 10px 16px</code>), <code>margin-left</code>/<code>margin-right</code> (belum diinventarisasi). Skala tier lama (<code>--sp-1</code>…<code>--sp-12</code>) tetap dibiarkan — dua sistem spacing kini hidup berdampingan; menyatukannya butuh keputusan arsitektur, bukan tokenisasi mekanis.</div>
+            <div><b>Sengaja belum disentuh:</b> padding/gap shorthand majemuk (mis. <code>padding: 10px 16px</code>). Skala tier lama (<code>--sp-1</code>…<code>--sp-12</code>) tetap dibiarkan — dua sistem spacing kini hidup berdampingan; menyatukannya butuh keputusan arsitektur, bukan tokenisasi mekanis.</div>
           </div>
           </div>
         </section>
