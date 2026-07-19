@@ -85,45 +85,69 @@
             return M.filter(m => m.j !== 'jasa' && Number(m.sm || 0) > 0 && Number(m.sq || 0) < Number(m.sm || 0));
           }
 
-          function drawDashArea(vals, labels, emptyText = 'Belum ada data') {
-            const svgEl = document.getElementById('d-area-chart');
+          // Chart.js area chart (dataviz skill standard, via AppChartTheme). Instance
+          // di-reuse antar-render (destroy cuma kalau canvas-nya lepas dari DOM).
+          let _dashAreaChart = null;
+          let _dashChartLibReady = false;
+
+          async function drawDashArea(vals, labels, emptyText = 'Belum ada data') {
+            const canvasEl = document.getElementById('d-area-chart');
+            const emptyEl = document.getElementById('d-area-empty');
             const fromEl = document.getElementById('d-spark-from');
             const toEl = document.getElementById('d-spark-to');
-            if (!svgEl) return;
-            const W = svgEl.clientWidth || svgEl.parentElement?.clientWidth || 560;
-            const H = 120, pad = 8;
-            svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+            if (!canvasEl) return;
+
+            if (_dashAreaChart && !document.body.contains(_dashAreaChart.canvas)) {
+              _dashAreaChart.destroy();
+              _dashAreaChart = null;
+            }
+
             if (!vals.length || !vals.some(v => v > 0)) {
-              svgEl.innerHTML = `<text x="${W/2}" y="65" text-anchor="middle" font-size="12" fill="var(--text3)">${emptyText}</text>`;
+              if (_dashAreaChart) { _dashAreaChart.destroy(); _dashAreaChart = null; }
+              canvasEl.style.display = 'none';
+              if (emptyEl) { emptyEl.style.display = 'flex'; emptyEl.textContent = emptyText; }
               if (fromEl) fromEl.textContent = labels[0] || '—';
               if (toEl) toEl.textContent = labels[labels.length - 1] || '—';
               return;
             }
-            const max = Math.max(...vals, 1);
-            const pts = vals.map((v, i) => {
-              const x = W * i / Math.max(vals.length - 1, 1);
-              const y = H - pad - ((v / max) * (H - pad * 2));
-              return [x, y];
-            });
-            let d = `M${pts[0][0]},${pts[0][1]}`;
-            for (let i = 1; i < pts.length; i++) {
-              const [px, py] = pts[i - 1], [cx, cy] = pts[i];
-              const mx = (px + cx) / 2;
-              d += ` C${mx},${py} ${mx},${cy} ${cx},${cy}`;
+            canvasEl.style.display = '';
+            if (emptyEl) emptyEl.style.display = 'none';
+
+            if (!_dashChartLibReady) {
+              await AppModuleLoader.ensureLib(APP_CDN_LIBS.CHARTJS);
+              AppChartTheme.apply();
+              _dashChartLibReady = true;
             }
-            const fillD = d + ` L${pts[pts.length - 1][0]},${H} L${pts[0][0]},${H} Z`;
-            const grids = [H * 0.25, H * 0.5, H * 0.75].map(y =>
-              `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.04)" stroke-width="1"/>`
-            ).join('');
-            svgEl.innerHTML = `<defs>
-              <linearGradient id="d-area-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--info)" stop-opacity="0.22"/>
-                <stop offset="100%" stop-color="var(--info)" stop-opacity="0"/>
-              </linearGradient></defs>
-              ${grids}
-              <path fill="url(#d-area-grad)" d="${fillD}"/>
-              <path fill="none" stroke="var(--info)" stroke-width="2" stroke-linejoin="round" d="${d}"/>
-              <circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="var(--info)"/>`;
+
+            const color = AppChartTheme.categorical(0); // blue — lanjutan peran var(--info) lama
+            if (_dashAreaChart) {
+              _dashAreaChart.data.labels = labels;
+              _dashAreaChart.data.datasets[0].data = vals;
+              _dashAreaChart.data.datasets[0].borderColor = color;
+              _dashAreaChart.data.datasets[0].backgroundColor = color + '38';
+              _dashAreaChart.update();
+            } else {
+              _dashAreaChart = new Chart(canvasEl, {
+                type: 'line',
+                data: {
+                  labels,
+                  datasets: [{
+                    data: vals,
+                    borderColor: color,
+                    backgroundColor: color + '38', // ~22% alpha, senada dgn gradient lama
+                    fill: true,
+                    tension: 0.35,
+                  }],
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  interaction: { mode: 'index', intersect: false },
+                  plugins: { legend: { display: false } }, // 1 series — judul di atas sudah cukup
+                  scales: { x: { display: false }, y: { display: false } },
+                },
+              });
+            }
             if (fromEl) fromEl.textContent = labels[0] || '—';
             if (toEl) toEl.textContent = labels[labels.length - 1] || '—';
           }
