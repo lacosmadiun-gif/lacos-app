@@ -17,7 +17,7 @@
     SUPABASE:   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
     QUILL_JS:   'https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js',
     QUILL_CSS:  'https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css',
-    CHARTJS:    'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.7/chart.umd.min.js',
+    CHARTJS:    'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js',
   };
 
   globalScope.APP_MODULE_SCRIPTS = [
