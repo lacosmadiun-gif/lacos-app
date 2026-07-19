@@ -1,20 +1,26 @@
 (function attachOrderWorkflow(globalScope) {
+  // Baca token status dari :root → warna order bisa di-theme dari satu tempat (app.css).
+  // Selalu kembalikan HEX supaya konkatenasi alpha `${color}NN` di kanban tetap valid.
+  // Fallback ke hex lama: aman walau CSS belum siap. `stbg` = warna @ ~13% alpha (0x21/255).
+  const stc = (name, fb) => (getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb);
+  const stbg = (name, fb) => stc(name, fb) + '21';
+
   const ORDER_STATUS_META = {
     draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
-    negotiation: { label: 'Negosiasi', color: '#eab308', bg: 'rgba(234,179,8,.13)' },
-    confirmed: { label: 'Dikonfirmasi', color: '#4fa3e0', bg: 'rgba(79,163,224,.13)' },
-    design_in_progress: { label: 'Sedang Didesain', color: '#a78bfa', bg: 'rgba(167,139,250,.13)' },
-    design_review: { label: 'Menunggu Approval', color: '#f59e0b', bg: 'rgba(245,158,11,.13)' },
-    revision_requested: { label: 'Revisi', color: '#fb923c', bg: 'rgba(251,146,60,.13)' },
-    design_approved: { label: 'Desain Disetujui', color: '#34d399', bg: 'rgba(52,211,153,.13)' },
-    ready_for_production: { label: 'Terkirim ke Produksi', color: '#22c55e', bg: 'rgba(34,197,94,.13)' },
-    in_production: { label: 'Produksi', color: '#f59e0b', bg: 'rgba(245,158,11,.13)' },
-    production_done: { label: 'Produksi Selesai', color: '#4fa3e0', bg: 'rgba(79,163,224,.13)' },
-    handover_pending: { label: 'Menunggu Finalisasi', color: '#14b8a6', bg: 'rgba(20,184,166,.13)' },
-    picked_up: { label: 'Diambil Customer', color: '#10b981', bg: 'rgba(16,185,129,.13)' },
-    installation_scheduled: { label: 'Jadwal Pemasangan', color: '#38bdf8', bg: 'rgba(56,189,248,.13)' },
-    installation_done: { label: 'Pemasangan Selesai', color: '#22c55e', bg: 'rgba(34,197,94,.13)' },
-    done: { label: 'Selesai', color: '#34d399', bg: 'rgba(52,211,153,.13)' },
+    negotiation: { label: 'Negosiasi', color: stc('--st-nego', '#eab308'), bg: stbg('--st-nego', '#eab308') },
+    confirmed: { label: 'Dikonfirmasi', color: stc('--st-blue', '#4fa3e0'), bg: stbg('--st-blue', '#4fa3e0') },
+    design_in_progress: { label: 'Sedang Didesain', color: stc('--st-purple', '#a78bfa'), bg: stbg('--st-purple', '#a78bfa') },
+    design_review: { label: 'Menunggu Approval', color: stc('--st-amber', '#f59e0b'), bg: stbg('--st-amber', '#f59e0b') },
+    revision_requested: { label: 'Revisi', color: stc('--st-orange', '#fb923c'), bg: stbg('--st-orange', '#fb923c') },
+    design_approved: { label: 'Desain Disetujui', color: stc('--st-green', '#34d399'), bg: stbg('--st-green', '#34d399') },
+    ready_for_production: { label: 'Terkirim ke Produksi', color: stc('--st-green2', '#22c55e'), bg: stbg('--st-green2', '#22c55e') },
+    in_production: { label: 'Produksi', color: stc('--st-amber', '#f59e0b'), bg: stbg('--st-amber', '#f59e0b') },
+    production_done: { label: 'Produksi Selesai', color: stc('--st-blue', '#4fa3e0'), bg: stbg('--st-blue', '#4fa3e0') },
+    handover_pending: { label: 'Menunggu Finalisasi', color: stc('--st-teal', '#14b8a6'), bg: stbg('--st-teal', '#14b8a6') },
+    picked_up: { label: 'Diambil Customer', color: stc('--st-emerald', '#10b981'), bg: stbg('--st-emerald', '#10b981') },
+    installation_scheduled: { label: 'Jadwal Pemasangan', color: stc('--st-sky', '#38bdf8'), bg: stbg('--st-sky', '#38bdf8') },
+    installation_done: { label: 'Pemasangan Selesai', color: stc('--st-green2', '#22c55e'), bg: stbg('--st-green2', '#22c55e') },
+    done: { label: 'Selesai', color: stc('--st-green', '#34d399'), bg: stbg('--st-green', '#34d399') },
     cancelled: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.13)' },
   };
 
@@ -53,10 +59,12 @@
     },
   };
 
+  globalScope.stColor = stc; // dipakai timeline.js / orders-list.js untuk warna status token
   globalScope.AppWorkflow = {
     ...(globalScope.AppWorkflow || {}),
     ORDER_STATUS_META,
     ORDER_NEXT_MAP,
+    stColor: stc,
   };
 })(window);
 

@@ -281,11 +281,12 @@
             const piutang = _ordRows.reduce((s, o) => _piutangSkip.has(o.status) ? s : s + Math.max(0, (Number(o._total) || 0) - (Number(o._paid) || 0)), 0);
             const aktif = _ordCounts.aktif ?? 0;
             const done  = _ordCounts.done  ?? 0;
+            const _stc = (window.stColor || ((n, fb) => fb)); // warna ikon chip dari token :root (fallback hex)
             const allChips = [
-              { label: 'Total Hasil',      val: _ordTotal || _ordRows.length, color: '#4fa3e0', always: true,  icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
-              { label: 'Sedang Berjalan',  val: aktif,                        color: '#fb923c', always: false, icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
-              { label: 'Piutang Halaman',  val: idrK(piutang),                color: '#f87171', always: false, rawNum: piutang, icon: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
-              { label: 'Selesai',          val: done,                         color: '#34d399', always: false, icon: '<polyline points="20 6 9 17 4 12"/>' },
+              { label: 'Total Hasil',      val: _ordTotal || _ordRows.length, color: _stc('--st-blue','#4fa3e0'), always: true,  icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>' },
+              { label: 'Sedang Berjalan',  val: aktif,                        color: _stc('--st-orange','#fb923c'), always: false, icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+              { label: 'Piutang Halaman',  val: idrK(piutang),                color: _stc('--st-red','#f87171'), always: false, rawNum: piutang, icon: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
+              { label: 'Selesai',          val: done,                         color: _stc('--st-green','#34d399'), always: false, icon: '<polyline points="20 6 9 17 4 12"/>' },
             ];
             const chips = allChips.filter(c => c.always || (c.rawNum !== undefined ? c.rawNum > 0 : (typeof c.val === 'number' ? c.val > 0 : true)));
             el.innerHTML = chips.map(c => `

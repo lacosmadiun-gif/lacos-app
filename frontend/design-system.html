@@ -1,0 +1,1345 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lacos Design System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Link ke stylesheet PRODUKSI. Komponen di bawah render pakai style asli — nol drift. -->
+  <link rel="stylesheet" href="./assets/app.css">
+  <style>
+    /* ── Styleguide chrome (prefix .sg-, tidak menyentuh app.css) ── */
+    body { overflow-x: hidden; }
+    .sg-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar nav */
+    .sg-nav {
+      position: sticky; top: 0; align-self: flex-start;
+      width: 236px; flex-shrink: 0; height: 100vh; overflow-y: auto;
+      background: var(--bg2); border-right: 1px solid var(--border);
+      padding: 22px 14px; box-sizing: border-box;
+    }
+    .sg-nav::-webkit-scrollbar { width: 4px; }
+    .sg-nav::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+    .sg-nav-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; padding: 0 6px; }
+    .sg-nav-logo {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      background: var(--accent-grad); box-shadow: 0 0 16px var(--accent-glow);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 15px;
+    }
+    .sg-nav-brand b { font-size: 14px; font-weight: 800; letter-spacing: -.3px; display: block; }
+    .sg-nav-brand span { font-size: 10.5px; color: var(--text3); }
+    .sg-nav-group { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--text3); padding: 14px 8px 5px; }
+    .sg-nav a {
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-sm);
+      font-size: 12.5px; font-weight: 500; color: var(--text2);
+      text-decoration: none; transition: background .12s, color .12s;
+    }
+    .sg-nav a:hover { background: var(--card2); color: var(--text); }
+    .sg-nav a.on { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+    .sg-nav a .sg-dot { width: 6px; height: 6px; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
+
+    /* Main */
+    .sg-main { flex: 1; min-width: 0; padding: 0 0 120px; }
+    .sg-topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 36px; background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(12px); border-bottom: 1px solid var(--border);
+    }
+    .sg-topbar h1 { font-size: 16px; font-weight: 800; letter-spacing: -.3px; }
+    .sg-topbar .sg-src { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+    .sg-theme-btn {
+      margin-left: auto; display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 13px; border-radius: 20px; cursor: pointer;
+      background: var(--card); border: 1px solid var(--border2); color: var(--text2);
+      font-family: var(--font); font-size: 12px; font-weight: 600; transition: all .15s;
+    }
+    .sg-theme-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    .sg-wrap { max-width: 1080px; padding: 0 36px; }
+    .sg-hero { padding: 38px 0 26px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+    .sg-hero h2 { font-size: 30px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+    .sg-hero p { font-size: 14px; color: var(--text2); line-height: 1.65; margin-top: 12px; max-width: 700px; }
+    .sg-hero code, .sg-sec-hd code, .sg-warn code { font-family: var(--mono); font-size: 11.5px; color: var(--text); background: var(--card2); padding: 1px 6px; border-radius: 4px; }
+
+    /* Adherence legend + status chips */
+    .sg-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .sg-status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; letter-spacing: .2px; }
+    .sg-status .d { width: 7px; height: 7px; border-radius: 50%; }
+    .sg-status--ok { background: var(--success-dim); color: var(--success); }
+    .sg-status--ok .d { background: var(--success); }
+    .sg-status--partial { background: var(--warning-dim); color: var(--warning); }
+    .sg-status--partial .d { background: var(--warning); }
+    .sg-status--paper { background: var(--danger-dim); color: var(--danger-soft); }
+    .sg-status--paper .d { background: var(--danger-soft); }
+
+    .sg-sec { padding: 40px 0 6px; border-bottom: 1px solid var(--border); scroll-margin-top: 64px; }
+    .sg-sec:last-child { border-bottom: none; }
+    .sg-sec-hd { margin-bottom: 20px; }
+    .sg-sec-hd-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sg-sec-hd h3 { font-size: 21px; font-weight: 800; letter-spacing: -.5px; }
+    .sg-sec-hd p { font-size: 13px; color: var(--text2); margin-top: 8px; line-height: 1.6; max-width: 720px; }
+    .sg-data { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+    .sg-data b { color: var(--text); font-weight: 600; }
+
+    .sg-block { margin-bottom: 28px; }
+    .sg-block-hd { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .sg-block-hd h4 { font-size: 12.5px; font-weight: 700; }
+    .sg-block-hd .sg-cls { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+    .sg-block-hd .sg-desc { font-size: 11.5px; color: var(--text3); }
+
+    /* Honest caveat callout */
+    .sg-warn {
+      display: flex; gap: 11px; padding: 13px 15px; border-radius: var(--r-sm);
+      font-size: 12.5px; color: var(--text2); line-height: 1.6; margin: 14px 0;
+    }
+    .sg-warn .sg-warn-ic { flex-shrink: 0; font-weight: 800; }
+    .sg-warn--paper { background: var(--danger-dim); border: 1px solid color-mix(in srgb, var(--danger-soft) 30%, transparent); }
+    .sg-warn--paper .sg-warn-ic { color: var(--danger-soft); }
+    .sg-warn--partial { background: var(--warning-dim); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); }
+    .sg-warn--partial .sg-warn-ic { color: var(--warning); }
+    .sg-warn--info { background: var(--info-dim); border: 1px solid color-mix(in srgb, var(--info) 26%, transparent); }
+    .sg-warn--info .sg-warn-ic { color: var(--info); }
+    .sg-warn b { color: var(--text); }
+
+    /* Swatch grid */
+    .sg-sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 12px; }
+    .sg-sw { border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; background: var(--card); }
+    .sg-sw-chip { height: 60px; border-bottom: 1px solid var(--border); }
+    .sg-sw-meta { padding: 9px 11px; }
+    .sg-sw-name { font-family: var(--mono); font-size: 11.5px; color: var(--text); font-weight: 600; }
+    .sg-sw-val { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-top: 3px; word-break: break-all; }
+    .sg-sw-val i { color: var(--text2); font-style: normal; }
+
+    /* Demo panel */
+    .sg-demo {
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 22px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+    }
+    .sg-demo--col { flex-direction: column; align-items: stretch; }
+    .sg-demo--card { background: var(--card); }
+    .sg-code {
+      margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--text2);
+      background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-sm);
+      padding: 8px 11px; line-height: 1.6; word-break: break-word;
+    }
+    .sg-code b { color: var(--accent); font-weight: 600; }
+    .sg-grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+    /* Type sample */
+    .sg-type-row { display: flex; align-items: baseline; gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .sg-type-row:last-child { border-bottom: none; }
+    .sg-type-spec { flex-shrink: 0; width: 128px; font-family: var(--mono); font-size: 10.5px; color: var(--text3); line-height: 1.5; }
+    .sg-type-spec b { display: block; color: var(--accent); font-weight: 600; }
+
+    /* Spacing bars */
+    .sg-sp-row { display: flex; align-items: center; gap: 14px; padding: 5px 0; }
+    .sg-sp-bar { height: 15px; background: var(--accent-grad); border-radius: 3px; }
+    .sg-sp-lbl { font-family: var(--mono); font-size: 11px; color: var(--text2); width: 128px; flex-shrink: 0; }
+    .sg-sp-lbl.off { color: var(--warning); }
+
+    /* Radii + shadow boxes */
+    .sg-box-row { display: flex; gap: 18px; flex-wrap: wrap; }
+    .sg-box { width: 92px; height: 92px; background: var(--card2); border: 1px solid var(--border2); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; font-family: var(--mono); font-size: 10px; color: var(--text3); }
+    .sg-shadow-box { width: 128px; height: 92px; background: var(--card); border-radius: var(--r); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; font-family: var(--mono); font-size: 10px; color: var(--text3); }
+
+    /* Z-index ladder */
+    .sg-z-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .sg-z-row:last-child { border-bottom: none; }
+    .sg-z-val { font-family: var(--mono); font-size: 12px; color: var(--text); width: 74px; flex-shrink: 0; font-weight: 600; }
+    .sg-z-bar { height: 8px; border-radius: 4px; background: var(--accent-grad); flex-shrink: 0; }
+    .sg-z-txt { font-size: 11.5px; color: var(--text2); }
+    .sg-z-txt.warn { color: var(--warning); }
+
+    /* Motion chips */
+    .sg-mo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sg-mo { font-family: var(--mono); font-size: 11.5px; padding: 6px 11px; border-radius: 20px; background: var(--card2); border: 1px solid var(--border); color: var(--text2); }
+    .sg-mo b { color: var(--text); }
+    .sg-mo.dom { border-color: var(--accent); color: var(--accent); }
+
+    /* Anatomy callout */
+    .sg-anat { display: grid; grid-template-columns: 300px 1fr; gap: 26px; align-items: start; }
+    @media (max-width: 760px) { .sg-anat { grid-template-columns: 1fr; } }
+    .sg-anat-list { display: flex; flex-direction: column; gap: 2px; }
+    .sg-anat-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+    .sg-anat-item:last-child { border-bottom: none; }
+    .sg-anat-item .sg-anat-cls { font-family: var(--mono); font-size: 11px; color: var(--accent); flex-shrink: 0; width: 118px; }
+    .sg-anat-item .sg-anat-txt { color: var(--text2); line-height: 1.45; }
+
+    /* Index table */
+    .sg-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .sg-tbl th { text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text3); padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .sg-tbl td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--text2); vertical-align: top; line-height: 1.5; }
+    .sg-tbl td:first-child { font-family: var(--mono); font-size: 11.5px; color: var(--accent); white-space: nowrap; }
+    .sg-tbl td:nth-child(2) { font-family: var(--mono); color: var(--text3); white-space: nowrap; }
+    .sg-tbl tr:last-child td { border-bottom: none; }
+    .sg-tbl-wrap { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+
+    @media (max-width: 720px) {
+      .sg-nav { display: none; }
+      .sg-wrap, .sg-topbar { padding-left: 18px; padding-right: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sg-shell">
+    <!-- ─────────── NAV ─────────── -->
+    <nav class="sg-nav" id="sgNav">
+      <div class="sg-nav-brand">
+        <div class="sg-nav-logo">L</div>
+        <div><b>Design System</b><span>Lacos WebApp</span></div>
+      </div>
+
+      <div class="sg-nav-group">Fondasi</div>
+      <a href="#warna">Warna <span class="sg-dot" style="background:var(--success)"></span></a>
+      <a href="#semantik">Warna Semantik <span class="sg-dot" style="background:var(--success)"></span></a>
+      <a href="#status">Warna Status <span class="sg-dot" style="background:var(--success)"></span></a>
+      <a href="#tipografi">Tipografi <span class="sg-dot" style="background:var(--danger-soft)"></span></a>
+      <a href="#spacing">Spacing <span class="sg-dot" style="background:var(--danger-soft)"></span></a>
+      <a href="#radius">Radius <span class="sg-dot" style="background:var(--warning)"></span></a>
+      <a href="#elevasi">Elevasi <span class="sg-dot" style="background:var(--warning)"></span></a>
+      <a href="#zindex">Z-index <span class="sg-dot" style="background:var(--danger-soft)"></span></a>
+      <a href="#motion">Motion <span class="sg-dot" style="background:var(--danger-soft)"></span></a>
+
+      <div class="sg-nav-group">Komponen</div>
+      <a href="#tombol">Tombol</a>
+      <a href="#form">Form</a>
+      <a href="#toggle">Toggle &amp; Stepper</a>
+      <a href="#select">Custom Select</a>
+      <a href="#pickers">Date &amp; Time Picker</a>
+      <a href="#badge">Badge &amp; Tag</a>
+      <a href="#alert">Alert</a>
+      <a href="#pill">Pill &amp; Chip</a>
+      <a href="#segmented">Segmented</a>
+      <a href="#tab">Tab</a>
+      <a href="#menu">Dropdown Menu</a>
+      <a href="#kartu">Kartu</a>
+      <a href="#kpi">KPI &amp; Statistik</a>
+      <a href="#progress">Progress &amp; Stepper</a>
+      <a href="#toast">Toast</a>
+      <a href="#modal">Modal</a>
+
+      <div class="sg-nav-group">Detail</div>
+      <a href="#kanban">Kartu Kanban</a>
+      <a href="#nav-detail">Sidebar &amp; Topbar</a>
+      <a href="#kecil">Detail Kecil</a>
+      <a href="#ikon">Ikon &amp; Fokus</a>
+
+      <div class="sg-nav-group">Pola &amp; Halaman</div>
+      <a href="#login">Login</a>
+      <a href="#search">Command Palette</a>
+      <a href="#dropdowns">Dropdown Topbar</a>
+      <a href="#flyout">Sidebar Flyout</a>
+      <a href="#master">Master List/Detail</a>
+      <a href="#table">Tabel Data</a>
+      <a href="#dashboard">Widget Dashboard</a>
+      <a href="#prodcard">Kartu Produk</a>
+      <a href="#ordrow">Baris Order</a>
+      <a href="#gantt">Timeline Kalender</a>
+      <a href="#media">Media &amp; Chip</a>
+      <a href="#komposisi">Komposisi Halaman</a>
+    </nav>
+
+    <!-- ─────────── MAIN ─────────── -->
+    <main class="sg-main">
+      <div class="sg-topbar">
+        <h1>Lacos Design System</h1>
+        <span class="sg-src">frontend/assets/app.css</span>
+        <button class="sg-theme-btn" id="sgTheme" onclick="sgToggleTheme()">
+          <span id="sgThemeIcon">◐</span><span id="sgThemeLabel">Mode Terang</span>
+        </button>
+      </div>
+
+      <div class="sg-wrap">
+        <!-- HERO -->
+        <div class="sg-hero">
+          <h2>Cermin jujur, bukan spec ideal</h2>
+          <p>Dokumen ini mencerminkan UI Lacos WebApp <b>apa adanya</b> — di-render langsung dari stylesheet produksi (<code>./assets/app.css</code>). Setiap lapisan fondasi diberi label kejujuran: seberapa disiplin produksi benar-benar memakainya, berdasarkan audit langsung ke kode.</p>
+          <div class="sg-legend">
+            <span class="sg-status sg-status--ok"><span class="d"></span>Dipakai produksi</span>
+            <span class="sg-status sg-status--partial"><span class="d"></span>Separuh dipakai</span>
+            <span class="sg-status sg-status--paper"><span class="d"></span>Di atas kertas</span>
+          </div>
+          <div class="sg-warn sg-warn--info" style="margin-top:20px">
+            <span class="sg-warn-ic">i</span>
+            <div><b>Living styleguide.</b> File ini nge-link CSS yang sama dengan <code>index.html</code> — token &amp; komponen render live. Angka audit (mis. "775 var / 70 hex") diambil dari <code>grep</code> langsung ke app.css. Buka via dev server / Pages di <code>/design-system.html</code>.</div>
+          </div>
+        </div>
+
+        <!-- ═══════════ WARNA ═══════════ -->
+        <section class="sg-sec" id="warna">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Warna Dasar</h3>
+              <span class="sg-status sg-status--ok"><span class="d"></span>Dipakai produksi</span>
+              <span class="sg-data"><b>775</b> var(--*) / <b>70</b> hex mentah</span>
+            </div>
+            <p>Lapisan paling disiplin — ~92% warna lewat token. Inilah kenapa app konsisten &amp; light/dark bisa jalan. Palet dark = kanonik; light di-override lewat <code>body.light</code>. Nilai: <i style="font-style:normal;color:var(--text2)">dark</i> / light bila beda.</p>
+          </div>
+
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Background</h4><span class="sg-desc">latar berlapis — makin ke atas makin terang</span></div>
+            <div class="sg-sw-grid">
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#0e0e12"></div><div class="sg-sw-meta"><div class="sg-sw-name">--bg</div><div class="sg-sw-val"><i>#0e0e12</i> / #f2f2f7</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#13131a"></div><div class="sg-sw-meta"><div class="sg-sw-name">--bg2</div><div class="sg-sw-val"><i>#13131a</i> / #e8e8ef</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#17171f"></div><div class="sg-sw-meta"><div class="sg-sw-name">--card</div><div class="sg-sw-val"><i>#17171f</i> / #ffffff</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#20202e"></div><div class="sg-sw-meta"><div class="sg-sw-name">--card2</div><div class="sg-sw-val"><i>#20202e</i> / #f0f0f8</div></div></div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Teks</h4><span class="sg-desc">tiga tingkat kontras</span></div>
+            <div class="sg-sw-grid">
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#f0f0f5"></div><div class="sg-sw-meta"><div class="sg-sw-name">--text</div><div class="sg-sw-val"><i>#f0f0f5</i> / #1a1a2e</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#8b8b9e"></div><div class="sg-sw-meta"><div class="sg-sw-name">--text2</div><div class="sg-sw-val"><i>#8b8b9e</i> / #5a5a78</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#6b6b82"></div><div class="sg-sw-meta"><div class="sg-sw-name">--text3</div><div class="sg-sw-val"><i>#6b6b82</i> / #9898b2</div></div></div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Aksen &amp; Border</h4><span class="sg-desc">merah Lacos + garis pemisah</span></div>
+            <div class="sg-sw-grid">
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#e8293a"></div><div class="sg-sw-meta"><div class="sg-sw-name">--accent</div><div class="sg-sw-val"><i>#e8293a</i></div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#ff5566"></div><div class="sg-sw-meta"><div class="sg-sw-name">--accent2</div><div class="sg-sw-val"><i>#ff5566</i> / #c41e2e</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:linear-gradient(135deg,#e8293a,#ff5566)"></div><div class="sg-sw-meta"><div class="sg-sw-name">--accent-grad</div><div class="sg-sw-val"><i>135deg</i></div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:rgba(232,41,58,.13)"></div><div class="sg-sw-meta"><div class="sg-sw-name">--accent-dim</div><div class="sg-sw-val">rgba(…,.13)</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#17171f;box-shadow:inset 0 0 0 2px rgba(255,255,255,.09)"></div><div class="sg-sw-meta"><div class="sg-sw-name">--border</div><div class="sg-sw-val">white .09 / black .07</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#17171f;box-shadow:inset 0 0 0 2px rgba(255,255,255,.13)"></div><div class="sg-sw-meta"><div class="sg-sw-name">--border2</div><div class="sg-sw-val">white .13 / black .12</div></div></div>
+            </div>
+          </div>
+          <div class="sg-warn sg-warn--partial">
+            <span class="sg-warn-ic">!</span>
+            <div><b>Warna reusable sudah tertoken.</b> Warna status order (<code>--st-*</code>) &amp; palet badge (<code>--bdg-*</code>) kini lewat token — lihat bagian Warna Status. Sisa hex hardcoded tinggal: gradient avatar (<code>.tb-av</code>) &amp; template PDF (konteks cetak) — keduanya sengaja dibiarkan.</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ SEMANTIK ═══════════ -->
+        <section class="sg-sec" id="semantik">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Warna Semantik</h3>
+              <span class="sg-status sg-status--ok"><span class="d"></span>Dipakai produksi</span>
+            </div>
+            <p>Makna tetap lintas fitur: hijau = sukses, oranye = peringatan, biru = info, merah = bahaya. Tiap warna punya varian <code>-dim</code> untuk background lembut, dipakai lewat utility <code>.bg-*-dim</code> &amp; <code>.t-*</code>.</p>
+          </div>
+          <div class="sg-block">
+            <div class="sg-sw-grid">
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#22c55e"></div><div class="sg-sw-meta"><div class="sg-sw-name">--success</div><div class="sg-sw-val"><i>#22c55e</i> / #16a34a</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#34d399"></div><div class="sg-sw-meta"><div class="sg-sw-name">--success-bright</div><div class="sg-sw-val"><i>#34d399</i></div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#4fa3e0"></div><div class="sg-sw-meta"><div class="sg-sw-name">--info</div><div class="sg-sw-val"><i>#4fa3e0</i></div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#fb923c"></div><div class="sg-sw-meta"><div class="sg-sw-name">--warning</div><div class="sg-sw-val"><i>#fb923c</i></div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#e8293a"></div><div class="sg-sw-meta"><div class="sg-sw-name">--danger</div><div class="sg-sw-val"><i>#e8293a</i></div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#f87171"></div><div class="sg-sw-meta"><div class="sg-sw-name">--danger-soft</div><div class="sg-sw-val"><i>#f87171</i></div></div></div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Utility</h4><span class="sg-cls">.bg-*-dim</span></div>
+            <div class="sg-demo">
+              <span class="bg-success-dim" style="padding:5px 11px;border-radius:6px;font-size:12px;font-weight:600">.bg-success-dim</span>
+              <span class="bg-info-dim" style="padding:5px 11px;border-radius:6px;font-size:12px;font-weight:600">.bg-info-dim</span>
+              <span class="bg-warning-dim" style="padding:5px 11px;border-radius:6px;font-size:12px;font-weight:600">.bg-warning-dim</span>
+              <span class="bg-danger-dim" style="padding:5px 11px;border-radius:6px;font-size:12px;font-weight:600">.bg-danger-dim</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ STATUS ═══════════ -->
+        <section class="sg-sec" id="status">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Warna Status</h3>
+              <span class="sg-status sg-status--ok"><span class="d"></span>Tertoken (--st-* &amp; --bdg-*)</span>
+            </div>
+            <p>Dua sistem warna status yang terpisah: (1) palet <b>order status</b> <code>--st-*</code> — kini <b>tertoken</b> di <code>:root</code>, satu sumber dibaca CSS &amp; JS. (2) palet <b>badge generik</b> <code>.ba</code>–<code>.bj</code> — masih hex hardcoded.</p>
+          </div>
+
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Palet order status</h4><span class="sg-cls">--st-*</span><span class="sg-desc">dibaca kanban / list / modal via getComputedStyle</span></div>
+            <div class="sg-sw-grid">
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#eab308"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-nego</div><div class="sg-sw-val"><i>#eab308</i> · Negosiasi</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#4fa3e0"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-blue</div><div class="sg-sw-val"><i>#4fa3e0</i> · Dikonfirmasi</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#a78bfa"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-purple</div><div class="sg-sw-val"><i>#a78bfa</i> · Desain</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#f59e0b"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-amber</div><div class="sg-sw-val"><i>#f59e0b</i> · Review/Produksi</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#fb923c"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-orange</div><div class="sg-sw-val"><i>#fb923c</i> · Revisi</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#34d399"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-green</div><div class="sg-sw-val"><i>#34d399</i> · Selesai</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#22c55e"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-green2</div><div class="sg-sw-val"><i>#22c55e</i> · Siap Produksi</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#14b8a6"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-teal</div><div class="sg-sw-val"><i>#14b8a6</i> · Finalisasi</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#10b981"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-emerald</div><div class="sg-sw-val"><i>#10b981</i> · Diambil</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#38bdf8"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-sky</div><div class="sg-sw-val"><i>#38bdf8</i> · Jadwal Pasang</div></div></div>
+              <div class="sg-sw"><div class="sg-sw-chip" style="background:#f87171"></div><div class="sg-sw-meta"><div class="sg-sw-name">--st-red</div><div class="sg-sw-val"><i>#f87171</i> · Piutang</div></div></div>
+            </div>
+            <div class="sg-warn sg-warn--info">
+              <span class="sg-warn-ic">i</span>
+              <div><b>Theme-agnostic &amp; hex.</b> Nilai sama di light/dark (samakan perilaku lama). Sengaja hex 6-digit karena JS menempel alpha (<code>${color}0d</code>) untuk stripe/border kanban. Ganti satu token → nyebar ke kanban, list order, modal, dashboard sekaligus.</div>
+            </div>
+          </div>
+
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Palet badge generik</h4><span class="sg-cls">.ba–.bj → --bdg-*</span><span class="sg-desc">kini tertoken (hue + color-mix)</span></div>
+            <div class="sg-demo">
+              <span class="badge ba">Aktif / Lunas</span>
+              <span class="badge bb">Draft / Netral</span>
+              <span class="badge bp">Pending / Proses</span>
+              <span class="badge bl">Bahaya / Batal</span>
+              <span class="badge bs">Spesial</span>
+              <span class="badge bj">Info / Jadwal</span>
+              <span class="badge bg-default">Default</span>
+            </div>
+            <div class="sg-code"><b>.badge</b> + <b>.ba</b> #47ffd4 · <b>.bb</b> #a0a0c8 · <b>.bp</b> #ffc847 · <b>.bl</b> #ff7080 · <b>.bs</b> #c070ff · <b>.bj</b> #60a0ff</div>
+          </div>
+          <div class="sg-warn sg-warn--info">
+            <span class="sg-warn-ic">i</span>
+            <div><b>Sudah tertoken.</b> <code>.ba</code>–<code>.bj</code> pakai hue token <code>--bdg-*</code>; bg/border diturunkan via <code>color-mix</code> (dark pixel-identik). Light-mode lewat override token di <code>body.light</code> — <b>6 baris duplikat <code>body.light .ba</code> dst. sudah dihapus.</b></div>
+          </div>
+        </section>
+
+        <!-- ═══════════ TIPOGRAFI ═══════════ -->
+        <section class="sg-sec" id="tipografi">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Tipografi</h3>
+              <span class="sg-status sg-status--paper"><span class="d"></span>Di atas kertas</span>
+              <span class="sg-data"><b>14</b> pakai .ds-* / <b>321</b> font-size mentah</span>
+            </div>
+            <p>Font <b>Plus Jakarta Sans</b> (<code>--font</code>), angka pakai <b>JetBrains Mono</b> (<code>--mono</code>). Skala <code>.ds-*</code> di bawah <b>ada &amp; benar</b>, tapi komponen hampir nggak memakainya — kebanyakan nulis <code>font-size</code> sendiri.</p>
+          </div>
+          <div class="sg-block">
+            <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-display</b>28px / 800</div><div class="ds-display">Neon Sign Custom</div></div>
+            <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-h1</b>22px / 800</div><div class="ds-h1">Huruf Timbul Yayasan</div></div>
+            <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-h2</b>18px / 700</div><div class="ds-h2">Judul Bagian</div></div>
+            <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-h3</b>15px / 700</div><div class="ds-h3">Sub-judul Kartu</div></div>
+            <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-body</b>14px / 400</div><div class="ds-body">Teks isi utama. Line-height 1.6 supaya nyaman dibaca dalam paragraf panjang.</div></div>
+            <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-sm</b>13px / 500</div><div class="ds-sm">Teks sekunder &amp; meta</div></div>
+            <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-label</b>10.5px / 700</div><div class="ds-label">Label Uppercase</div></div>
+            <div class="sg-type-row"><div class="sg-type-spec"><b>.ds-mono</b>tabular</div><div class="ds-mono" style="font-size:15px">Rp 142.500.000</div></div>
+          </div>
+          <div class="sg-warn sg-warn--paper">
+            <span class="sg-warn-ic">✕</span>
+            <div><b>Skala tidak mengikat.</b> app.css punya <b>321</b> deklarasi <code>font-size</code> mentah, tapi kelas <code>.ds-*</code> cuma dipakai <b>14</b> kali di markup. Ukuran aktual tersebar: 9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 14.5px… Untuk re-theme tipografi dari satu tempat, ini harus dikonsolidasi dulu.</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ SPACING ═══════════ -->
+        <section class="sg-sec" id="spacing">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Spacing</h3>
+              <span class="sg-status sg-status--paper"><span class="d"></span>Di atas kertas</span>
+              <span class="sg-data"><b>0</b> pemakaian var(--sp-*)</span>
+            </div>
+            <p>Skala kelipatan 4px ini terdefinisi rapi di <code>:root</code>… tapi <b>tidak dipanggil sekali pun</b> di seluruh frontend.</p>
+          </div>
+          <div class="sg-block">
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-1 · 4px</div><div class="sg-sp-bar" style="width:4px"></div></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-2 · 8px</div><div class="sg-sp-bar" style="width:8px"></div></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-3 · 12px</div><div class="sg-sp-bar" style="width:12px"></div></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-4 · 16px</div><div class="sg-sp-bar" style="width:16px"></div></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-6 · 24px</div><div class="sg-sp-bar" style="width:24px"></div></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-8 · 32px</div><div class="sg-sp-bar" style="width:32px"></div></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-12 · 48px</div><div class="sg-sp-bar" style="width:48px"></div></div>
+          </div>
+          <div class="sg-warn sg-warn--paper">
+            <span class="sg-warn-ic">✕</span>
+            <div><b>Padding aktual off-grid.</b> Nilai yang benar-benar dipakai: <code>10px</code> (25×), <code>8px</code> (23×), <code>9px</code> (14×), <code>7px</code> (11×), <code>5px</code> (11×), <code>13px</code>, <code>14px</code>, <code>11px</code>, <code>18px</code>… Separuh (5/7/9/10/11/13/14/18) bahkan tidak ada di skala. Tidak ada ritme — jarak = hasil kira-kira per komponen.</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ RADIUS ═══════════ -->
+        <section class="sg-sec" id="radius">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Radius &amp; Tinggi Kontrol</h3>
+              <span class="sg-status sg-status--partial"><span class="d"></span>Separuh dipakai</span>
+              <span class="sg-data"><b>84</b> var(--r*) / <b>113</b> px mentah</span>
+            </div>
+            <p>Tiga radius baku. Tinggi kontrol standar <code>--control-h</code> = 40px. Dipakai token ~43% — sisanya hardcoded (sering nilai kecil 5/6/7px untuk badge &amp; chip yang tidak memetakan ke <code>--r-sm</code>=8).</p>
+          </div>
+          <div class="sg-block">
+            <div class="sg-box-row">
+              <div class="sg-box" style="border-radius:8px">--r-sm · 8</div>
+              <div class="sg-box" style="border-radius:12px">--r · 12</div>
+              <div class="sg-box" style="border-radius:18px">--r2 · 18</div>
+              <div class="sg-box" style="border-radius:50%">pill · 50%</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ ELEVASI ═══════════ -->
+        <section class="sg-sec" id="elevasi">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Elevasi</h3>
+              <span class="sg-status sg-status--partial"><span class="d"></span>Separuh dipakai</span>
+            </div>
+            <p>Tiga token bayangan + glow aksen. Terpakai lumayan, tapi banyak komponen juga nulis <code>box-shadow</code> sendiri (mis. <code>0 8px 32px rgba(0,0,0,.6)</code> di popup).</p>
+          </div>
+          <div class="sg-block">
+            <div class="sg-box-row">
+              <div class="sg-shadow-box" style="box-shadow:0 1px 4px rgba(0,0,0,.25)">--shadow-sm</div>
+              <div class="sg-shadow-box" style="box-shadow:0 4px 14px rgba(0,0,0,.4)">--shadow-md</div>
+              <div class="sg-shadow-box" style="box-shadow:0 12px 40px rgba(0,0,0,.55)">--shadow-lg</div>
+              <div class="sg-shadow-box" style="box-shadow:0 0 24px rgba(232,41,58,.28)">accent-glow</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ Z-INDEX ═══════════ -->
+        <section class="sg-sec" id="zindex">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Z-index / Layering</h3>
+              <span class="sg-status sg-status--partial"><span class="d"></span>Skala global: tertoken</span>
+            </div>
+            <p>Kini ada skala bernama <code>--z-*</code> di <code>:root</code> untuk tier global app. Nilai dipertahankan <b>persis</b> (nol perubahan stacking) — sengaja <b>tidak di-renumber</b> karena stacking tak bisa diverifikasi di app live tanpa deploy. Skala saat ini:</p>
+          </div>
+          <div class="sg-block">
+            <div class="sg-z-row"><span class="sg-z-val">1–8</span><span class="sg-z-bar" style="width:20px"></span><span class="sg-z-txt">stacking lokal (kalender, sticky header) — literal</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-sidebar 10</span><span class="sg-z-bar" style="width:34px"></span><span class="sg-z-txt">sidebar</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-topbar 20</span><span class="sg-z-bar" style="width:40px"></span><span class="sg-z-txt">topbar</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-dropdown 200</span><span class="sg-z-bar" style="width:56px"></span><span class="sg-z-txt">flyout / dropdown</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-loader 400</span><span class="sg-z-bar" style="width:66px"></span><span class="sg-z-txt">app loader</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-login 500</span><span class="sg-z-bar" style="width:74px"></span><span class="sg-z-txt">login</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-overlay 999</span><span class="sg-z-bar" style="width:88px"></span><span class="sg-z-txt">overlay modal</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-float 9999</span><span class="sg-z-bar" style="width:104px"></span><span class="sg-z-txt">popup melayang (csel, dp, mc)</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-menu 21100</span><span class="sg-z-bar" style="width:120px"></span><span class="sg-z-txt">context / dot menu</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-top 99999</span><span class="sg-z-bar" style="width:136px"></span><span class="sg-z-txt">topmost (toast, datepicker, timepicker)</span></div>
+          </div>
+          <div class="sg-warn sg-warn--partial">
+            <span class="sg-warn-ic">!</span>
+            <div><b>Belum penuh.</b> Yang masih literal (sengaja, prioritas rendah): one-off subsystem (<code>.pdfd</code> 9100, <code>#mo-ord .mc-dd</code> 21050, <code>.mscr</code> 40) &amp; z-index <b>JS-inline</b> tersebar (mis. <code>orders-meta</code> 30000, <code>pdf-template</code> 9300/9000) — ini ditangani incremental. Angkanya belum dirapikan ke skala bersih (100/200/…) karena renumber = risiko regresi stacking yang tak terverifikasi tanpa app live.</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ MOTION ═══════════ -->
+        <section class="sg-sec" id="motion">
+          <div class="sg-sec-hd">
+            <div class="sg-sec-hd-top">
+              <h3>Motion</h3>
+              <span class="sg-status sg-status--partial"><span class="d"></span>Ejaan tertoken, tier belum</span>
+            </div>
+            <p>8 token durasi (<code>--dur-*</code>, dinamai sesuai ms) + 2 easing (<code>--ease-*</code>) di <code>:root</code>. Ini menyatukan <b>ejaan</b> — leading-zero vs tanpa untuk nilai yang <b>sama persis</b> (mis. <code>.15s</code> &amp; <code>0.15s</code> → satu token, nol perubahan). Sengaja <b>tidak</b> menyatukan nilai yang <b>beda</b> (150ms vs 160ms tetap 2 token terpisah) — itu perlu keputusan desain + verifikasi visual, bukan hal yang aman diputuskan otomatis.</p>
+          </div>
+          <div class="sg-block">
+            <div class="sg-mo-grid">
+              <span class="sg-mo dom"><b>--dur-150</b> .15s ×64</span>
+              <span class="sg-mo"><b>--dur-160</b> .16s ×20</span>
+              <span class="sg-mo"><b>--dur-100</b> .1s ×15</span>
+              <span class="sg-mo"><b>--dur-200</b> .2s ×12</span>
+              <span class="sg-mo"><b>--dur-120</b> .12s ×11</span>
+              <span class="sg-mo"><b>--dur-280</b> .28s ×6</span>
+              <span class="sg-mo"><b>--dur-140</b> .14s ×6</span>
+              <span class="sg-mo"><b>--dur-300</b> .3s ×3</span>
+              <span class="sg-mo"><b>--ease-standard</b> cubic-bezier(.4,0,.2,1) ×6</span>
+              <span class="sg-mo"><b>--ease-pop</b> cubic-bezier(.2,.9,.2,1) ×4</span>
+            </div>
+          </div>
+          <div class="sg-warn sg-warn--partial">
+            <span class="sg-warn-ic">!</span>
+            <div><b>Belum jadi tier semantik.</b> 8 token by-value ini bukan skala "fast/base/slow" yang bersih — itu langkah lanjutan yang butuh keputusan desain (apakah 150 &amp; 160ms memang harus sama?) dan verifikasi visual di app live, jadi sengaja belum diambil di slice ini. Durasi langka/single-use (0.05s, pulse 1.5s/.8s/.6s, dll) &amp; keyword <code>ease</code>/<code>linear</code> polos sengaja dibiarkan literal — reuse rendah, nilai tokenisasi kecil.</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ TOMBOL ═══════════ -->
+        <section class="sg-sec" id="tombol">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Tombol</h3></div>
+            <p>Basis <code>.btn</code> + varian. Satu tombol aksen (primer) per konteks.</p></div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Varian</h4></div>
+            <div class="sg-demo">
+              <button class="btn btn-acc">Simpan &amp; Cetak</button>
+              <button class="btn btn-ghost">Batal</button>
+              <button class="btn btn-danger">Hapus</button>
+              <button class="btn btn-acc" disabled>Disabled</button>
+            </div>
+            <div class="sg-code"><b>.btn</b> .btn-acc · .btn-ghost · .btn-danger · <span style="color:var(--text3)">[disabled]</span></div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Ukuran &amp; ikon</h4></div>
+            <div class="sg-demo">
+              <button class="btn btn-acc btn-sm">Small</button>
+              <button class="btn btn-ghost btn-sm">Small ghost</button>
+              <button class="btn-icon" title="Ikon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+            </div>
+            <div class="sg-code"><b>.btn-sm</b> · <b>.btn-icon</b></div>
+          </div>
+        </section>
+
+        <!-- ═══════════ FORM ═══════════ -->
+        <section class="sg-sec" id="form">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Form</h3></div>
+            <p>Field dibungkus <code>.fld</code> (label uppercase + kontrol). Input pakai <code>.inp</code>. Fokus → border aksen.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo sg-demo--card sg-demo--col" style="max-width:420px">
+              <div class="fld" style="margin:0"><label>Nama Item</label><input class="inp" value="Huruf Timbul Stainless"></div>
+              <div class="fld" style="margin:0"><label>Harga</label><div class="rp-wrap"><span class="rp-prefix">Rp</span><input class="inp" value="142.500.000"></div></div>
+              <div class="fld" style="margin:0"><label>Spesifikasi</label><textarea class="inp" rows="3">Akrilik 3mm, LED module putih, backing galvanis.</textarea></div>
+            </div>
+            <div class="sg-code"><b>.fld</b> &gt; label + <b>.inp</b> · <b>.rp-wrap</b> &gt; .rp-prefix · <b>textarea.inp</b></div>
+          </div>
+        </section>
+
+        <!-- ═══════════ TOGGLE & STEPPER ═══════════ -->
+        <section class="sg-sec" id="toggle">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Toggle &amp; Number Stepper</h3></div>
+            <p>Kontrol form yang tadinya belum terdokumentasi. Toggle switch 36×20, aktif → aksen. Stepper angka dengan overlay pemisah ribuan.</p></div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Toggle switch</h4><span class="sg-cls">.tog-wrap &gt; input + .tog-slider</span></div>
+            <div class="sg-demo">
+              <label class="tog-wrap"><input type="checkbox" checked><span class="tog-slider"></span></label>
+              <label class="tog-wrap"><input type="checkbox"><span class="tog-slider"></span></label>
+              <span class="ds-sm" style="color:var(--text3)">on (aksen) · off (border)</span>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Number stepper</h4><span class="sg-cls">.spin-wrap · .spin-btns · .nfmt</span></div>
+            <div class="sg-demo">
+              <div class="spin-wrap" style="width:150px">
+                <input class="inp" type="number" value="12" style="padding-right:26px;width:100%">
+                <div class="spin-btns">
+                  <button class="spin-btn"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 15l6-6 6 6"/></svg></button>
+                  <button class="spin-btn"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg></button>
+                </div>
+              </div>
+              <span class="ds-sm" style="color:var(--text3)"><code style="font-family:var(--mono);font-size:11px">.nfmt</code> = overlay ribuan (Rp 1.250.000)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ CUSTOM SELECT ═══════════ -->
+        <section class="sg-sec" id="select">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Custom Select &amp; Material Combo</h3></div>
+            <p>Dua dropdown non-native yang berbeda. <code>.csel-*</code> = pilihan sederhana (opsi + grup). <code>.mc-*</code> = combo material dengan <b>kotak search di dalam panel</b> + item kaya (nama + sub harga/stok) — dipakai di <b>kalkulator</b> &amp; modal order.</p></div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Custom select</h4><span class="sg-cls">.csel-trigger · .csel-dd</span></div>
+            <div class="sg-demo" style="align-items:flex-start;gap:24px">
+              <div style="min-width:180px">
+                <div class="csel-trigger"><span class="csel-val">Produksi (design_prod)</span><svg class="csel-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:6px">trigger (tertutup)</div>
+              </div>
+              <div style="min-width:200px">
+                <div class="csel-dd" style="position:static;display:block;box-shadow:none;min-width:0">
+                  <div class="csel-item active">Produksi (design_prod)</div>
+                  <div class="csel-item">Direct</div>
+                  <div class="csel-grp">Legacy</div>
+                  <div class="csel-item">File prod</div>
+                  <div class="csel-item">Retail</div>
+                </div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:6px">panel + .csel-item.active</div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.csel-trigger</b>(.open) &gt; .csel-val + .csel-chev · <b>.csel-dd</b> &gt; .csel-item(.active) · .csel-grp · .csel-search-inp</div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Material combo — searchable</h4><span class="sg-cls">.mat-combo · .mc-dd</span><span class="sg-desc">di kalkulator (pilih material) &amp; modal order</span></div>
+            <div class="sg-demo" style="align-items:flex-start;gap:24px">
+              <div style="min-width:190px">
+                <div class="mat-combo">
+                  <div class="mc-trigger open"><span class="mc-val sel">Flex LED 5050</span><svg class="mc-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+                </div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:6px">trigger (.open) · .mc-val.sel</div>
+              </div>
+              <div style="min-width:240px">
+                <div class="mc-dd on" style="position:static;display:block;box-shadow:none;min-width:0">
+                  <div class="mc-search-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input class="mc-inp" value="led" placeholder="Cari material..."></div>
+                  <div class="mc-list">
+                    <div class="mc-item sel"><div class="mc-iname">Flex LED 5050</div><div class="mc-isub">Rp 12.000 / meter · stok 240m</div></div>
+                    <div class="mc-item"><div class="mc-iname">LED Module Putih</div><div class="mc-isub">Rp 3.500 / pcs · stok 1.200</div></div>
+                    <div class="mc-item"><div class="mc-iname">LED Strip RGB</div><div class="mc-isub">Rp 18.000 / meter · stok 60m</div></div>
+                  </div>
+                </div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:6px">panel: search + list item kaya</div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.mat-combo</b> &gt; <b>.mc-trigger</b>(.open) &gt; .mc-val(.sel) + .mc-chev · <b>.mc-dd</b>(.on) &gt; .mc-search-wrap &gt; .mc-inp + <b>.mc-list</b> &gt; .mc-item(.sel) &gt; .mc-iname/.mc-isub · .mc-empty</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ PICKERS ═══════════ -->
+        <section class="sg-sec" id="pickers">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Date &amp; Time Picker</h3></div>
+            <p>Kalender &amp; jam kustom (bukan native). Keduanya <code>position:fixed</code> saat live; di sini ditampilkan statis memakai kelas asli. Time picker model <b>dial</b> — dipakai di modal penjualan untuk memilih jam.</p></div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Date picker</h4><span class="sg-cls">.dp-wrap · .dp-cell</span></div>
+            <div class="sg-demo" style="align-items:flex-start;gap:24px">
+              <div class="dp-trigger" style="position:static">
+                <svg class="dp-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span class="dp-val">19 Juli 2026</span>
+              </div>
+              <div style="width:260px;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);padding:12px">
+                <div class="dp-nav"><button class="dp-nav-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button><span class="dp-nav-title">Juli 2026</span><button class="dp-nav-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button></div>
+                <div class="dp-daynames"><span class="dp-dn">M</span><span class="dp-dn">S</span><span class="dp-dn">S</span><span class="dp-dn">R</span><span class="dp-dn">K</span><span class="dp-dn">J</span><span class="dp-dn">S</span></div>
+                <div class="dp-grid">
+                  <button class="dp-cell dp-other">29</button><button class="dp-cell dp-other">30</button><button class="dp-cell">1</button><button class="dp-cell">2</button><button class="dp-cell">3</button><button class="dp-cell">4</button><button class="dp-cell">5</button>
+                  <button class="dp-cell">6</button><button class="dp-cell">7</button><button class="dp-cell">8</button><button class="dp-cell">9</button><button class="dp-cell">10</button><button class="dp-cell">11</button><button class="dp-cell">12</button>
+                  <button class="dp-cell">13</button><button class="dp-cell">14</button><button class="dp-cell">15</button><button class="dp-cell">16</button><button class="dp-cell">17</button><button class="dp-cell">18</button><button class="dp-cell dp-sel">19</button>
+                  <button class="dp-cell dp-today">20</button><button class="dp-cell">21</button><button class="dp-cell">22</button><button class="dp-cell">23</button><button class="dp-cell">24</button><button class="dp-cell">25</button><button class="dp-cell">26</button>
+                </div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.dp-trigger</b>(.open) · <b>.dp-cell</b> .dp-sel(dipilih) · .dp-today · .dp-other</div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Time picker — model dial</h4><span class="sg-cls">.ord-time-pop · .ord-time-dial</span><span class="sg-desc">di modal penjualan (jam deadline)</span></div>
+            <div class="sg-demo" style="align-items:flex-start;gap:28px">
+              <div class="ord-time-wrap" style="width:150px;flex-shrink:0">
+                <svg class="ord-time-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <button class="ord-time-trigger open">10:30</button>
+              </div>
+              <div class="ord-time-pop on" style="position:static;display:block;box-shadow:none;animation:none;width:266px">
+                <div class="ord-time-title">Pilih Jam</div>
+                <div class="ord-time-display">
+                  <button class="ord-time-display-part on">10</button><span>:</span><button class="ord-time-display-part">30</button>
+                </div>
+                <div class="ord-time-dial" style="animation:none">
+                  <div class="ord-time-hand" style="transform:rotate(210deg)"></div>
+                  <div class="ord-time-hand-dot"></div>
+                  <button class="ord-time-dial-cell" style="left:115px;top:27px;animation:none">12</button>
+                  <button class="ord-time-dial-cell" style="left:159px;top:39px;animation:none">1</button>
+                  <button class="ord-time-dial-cell" style="left:191px;top:71px;animation:none">2</button>
+                  <button class="ord-time-dial-cell" style="left:203px;top:115px;animation:none">3</button>
+                  <button class="ord-time-dial-cell" style="left:191px;top:159px;animation:none">4</button>
+                  <button class="ord-time-dial-cell" style="left:159px;top:191px;animation:none">5</button>
+                  <button class="ord-time-dial-cell" style="left:115px;top:203px;animation:none">6</button>
+                  <button class="ord-time-dial-cell" style="left:71px;top:191px;animation:none">7</button>
+                  <button class="ord-time-dial-cell" style="left:39px;top:159px;animation:none">8</button>
+                  <button class="ord-time-dial-cell" style="left:27px;top:115px;animation:none">9</button>
+                  <button class="ord-time-dial-cell on" style="left:39px;top:71px;animation:none">10</button>
+                  <button class="ord-time-dial-cell" style="left:71px;top:39px;animation:none">11</button>
+                </div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.ord-time-trigger</b>(.open) → <b>.ord-time-pop</b> &gt; .ord-time-display-part(.on) + <b>.ord-time-dial</b> &gt; .ord-time-hand · .ord-time-dial-cell(.on) · drag = pilih</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ BADGE & TAG ═══════════ -->
+        <section class="sg-sec" id="badge">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Badge &amp; Tag</h3></div>
+            <p><code>.badge</code> untuk status (lihat Warna Status). <code>.tag</code> untuk penanda inline kecil.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo">
+              <span class="tag tg">Terverifikasi</span>
+              <span class="badge ba">Selesai</span>
+              <span class="badge bp">Negosiasi</span>
+              <span class="badge bj">Terjadwal</span>
+            </div>
+            <div class="sg-code"><b>.tag.tg</b> (sukses, inline-flex) · <b>.badge</b> + kelas warna</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ ALERT ═══════════ -->
+        <section class="sg-sec" id="alert">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Alert Inline</h3>
+            <span class="sg-status sg-status--partial"><span class="d"></span>1 varian saja</span></div>
+            <p>Pesan inline dalam form/modal. Saat ini hanya ada nada bahaya, dan warnanya hardcoded.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo sg-demo--col" style="align-items:stretch;max-width:460px">
+              <div class="ale"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg> Order harus punya minimal 1 item sebelum dikonfirmasi.</div>
+            </div>
+            <div class="sg-code"><b>.ale</b> — hanya danger (<code style="font-family:var(--mono);font-size:11px">#ff8b95</code> hardcoded)</div>
+          </div>
+          <div class="sg-warn sg-warn--partial">
+            <span class="sg-warn-ic">!</span>
+            <div><b>Kurang varian.</b> Belum ada <code>.ale--success/info/warning</code>. Untuk info non-bahaya, komponen terpaksa pinjam <code>.bg-info-dim</code> atau bikin inline sendiri. Kandidat penambahan.</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ PILL & CHIP ═══════════ -->
+        <section class="sg-sec" id="pill">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Pill &amp; Chip Filter</h3></div>
+            <p><code>.pill</code> kotak lembut · <code>.pchip</code> &amp; <code>.ord-fchip</code> bulat penuh untuk filter.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo sg-demo--col">
+              <div class="pills" style="margin:0"><span class="pill on">Semua</span><span class="pill">Neon</span><span class="pill">Huruf Timbul</span><span class="pill">Signage</span></div>
+              <div class="period-chips"><button class="pchip on">Bulan Ini</button><button class="pchip">Kuartal</button><button class="pchip">Tahun</button></div>
+              <div class="ord-filter-group"><button class="ord-fchip on">Aktif</button><button class="ord-fchip">Draft</button><button class="ord-fchip">Selesai</button></div>
+            </div>
+            <div class="sg-code"><b>.pill</b> · <b>.pchip</b> · <b>.ord-fchip</b> (semua punya state <code style="font-family:var(--mono);font-size:11px">.on</code>)</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ SEGMENTED ═══════════ -->
+        <section class="sg-sec" id="segmented">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Segmented Control</h3>
+            <span class="sg-status sg-status--partial"><span class="d"></span>2 pola berbeda</span></div>
+            <p>Ada <b>dua</b> pola segmented yang tidak seragam: satu aktif-aksen, satu aktif-netral. Perlu diselaraskan.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo sg-demo--col" style="align-items:flex-start;gap:16px">
+              <div>
+                <div class="od-seg mini"><button class="on">Retail</button><button>Produksi</button><button>Direct</button></div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:7px"><code style="font-family:var(--mono);font-size:11px">.od-seg</code> — aktif = <b>aksen penuh</b> (pilihan menonjol)</div>
+              </div>
+              <div>
+                <div class="od-segctl"><button class="on">Live</button><button>Draft</button></div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:7px"><code style="font-family:var(--mono);font-size:11px">.od-segctl</code> — aktif = <b>netral</b> (card + shadow, tanpa aksen)</div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.od-seg</b> button.on (aksen) · <b>.od-segctl</b> button.on (netral) — dua bahasa untuk satu pola</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ TAB ═══════════ -->
+        <section class="sg-sec" id="tab">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Tab</h3></div>
+            <p>Tab garis-bawah <code>.ord-tab</code>. Aktif → teks &amp; garis aksen. Count opsional via <code>.ord-tab-count</code>.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="padding:0;border-bottom:none">
+              <div style="display:flex;border-bottom:1px solid var(--border);width:100%">
+                <button class="ord-tab on">Semua <span class="ord-tab-count">128</span></button>
+                <button class="ord-tab">Negosiasi <span class="ord-tab-count">4</span></button>
+                <button class="ord-tab">Dikonfirmasi <span class="ord-tab-count">31</span></button>
+                <button class="ord-tab">Selesai <span class="ord-tab-count">93</span></button>
+              </div>
+            </div>
+            <div class="sg-code"><b>.ord-tab</b> / .ord-tab.on + <b>.ord-tab-count</b> · varian lain: .tx-tabs, .laporan-tab, .mtab-btn</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ DROPDOWN MENU ═══════════ -->
+        <section class="sg-sec" id="menu">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Dropdown / Context Menu</h3></div>
+            <p>Menu aksi (titik-tiga). Trigger <code>.dot-btn</code> → panel <code>.dot-menu</code>.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="align-items:flex-start;gap:24px">
+              <button class="dot-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+              <div class="dot-menu on" style="position:static;display:block">
+                <div class="dot-menu-item">Edit</div>
+                <div class="dot-menu-item">Duplikat</div>
+                <div class="dot-menu-item" style="color:var(--accent2)">Hapus</div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.dot-btn</b> → <b>.dot-menu</b>(.on) &gt; .dot-menu-item · lihat juga .tb-dropdown (user/notif)</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ KARTU ═══════════ -->
+        <section class="sg-sec" id="kartu">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Kartu</h3></div>
+            <p>Kontainer dasar <code>.card</code> — background card, radius <code>--r2</code>, border menyala saat hover.</p></div>
+          <div class="sg-block">
+            <div class="sg-grid2">
+              <div class="card"><div class="ds-label" style="margin-bottom:8px">Ringkasan Order</div><div class="ds-h2">Huruf Timbul Yayasan</div><p class="ds-sm" style="color:var(--text2);margin-top:8px;line-height:1.6">Kartu standar. Padding 17px, border halus.</p></div>
+              <div class="card"><div class="ds-label" style="margin-bottom:8px">Hover</div><div class="ds-body" style="color:var(--text2)">Arahkan kursor — border ke <code style="font-family:var(--mono);font-size:11px">--border2</code>.</div></div>
+            </div>
+            <div class="sg-code"><b>.card</b> — .card:hover mempertegas border</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ KPI ═══════════ -->
+        <section class="sg-sec" id="kpi">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>KPI &amp; Statistik</h3></div>
+            <p>Angka penting: berat 800 + letter-spacing rapat. Pola <code>.kpi-card</code>, <code>.master-stat</code>.</p></div>
+          <div class="sg-block">
+            <div class="g4" style="margin:0">
+              <div class="card kpi-card"><div class="kpi-val">Rp 480jt</div><div class="kpi-sub">Omzet bulan ini</div><span class="kpi-badge bg-success-dim">▲ 12%</span></div>
+              <div class="card kpi-card"><div class="kpi-val">128</div><div class="kpi-sub">Total order</div><span class="kpi-badge bg-info-dim">31 aktif</span></div>
+              <div class="card kpi-card"><div class="kpi-val">4</div><div class="kpi-sub">Negosiasi</div><span class="kpi-badge bg-warning-dim">follow up</span></div>
+              <div class="card kpi-card"><div class="kpi-val">Rp 92jt</div><div class="kpi-sub">Piutang</div><span class="kpi-badge bg-danger-dim">2 overdue</span></div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Statistik ringkas</h4><span class="sg-cls">.master-stat</span></div>
+            <div class="master-summary" style="margin:0">
+              <div class="master-stat"><div class="master-stat-lbl">Material</div><div class="master-stat-val">342</div><div class="master-stat-sub">jenis terdaftar</div></div>
+              <div class="master-stat"><div class="master-stat-lbl">Supplier</div><div class="master-stat-val">28</div><div class="master-stat-sub">aktif</div></div>
+              <div class="master-stat"><div class="master-stat-lbl">Produk</div><div class="master-stat-val">96</div><div class="master-stat-sub">di katalog</div></div>
+              <div class="master-stat"><div class="master-stat-lbl">Customer</div><div class="master-stat-val">210</div><div class="master-stat-sub">total</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ PROGRESS & STEPPER ═══════════ -->
+        <section class="sg-sec" id="progress">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Progress Bar &amp; Stage Stepper</h3>
+            <span class="sg-status sg-status--partial"><span class="d"></span>3 pola bar</span></div>
+            <p>Bar rasio pembayaran &amp; stepper tahap order. Ada beberapa varian bar berulang (payment, slim, margin) yang mirip tapi beda class.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo sg-demo--col" style="align-items:stretch;gap:18px;max-width:460px">
+              <div>
+                <div class="ord-pay-label" style="color:var(--success)">Terbayar 60%</div>
+                <div class="ord-pay-bar"><div class="ord-pay-fill" style="width:60%;background:var(--success)"></div></div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:6px"><code style="font-family:var(--mono);font-size:11px">.ord-pay-bar</code> (3px)</div>
+              </div>
+              <div>
+                <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:75%"></div></div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:6px"><code style="font-family:var(--mono);font-size:11px">.od-paybar-slim</code> (6px, gradient hijau)</div>
+              </div>
+              <div>
+                <div class="od-stage-row">
+                  <div class="od-stage-node stg-done"><div class="od-stage-dot">✓</div><div class="od-stage-label">Desain</div></div>
+                  <div class="od-stage-line fill"></div>
+                  <div class="od-stage-node stg-act"><div class="od-stage-dot">2</div><div class="od-stage-label">Produksi</div></div>
+                  <div class="od-stage-line"></div>
+                  <div class="od-stage-node"><div class="od-stage-dot">3</div><div class="od-stage-label">Serah</div></div>
+                </div>
+                <div class="ds-sm" style="color:var(--text3);margin-top:8px"><code style="font-family:var(--mono);font-size:11px">.od-stage-*</code> — stepper tahap (done / aktif / pending)</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ TOAST ═══════════ -->
+        <section class="sg-sec" id="toast">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Toast</h3></div>
+            <p>Notifikasi sementara di tengah-atas. Empat nada.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo sg-demo--col" style="align-items:flex-start">
+              <div class="toast-item success"><span>SPH-ORD-001 berhasil disimpan</span></div>
+              <div class="toast-item error"><span>Order harus punya minimal 1 item</span></div>
+              <div class="toast-item warn"><span>Harga material berubah sejak item ditambah</span></div>
+              <div class="toast-item info"><span>Sinkronisasi Trello selesai</span></div>
+            </div>
+            <div class="sg-code"><b>.toast-item</b> + .success · .error · .warn · .info</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ MODAL ═══════════ -->
+        <section class="sg-sec" id="modal">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Modal</h3></div>
+            <p>Anatomi: overlay blur → <code>.modal</code> → header (<code>.mhd</code>) · body (<code>.mbd</code>) · footer (<code>.mft</code>).</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="justify-content:center;background:rgba(0,0,0,.35)">
+              <div class="modal" style="width:440px;position:relative">
+                <div class="mhd"><span class="mtitle">Review SPH</span><button class="btn-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+                <div class="mbd"><div class="fld" style="margin:0"><label>Perihal</label><input class="inp" value="Penawaran Harga"></div></div>
+                <div class="mft"><button class="btn btn-ghost">Batal</button><button class="btn btn-acc">Simpan &amp; Cetak</button></div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.overlay</b> (blur) &gt; <b>.modal</b> &gt; <b>.mhd</b>(.mtitle) + <b>.mbd</b> + <b>.mft</b></div>
+          </div>
+        </section>
+
+        <!-- ═══════════ KANBAN ═══════════ -->
+        <section class="sg-sec" id="kanban">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Kartu Kanban (Timeline)</h3></div>
+            <p>Kartu order di board Timeline. Nomor mono aksen, stripe status kiri, flag ikon, track deadline.</p></div>
+          <div class="sg-anat">
+            <div style="max-width:280px">
+              <div class="kcard">
+                <div class="kcard-stripe" style="background:#4fa3e0"></div>
+                <div class="kcard-top"><span class="kcard-nomor">ORD-001</span><span class="kcard-type bj">PRODUKSI</span></div>
+                <div class="kcard-customer">Yayasan Al-Hikmah</div>
+                <div class="kcard-note">Huruf timbul stainless, 3 opsi spek</div>
+                <div class="kcard-footer">
+                  <div class="kcard-flags"><span class="kcard-flag done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span class="kcard-flag">3</span></div>
+                  <button class="kcard-qbtn">Mulai Desain</button>
+                </div>
+                <div class="kcard-dl">
+                  <div class="kcard-dl-row"><span class="kcard-dl-label" style="color:var(--warning)">Deadline</span><span class="kcard-dl-date" style="color:var(--warning)">3 hari lagi</span></div>
+                  <div class="kcard-dl-track"><div class="kcard-dl-fill" style="width:70%;background:var(--warning)"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="sg-anat-list">
+              <div class="sg-anat-item"><span class="sg-anat-cls">.kcard-stripe</span><span class="sg-anat-txt">Garis 3px kiri, warna = status kolom.</span></div>
+              <div class="sg-anat-item"><span class="sg-anat-cls">.kcard-nomor</span><span class="sg-anat-txt">Nomor order, mono, warna aksen.</span></div>
+              <div class="sg-anat-item"><span class="sg-anat-cls">.kcard-type</span><span class="sg-anat-txt">Badge tipe order (kelas warna).</span></div>
+              <div class="sg-anat-item"><span class="sg-anat-cls">.kcard-customer</span><span class="sg-anat-txt">Nama customer, tebal, elipsis.</span></div>
+              <div class="sg-anat-item"><span class="sg-anat-cls">.kcard-flag</span><span class="sg-anat-txt">Ikon status; .done → hijau.</span></div>
+              <div class="sg-anat-item"><span class="sg-anat-cls">.kcard-qbtn</span><span class="sg-anat-txt">Aksi cepat (next status).</span></div>
+              <div class="sg-anat-item"><span class="sg-anat-cls">.kcard-dl</span><span class="sg-anat-txt">Track deadline + progress.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ SIDEBAR & TOPBAR ═══════════ -->
+        <section class="sg-sec" id="nav-detail">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Sidebar &amp; Topbar</h3></div>
+            <p>Navigasi utama. Item <code>.ni</code> (aktif → strip aksen kiri). Topbar search + hint keyboard.</p></div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Nav item</h4><span class="sg-cls">.ni / .ni.on</span></div>
+            <div class="sg-demo" style="background:var(--bg2)">
+              <div class="ni on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>
+              <div class="ni"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9"/></svg></div>
+              <div class="ni"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Topbar search</h4><span class="sg-cls">.tb-search · .tb-kbd</span></div>
+            <div class="sg-demo" style="background:var(--bg2)">
+              <div class="tb-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text3)"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="tb-search-hint">Cari order, customer, material…</span><span class="tb-kbd">Ctrl K</span></div>
+              <div class="tb-av">AR</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ DETAIL KECIL ═══════════ -->
+        <section class="sg-sec" id="kecil">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Detail Kecil</h3></div>
+            <p>Elemen halus yang menjaga UI terasa hidup.</p></div>
+          <div class="sg-block">
+            <div class="sg-grid2">
+              <div><div class="sg-block-hd"><h4>Spinner</h4><span class="sg-cls">.spinner</span></div><div class="sg-demo" style="justify-content:center"><span class="spinner" style="width:22px;height:22px;border-width:3px"></span></div></div>
+              <div><div class="sg-block-hd"><h4>Save-dot</h4><span class="sg-cls">.save-dot / .saving</span></div><div class="sg-demo" style="justify-content:center;gap:20px"><span class="save-dot" style="margin:0"></span><span class="save-dot saving" style="margin:0"></span></div></div>
+              <div><div class="sg-block-hd"><h4>Avatar</h4><span class="sg-cls">.tb-av / .master-avatar</span></div><div class="sg-demo" style="justify-content:center;gap:16px"><div class="tb-av">AR</div><div class="master-avatar">HT</div></div></div>
+              <div><div class="sg-block-hd"><h4>Notif dot</h4><span class="sg-cls">.tb-notif-badge</span></div><div class="sg-demo" style="justify-content:center"><button class="tb-icon-btn" style="position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="tb-notif-badge"></span></button></div></div>
+              <div><div class="sg-block-hd"><h4>Empty state</h4><span class="sg-cls">.empty</span></div><div class="sg-demo" style="justify-content:center;padding:0"><div class="empty" style="padding:20px">Belum ada data</div></div></div>
+              <div><div class="sg-block-hd"><h4>Date pill</h4><span class="sg-cls">.date-pill</span></div><div class="sg-demo" style="justify-content:center"><div class="date-pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Minggu, 19 Juli 2026</div></div></div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Stagger reveal</h4><span class="sg-cls">.stagger &gt; *</span><span class="sg-desc">anak-anak muncul berurutan (delay 40ms bertahap)</span></div>
+            <div class="sg-demo stagger">
+              <span class="badge bj">1</span><span class="badge bp">2</span><span class="badge ba">3</span><span class="badge bs">4</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ IKON & FOKUS ═══════════ -->
+        <section class="sg-sec" id="ikon">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Ikon &amp; Fokus</h3>
+            <span class="sg-status sg-status--paper"><span class="d"></span>Belum sistem</span></div>
+            <p>Ikon = inline SVG (stroke, feather-style). Belum ada skala baku, dan focus-visible untuk keyboard nyaris tidak ada.</p></div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Ukuran ikon yang beredar</h4></div>
+            <div class="sg-demo" style="align-items:flex-end;gap:18px">
+              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">13</span></span>
+              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">14</span></span>
+              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">16</span></span>
+              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">18</span></span>
+            </div>
+            <div class="sg-code">stroke-width beredar: <b>2</b> · <b>2.5</b> · <b>3</b> — belum distandarkan</div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>State fokus</h4><span class="sg-desc">input: border → aksen</span></div>
+            <div class="sg-demo sg-demo--card">
+              <input class="inp" style="max-width:260px;border-color:var(--accent)" value="Input ter-fokus">
+              <span class="ds-sm" style="color:var(--text3)">border-color: var(--accent)</span>
+            </div>
+          </div>
+          <div class="sg-warn sg-warn--paper">
+            <span class="sg-warn-ic">✕</span>
+            <div><b>Aksesibilitas kurang.</b> Fokus hanya diberi via <code>border-color</code> pada input; tombol/kartu/menu tidak punya <code>:focus-visible</code> ring. Navigasi keyboard sulit dilihat. <code>--text3</code> (#6b6b82) di atas <code>--bg</code> juga di ambang kontras minimum.</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ LOGIN ═══════════ -->
+        <section class="sg-sec" id="login">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Login</h3></div>
+            <p>Layar autentikasi. Kartu terpusat, logo gradient, input <code>.l-inp</code> (versi lebih besar dari <code>.inp</code>), tombol <code>.l-btn</code>.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="justify-content:center;background:var(--bg)">
+              <div class="login-card" style="width:320px">
+                <div class="login-logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M4 5h16v5H4zM4 14h11v5H4z"/></svg></div>
+                <div class="login-title">Masuk</div>
+                <div class="login-sub">Lacos WebApp — Database</div>
+                <div class="l-fld"><label>Email</label><input class="l-inp" value="admin@lacos.id"></div>
+                <div class="l-fld"><label>Password</label><div class="pw-wrap"><input class="l-inp" type="password" value="secret123"><span class="pw-eye"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></span></div></div>
+                <button class="l-btn">Masuk</button>
+              </div>
+            </div>
+            <div class="sg-code"><b>.login-card</b> · .login-logo · .login-title/.login-sub · <b>.l-fld</b> &gt; .l-inp · .pw-wrap/.pw-eye · <b>.l-btn</b></div>
+          </div>
+        </section>
+
+        <!-- ═══════════ COMMAND PALETTE ═══════════ -->
+        <section class="sg-sec" id="search">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Command Palette (Ctrl K)</h3></div>
+            <p>Hasil pencarian global. Item ikon + nama + sub, dikelompokkan per kategori.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="justify-content:center">
+              <div style="width:380px;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);padding:8px">
+                <div class="srch-group">
+                  <div class="srch-group-label">Order</div>
+                  <div class="srch-item"><div class="srch-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><div><div class="srch-item-name">ORD-001 · Yayasan Al-Hikmah</div><div class="srch-item-sub">Produksi · Rp 142.500.000</div></div></div>
+                  <div class="srch-item"><div class="srch-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><div><div class="srch-item-name">ORD-002 · CV Berkah Jaya</div><div class="srch-item-sub">Direct · Rp 8.500.000</div></div></div>
+                </div>
+                <div class="srch-group">
+                  <div class="srch-group-label">Customer</div>
+                  <div class="srch-item"><div class="srch-item-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 12 0v1"/></svg></div><div><div class="srch-item-name">Yayasan Al-Hikmah</div><div class="srch-item-sub">12 order · Madiun</div></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.srch-group</b> &gt; .srch-group-label + <b>.srch-item</b> &gt; .srch-item-icon + .srch-item-name/.srch-item-sub · <b>.srch-empty</b></div>
+          </div>
+        </section>
+
+        <!-- ═══════════ DROPDOWN TOPBAR ═══════════ -->
+        <section class="sg-sec" id="dropdowns">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Dropdown Topbar</h3></div>
+            <p>Menu akun &amp; panel notifikasi dari topbar.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="align-items:flex-start;gap:24px">
+              <div class="tb-dropdown tb-dd-user" style="position:static">
+                <div class="tb-dd-head"><div class="tb-dd-fullname">Aswin Rakhmansyah</div><div class="tb-dd-email-text">aswin@lacos.id</div><span class="tb-dd-rolebadge">Admin</span></div>
+                <button class="tb-dd-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 12 0v1"/></svg>Profil</button>
+                <button class="tb-dd-item"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1l-.4-2.5H9.6l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4.8l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6a7 7 0 0 0 .1-1z"/></svg>Pengaturan</button>
+                <div class="tb-dd-sep"></div>
+                <button class="tb-dd-item tb-dd-danger"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Keluar</button>
+              </div>
+              <div class="tb-dropdown tb-dd-notif" style="position:static">
+                <div class="tb-notif-head"><span class="tb-notif-title">Notifikasi</span><button class="tb-notif-clear">Tandai dibaca</button></div>
+                <div class="tb-notif-item"><span class="tb-notif-ndot" style="background:var(--accent)"></span><div class="tb-notif-content"><div class="tb-notif-body">Order ORD-001 masuk tahap negosiasi</div><div class="tb-notif-meta">2 menit lalu</div></div></div>
+                <div class="tb-notif-item read"><span class="tb-notif-ndot" style="background:var(--text3)"></span><div class="tb-notif-content"><div class="tb-notif-body">SPH-ORD-002 berhasil dicetak</div><div class="tb-notif-meta">1 jam lalu</div></div></div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.tb-dropdown.tb-dd-user</b> &gt; .tb-dd-head/.tb-dd-item(.tb-dd-danger) · <b>.tb-dd-notif</b> &gt; .tb-notif-item(.read) &gt; .tb-notif-ndot</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ SIDEBAR FLYOUT ═══════════ -->
+        <section class="sg-sec" id="flyout">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Sidebar Flyout</h3></div>
+            <p>Saat sidebar collapsed, grup menu muncul sebagai panel flyout melayang.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="justify-content:flex-start">
+              <div id="sb-flyout" class="visible pinned" style="position:static;display:block">
+                <div class="sb-flyout-label">Keuangan <span class="sb-flyout-dot"></span></div>
+                <div class="sb-flyout-item on">Laba Rugi</div>
+                <div class="sb-flyout-item">Arus Kas</div>
+                <div class="sb-flyout-item">Neraca</div>
+              </div>
+            </div>
+            <div class="sg-code"><b>#sb-flyout.visible</b> (.pinned) &gt; .sb-flyout-label + .sb-flyout-item(.on)</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ MASTER ═══════════ -->
+        <section class="sg-sec" id="master">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Master List &amp; Detail</h3></div>
+            <p>Pola CRUD halaman master (material, supplier, customer): toolbar + summary + list, lalu panel detail.</p></div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Toolbar</h4><span class="sg-cls">.master-toolbar · .master-search</span></div>
+            <div class="sg-demo sg-demo--card">
+              <div class="master-toolbar" style="margin:0;width:100%">
+                <div class="master-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input class="inp" placeholder="Cari material..."></div>
+                <span class="master-count">342 item</span>
+                <button class="btn btn-acc btn-sm">+ Tambah</button>
+              </div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Detail panel</h4><span class="sg-cls">.master-detail-head · .master-mini · .master-list</span></div>
+            <div class="sg-demo sg-demo--card sg-demo--col" style="align-items:stretch">
+              <div class="master-detail-head">
+                <div class="master-avatar">FL</div>
+                <div><div class="master-detail-title">Flex LED 5050</div><div class="master-detail-sub">Modul LED putih · supplier CV Sinar Jaya</div></div>
+              </div>
+              <div class="master-detail-grid">
+                <div class="master-mini"><div class="master-mini-lbl">Stok</div><div class="master-mini-val">240 m</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Harga Beli</div><div class="master-mini-val">Rp 12.000</div></div>
+                <div class="master-mini"><div class="master-mini-lbl">Satuan</div><div class="master-mini-val">meter</div></div>
+              </div>
+              <div class="master-section">
+                <div class="master-section-title">Riwayat Harga</div>
+                <div class="master-list">
+                  <div class="master-list-row"><div class="master-list-main"><div class="master-list-title">Rp 12.000</div><div class="master-list-sub">19 Jul 2026</div></div><div class="master-list-meta">+4,3%</div></div>
+                  <div class="master-list-row"><div class="master-list-main"><div class="master-list-title">Rp 11.500</div><div class="master-list-sub">2 Jun 2026</div></div><div class="master-list-meta">—</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.master-detail-head</b> &gt; .master-avatar + title/sub · <b>.master-mini</b> · <b>.master-list</b> &gt; .master-list-row</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ TABEL ═══════════ -->
+        <section class="sg-sec" id="table">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Tabel Data</h3></div>
+            <p>Baris data dashboard: header uppercase, hover highlight, status pill.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo sg-demo--card" style="align-items:stretch;padding:6px 17px">
+              <div style="width:100%">
+                <div class="d-ord-hd"><span style="flex:1">Order</span><span style="width:120px">Customer</span><span style="width:90px;text-align:right">Total</span><span style="width:96px;text-align:center">Status</span></div>
+                <div class="d-ord-row"><span style="flex:1;color:var(--accent);font-weight:700;font-size:12px">ORD-001</span><span style="width:120px;font-size:12px">Al-Hikmah</span><span style="width:90px;text-align:right;font-size:12px">Rp 142,5jt</span><span style="width:96px;text-align:center"><span class="d-st-badge bg-info-dim">Produksi</span></span></div>
+                <div class="d-ord-row"><span style="flex:1;color:var(--accent);font-weight:700;font-size:12px">ORD-002</span><span style="width:120px;font-size:12px">Berkah Jaya</span><span style="width:90px;text-align:right;font-size:12px">Rp 8,5jt</span><span style="width:96px;text-align:center"><span class="d-st-badge bg-warning-dim">Negosiasi</span></span></div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.d-ord-hd</b> (header) · <b>.d-ord-row</b> (hover margin-negatif) · <b>.d-st-badge</b> (status pill)</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ DASHBOARD ═══════════ -->
+        <section class="sg-sec" id="dashboard">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Widget Dashboard</h3></div>
+            <p>Saldo besar, health card (peringatan), pipeline status, mini-bar rasio.</p></div>
+          <div class="sg-block">
+            <div class="sg-grid2">
+              <div class="card">
+                <div class="ds-label" style="margin-bottom:8px">Saldo Kas</div>
+                <div class="bal-amt">Rp 128<span class="bal-cents">,5jt</span></div>
+                <div class="bal-sub">Naik <b>Rp 12jt</b> bulan ini</div>
+              </div>
+              <div class="card health-card">
+                <div class="hc-top"><span class="hc-label">Piutang Overdue</span><span class="hc-badge hc-badge--danger">2 order</span></div>
+                <div class="hc-val">Rp 24jt</div>
+                <div class="hc-sub">jatuh tempo &gt; 30 hari</div>
+              </div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Pipeline &amp; mini-bar</h4><span class="sg-cls">.pipeline · .ps · .mini-bar</span></div>
+            <div class="sg-grid2">
+              <div class="card">
+                <div class="pipeline">
+                  <div class="ps"><div class="ps-left"><span class="ps-dot" style="background:var(--info)"></span><span class="ps-name">Antrian</span></div><span class="ps-count">31</span></div>
+                  <div class="ps"><div class="ps-left"><span class="ps-dot" style="background:#a78bfa"></span><span class="ps-name">Desain</span></div><span class="ps-count">12</span></div>
+                  <div class="ps"><div class="ps-left"><span class="ps-dot" style="background:var(--warning)"></span><span class="ps-name">Produksi</span></div><span class="ps-count">8</span></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="mini-bar"><span class="mini-seg" style="flex:6;background:var(--success)"></span><span class="mini-seg" style="flex:3;background:var(--warning)"></span><span class="mini-seg" style="flex:1;background:var(--danger)"></span></div>
+                <div class="mini-labels"><span class="mini-lbl">Lunas 60%</span><span class="mini-lbl">DP 30%</span><span class="mini-lbl">Belum 10%</span></div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.bal-amt</b>/.bal-cents · <b>.health-card</b> &gt; .hc-badge--danger · <b>.pipeline</b> &gt; .ps &gt; .ps-dot · <b>.mini-bar</b> &gt; .mini-seg</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ KARTU PRODUK ═══════════ -->
+        <section class="sg-sec" id="prodcard">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Kartu Produk</h3></div>
+            <p>Kartu katalog produk: kode, badge kanal, harga, bar margin, aksi.</p></div>
+          <div class="sg-block">
+            <div style="max-width:290px">
+              <div class="prod-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                  <span class="prod-card-kode">HTS-001</span>
+                  <span class="prod-badge prod-badge-shop">Shopee</span>
+                </div>
+                <div class="ds-h3" style="margin-bottom:10px">Huruf Timbul Stainless</div>
+                <div class="prod-price-chip">
+                  <div class="prod-price-label">Harga Jual</div>
+                  <div class="prod-price-val">Rp 1.334.000</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:9px;margin-top:11px">
+                  <div class="prod-margin-bar-wrap"><div class="prod-margin-bar" style="width:40%;background:var(--success-bright)"></div></div>
+                  <span class="prod-margin-pill prod-margin-ok">40%</span>
+                </div>
+                <div class="prod-card-acts">
+                  <button class="prod-card-act">Detail</button>
+                  <button class="prod-card-act prod-card-act-primary">Edit</button>
+                </div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.prod-card</b> &gt; .prod-card-kode · .prod-badge(-shop/-kat/-sim) · .prod-price-chip · .prod-margin-bar + .prod-margin-pill(.ok/.warn/.low) · .prod-card-act(-primary)</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ BARIS ORDER ═══════════ -->
+        <section class="sg-sec" id="ordrow">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Baris Order (List Penjualan)</h3></div>
+            <p>Baris di list penjualan: nomor aksen, customer, tanggal, total, status badge.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo sg-demo--card" style="align-items:stretch;padding:4px 17px">
+              <div style="width:100%">
+                <div class="ord-row"><span class="ord-num">ORD-001</span><span class="ord-cust">Yayasan Al-Hikmah</span><span class="ord-date">19 Jul</span><span class="ord-total">Rp 142,5jt</span><span class="ord-sbadge bg-info-dim">Produksi</span></div>
+                <div class="ord-row"><span class="ord-num">ORD-002</span><span class="ord-cust">CV Berkah Jaya</span><span class="ord-date">18 Jul</span><span class="ord-total">Rp 8,5jt</span><span class="ord-sbadge bg-warning-dim">Negosiasi</span></div>
+                <div class="ord-row"><span class="ord-num">ORD-003</span><span class="ord-cust">Toko Makmur</span><span class="ord-date">15 Jul</span><span class="ord-total">Rp 24jt</span><span class="ord-sbadge bg-success-dim">Selesai</span></div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.ord-row</b> &gt; .ord-num (mono aksen) · .ord-cust · .ord-date · .ord-total · .ord-sbadge</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ TIMELINE KALENDER ═══════════ -->
+        <section class="sg-sec" id="gantt">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Timeline Kalender (Gantt)</h3></div>
+            <p>Tampilan kalender board Timeline — bar order melintang per tanggal, penanda hari ini.</p></div>
+          <div class="sg-block">
+            <div class="tl-cal">
+              <div class="tl-cal-head">
+                <div class="tl-cal-label-col">Order</div>
+                <div class="tl-cal-dates">
+                  <div class="tl-cal-day" style="width:72px"><div class="tl-cal-day-name">Sen</div><div class="tl-cal-day-num">14</div></div>
+                  <div class="tl-cal-day" style="width:72px"><div class="tl-cal-day-name">Sel</div><div class="tl-cal-day-num">15</div></div>
+                  <div class="tl-cal-day today" style="width:72px"><div class="tl-cal-day-name">Rab</div><div class="tl-cal-day-num">16</div></div>
+                  <div class="tl-cal-day" style="width:72px"><div class="tl-cal-day-name">Kam</div><div class="tl-cal-day-num">17</div></div>
+                  <div class="tl-cal-day weekend" style="width:72px"><div class="tl-cal-day-name">Jum</div><div class="tl-cal-day-num">18</div></div>
+                </div>
+              </div>
+              <div class="tl-cal-body">
+                <div class="tl-cal-row"><div class="tl-cal-row-info"><div style="font-size:12px;font-weight:600">ORD-001</div><div style="font-size:10px;color:var(--text3)">Al-Hikmah</div></div><div class="tl-cal-row-track"><div class="tl-cal-bar" style="left:4px;width:190px;background:#4fa3e0">Produksi</div></div></div>
+                <div class="tl-cal-row"><div class="tl-cal-row-info"><div style="font-size:12px;font-weight:600">ORD-002</div><div style="font-size:10px;color:var(--text3)">Berkah</div></div><div class="tl-cal-row-track"><div class="tl-cal-bar" style="left:120px;width:160px;background:#a78bfa">Desain</div></div></div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.tl-cal</b> &gt; .tl-cal-head/.tl-cal-day(.today/.weekend) + .tl-cal-row &gt; .tl-cal-bar</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ MEDIA & CHIP ═══════════ -->
+        <section class="sg-sec" id="media">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Media, Kartu Jenis &amp; Chip</h3></div>
+            <p>Grid media (hover overlay), kartu kategori, chip satuan, dan mode-toggle.</p></div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Media thumbnail</h4><span class="sg-cls">.media-thumb</span></div>
+            <div class="sg-demo">
+              <div class="media-thumb" style="width:92px"><div style="width:100%;height:100%;background:linear-gradient(135deg,#2d2d4a,#4a2070)"></div><div class="media-thumb-overlay"><span class="media-thumb-name">neon-01.jpg</span></div></div>
+              <div class="media-thumb" style="width:92px"><div style="width:100%;height:100%;background:linear-gradient(135deg,#134e4a,#0d9488)"></div><div class="media-thumb-overlay"><span class="media-thumb-name">signage.png</span></div></div>
+              <span class="ds-sm" style="color:var(--text3)">hover → overlay gelap</span>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Kartu jenis &amp; chip satuan</h4><span class="sg-cls">.jenis-card · .satuan-chip</span></div>
+            <div class="sg-demo" style="align-items:flex-start">
+              <div class="jenis-card" style="width:150px"><div class="jenis-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><div class="jenis-name">Neon Flex</div><div class="jenis-count">24 produk</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <span class="satuan-chip">meter <span class="chip-dot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span></span>
+                <span class="satuan-chip">pcs <span class="chip-dot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span></span>
+                <span class="satuan-chip">roll <span class="chip-dot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span></span>
+              </div>
+            </div>
+          </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Mode toggle &amp; step marker</h4><span class="sg-cls">.mode-toggle · .mscr-seg</span></div>
+            <div class="sg-demo">
+              <div class="mode-toggle" style="width:180px"><button class="mode-btn on">GRID</button><button class="mode-btn">LIST</button></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════ KOMPOSISI HALAMAN ═══════════ -->
+        <section class="sg-sec" id="komposisi">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Komposisi Halaman</h3>
+            <span class="sg-status sg-status--partial"><span class="d"></span>Indeks — bukan primitive</span></div>
+            <p>Keluarga class spesifik per-halaman: bukan kosakata reusable, tapi <b>komposisi</b> yang dibangun dari primitive di atas. Didaftarkan lengkap di sini biar tidak ada satu class pun yang tersembunyi — buka app langsung untuk konteks penuh.</p></div>
+          <div class="sg-block">
+            <div class="sg-tbl-wrap">
+              <table class="sg-tbl">
+                <thead><tr><th>Prefix</th><th>±Class</th><th>Halaman / Fungsi</th></tr></thead>
+                <tbody>
+                  <tr><td>.od-*</td><td>~50</td><td>Modal detail order — hero, rail bertab, snapshot, checklist, deadline, stage stepper</td></tr>
+                  <tr><td>.pdfd-*</td><td>~70</td><td>PDF Visual Designer — workspace kanvas, band header/detail/footer, panel properti, zoom</td></tr>
+                  <tr><td>.tpl-*</td><td>~45</td><td>Template Dokumen — metric, panel, row, badge status, audit</td></tr>
+                  <tr><td>.calc-*</td><td>~32</td><td>Kalkulator harga — hero price, breakdown material, margin picker, HPP</td></tr>
+                  <tr><td>.keu-* .tx-* .laporan-*</td><td>~30</td><td>Keuangan — nav sub-tab, chip, baris transaksi, laporan L/R &amp; neraca</td></tr>
+                  <tr><td>.peng-*</td><td>~20</td><td>Pengeluaran — summary, filter, pay-bar, tipe cash/kredit, sectab</td></tr>
+                  <tr><td>.prod-* (page)</td><td>~15</td><td>Katalog produk — summary, filter, view toggle (kartunya sudah dirender di atas)</td></tr>
+                  <tr><td>.bl-*</td><td>~20</td><td>Artikel/Blog — list, cover, badge draft/publish, stats</td></tr>
+                  <tr><td>.pf-*</td><td>~8</td><td>Portfolio — kartu proyek, brand chip</td></tr>
+                  <tr><td>.dev-panel-*</td><td>~7</td><td>Panel dev — role switcher (hanya dev mode)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="sg-warn sg-warn--info">
+            <span class="sg-warn-ic">i</span>
+            <div>Total ~<b>698</b> class di app.css. Fondasi + primitive + pola di dokumen ini = seluruh kosakata reusable; sisanya = komposisi halaman di tabel ini. Dengan begitu <b>setiap class ter-akun — tidak ada yang tersembunyi.</b></div>
+          </div>
+        </section>
+
+        <div style="padding:40px 0 20px;text-align:center;color:var(--text3);font-size:11.5px">
+          Lacos Design System · cermin dari <span style="font-family:var(--mono)">assets/app.css</span> · audit per 2026-07-19
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function sgToggleTheme() {
+      const light = document.body.classList.toggle('light');
+      document.getElementById('sgThemeIcon').textContent = light ? '◑' : '◐';
+      document.getElementById('sgThemeLabel').textContent = light ? 'Mode Gelap' : 'Mode Terang';
+    }
+    const links = [...document.querySelectorAll('.sg-nav a')];
+    const map = {};
+    links.forEach(a => { const id = a.getAttribute('href').slice(1); const el = document.getElementById(id); if (el) map[id] = a; });
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { links.forEach(l => l.classList.remove('on')); map[e.target.id]?.classList.add('on'); } });
+    }, { rootMargin: '-15% 0px -75% 0px', threshold: 0 });
+    Object.keys(map).forEach(id => spy.observe(document.getElementById(id)));
+    links.forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  </script>
+</body>
+</html>

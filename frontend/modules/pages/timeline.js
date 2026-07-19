@@ -169,11 +169,12 @@
             return d;
           }
 
+          const _stc = (window.stColor || ((n, fb) => fb)); // warna kolom dari token :root (fallback hex)
           const TL_COLS = [
-            { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:'#4fa3e0', statuses:['confirmed'] },
-            { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:'#a78bfa', statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
-            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:'#fb923c', statuses:['ready_for_production','in_production'] },
-            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      color:'#14b8a6', statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
+            { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:_stc('--st-blue','#4fa3e0'), statuses:['confirmed'] },
+            { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:_stc('--st-purple','#a78bfa'), statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
+            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:_stc('--st-orange','#fb923c'), statuses:['ready_for_production','in_production'] },
+            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      color:_stc('--st-teal','#14b8a6'), statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
           ];
 
           function rTimeline() {
