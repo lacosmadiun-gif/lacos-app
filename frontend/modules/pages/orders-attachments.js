@@ -58,7 +58,7 @@
             const offsetX = ev.clientX - rect.left;
 
             const clone = srcEl.cloneNode(true);
-            clone.style.cssText = srcEl.style.cssText + `;position:fixed;top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;z-index:99999;pointer-events:none;transform:scale(1.04) rotate(1.2deg);box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:.97;transition:transform .12s ease,box-shadow .12s ease`;
+            clone.style.cssText = srcEl.style.cssText + `;position:fixed;top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;z-index:var(--z-top);pointer-events:none;transform:scale(1.04) rotate(1.2deg);box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:.97;transition:transform .12s ease,box-shadow .12s ease`;
             document.body.appendChild(clone);
 
             srcEl.classList.add('att-placeholder');

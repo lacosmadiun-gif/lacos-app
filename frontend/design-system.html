@@ -202,7 +202,7 @@
       <a href="#spacing">Spacing <span class="sg-dot" style="background:var(--danger-soft)"></span></a>
       <a href="#radius">Radius <span class="sg-dot" style="background:var(--warning)"></span></a>
       <a href="#elevasi">Elevasi <span class="sg-dot" style="background:var(--warning)"></span></a>
-      <a href="#zindex">Z-index <span class="sg-dot" style="background:var(--danger-soft)"></span></a>
+      <a href="#zindex">Z-index <span class="sg-dot" style="background:var(--success)"></span></a>
       <a href="#motion">Motion <span class="sg-dot" style="background:var(--danger-soft)"></span></a>
 
       <div class="sg-nav-group">Komponen</div>
@@ -443,10 +443,10 @@
           <div class="sg-sec-hd">
             <div class="sg-sec-hd-top">
               <h3>Spacing</h3>
-              <span class="sg-status sg-status--ok"><span class="d"></span>gap + padding + margin (4 arah) tertoken</span>
-              <span class="sg-data"><b>371</b> pemakaian var(--space-*)</span>
+              <span class="sg-status sg-status--ok"><span class="d"></span>gap + padding (+ shorthand) + margin (4 arah) tertoken</span>
+              <span class="sg-data"><b>509</b> pemakaian var(--space-*)</span>
             </div>
-            <p><b>19 token nilai</b> (<code>--space-1</code>…<code>--space-32</code>, dinamai sesuai px asli) mencakup semua deklarasi <code>gap:</code>, <code>padding:</code> nilai-tunggal, dan <code>margin</code> keempat arah (top/bottom/left/right). Exact-value preservation — <b>menamai apa yang ada</b>, bukan nge-snap ke grid. <code>margin-left</code>/<code>margin-right</code> ternyata kecil (7 deklarasi) dan semua nilainya sudah punya token dari slice sebelumnya — reuse langsung, nol token baru.</p>
+            <p><b>20 token nilai</b> (<code>--space-1</code>…<code>--space-32</code>, dinamai sesuai px asli) mencakup semua deklarasi <code>gap:</code>, <code>padding:</code> nilai-tunggal + shorthand majemuk reuse tinggi, dan <code>margin</code> keempat arah. Exact-value preservation — <b>menamai apa yang ada</b>, bukan nge-snap ke grid. Skala tier lama <code>--sp-*</code> yang dulu nganggur sudah <b>dihapus</b> — tidak ada lagi dua sistem spacing berdampingan.</p>
           </div>
           <div class="sg-block">
             <div class="sg-block-hd"><h4>Semua token spacing</h4><span class="sg-cls">--space-*</span><span class="sg-desc">gap + padding + margin 4 arah, nol drift nilai</span></div>
@@ -460,6 +460,7 @@
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-8</div><div class="sg-sp-bar" style="width:8px"></div><span class="sg-desc" style="margin-left:8px">49×</span></div>
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-9</div><div class="sg-sp-bar" style="width:9px"></div><span class="sg-desc" style="margin-left:8px">9×</span></div>
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-10</div><div class="sg-sp-bar" style="width:10px"></div><span class="sg-desc" style="margin-left:8px">45×</span></div>
+            <div class="sg-sp-row"><div class="sg-sp-lbl">--space-11</div><div class="sg-sp-bar" style="width:11px"></div><span class="sg-desc" style="margin-left:8px">8× · shorthand saja</span></div>
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-12</div><div class="sg-sp-bar" style="width:12px"></div><span class="sg-desc" style="margin-left:8px">39×</span></div>
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-13</div><div class="sg-sp-bar" style="width:13px"></div><span class="sg-desc" style="margin-left:8px">12×</span></div>
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-14</div><div class="sg-sp-bar" style="width:14px"></div><span class="sg-desc" style="margin-left:8px">23×</span></div>
@@ -471,23 +472,21 @@
             <div class="sg-sp-row"><div class="sg-sp-lbl">--space-32</div><div class="sg-sp-bar" style="width:32px"></div><span class="sg-desc" style="margin-left:8px">1× · margin saja</span></div>
           </div>
           <div class="sg-block">
-            <div class="sg-block-hd"><h4>Skala tier lama</h4><span class="sg-cls">--sp-1…--sp-12</span><span class="sg-desc">masih 0 pemakaian — sekarang ada 2 sistem spacing berdampingan</span></div>
-            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-1 · 4px</div><div class="sg-sp-bar" style="width:4px"></div></div>
-            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-2 · 8px</div><div class="sg-sp-bar" style="width:8px"></div></div>
-            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-3 · 12px</div><div class="sg-sp-bar" style="width:12px"></div></div>
-            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-4 · 16px</div><div class="sg-sp-bar" style="width:16px"></div></div>
-            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-6 · 24px</div><div class="sg-sp-bar" style="width:24px"></div></div>
-            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-8 · 32px</div><div class="sg-sp-bar" style="width:32px"></div></div>
-            <div class="sg-sp-row"><div class="sg-sp-lbl">--sp-12 · 48px</div><div class="sg-sp-bar" style="width:48px"></div></div>
+            <div class="sg-block-hd"><h4>Padding shorthand majemuk</h4><span class="sg-cls">2 nilai sekaligus</span><span class="sg-desc">reuse ≥3×, compose dari token yang sama</span></div>
+            <div class="sg-demo" style="align-items:flex-start;gap:10px">
+              <code style="font-family:var(--mono);font-size:11.5px;color:var(--text2)">padding: var(--space-2) var(--space-8);</code>
+              <code style="font-family:var(--mono);font-size:11.5px;color:var(--text2)">padding: var(--space-9) var(--space-14);</code>
+              <code style="font-family:var(--mono);font-size:11.5px;color:var(--text2)">padding: var(--space-1) var(--space-5);</code>
+            </div>
+            <div class="sg-code">16 kombinasi ditoken (69 deklarasi, 138 pemakaian var) — nggak bikin token baru per-kombinasi, cukup compose dari token nilai tunggal yang sudah ada. Kombinasi langka (&lt;3×, mis. <code>36px 32px</code>) tetap literal.</div>
+          </div>
+          <div class="sg-warn sg-warn--info">
+            <span class="sg-warn-ic">i</span>
+            <div><b>Skala tier lama <code>--sp-1</code>…<code>--sp-12</code> sudah dihapus.</b> Terkonfirmasi 0 pemakaian di seluruh frontend, dan 6 dari 7 nilainya sudah tercover <code>--space-*</code> (satu nilai, 48px, nggak pernah dipakai sama sekali jadi dihapus tanpa pengganti). Nggak ada lagi 2 sistem spacing berdampingan.</div>
           </div>
           <div class="sg-warn sg-warn--info">
             <span class="sg-warn-ic">i</span>
             <div><b>Cek manual disarankan di dev:</b> <code>18px</code> (3×) dan <code>22px</code> (1×) kelihatan seperti kemungkinan drift dari tetangganya (<code>16/20px</code> dan <code>20/24px</code>) — tapi aku sengaja <b>tidak menyatukan</b> nilai berbeda tanpa lihat konteks visual asli, karena itu keputusan desain (apakah jarak itu memang sengaja lebih lega), bukan risiko teknis yang bisa kuverifikasi sendiri. Kalau pas dicek di dev ternyata memang drift, tinggal ganti <code>var(--space-18)</code>/<code>var(--space-22)</code> ke token tetangga yang benar.</div>
-          </div>
-          <div class="sg-warn sg-warn--partial">
-            <span class="sg-warn-ic">!</span>
-            <div><b>Sengaja belum disentuh:</b> padding/gap shorthand majemuk (mis. <code>padding: 10px 16px</code>). Skala tier lama (<code>--sp-1</code>…<code>--sp-12</code>) tetap dibiarkan — dua sistem spacing kini hidup berdampingan; menyatukannya butuh keputusan arsitektur, bukan tokenisasi mekanis.</div>
-          </div>
           </div>
         </section>
 
@@ -535,25 +534,27 @@
           <div class="sg-sec-hd">
             <div class="sg-sec-hd-top">
               <h3>Z-index / Layering</h3>
-              <span class="sg-status sg-status--partial"><span class="d"></span>Skala global: tertoken</span>
+              <span class="sg-status sg-status--ok"><span class="d"></span>Skala global tertoken, termasuk JS-inline</span>
             </div>
-            <p>Kini ada skala bernama <code>--z-*</code> di <code>:root</code> untuk tier global app. Nilai dipertahankan <b>persis</b> (nol perubahan stacking) — sengaja <b>tidak di-renumber</b> karena stacking tak bisa diverifikasi di app live tanpa deploy. Skala saat ini:</p>
+            <p>Skala bernama <code>--z-*</code> di <code>:root</code> untuk tier global app — dipakai baik dari CSS maupun dari <b>JS-inline</b> (<code>style="z-index:var(--z-float)"</code> valid di atribut inline). Nilai dipertahankan <b>persis</b> (nol perubahan stacking) — sengaja <b>tidak di-renumber</b> karena stacking tak bisa diverifikasi di app live tanpa deploy. Skala saat ini (11 token):</p>
           </div>
           <div class="sg-block">
-            <div class="sg-z-row"><span class="sg-z-val">1–8</span><span class="sg-z-bar" style="width:20px"></span><span class="sg-z-txt">stacking lokal (kalender, sticky header) — literal</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">1–8</span><span class="sg-z-bar" style="width:20px"></span><span class="sg-z-txt">stacking lokal (kalender, sticky header, canvas pdf-designer) — literal</span></div>
             <div class="sg-z-row"><span class="sg-z-val">--z-sidebar 10</span><span class="sg-z-bar" style="width:34px"></span><span class="sg-z-txt">sidebar</span></div>
             <div class="sg-z-row"><span class="sg-z-val">--z-topbar 20</span><span class="sg-z-bar" style="width:40px"></span><span class="sg-z-txt">topbar</span></div>
-            <div class="sg-z-row"><span class="sg-z-val">--z-dropdown 200</span><span class="sg-z-bar" style="width:56px"></span><span class="sg-z-txt">flyout / dropdown</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-dropdown 200</span><span class="sg-z-bar" style="width:56px"></span><span class="sg-z-txt">flyout / dropdown — juga dipakai JS-inline (finance-general-ledger)</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-popover 300</span><span class="sg-z-bar" style="width:62px"></span><span class="sg-z-txt">baru — dropdown .mc-dd di dalam modal (orders-detail-modal, 3×)</span></div>
             <div class="sg-z-row"><span class="sg-z-val">--z-loader 400</span><span class="sg-z-bar" style="width:66px"></span><span class="sg-z-txt">app loader</span></div>
             <div class="sg-z-row"><span class="sg-z-val">--z-login 500</span><span class="sg-z-bar" style="width:74px"></span><span class="sg-z-txt">login</span></div>
             <div class="sg-z-row"><span class="sg-z-val">--z-overlay 999</span><span class="sg-z-bar" style="width:88px"></span><span class="sg-z-txt">overlay modal</span></div>
-            <div class="sg-z-row"><span class="sg-z-val">--z-float 9999</span><span class="sg-z-bar" style="width:104px"></span><span class="sg-z-txt">popup melayang (csel, dp, mc)</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-float 9999</span><span class="sg-z-bar" style="width:104px"></span><span class="sg-z-txt">popup melayang (csel, dp, mc) — juga JS-inline (media-utils)</span></div>
             <div class="sg-z-row"><span class="sg-z-val">--z-menu 21100</span><span class="sg-z-bar" style="width:120px"></span><span class="sg-z-txt">context / dot menu</span></div>
-            <div class="sg-z-row"><span class="sg-z-val">--z-top 99999</span><span class="sg-z-bar" style="width:136px"></span><span class="sg-z-txt">topmost (toast, datepicker, timepicker)</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-picker 30000</span><span class="sg-z-bar" style="width:128px"></span><span class="sg-z-txt">baru — date/time picker di modal order (orders-meta), sengaja tinggi biar ngalahin menu</span></div>
+            <div class="sg-z-row"><span class="sg-z-val">--z-top 99999</span><span class="sg-z-bar" style="width:136px"></span><span class="sg-z-txt">topmost (toast, datepicker, timepicker) — juga JS-inline (orders-attachments)</span></div>
           </div>
-          <div class="sg-warn sg-warn--partial">
-            <span class="sg-warn-ic">!</span>
-            <div><b>Belum penuh.</b> Yang masih literal (sengaja, prioritas rendah): one-off subsystem (<code>.pdfd</code> 9100, <code>#mo-ord .mc-dd</code> 21050, <code>.mscr</code> 40) &amp; z-index <b>JS-inline</b> tersebar (mis. <code>orders-meta</code> 30000, <code>pdf-template</code> 9300/9000) — ini ditangani incremental. Angkanya belum dirapikan ke skala bersih (100/200/…) karena renumber = risiko regresi stacking yang tak terverifikasi tanpa app live.</div>
+          <div class="sg-warn sg-warn--info">
+            <span class="sg-warn-ic">i</span>
+            <div><b>Sengaja tetap literal:</b> subsystem PDF designer/manager (9100/9300/9000 — universe stacking sendiri, bukan vocabulary global) &amp; canvas handle internal <code>pdf-visual-designer</code> (5–25, murni layering lokal antar elemen drag/resize). Ini bukan celah — konsisten dengan keputusan sebelumnya untuk <code>.pdfd</code>.</div>
           </div>
         </section>
 

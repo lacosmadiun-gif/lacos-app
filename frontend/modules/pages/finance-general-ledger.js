@@ -50,7 +50,7 @@
                   <span style="color:var(--text3);font-size:11px;">▾</span>
                 </div>
                 <div id="gl-picker-drop"
-                     style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:200;background:var(--card);border:1px solid var(--border2);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);overflow:hidden;">
+                     style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-dropdown);background:var(--card);border:1px solid var(--border2);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);overflow:hidden;">
                   <div style="padding:8px;">
                     <input id="gl-picker-search" type="text" placeholder="Cari kode atau nama akun..."
                            oninput="filterGlCoa(this.value)"

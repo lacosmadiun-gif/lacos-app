@@ -688,7 +688,7 @@
                       <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
                         oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
                         onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-                      <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
+                      <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-popover);max-height:180px;overflow-y:auto"></div>
                     </div>
                     <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
                       onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
@@ -731,7 +731,7 @@
                     <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
                       oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
                       onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-                    <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:180px;overflow-y:auto"></div>
+                    <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-popover);max-height:180px;overflow-y:auto"></div>
                   </div>
                   <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
                     onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
@@ -785,7 +785,7 @@
                   <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
                     <div style="flex:1;min-width:0;position:relative">
                       <input class="inp" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off" style="width:100%;box-sizing:border-box">
-                      <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:300;max-height:200px;overflow-y:auto"></div>
+                      <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-popover);max-height:200px;overflow-y:auto"></div>
                     </div>
                     <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
                     <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius: var(--r-sm);font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>

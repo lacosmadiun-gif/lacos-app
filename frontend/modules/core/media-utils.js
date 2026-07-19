@@ -15,7 +15,7 @@
           function _showUploadProgress(msg, pct) {
             if (!_uploadProgressEl) {
               _uploadProgressEl = document.createElement('div');
-              _uploadProgressEl.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--accent);border-radius:10px;padding:14px 22px;z-index:9999;min-width:260px;text-align:center;box-shadow: var(--shadow-lg)';
+              _uploadProgressEl.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--accent);border-radius:10px;padding:14px 22px;z-index:var(--z-float);min-width:260px;text-align:center;box-shadow: var(--shadow-lg)';
               document.body.appendChild(_uploadProgressEl);
             }
             const barHtml = pct >= 0
