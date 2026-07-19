@@ -1036,17 +1036,17 @@
         <!-- ═══════════ IKON & FOKUS ═══════════ -->
         <section class="sg-sec" id="ikon">
           <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Ikon &amp; Fokus</h3>
-            <span class="sg-status sg-status--paper"><span class="d"></span>Belum sistem</span></div>
-            <p>Ikon = inline SVG (stroke, feather-style). Belum ada skala baku, dan focus-visible untuk keyboard nyaris tidak ada.</p></div>
+            <span class="sg-status sg-status--partial"><span class="d"></span>Standar terdokumentasi, 463 SVG existing belum diubah</span></div>
+            <p>Ikon = inline SVG mentah (atribut HTML, bukan CSS) — <code>width</code>/<code>height</code>/<code>stroke-width</code> ditulis langsung di tag, tersebar di 463 elemen lintas 50+ file. Karena ini atribut, bukan CSS value, <b>tidak bisa</b> ditoken lewat <code>var()</code> seperti slice lain di dokumen ini (butuh migrasi ke <code>style="width:var(--x)"</code> atau class — perubahan markup besar yang sengaja <b>tidak</b> dieksekusi sekarang, cuma didokumentasikan sebagai standar acuan ke depan).</p></div>
           <div class="sg-block">
-            <div class="sg-block-hd"><h4>Ukuran ikon yang beredar</h4></div>
+            <div class="sg-block-hd"><h4>Standar yang direkomendasikan</h4><span class="sg-desc">berdasarkan audit 463 SVG — dipakai untuk ikon BARU, bukan migrasi paksa yang lama</span></div>
             <div class="sg-demo" style="align-items:flex-end;gap:18px">
-              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">13</span></span>
-              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">14</span></span>
-              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">16</span></span>
-              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">18</span></span>
+              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">14 · label/inline</span></span>
+              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">16 · default UI</span></span>
+              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">18 · penekanan</span></span>
+              <span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg><span class="sg-data">22 · fitur/hero</span></span>
             </div>
-            <div class="sg-code">stroke-width beredar: <b>2</b> · <b>2.5</b> · <b>3</b> — belum distandarkan</div>
+            <div class="sg-code"><b>Ukuran:</b> 14 (label/teks inline) · 16 (default — tombol, nav, form) · 18 (penekanan, touch target lebih besar) · 22 (ikon fitur/hero). <b>Stroke-width: 2</b> (default, dipakai di hampir semua file) — <b>2.5</b> untuk penekanan/bold (dipakai konsisten di beberapa file spesifik seperti <code>products.js</code>, <code>orders-detail-modal.js</code>). Nilai lain yang beredar (1, 1.5, 1.8, 2.1, 2.2, 2.4, 3) = drift, bukan pola yang disengaja.</div>
           </div>
           <div class="sg-block">
             <div class="sg-block-hd"><h4>State fokus</h4><span class="sg-desc">input: border → aksen</span></div>
