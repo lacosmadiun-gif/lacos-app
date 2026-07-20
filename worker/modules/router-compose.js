@@ -1,6 +1,7 @@
 export function composeProtectedRoutes({ path, request, env, origin, user, ctx, handlers }) {
   const {
     handleMaterialHistory,
+    handleMaterialSuppliers,
     handleMaterials,
     handleSuppliers,
     handleDataDump,
@@ -42,6 +43,9 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
   if (matHistMatch) return handleMaterialHistory(request, env, origin, matHistMatch[1]);
+
+  const matSuppMatch = path.match(/^\/materials\/([^/]+)\/suppliers(?:\/([^/]+))?$/);
+  if (matSuppMatch) return handleMaterialSuppliers(request, env, origin, matSuppMatch[1], matSuppMatch[2]);
 
   const matMatch = path.match(/^\/materials(?:\/([^/]+))?$/);
   if (matMatch) return handleMaterials(request, env, origin, matMatch[1]);

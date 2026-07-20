@@ -530,12 +530,27 @@
             oModal('mo-po');
           }
 
-          function poPickMaterial(idx, val) {
+          async function poPickMaterial(idx, val) {
             _poItems[idx].material_id = val;
-            if (val && !_poItems[idx].unit_cost) {
-              const mat = M.find(m => m.id === val);
-              if (mat?.h) { _poItems[idx].unit_cost = mat.h; renderPoItems(); }
+            if (!val || _poItems[idx].unit_cost) return;
+            // Harga default: prioritaskan harga khusus supplier PO ini (material_suppliers),
+            // fallback ke harga_beli (acuan) kalau material belum punya harga per-supplier
+            // atau PO belum pilih supplier — jadi PO dari supplier lokal otomatis kepilih
+            // harga lokal, bukan harga acuan yang mungkin dari supplier lain.
+            const supplierId = csVal('po-supplier-id');
+            let filled = false;
+            if (supplierId) {
+              try {
+                const rows = await api('GET', `/materials/${val}/suppliers`);
+                const match = Array.isArray(rows) ? rows.find(r => r.supplier_id === supplierId) : null;
+                if (match && match.harga != null) { _poItems[idx].unit_cost = match.harga; filled = true; }
+              } catch { /* fallback ke harga_beli di bawah */ }
             }
+            if (!filled) {
+              const mat = M.find(m => m.id === val);
+              if (mat?.h) { _poItems[idx].unit_cost = mat.h; filled = true; }
+            }
+            if (filled) renderPoItems();
           }
           function renderPoItems() {
             document.getElementById('po-items-wrap').innerHTML = _poItems.map((it, idx) => {

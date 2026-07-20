@@ -101,6 +101,7 @@ export interface OrderItemRow {
 export interface MaterialCostRow {
   id: string;
   harga_beli: number | string | null;
+  avg_cost?: number | string | null;
   unit?: string | null;
   vol_1?: number | string | null;
   unit_1?: string | null;
@@ -267,6 +268,7 @@ export interface InventoryMaterialDetail {
   unit:                string | null;
   stok_qty:            number;
   harga_beli:          number;
+  avg_cost:            number;
   operational_value:   number;
   journal_allocated:   number;
   variance:            number;

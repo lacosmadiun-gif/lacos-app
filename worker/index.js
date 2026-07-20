@@ -689,6 +689,81 @@ async function handleMaterialHistory(request, env, origin, id) {
   return ok(data, origin);
 }
 
+/**
+ * Harga per-supplier untuk 1 material (material_suppliers). Terpisah dari materials.harga_beli
+ * (acuan quoting Calculator, tidak disentuh) — ini murni buat Pengadaan pilih harga yang benar
+ * sesuai supplier PO. Lihat CLAUDE.md § Finance Scope / memory project_bahan_baku.md.
+ */
+async function handleMaterialSuppliers(request, env, origin, materialId, subId) {
+  const method = request.method;
+
+  if (method === 'GET' && !subId) {
+    const { ok: o, data } = await sbFetch(env,
+      `/material_suppliers?material_id=eq.${materialId}&select=id,supplier_id,harga,is_default,updated_at&order=is_default.desc,updated_at.desc`);
+    if (!o) return err('Gagal ambil harga supplier', 500, origin);
+    const rows = Array.isArray(data) ? data : [];
+    const supIds = [...new Set(rows.map(r => r.supplier_id))];
+    const supMap = {};
+    if (supIds.length) {
+      const { data: sups } = await sbFetch(env, `/suppliers?id=in.(${supIds.join(',')})&select=id,nama`);
+      (Array.isArray(sups) ? sups : []).forEach(s => { supMap[s.id] = s.nama; });
+    }
+    return ok(rows.map(r => ({ ...r, supplier_nama: supMap[r.supplier_id] || null })), origin);
+  }
+
+  if (method === 'POST' && !subId) {
+    const body = await request.json();
+    if (!body.supplier_id) return err('supplier_id wajib', 400, origin);
+    if (body.harga === undefined || body.harga === null || Number(body.harga) < 0) {
+      return err('harga wajib diisi dan tidak boleh negatif', 400, origin);
+    }
+    if (body.is_default) {
+      await sbFetch(env, `/material_suppliers?material_id=eq.${materialId}`, {
+        method: 'PATCH', body: JSON.stringify({ is_default: false }),
+      });
+    }
+    const { ok: o, data } = await sbFetch(env, '/material_suppliers', {
+      method: 'POST',
+      body: JSON.stringify({
+        material_id: materialId,
+        supplier_id: body.supplier_id,
+        harga: Number(body.harga),
+        is_default: !!body.is_default,
+      }),
+    });
+    if (!o) return err('Gagal simpan harga supplier: ' + JSON.stringify(data), 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+
+  if (method === 'PUT' && subId) {
+    const body = await request.json();
+    const patch = { updated_at: new Date().toISOString() };
+    if (body.harga !== undefined) {
+      if (Number(body.harga) < 0) return err('harga tidak boleh negatif', 400, origin);
+      patch.harga = Number(body.harga);
+    }
+    if (body.is_default !== undefined) patch.is_default = !!body.is_default;
+    if (patch.is_default) {
+      await sbFetch(env, `/material_suppliers?material_id=eq.${materialId}&id=neq.${subId}`, {
+        method: 'PATCH', body: JSON.stringify({ is_default: false }),
+      });
+    }
+    const { ok: o, data } = await sbFetch(env, `/material_suppliers?id=eq.${subId}`, {
+      method: 'PATCH', body: JSON.stringify(patch),
+    });
+    if (!o) return err('Gagal update harga supplier', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+
+  if (method === 'DELETE' && subId) {
+    const { ok: o } = await sbFetch(env, `/material_suppliers?id=eq.${subId}`, { method: 'DELETE' });
+    if (!o) return err('Gagal hapus harga supplier', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+
+  return err('Method tidak diizinkan', 405, origin);
+}
+
 async function handleSuppliers(request, env, origin, id) {
   const method = request.method;
 
@@ -2648,6 +2723,7 @@ ATURAN:
       ctx,
       handlers: {
         handleMaterialHistory,
+        handleMaterialSuppliers,
         handleMaterials,
         handleSuppliers,
         handleDataDump,

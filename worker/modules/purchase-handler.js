@@ -129,6 +129,43 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     return Array.isArray(data) && data[0] ? data[0].nama : 'Supplier';
   }
 
+  // Recompute materials.avg_cost dari SEMUA GR confirmed untuk material ini
+  // (Σ qty_received × purchase_items.unit_cost / Σ qty_received). Dihitung ulang dari nol
+  // tiap kali dipanggil (bukan patch incremental) — supaya tetap benar walau GR di-void
+  // tidak berurutan (LIFO), tanpa perlu simpan snapshot before/after per receipt item.
+  // avg_cost dipakai COGS/P&L/reconciliation; materials.harga_beli (acuan quoting) tidak disentuh.
+  async function recomputeAvgCost(env, materialId) {
+    const { data: griD } = await sbFetch(env, `/goods_receipt_items?material_id=eq.${materialId}&select=goods_receipt_id,qty_received`);
+    const gris = Array.isArray(griD) ? griD : [];
+    let avgCost = null;
+    if (gris.length) {
+      const receiptIds = [...new Set(gris.map(g => g.goods_receipt_id))];
+      const { data: grD } = await sbFetch(env, `/goods_receipts?id=in.(${receiptIds.join(',')})&status=eq.confirmed&select=id,purchase_id`);
+      const confirmedReceipts = Array.isArray(grD) ? grD : [];
+      const purchaseByReceipt = new Map(confirmedReceipts.map(r => [r.id, r.purchase_id]));
+      const purchaseIds = [...new Set(confirmedReceipts.map(r => r.purchase_id))];
+      if (purchaseIds.length) {
+        const { data: piD } = await sbFetch(env, `/purchase_items?material_id=eq.${materialId}&purchase_id=in.(${purchaseIds.join(',')})&select=purchase_id,unit_cost`);
+        const costByPurchase = new Map((Array.isArray(piD) ? piD : []).map(i => [i.purchase_id, Number(i.unit_cost) || 0]));
+        let totalQty = 0, totalCost = 0;
+        for (const gri of gris) {
+          const purchaseId = purchaseByReceipt.get(gri.goods_receipt_id);
+          if (!purchaseId) continue; // goods_receipt-nya voided — exclude dari rata-rata
+          const cost = costByPurchase.get(purchaseId);
+          const qty = Number(gri.qty_received) || 0;
+          if (qty <= 0 || cost === undefined) continue;
+          totalQty += qty;
+          totalCost += qty * cost;
+        }
+        avgCost = totalQty > 0 ? totalCost / totalQty : null;
+      }
+    }
+    await sbFetch(env, `/materials?id=eq.${materialId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ avg_cost: avgCost, updated_at: new Date().toISOString() }),
+    });
+  }
+
   // Fix: jika semua GR di-void, reset ke 'confirmed'; kalau masih ada, hitung ulang
   async function updatePurchaseStatusAfterReceipt(env, purchaseId) {
     const [{ data: piData }, { data: grData }] = await Promise.all([
@@ -521,6 +558,10 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           await rollbackReversals();
           return err('Gagal update status void receipt', 500, origin);
         }
+        // Recompute avg_cost SETELAH status receipt jadi 'voided' — supaya GR yang baru
+        // dibatalkan ini otomatis ter-exclude dari rata-rata (recomputeAvgCost filter status=confirmed).
+        const affectedMatIds = [...new Set(gris.map(g => g.material_id))];
+        await Promise.all(affectedMatIds.map(matId => recomputeAvgCost(env, matId)));
         await updatePurchaseStatusAfterReceipt(env, purchaseId);
         return ok({ ok: true }, origin);
       }
@@ -590,6 +631,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           });
 
           await processReceipt(env, purchaseId, gr.id, receiptItems);
+          const receivedMatIds = [...new Set(receiptItems.map(ri => ri.material_id).filter(Boolean))];
+          await Promise.all(receivedMatIds.map(matId => recomputeAvgCost(env, matId)));
           await updatePurchaseStatusAfterReceipt(env, purchaseId);
 
           return respond(gr, 201, origin);

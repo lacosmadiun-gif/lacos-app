@@ -245,7 +245,7 @@ async function fetchPLOrders(
       // Fetch semua materials — BOM produk bisa referensikan material di luar order items
       const { data: rawMats } = await sbFetch(
         env,
-        `/materials?select=id,harga_beli,unit,vol_1,unit_1,vol_2,unit_2&limit=2000`,
+        `/materials?select=id,harga_beli,avg_cost,unit,vol_1,unit_1,vol_2,unit_2&limit=2000`,
       );
       materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
     })(),
@@ -1219,10 +1219,10 @@ export function createFinanceHandler({
         }
       }
 
-      // 3. Fetch all active materials with stok_qty and harga_beli
+      // 3. Fetch all active materials with stok_qty, harga_beli (acuan), dan avg_cost (aktual)
       const { data: matData } = await sbFetch(
         env,
-        '/materials?select=id,nama,unit,stok_qty,harga_beli&order=nama.asc&limit=5000',
+        '/materials?select=id,nama,unit,stok_qty,harga_beli,avg_cost&order=nama.asc&limit=5000',
       );
       const materials = asArray<MaterialRow>(matData);
 

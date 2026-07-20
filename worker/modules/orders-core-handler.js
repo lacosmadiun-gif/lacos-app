@@ -514,7 +514,7 @@ export function createOrdersCoreHandler({
         const [itemsRes, paysRes, matsRes, prodsRes] = await Promise.all([
           sbFetch(env, `/order_items?order_id=eq.${id}&select=ref_id,material_id,qty,satuan,harga_satuan,hpp,tipe,nama`),
           sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
-          sbFetch(env, '/materials?select=id,harga_beli,vol_1,unit_1,vol_2,unit_2&limit=2000'),
+          sbFetch(env, '/materials?select=id,harga_beli,avg_cost,vol_1,unit_1,vol_2,unit_2&limit=2000'),
           // Fetch product master — is_service/service_type for routing, items (BOM) for material-only HPP
           sbFetch(env, '/products?select=id,is_service,service_type,items&limit=2000'),
         ]);
@@ -570,19 +570,25 @@ export function createOrdersCoreHandler({
                 materialHppTotal += qty * frozenPerUnit;
                 continue;
               }
-              const liveHargaBeli = Number(mat.harga_beli) || 0;
-              const frozenHpp     = Number(it.hpp) || 0;
-              // Re-snapshot (C3): gunakan live harga_beli
-              const perUnit = liveHargaBeli || frozenHpp;
+              const avgCostVal = Number(mat.avg_cost) || 0;
+              const hargaBeli  = Number(mat.harga_beli) || 0;
+              // COGS pakai avg_cost (rata-rata tertimbang harga beli AKTUAL dari GR di Pengadaan)
+              // dulu — bukan harga_beli (acuan quoting Calculator, sengaja bisa beda dari harga riil).
+              // Fallback ke harga_beli kalau material belum pernah di-GR sejak fitur ini ada.
+              const liveCost   = avgCostVal || hargaBeli;
+              const frozenHpp  = Number(it.hpp) || 0;
+              // Re-snapshot (C3): gunakan live cost, bukan hpp yang dibekukan saat item ditambah
+              const perUnit = liveCost || frozenHpp;
               if (perUnit <= 0) {
-                cogsWarnings.push(`Item "${it.nama || it.ref_id}" (material): HPP 0 dan harga_beli material juga 0 — COGS tidak dihitung`);
+                cogsWarnings.push(`Item "${it.nama || it.ref_id}" (material): HPP 0 dan harga material juga 0 — COGS tidak dihitung`);
                 continue;
               }
-              if (frozenHpp > 0 && liveHargaBeli > 0 && Math.abs(liveHargaBeli - frozenHpp) > 0.01) {
-                cogsWarnings.push(`Material "${it.nama || it.ref_id}": HPP di-update dari ${frozenHpp} → ${liveHargaBeli} (re-snapshot saat selesai)`);
+              if (frozenHpp > 0 && liveCost > 0 && Math.abs(liveCost - frozenHpp) > 0.01) {
+                const sumber = avgCostVal ? 'rata-rata pembelian aktual' : 'harga acuan';
+                cogsWarnings.push(`Material "${it.nama || it.ref_id}": HPP di-update dari ${frozenHpp} → ${liveCost} (re-snapshot saat selesai, sumber: ${sumber})`);
               }
-              if (frozenHpp <= 0 && liveHargaBeli > 0) {
-                cogsWarnings.push(`Item "${it.nama || it.ref_id}": HPP saat tambah item = 0, menggunakan harga_beli material saat ini (${liveHargaBeli})`);
+              if (frozenHpp <= 0 && liveCost > 0) {
+                cogsWarnings.push(`Item "${it.nama || it.ref_id}": HPP saat tambah item = 0, menggunakan harga material saat ini (${liveCost})`);
               }
               materialHppTotal += convertQtyToBase(qty, it.satuan, mat) * perUnit;
               continue;
@@ -620,7 +626,7 @@ export function createOrdersCoreHandler({
                 if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
                 const rowMat = matById.get(row.material_id || row.ref_id);
                 if (!rowMat) continue;
-                const rowCost = Number(rowMat.harga_beli) || 0;
+                const rowCost = Number(rowMat.avg_cost) || Number(rowMat.harga_beli) || 0;
                 if (rowCost <= 0) continue;
                 bomMaterialHpp += convertQtyToBase(Number(row.qty) || 0, row.satuan, rowMat) * rowCost;
               }

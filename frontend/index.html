@@ -3714,6 +3714,33 @@
           </div>
         </div>
 
+        <!-- MODAL HARGA PER SUPPLIER MATERIAL -->
+        <div class="overlay" id="mo-mat-supp">
+          <div class="modal" style="
+          width: 560px;
+          max-height: 80vh;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        ">
+            <div class="mhd">
+              <span class="mtitle" id="mo-supp-title">Harga Supplier</span><button class="btn-icon"
+                onclick="cModal('mo-mat-supp')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <div class="mbd" id="mo-supp-body" style="overflow-y: auto; flex: 1"></div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-mat-supp')">
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- MODAL STOK OPNAME -->
         <div class="overlay" id="mo-stok-opname">
           <div class="modal" style="width:420px">

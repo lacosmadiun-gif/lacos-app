@@ -127,7 +127,10 @@ export function buildOrderPL(
         const mat = materials.get(String(it.ref_id || it.material_id || ''));
         if (mat) {
           const qtyBase = convertQtyToBase(qty, it.satuan, mat);
-          const baseCost = n(it.hpp) || n(mat.harga_beli) || n(it.h);
+          // avg_cost = rata-rata harga beli AKTUAL dari Pengadaan (lihat purchase-handler.js
+          // recomputeAvgCost); diprioritaskan di atas harga_beli (acuan quoting) supaya P&L
+          // selaras dengan sumber cost yang sama dipakai jurnal COGS di orders-core-handler.js.
+          const baseCost = n(it.hpp) || n(mat.avg_cost) || n(mat.harga_beli) || n(it.h);
           return s + qtyBase * baseCost;
         }
         // material not found — fall back to frozen hpp
@@ -154,7 +157,7 @@ export function buildOrderPL(
           if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
           const mat = materials.get(String(row.material_id || row.ref_id || ''));
           if (!mat) continue;
-          bomMaterialHpp += convertQtyToBase(n(row.qty), row.satuan, mat) * n(mat.harga_beli);
+          bomMaterialHpp += convertQtyToBase(n(row.qty), row.satuan, mat) * (n(mat.avg_cost) || n(mat.harga_beli));
         }
         if (bomMaterialHpp > 0) return s + qty * bomMaterialHpp;
         // Fallback: BOM tidak ada atau semua material harga_beli=0 → pakai hpp aggregate
@@ -468,6 +471,7 @@ export type MaterialRow = {
   unit:       string | null;
   stok_qty:   number | string;
   harga_beli: number | string | null;
+  avg_cost:   number | string | null;
 };
 
 // Allocation map: material_id → net journal amount allocated to that material
@@ -486,7 +490,14 @@ export function buildInventoryReconciliation(
   for (const mat of materials) {
     const stok        = n(mat.stok_qty);
     const hargaBeli   = n(mat.harga_beli);
-    const opVal       = stok * hargaBeli;
+    const avgCost     = n(mat.avg_cost);
+    // Valuasi pakai avg_cost (harga beli AKTUAL rata-rata dari GR Pengadaan) — sama seperti
+    // sumber COGS di orders-core-handler.js / buildOrderPL — bukan harga_beli (acuan quoting
+    // yang boleh sengaja beda dari harga riil). Fallback ke harga_beli kalau material belum
+    // pernah di-GR sejak fitur avg_cost ada, supaya reconciliation tetap nangkep error
+    // sungguhan, bukan noise dari gap acuan-vs-aktual yang memang disengaja.
+    const costBasis   = avgCost || hargaBeli;
+    const opVal       = stok * costBasis;
     const allocated   = allocation.get(mat.id) ?? 0;
     const variance    = opVal - allocated;
     const varPct      = Math.abs(allocated) > 0.001
@@ -498,8 +509,8 @@ export function buildInventoryReconciliation(
       notes = 'Stok tercatat tapi tidak ada alokasi jurnal 1-1300 untuk material ini';
     } else if (allocated > 0 && opVal === 0 && stok === 0) {
       notes = 'Ada alokasi jurnal tapi stok = 0 (habis terpakai atau stok tidak terupdate)';
-    } else if (allocated > 0 && mat.harga_beli === null) {
-      notes = 'harga_beli tidak diset — operational value dihitung 0';
+    } else if (allocated > 0 && !avgCost && mat.harga_beli === null) {
+      notes = 'avg_cost dan harga_beli tidak diset — operational value dihitung 0';
     }
 
     operationalValuation += opVal;
@@ -510,6 +521,7 @@ export function buildInventoryReconciliation(
       unit:               mat.unit,
       stok_qty:           stok,
       harga_beli:         hargaBeli,
+      avg_cost:           avgCost,
       operational_value:  opVal,
       journal_allocated:  allocated,
       variance,

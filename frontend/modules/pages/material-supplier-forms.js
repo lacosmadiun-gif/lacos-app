@@ -137,6 +137,103 @@
             btn.disabled = false;
             btn.innerHTML = 'Simpan';
           }
+          // ── HARGA PER SUPPLIER (material_suppliers) ──
+          // Terpisah dari field "Harga Beli" di form Edit Material (itu tetap acuan quoting
+          // Calculator). Ini murni buat Pengadaan pilih harga yang benar sesuai supplier PO.
+          let _suppPriceMatId = null;
+
+          function ctxSupplierPrices() {
+            const m = M[ctxIdx];
+            closeCtx();
+            if (m) showSupplierPrices(m.id, m.n);
+          }
+
+          async function showSupplierPrices(matId, matNama) {
+            _suppPriceMatId = matId;
+            document.getElementById('mo-supp-title').textContent = 'Harga Supplier: ' + (matNama || 'Material');
+            document.getElementById('mo-supp-body').innerHTML =
+              '<div style="text-align:center;padding:24px;color:var(--text3)"><span class="spinner" style="display:inline-block;margin-right:8px"></span>Memuat...</div>';
+            oModal('mo-mat-supp');
+            await renderSupplierPrices();
+          }
+
+          async function renderSupplierPrices() {
+            const matId = _suppPriceMatId;
+            const body = document.getElementById('mo-supp-body');
+            try {
+              const rows = await api('GET', `/materials/${matId}/suppliers`);
+              const list = Array.isArray(rows) ? rows : [];
+              const usedIds = new Set(list.map((r) => r.supplier_id));
+              const availOpts = S.filter((s) => !usedIds.has(s.id));
+              const addFormHtml = `<div style="display:flex;gap:6px;margin-bottom:14px;align-items:center">
+          <select id="supp-add-sel" class="inp" style="flex:1;font-size:12px">
+            <option value="">— Pilih Supplier —</option>
+            ${availOpts.map((s) => `<option value="${s.id}">${esc(s.n)}</option>`).join('')}
+          </select>
+          <input type="number" id="supp-add-harga" class="inp" style="width:120px;font-size:12px" placeholder="Harga" min="0" step="1" />
+          <button class="btn-icon" style="color:var(--accent)" onclick="addSupplierPrice()" title="Tambah">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>`;
+              if (!list.length) {
+                body.innerHTML = addFormHtml +
+                  '<div style="text-align:center;padding:16px;color:var(--text3);font-size:12px">Belum ada harga per-supplier untuk material ini. Pengadaan akan pakai harga acuan (field Harga Beli) sampai ditambahkan di sini.</div>';
+                return;
+              }
+              const rowsHtml = list.map((r) => `
+          <tr>
+            <td>${esc(r.supplier_nama || '—')}</td>
+            <td class="tdr">${idr(r.harga)}</td>
+            <td style="text-align:center">
+              ${r.is_default
+                ? '<span class="tag" style="font-size:9px;padding:2px 7px;background:rgba(34,197,94,.15);color:var(--success)">Default</span>'
+                : `<button class="btn-ghost" style="font-size:11px;padding:2px 8px" onclick="setDefaultSupplierPrice('${r.id}')">Jadikan Default</button>`}
+            </td>
+            <td style="text-align:right">
+              <button class="btn-icon" style="color:var(--accent2)" onclick="deleteSupplierPrice('${r.id}')" title="Hapus">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              </button>
+            </td>
+          </tr>`).join('');
+              body.innerHTML = addFormHtml + `<div class="tw"><table>
+          <thead><tr><th>Supplier</th><th class="tdr">Harga</th><th>Default</th><th></th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table></div>`;
+            } catch {
+              body.innerHTML = '<div style="text-align:center;padding:24px;color:var(--accent2)">Gagal memuat harga supplier.</div>';
+            }
+          }
+
+          async function addSupplierPrice() {
+            const matId = _suppPriceMatId;
+            const supplierId = document.getElementById('supp-add-sel').value;
+            const harga = parseFloat(document.getElementById('supp-add-harga').value);
+            if (!supplierId) { toast('Pilih supplier dulu', 'warn'); return; }
+            if (!(harga >= 0)) { toast('Isi harga yang valid', 'warn'); return; }
+            try {
+              await api('POST', `/materials/${matId}/suppliers`, { supplier_id: supplierId, harga });
+              toast('Harga supplier ditambahkan');
+              await renderSupplierPrices();
+            } catch { toast('Gagal menambah harga supplier', 'error'); }
+          }
+
+          async function setDefaultSupplierPrice(rowId) {
+            try {
+              await api('PUT', `/materials/${_suppPriceMatId}/suppliers/${rowId}`, { is_default: true });
+              await renderSupplierPrices();
+            } catch { toast('Gagal set default', 'error'); }
+          }
+
+          function deleteSupplierPrice(rowId) {
+            showConfirm('Hapus Harga Supplier?', 'Harga ini akan dihapus dari material.', async () => {
+              try {
+                await api('DELETE', `/materials/${_suppPriceMatId}/suppliers/${rowId}`);
+                toast('Harga supplier dihapus');
+                await renderSupplierPrices();
+              } catch { toast('Gagal hapus harga supplier', 'error'); }
+            });
+          }
+
           function openAddSup() {
             document.getElementById('si').value = '';
             document.getElementById('mo-st').textContent = 'Tambah Supplier';
