@@ -575,7 +575,7 @@
               <span class="sg-mo"><b>--dur-100</b> .1s ×15</span>
               <span class="sg-mo"><b>--dur-200</b> .2s ×12</span>
               <span class="sg-mo"><b>--dur-120</b> .12s ×11</span>
-              <span class="sg-mo"><b>--dur-280</b> .28s ×6</span>
+              <span class="sg-mo"><b>--dur-280</b> .28s ×5</span>
               <span class="sg-mo"><b>--dur-140</b> .14s ×6</span>
               <span class="sg-mo"><b>--dur-300</b> .3s ×3</span>
               <span class="sg-mo"><b>--ease-standard</b> cubic-bezier(.4,0,.2,1) ×6</span>
@@ -1095,11 +1095,9 @@
               <div><div class="sg-block-hd"><h4>Date pill</h4><span class="sg-cls">.date-pill</span></div><div class="sg-demo" style="justify-content:center"><div class="date-pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Minggu, 19 Juli 2026</div></div></div>
             </div>
           </div>
-          <div class="sg-block">
-            <div class="sg-block-hd"><h4>Stagger reveal</h4><span class="sg-cls">.stagger &gt; *</span><span class="sg-desc">anak-anak muncul berurutan (delay 40ms bertahap)</span></div>
-            <div class="sg-demo stagger">
-              <span class="badge bj">1</span><span class="badge bp">2</span><span class="badge ba">3</span><span class="badge bs">4</span>
-            </div>
+          <div class="sg-warn sg-warn--info">
+            <span class="sg-warn-ic">i</span>
+            <div><b>Page-switch reveal dihapus.</b> <code>.page.on</code> dulu fade-in 280ms tiap ganti halaman, dan <code>.stagger &gt; *</code> (72 pemakaian) bikin anak-anaknya muncul bertahap tiap parent-nya tampil lagi — sengaja dimatikan (2026-07-20) karena kerasa seperti "kedip" tiap navigasi, murni kosmetik, nol dependency JS. Class <code>.stagger</code> masih ada di markup tapi kini no-op. Kalau butuh reveal serupa lagi nanti, jangan restore versi lama — animasi berbasis <code>display:none→block</code> restart tiap toggle, itu akar masalahnya.</div>
           </div>
         </section>
 

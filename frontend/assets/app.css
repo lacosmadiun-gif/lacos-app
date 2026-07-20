@@ -1020,7 +1020,6 @@
 
     .page.on {
       display: block;
-      animation: fu var(--dur-280) ease both;
     }
 
     @keyframes fu {
@@ -2631,26 +2630,8 @@
       color: var(--text3);
     }
 
-    .stagger>* {
-      opacity: 0;
-      animation: fu 0.32s ease both;
-    }
-
-    .stagger>*:nth-child(1) {
-      animation-delay: 0.04s;
-    }
-
-    .stagger>*:nth-child(2) {
-      animation-delay: 0.08s;
-    }
-
-    .stagger>*:nth-child(3) {
-      animation-delay: var(--dur-120);
-    }
-
-    .stagger>*:nth-child(4) {
-      animation-delay: var(--dur-160);
-    }
+    /* .stagger: reveal-in animation dihapus (kosmetik, bikin "kedip" tiap pindah halaman).
+       Class ini masih dipakai di markup — sengaja dibiarkan no-op, bukan dihapus dari HTML. */
 
     .save-dot {
       width: 7px;
