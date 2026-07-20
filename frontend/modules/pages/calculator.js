@@ -68,12 +68,21 @@
             const areaPills = ['cm²', 'm²'].map(v =>
               `<button class="dim-pill${_calcSatuanDim === v ? ' on' : ''}" data-val="${v}" onclick="setSatuanDim('${v}')">${v}</button>`
             ).join('');
-            const satOpts = DD_SATUAN.filter(s => !['cm²', 'm²', 'mm²'].includes(s.val))
-              .map(s => `<option value="${esc(s.val)}">${esc(s.val)}</option>`).join('');
+            const nonAreaList = DD_SATUAN.filter(s => !['cm²', 'm²', 'mm²'].includes(s.val));
             const isNonArea = !isAreaDim();
+            // Kalau satuan aktif tak ada di master DD_SATUAN (mis. produk lama), sisipkan
+            // sebagai opsi supaya tetap kepilih benar — bukan diam-diam jatuh ke opsi pertama.
+            const hasCurrent = nonAreaList.some(s => s.val === _calcSatuanDim);
+            const extraOpt = (isNonArea && _calcSatuanDim && !hasCurrent)
+              ? `<option value="${esc(_calcSatuanDim)}" selected>${esc(_calcSatuanDim)}</option>` : '';
+            const satOpts = extraOpt + nonAreaList
+              .map(s => `<option value="${esc(s.val)}"${s.val === _calcSatuanDim ? ' selected' : ''}>${esc(s.val)}</option>`).join('');
             el.innerHTML = areaPills +
               `<button class="dim-pill${isNonArea ? ' on' : ''}" data-val="__na__" onclick="activateNonArea()">Non-area ▾</button>` +
               `<select id="calc-sat-nonarea" class="inp" style="display:${isNonArea ? '' : 'none'};width:90px;padding:3px 6px;font-size:11px;margin-left:2px" onchange="setSatuanDim(this.value)">${satOpts}</select>`;
+            // Safety-net: pastikan .value benar-benar sinkron meski browser gagal cocokkan selected
+            const nasel = document.getElementById('calc-sat-nonarea');
+            if (nasel && isNonArea && _calcSatuanDim) nasel.value = _calcSatuanDim;
           }
 
           function activateNonArea() {
