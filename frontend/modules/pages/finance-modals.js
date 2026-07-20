@@ -5,13 +5,13 @@
           <div class="modal" style="width:620px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle">Buat Jurnal Manual</span>
-              <button class="btn-icon" onclick="cModal('modal-manual-journal')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('modal-manual-journal')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
                 <div>
                   <label class="lbl">Tanggal</label>
-                  <div class="dp-wrap" id="jm-tanggal-wrap" style="display:block"><div class="dp-trigger" id="jm-tanggal-trigger" onclick="dpToggle('jm-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="jm-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="jm-tanggal"></div>
+                  <div class="dp-wrap" id="jm-tanggal-wrap" style="display:block"><div class="dp-trigger" id="jm-tanggal-trigger" onclick="dpToggle('jm-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="jm-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="jm-tanggal"></div>
                 </div>
                 <div>
                   <label class="lbl">Memo / Keterangan</label>
@@ -53,7 +53,7 @@
           <div class="modal" style="width:460px">
             <div class="mhd">
               <span class="mtitle">Tambah Akun Baru</span>
-              <button class="btn-icon" onclick="cModal('modal-add-coa')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('modal-add-coa')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:14px">
               <div>

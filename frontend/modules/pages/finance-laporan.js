@@ -235,7 +235,7 @@
               <div class="modal" style="width:680px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd">
                   <span class="mtitle">${esc(head)}</span>
-                  <button class="btn-icon" onclick="cModal('modal-order-pl-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                  <button class="btn-icon" onclick="cModal('modal-order-pl-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
                 </div>
                 <div class="mbd" id="opd-body" style="flex:1;overflow-y:auto">
                   <div style="padding:28px;text-align:center;color:var(--text3)">Memuat detail...</div>

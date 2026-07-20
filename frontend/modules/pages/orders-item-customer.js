@@ -459,8 +459,8 @@
               const mat = M.find(m => String(m.id) === String(_oiRef.id));
               const hj = getHargaJual(mat || { h: _oiRef.harga });
               const opts = [{ val: mat?.u || 'unit', hj }];
-              if (mat?.v1 && mat?.u1) opts.push({ val: mat.u1, hj: mat.hj1 || (hj / mat.v1) });
-              if (mat?.v2 && mat?.u2) opts.push({ val: mat.u2, hj: mat.hj2 || (hj / mat.v2) });
+              if (mat?.v1 && mat?.u1) opts.push({ val: mat.u1, hj: mat.hj1 || round2(hj / mat.v1) });
+              if (mat?.v2 && mat?.u2) opts.push({ val: mat.u2, hj: mat.hj2 || round2(hj / mat.v2) });
               if (opts.length > 1) {
                 satSel.innerHTML = opts.map(o => `<option value="${esc(o.val)}" data-hj="${o.hj}">${o.val}</option>`).join('');
                 satWrap.style.display = 'flex';

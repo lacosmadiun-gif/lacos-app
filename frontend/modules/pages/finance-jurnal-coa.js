@@ -60,7 +60,7 @@
                 '<td style="padding:9px 14px;font-size:12px">'+(je.memo||'-')+'</td>'+
                 '<td style="padding:9px 14px">'+badge(je.source_type)+'</td>'+
                 '<td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700">'+finRp(totalD)+'</td>'+
-                '<td style="padding:9px 14px;text-align:center;color:var(--text3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></td>'+
+                '<td style="padding:9px 14px;text-align:center;color:var(--text3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></td>'+
                 '</tr>'+
                 '<tr id="'+rowId+'" style="display:none"><td colspan="6" style="padding:0">'+
                 '<table style="width:100%;border-collapse:collapse">'+

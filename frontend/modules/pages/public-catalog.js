@@ -50,7 +50,7 @@
             el.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
           <div style="position:relative;flex:1;min-width:120px">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
             <input class="inp" placeholder="Cari produk..." oninput="_katalogQ=this.value;rPubProducts()" value="${esc(_katalogQ)}" style="width:100%;font-size:12px;padding:6px 10px 6px 28px;box-sizing:border-box">
           </div>
           <span style="font-size:11px;color:var(--text3);white-space:nowrap">Shop <b>${shopAktif}</b> · Sim <b>${simAktif}</b> / ${PRODUCTS.length}</span>

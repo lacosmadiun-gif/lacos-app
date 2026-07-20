@@ -250,7 +250,7 @@
               <div class="modal" style="width:min(780px,94vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd">
                   <span class="mtitle">Review SPH</span>
-                  <button class="btn-icon" onclick="closeSPHReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                  <button class="btn-icon" onclick="closeSPHReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
                 </div>
                 <div class="mbd" style="overflow-y:auto;flex:1">
                   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px">
@@ -410,7 +410,7 @@
             const old = document.getElementById('mo-spk-review');
             if (old) old.remove();
             const matRowsHtml = _spkDraftData.kebutuhan_material.length
-              ? _spkDraftData.kebutuhan_material.map(m => `<div class="spk-mat-row" style="display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center"><input class="inp spk-mat-nama-input" value="${esc(m.nama || '')}" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" value="${esc(String(m.qty ?? ''))}" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" value="${esc(m.satuan || 'pcs')}" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--danger)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`).join('')
+              ? _spkDraftData.kebutuhan_material.map(m => `<div class="spk-mat-row" style="display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center"><input class="inp spk-mat-nama-input" value="${esc(m.nama || '')}" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" value="${esc(String(m.qty ?? ''))}" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" value="${esc(m.satuan || 'pcs')}" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--danger)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>`).join('')
               : `<div class="spk-mat-empty" style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada material. Klik "+ Tambah" untuk menambahkan.</div>`;
             const itemsHtml = _spkDraftData.items.map((item, idx) => `
               <div style="border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;background:var(--card2)">
@@ -436,7 +436,7 @@
               <div class="modal" style="width:min(720px,94vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd">
                   <span class="mtitle">Generate SPK</span>
-                  <button class="btn-icon" onclick="closeSPKReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+                  <button class="btn-icon" onclick="closeSPKReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
                 </div>
                 <div class="mbd" style="overflow-y:auto;flex:1">
                   <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Deadline diambil dari tanggal deadline order. Spec disimpan di snapshot SPK, tidak mengubah data order.</div>
@@ -485,7 +485,7 @@
             const row = document.createElement('div');
             row.className = 'spk-mat-row';
             row.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) 70px 70px auto;gap:6px;align-items:center';
-            row.innerHTML = `<input class="inp spk-mat-nama-input" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--danger)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>`;
+            row.innerHTML = `<input class="inp spk-mat-nama-input" placeholder="Nama material..." style="width:100%;box-sizing:border-box"><input class="inp spk-mat-qty-input" type="number" min="0" step="any" placeholder="Qty" style="width:100%;box-sizing:border-box"><input class="inp spk-mat-satuan-input" placeholder="pcs" style="width:100%;box-sizing:border-box"><button class="btn-icon" onclick="removeSpkMatRow(this)" style="flex-shrink:0;color:var(--danger)" title="Hapus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>`;
             list.appendChild(row);
           }
           function removeSpkMatRow(btn) {

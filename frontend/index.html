@@ -26,10 +26,7 @@
 
   <div id="app-loader">
     <div class="loader-logo">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5">
-        <rect x="2" y="3" width="20" height="14" rx="2" />
-        <path d="M8 21h8M12 17v4" />
-      </svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
     </div>
     <div class="loader-txt" id="loader-txt">Memuat aplikasi...</div>
   </div>
@@ -56,10 +53,7 @@
           <input class="l-inp" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password" />
           <span class="pw-eye" onclick="togglePwEye()" id="pw-eye-btn">
             <svg id="pw-eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
+              stroke-width="2"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
           </span>
         </div>
       </div>
@@ -80,25 +74,15 @@
       </div>
       <!-- Standalone -->
       <div class="ni on" data-perm="dashboard" onclick="go('dash')" title="Dashboard">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
-          <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
         <span class="ni-label">Dashboard</span>
       </div>
       <div class="ni" data-perm="penjualan" onclick="go('penjualan')" title="Penjualan">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 2 2 2-2 2 2 2-2 3 2V4a2 2 0 0 0-2-2z" />
-          <line x1="8" y1="9" x2="16" y2="9" /><line x1="8" y1="13" x2="14" y2="13" />
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg>
         <span class="ni-label">Penjualan</span>
       </div>
       <div class="ni" data-perm="timeline" onclick="go('timeline')" title="Timeline">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" />
-          <line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" />
-          <line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg>
         <span class="ni-label">Timeline</span>
       </div>
 
@@ -108,34 +92,21 @@
            onmouseenter="sbHoverGroup('grp-ops',event)"
            onmouseleave="sbLeaveSidebar()"
            title="Operasional">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
         <span class="ni-label">Operasional</span>
-        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M6 9l6 6 6-6"/>
-        </svg>
+        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
       </div>
       <div class="ni-group-children" id="grp-ops-ch">
         <div class="ni" data-perm="pengadaan" onclick="go('pengadaan')" title="Pengadaan">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-            <line x1="3" y1="6" x2="21" y2="6" /><path d="M12 11v6M9 14h6" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
           <span class="ni-label">Pengadaan</span>
         </div>
         <div class="ni" data-perm="keuangan" onclick="go('keuangan')" title="Keuangan">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" />
-            <line x1="6" y1="20" x2="6" y2="14" /><polyline points="22 20 2 20" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
           <span class="ni-label">Keuangan</span>
         </div>
         <div class="ni" data-perm="absensi" onclick="go('absensi')" title="Absensi">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" />
-            <path d="M16 2v4M8 2v4M3 10h18" /><path d="M9 16l2 2 4-5" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
           <span class="ni-label">Absensi</span>
         </div>
       </div>
@@ -146,56 +117,33 @@
            onmouseenter="sbHoverGroup('grp-master',event)"
            onmouseleave="sbLeaveSidebar()"
            title="Master Data">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/>
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
         <span class="ni-label">Master Data</span>
-        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M6 9l6 6 6-6"/>
-        </svg>
+        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
       </div>
       <div class="ni-group-children" id="grp-master-ch">
         <div class="ni" data-perm="pelanggan" onclick="go('pelanggan')" title="Pelanggan">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>
           <span class="ni-label">Pelanggan</span>
         </div>
         <div class="ni" data-perm="database" onclick="go('database')" title="Bahan Baku">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-            <polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
           <span class="ni-label">Bahan Baku</span>
         </div>
         <div class="ni" data-perm="supplier" onclick="go('supplier')" title="Supplier">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            <polyline points="9 22 9 12 15 12 15 22" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
           <span class="ni-label">Supplier</span>
         </div>
         <div class="ni" data-perm="produk" onclick="go('produk')" title="Produk">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-            <line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 0 1-8 0" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
           <span class="ni-label">Produk</span>
         </div>
         <div class="ni" data-perm="katalog" onclick="go('katalog')" title="Katalog Publik">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" />
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
           <span class="ni-label">Katalog</span>
         </div>
         <div class="ni" data-perm="calc" onclick="go('calc')" title="Calculator">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="4" y="2" width="16" height="20" rx="2" /><line x1="8" y1="6" x2="16" y2="6" />
-            <line x1="8" y1="10" x2="10" y2="10" /><line x1="14" y1="10" x2="16" y2="10" />
-            <line x1="8" y1="14" x2="10" y2="14" /><line x1="14" y1="14" x2="16" y2="14" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
           <span class="ni-label">Calculator</span>
         </div>
       </div>
@@ -206,39 +154,25 @@
            onmouseenter="sbHoverGroup('grp-mkt',event)"
            onmouseleave="sbLeaveSidebar()"
            title="Marketing">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
         <span class="ni-label">Marketing</span>
-        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M6 9l6 6 6-6"/>
-        </svg>
+        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
       </div>
       <div class="ni-group-children" id="grp-mkt-ch">
         <div class="ni" data-perm="marketing" onclick="go('leads')" title="Leads">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.56 2 2 0 0 1 3.6 1.37h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6.09 6.09l1.69-1.69a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg>
           <span class="ni-label">Leads</span>
         </div>
         <div class="ni" data-perm="marketing" onclick="go('portfolio')" title="Portfolio">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>
           <span class="ni-label">Portfolio</span>
         </div>
         <div class="ni" data-perm="marketing" onclick="go('blog')" title="Blog &amp; Artikel">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
           <span class="ni-label">Blog</span>
         </div>
         <div class="ni" data-perm="marketing" onclick="go('media')" title="Media Library">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
-          </svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           <span class="ni-label">Media</span>
         </div>
       </div>
@@ -261,7 +195,7 @@
               <span class="tb-uname" id="tb-name">—</span>
               <span class="tb-urole" id="tb-role-label">—</span>
             </div>
-            <svg class="tb-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg class="tb-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="tb-dropdown sb-acct-dd" id="tb-dd-user" style="display:none">
             <div class="tb-dd-head">
@@ -270,34 +204,30 @@
               <span class="tb-dd-rolebadge" id="tb-dd-rolebadge">—</span>
             </div>
             <button class="tb-dd-item" onclick="closeTbDropdowns();go('settings')">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
               Pengaturan
             </button>
             <button class="tb-dd-item" id="tb-dd-usermgr" data-perm="user_manager" onclick="closeTbDropdowns();go('user-manager')">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>
               Kelola User
             </button>
             <button class="tb-dd-item" data-perm="admin" onclick="closeTbDropdowns();go('template')">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
               Template Dokumen
             </button>
             <button class="tb-dd-item" onclick="closeTbDropdowns();window.open('/trello-archive.html','_blank')">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 002 2h12a2 2 0 002-2V8"/><path d="M10 12h4"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
               Trello Archive
             </button>
             <div class="tb-dd-sep"></div>
             <button class="tb-dd-item" onclick="toggleTheme()">
-              <svg id="theme-icon-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="display:none">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              </svg>
-              <svg id="theme-icon-sun" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-              </svg>
+              <svg id="theme-icon-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="display:none"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+              <svg id="theme-icon-sun" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
               Ganti Tema
             </button>
             <div class="tb-dd-sep"></div>
             <button class="tb-dd-item tb-dd-danger" onclick="doLogout()">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
               Keluar
             </button>
           </div>
@@ -311,7 +241,7 @@
         <span class="save-dot" id="save-dot"></span>
         <div style="flex:1"></div>
         <div class="tb-search" onclick="gsOpen()">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3);flex-shrink:0"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
           <span class="tb-search-hint">Cari order, produk, customer...</span>
           <kbd class="tb-kbd">/</kbd>
         </div>
@@ -320,7 +250,7 @@
           <!-- Notifikasi -->
           <div style="position:relative">
             <button class="tb-icon-btn" id="tb-notif-btn" onclick="toggleTbNotif()" title="Notifikasi">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
               <span class="tb-notif-badge" id="tb-notif-badge" style="display:none"></span>
             </button>
             <div class="tb-dropdown tb-dd-notif" id="tb-dd-notif" style="display:none">
@@ -345,10 +275,7 @@
               <div class="psub">Ringkasan aktivitas &amp; data</div>
             </div>
             <div class="date-pill">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="4" width="18" height="18" rx="2" />
-                <path d="M16 2v4M8 2v4M3 10h18" />
-              </svg><span id="dstr">—</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span id="dstr">—</span>
             </div>
           </div>
 
@@ -580,11 +507,11 @@
           <div class="keu-filter-bar stagger" id="keu-period" style="display:none">
             <div style="display:flex;align-items:center;gap:6px">
               <label style="font-size:12px;color:var(--text3)">Dari</label>
-              <div class="dp-wrap" id="fin-from-wrap"><div class="dp-trigger" id="fin-from-trigger" onclick="dpToggle('fin-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="fin-from-label">Dari</span></div><input type="hidden" id="fin-from"></div>
+              <div class="dp-wrap" id="fin-from-wrap"><div class="dp-trigger" id="fin-from-trigger" onclick="dpToggle('fin-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="fin-from-label">Dari</span></div><input type="hidden" id="fin-from"></div>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
               <label style="font-size:12px;color:var(--text3)">Sampai</label>
-              <div class="dp-wrap" id="fin-to-wrap"><div class="dp-trigger" id="fin-to-trigger" onclick="dpToggle('fin-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="fin-to-label">Sampai</span></div><input type="hidden" id="fin-to"></div>
+              <div class="dp-wrap" id="fin-to-wrap"><div class="dp-trigger" id="fin-to-trigger" onclick="dpToggle('fin-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="fin-to-label">Sampai</span></div><input type="hidden" id="fin-to"></div>
             </div>
             <button class="btn" style="font-size:12px;padding:5px 14px" onclick="applyKeuPeriod()">Terapkan</button>
             <div style="flex:1;min-width:200px;display:flex;gap:3px;flex-wrap:wrap">
@@ -666,11 +593,11 @@
               <div class="keu-filter-bar" style="flex-wrap:wrap;gap:8px">
                 <div style="display:flex;align-items:center;gap:6px">
                   <label style="font-size:12px;color:var(--text3)">Dari</label>
-                  <div class="dp-wrap" id="jurnal-from-wrap"><div class="dp-trigger" id="jurnal-from-trigger" onclick="dpToggle('jurnal-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="jurnal-from-label">Dari</span></div><input type="hidden" id="jurnal-from"></div>
+                  <div class="dp-wrap" id="jurnal-from-wrap"><div class="dp-trigger" id="jurnal-from-trigger" onclick="dpToggle('jurnal-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="jurnal-from-label">Dari</span></div><input type="hidden" id="jurnal-from"></div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px">
                   <label style="font-size:12px;color:var(--text3)">Sampai</label>
-                  <div class="dp-wrap" id="jurnal-to-wrap"><div class="dp-trigger" id="jurnal-to-trigger" onclick="dpToggle('jurnal-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="jurnal-to-label">Sampai</span></div><input type="hidden" id="jurnal-to"></div>
+                  <div class="dp-wrap" id="jurnal-to-wrap"><div class="dp-trigger" id="jurnal-to-trigger" onclick="dpToggle('jurnal-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="jurnal-to-label">Sampai</span></div><input type="hidden" id="jurnal-to"></div>
                 </div>
                 <button class="btn" style="font-size:12px;padding:5px 14px" onclick="loadJurnal()">Terapkan</button>
                 <div style="display:flex;gap:4px;flex-wrap:wrap">
@@ -740,7 +667,7 @@
               style="display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-bottom:1px solid var(--border)">
               <div id="att-date-wrap" style="display:flex;align-items:center;gap:6px">
                 <label style="font-size:12px;color:var(--text3)">Tanggal</label>
-                <div class="dp-wrap" id="att-date-wrap2"><div class="dp-trigger" id="att-date-trigger" onclick="dpToggle('att-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="att-date-label">Pilih tanggal</span></div><input type="hidden" id="att-date"></div>
+                <div class="dp-wrap" id="att-date-wrap2"><div class="dp-trigger" id="att-date-trigger" onclick="dpToggle('att-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-date-label">Pilih tanggal</span></div><input type="hidden" id="att-date"></div>
               </div>
               <div id="att-month-wrap" style="display:none;align-items:center;gap:6px">
                 <label style="font-size:12px;color:var(--text3)">Bulan</label>
@@ -748,9 +675,9 @@
               </div>
               <div id="att-range-wrap" style="display:none;align-items:center;gap:6px;flex-wrap:wrap">
                 <label style="font-size:12px;color:var(--text3)">Dari</label>
-                <div class="dp-wrap" id="att-from-wrap"><div class="dp-trigger" id="att-from-trigger" onclick="dpToggle('att-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="att-from-label">Dari</span></div><input type="hidden" id="att-from"></div>
+                <div class="dp-wrap" id="att-from-wrap"><div class="dp-trigger" id="att-from-trigger" onclick="dpToggle('att-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-from-label">Dari</span></div><input type="hidden" id="att-from"></div>
                 <label style="font-size:12px;color:var(--text3)">Sampai</label>
-                <div class="dp-wrap" id="att-to-wrap"><div class="dp-trigger" id="att-to-trigger" onclick="dpToggle('att-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="att-to-label">Sampai</span></div><input type="hidden" id="att-to"></div>
+                <div class="dp-wrap" id="att-to-wrap"><div class="dp-trigger" id="att-to-trigger" onclick="dpToggle('att-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-to-label">Sampai</span></div><input type="hidden" id="att-to"></div>
               </div>
               <button class="btn" style="font-size:12px;padding:5px 14px" onclick="loadAttendance()">Terapkan</button>
               <div id="att-summary" style="margin-left:auto;font-size:12px;color:var(--text3)"></div>
@@ -774,25 +701,15 @@
                   align-items: center;
                 ">
               <button class="btn btn-ghost btn-sm" onclick="openTemplateList()">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
                 Template
               </button>
               <button class="btn btn-ghost btn-sm" onclick="clrCalc()">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6l-1 14H6L5 6" />
-                </svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 Bersihkan
               </button>
               <button class="btn btn-acc btn-sm" onclick="saveAsProduct()">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <path d="M16 10a4 4 0 0 1-8 0" />
-                </svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
                 Simpan Produk
               </button>
             </div>
@@ -833,10 +750,7 @@
                     <div class="csub">Pilih bahan, mode qty, satuan pakai, dan cek HPP per baris.</div>
                   </div>
                   <button class="btn btn-acc btn-sm" onclick="addRow()">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                     Tambah Bahan
                   </button>
                 </div>
@@ -936,7 +850,7 @@
           <div class="stagger" style="display:flex;align-items:center;gap:8px;margin-bottom:13px;flex-wrap:wrap">
             <div class="pills" id="db-pills" style="margin-bottom:0;flex:1"></div>
             <div style="position:relative;flex-shrink:0">
-              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
               <input class="inp" id="db-srch-input" placeholder="Cari nama, jenis, satuan..."
                 style="font-size:12px;padding:6px 10px 6px 30px;width:200px;box-sizing:border-box"
                 oninput="dbSrch=this.value;rDB()">
@@ -986,7 +900,7 @@
           <div class="master-summary stagger" id="sup-summary"></div>
           <div class="master-toolbar stagger">
             <div class="master-search">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
               <input class="inp" id="sup-q" placeholder="Cari supplier, PIC, kontak, alamat..." oninput="_supQ=this.value;rSup()">
             </div>
             <button class="btn btn-ghost btn-sm" onclick="_supQ='';document.getElementById('sup-q').value='';rSup()">Reset</button>
@@ -1026,7 +940,7 @@
           <div class="master-summary stagger" id="cust-summary"></div>
           <div class="master-toolbar stagger">
             <div class="master-search">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
               <input class="inp" id="cust-q" placeholder="Cari pelanggan, telepon, email, alamat..." oninput="_custQ=this.value;rCust()">
             </div>
             <button class="btn btn-ghost btn-sm" onclick="_custQ='';document.getElementById('cust-q').value='';rCust()">Reset</button>
@@ -1123,13 +1037,11 @@
             <span class="peng-filter-label">Status</span>
             <div id="peng-status-chips"></div>
             <div class="peng-filter-sep"></div>
-            <div class="dp-wrap" id="peng-month-wrap"><div class="dp-trigger" id="peng-month-trigger" onclick="dpToggle('peng-month')" style="min-width:120px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="peng-month-label">Semua Bulan</span></div><input type="hidden" id="peng-month"></div>
+            <div class="dp-wrap" id="peng-month-wrap"><div class="dp-trigger" id="peng-month-trigger" onclick="dpToggle('peng-month')" style="min-width:120px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="peng-month-label">Semua Bulan</span></div><input type="hidden" id="peng-month"></div>
             <div style="flex:1;min-width:12px"></div>
             <div style="position:relative">
               <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"
-                width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-              </svg>
+                width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
               <input class="inp" id="peng-srch" placeholder="Cari No. PO / supplier..."
                 style="font-size:11px;padding:6px 10px 6px 30px;width:200px"
                 oninput="_poQ=this.value;_hutangQ=this.value;rPengadaan();rHutang()">
@@ -1145,8 +1057,8 @@
               <button class="ord-tab" onclick="setPoFilter('closed')">Selesai</button>
               <button class="ord-tab" onclick="setPoFilter('voided')">Dibatalkan</button>
               <div style="margin-left:auto;flex-shrink:0;display:flex;gap:6px;align-items:center">
-                <div class="dp-wrap" id="po-from-wrap"><div class="dp-trigger" id="po-from-trigger" onclick="dpToggle('po-from')" style="min-width:110px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="po-from-label">Dari</span></div><input type="hidden" id="po-from"></div>
-                <div class="dp-wrap" id="po-to-wrap"><div class="dp-trigger" id="po-to-trigger" onclick="dpToggle('po-to')" style="min-width:110px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="po-to-label">Sampai</span></div><input type="hidden" id="po-to"></div>
+                <div class="dp-wrap" id="po-from-wrap"><div class="dp-trigger" id="po-from-trigger" onclick="dpToggle('po-from')" style="min-width:110px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="po-from-label">Dari</span></div><input type="hidden" id="po-from"></div>
+                <div class="dp-wrap" id="po-to-wrap"><div class="dp-trigger" id="po-to-trigger" onclick="dpToggle('po-to')" style="min-width:110px;height:32px;font-size:11px;padding:0 9px"><svg class="dp-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="po-to-label">Sampai</span></div><input type="hidden" id="po-to"></div>
                 <input class="inp" id="po-srch" placeholder="Cari…"
                   style="font-size:11px;padding:5px 10px;width:130px;box-sizing:border-box"
                   oninput="_poQ=this.value;rPengadaan()">
@@ -1235,7 +1147,7 @@
             </div>
             <div style="flex:1;min-width:12px"></div>
             <div style="position:relative">
-              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
               <input class="inp" id="ord-srch" placeholder="Cari nomor, pelanggan..."
                 style="font-size:11px;padding:6px 10px 6px 30px;width:190px"
                 oninput="_ordQ=this.value;_ordPage=1;loadAndRenderOrders()">
@@ -1281,20 +1193,11 @@
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <button class="btn btn-ghost btn-sm" onclick="exportProdExcel()">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
                 Export Excel
               </button>
               <button class="btn btn-ghost btn-sm" onclick="go('calc')">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <rect x="4" y="2" width="16" height="20" rx="2" />
-                  <line x1="8" y1="6" x2="16" y2="6" />
-                  <line x1="8" y1="10" x2="16" y2="10" />
-                  <line x1="8" y1="14" x2="11" y2="14" />
-                </svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/></svg>
                 Buka Calculator
               </button>
             </div>
@@ -1306,28 +1209,16 @@
             <div class="prod-filter-sep"></div>
             <div class="prod-view-toggle">
               <button id="prod-view-grid" class="prod-view-btn on" onclick="setProdView('grid')" title="Grid">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <rect x="3" y="3" width="7" height="7" rx="1" />
-                  <rect x="14" y="3" width="7" height="7" rx="1" />
-                  <rect x="3" y="14" width="7" height="7" rx="1" />
-                  <rect x="14" y="14" width="7" height="7" rx="1" />
-                </svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
               </button>
               <button id="prod-view-list" class="prod-view-btn" onclick="setProdView('list')" title="List">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <line x1="3" y1="12" x2="21" y2="12" />
-                  <line x1="3" y1="18" x2="21" y2="18" />
-                </svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 5h18"/><path d="M3 12h18"/><path d="M3 19h18"/></svg>
               </button>
             </div>
             <div style="flex:1;min-width:12px"></div>
             <div style="position:relative;flex-shrink:0">
               <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none"
-                width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
+                width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
               <input id="prod-srch" class="inp" placeholder="Cari produk atau kode..."
                 style="font-size:11px;padding:6px 10px 6px 30px;width:210px"
                 oninput="_prodQ=this.value;rProd()" />
@@ -1345,10 +1236,7 @@
               <div class="psub">Kelola akses & role pengguna</div>
             </div>
             <button class="btn btn-acc btn-sm" onclick="openAddUserModal()">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
               Tambah User
             </button>
           </div>
@@ -1358,10 +1246,7 @@
             <div class="ch" style="margin-bottom:14px">
               <div class="ctitle" style="font-size:13px">Pengguna</div>
               <button class="btn btn-ghost btn-sm" onclick="loadUsers()">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <polyline points="23 4 23 10 17 10" />
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-                </svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                 Refresh
               </button>
             </div>
@@ -1373,10 +1258,7 @@
             <div class="ch" style="margin-bottom:14px">
               <div class="ctitle" style="font-size:13px">Role & Permission</div>
               <button class="btn btn-acc btn-sm" onclick="openAddRoleModal()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 Tambah Role
               </button>
             </div>
@@ -1389,10 +1271,7 @@
           <div class="modal" style="max-width:420px">
             <div class="mhd">
               <span class="mtitle">Edit User</span><button class="btn-icon" onclick="cModal('mo-edit-user')"><svg
-                  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
               <div><label class="lbl">Nama</label><input class="inp" id="eu-nama" placeholder="Nama lengkap"></div>
@@ -1424,10 +1303,7 @@
             <div class="mhd">
               <span class="mtitle" id="er-title">Edit Role</span><button class="btn-icon"
                 onclick="cModal('mo-edit-role')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
               <div><label class="lbl">Nama Role</label><input class="inp" id="er-nama" placeholder="Nama role"></div>
@@ -1448,7 +1324,7 @@
           <div class="modal" style="max-width:480px">
             <div class="mhd">
               <span class="mtitle" id="mo-task-title">Buat Task</span>
-              <button class="btn-icon" onclick="cModal('mo-task')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-task')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
               <div>
@@ -1505,7 +1381,7 @@
           <div class="modal" style="max-width:380px">
             <div class="mhd">
               <span class="mtitle">Block Task</span>
-              <button class="btn-icon" onclick="cModal('mo-task-block')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-task-block')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
               <label class="lbl">Alasan diblock <span style="color:var(--danger)">*</span></label>
@@ -1616,29 +1492,15 @@
               <div class="csub" style="margin-bottom:12px">Unduh atau upload data material</div>
               <div style="display:flex;flex-direction:column;gap:8px">
                 <button class="btn btn-ghost" onclick="exportExcel()" style="justify-content:flex-start">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                    <polyline points="8 13 10 17 12 13" />
-                    <line x1="10" y1="17" x2="10" y2="11" />
-                  </svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
                   Export Excel (.xlsx)
                 </button>
                 <button class="btn btn-ghost" onclick="exportCSV()" style="justify-content:flex-start">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                    <line x1="8" y1="13" x2="16" y2="13" />
-                    <line x1="8" y1="17" x2="16" y2="17" />
-                  </svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></svg>
                   Export CSV
                 </button>
                 <label class="btn btn-ghost" style="cursor:pointer;justify-content:flex-start;width:100%">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="17 8 12 3 7 8" />
-                    <line x1="12" y1="3" x2="12" y2="15" />
-                  </svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
                   Import (.xlsx / .csv)
                   <input type="file" id="import-file" accept=".xlsx,.csv" style="display:none"
                     onchange="importFile(this)" />
@@ -1654,10 +1516,7 @@
               <div class="ctitle">Recalculate HPP Produk</div>
               <div class="csub" style="margin-bottom:12px">Hitung ulang HPP semua produk dari harga material terkini</div>
               <button class="btn btn-acc" id="recalc-btn" onclick="recalcAllProd()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <polyline points="23 4 23 10 17 10" />
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-                </svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                 Recalculate Semua
               </button>
               <div style="font-size:11px;color:var(--text3);margin-top:10px"><span id="recalc-prod-count">0</span> produk tersimpan</div>
@@ -1788,19 +1647,11 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
               <button class="btn btn-ghost" onclick="loadPdfTemplates()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                  <path d="M3 21v-5h5" />
-                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                  <path d="M16 8h5V3" />
-                </svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                 Refresh
               </button>
               <button class="btn btn-acc" onclick="tplOpenNewFromFilter()">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                  <path d="M12 5v14" />
-                  <path d="M5 12h14" />
-                </svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 Template Baru
               </button>
             </div>
@@ -1940,7 +1791,7 @@
               </div>
               <div style="display:flex;gap:8px">
                 <button class="btn btn-ghost btn-sm" onclick="openHeroVideoPicker()">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                   Ganti Video
                 </button>
                 <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="document.getElementById('s-hero-video').value='';svSiteMedia();_updateHeroVideoPreview('')">Hapus</button>
@@ -1962,7 +1813,7 @@
               </div>
               <div style="display:flex;gap:8px">
                 <button class="btn btn-ghost btn-sm" onclick="openHeroVideoMobilePicker()">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                   Ganti Video Mobile
                 </button>
                 <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="document.getElementById('s-hero-video-mobile').value='';svSiteMediaMobile();_updateHeroVideoMobilePreview('')">Hapus</button>
@@ -1984,7 +1835,7 @@
               </div>
               <div style="display:flex;gap:8px">
                 <button class="btn btn-ghost btn-sm" onclick="openHeroPosterPicker()">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                   Pilih Gambar
                 </button>
                 <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="document.getElementById('s-hero-poster').value='';svHeroPoster();_updateHeroPosterPreview('')">Hapus</button>
@@ -2022,9 +1873,7 @@
               style="position:fixed;left:16px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.12);border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;transition:.15s"
               onmouseover="this.style.background='rgba(255,255,255,.25)'"
               onmouseout="this.style.background='rgba(255,255,255,.12)'">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <!-- Media display -->
             <div id="mp-media"
@@ -2042,19 +1891,12 @@
               <div style="display:flex;gap:8px;flex-shrink:0">
                 <button class="btn btn-ghost btn-sm" onclick="mediaPreviewCopy()" style="font-size:12px">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    style="margin-right:4px">
-                    <rect x="9" y="9" width="13" height="13" rx="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>Copy URL
+                    style="margin-right:4px"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy URL
                 </button>
                 <button class="btn btn-ghost btn-sm" onclick="mediaPreviewDelete()"
                   style="font-size:12px;color:var(--danger)">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    style="margin-right:4px">
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14H6L5 6" />
-                    <path d="M10 11v6M14 11v6" />
-                  </svg>Hapus
+                    style="margin-right:4px"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Hapus
                 </button>
                 <button class="btn btn-ghost btn-sm" onclick="cModal('mo-media-preview')"
                   style="font-size:12px">Tutup</button>
@@ -2065,9 +1907,7 @@
               style="position:fixed;right:16px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.12);border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;transition:.15s"
               onmouseover="this.style.background='rgba(255,255,255,.25)'"
               onmouseout="this.style.background='rgba(255,255,255,.12)'">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
             </button>
             <!-- Counter -->
             <div id="mp-counter"
@@ -2076,10 +1916,7 @@
             <!-- Close -->
             <button onclick="cModal('mo-media-preview')"
               style="position:fixed;top:16px;left:16px;background:rgba(255,255,255,.12);border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
           </div>
         </div>
@@ -2090,10 +1927,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-katalog-prod-title">Produk</span>
               <button class="btn-icon" onclick="cModal('mo-katalog-prod')"><svg width="16" height="16"
-                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" id="mo-katalog-prod-body"></div>
             <div class="mft"><button class="btn btn-ghost" onclick="cModal('mo-katalog-prod')">Tutup</button></div>
@@ -2106,7 +1940,7 @@
           <div class="modal" style="width:360px;max-width:96vw">
             <div class="mhd">
               <span class="mtitle" id="mo-brand-logo-title">Edit Logo</span>
-              <button class="btn-icon" onclick="cModal('mo-brand-logo')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-brand-logo')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
               <div style="display:flex;justify-content:center;padding:16px 0 20px;background:var(--card2);border-radius: var(--r-sm);margin-bottom:16px">
@@ -2136,10 +1970,7 @@
             <div class="mhd">
               <span class="mtitle">Pilih dari Media Library</span>
               <button class="btn-icon" onclick="cModal('mo-media-picker-cms')"><svg width="16" height="16"
-                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
               <div id="media-picker-grid"
@@ -2160,10 +1991,7 @@
               <div class="mhd">
                 <span class="mtitle" id="mo-portfolio-title">Tambah Portfolio</span>
                 <button class="btn-icon" onclick="cModal('mo-portfolio')"><svg width="16" height="16"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg></button>
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
               <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
                 <input type="hidden" id="portfolio-edit-id" />
@@ -2236,10 +2064,7 @@
                 style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)">
                 <span style="font-weight:600;font-size:14px">Media Library</span>
                 <button class="btn-icon" onclick="togglePortfolioLibrary()"><svg width="16" height="16"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg></button>
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
               <div style="padding:10px;overflow-y:auto;flex:1">
                 <div id="portfolio-library-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
@@ -2261,10 +2086,7 @@
                 <div style="display:flex;gap:8px;align-items:center">
                   <span id="mo-article-status" style="font-size:11px;color:var(--text3)"></span>
                   <button class="btn-icon" onclick="_stopAutosave();cModal('mo-article')"><svg width="16" height="16"
-                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg></button>
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
                 </div>
               </div>
               <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
@@ -2308,10 +2130,7 @@
                     <button class="btn btn-ghost btn-sm" id="btn-ai-generate-ringkasan" onclick="generateRingkasanAI()"
                       style="display:flex;align-items:center;gap:5px">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2">
-                        <path
-                          d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-                      </svg>
+                        stroke-width="2"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
                       Generate AI
                     </button>
                   </label>
@@ -2340,10 +2159,7 @@
                       <button class="btn btn-ghost btn-sm" id="btn-ai-generate" onclick="generateArticleAI()"
                         style="display:flex;align-items:center;gap:5px">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="2">
-                          <path
-                            d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" />
-                        </svg>
+                          stroke-width="2"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
                         Generate AI
                       </button>
                     </div>
@@ -2379,9 +2195,7 @@
                     onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'flex':'none';this.querySelector('.seo-chevron').style.transform=this.nextElementSibling.style.display==='none'?'rotate(0deg)':'rotate(180deg)'"
                     style="display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;padding:8px 0;border-top:1px solid var(--border)">
                     <svg class="seo-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                      stroke="currentColor" stroke-width="2.5" style="transition:.2s;flex-shrink:0">
-                      <polyline points="6 9 12 15 18 9" />
-                    </svg>
+                      stroke="currentColor" stroke-width="2.5" style="transition:.2s;flex-shrink:0"><path d="m6 9 6 6 6-6"/></svg>
                     <span style="font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.04em">SEO / META
                       TAGS</span>
                     <span style="font-size:11px;color:var(--text3);margin-left:4px">(opsional — untuk Google
@@ -2426,10 +2240,7 @@
                 style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)">
                 <span style="font-weight:600;font-size:14px">Media Library</span>
                 <button class="btn-icon" onclick="toggleArticleLibrary()"><svg width="16" height="16"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg></button>
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
               <div style="padding:10px;overflow-y:auto;flex:1">
                 <div id="article-library-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
@@ -2450,10 +2261,7 @@
               <div class="mhd">
                 <span class="mtitle" id="mo-finishing-title">Tambah Finishing</span>
                 <button class="btn-icon" onclick="cModal('mo-finishing')"><svg width="16" height="16" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg></button>
+                    fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
               <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
                 <div><label class="lbl">Nama Opsi</label><input class="inp" id="finishing-nama" placeholder="Contoh: Trim Cap Gold, Raceway Mount..."></div>
@@ -2475,7 +2283,7 @@
                 <div><label class="lbl">Thumbnail <span style="font-weight:400;color:#888">(opsional — preview gambar di simulator)</span></label>
                   <div style="display:flex;gap:8px;align-items:center">
                     <input class="inp" id="finishing-thumbnail-url" type="text" placeholder="URL foto..." style="flex:1;min-width:0" oninput="onFinishingThumbInput(this.value)">
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-finishing-library" style="flex-shrink:0;white-space:nowrap;display:flex;align-items:center;gap:5px" onclick="toggleFinishingLibrary()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Library</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-finishing-library" style="flex-shrink:0;white-space:nowrap;display:flex;align-items:center;gap:5px" onclick="toggleFinishingLibrary()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> Library</button>
                   </div>
                   <div id="finishing-thumb-preview" style="display:none;margin-top:6px;width:80px;height:56px;border-radius:6px;overflow:hidden;border:1px solid var(--border)">
                     <img id="finishing-thumb-img" src="" style="width:100%;height:100%;object-fit:cover">
@@ -2484,7 +2292,7 @@
                 <div><label class="lbl">Layer SVG <span style="font-weight:400;color:#888">(opsional — overlay ilustrasi di simulator)</span></label>
                   <div style="display:flex;gap:8px;align-items:center">
                     <input class="inp" id="finishing-layer-url" type="text" placeholder="URL SVG..." style="flex:1;min-width:0" readonly>
-                    <button type="button" class="btn btn-ghost btn-sm" id="btn-finishing-layer-library" style="flex-shrink:0;white-space:nowrap;display:flex;align-items:center;gap:5px" onclick="toggleFinishingLibrary('layer')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Library SVG</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-finishing-layer-library" style="flex-shrink:0;white-space:nowrap;display:flex;align-items:center;gap:5px" onclick="toggleFinishingLibrary('layer')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg> Library SVG</button>
                     <button type="button" class="btn btn-ghost btn-sm" id="btn-finishing-layer-clear" style="flex-shrink:0;color:#888" onclick="document.getElementById('finishing-layer-url').value='';document.getElementById('finishing-layer-preview').style.display='none'">✕</button>
                   </div>
                   <div id="finishing-layer-preview" style="display:none;margin-top:6px;width:80px;height:56px;border-radius:6px;overflow:hidden;border:1px solid var(--border);background:repeating-conic-gradient(#1a1a1a 0% 25%,#111 0% 50%) 0 0/10px 10px">
@@ -2507,10 +2315,7 @@
               <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)">
                 <span style="font-weight:600;font-size:14px">Media Library</span>
                 <button class="btn-icon" onclick="toggleFinishingLibrary()"><svg width="16" height="16"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg></button>
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
               <div style="padding:10px;overflow-y:auto;flex:1">
                 <div id="finishing-library-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
@@ -2528,10 +2333,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-variant-title">Tambah Variant</span>
               <button class="btn-icon" onclick="cModal('mo-variant')"><svg width="16" height="16" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
               <div><label class="lbl">Nama Variant</label><input class="inp" id="variant-nama"
@@ -2558,10 +2360,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-jenis-title">Tambah Jenis Material</span>
               <button class="btn-icon" onclick="cModal('mo-jenis')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -2596,10 +2395,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-satuan-title">Tambah Satuan</span>
               <button class="btn-icon" onclick="cModal('mo-satuan')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -2643,10 +2439,7 @@
             <div class="mhd">
               <span class="mtitle">Template</span>
               <button class="btn-icon" onclick="cModal('mo-tmpl')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -2699,10 +2492,7 @@
             <div class="mhd">
               <span class="mtitle">Simpan sebagai Produk</span>
               <button class="btn-icon" onclick="cModal('mo-save-prod')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -2754,10 +2544,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-prod-title">Detail Produk</span>
               <button class="btn-icon" onclick="cModal('mo-prod-detail')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd" id="mo-prod-body"></div>
@@ -2772,10 +2559,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-mt">Tambah Material</span>
               <button class="btn-icon" onclick="cModal('mo-m')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -2918,10 +2702,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-st">Tambah Supplier</span>
               <button class="btn-icon" onclick="cModal('mo-s')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -2960,10 +2741,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-po-title">Buat Purchase Order</span>
               <button class="btn-icon" onclick="cModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
@@ -3025,7 +2803,7 @@
           <div class="modal" style="width:540px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle">Beli dari Order</span>
-              <button class="btn-icon" onclick="cModal('mo-qb-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-qb-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
               <div class="fld" style="margin-bottom:14px">
@@ -3053,7 +2831,7 @@
           <div class="modal" style="width:520px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle" id="mo-audit-title">Audit Pemakaian Material</span>
-              <button class="btn-icon" onclick="cModal('mo-material-audit')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-material-audit')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1" id="mo-audit-body">
               <div style="padding:16px;font-size:12px;color:var(--text3)">Memuat data...</div>
@@ -3072,16 +2850,13 @@
             <div class="mhd">
               <span class="mtitle" id="mo-gr-title">Terima Barang</span>
               <button class="btn-icon" onclick="cModal('mo-gr')"><svg width="16" height="16" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
                 <div class="fld">
                   <label>Tanggal Terima</label>
-                  <div class="dp-wrap" id="gr-date-wrap"><div class="dp-trigger" id="gr-date-trigger" onclick="dpToggle('gr-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="gr-date-label">Pilih tanggal</span></div><input type="hidden" id="gr-date"></div>
+                  <div class="dp-wrap" id="gr-date-wrap"><div class="dp-trigger" id="gr-date-trigger" onclick="dpToggle('gr-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="gr-date-label">Pilih tanggal</span></div><input type="hidden" id="gr-date"></div>
                 </div>
                 <div class="fld">
                   <label>Catatan</label>
@@ -3103,7 +2878,7 @@
           <div class="modal" style="width:580px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle">Tutup Stok Minus</span>
-              <button class="btn-icon" onclick="cModal('mo-restock-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-restock-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
               <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Material dengan stok di bawah minimum. Qty beli = target (stok min) − stok sekarang. Bisa diedit per baris.</div>
@@ -3121,10 +2896,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-po-detail-title">Detail PO</span>
               <button class="btn-icon" onclick="cModal('mo-po-detail')"><svg width="16" height="16" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" id="mo-po-detail-body" style="overflow-y:auto;flex:1"></div>
             <div class="mft">
@@ -3143,10 +2915,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-bayar-title">Bayar Hutang</span>
               <button class="btn-icon" onclick="cModal('mo-bayar')"><svg width="16" height="16" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
               <div style="font-size:12px;color:var(--text3);margin-bottom:12px" id="bayar-info"></div>
@@ -3162,7 +2931,7 @@
                 <div class="csel-dd"></div>
               </div>
               <label class="lbl">Tanggal Bayar</label>
-              <div class="dp-wrap" id="bayar-date-wrap" style="margin-bottom:10px;display:block"><div class="dp-trigger" id="bayar-date-trigger" onclick="dpToggle('bayar-date')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="bayar-date-label">Pilih tanggal</span></div><input type="hidden" id="bayar-date"></div>
+              <div class="dp-wrap" id="bayar-date-wrap" style="margin-bottom:10px;display:block"><div class="dp-trigger" id="bayar-date-trigger" onclick="dpToggle('bayar-date')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="bayar-date-label">Pilih tanggal</span></div><input type="hidden" id="bayar-date"></div>
               <label class="lbl">Catatan</label>
               <input class="inp" id="bayar-catatan" placeholder="Opsional" style="margin-bottom:0" />
             </div>
@@ -3178,7 +2947,7 @@
           <div class="modal" style="width:540px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle" id="mo-hutang-detail-title">Detail Hutang</span>
-              <button class="btn-icon" onclick="cModal('mo-hutang-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-hutang-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" id="mo-hutang-detail-body" style="overflow-y:auto;flex:1"></div>
             <div class="mft">
@@ -3194,10 +2963,7 @@
             <div class="mhd">
               <span class="mtitle">Konfirmasi PO — Pilih Akun</span>
               <button class="btn-icon" onclick="cModal('mo-confirm-po')"><svg width="16" height="16" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
               <p style="font-size:13px;color:var(--text2);margin-bottom:14px" id="confirm-po-info">PO tipe Cash — uang
@@ -3225,10 +2991,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-cust-t">Tambah Pelanggan</span><button class="btn-icon"
                 onclick="cModal('mo-cust')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -3263,10 +3026,7 @@
             <div class="mhd">
               <span class="mtitle" id="master-detail-title">Detail</span>
               <button class="btn-icon" onclick="cModal('mo-master-detail')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd" id="master-detail-body" style="overflow-y:auto;flex:1"></div>
@@ -3288,22 +3048,14 @@
                 <button class="btn-icon" id="mo-ord-finance-btn" onclick="toggleFinanceInfo()"
                   title="Toggle finance info"
                   style="margin-left:auto;flex-shrink:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--text2);visibility:hidden">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" id="finance-eye-icon">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
-                    <line x1="1" y1="1" x2="23" y2="23"/>
-                  </svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" id="finance-eye-icon"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
                 </button>
               </div>
               <button class="btn-icon" id="mo-ord-tax-btn" onclick="toggleTaxMode()" title="Mode perpajakan" style="display:none;width:28px;height:28px;align-items:center;justify-content:center;color:var(--text3)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>
-                </svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
               </button>
               <button class="btn-icon" id="mo-ord-close-btn" onclick="closeOrdModal()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18"/>
-                  <line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="od-hero" id="mo-ord-hero"></div>
@@ -3320,10 +3072,7 @@
             <div class="mhd">
               <span class="mtitle">Catat Pengeluaran</span>
               <button class="btn-icon" onclick="cModal('mo-outflow')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -3369,7 +3118,7 @@
               </div>
               <div class="fld">
                 <label>Tanggal</label>
-                <div class="dp-wrap" id="of-tanggal-wrap" style="display:block"><div class="dp-trigger" id="of-tanggal-trigger" onclick="dpToggle('of-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="of-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="of-tanggal"></div>
+                <div class="dp-wrap" id="of-tanggal-wrap" style="display:block"><div class="dp-trigger" id="of-tanggal-trigger" onclick="dpToggle('of-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="of-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="of-tanggal"></div>
               </div>
               <div class="fld">
                 <label>Akun <span style="color:var(--text3);font-weight:400">(opsional)</span></label>
@@ -3396,10 +3145,7 @@
             <div class="mhd">
               <span class="mtitle">Catat Pemasukan</span>
               <button class="btn-icon" onclick="cModal('mo-inflow')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -3424,7 +3170,7 @@
               </div>
               <div class="fld">
                 <label>Tanggal</label>
-                <div class="dp-wrap" id="if-tanggal-wrap" style="display:block"><div class="dp-trigger" id="if-tanggal-trigger" onclick="dpToggle('if-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="if-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="if-tanggal"></div>
+                <div class="dp-wrap" id="if-tanggal-wrap" style="display:block"><div class="dp-trigger" id="if-tanggal-trigger" onclick="dpToggle('if-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="if-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="if-tanggal"></div>
               </div>
               <div class="fld">
                 <label>Akun <span style="color:var(--text3);font-weight:400">(opsional)</span></label>
@@ -3451,10 +3197,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-akun-title">Tambah Akun</span>
               <button class="btn-icon" onclick="cModal('mo-akun')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -3496,10 +3239,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-transfer-title">Transfer Antar Akun</span>
               <button class="btn-icon" onclick="cModal('mo-transfer')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd">
@@ -3531,7 +3271,7 @@
               </div>
               <div class="fld">
                 <label>Tanggal</label>
-                <div class="dp-wrap" id="tr-tanggal-wrap" style="display:block"><div class="dp-trigger" id="tr-tanggal-trigger" onclick="dpToggle('tr-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="dp-val ph" id="tr-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="tr-tanggal"></div>
+                <div class="dp-wrap" id="tr-tanggal-wrap" style="display:block"><div class="dp-trigger" id="tr-tanggal-trigger" onclick="dpToggle('tr-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="tr-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="tr-tanggal"></div>
               </div>
               <div class="fld">
                 <label>Keterangan <span style="color:var(--text3);font-weight:400">(opsional)</span></label>
@@ -3551,7 +3291,7 @@
           <div onclick="(function(){var p=document.getElementById('dev-panel');var b=document.getElementById('dev-body');var c=document.getElementById('dev-chevron');var collapsed=b.style.display==='none';b.style.display=collapsed?'flex':'none';p.classList.toggle('is-collapsed',!collapsed);c.style.transform=collapsed?'rotate(180deg)':'rotate(0deg)';})()"
             class="dev-panel-head">
             <span class="dev-panel-title"><span class="dev-panel-dot"></span>DEV MODE</span>
-            <svg id="dev-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" style="transition:transform .2s;transform:rotate(0deg)"><polyline points="18 15 12 9 6 15"/></svg>
+            <svg id="dev-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5" style="transition:transform .2s;transform:rotate(0deg)"><path d="m18 15-6-6-6 6"/></svg>
           </div>
           <div id="dev-body" class="dev-panel-body" style="display:none">
             <div id="dev-btn-row" class="dev-panel-actions"></div>
@@ -3578,10 +3318,7 @@
             style="max-width:560px;padding:0;overflow:hidden;background:var(--card);border:1px solid var(--border);border-radius:14px">
             <div
               style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
               <input id="gs-input" class="inp" placeholder="Cari order, pelanggan, produk, material, supplier..."
                 autocomplete="off"
                 style="border:none;background:transparent;flex:1;font-size:14px;padding:0;outline:none"
@@ -3618,11 +3355,7 @@
             justify-content: center;
             margin: 0 auto 18px;
           ">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2.5">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-              </svg>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
             </div>
             <div id="conf-title" style="
             font-size: 16px;
@@ -3653,37 +3386,20 @@
 
         <div class="dot-menu" id="ctx-menu">
           <div class="dot-menu-item" id="ctx-edit-item" onclick="ctxEdit()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-            </svg>Edit
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>Edit
           </div>
           <div class="dot-menu-item" id="ctx-hist-item" onclick="ctxHistory()" style="display: none">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="23 4 23 10 17 10" />
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>Riwayat Harga
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Riwayat Harga
           </div>
           <div class="dot-menu-item" id="ctx-stok-item" onclick="ctxStokOpname()" style="display:none">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z" />
-              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-            </svg>Stok Opname
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>Stok Opname
           </div>
           <div class="dot-menu-item" id="ctx-mutasi-item" onclick="ctxStokMutasi()" style="display:none">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="17 1 21 5 17 9" />
-              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-              <polyline points="7 23 3 19 7 15" />
-              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-            </svg>Riwayat Mutasi
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>Riwayat Mutasi
           </div>
           <div class="dot-divider"></div>
           <div class="dot-menu-item danger" onclick="ctxDelete()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6l-1 14H6L5 6" />
-            </svg>Hapus
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Hapus
           </div>
         </div>
 
@@ -3699,10 +3415,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-hist-title">Riwayat Harga</span><button class="btn-icon"
                 onclick="cModal('mo-mat-hist')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd" id="mo-hist-body" style="overflow-y: auto; flex: 1"></div>
@@ -3726,10 +3439,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-supp-title">Harga Supplier</span><button class="btn-icon"
                 onclick="cModal('mo-mat-supp')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
             <div class="mbd" id="mo-supp-body" style="overflow-y: auto; flex: 1"></div>
@@ -3747,10 +3457,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-stok-title">Stok Opname</span>
               <button class="btn-icon" onclick="cModal('mo-stok-opname')"><svg width="16" height="16"
-                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
               <div style="margin-bottom:12px;font-size:12px;color:var(--text2)">Stok saat ini: <strong
@@ -3784,14 +3491,14 @@
                 <span class="mtitle">📷 Foto Dokumentasi Produksi</span>
                 <div style="font-size:11px;color:var(--text3);margin-top:2px">Wajib upload minimal 1 foto sebelum menyelesaikan produksi</div>
               </div>
-              <button class="btn-icon" onclick="cModal('mo-prod-foto')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button class="btn-icon" onclick="cModal('mo-prod-foto')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px">
               <!-- Upload area -->
               <div onclick="document.getElementById('prod-foto-file').click()"
                 style="border:2px dashed var(--border2);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s"
                 onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border2)'">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" style="margin-bottom:8px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" style="margin-bottom:8px"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                 <div style="font-size:13px;font-weight:600;color:var(--text2)">Klik untuk pilih foto</div>
                 <div style="font-size:11px;color:var(--text3);margin-top:4px">JPG, PNG, atau video pendek</div>
                 <input type="file" id="prod-foto-file" accept="image/*,video/*" style="display:none" onchange="onProdFotoPicked(event)">
@@ -3812,10 +3519,7 @@
             <div class="mhd">
               <span class="mtitle" id="mo-mutasi-title">Riwayat Mutasi Stok</span>
               <button class="btn-icon" onclick="cModal('mo-stok-mutasi')"><svg width="16" height="16"
-                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg></button>
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" id="mo-mutasi-body" style="overflow-y:auto;flex:1"></div>
             <div class="mft"><button class="btn btn-ghost" onclick="cModal('mo-stok-mutasi')">Tutup</button></div>

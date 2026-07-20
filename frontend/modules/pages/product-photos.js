@@ -9,7 +9,7 @@
         <div style="position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg2);border:1px solid var(--border)">
           <img src="${esc(url)}" style="width:100%;height:100%;object-fit:cover">
           <button onclick="prodFotoRemove(${i})" style="position:absolute;top:3px;right:3px;background:rgba(0,0,0,.55);border:none;border-radius:50%;width:20px;height:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         </div>`).join('');
           }

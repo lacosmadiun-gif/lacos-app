@@ -160,7 +160,7 @@
               return;
             }
 
-            const xS = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+            const xS = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
             el.innerHTML = `<div class="tw"><table>
           <thead><tr>
             <th style="width:30px">#</th>
@@ -181,7 +181,7 @@
                 const clickHandler = isInflow
                   ? `openOrdFromPembukuan('${r.ref_id}')`
                   : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`;
-                keteranganCell = `<a href="#" onclick="${clickHandler}; return false;" style="color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:4px">${esc(r.keterangan || '—')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14L21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
+                keteranganCell = `<a href="#" onclick="${clickHandler}; return false;" style="color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:4px">${esc(r.keterangan || '—')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
               } else {
                 keteranganCell = esc(r.keterangan || '—');
               }

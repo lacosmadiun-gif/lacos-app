@@ -147,7 +147,7 @@
               const vol =
                 mat.u1 === r.satuan ? mat.v1 : mat.u2 === r.satuan ? mat.v2 : null;
               if (vol && vol > 0) {
-                prop = (qty / vol) * hj; // proporsional
+                prop = round2((qty / vol) * hj); // proporsional
                 qtyBeli = Math.ceil(qty / vol); // beli lbr penuh
                 beli = qtyBeli * hj;
                 qtyBeliSat = qtyBeli + ' ' + unitBeli;
@@ -169,7 +169,7 @@
               else if (mat.u1 === 'mtr¹' && mat.v1) volBtgCm = mat.v1 * 100;
               else if (mat.u2 === 'mtr¹' && mat.v2) volBtgCm = mat.v2 * 100;
               if (volBtgCm > 0) {
-                prop = (qtyCm / volBtgCm) * hj;
+                prop = round2((qtyCm / volBtgCm) * hj);
                 qtyBeli = Math.ceil(qtyCm / volBtgCm);
                 beli = qtyBeli * hj;
               } else {
@@ -183,9 +183,9 @@
             } else {
               const hargaPcs =
                 mat.u1 === r.satuan && mat.v1
-                  ? hj / mat.v1
+                  ? round2(hj / mat.v1)
                   : mat.u2 === r.satuan && mat.v2
-                    ? hj / mat.v2
+                    ? round2(hj / mat.v2)
                     : hj;
               prop = qty * hargaPcs;
               beli = prop;
@@ -533,7 +533,7 @@
             const el = document.createElement('div');
             el.className = 'mc-dd';
             el.id = 'mc-portal';
-            el.innerHTML = `<div class="mc-search-wrap"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input class="mc-inp" id="mc-pi" placeholder="Cari nama bahan..." oninput="_mcInput(this.value)" onkeydown="if(event.key==='Escape')mcCloseAll()"></div><div class="mc-list" id="mc-pl"></div>`;
+            el.innerHTML = `<div class="mc-search-wrap"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input class="mc-inp" id="mc-pi" placeholder="Cari nama bahan..." oninput="_mcInput(this.value)" onkeydown="if(event.key==='Escape')mcCloseAll()"></div><div class="mc-list" id="mc-pl"></div>`;
             document.body.appendChild(el);
             return el;
           })();
@@ -656,7 +656,7 @@
         <div class="mat-combo">
           <div class="mc-trigger" id="mc-t-c-${r.id}" onclick="mcToggle('c',${r.id},event)">
             <span class="mc-val${r.nama ? ' sel' : ''}">${r.nama ? esc(r.nama) : 'Pilih Bahan'}</span>
-            <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
           </div>
         </div>
         <div class="calc-mat-sub">${esc(matMeta)}</div>
@@ -676,7 +676,7 @@
         <div class="calc-hpp-sub">${esc(hppSub)}</div>
       </div>
       <button class="btn-icon" onclick="removeRow(${r.id})" style="color:var(--accent2)">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>`;
               })

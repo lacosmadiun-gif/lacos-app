@@ -67,7 +67,7 @@
           <td class="tdr" style="color:var(--accent2)">${idrN(p.harga_jual)}</td>
           <td style="text-align:center;color:var(--text2)">${(p.items || []).length}</td>
           <td style="color:var(--text3);font-size:11.5px">${tgl}</td>
-          <td><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3)"><polyline points="9 18 15 12 9 6"/></svg></td>
+          <td><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3)"><path d="m9 18 6-6-6-6"/></svg></td>
         </tr>`;
                   })
                   .join('')}</tbody>
@@ -230,7 +230,7 @@
           <td class="tdr" style="color:var(--accent2);font-weight:600">${idrN(p.harga_jual)}</td>
           <td style="text-align:center">${mpill}</td>
           <td style="text-align:center">${badges}</td>
-          <td><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3)"><polyline points="9 18 15 12 9 6"/></svg></td>
+          <td><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3)"><path d="m9 18 6-6-6-6"/></svg></td>
         </tr>`;
       }).join('')}</tbody>
     </table></div></div>`;
@@ -581,7 +581,7 @@
             );
             btn.disabled = false;
             btn.innerHTML =
-              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Recalculate Semua';
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Recalculate Semua';
           }
 
           // ── RIWAYAT HARGA MATERIAL ──
@@ -942,7 +942,7 @@
     </div>
     <button onclick="toggleProdBahan()" id="btn-prod-bahan" style="width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--card2);border:1px solid var(--border);border-radius: var(--r-sm);padding:10px 12px;cursor:pointer;margin-bottom:6px">
       <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Bahan (${bahancnt})</span>
-      <svg id="chevron-prod-bahan" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform .2s;transform:rotate(0deg)"><polyline points="6 9 12 15 18 9"/></svg>
+      <svg id="chevron-prod-bahan" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform .2s;transform:rotate(0deg)"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <div id="prod-bahan-collapse" style="display:none">
       <div class="breakdown-row header"><div>Bahan</div><div>Qty Beli</div><div>Qty Pakai</div><div>Cost Prop</div><div>Cost Beli</div></div>
@@ -954,11 +954,11 @@
     <button class="btn btn-danger btn-sm" onclick="deleteProdFromModal()">Hapus</button>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn btn-ghost btn-sm" onclick="duplikatProd('${p.id}')">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
         Duplikat
       </button>
       <button class="btn btn-ghost btn-sm" onclick="exportProdPDF('${p.id}')">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
         Export PDF
       </button>
       <button class="btn btn-ghost btn-sm" onclick="_startProdEdit()">Edit Info & Foto</button>
@@ -1043,10 +1043,10 @@
       <div id="prod-foto-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px"></div>
       <div style="display:flex;gap:8px">
         <button type="button" class="btn btn-ghost btn-sm" onclick="toggleProdFotoPanel('upload')" id="btn-prod-upload" style="flex:1">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Upload
         </button>
         <button type="button" class="btn btn-ghost btn-sm" onclick="toggleProdFotoPanel('library')" id="btn-prod-library" style="flex:1">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Library
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Library
         </button>
       </div>
       <div id="mo-prod-foto-panel" style="display:none;flex-direction:column;margin-top:8px;border:1px solid var(--border);border-radius: var(--r-sm);overflow:hidden;background:var(--card2)">
@@ -1056,7 +1056,7 @@
         </div>
         <div id="ptab-upload-body" style="padding:10px">
           <label style="display:block;text-align:center;padding:20px;border:2px dashed var(--border);border-radius:6px;cursor:pointer;color:var(--text3);font-size:12px" for="prod-foto-file-input">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 6px"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
             Klik untuk pilih gambar
           </label>
           <input type="file" id="prod-foto-file-input" accept="image/*" multiple style="display:none" onchange="prodFotoUpload(this.files)">
@@ -1111,7 +1111,7 @@
       </div>
     </div>
     <div style="font-size:11px;color:var(--text3);padding:10px 12px;background:var(--card2);border-radius: var(--r-sm);display:flex;align-items:center;gap:8px">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
       Untuk edit bahan, gunakan tombol <strong>Edit Bahan</strong> di halaman produk.
     </div>`;
             document.getElementById('mo-prod-foot').innerHTML = `
@@ -1133,12 +1133,12 @@
       <div class="mat-combo">
         <div class="mc-trigger" id="mc-t-e-${r.id}" onclick="mcToggle('e',${r.id},event)">
           <span class="mc-val${r.nama ? ' sel' : ''}">${r.nama ? esc(r.nama) : '— Pilih Bahan —'}</span>
-          <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
         </div>
       </div>
       <input type="number" class="inp" style="font-size:12px;padding:5px 8px" value="${r.qty || ''}" placeholder="0" min="0" step="any" oninput="onEditRowQty(${r.id},this.value)">
       <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '—')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['—']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onEditRowSat(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
-      <button class="btn-icon" style="color:var(--accent2)" onclick="removeEditRow(${r.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <button class="btn-icon" style="color:var(--accent2)" onclick="removeEditRow(${r.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>`;
               })
               .join('');

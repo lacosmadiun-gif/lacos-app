@@ -45,7 +45,7 @@
               body.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text3)">Belum ada Purchase Order.</div>';
               return;
             }
-            const copyIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M15 2H9a1 1 0 0 0-1 1v0a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v0a1 1 0 0 0-1-1z"/></svg>`;
+            const copyIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`;
             body.innerHTML = `<div class="tw"><table><thead><tr>
         <th>No. PO</th><th>Supplier</th><th>Tipe</th><th class="tdr">Total</th><th>Status</th><th>Tanggal</th><th style="width:68px"></th>
       </tr></thead><tbody>${list.map(p => {
@@ -143,7 +143,7 @@
             // Total PO — selalu
             chips.push(`<div class="peng-sum-chip">
                 <div class="peng-sum-icon" style="background:var(--info-dim)">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
                 </div>
                 <div>
                   <div class="peng-sum-label">Total PO</div>
@@ -154,7 +154,7 @@
             // Nilai PO — selalu
             chips.push(`<div class="peng-sum-chip">
                 <div class="peng-sum-icon" style="background:rgba(148,163,184,.1)">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
                 </div>
                 <div>
                   <div class="peng-sum-label">Nilai PO</div>
@@ -166,7 +166,7 @@
             if (hutangAktif > 0) {
               chips.push(`<div class="peng-sum-chip">
                 <div class="peng-sum-icon" style="background:var(--warning-dim)">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
                 </div>
                 <div>
                   <div class="peng-sum-label">Hutang Aktif</div>
@@ -179,7 +179,7 @@
             if (hutangLunas > 0) {
               chips.push(`<div class="peng-sum-chip">
                 <div class="peng-sum-icon" style="background:var(--success-dim)">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success-bright)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success-bright)" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
                 </div>
                 <div>
                   <div class="peng-sum-label">Total Lunas</div>
@@ -216,8 +216,8 @@
               return;
             }
 
-            const copyIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M15 2H9a1 1 0 0 0-1 1v0a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v0a1 1 0 0 0-1-1z"/></svg>`;
-            const dotsIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
+            const copyIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`;
+            const dotsIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
             body.innerHTML = `<div class="tw"><table><thead><tr>
         <th style="width:34px;text-align:center">#</th><th>No. PO</th><th>Supplier</th><th>Tipe</th><th class="tdr">Total</th><th>Status</th><th>Tanggal</th><th style="width:80px;text-align:center">Aksi</th>
       </tr></thead><tbody>${list.map((p, i) => {
@@ -290,11 +290,11 @@
             if (!p) return;
             const menu = document.getElementById('ctx-menu');
             if (!menu) return;
-            const editSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
-            const delSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+            const editSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>';
+            const delSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
             let items = `<div class="dot-menu-item" onclick="openPODetail('${id}');closeCtx()">${editSvg}Lihat Detail</div>`;
-            if (p.status === 'draft') items += `<div class="dot-menu-item" onclick="openEditPO('${id}');closeCtx()">${editSvg}Edit</div><div class="dot-menu-item" onclick="confirmPO('${id}');closeCtx()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Konfirmasi PO</div>`;
-            if (['confirmed', 'partial'].includes(p.status)) items += `<div class="dot-menu-item" onclick="openGR('${id}');closeCtx()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>Terima Barang</div>`;
+            if (p.status === 'draft') items += `<div class="dot-menu-item" onclick="openEditPO('${id}');closeCtx()">${editSvg}Edit</div><div class="dot-menu-item" onclick="confirmPO('${id}');closeCtx()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>Konfirmasi PO</div>`;
+            if (['confirmed', 'partial'].includes(p.status)) items += `<div class="dot-menu-item" onclick="openGR('${id}');closeCtx()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>Terima Barang</div>`;
             if (p.status === 'confirmed') items += `<div class="dot-divider"></div><div class="dot-menu-item danger" onclick="voidPO('${id}');closeCtx()">${delSvg}Void PO</div>`;
             if (p.status === 'draft') items += `<div class="dot-divider"></div><div class="dot-menu-item danger" onclick="deletePO('${id}');closeCtx()">${delSvg}Hapus</div>`;
             menu.innerHTML = items;
@@ -563,7 +563,7 @@
           ${matCselHtml}
           <input type="number" class="inp" style="font-size:12px" placeholder="Qty" min="0.001" step="any" value="${it.qty || ''}" onchange="_poItems[${idx}].qty=this.value" />
           <input type="number" class="inp" style="font-size:12px" placeholder="Harga Beli" min="0" step="1" value="${it.unit_cost || ''}" onchange="_poItems[${idx}].unit_cost=this.value" />
-          <button class="btn-icon" style="color:var(--accent2)" onclick="removePoItem(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <button class="btn-icon" style="color:var(--accent2)" onclick="removePoItem(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>`;
             }).join('');
             applyRpPrefixIn(document.getElementById('po-items-wrap'));

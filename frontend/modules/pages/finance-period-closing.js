@@ -124,12 +124,7 @@
                   <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Tutup Periode Baru</label>
                   <div class="dp-wrap" id="close-period-inp-wrap">
                     <div class="dp-trigger" id="close-period-inp-trigger" onclick="dpToggle('close-period-inp')">
-                      <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2"/>
-                        <line x1="16" y1="2" x2="16" y2="6"/>
-                        <line x1="8" y1="2" x2="8" y2="6"/>
-                        <line x1="3" y1="10" x2="21" y2="10"/>
-                      </svg>
+                      <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
                       <span class="dp-val" id="close-period-inp-label">Pilih tanggal tutup</span>
                     </div>
                     <input type="hidden" id="close-period-inp" value="${today}">

@@ -61,7 +61,7 @@
             up.className = 'spin-btn';
             up.tabIndex = -1;
             up.innerHTML =
-              '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="18 15 12 9 6 15"/></svg>';
+              '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m18 15-6-6-6 6"/></svg>';
             up.onmousedown = (e) => {
               e.preventDefault();
               if (!inp.readOnly) {
@@ -74,7 +74,7 @@
             dn.className = 'spin-btn';
             dn.tabIndex = -1;
             dn.innerHTML =
-              '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>';
+              '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>';
             dn.onmousedown = (e) => {
               e.preventDefault();
               if (!inp.readOnly) {

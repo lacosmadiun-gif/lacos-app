@@ -58,11 +58,7 @@
           style="display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius: var(--r-sm);padding:6px 8px;cursor:grab;transition:opacity .15s"
           ondragstart="_pfDragStart(event,${i})" ondragover="_pfDragOver(event)" ondrop="_pfDrop(event,${i})" ondragend="_pfDragEnd(event)">
           <!-- drag handle -->
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--text3);cursor:grab">
-            <circle cx="9" cy="5" r="1.5" fill="currentColor"/><circle cx="15" cy="5" r="1.5" fill="currentColor"/>
-            <circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/>
-            <circle cx="9" cy="19" r="1.5" fill="currentColor"/><circle cx="15" cy="19" r="1.5" fill="currentColor"/>
-          </svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--text3);cursor:grab"><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/><circle cx="5" cy="19" r="1"/></svg>
           ${(f.isVideo || isVideoFile(f.preview || f.url || ''))
                 ? `<video src="${f.preview || f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" style="width:56px;height:42px;object-fit:cover;border-radius:5px;flex-shrink:0;background:var(--bg2)"></video>`
                 : `<img src="${f.preview}" style="width:56px;height:42px;object-fit:cover;border-radius:5px;flex-shrink:0;background:var(--bg2)" onerror="this.style.opacity=0.2" />`}
@@ -71,7 +67,7 @@
             ${f.type === 'pending' ? '<span style="font-size:10px;font-weight:600;color:var(--text2)">Belum diupload</span>' : ''}
           </div>
           <button class="btn-icon" style="flex-shrink:0;color:var(--danger)" onclick="removePfFoto(${i})">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         </div>
       `).join('');
