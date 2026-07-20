@@ -89,6 +89,133 @@
             return M.filter(m => m.j !== 'jasa' && Number(m.sm || 0) > 0 && Number(m.sq || 0) < Number(m.sm || 0));
           }
 
+          // ── Dashboard customize: reorder + show/hide (localStorage, per-browser) ──
+          // Tiap .dash-block adalah unit terkecil yang bisa diatur (row/card besar,
+          // bukan per-KPI) — cukup granular buat berguna, cukup kasar biar nggak perlu
+          // restrukturisasi grid tiap card. State cuma di localStorage, nol backend.
+          const DASH_LAYOUT_KEY = 'lacos_dash_layout_v1';
+          const DASH_BLOCKS_DEFAULT = ['hero-kpi', 'health', 'charts', 'intake', 'admin-insights', 'cs-tasks', 'recent-orders', 'attn-stats'];
+          const DASH_BLOCK_LABELS = {
+            'hero-kpi': 'KPI Utama',
+            'health': 'Kesehatan Bisnis',
+            'charts': 'Trend & Pipeline',
+            'intake': 'Order Masuk vs Selesai',
+            'admin-insights': 'Piutang Aging & Cashflow',
+            'cs-tasks': 'Status Tugas CS',
+            'recent-orders': 'Order Terbaru',
+            'attn-stats': 'Perlu Perhatian & Data Ringkas',
+          };
+          let _dashEditMode = false;
+
+          function _dashLoadLayout() {
+            let saved = null;
+            try { saved = JSON.parse(localStorage.getItem(DASH_LAYOUT_KEY) || 'null'); } catch { /* corrupt/blocked storage — pakai default */ }
+            const order = Array.isArray(saved?.order) ? saved.order.filter(id => DASH_BLOCKS_DEFAULT.includes(id)) : [];
+            DASH_BLOCKS_DEFAULT.forEach(id => { if (!order.includes(id)) order.push(id); }); // block baru (update berikutnya) otomatis nempel di akhir
+            const hidden = Array.isArray(saved?.hidden) ? saved.hidden.filter(id => DASH_BLOCKS_DEFAULT.includes(id)) : [];
+            return { order, hidden };
+          }
+
+          function _dashSaveLayout(layout) {
+            try { localStorage.setItem(DASH_LAYOUT_KEY, JSON.stringify(layout)); } catch { /* storage penuh/disabled — abaikan, sesi ini tetap jalan */ }
+          }
+
+          function dashApplyLayout() {
+            const container = document.getElementById('dash-blocks');
+            if (!container) return;
+            const layout = _dashLoadLayout();
+            layout.order.forEach(id => {
+              const el = container.querySelector(`[data-block="${id}"]`);
+              if (el) container.appendChild(el);
+            });
+            container.querySelectorAll('.dash-block').forEach(el => {
+              const id = el.getAttribute('data-block');
+              el.setAttribute('data-hidden', layout.hidden.includes(id) ? 'true' : 'false');
+            });
+          }
+
+          function dashRenderBlockControls() {
+            const container = document.getElementById('dash-blocks');
+            if (!container) return;
+            const layout = _dashLoadLayout();
+            container.querySelectorAll('.dash-block').forEach(el => {
+              const id = el.getAttribute('data-block');
+              let ctl = el.querySelector('.dash-block-ctl');
+              if (!ctl) {
+                ctl = document.createElement('div');
+                ctl.className = 'dash-block-ctl';
+                el.prepend(ctl);
+              }
+              const hidden = layout.hidden.includes(id);
+              ctl.innerHTML = `
+                <span class="dash-block-grip" draggable="true">⠿ ${esc(DASH_BLOCK_LABELS[id] || id)}</span>
+                <button type="button" class="dash-block-eye" onclick="dashToggleBlockHidden('${id}')">${hidden ? '◎ Tampilkan' : '● Sembunyikan'}</button>
+              `;
+            });
+          }
+
+          function dashToggleBlockHidden(id) {
+            const layout = _dashLoadLayout();
+            const idx = layout.hidden.indexOf(id);
+            if (idx >= 0) layout.hidden.splice(idx, 1); else layout.hidden.push(id);
+            _dashSaveLayout(layout);
+            dashApplyLayout();
+            dashRenderBlockControls();
+          }
+
+          function dashResetLayout() {
+            try { localStorage.removeItem(DASH_LAYOUT_KEY); } catch { /* ignore */ }
+            dashApplyLayout();
+            dashRenderBlockControls();
+          }
+
+          function dashToggleCustomize() {
+            _dashEditMode = !_dashEditMode;
+            const container = document.getElementById('dash-blocks');
+            const btn = document.getElementById('d-customize-btn');
+            const hint = document.getElementById('d-customize-hint');
+            if (container) container.classList.toggle('dash-editing', _dashEditMode);
+            if (btn) btn.textContent = _dashEditMode ? 'Selesai Atur' : 'Atur Dashboard';
+            if (hint) hint.classList.toggle('on', _dashEditMode);
+            if (_dashEditMode) { dashRenderBlockControls(); _dashInitDnD(); }
+          }
+
+          // Drag-reorder native HTML5 DnD — grip-nya cuma draggable=true, jadi drag
+          // nggak nyangkut di tombol/link lain di dalam block saat nggak sengaja diseret.
+          let _dashDragId = null;
+
+          function _dashInitDnD() {
+            const container = document.getElementById('dash-blocks');
+            if (!container || container._dashDndBound) return;
+            container._dashDndBound = true;
+            container.addEventListener('dragstart', (e) => {
+              const grip = e.target.closest('.dash-block-grip');
+              if (!grip) return;
+              const block = grip.closest('.dash-block');
+              _dashDragId = block?.getAttribute('data-block') || null;
+              e.dataTransfer.effectAllowed = 'move';
+            });
+            container.addEventListener('dragover', (e) => {
+              if (!_dashEditMode || !_dashDragId) return;
+              e.preventDefault();
+              const target = e.target.closest('.dash-block');
+              if (!target || target.getAttribute('data-block') === _dashDragId) return;
+              const dragEl = container.querySelector(`[data-block="${_dashDragId}"]`);
+              if (!dragEl) return;
+              const rect = target.getBoundingClientRect();
+              const before = (e.clientY - rect.top) < rect.height / 2;
+              container.insertBefore(dragEl, before ? target : target.nextSibling);
+            });
+            container.addEventListener('dragend', () => {
+              if (!_dashDragId) return;
+              const order = [...container.querySelectorAll('.dash-block')].map(el => el.getAttribute('data-block'));
+              const layout = _dashLoadLayout();
+              layout.order = order;
+              _dashSaveLayout(layout);
+              _dashDragId = null;
+            });
+          }
+
           // ApexCharts area chart (dataviz skill standard, via AppChartTheme). Instance
           // di-reuse antar-render (destroy cuma kalau div-nya lepas dari DOM).
           let _dashAreaChart = null;
@@ -171,48 +298,52 @@
             drawDashArea(vals, labels, 'Belum ada order baru');
           }
 
-          // Order per tipe 30 hari (admin + cs) — stacked area, design_prod vs direct.
-          // 2 series identitas biasa → categorical, bukan status (collision rule).
-          let _dashOrderTypeChart = null;
+          // Order Masuk vs Selesai 30 hari (admin + cs) — bar 2 series, company-wide
+          // (bukan role-scoped) biar CS & admin lihat funnel yang sama.
+          //
+          // "Masuk" = created_at, exclude draft — draft lahir seketika tiap tombol
+          // "+ Buat Order" dipencet (termasuk klik salah/iseng), jadi noise kalau ikut
+          // dihitung. negotiation tetap dihitung (lead beneran, cuma belum deal).
+          // "Selesai" = updated_at pada order status done — aman dipakai krn done itu
+          // status terminal/immutable (CLAUDE.md), jadi updated_at pasti = tanggal selesai.
+          let _dashIntakeChart = null;
 
-          async function rDashOrderTypeTrend(role = getDashRole()) {
-            const wrapEl = document.getElementById('d-ordertype-chart');
+          async function rDashIntakeTrend() {
+            const wrapEl = document.getElementById('d-intake-chart');
             if (!wrapEl) return;
             const now = new Date();
             const start = new Date(now); start.setDate(start.getDate() - 29);
             start.setHours(0, 0, 0, 0);
-            const orders = dashOrdersByRole(role);
             const labels = [];
-            const design = [];
-            const direct = [];
+            const masuk = [];
+            const selesai = [];
             for (let i = 0; i < 30; i++) {
               const d = new Date(start); d.setDate(start.getDate() + i);
               const key = d.toISOString().slice(0, 10);
-              const dayOrders = orders.filter(o => (o.created_at || '').slice(0, 10) === key);
-              design.push(dayOrders.filter(o => o.order_type === 'design_prod').length);
-              direct.push(dayOrders.filter(o => o.order_type === 'direct').length);
+              masuk.push(ORDERS.filter(o => o.status !== 'draft' && (o.created_at || '').slice(0, 10) === key).length);
+              selesai.push(ORDERS.filter(o => o.status === 'done' && (o.updated_at || '').slice(0, 10) === key).length);
               labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
             }
             await _dashEnsureCharts();
             const colors = AppChartTheme.categoricalSet(2);
             const series = [
-              { name: 'Design Prod', data: design },
-              { name: 'Direct', data: direct },
+              { name: 'Order Masuk', data: masuk },
+              { name: 'Order Selesai', data: selesai },
             ];
-            if (_dashOrderTypeChart) {
-              _dashOrderTypeChart.updateOptions({ xaxis: { categories: labels } });
-              _dashOrderTypeChart.updateSeries(series);
+            if (_dashIntakeChart) {
+              _dashIntakeChart.updateOptions({ xaxis: { categories: labels } });
+              _dashIntakeChart.updateSeries(series);
             } else {
-              _dashOrderTypeChart = new ApexCharts(wrapEl, {
-                chart: { type: 'area', height: 180, stacked: true },
+              _dashIntakeChart = new ApexCharts(wrapEl, {
+                chart: { type: 'bar', height: 180 },
                 series,
                 xaxis: { categories: labels, tickAmount: 6 },
                 colors,
-                fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05 } },
-                stroke: { width: 2, curve: 'smooth' },
+                plotOptions: { bar: { columnWidth: '65%', borderRadius: 3 } },
+                stroke: { width: 0 },
                 legend: { show: true, position: 'top', horizontalAlign: 'left' },
               });
-              _dashOrderTypeChart.render();
+              _dashIntakeChart.render();
             }
           }
 
@@ -438,8 +569,8 @@
             if (progWrap && !finance) progWrap.innerHTML = '';
 
             // Chart baru (dataviz skill, ApexCharts) — visibilitas per role.
-            const otCard = document.getElementById('d-ordertype-card');
-            if (otCard) otCard.style.display = (role === 'admin' || role === 'cs') ? '' : 'none';
+            const intakeCard = document.getElementById('d-intake-card');
+            if (intakeCard) intakeCard.style.display = (role === 'admin' || role === 'cs') ? '' : 'none';
             const adminRow = document.getElementById('d-admin-charts-row');
             if (adminRow) adminRow.style.display = role === 'admin' ? '' : 'none';
             const csTasksCard = document.getElementById('d-cstasks-card');
@@ -491,6 +622,7 @@
           }
 
           function rDash() {
+            dashApplyLayout(); // urutan & visibilitas custom user (localStorage) — sebelum apa pun dirender
             const role = getDashRole();
             rDashRoleLayout(role);
             const now = new Date();
@@ -523,7 +655,7 @@
 
             // Chart baru — cuma render kalau role-nya butuh (card-nya juga disembunyikan
             // di rDashRoleLayout, ini guard tambahan biar nggak network/render sia-sia).
-            if (role === 'admin' || role === 'cs') rDashOrderTypeTrend(role);
+            if (role === 'admin' || role === 'cs') rDashIntakeTrend();
             if (role === 'cs') rDashCsTasksChart();
 
             // Recent orders table

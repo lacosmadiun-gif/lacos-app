@@ -274,9 +274,17 @@
               <div class="ptitle">Dashboard</div>
               <div class="psub">Ringkasan aktivitas &amp; data</div>
             </div>
-            <div class="date-pill">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span id="dstr">—</span>
+            <div style="display:flex;align-items:center;gap:10px">
+              <button type="button" class="btn btn-ghost btn-sm" id="d-customize-btn" onclick="dashToggleCustomize()">Atur Dashboard</button>
+              <div class="date-pill">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span id="dstr">—</span>
+              </div>
             </div>
+          </div>
+
+          <div class="d-customize-hint" id="d-customize-hint">
+            <span>Mode atur: geser <b>⠿</b> buat urutan, klik tombol mata buat sembunyikan/tampilkan card. Tersimpan otomatis di browser ini.</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="dashResetLayout()">Reset ke default</button>
           </div>
 
           <!-- Period picker — hanya mempengaruhi data finance -->
@@ -289,176 +297,194 @@
             </div>
           </div>
 
-          <!-- Hero KPI row -->
-          <div class="g3 stagger">
-            <div class="card kpi-card" id="d-kpi-1-card" style="cursor:pointer" onclick="go('penjualan')">
-              <div class="clbl" id="d-kpi-1-label">Order Aktif</div>
-              <div class="kpi-val" id="d-ord-aktif" style="color:var(--info)">0</div>
-              <div class="kpi-sub" id="d-kpi-1-sub">sedang berjalan</div>
-              <div class="mini-bar-wrap">
-                <div class="mini-bar" id="d-mini-bar"></div>
-                <div class="mini-labels" id="d-mini-labels"></div>
-              </div>
-            </div>
-            <div class="card kpi-card" id="d-kpi-2-card" style="cursor:pointer" onclick="go('keuangan')">
-              <div class="clbl" id="d-kpi-2-label">Omzet <span id="d-omzet-period-lbl">Bulan Ini</span></div>
-              <div class="kpi-val" id="d-omzet" style="color:var(--success-bright);font-size:24px">—</div>
-              <div class="kpi-sub" id="d-omzet-sub">memuat...</div>
-              <div id="d-omzet-prog-wrap" style="margin-top:12px"></div>
-            </div>
-            <div class="card kpi-card" id="d-kpi-3-card" style="cursor:pointer" onclick="go('keuangan')">
-              <div class="clbl" id="d-kpi-3-label">Laba Bersih</div>
-              <div class="kpi-val" id="d-laba" style="font-size:24px">—</div>
-              <div class="kpi-sub" id="d-laba-sub">memuat...</div>
-              <div id="d-laba-badge"></div>
-            </div>
-          </div>
-
-          <!-- Health row -->
-          <div class="g3 stagger">
-            <div class="card health-card" id="d-hutang-card" style="cursor:pointer" onclick="go('pengadaan')">
-              <div class="hc-top">
-                <div class="hc-label">Hutang Belum Lunas</div>
-                <span class="hc-badge hc-badge--danger" id="d-hutang-badge">—</span>
-              </div>
-              <div class="hc-val" id="d-hutang-val" style="color:var(--danger-soft)">—</div>
-              <div class="hc-sub" id="d-hutang-sub">memuat...</div>
-            </div>
-            <div class="card health-card" id="d-piutang-card" style="cursor:pointer" onclick="go('penjualan')">
-              <div class="hc-top">
-                <div class="hc-label">Piutang Outstanding</div>
-                <span class="hc-badge hc-badge--warning" id="d-piutang-badge">—</span>
-              </div>
-              <div class="hc-val" id="d-piutang-val" style="color:var(--warning)">—</div>
-              <div class="hc-sub">belum lunas dari order aktif</div>
-            </div>
-            <div class="card health-card" id="d-overdue-card" style="cursor:pointer" onclick="go('timeline')">
-              <div class="hc-top">
-                <div class="hc-label">Deadline Terlewat</div>
-                <span class="hc-badge hc-badge--danger" id="d-overdue-badge">—</span>
-              </div>
-              <div class="hc-val" id="d-overdue-val" style="color:var(--danger-soft)">—</div>
-              <div class="hc-sub">order melewati tenggat stage</div>
-            </div>
-          </div>
-
-          <!-- Charts row -->
-          <div class="g-chart stagger">
-            <div class="card" id="d-trend-card">
-              <div class="ch" style="margin-bottom:14px">
-                <div>
-                  <div class="ctitle" id="d-trend-title">Revenue 30 Hari</div>
-                  <div class="csub" id="d-trend-sub">Total pemasukan harian</div>
+          <div id="dash-blocks">
+            <!-- Hero KPI row -->
+            <div class="dash-block" data-block="hero-kpi">
+              <div class="g3 stagger">
+                <div class="card kpi-card" id="d-kpi-1-card" style="cursor:pointer" onclick="go('penjualan')">
+                  <div class="clbl" id="d-kpi-1-label">Order Aktif</div>
+                  <div class="kpi-val" id="d-ord-aktif" style="color:var(--info)">0</div>
+                  <div class="kpi-sub" id="d-kpi-1-sub">sedang berjalan</div>
+                  <div class="mini-bar-wrap">
+                    <div class="mini-bar" id="d-mini-bar"></div>
+                    <div class="mini-labels" id="d-mini-labels"></div>
+                  </div>
                 </div>
-                <button class="btn btn-ghost btn-sm" onclick="go('keuangan')">Detail →</button>
-              </div>
-              <div class="chart-wrap" style="height:120px;position:relative">
-                <div id="d-area-chart"></div>
-                <div id="d-area-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada data</div>
-              </div>
-              <div class="spark-labels">
-                <span id="d-spark-from">—</span><span id="d-spark-to">—</span>
-              </div>
-            </div>
-            <div class="card">
-              <div class="ch" style="margin-bottom:14px">
-                <div>
-                  <div class="ctitle" id="d-pipeline-title">Order Pipeline</div>
-                  <div class="csub" id="d-pipeline-sub">Distribusi status saat ini</div>
+                <div class="card kpi-card" id="d-kpi-2-card" style="cursor:pointer" onclick="go('keuangan')">
+                  <div class="clbl" id="d-kpi-2-label">Omzet <span id="d-omzet-period-lbl">Bulan Ini</span></div>
+                  <div class="kpi-val" id="d-omzet" style="color:var(--success-bright);font-size:24px">—</div>
+                  <div class="kpi-sub" id="d-omzet-sub">memuat...</div>
+                  <div id="d-omzet-prog-wrap" style="margin-top:12px"></div>
+                </div>
+                <div class="card kpi-card" id="d-kpi-3-card" style="cursor:pointer" onclick="go('keuangan')">
+                  <div class="clbl" id="d-kpi-3-label">Laba Bersih</div>
+                  <div class="kpi-val" id="d-laba" style="font-size:24px">—</div>
+                  <div class="kpi-sub" id="d-laba-sub">memuat...</div>
+                  <div id="d-laba-badge"></div>
                 </div>
               </div>
-              <div id="d-pipeline" class="pipeline"></div>
-              <div id="d-pipeline-chart-wrap" class="chart-wrap" style="display:none"><div id="d-pipeline-chart"></div></div>
             </div>
-          </div>
 
-          <!-- Order per tipe 30 hari (admin + cs) -->
-          <div class="card stagger" id="d-ordertype-card" style="margin-bottom:16px;display:none">
-            <div class="ch" style="margin-bottom:14px">
-              <div>
-                <div class="ctitle">Order per Tipe — 30 Hari</div>
-                <div class="csub">Design Prod vs Direct, harian</div>
-              </div>
-            </div>
-            <div class="chart-wrap" style="height:180px">
-              <div id="d-ordertype-chart"></div>
-            </div>
-          </div>
-
-          <!-- Insight admin: piutang aging + cashflow masuk/keluar -->
-          <div class="g2 stagger" id="d-admin-charts-row" style="display:none;margin-bottom:16px">
-            <div class="card">
-              <div class="ch" style="margin-bottom:14px">
-                <div>
-                  <div class="ctitle">Piutang Aging</div>
-                  <div class="csub">Sebaran piutang berdasar jarak jatuh tempo</div>
+            <!-- Health row -->
+            <div class="dash-block" data-block="health">
+              <div class="g3 stagger">
+                <div class="card health-card" id="d-hutang-card" style="cursor:pointer" onclick="go('pengadaan')">
+                  <div class="hc-top">
+                    <div class="hc-label">Hutang Belum Lunas</div>
+                    <span class="hc-badge hc-badge--danger" id="d-hutang-badge">—</span>
+                  </div>
+                  <div class="hc-val" id="d-hutang-val" style="color:var(--danger-soft)">—</div>
+                  <div class="hc-sub" id="d-hutang-sub">memuat...</div>
+                </div>
+                <div class="card health-card" id="d-piutang-card" style="cursor:pointer" onclick="go('penjualan')">
+                  <div class="hc-top">
+                    <div class="hc-label">Piutang Outstanding</div>
+                    <span class="hc-badge hc-badge--warning" id="d-piutang-badge">—</span>
+                  </div>
+                  <div class="hc-val" id="d-piutang-val" style="color:var(--warning)">—</div>
+                  <div class="hc-sub">belum lunas dari order aktif</div>
+                </div>
+                <div class="card health-card" id="d-overdue-card" style="cursor:pointer" onclick="go('timeline')">
+                  <div class="hc-top">
+                    <div class="hc-label">Deadline Terlewat</div>
+                    <span class="hc-badge hc-badge--danger" id="d-overdue-badge">—</span>
+                  </div>
+                  <div class="hc-val" id="d-overdue-val" style="color:var(--danger-soft)">—</div>
+                  <div class="hc-sub">order melewati tenggat stage</div>
                 </div>
               </div>
-              <div class="chart-wrap" style="height:200px;position:relative">
-                <div id="d-piutang-aging-chart"></div>
-                <div id="d-piutang-aging-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada piutang</div>
-              </div>
             </div>
-            <div class="card">
-              <div class="ch" style="margin-bottom:14px">
-                <div>
-                  <div class="ctitle">Cashflow — Masuk vs Keluar</div>
-                  <div class="csub">Per bulan, 30 hari terakhir</div>
+
+            <!-- Charts row -->
+            <div class="dash-block" data-block="charts">
+              <div class="g-chart stagger">
+                <div class="card" id="d-trend-card">
+                  <div class="ch" style="margin-bottom:14px">
+                    <div>
+                      <div class="ctitle" id="d-trend-title">Revenue 30 Hari</div>
+                      <div class="csub" id="d-trend-sub">Total pemasukan harian</div>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" onclick="go('keuangan')">Detail →</button>
+                  </div>
+                  <div class="chart-wrap" style="height:120px;position:relative">
+                    <div id="d-area-chart"></div>
+                    <div id="d-area-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada data</div>
+                  </div>
+                  <div class="spark-labels">
+                    <span id="d-spark-from">—</span><span id="d-spark-to">—</span>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="ch" style="margin-bottom:14px">
+                    <div>
+                      <div class="ctitle" id="d-pipeline-title">Order Pipeline</div>
+                      <div class="csub" id="d-pipeline-sub">Distribusi status saat ini</div>
+                    </div>
+                  </div>
+                  <div id="d-pipeline" class="pipeline"></div>
+                  <div id="d-pipeline-chart-wrap" class="chart-wrap" style="display:none"><div id="d-pipeline-chart"></div></div>
                 </div>
               </div>
-              <div class="chart-wrap" style="height:200px;position:relative">
-                <div id="d-cashflow-chart"></div>
-                <div id="d-cashflow-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada data</div>
-              </div>
             </div>
-          </div>
 
-          <!-- CS only: status tugas -->
-          <div class="card stagger" id="d-cstasks-card" style="margin-bottom:16px;display:none">
-            <div class="ch" style="margin-bottom:14px">
-              <div>
-                <div class="ctitle">Status Tugas CS</div>
-                <div class="csub">Overdue vs on track</div>
-              </div>
-            </div>
-            <div class="chart-wrap" style="height:160px;position:relative">
-              <div id="d-cstasks-chart"></div>
-              <div id="d-cstasks-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada tugas</div>
-            </div>
-          </div>
-
-          <!-- Order terbaru -->
-          <div class="card stagger" style="margin-bottom:16px">
-            <div class="ch" style="margin-bottom:12px">
-              <div>
-                <div class="ctitle" id="d-orders-title">Order Terbaru</div>
-                <div class="csub" id="d-orders-sub">5 order terakhir masuk</div>
-              </div>
-              <button class="btn btn-ghost btn-sm" onclick="go('penjualan')">Lihat semua →</button>
-            </div>
-            <div id="d-orders"></div>
-          </div>
-
-          <!-- Bottom row -->
-          <div class="g2 stagger">
-            <div class="card">
-              <div class="ch" style="margin-bottom:12px">
-                <div>
-                  <div class="ctitle" id="d-attn-title">Perlu Perhatian</div>
-                  <div class="csub" id="d-attn-sub">—</div>
+            <!-- Order Masuk vs Selesai 30 hari (admin + cs) -->
+            <div class="dash-block" data-block="intake">
+              <div class="card stagger" id="d-intake-card" style="margin-bottom:16px;display:none">
+                <div class="ch" style="margin-bottom:14px">
+                  <div>
+                    <div class="ctitle">Order Masuk vs Selesai — 30 Hari</div>
+                    <div class="csub">Order baru (non-draft) vs order selesai per hari</div>
+                  </div>
                 </div>
-                <button class="btn btn-ghost btn-sm" onclick="go('database')">Isi →</button>
-              </div>
-              <div id="d-noprice"></div>
-            </div>
-            <div class="card">
-              <div class="ch" style="margin-bottom:12px">
-                <div>
-                  <div class="ctitle" id="d-stats-title">Data Ringkas</div>
-                  <div class="csub" id="d-stats-sub">Statistik keseluruhan</div>
+                <div class="chart-wrap" style="height:180px">
+                  <div id="d-intake-chart"></div>
                 </div>
               </div>
-              <div id="d-stats"></div>
+            </div>
+
+            <!-- Insight admin: piutang aging + cashflow masuk/keluar -->
+            <div class="dash-block" data-block="admin-insights">
+              <div class="g2 stagger" id="d-admin-charts-row" style="display:none;margin-bottom:16px">
+                <div class="card">
+                  <div class="ch" style="margin-bottom:14px">
+                    <div>
+                      <div class="ctitle">Piutang Aging</div>
+                      <div class="csub">Sebaran piutang berdasar jarak jatuh tempo</div>
+                    </div>
+                  </div>
+                  <div class="chart-wrap" style="height:200px;position:relative">
+                    <div id="d-piutang-aging-chart"></div>
+                    <div id="d-piutang-aging-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada piutang</div>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="ch" style="margin-bottom:14px">
+                    <div>
+                      <div class="ctitle">Cashflow — Masuk vs Keluar</div>
+                      <div class="csub">Per bulan, 30 hari terakhir</div>
+                    </div>
+                  </div>
+                  <div class="chart-wrap" style="height:200px;position:relative">
+                    <div id="d-cashflow-chart"></div>
+                    <div id="d-cashflow-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada data</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CS only: status tugas -->
+            <div class="dash-block" data-block="cs-tasks">
+              <div class="card stagger" id="d-cstasks-card" style="margin-bottom:16px;display:none">
+                <div class="ch" style="margin-bottom:14px">
+                  <div>
+                    <div class="ctitle">Status Tugas CS</div>
+                    <div class="csub">Overdue vs on track</div>
+                  </div>
+                </div>
+                <div class="chart-wrap" style="height:160px;position:relative">
+                  <div id="d-cstasks-chart"></div>
+                  <div id="d-cstasks-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada tugas</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Order terbaru -->
+            <div class="dash-block" data-block="recent-orders">
+              <div class="card stagger" style="margin-bottom:16px">
+                <div class="ch" style="margin-bottom:12px">
+                  <div>
+                    <div class="ctitle" id="d-orders-title">Order Terbaru</div>
+                    <div class="csub" id="d-orders-sub">5 order terakhir masuk</div>
+                  </div>
+                  <button class="btn btn-ghost btn-sm" onclick="go('penjualan')">Lihat semua →</button>
+                </div>
+                <div id="d-orders"></div>
+              </div>
+            </div>
+
+            <!-- Bottom row -->
+            <div class="dash-block" data-block="attn-stats">
+              <div class="g2 stagger">
+                <div class="card">
+                  <div class="ch" style="margin-bottom:12px">
+                    <div>
+                      <div class="ctitle" id="d-attn-title">Perlu Perhatian</div>
+                      <div class="csub" id="d-attn-sub">—</div>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" onclick="go('database')">Isi →</button>
+                  </div>
+                  <div id="d-noprice"></div>
+                </div>
+                <div class="card">
+                  <div class="ch" style="margin-bottom:12px">
+                    <div>
+                      <div class="ctitle" id="d-stats-title">Data Ringkas</div>
+                      <div class="csub" id="d-stats-sub">Statistik keseluruhan</div>
+                    </div>
+                  </div>
+                  <div id="d-stats"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -3582,8 +3608,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260720-dash-charts"></script>
-        <script src="./modules/module-loader.js?v=20260720-dash-charts"></script>
+        <script src="./modules/module-manifest.js?v=20260720-dash-customize"></script>
+        <script src="./modules/module-loader.js?v=20260720-dash-customize"></script>
 
 </body>
 
