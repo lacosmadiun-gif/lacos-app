@@ -896,6 +896,14 @@
                 </div>`
               ).join('');
             }
+
+            // Chart ApexCharts di-create sebelum grid final-layout kebentuk (async lib
+            // load, dan .dash-block yang role-gated baru display:'' beberapa statement
+            // sebelumnya) — height:'100%'-nya kebaca 0 pas pertama kali, hasilnya axis
+            // label numpuk/kompres. Refit paksa re-measure setelah semua chart selesai
+            // dibikin (termasuk yang lewat await ensureLib async).
+            requestAnimationFrame(_dashRefitCharts);
+            setTimeout(_dashRefitCharts, 500);
           }
 
           function rDashMiniStages(role = getDashRole()) {
