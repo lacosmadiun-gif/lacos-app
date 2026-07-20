@@ -274,17 +274,15 @@
               <div class="ptitle">Dashboard</div>
               <div class="psub">Ringkasan aktivitas &amp; data</div>
             </div>
-            <div style="display:flex;align-items:center;gap:10px">
-              <button type="button" class="btn btn-ghost btn-sm" id="d-customize-btn" onclick="dashToggleCustomize()">Atur Dashboard</button>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button type="button" class="btn btn-ghost btn-sm" id="d-customize-reset" onclick="dashResetLayout()" style="display:none">Reset</button>
+              <button type="button" class="tb-icon-btn" id="d-customize-btn" onclick="dashToggleCustomize()" title="Atur Dashboard">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+              </button>
               <div class="date-pill">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span id="dstr">—</span>
               </div>
             </div>
-          </div>
-
-          <div class="d-customize-hint" id="d-customize-hint">
-            <span>Mode atur: geser <b>⠿</b> buat urutan, klik tombol mata buat sembunyikan/tampilkan card. Tersimpan otomatis di browser ini.</span>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="dashResetLayout()">Reset ke default</button>
           </div>
 
           <!-- Period picker — hanya mempengaruhi data finance -->
@@ -3608,8 +3606,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260720-dash-customize"></script>
-        <script src="./modules/module-loader.js?v=20260720-dash-customize"></script>
+        <script src="./modules/module-manifest.js?v=20260720-dash-customize-icon"></script>
+        <script src="./modules/module-loader.js?v=20260720-dash-customize-icon"></script>
 
 </body>
 

@@ -173,10 +173,10 @@
             _dashEditMode = !_dashEditMode;
             const container = document.getElementById('dash-blocks');
             const btn = document.getElementById('d-customize-btn');
-            const hint = document.getElementById('d-customize-hint');
+            const resetBtn = document.getElementById('d-customize-reset');
             if (container) container.classList.toggle('dash-editing', _dashEditMode);
-            if (btn) btn.textContent = _dashEditMode ? 'Selesai Atur' : 'Atur Dashboard';
-            if (hint) hint.classList.toggle('on', _dashEditMode);
+            if (btn) { btn.classList.toggle('on', _dashEditMode); btn.title = _dashEditMode ? 'Selesai Atur' : 'Atur Dashboard'; }
+            if (resetBtn) resetBtn.style.display = _dashEditMode ? '' : 'none';
             if (_dashEditMode) { dashRenderBlockControls(); _dashInitDnD(); }
           }
 
