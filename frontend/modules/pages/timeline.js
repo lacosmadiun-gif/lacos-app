@@ -313,6 +313,30 @@
             }
           }
 
+          // Skeleton kanban — ditampilkan sesaat sebelum loadTimelineOrders() selesai,
+          // supaya board tidak kosong blank waktu fetch pertama (go('timeline')).
+          function renderTimelineSkeleton() {
+            const boardEl = document.getElementById('kanban-board');
+            if (!boardEl || boardEl.querySelector('.kcard, .sk-kcard')) return; // sudah ada data/skeleton — jangan timpa
+            const skCard = () => `<div class="sk-kcard sk-col" style="gap:10px">
+              <span class="sk sk-text sk-sm sk-w40"></span>
+              <span class="sk sk-text sk-lg sk-w80"></span>
+              <span class="sk sk-text sk-sm sk-w25" style="border-radius:20px"></span>
+            </div>`;
+            boardEl.innerHTML = TL_COLS.map(col => `<div class="kanban-col">
+              <div class="kanban-col-hd" style="background:${col.color}0d;border-color:${col.color}28">
+                <div class="kanban-col-hd-l">
+                  <div class="kanban-col-dot" style="background:${col.color}"></div>
+                  <span class="kanban-col-title" style="color:${col.color}">${col.label}</span>
+                  <span class="kanban-col-sub">${col.sub}</span>
+                </div>
+                <span class="kanban-col-cnt" style="background:${col.color}20;color:${col.color}"><span class="sk sk-text sk-sm" style="width:14px;display:inline-block"></span></span>
+              </div>
+              <div class="kanban-col-body">${skCard().repeat(2)}</div>
+              <div class="kanban-col-ft"></div>
+            </div>`).join('');
+          }
+
           function rTimeline() {
             document.body.classList.toggle('tl-kanban-mode', _tlView === 'kanban');
             if (_tlView === 'calendar') { rTimelineCalendar(); return; }
@@ -323,7 +347,9 @@
             const sub = document.getElementById('timeline-sub');
             if (sub) sub.textContent = `${TIMELINE_ORDERS.length} order aktif`;
 
-            const isFirstRender = boardEl.children.length !== TL_COLS.length;
+            // Skeleton (sk-kcard) belum konten asli — treat sebagai belum ada render sungguhan,
+            // supaya dibangun penuh (bukan di-patch, yang tidak akan membuang node skeleton-nya).
+            const isFirstRender = boardEl.children.length !== TL_COLS.length || !!boardEl.querySelector('.sk-kcard');
 
             const perCol = TL_COLS.map(col => {
               const items = TIMELINE_ORDERS

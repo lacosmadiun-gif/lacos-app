@@ -1099,6 +1099,18 @@
             <span class="sg-warn-ic">i</span>
             <div><b>Page-switch reveal dihapus.</b> <code>.page.on</code> dulu fade-in 280ms tiap ganti halaman, dan <code>.stagger &gt; *</code> (72 pemakaian) bikin anak-anaknya muncul bertahap tiap parent-nya tampil lagi — sengaja dimatikan (2026-07-20) karena kerasa seperti "kedip" tiap navigasi, murni kosmetik, nol dependency JS. Class <code>.stagger</code> masih ada di markup tapi kini no-op. Kalau butuh reveal serupa lagi nanti, jangan restore versi lama — animasi berbasis <code>display:none→block</code> restart tiap toggle, itu akar masalahnya.</div>
           </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Skeleton loading</h4><span class="sg-cls">.sk / .sk-text / .sk-circle / .sk-kcard</span><span class="sg-desc">placeholder shimmer selagi fetch — pengganti reveal kosmetik di atas untuk kasus loading sungguhan</span></div>
+            <div class="sg-demo sg-demo--col" style="align-items:stretch;gap:12px">
+              <div class="sk-row"><span class="sk sk-circle" style="width:34px;height:34px"></span><div class="sk-col" style="flex:1"><span class="sk sk-text sk-w60"></span><span class="sk sk-text sk-sm sk-w40"></span></div></div>
+              <div class="sk-kcard sk-col" style="gap:10px;max-width:220px">
+                <span class="sk sk-text sk-sm sk-w40"></span>
+                <span class="sk sk-text sk-lg sk-w80"></span>
+                <span class="sk sk-text sk-sm sk-w25" style="border-radius:20px"></span>
+              </div>
+            </div>
+            <div class="sg-code">Shimmer jalan sekali per load (1.4s loop) lalu elemen ditimpa konten asli via <code>textContent</code>/<code>innerHTML</code> — <b>tidak</b> berulang tiap pindah halaman biasa seperti animasi reveal yang dihapus. Dipakai di: Timeline (<code>renderTimelineSkeleton()</code>, kanban kosong sebelum fetch pertama), Order List (<code>_ordSkeletonHtml()</code>, baris tabel selagi fetch server-paginated), Dashboard (<code>_dashSkeletonize()</code>, KPI Omzet/Laba/Hutang yang genuinely async). Produk sengaja <b>tidak</b> dikasih skeleton — datanya sudah di-cache penuh saat boot (<code>loadAll()</code>), nol gap fetch per-navigasi.</div>
+          </div>
         </section>
 
         <!-- ═══════════ IKON & FOKUS ═══════════ -->

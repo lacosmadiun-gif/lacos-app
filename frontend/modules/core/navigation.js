@@ -104,6 +104,7 @@
               switchKeuTab(_keuView || _finTab);
             }
             if (p === 'timeline') {
+              renderTimelineSkeleton();
               loadTimelineOrders().then(rTimeline);
               initTimelineRealtime();
             }

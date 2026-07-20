@@ -160,9 +160,23 @@
             if (oi >= 0) ORDERS[oi] = { ...ORDERS[oi], ...patch };
           }
 
+          // Skeleton baris tabel order — dipakai selama fetch, mirip struktur kolom rOrd() asli.
+          function _ordSkeletonHtml(rows = 8) {
+            const tds = [
+              'width:20px', 'width:70px', 'width:110px', 'width:60px',
+              'width:60px', 'width:70px', 'width:80px', 'width:70px;margin-left:auto', 'width:24px',
+            ];
+            const tr = `<tr>${tds.map(w => `<td><span class="sk sk-text sk-sm" style="${w}"></span></td>`).join('')}</tr>`;
+            return `<div class="tw"><table><thead><tr>
+              <th style="width:30px;text-align:center">#</th>
+              <th>Nomor Order</th><th>Pelanggan</th><th>Tipe</th><th>Deadline</th>
+              <th>Status</th><th>Pembayaran</th><th style="text-align:right">Total</th><th style="width:28px"></th>
+            </tr></thead><tbody>${tr.repeat(rows)}</tbody></table></div>`;
+          }
+
           async function loadAndRenderOrders() {
             const el = document.getElementById('ord-list');
-            if (el) el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px;color:var(--text3)">Memuat...</p></div>`;
+            if (el) el.innerHTML = _ordSkeletonHtml();
             const sortVal = (document.getElementById('ord-sort')?.value || 'created_at|desc').split('|');
             const dates = ordPeriodToDates(_ordPeriod);
             const params = new URLSearchParams({

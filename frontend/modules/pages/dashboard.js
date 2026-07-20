@@ -330,9 +330,12 @@
             // Health cards (piutang + overdue from local data; hutang async)
             rDashHealth(role);
 
-            // Async: finance KPIs + area chart
-            if (dashCanSeeFinance(role)) rDashFinance();
-            else rDashOperationalTrend(role);
+            // Async: finance KPIs + area chart — shimmer selagi menunggu, textContent nanti
+            // otomatis timpa shimmer ini begitu rDashFinance/rDashHutang selesai.
+            if (dashCanSeeFinance(role)) {
+              _dashSkeletonize(['d-omzet', 'd-laba']);
+              rDashFinance();
+            } else rDashOperationalTrend(role);
 
             // Recent orders table
             const ordEl = document.getElementById('d-orders');
@@ -632,7 +635,18 @@
             if (ocEl) ocEl.style.borderColor = overdueCount > 0 ? 'rgba(248,113,113,.25)' : 'var(--border)';
 
             // Hutang async
+            _dashSkeletonize(['d-hutang-val', 'd-hutang-badge']);
             rDashHutang();
+          }
+
+          // Ganti isi elemen KPI jadi shimmer selagi menunggu fetch async — dipakai
+          // sebelum rDashFinance()/rDashHutang() dipanggil. textContent hasil fetch nanti
+          // otomatis menimpa (bukan append), jadi tidak perlu "un-skeletonize" manual.
+          function _dashSkeletonize(ids) {
+            for (const id of ids) {
+              const el = document.getElementById(id);
+              if (el) el.innerHTML = '<span class="sk sk-text sk-lg sk-w60" style="display:inline-block"></span>';
+            }
           }
 
           async function rDashHutang() {
