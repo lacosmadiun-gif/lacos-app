@@ -368,6 +368,62 @@
                 </div>
               </div>
               <div id="d-pipeline" class="pipeline"></div>
+              <div id="d-pipeline-chart-wrap" class="chart-wrap" style="display:none"><div id="d-pipeline-chart"></div></div>
+            </div>
+          </div>
+
+          <!-- Order per tipe 30 hari (admin + cs) -->
+          <div class="card stagger" id="d-ordertype-card" style="margin-bottom:16px;display:none">
+            <div class="ch" style="margin-bottom:14px">
+              <div>
+                <div class="ctitle">Order per Tipe — 30 Hari</div>
+                <div class="csub">Design Prod vs Direct, harian</div>
+              </div>
+            </div>
+            <div class="chart-wrap" style="height:180px">
+              <div id="d-ordertype-chart"></div>
+            </div>
+          </div>
+
+          <!-- Insight admin: piutang aging + cashflow masuk/keluar -->
+          <div class="g2 stagger" id="d-admin-charts-row" style="display:none;margin-bottom:16px">
+            <div class="card">
+              <div class="ch" style="margin-bottom:14px">
+                <div>
+                  <div class="ctitle">Piutang Aging</div>
+                  <div class="csub">Sebaran piutang berdasar jarak jatuh tempo</div>
+                </div>
+              </div>
+              <div class="chart-wrap" style="height:200px;position:relative">
+                <div id="d-piutang-aging-chart"></div>
+                <div id="d-piutang-aging-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada piutang</div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="ch" style="margin-bottom:14px">
+                <div>
+                  <div class="ctitle">Cashflow — Masuk vs Keluar</div>
+                  <div class="csub">Per bulan, 30 hari terakhir</div>
+                </div>
+              </div>
+              <div class="chart-wrap" style="height:200px;position:relative">
+                <div id="d-cashflow-chart"></div>
+                <div id="d-cashflow-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada data</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CS only: status tugas -->
+          <div class="card stagger" id="d-cstasks-card" style="margin-bottom:16px;display:none">
+            <div class="ch" style="margin-bottom:14px">
+              <div>
+                <div class="ctitle">Status Tugas CS</div>
+                <div class="csub">Overdue vs on track</div>
+              </div>
+            </div>
+            <div class="chart-wrap" style="height:160px;position:relative">
+              <div id="d-cstasks-chart"></div>
+              <div id="d-cstasks-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:12px;color:var(--text3)">Belum ada tugas</div>
             </div>
           </div>
 
@@ -3526,8 +3582,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260720-apexcharts-swap"></script>
-        <script src="./modules/module-loader.js?v=20260720-apexcharts-swap"></script>
+        <script src="./modules/module-manifest.js?v=20260720-dash-charts"></script>
+        <script src="./modules/module-loader.js?v=20260720-dash-charts"></script>
 
 </body>
 

@@ -94,6 +94,15 @@
           let _dashAreaChart = null;
           let _dashChartLibReady = false;
 
+          // Lib loader dipakai bersama semua chart dashboard — sekali fetch+apply,
+          // dipakai ulang oleh drawDashArea() dan chart-chart baru di bawah.
+          async function _dashEnsureCharts() {
+            if (_dashChartLibReady) return;
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.APEXCHARTS);
+            AppChartTheme.apply();
+            _dashChartLibReady = true;
+          }
+
           async function drawDashArea(vals, labels, emptyText = 'Belum ada data') {
             const wrapEl = document.getElementById('d-area-chart');
             const emptyEl = document.getElementById('d-area-empty');
@@ -117,11 +126,7 @@
             wrapEl.style.display = '';
             if (emptyEl) emptyEl.style.display = 'none';
 
-            if (!_dashChartLibReady) {
-              await AppModuleLoader.ensureLib(APP_CDN_LIBS.APEXCHARTS);
-              AppChartTheme.apply();
-              _dashChartLibReady = true;
-            }
+            await _dashEnsureCharts();
 
             const color = AppChartTheme.categorical(0); // blue — lanjutan peran var(--info) lama
             if (_dashAreaChart) {
@@ -133,7 +138,10 @@
               _dashAreaChart.updateSeries([{ data: vals }]);
             } else {
               _dashAreaChart = new ApexCharts(wrapEl, {
-                chart: { type: 'area', height: '100%', sparkline: { enabled: true } }, // sparkline — sumbu disembunyikan, 1 series
+                // height numerik (bukan '100%') — div kosong nggak punya tinggi intrinsik,
+                // '100%' butuh CSS height eksplisit di parent yang gampang meleset (root
+                // cause kenapa chart production kosong sebelumnya). 120 = tinggi .chart-wrap.
+                chart: { type: 'area', height: 120, sparkline: { enabled: true } }, // sparkline — sumbu disembunyikan, 1 series
                 series: [{ name: 'Order', data: vals }],
                 xaxis: { categories: labels },
                 colors: [color],
@@ -161,6 +169,183 @@
               labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
             }
             drawDashArea(vals, labels, 'Belum ada order baru');
+          }
+
+          // Order per tipe 30 hari (admin + cs) — stacked area, design_prod vs direct.
+          // 2 series identitas biasa → categorical, bukan status (collision rule).
+          let _dashOrderTypeChart = null;
+
+          async function rDashOrderTypeTrend(role = getDashRole()) {
+            const wrapEl = document.getElementById('d-ordertype-chart');
+            if (!wrapEl) return;
+            const now = new Date();
+            const start = new Date(now); start.setDate(start.getDate() - 29);
+            start.setHours(0, 0, 0, 0);
+            const orders = dashOrdersByRole(role);
+            const labels = [];
+            const design = [];
+            const direct = [];
+            for (let i = 0; i < 30; i++) {
+              const d = new Date(start); d.setDate(start.getDate() + i);
+              const key = d.toISOString().slice(0, 10);
+              const dayOrders = orders.filter(o => (o.created_at || '').slice(0, 10) === key);
+              design.push(dayOrders.filter(o => o.order_type === 'design_prod').length);
+              direct.push(dayOrders.filter(o => o.order_type === 'direct').length);
+              labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
+            }
+            await _dashEnsureCharts();
+            const colors = AppChartTheme.categoricalSet(2);
+            const series = [
+              { name: 'Design Prod', data: design },
+              { name: 'Direct', data: direct },
+            ];
+            if (_dashOrderTypeChart) {
+              _dashOrderTypeChart.updateOptions({ xaxis: { categories: labels } });
+              _dashOrderTypeChart.updateSeries(series);
+            } else {
+              _dashOrderTypeChart = new ApexCharts(wrapEl, {
+                chart: { type: 'area', height: 180, stacked: true },
+                series,
+                xaxis: { categories: labels, tickAmount: 6 },
+                colors,
+                fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05 } },
+                stroke: { width: 2, curve: 'smooth' },
+                legend: { show: true, position: 'top', horizontalAlign: 'left' },
+              });
+              _dashOrderTypeChart.render();
+            }
+          }
+
+          // Piutang aging (admin) — donut, 3 bucket berdasar jarak ke deadline. Reuse
+          // token status (bukan warna kategorikal) — ini makna "polaritas", bukan identitas.
+          let _dashPiutangAgingChart = null;
+
+          async function drawDashPiutangAging(buckets) {
+            const wrapEl = document.getElementById('d-piutang-aging-chart');
+            const emptyEl = document.getElementById('d-piutang-aging-empty');
+            if (!wrapEl) return;
+            const series = [buckets.lancar, buckets.mendekati, buckets.overdue];
+            const total = series.reduce((a, b) => a + b, 0);
+            if (!total) {
+              if (_dashPiutangAgingChart) { _dashPiutangAgingChart.destroy(); _dashPiutangAgingChart = null; }
+              wrapEl.style.display = 'none';
+              if (emptyEl) emptyEl.style.display = 'flex';
+              return;
+            }
+            wrapEl.style.display = '';
+            if (emptyEl) emptyEl.style.display = 'none';
+            await _dashEnsureCharts();
+            const colors = [AppChartTheme.status('good'), AppChartTheme.status('warning'), AppChartTheme.status('critical')];
+            const labels = ['Lancar', 'Jatuh Tempo ≤7 Hari', 'Overdue'];
+            if (_dashPiutangAgingChart) {
+              _dashPiutangAgingChart.updateOptions({ colors });
+              _dashPiutangAgingChart.updateSeries(series);
+            } else {
+              _dashPiutangAgingChart = new ApexCharts(wrapEl, {
+                chart: { type: 'donut', height: 200 },
+                series,
+                labels,
+                colors,
+                dataLabels: { enabled: false },
+                legend: { show: true, position: 'bottom' },
+                tooltip: { y: { formatter: (v) => idrK(v) } },
+              });
+              _dashPiutangAgingChart.render();
+            }
+          }
+
+          // Cashflow masuk vs keluar (admin) — reuse data yang sudah di-fetch rDashFinance,
+          // nol network call tambahan. 2 series identitas → categorical.
+          let _dashCashflowChart = null;
+
+          async function drawDashCashflow(months) {
+            const wrapEl = document.getElementById('d-cashflow-chart');
+            const emptyEl = document.getElementById('d-cashflow-empty');
+            if (!wrapEl) return;
+            if (!months.length) {
+              if (_dashCashflowChart) { _dashCashflowChart.destroy(); _dashCashflowChart = null; }
+              wrapEl.style.display = 'none';
+              if (emptyEl) emptyEl.style.display = 'flex';
+              return;
+            }
+            wrapEl.style.display = '';
+            if (emptyEl) emptyEl.style.display = 'none';
+            await _dashEnsureCharts();
+            const colors = [AppChartTheme.categorical(0), AppChartTheme.categorical(5)]; // blue / red
+            const labels = months.map(mo => mo.label);
+            const series = [
+              { name: 'Masuk', data: months.map(mo => mo.inflow || 0) },
+              { name: 'Keluar', data: months.map(mo => mo.outflow || 0) },
+            ];
+            if (_dashCashflowChart) {
+              _dashCashflowChart.updateOptions({ xaxis: { categories: labels } });
+              _dashCashflowChart.updateSeries(series);
+            } else {
+              _dashCashflowChart = new ApexCharts(wrapEl, {
+                chart: { type: 'bar', height: 200 },
+                series,
+                xaxis: { categories: labels },
+                colors,
+                plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
+                legend: { show: true, position: 'top', horizontalAlign: 'left' },
+                tooltip: { y: { formatter: (v) => idrK(v) } },
+              });
+              _dashCashflowChart.render();
+            }
+          }
+
+          // Status tugas CS (cs only) — bar horizontal, makna polaritas → reuse token status.
+          let _dashCsTasksChart = null;
+
+          async function rDashCsTasksChart() {
+            const wrapEl = document.getElementById('d-cstasks-chart');
+            const emptyEl = document.getElementById('d-cstasks-empty');
+            if (!wrapEl) return;
+            let buckets = { overdue: 0, dueSoon: 0, onTrack: 0, done: 0 };
+            try {
+              const data = await api('GET', '/tasks?role=cs');
+              const tasks = Array.isArray(data) ? data : [];
+              const now = new Date();
+              tasks.forEach(t => {
+                if (t.status === 'done') { buckets.done++; return; }
+                if (!t.due_at) { buckets.onTrack++; return; }
+                const d = new Date(t.due_at);
+                if (d < now) buckets.overdue++;
+                else if (d - now < 2 * 86400000) buckets.dueSoon++;
+                else buckets.onTrack++;
+              });
+            } catch {
+              if (emptyEl) { emptyEl.style.display = 'flex'; emptyEl.textContent = 'Gagal memuat tugas'; }
+              wrapEl.style.display = 'none';
+              return;
+            }
+            const total = buckets.overdue + buckets.dueSoon + buckets.onTrack + buckets.done;
+            if (!total) {
+              if (_dashCsTasksChart) { _dashCsTasksChart.destroy(); _dashCsTasksChart = null; }
+              wrapEl.style.display = 'none';
+              if (emptyEl) { emptyEl.style.display = 'flex'; emptyEl.textContent = 'Belum ada tugas'; }
+              return;
+            }
+            wrapEl.style.display = '';
+            if (emptyEl) emptyEl.style.display = 'none';
+            await _dashEnsureCharts();
+            const labels = ['Overdue', 'Jatuh Tempo <2 Hari', 'On Track', 'Selesai'];
+            const series = [{ name: 'Tugas', data: [buckets.overdue, buckets.dueSoon, buckets.onTrack, buckets.done] }];
+            const colors = [AppChartTheme.status('critical'), AppChartTheme.status('warning'), AppChartTheme.status('good'), '#6b7280'];
+            if (_dashCsTasksChart) {
+              _dashCsTasksChart.updateSeries(series);
+            } else {
+              _dashCsTasksChart = new ApexCharts(wrapEl, {
+                chart: { type: 'bar', height: 160 },
+                series,
+                xaxis: { categories: labels },
+                colors,
+                plotOptions: { bar: { horizontal: true, distributed: true, borderRadius: 4, barHeight: '60%' } },
+                legend: { show: false },
+                dataLabels: { enabled: true },
+              });
+              _dashCsTasksChart.render();
+            }
           }
 
           function rDashRoleLayout(role = getDashRole()) {
@@ -251,6 +436,14 @@
             if (labaBadge && !finance) labaBadge.innerHTML = '';
             const progWrap = document.getElementById('d-omzet-prog-wrap');
             if (progWrap && !finance) progWrap.innerHTML = '';
+
+            // Chart baru (dataviz skill, ApexCharts) — visibilitas per role.
+            const otCard = document.getElementById('d-ordertype-card');
+            if (otCard) otCard.style.display = (role === 'admin' || role === 'cs') ? '' : 'none';
+            const adminRow = document.getElementById('d-admin-charts-row');
+            if (adminRow) adminRow.style.display = role === 'admin' ? '' : 'none';
+            const csTasksCard = document.getElementById('d-cstasks-card');
+            if (csTasksCard) csTasksCard.style.display = role === 'cs' ? '' : 'none';
           }
 
           function rDashRoleKpis(role, roleOrders) {
@@ -327,6 +520,11 @@
               _dashSkeletonize(['d-omzet', 'd-laba']);
               rDashFinance();
             } else rDashOperationalTrend(role);
+
+            // Chart baru — cuma render kalau role-nya butuh (card-nya juga disembunyikan
+            // di rDashRoleLayout, ini guard tambahan biar nggak network/render sia-sia).
+            if (role === 'admin' || role === 'cs') rDashOrderTypeTrend(role);
+            if (role === 'cs') rDashCsTasksChart();
 
             // Recent orders table
             const ordEl = document.getElementById('d-orders');
@@ -509,8 +707,54 @@
             }).join('');
           }
 
+          // ApexCharts SVG fill nerima var(--x) langsung di browser modern, tapi resolve manual
+          // biar aman lintas browser & konsisten sama cara chart-theme.js baca token.
+          function _dashResolveColor(c) {
+            if (typeof c === 'string' && c.startsWith('var(')) {
+              const name = c.slice(4, -1).split(',')[0].trim();
+              return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || c;
+            }
+            return c;
+          }
+
+          // Pipeline sebagai bar chart (cs + admin) — funnel-ish, urutan status = urutan
+          // alur order. Warna reuse dari status def yang sama dgn list (bukan token baru).
+          let _dashPipelineChart = null;
+
+          async function drawDashPipelineChart(statusDef, counts) {
+            const wrapEl = document.getElementById('d-pipeline-chart');
+            if (!wrapEl) return;
+            const filtered = statusDef.filter(s => counts[s.key]);
+            if (!filtered.length) {
+              if (_dashPipelineChart) { _dashPipelineChart.destroy(); _dashPipelineChart = null; }
+              wrapEl.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada order</div>';
+              return;
+            }
+            await _dashEnsureCharts();
+            const labels = filtered.map(s => s.label);
+            const colors = filtered.map(s => _dashResolveColor(s.color));
+            const series = [{ name: 'Order', data: filtered.map(s => counts[s.key]) }];
+            if (_dashPipelineChart) {
+              _dashPipelineChart.updateOptions({ xaxis: { categories: labels }, colors });
+              _dashPipelineChart.updateSeries(series);
+            } else {
+              wrapEl.innerHTML = '';
+              _dashPipelineChart = new ApexCharts(wrapEl, {
+                chart: { type: 'bar', height: Math.max(160, filtered.length * 34) },
+                series,
+                xaxis: { categories: labels },
+                colors,
+                plotOptions: { bar: { horizontal: true, distributed: true, borderRadius: 4, barHeight: '65%' } },
+                legend: { show: false },
+                dataLabels: { enabled: true },
+              });
+              _dashPipelineChart.render();
+            }
+          }
+
           function rDashPipeline(role = getDashRole()) {
             const el = document.getElementById('d-pipeline');
+            const chartWrap = document.getElementById('d-pipeline-chart-wrap');
             if (!el) return;
             const allStatusDef = [
               { key:'draft',                label:'Draft',            color:'#6b7280' },
@@ -537,6 +781,15 @@
             const statusDef = roleKeys ? allStatusDef.filter(s => roleKeys.includes(s.key)) : allStatusDef;
             const counts = {};
             dashOrdersByRole(role).forEach(o=>{ counts[o.status]=(counts[o.status]||0)+1; });
+
+            if (role === 'cs' || role === 'admin') {
+              el.style.display = 'none';
+              if (chartWrap) chartWrap.style.display = '';
+              drawDashPipelineChart(statusDef, counts);
+              return;
+            }
+            if (chartWrap) chartWrap.style.display = 'none';
+            el.style.display = '';
             const rows = statusDef.filter(s=>counts[s.key]).map(s =>
               `<div class="ps">
                 <div class="ps-left"><div class="ps-dot" style="background:${s.color}"></div><span class="ps-name">${s.label}</span></div>
@@ -604,11 +857,24 @@
             setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge:'—', value:'—', sub:'order melewati tenggat', color:'var(--danger-soft)', onclick:"go('timeline')" });
             // Piutang dari data order lokal (o._total & o._paid set saat loadOrders)
             let piutangTotal = 0, piutangCount = 0;
+            const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+            const agingBuckets = { lancar: 0, mendekati: 0, overdue: 0 };
             ORDERS.forEach(o => {
               if (_piutangSkipStatus.has(o.status)) return;
               const sisa = (o._total||0) - (o._paid||0);
-              if (sisa > 0) { piutangTotal += sisa; piutangCount++; }
+              if (sisa > 0) {
+                piutangTotal += sisa; piutangCount++;
+                if (!o.deadline) { agingBuckets.lancar += sisa; }
+                else {
+                  const d = new Date(o.deadline); d.setHours(0, 0, 0, 0);
+                  const diffDays = Math.round((d - today0) / 86400000);
+                  if (diffDays < 0) agingBuckets.overdue += sisa;
+                  else if (diffDays <= 7) agingBuckets.mendekati += sisa;
+                  else agingBuckets.lancar += sisa;
+                }
+              }
             });
+            drawDashPiutangAging(agingBuckets);
             const pvEl = document.getElementById('d-piutang-val');
             const pbEl = document.getElementById('d-piutang-badge');
             const pcEl = document.getElementById('d-piutang-card');
@@ -732,6 +998,7 @@
               } else {
                 drawDashArea([], [], 'Belum ada data');
               }
+              drawDashCashflow(months); // reuse fetch yang sama — admin only (gated di rDash lewat dashCanSeeFinance)
             } catch {
               const elOmzet = document.getElementById('d-omzet');
               const elLaba  = document.getElementById('d-laba');
