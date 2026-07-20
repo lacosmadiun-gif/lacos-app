@@ -177,6 +177,142 @@
             { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      color:_stc('--st-teal','#14b8a6'), statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
           ];
 
+          const TL_STEP = {
+            negotiation:            'Sedang Negosiasi',
+            confirmed:              'Menunggu Desain',
+            design_in_progress:     'Sedang Didesain',
+            design_review:          'Menunggu Approval',
+            revision_requested:     'Revisi Desain',
+            design_approved:        'Siap Kirim ke Produksi',
+            ready_for_production:   'Menunggu Produksi',
+            in_production:          'Sedang Diproduksi',
+            production_done:        'Produksi Selesai',
+            handover_pending:       'Menunggu Pengambilan',
+            picked_up:              'Diambil Customer',
+            installation_scheduled: 'Jadwal Pemasangan',
+            installation_done:      'Pemasangan Selesai',
+          };
+
+          // Tanda-tangan ringkas dari field yang benar-benar memengaruhi tampilan kartu.
+          // Dipakai untuk skip re-render kartu yang datanya tidak berubah — supaya kartu
+          // lain (termasuk <img> thumbnail-nya) tidak ikut di-flash tiap ada broadcast realtime.
+          function _tlCardSig(o) {
+            const thumb = o.attachment_thumb || o.thumbnail || null;
+            return [
+              o.status, o.updated_at, o.customer_nama, o.catatan, o.deadline, o.deadline_time,
+              o.has_catatan, o.task_count || o.tasks_count, o.task_done_count || o.tasks_done_count,
+              o.attachment_count || o.attachments_count, thumb?.url || thumb?.id,
+              Array.isArray(o.labels) ? o.labels.map(l => l.text + l.color).join(',') : '',
+            ].join('|');
+          }
+
+          function _tlCardHtml(o, col, today) {
+            const _tlEffRole = (_userRole === 'admin') ? 'cs' : _userRole;
+            const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
+            const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[o.status];
+            const sm = ORD_ST[o.status] || ORD_ST.draft;
+            const noteFlag = !!(o.has_catatan || (o.catatan && String(o.catatan).trim()));
+            const taskCount = Number(o.task_count || o.tasks_count || 0);
+            const taskDoneCount = Number(o.task_done_count || o.tasks_done_count || 0);
+            const attachmentCount = Number(o.attachment_count || o.attachments_count || 0);
+            const thumb = o.attachment_thumb || o.thumbnail || null;
+            const thumbUrl = thumb?.url                                                         // R2 URL — no auth needed
+              || (thumb?.id ? `${WORKER_URL}/orders/${o.id}/attachments/${thumb.id}/image` : ''); // proxy fallback for old attachments
+            const thumbName = thumb?.file_name || thumb?.name || 'Lampiran gambar';
+            const flagItems = [
+              noteFlag ? {
+                title: 'Ada catatan',
+                icon: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>'
+              } : null,
+              taskCount > 0 ? {
+                title: `${Math.min(taskDoneCount, taskCount)}/${taskCount} checklist selesai`,
+                done: taskDoneCount >= taskCount,
+                icon: '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
+                text: `${Math.min(taskDoneCount, taskCount)}/${taskCount}`
+              } : null,
+              attachmentCount > 0 ? {
+                title: `${attachmentCount} lampiran`,
+                icon: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
+              } : null,
+            ].filter(Boolean);
+            const flagHtml = flagItems.length
+              ? `<div class="kcard-flags">${flagItems.map(f => `<span class="kcard-flag ${f.done ? 'done' : ''}" title="${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${f.icon}</svg>${f.text ? `<span>${esc(f.text)}</span>` : ''}</span>`).join('')}</div>`
+              : '';
+            const thumbHtml = thumbUrl
+              ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" loading="lazy" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span>Gambar</span></div></div>`
+              : '';
+
+            // Progressive deadline bar
+            let dlHtml = `<div class="kcard-dl"><div class="kcard-dl-track"></div></div>`;
+            if (o.deadline) {
+              const start = new Date(o.created_at); start.setHours(0,0,0,0);
+              const end   = _dlDate(o);
+              const total = end - start;
+              const pct   = Math.min(Math.max(total > 0 ? Math.round((today - start) / total * 100) : 100, 0), 100);
+              const fc    = pct >= 100 ? 'var(--danger-soft)' : pct >= 80 ? 'var(--warning)' : pct >= 50 ? '#f59e0b' : 'var(--success-bright)';
+              const lbl   = pct >= 100 ? 'Telat' : pct >= 80 ? 'Mepet' : pct >= 50 ? 'Perhatian' : 'On track';
+              const dt    = end.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}) + (o.deadline_time ? `, ${String(o.deadline_time).slice(0,5)}` : '');
+              dlHtml = `<div class="kcard-dl">
+                <div class="kcard-dl-row">
+                  <span class="kcard-dl-label" style="color:${fc}">${lbl}</span>
+                  <span class="kcard-dl-date" style="color:${fc}">${dt}</span>
+                </div>
+                <div class="kcard-dl-track"><div class="kcard-dl-fill" style="width:${pct}%;background:${fc}"></div></div>
+              </div>`;
+            }
+
+            return `<div class="kcard" data-oid="${o.id}" data-sig="${esc(_tlCardSig(o))}" onclick="openOrdFromTimeline('${o.id}')" ondragover="tlCardDragOver(event,this)" ondragleave="tlCardDragLeave(event,this)" ondrop="tlCardDrop(event,'${o.id}',this)">
+              <div class="kcard-stripe" style="background:${col.color}"></div>
+              <div class="kcard-top">
+                <span class="kcard-nomor">${esc(o.nomor_order)}</span>
+              </div>
+              <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px">
+                <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span>
+                ${Array.isArray(o.labels) && o.labels.length ? o.labels.map(l=>`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600;white-space:nowrap">${esc(l.text)}</span>`).join('') : ''}
+              </div>
+              ${thumbHtml}
+              ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
+              <div class="kcard-footer">
+                ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
+                ${flagHtml}
+              </div>
+              ${dlHtml}
+            </div>`;
+          }
+
+          // Patch isi satu kolom: kartu yang sig-nya sama dipertahankan (dipindah posisi via
+          // appendChild kalau perlu, bukan dibuat ulang) supaya <img> di dalamnya tidak reload/flash.
+          // Hanya kartu yang datanya benar-benar berubah (atau baru/hilang) yang disentuh DOM-nya.
+          function _tlPatchColumnBody(bodyEl, items, col, today) {
+            const existing = new Map();
+            bodyEl.querySelectorAll(':scope > .kcard[data-oid]').forEach(el => existing.set(el.dataset.oid, el));
+            const frag = document.createDocumentFragment();
+            for (const o of items) {
+              const prev = existing.get(o.id);
+              const sig = _tlCardSig(o);
+              if (prev && prev.dataset.sig === sig) {
+                existing.delete(o.id);
+                frag.appendChild(prev); // reuse node as-is (moveable, tidak recreate <img>)
+              } else {
+                if (prev) prev.remove(); // buang node lama dulu — jangan cuma lepas dari tracking map
+                const tmp = document.createElement('div');
+                tmp.innerHTML = _tlCardHtml(o, col, today);
+                frag.appendChild(tmp.firstElementChild);
+                existing.delete(o.id);
+              }
+            }
+            // sisa di `existing` = order yang pindah kolom/status atau hilang dari daftar → hapus
+            existing.forEach(el => el.remove());
+            if (!items.length) {
+              bodyEl.innerHTML = '<div class="kanban-col-empty">Kosong</div>';
+            } else {
+              const emptyEl = bodyEl.querySelector(':scope > .kanban-col-empty');
+              if (emptyEl) emptyEl.remove();
+              bodyEl.appendChild(frag);
+            }
+          }
+
           function rTimeline() {
             document.body.classList.toggle('tl-kanban-mode', _tlView === 'kanban');
             if (_tlView === 'calendar') { rTimelineCalendar(); return; }
@@ -184,25 +320,12 @@
             if (!boardEl) return;
 
             const today = new Date(); today.setHours(0,0,0,0);
-            const TL_STEP = {
-              negotiation:            'Sedang Negosiasi',
-              confirmed:              'Menunggu Desain',
-              design_in_progress:     'Sedang Didesain',
-              design_review:          'Menunggu Approval',
-              revision_requested:     'Revisi Desain',
-              design_approved:        'Siap Kirim ke Produksi',
-              ready_for_production:   'Menunggu Produksi',
-              in_production:          'Sedang Diproduksi',
-              production_done:        'Produksi Selesai',
-              handover_pending:       'Menunggu Pengambilan',
-              picked_up:              'Diambil Customer',
-              installation_scheduled: 'Jadwal Pemasangan',
-              installation_done:      'Pemasangan Selesai',
-            };
             const sub = document.getElementById('timeline-sub');
             if (sub) sub.textContent = `${TIMELINE_ORDERS.length} order aktif`;
 
-            boardEl.innerHTML = TL_COLS.map(col => {
+            const isFirstRender = boardEl.children.length !== TL_COLS.length;
+
+            const perCol = TL_COLS.map(col => {
               const items = TIMELINE_ORDERS
                 .filter(o => col.statuses.includes(o.status))
                 .sort((a,b) => {
@@ -215,83 +338,11 @@
                   if (da) return -1; if (db) return 1;
                   return new Date(b.updated_at) - new Date(a.updated_at);
                 });
+              return { col, items };
+            });
 
-              const cards = items.map(o => {
-                const _tlEffRole = (_userRole === 'admin') ? 'cs' : _userRole;
-                const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
-                const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[o.status];
-                const sm = ORD_ST[o.status] || ORD_ST.draft;
-                const noteFlag = !!(o.has_catatan || (o.catatan && String(o.catatan).trim()));
-                const taskCount = Number(o.task_count || o.tasks_count || 0);
-                const taskDoneCount = Number(o.task_done_count || o.tasks_done_count || 0);
-                const attachmentCount = Number(o.attachment_count || o.attachments_count || 0);
-                const thumb = o.attachment_thumb || o.thumbnail || null;
-                const thumbUrl = thumb?.url                                                         // R2 URL — no auth needed
-                  || (thumb?.id ? `${WORKER_URL}/orders/${o.id}/attachments/${thumb.id}/image` : ''); // proxy fallback for old attachments
-                const thumbName = thumb?.file_name || thumb?.name || 'Lampiran gambar';
-                const flagItems = [
-                  noteFlag ? {
-                    title: 'Ada catatan',
-                    icon: '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>'
-                  } : null,
-                  taskCount > 0 ? {
-                    title: `${Math.min(taskDoneCount, taskCount)}/${taskCount} checklist selesai`,
-                    done: taskDoneCount >= taskCount,
-                    icon: '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
-                    text: `${Math.min(taskDoneCount, taskCount)}/${taskCount}`
-                  } : null,
-                  attachmentCount > 0 ? {
-                    title: `${attachmentCount} lampiran`,
-                    icon: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
-                  } : null,
-                ].filter(Boolean);
-                const flagHtml = flagItems.length
-                  ? `<div class="kcard-flags">${flagItems.map(f => `<span class="kcard-flag ${f.done ? 'done' : ''}" title="${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${f.icon}</svg>${f.text ? `<span>${esc(f.text)}</span>` : ''}</span>`).join('')}</div>`
-                  : '';
-                const thumbHtml = thumbUrl
-                  ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" loading="lazy" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span>Gambar</span></div></div>`
-                  : '';
-
-                // Progressive deadline bar
-                let dlHtml = `<div class="kcard-dl"><div class="kcard-dl-track"></div></div>`;
-                if (o.deadline) {
-                  const start = new Date(o.created_at); start.setHours(0,0,0,0);
-                  const end   = _dlDate(o);
-                  const total = end - start;
-                  const pct   = Math.min(Math.max(total > 0 ? Math.round((today - start) / total * 100) : 100, 0), 100);
-                  const fc    = pct >= 100 ? 'var(--danger-soft)' : pct >= 80 ? 'var(--warning)' : pct >= 50 ? '#f59e0b' : 'var(--success-bright)';
-                  const lbl   = pct >= 100 ? 'Telat' : pct >= 80 ? 'Mepet' : pct >= 50 ? 'Perhatian' : 'On track';
-                  const dt    = end.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}) + (o.deadline_time ? `, ${String(o.deadline_time).slice(0,5)}` : '');
-                  dlHtml = `<div class="kcard-dl">
-                    <div class="kcard-dl-row">
-                      <span class="kcard-dl-label" style="color:${fc}">${lbl}</span>
-                      <span class="kcard-dl-date" style="color:${fc}">${dt}</span>
-                    </div>
-                    <div class="kcard-dl-track"><div class="kcard-dl-fill" style="width:${pct}%;background:${fc}"></div></div>
-                  </div>`;
-                }
-
-                return `<div class="kcard" onclick="openOrdFromTimeline('${o.id}')" ondragover="tlCardDragOver(event,this)" ondragleave="tlCardDragLeave(event,this)" ondrop="tlCardDrop(event,'${o.id}',this)">
-                  <div class="kcard-stripe" style="background:${col.color}"></div>
-                  <div class="kcard-top">
-                    <span class="kcard-nomor">${esc(o.nomor_order)}</span>
-                  </div>
-                  <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
-                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px">
-                    <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span>
-                    ${Array.isArray(o.labels) && o.labels.length ? o.labels.map(l=>`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600;white-space:nowrap">${esc(l.text)}</span>`).join('') : ''}
-                  </div>
-                  ${thumbHtml}
-                  ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
-                  <div class="kcard-footer">
-                    ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
-                    ${flagHtml}
-                  </div>
-                  ${dlHtml}
-                </div>`;
-              }).join('');
-
-              return `<div class="kanban-col">
+            if (isFirstRender) {
+              boardEl.innerHTML = perCol.map(({ col, items }) => `<div class="kanban-col">
                 <div class="kanban-col-hd" style="background:${col.color}0d;border-color:${col.color}28">
                   <div class="kanban-col-hd-l">
                     <div class="kanban-col-dot" style="background:${col.color}"></div>
@@ -301,11 +352,22 @@
                   <span class="kanban-col-cnt" style="background:${col.color}20;color:${col.color}">${items.length}</span>
                 </div>
                 <div class="kanban-col-body">
-                  ${cards || `<div class="kanban-col-empty">Kosong</div>`}
+                  ${items.map(o => _tlCardHtml(o, col, today)).join('') || `<div class="kanban-col-empty">Kosong</div>`}
                 </div>
                 <div class="kanban-col-ft"></div>
-              </div>`;
-            }).join('');
+              </div>`).join('');
+              return;
+            }
+
+            const colEls = boardEl.querySelectorAll(':scope > .kanban-col');
+            perCol.forEach(({ col, items }, i) => {
+              const colEl = colEls[i];
+              if (!colEl) return;
+              const cntEl = colEl.querySelector('.kanban-col-cnt');
+              if (cntEl) cntEl.textContent = items.length;
+              const bodyEl = colEl.querySelector('.kanban-col-body');
+              if (bodyEl) _tlPatchColumnBody(bodyEl, items, col, today);
+            });
           }
 
           // ── TIMELINE CALENDAR VIEW ────────────────────────────
