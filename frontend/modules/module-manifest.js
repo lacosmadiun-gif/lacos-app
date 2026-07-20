@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260720-piutang-draft-dash';
+  globalScope.APP_MODULE_VERSION = '20260720-apexcharts-swap';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -17,7 +17,7 @@
     SUPABASE:   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
     QUILL_JS:   'https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js',
     QUILL_CSS:  'https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css',
-    CHARTJS:    'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js',
+    APEXCHARTS: 'https://cdnjs.cloudflare.com/ajax/libs/apexcharts/5.5.0/apexcharts.min.js',
   };
 
   globalScope.APP_MODULE_SCRIPTS = [
@@ -49,7 +49,7 @@
     'pages/pdf-render-engine.js',
     'pages/public-catalog.js',
     'core/media-utils.js',
-    'core/chart-theme.js',
+    'core/chart-theme.js', // ApexCharts (MIT) theme bootstrap — lihat modules/core/chart-theme.js
     'pages/media.js',
     'pages/product-photos.js',
     'core/ui-controls.js',

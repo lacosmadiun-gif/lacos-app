@@ -89,68 +89,59 @@
             return M.filter(m => m.j !== 'jasa' && Number(m.sm || 0) > 0 && Number(m.sq || 0) < Number(m.sm || 0));
           }
 
-          // Chart.js area chart (dataviz skill standard, via AppChartTheme). Instance
-          // di-reuse antar-render (destroy cuma kalau canvas-nya lepas dari DOM).
+          // ApexCharts area chart (dataviz skill standard, via AppChartTheme). Instance
+          // di-reuse antar-render (destroy cuma kalau div-nya lepas dari DOM).
           let _dashAreaChart = null;
           let _dashChartLibReady = false;
 
           async function drawDashArea(vals, labels, emptyText = 'Belum ada data') {
-            const canvasEl = document.getElementById('d-area-chart');
+            const wrapEl = document.getElementById('d-area-chart');
             const emptyEl = document.getElementById('d-area-empty');
             const fromEl = document.getElementById('d-spark-from');
             const toEl = document.getElementById('d-spark-to');
-            if (!canvasEl) return;
+            if (!wrapEl) return;
 
-            if (_dashAreaChart && !document.body.contains(_dashAreaChart.canvas)) {
+            if (_dashAreaChart && !document.body.contains(wrapEl)) {
               _dashAreaChart.destroy();
               _dashAreaChart = null;
             }
 
             if (!vals.length || !vals.some(v => v > 0)) {
               if (_dashAreaChart) { _dashAreaChart.destroy(); _dashAreaChart = null; }
-              canvasEl.style.display = 'none';
+              wrapEl.style.display = 'none';
               if (emptyEl) { emptyEl.style.display = 'flex'; emptyEl.textContent = emptyText; }
               if (fromEl) fromEl.textContent = labels[0] || '—';
               if (toEl) toEl.textContent = labels[labels.length - 1] || '—';
               return;
             }
-            canvasEl.style.display = '';
+            wrapEl.style.display = '';
             if (emptyEl) emptyEl.style.display = 'none';
 
             if (!_dashChartLibReady) {
-              await AppModuleLoader.ensureLib(APP_CDN_LIBS.CHARTJS);
+              await AppModuleLoader.ensureLib(APP_CDN_LIBS.APEXCHARTS);
               AppChartTheme.apply();
               _dashChartLibReady = true;
             }
 
             const color = AppChartTheme.categorical(0); // blue — lanjutan peran var(--info) lama
             if (_dashAreaChart) {
-              _dashAreaChart.data.labels = labels;
-              _dashAreaChart.data.datasets[0].data = vals;
-              _dashAreaChart.data.datasets[0].borderColor = color;
-              _dashAreaChart.data.datasets[0].backgroundColor = color + '38';
-              _dashAreaChart.update();
-            } else {
-              _dashAreaChart = new Chart(canvasEl, {
-                type: 'line',
-                data: {
-                  labels,
-                  datasets: [{
-                    data: vals,
-                    borderColor: color,
-                    backgroundColor: color + '38', // ~22% alpha, senada dgn gradient lama
-                    fill: true,
-                    tension: 0.35,
-                  }],
-                },
-                options: {
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  interaction: { mode: 'index', intersect: false },
-                  plugins: { legend: { display: false } }, // 1 series — judul di atas sudah cukup
-                  scales: { x: { display: false }, y: { display: false } },
-                },
+              _dashAreaChart.updateOptions({
+                colors: [color],
+                fill: { colors: [color] },
+                xaxis: { categories: labels },
               });
+              _dashAreaChart.updateSeries([{ data: vals }]);
+            } else {
+              _dashAreaChart = new ApexCharts(wrapEl, {
+                chart: { type: 'area', height: '100%', sparkline: { enabled: true } }, // sparkline — sumbu disembunyikan, 1 series
+                series: [{ name: 'Order', data: vals }],
+                xaxis: { categories: labels },
+                colors: [color],
+                fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02 }, colors: [color] },
+                stroke: { width: 2, curve: 'smooth' },
+                tooltip: { x: { show: false } },
+              });
+              _dashAreaChart.render();
             }
             if (fromEl) fromEl.textContent = labels[0] || '—';
             if (toEl) toEl.textContent = labels[labels.length - 1] || '—';

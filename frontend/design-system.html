@@ -219,7 +219,7 @@
       <a href="#menu">Dropdown Menu</a>
       <a href="#kartu">Kartu</a>
       <a href="#kpi">KPI &amp; Statistik</a>
-      <a href="#chart">Chart (Chart.js)</a>
+      <a href="#chart">Chart (ApexCharts)</a>
       <a href="#progress">Progress &amp; Stepper</a>
       <a href="#toast">Toast</a>
       <a href="#modal">Modal</a>
@@ -900,8 +900,8 @@
         <!-- ═══════════ CHART ═══════════ -->
         <section class="sg-sec" id="chart">
           <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Chart</h3>
-            <span class="sg-status sg-status--ok"><span class="d"></span>Standar baru — Chart.js (MIT)</span></div>
-            <p>Library: <b>Chart.js</b> via CDN (<code>APP_CDN_LIBS.CHARTJS</code>), lisensi MIT. Warna dari metodologi <b>dataviz skill</b> — 8-hue kategorikal urutan tetap, tervalidasi CVD-safe lewat <code>validate_palette.js</code> langsung terhadap surface asli Lacos (<code>--card</code>: <code>#ffffff</code> terang / <code>#17171f</code> gelap), bukan surface generik. Status/ink/surface <b>reuse token existing</b> — nol warna baru untuk itu. Helper: <code>modules/core/chart-theme.js</code> → <code>AppChartTheme.apply()</code> sekali panggil, semua chart baru otomatis ikut standar.</p>
+            <span class="sg-status sg-status--ok"><span class="d"></span>Standar baru — ApexCharts (MIT)</span></div>
+            <p>Library: <b>ApexCharts</b> via CDN (<code>APP_CDN_LIBS.APEXCHARTS</code>), lisensi MIT. Warna dari metodologi <b>dataviz skill</b> — 8-hue kategorikal urutan tetap, tervalidasi CVD-safe lewat <code>validate_palette.js</code> langsung terhadap surface asli Lacos (<code>--card</code>: <code>#ffffff</code> terang / <code>#17171f</code> gelap), bukan surface generik. Status/ink/surface <b>reuse token existing</b> — nol warna baru untuk itu. Helper: <code>modules/core/chart-theme.js</code> → <code>AppChartTheme.apply()</code> sekali panggil, set <code>window.Apex</code> global — semua chart baru otomatis ikut standar.</p>
           </div>
 
           <div class="sg-block">
@@ -958,11 +958,11 @@
           </div>
 
           <div class="sg-block">
-            <div class="sg-block-hd"><h4>Live demo</h4><span class="sg-desc">render Chart.js sungguhan lewat AppChartTheme.apply() — bukan mockup</span></div>
+            <div class="sg-block-hd"><h4>Live demo</h4><span class="sg-desc">render ApexCharts sungguhan lewat AppChartTheme.apply() — bukan mockup</span></div>
             <div class="card" style="height:220px">
-              <canvas id="sgChartDemo"></canvas>
+              <div id="sgChartDemo"></div>
             </div>
-            <div class="sg-code">Legend selalu ada untuk ≥2 series (satu series → judul aja, nggak perlu legend box). Titik data nongol pas hover doang, bukan tiap titik — garis tipis 2px, tooltip pakai token surface/ink, bukan hitam generik.</div>
+            <div class="sg-code">Legend selalu ada untuk ≥2 series (satu series → judul aja, nggak perlu legend box). Titik data nongol pas hover doang, bukan tiap titik — garis tipis 2px, tooltip theme dark/dark otomatis ikut mode aktif.</div>
           </div>
         </section>
 
@@ -1452,9 +1452,9 @@
     </main>
   </div>
 
-  <!-- Chart.js (MIT) + theme bootstrap ASLI dari modules/core/chart-theme.js — nol drift, sama seperti app.css. -->
+  <!-- ApexCharts (MIT) + theme bootstrap ASLI dari modules/core/chart-theme.js — nol drift, sama seperti app.css. -->
   <script src="./modules/core/chart-theme.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/apexcharts/5.5.0/apexcharts.min.js"></script>
   <script>
     function sgToggleTheme() {
       const light = document.body.classList.toggle('light');
@@ -1470,22 +1470,21 @@
     Object.keys(map).forEach(id => spy.observe(document.getElementById(id)));
     links.forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
 
-    // Live demo — Chart.js sungguhan lewat AppChartTheme.apply() (file asli, bukan reimplementasi).
-    if (window.Chart && window.AppChartTheme) {
+    // Live demo — ApexCharts sungguhan lewat AppChartTheme.apply() (file asli, bukan reimplementasi).
+    if (window.ApexCharts && window.AppChartTheme) {
       AppChartTheme.apply();
-      const ctx = document.getElementById('sgChartDemo');
-      if (ctx) {
-        new Chart(ctx, {
-          type: 'line',
-          data: {
-            labels: ['Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul'],
-            datasets: [
-              { label: 'Omzet', data: [320, 410, 380, 460, 500, 480], borderColor: AppChartTheme.categorical(0), backgroundColor: AppChartTheme.categorical(0), fill: false },
-              { label: 'Target', data: [350, 350, 400, 400, 450, 450], borderColor: AppChartTheme.categorical(1), backgroundColor: AppChartTheme.categorical(1), fill: false, borderDash: [4, 4] },
-            ],
-          },
-          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false } },
-        });
+      const el = document.getElementById('sgChartDemo');
+      if (el) {
+        new ApexCharts(el, {
+          chart: { type: 'line', height: '100%', toolbar: { show: false } },
+          series: [
+            { name: 'Omzet', data: [320, 410, 380, 460, 500, 480] },
+            { name: 'Target', data: [350, 350, 400, 400, 450, 450] },
+          ],
+          xaxis: { categories: ['Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul'] },
+          colors: [AppChartTheme.categorical(0), AppChartTheme.categorical(1)],
+          stroke: { width: 2, curve: 'smooth', dashArray: [0, 4] },
+        }).render();
       }
     }
   </script>
