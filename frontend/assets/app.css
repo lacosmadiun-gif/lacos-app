@@ -1317,8 +1317,11 @@
     .chart-wrap svg { display: block; width: 100%; overflow: visible; }
     .spark-labels { display: flex; justify-content: space-between; font-size: var(--fs-9); color: var(--text3); margin-top: var(--space-5); }
 
-    /* Dashboard customize (reorder + show/hide, disimpan di localStorage — lihat
-       dashboard.js: dashApplyLayout/dashToggleCustomize). */
+    /* Dashboard customize (reorder + show/hide per card, disimpan di localStorage —
+       lihat dashboard.js: dashApplyLayout/dashToggleCustomize). Grid 12-kolom, tiap
+       .dash-block declare grid-column:span N sendiri (bekas .g3/.g2/.g-chart ratio),
+       drag-reorder cuma ubah urutan DOM — grid auto-flow yang nyusun ulang baris. */
+    #dash-blocks { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: var(--space-13); }
     .dash-block[data-hidden="true"] { display: none; }
     .dash-editing .dash-block[data-hidden="true"] { display: block; opacity: .45; }
     .dash-block-ctl { display: none; align-items: center; justify-content: space-between; gap: var(--space-8); margin-bottom: var(--space-8); padding: 6px 10px; background: var(--surface); border: 1px dashed var(--border2); border-radius: var(--r-sm); }

@@ -93,17 +93,24 @@
           // Tiap .dash-block adalah unit terkecil yang bisa diatur (row/card besar,
           // bukan per-KPI) — cukup granular buat berguna, cukup kasar biar nggak perlu
           // restrukturisasi grid tiap card. State cuma di localStorage, nol backend.
-          const DASH_LAYOUT_KEY = 'lacos_dash_layout_v1';
-          const DASH_BLOCKS_DEFAULT = ['hero-kpi', 'health', 'charts', 'intake', 'admin-insights', 'cs-tasks', 'recent-orders', 'attn-stats'];
+          const DASH_LAYOUT_KEY = 'lacos_dash_layout_v2';
+          const DASH_BLOCKS_DEFAULT = ['kpi-1', 'kpi-2', 'kpi-3', 'health-hutang', 'health-piutang', 'health-overdue', 'chart-trend', 'chart-pipeline', 'chart-intake', 'chart-piutang-aging', 'chart-cashflow', 'cs-tasks', 'recent-orders', 'attn-noprice', 'stats-summary'];
           const DASH_BLOCK_LABELS = {
-            'hero-kpi': 'KPI Utama',
-            'health': 'Kesehatan Bisnis',
-            'charts': 'Trend & Pipeline',
-            'intake': 'Order Masuk vs Selesai',
-            'admin-insights': 'Piutang Aging & Cashflow',
+            'kpi-1': 'KPI: Order Aktif',
+            'kpi-2': 'KPI: Omzet',
+            'kpi-3': 'KPI: Laba Bersih',
+            'health-hutang': 'Hutang Belum Lunas',
+            'health-piutang': 'Piutang Outstanding',
+            'health-overdue': 'Deadline Terlewat',
+            'chart-trend': 'Trend Revenue/Order',
+            'chart-pipeline': 'Order Pipeline',
+            'chart-intake': 'Order Masuk vs Selesai',
+            'chart-piutang-aging': 'Piutang Aging',
+            'chart-cashflow': 'Cashflow Masuk/Keluar',
             'cs-tasks': 'Status Tugas CS',
             'recent-orders': 'Order Terbaru',
-            'attn-stats': 'Perlu Perhatian & Data Ringkas',
+            'attn-noprice': 'Perlu Perhatian',
+            'stats-summary': 'Data Ringkas',
           };
           let _dashEditMode = false;
 
@@ -568,13 +575,18 @@
             const progWrap = document.getElementById('d-omzet-prog-wrap');
             if (progWrap && !finance) progWrap.innerHTML = '';
 
-            // Chart baru (dataviz skill, ApexCharts) — visibilitas per role.
-            const intakeCard = document.getElementById('d-intake-card');
-            if (intakeCard) intakeCard.style.display = (role === 'admin' || role === 'cs') ? '' : 'none';
-            const adminRow = document.getElementById('d-admin-charts-row');
-            if (adminRow) adminRow.style.display = role === 'admin' ? '' : 'none';
-            const csTasksCard = document.getElementById('d-cstasks-card');
-            if (csTasksCard) csTasksCard.style.display = role === 'cs' ? '' : 'none';
+            // Chart baru (dataviz skill, ApexCharts) — visibilitas per role di-set di
+            // wrapper .dash-block-nya langsung (bukan card di dalamnya), biar nggak
+            // nyisain slot grid kosong pas card-nya disembunyikan.
+            const dashBlock = (id) => document.querySelector(`.dash-block[data-block="${id}"]`);
+            const intakeBlock = dashBlock('chart-intake');
+            if (intakeBlock) intakeBlock.style.display = (role === 'admin' || role === 'cs') ? '' : 'none';
+            const piutangAgingBlock = dashBlock('chart-piutang-aging');
+            if (piutangAgingBlock) piutangAgingBlock.style.display = role === 'admin' ? '' : 'none';
+            const cashflowBlock = dashBlock('chart-cashflow');
+            if (cashflowBlock) cashflowBlock.style.display = role === 'admin' ? '' : 'none';
+            const csTasksBlock = dashBlock('cs-tasks');
+            if (csTasksBlock) csTasksBlock.style.display = role === 'cs' ? '' : 'none';
           }
 
           function rDashRoleKpis(role, roleOrders) {
