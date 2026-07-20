@@ -61,10 +61,14 @@
             return orders.filter(o => keys.includes(o.status)).length;
           }
 
+          // Order belum dikonfirmasi (draft/negosiasi) & batal tidak dihitung sebagai piutang
+          // — samakan dgn rOrdSummary() di orders-list.js.
+          const _piutangSkipStatus = new Set(['cancelled', 'draft', 'negotiation']);
+
           function dashOutstanding() {
             let total = 0, count = 0;
             ORDERS.forEach(o => {
-              if (o.status === 'cancelled') return;
+              if (_piutangSkipStatus.has(o.status)) return;
               const sisa = (o._total || 0) - (o._paid || 0);
               if (sisa > 0) { total += sisa; count++; }
             });
@@ -607,7 +611,7 @@
             // Piutang dari data order lokal (o._total & o._paid set saat loadOrders)
             let piutangTotal = 0, piutangCount = 0;
             ORDERS.forEach(o => {
-              if (o.status === 'cancelled') return;
+              if (_piutangSkipStatus.has(o.status)) return;
               const sisa = (o._total||0) - (o._paid||0);
               if (sisa > 0) { piutangTotal += sisa; piutangCount++; }
             });
