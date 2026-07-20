@@ -183,12 +183,43 @@
               for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
               curY += band.height;
             }
+            // Ukur tinggi teks multi-baris (mis. spec_bullets) sesuai gaya render sebenarnya
+            function _measureTextBottom(el, ctx) {
+              const text = el.type === 'label' ? (el.value || '') : resolveExpr(el.expression, ctx);
+              if (!text) return 0;
+              const fs = el.fontSize || 9;
+              const _isCustomFont = el.fontFamily && _PDF_CUSTOM_FONTS[el.fontFamily];
+              const style = _isCustomFont
+                ? (el.bold ? 'bold' : 'normal')
+                : (el.bold && el.italic) ? 'bolditalic' : el.bold ? 'bold' : el.italic ? 'italic' : 'normal';
+              doc.setFont(el.fontFamily || 'helvetica', style);
+              doc.setFontSize(fs);
+              const lh = fs * 0.352778 * 1.3;
+              const lines = el.w ? doc.splitTextToSize(String(text), el.w) : String(text).split('\n');
+              return (el.y || 0) + lines.length * lh;
+            }
             for (const band of dtlBands) {
               const rows = (band.dataSource ? data[band.dataSource] : null) || [];
               for (const row of rows) {
-                ensureSpace(band.height);
-                for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, { ...data, ...row });
-                curY += band.height;
+                const ctx = { ...data, ...row };
+                // Tinggi baris aktual: bila konten (teks multi-baris) melebihi band.height,
+                // baris tumbuh supaya elemen yang menempel di bawah (garis pembatas) tidak
+                // memotong teks. Grow = 0 jika konten sudah muat → layout lama tak berubah.
+                let contentBottom = 0;
+                for (const el of (band.elements || [])) {
+                  if (el.type !== 'label' && el.type !== 'variable') continue;
+                  const b = _measureTextBottom(el, ctx);
+                  if (b > contentBottom) contentBottom = b;
+                }
+                const rowH = Math.max(band.height, contentBottom + 1.5);
+                const grow = rowH - band.height;
+                ensureSpace(rowH);
+                for (const el of (band.elements || [])) {
+                  // Elemen yang tersangkut ke dasar band (garis/label bawah) ikut turun sejauh grow
+                  const yOff = (el.y || 0) >= band.height - 2 ? grow : 0;
+                  renderEl(yOff ? { ...el, y: (el.y || 0) + yOff } : el, marginLeft, curY, ctx);
+                }
+                curY += rowH;
               }
             }
             for (const band of ftrBands) {
