@@ -89,30 +89,35 @@
             return M.filter(m => m.j !== 'jasa' && Number(m.sm || 0) > 0 && Number(m.sq || 0) < Number(m.sm || 0));
           }
 
-          // ── Dashboard customize: reorder + show/hide (localStorage, per-browser) ──
-          // Tiap .dash-block adalah unit terkecil yang bisa diatur (row/card besar,
-          // bukan per-KPI) — cukup granular buat berguna, cukup kasar biar nggak perlu
-          // restrukturisasi grid tiap card. State cuma di localStorage, nol backend.
-          const DASH_LAYOUT_KEY = 'lacos_dash_layout_v2';
+          // ── Dashboard customize: free grid — drag-reorder + resize (col & row span) ──
+          // Grid 12-kolom, tiap card tile fixed-row-height. Di edit mode: seret header
+          // buat pindah (pointer-based, live reorder), tarik pojok kanan-bawah buat
+          // resize span kolom (2..12) & baris (2..12). State (order + hidden + span
+          // per card) disimpan di localStorage — nol backend. Konsep: card bisa bebas
+          // dijejer 4/3/2/1 per baris sesuai lebar yang diatur user.
+          const DASH_LAYOUT_KEY = 'lacos_dash_layout_v3';
+          const DASH_COLS = 12;
           const DASH_BLOCKS_DEFAULT = ['kpi-1', 'kpi-2', 'kpi-3', 'health-hutang', 'health-piutang', 'health-overdue', 'chart-trend', 'chart-pipeline', 'chart-intake', 'chart-piutang-aging', 'chart-cashflow', 'cs-tasks', 'recent-orders', 'attn-noprice', 'stats-summary'];
+          // Span default per card (col, row). Row = kelipatan --dash-row-h (78px).
+          const DASH_DEFAULT_SPANS = {
+            'kpi-1': { col: 4, row: 2 }, 'kpi-2': { col: 4, row: 2 }, 'kpi-3': { col: 4, row: 2 },
+            'health-hutang': { col: 4, row: 2 }, 'health-piutang': { col: 4, row: 2 }, 'health-overdue': { col: 4, row: 2 },
+            'chart-trend': { col: 7, row: 3 }, 'chart-pipeline': { col: 5, row: 3 },
+            'chart-intake': { col: 12, row: 3 }, 'chart-piutang-aging': { col: 6, row: 3 }, 'chart-cashflow': { col: 6, row: 3 },
+            'cs-tasks': { col: 12, row: 3 }, 'recent-orders': { col: 12, row: 4 },
+            'attn-noprice': { col: 6, row: 3 }, 'stats-summary': { col: 6, row: 3 },
+          };
           const DASH_BLOCK_LABELS = {
-            'kpi-1': 'KPI: Order Aktif',
-            'kpi-2': 'KPI: Omzet',
-            'kpi-3': 'KPI: Laba Bersih',
-            'health-hutang': 'Hutang Belum Lunas',
-            'health-piutang': 'Piutang Outstanding',
-            'health-overdue': 'Deadline Terlewat',
-            'chart-trend': 'Trend Revenue/Order',
-            'chart-pipeline': 'Order Pipeline',
-            'chart-intake': 'Order Masuk vs Selesai',
-            'chart-piutang-aging': 'Piutang Aging',
-            'chart-cashflow': 'Cashflow Masuk/Keluar',
-            'cs-tasks': 'Status Tugas CS',
-            'recent-orders': 'Order Terbaru',
-            'attn-noprice': 'Perlu Perhatian',
-            'stats-summary': 'Data Ringkas',
+            'kpi-1': 'Order Aktif', 'kpi-2': 'Omzet', 'kpi-3': 'Laba Bersih',
+            'health-hutang': 'Hutang Belum Lunas', 'health-piutang': 'Piutang Outstanding', 'health-overdue': 'Deadline Terlewat',
+            'chart-trend': 'Trend Revenue/Order', 'chart-pipeline': 'Order Pipeline',
+            'chart-intake': 'Order Masuk vs Selesai', 'chart-piutang-aging': 'Piutang Aging', 'chart-cashflow': 'Cashflow Masuk/Keluar',
+            'cs-tasks': 'Status Tugas CS', 'recent-orders': 'Order Terbaru',
+            'attn-noprice': 'Perlu Perhatian', 'stats-summary': 'Data Ringkas',
           };
           let _dashEditMode = false;
+
+          function _dashClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
           function _dashLoadLayout() {
             let saved = null;
@@ -120,11 +125,21 @@
             const order = Array.isArray(saved?.order) ? saved.order.filter(id => DASH_BLOCKS_DEFAULT.includes(id)) : [];
             DASH_BLOCKS_DEFAULT.forEach(id => { if (!order.includes(id)) order.push(id); }); // block baru (update berikutnya) otomatis nempel di akhir
             const hidden = Array.isArray(saved?.hidden) ? saved.hidden.filter(id => DASH_BLOCKS_DEFAULT.includes(id)) : [];
-            return { order, hidden };
+            const spans = (saved && typeof saved.spans === 'object' && saved.spans) ? saved.spans : {};
+            return { order, hidden, spans };
           }
 
           function _dashSaveLayout(layout) {
             try { localStorage.setItem(DASH_LAYOUT_KEY, JSON.stringify(layout)); } catch { /* storage penuh/disabled — abaikan, sesi ini tetap jalan */ }
+          }
+
+          function _dashSpanOf(id, layout) {
+            const def = DASH_DEFAULT_SPANS[id] || { col: 6, row: 3 };
+            const s = layout.spans[id] || {};
+            return {
+              col: _dashClamp(Number(s.col) || def.col, 2, DASH_COLS),
+              row: _dashClamp(Number(s.row) || def.row, 2, 12),
+            };
           }
 
           function dashApplyLayout() {
@@ -138,7 +153,18 @@
             container.querySelectorAll('.dash-block').forEach(el => {
               const id = el.getAttribute('data-block');
               el.setAttribute('data-hidden', layout.hidden.includes(id) ? 'true' : 'false');
+              const span = _dashSpanOf(id, layout);
+              el.style.gridColumn = `span ${span.col}`;
+              el.style.gridRow = `span ${span.row}`;
             });
+          }
+
+          // Charts pakai height:100% dalam card fixed-height — dispatch resize biar
+          // ApexCharts remeasure container-nya (debounced) tiap layout berubah.
+          let _dashResizeRaf = 0;
+          function _dashRefitCharts() {
+            cancelAnimationFrame(_dashResizeRaf);
+            _dashResizeRaf = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
           }
 
           function dashRenderBlockControls() {
@@ -147,16 +173,20 @@
             const layout = _dashLoadLayout();
             container.querySelectorAll('.dash-block').forEach(el => {
               const id = el.getAttribute('data-block');
-              let ctl = el.querySelector('.dash-block-ctl');
-              if (!ctl) {
-                ctl = document.createElement('div');
-                ctl.className = 'dash-block-ctl';
-                el.prepend(ctl);
-              }
               const hidden = layout.hidden.includes(id);
-              ctl.innerHTML = `
-                <span class="dash-block-grip" draggable="true">⠿ ${esc(DASH_BLOCK_LABELS[id] || id)}</span>
-                <button type="button" class="dash-block-eye" onclick="dashToggleBlockHidden('${id}')">${hidden ? '◎ Tampilkan' : '● Sembunyikan'}</button>
+              let ov = el.querySelector('.dash-ov');
+              if (!ov) {
+                ov = document.createElement('div');
+                ov.className = 'dash-ov';
+                el.appendChild(ov);
+              }
+              ov.innerHTML = `
+                <div class="dash-ov-bar" data-dash-drag>
+                  <span class="dash-ov-grip">⠿</span>
+                  <span class="dash-ov-title">${esc(DASH_BLOCK_LABELS[id] || id)}</span>
+                  <button type="button" class="dash-ov-eye" data-dash-eye title="${hidden ? 'Tampilkan' : 'Sembunyikan'}">${hidden ? 'Tampilkan' : 'Sembunyikan'}</button>
+                </div>
+                <span class="dash-ov-resize" data-dash-resize title="Tarik buat ubah ukuran"></span>
               `;
             });
           }
@@ -168,12 +198,14 @@
             _dashSaveLayout(layout);
             dashApplyLayout();
             dashRenderBlockControls();
+            _dashRefitCharts();
           }
 
           function dashResetLayout() {
             try { localStorage.removeItem(DASH_LAYOUT_KEY); } catch { /* ignore */ }
             dashApplyLayout();
             dashRenderBlockControls();
+            _dashRefitCharts();
           }
 
           function dashToggleCustomize() {
@@ -184,43 +216,114 @@
             if (container) container.classList.toggle('dash-editing', _dashEditMode);
             if (btn) { btn.classList.toggle('on', _dashEditMode); btn.title = _dashEditMode ? 'Selesai Atur' : 'Atur Dashboard'; }
             if (resetBtn) resetBtn.style.display = _dashEditMode ? '' : 'none';
-            if (_dashEditMode) { dashRenderBlockControls(); _dashInitDnD(); }
+            if (_dashEditMode) { dashApplyLayout(); dashRenderBlockControls(); _dashInitInteractions(); }
           }
 
-          // Drag-reorder native HTML5 DnD — grip-nya cuma draggable=true, jadi drag
-          // nggak nyangkut di tombol/link lain di dalam block saat nggak sengaja diseret.
-          let _dashDragId = null;
+          // Pointer-based drag (pindah) + resize (span) — satu handler set, bound sekali.
+          let _dashDrag = null;   // { el, id, ghost, offX, offY }
+          let _dashResize = null; // { el, id, startX, startY, startCol, startRow, cellW, cellH }
 
-          function _dashInitDnD() {
+          function _dashInitInteractions() {
             const container = document.getElementById('dash-blocks');
-            if (!container || container._dashDndBound) return;
-            container._dashDndBound = true;
-            container.addEventListener('dragstart', (e) => {
-              const grip = e.target.closest('.dash-block-grip');
-              if (!grip) return;
-              const block = grip.closest('.dash-block');
-              _dashDragId = block?.getAttribute('data-block') || null;
-              e.dataTransfer.effectAllowed = 'move';
+            if (!container || container._dashBound) return;
+            container._dashBound = true;
+
+            container.addEventListener('pointerdown', (e) => {
+              if (!_dashEditMode) return;
+              const eyeBtn = e.target.closest('[data-dash-eye]');
+              if (eyeBtn) {
+                e.preventDefault(); e.stopPropagation();
+                const block = eyeBtn.closest('.dash-block');
+                if (block) dashToggleBlockHidden(block.getAttribute('data-block'));
+                return;
+              }
+              const resizeH = e.target.closest('[data-dash-resize]');
+              if (resizeH) { _dashStartResize(e, resizeH.closest('.dash-block')); return; }
+              const dragBar = e.target.closest('[data-dash-drag]');
+              if (dragBar) { _dashStartDrag(e, dragBar.closest('.dash-block')); return; }
             });
-            container.addEventListener('dragover', (e) => {
-              if (!_dashEditMode || !_dashDragId) return;
-              e.preventDefault();
-              const target = e.target.closest('.dash-block');
-              if (!target || target.getAttribute('data-block') === _dashDragId) return;
-              const dragEl = container.querySelector(`[data-block="${_dashDragId}"]`);
-              if (!dragEl) return;
-              const rect = target.getBoundingClientRect();
-              const before = (e.clientY - rect.top) < rect.height / 2;
-              container.insertBefore(dragEl, before ? target : target.nextSibling);
-            });
-            container.addEventListener('dragend', () => {
-              if (!_dashDragId) return;
-              const order = [...container.querySelectorAll('.dash-block')].map(el => el.getAttribute('data-block'));
-              const layout = _dashLoadLayout();
-              layout.order = order;
-              _dashSaveLayout(layout);
-              _dashDragId = null;
-            });
+          }
+
+          function _dashStartDrag(e, el) {
+            if (!el || e.button !== 0) return;
+            e.preventDefault();
+            const container = document.getElementById('dash-blocks');
+            const id = el.getAttribute('data-block');
+            const rect = el.getBoundingClientRect();
+            const ghost = el.cloneNode(true);
+            ghost.classList.add('dash-ghost');
+            ghost.style.width = rect.width + 'px';
+            ghost.style.height = rect.height + 'px';
+            ghost.style.left = rect.left + 'px';
+            ghost.style.top = rect.top + 'px';
+            document.body.appendChild(ghost);
+            el.classList.add('dash-drag-src');
+            document.body.classList.add('dash-dragging');
+            _dashDrag = { el, id, ghost, offX: e.clientX - rect.left, offY: e.clientY - rect.top };
+            window.addEventListener('pointermove', _dashOnDragMove);
+            window.addEventListener('pointerup', _dashOnDragEnd);
+          }
+          function _dashOnDragMove(e) {
+            if (!_dashDrag) return;
+            const container = document.getElementById('dash-blocks');
+            _dashDrag.ghost.style.left = (e.clientX - _dashDrag.offX) + 'px';
+            _dashDrag.ghost.style.top = (e.clientY - _dashDrag.offY) + 'px';
+            const under = document.elementFromPoint(e.clientX, e.clientY);
+            const target = under && under.closest('.dash-block');
+            if (target && target !== _dashDrag.el && !target.classList.contains('dash-ghost')) {
+              const r = target.getBoundingClientRect();
+              const before = (e.clientX < r.left + r.width / 2);
+              container.insertBefore(_dashDrag.el, before ? target : target.nextSibling);
+            }
+          }
+          function _dashOnDragEnd() {
+            if (!_dashDrag) return;
+            const container = document.getElementById('dash-blocks');
+            _dashDrag.ghost.remove();
+            _dashDrag.el.classList.remove('dash-drag-src');
+            document.body.classList.remove('dash-dragging');
+            window.removeEventListener('pointermove', _dashOnDragMove);
+            window.removeEventListener('pointerup', _dashOnDragEnd);
+            const order = [...container.querySelectorAll('.dash-block')].map(el => el.getAttribute('data-block'));
+            const layout = _dashLoadLayout();
+            layout.order = order;
+            _dashSaveLayout(layout);
+            _dashDrag = null;
+          }
+
+          function _dashStartResize(e, el) {
+            if (!el || e.button !== 0) return;
+            e.preventDefault(); e.stopPropagation();
+            const container = document.getElementById('dash-blocks');
+            const id = el.getAttribute('data-block');
+            const layout = _dashLoadLayout();
+            const span = _dashSpanOf(id, layout);
+            const gap = parseFloat(getComputedStyle(container).columnGap) || 14;
+            const rowH = parseFloat(getComputedStyle(container).gridAutoRows) || 78;
+            const cellW = (container.clientWidth - gap * (DASH_COLS - 1)) / DASH_COLS;
+            _dashResize = { el, id, startX: e.clientX, startY: e.clientY, startCol: span.col, startRow: span.row, cellW: cellW + gap, cellH: rowH + gap };
+            window.addEventListener('pointermove', _dashOnResizeMove);
+            window.addEventListener('pointerup', _dashOnResizeEnd);
+          }
+          function _dashOnResizeMove(e) {
+            if (!_dashResize) return;
+            const dx = e.clientX - _dashResize.startX, dy = e.clientY - _dashResize.startY;
+            const col = _dashClamp(Math.round((_dashResize.startCol * _dashResize.cellW + dx) / _dashResize.cellW), 2, DASH_COLS);
+            const row = _dashClamp(Math.round((_dashResize.startRow * _dashResize.cellH + dy) / _dashResize.cellH), 2, 12);
+            _dashResize.el.style.gridColumn = `span ${col}`;
+            _dashResize.el.style.gridRow = `span ${row}`;
+            _dashResize._col = col; _dashResize._row = row;
+            _dashRefitCharts();
+          }
+          function _dashOnResizeEnd() {
+            if (!_dashResize) return;
+            const layout = _dashLoadLayout();
+            layout.spans[_dashResize.id] = { col: _dashResize._col || _dashResize.startCol, row: _dashResize._row || _dashResize.startRow };
+            _dashSaveLayout(layout);
+            window.removeEventListener('pointermove', _dashOnResizeMove);
+            window.removeEventListener('pointerup', _dashOnResizeEnd);
+            _dashResize = null;
+            _dashRefitCharts();
           }
 
           // ApexCharts area chart (dataviz skill standard, via AppChartTheme). Instance
@@ -272,10 +375,9 @@
               _dashAreaChart.updateSeries([{ data: vals }]);
             } else {
               _dashAreaChart = new ApexCharts(wrapEl, {
-                // height numerik (bukan '100%') — div kosong nggak punya tinggi intrinsik,
-                // '100%' butuh CSS height eksplisit di parent yang gampang meleset (root
-                // cause kenapa chart production kosong sebelumnya). 120 = tinggi .chart-wrap.
-                chart: { type: 'area', height: 120, sparkline: { enabled: true } }, // sparkline — sumbu disembunyikan, 1 series
+                // height:'100%' — card grid fixed-row-height kasih .chart-wrap tinggi
+                // definit (flex:1), jadi '100%' aman. Refit saat resize via _dashRefitCharts.
+                chart: { type: 'area', height: '100%', sparkline: { enabled: true } }, // sparkline — sumbu disembunyikan, 1 series
                 series: [{ name: 'Order', data: vals }],
                 xaxis: { categories: labels },
                 colors: [color],
@@ -342,7 +444,7 @@
               _dashIntakeChart.updateSeries(series);
             } else {
               _dashIntakeChart = new ApexCharts(wrapEl, {
-                chart: { type: 'bar', height: 180 },
+                chart: { type: 'bar', height: '100%' },
                 series,
                 xaxis: { categories: labels, tickAmount: 6 },
                 colors,
@@ -380,7 +482,7 @@
               _dashPiutangAgingChart.updateSeries(series);
             } else {
               _dashPiutangAgingChart = new ApexCharts(wrapEl, {
-                chart: { type: 'donut', height: 200 },
+                chart: { type: 'donut', height: '100%' },
                 series,
                 labels,
                 colors,
@@ -420,7 +522,7 @@
               _dashCashflowChart.updateSeries(series);
             } else {
               _dashCashflowChart = new ApexCharts(wrapEl, {
-                chart: { type: 'bar', height: 200 },
+                chart: { type: 'bar', height: '100%' },
                 series,
                 xaxis: { categories: labels },
                 colors,
@@ -474,7 +576,7 @@
               _dashCsTasksChart.updateSeries(series);
             } else {
               _dashCsTasksChart = new ApexCharts(wrapEl, {
-                chart: { type: 'bar', height: 160 },
+                chart: { type: 'bar', height: '100%' },
                 series,
                 xaxis: { categories: labels },
                 colors,
@@ -884,7 +986,7 @@
             } else {
               wrapEl.innerHTML = '';
               _dashPipelineChart = new ApexCharts(wrapEl, {
-                chart: { type: 'bar', height: Math.max(160, filtered.length * 34) },
+                chart: { type: 'bar', height: '100%' },
                 series,
                 xaxis: { categories: labels },
                 colors,

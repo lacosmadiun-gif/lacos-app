@@ -1317,19 +1317,41 @@
     .chart-wrap svg { display: block; width: 100%; overflow: visible; }
     .spark-labels { display: flex; justify-content: space-between; font-size: var(--fs-9); color: var(--text3); margin-top: var(--space-5); }
 
-    /* Dashboard customize (reorder + show/hide per card, disimpan di localStorage —
-       lihat dashboard.js: dashApplyLayout/dashToggleCustomize). Grid 12-kolom, tiap
-       .dash-block declare grid-column:span N sendiri (bekas .g3/.g2/.g-chart ratio),
-       drag-reorder cuma ubah urutan DOM — grid auto-flow yang nyusun ulang baris. */
-    #dash-blocks { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: var(--space-13); }
+    /* ── Dashboard customize: free grid (drag + resize, localStorage) ──
+       Grid 12-kolom fixed-row-height (--dash-row-h). Tiap .dash-block declare
+       grid-column/grid-row span (di-set JS dari default/saved). Card di dalamnya
+       fill 100% tinggi cell → bisa di-tile bebas 2D. Lihat dashboard.js:
+       dashApplyLayout / _dashStartDrag / _dashStartResize. */
+    :root { --dash-row-h: 78px; }
+    #dash-blocks { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); grid-auto-rows: var(--dash-row-h); gap: var(--space-13); align-content: start; }
+    .dash-block { position: relative; min-height: 0; }
+    .dash-block > .card { height: 100%; margin: 0 !important; display: flex; flex-direction: column; overflow: hidden; }
+    .dash-block > .card > .chart-wrap { flex: 1 1 auto; height: auto; min-height: 0; position: relative; }
+    .dash-block > .card > .pipeline,
+    .dash-block > .card > #d-pipeline,
+    .dash-block > .card > #d-orders,
+    .dash-block > .card > #d-stats,
+    .dash-block > .card > #d-noprice { flex: 1 1 auto; min-height: 0; overflow: auto; }
     .dash-block[data-hidden="true"] { display: none; }
-    .dash-editing .dash-block[data-hidden="true"] { display: block; opacity: .45; }
-    .dash-block-ctl { display: none; align-items: center; justify-content: space-between; gap: var(--space-8); margin-bottom: var(--space-8); padding: 6px 10px; background: var(--surface); border: 1px dashed var(--border2); border-radius: var(--r-sm); }
-    .dash-editing .dash-block-ctl { display: flex; }
-    .dash-block-grip { cursor: grab; font-size: var(--fs-11); font-weight: 700; color: var(--text2); user-select: none; }
-    .dash-block-grip:active { cursor: grabbing; }
-    .dash-block-eye { font-size: var(--fs-11); font-weight: 700; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border2); background: var(--card2); color: var(--text2); cursor: pointer; }
-    .dash-block-eye:hover { border-color: var(--border2); color: var(--text); }
+    .dash-editing .dash-block[data-hidden="true"] { display: block; opacity: .4; }
+
+    /* Edit mode: card jadi non-interaktif (nggak ke-navigate pas di-drag), overlay
+       kontrol yang aktif. */
+    .dash-editing .dash-block > .card { pointer-events: none; outline: 1px dashed var(--border2); outline-offset: -1px; }
+    .dash-ov { display: none; }
+    .dash-editing .dash-ov { display: block; position: absolute; inset: 0; z-index: 5; }
+    .dash-ov-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: var(--space-8); padding: 6px 10px; background: color-mix(in srgb, var(--card2) 92%, transparent); border-bottom: 1px solid var(--border2); border-radius: var(--r-sm) var(--r-sm) 0 0; cursor: grab; }
+    .dash-ov-bar:active { cursor: grabbing; }
+    .dash-ov-grip { font-size: var(--fs-12); font-weight: 700; color: var(--text3); user-select: none; }
+    .dash-ov-title { flex: 1; font-size: var(--fs-11); font-weight: 700; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: none; }
+    .dash-ov-eye { font-size: var(--fs-10); font-weight: 700; padding: 3px 9px; border-radius: 20px; border: 1px solid var(--border2); background: var(--card); color: var(--text2); cursor: pointer; flex-shrink: 0; }
+    .dash-ov-eye:hover { color: var(--text); border-color: var(--accent); }
+    .dash-ov-resize { position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; cursor: nwse-resize; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); border-radius: 0 0 3px 0; opacity: .7; }
+    .dash-ov-resize:hover { opacity: 1; }
+    .dash-drag-src { opacity: .35; }
+    body.dash-dragging { cursor: grabbing; user-select: none; }
+    .dash-ghost { position: fixed; z-index: 9999; pointer-events: none; box-shadow: var(--shadow-lg); opacity: .95; }
+    .dash-ghost > .card { outline: 1px solid var(--accent); }
     .pipeline { display: flex; flex-direction: column; gap: var(--space-5); }
     .ps { display: flex; align-items: center; justify-content: space-between; padding: 7px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); transition: all var(--dur-150); }
     .ps:hover { border-color: var(--border2); background: var(--card2); }
