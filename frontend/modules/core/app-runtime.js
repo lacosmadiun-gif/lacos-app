@@ -154,6 +154,25 @@
             if (n.type === 'order') return `#timeline&id=${n.ref_id}`;
             return '#timeline';
           }
+          // Ikon + warna badge per-intent, diturunkan dari judul (event order).
+          // Fallback aman ke lonceng bila judul tak dikenali. Path = Lucide.
+          function getNotifIcon(n) {
+            const t = ((n && n.title) || '').toLowerCase();
+            const I = {
+              design:   '<path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+              revisi:   '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+              produksi: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+              selesai:  '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+              jadwal:   '<path d="M16 14v2.2l1.6 1"/><path d="M16 2v4"/><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M3 10h5"/><path d="M8 2v4"/><circle cx="16" cy="16" r="6"/>',
+              bell:     '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+            };
+            if (t.includes('revisi')) return { icon: I.revisi, color: 'var(--st-orange)' };
+            if (t.includes('desain')) return { icon: I.design, color: 'var(--st-blue)' };
+            if (t.includes('selesai')) return { icon: I.selesai, color: 'var(--st-green)' };
+            if (t.includes('produksi')) return { icon: I.produksi, color: 'var(--st-purple)' };
+            if (t.includes('jadwal') || t.includes('pemasangan')) return { icon: I.jadwal, color: 'var(--st-sky)' };
+            return { icon: I.bell, color: 'var(--accent)' };
+          }
           async function refreshNotifications() {
             try {
               const rows = await api('GET', '/notifications');
@@ -171,18 +190,21 @@
               return;
             }
             list.innerHTML = items
-              .map(
-                (n) => `
-              <a class="tb-notif-item${n.read ? ' read' : ''}" data-id="${n.id}" href="${getNotifLink(n)}" data-notif-link>
-                <div class="tb-notif-ndot" style="background:${n.read ? 'var(--border2)' : 'var(--accent)'}"></div>
+              .map((n) => {
+                const { icon, color } = getNotifIcon(n);
+                const unread = !n.read;
+                return `
+              <a class="tb-notif-item ${unread ? 'unread' : 'read'}" data-id="${n.id}" href="${getNotifLink(n)}" data-notif-link>
+                <div class="tb-notif-ic" style="--ic:${color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div>
                 <div class="tb-notif-content">
                   <div class="tb-notif-title">${escapeHtml(n.title || 'Notifikasi')}</div>
                   <div class="tb-notif-body">${escapeHtml(n.body || '')}</div>
-                  <div class="tb-notif-meta">${escapeHtml(n.type || 'order')} · ${formatTime(n.created_at)}</div>
+                  <div class="tb-notif-meta">${formatTime(n.created_at)}</div>
                 </div>
+                ${unread ? '<span class="tb-notif-dot"></span>' : ''}
               </a>
-            `,
-              )
+            `;
+              })
               .join('');
             list.querySelectorAll('[data-notif-link]').forEach((el) => {
               el.addEventListener('click', (ev) => {
@@ -209,9 +231,10 @@
                 renderNotificationBadge();
                 const item = document.querySelector(`.tb-notif-item[data-id="${id}"]`);
                 if (item) {
+                  item.classList.remove('unread');
                   item.classList.add('read');
-                  const dot = item.querySelector('.tb-notif-ndot');
-                  if (dot) dot.style.background = 'var(--border2)';
+                  const dot = item.querySelector('.tb-notif-dot');
+                  if (dot) dot.remove();
                 }
               }
             } catch {
@@ -494,7 +517,12 @@
             const badge = document.getElementById('tb-notif-badge');
             if (badge) badge.style.display = 'none';
             const list = document.getElementById('tb-notif-list');
-            if (list) list.querySelectorAll('.tb-notif-ndot').forEach(d => d.style.background = 'var(--border2)');
+            if (list) list.querySelectorAll('.tb-notif-item.unread').forEach(it => {
+              it.classList.remove('unread');
+              it.classList.add('read');
+              const d = it.querySelector('.tb-notif-dot');
+              if (d) d.remove();
+            });
             for (const n of _notifications.filter(n => !n.read)) {
               try { await api('POST', `/notifications/${n.id}/read`); } catch { }
             }

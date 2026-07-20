@@ -1187,11 +1187,11 @@
               </div>
               <div class="tb-dropdown tb-dd-notif" style="position:static">
                 <div class="tb-notif-head"><span class="tb-notif-title">Notifikasi</span><button class="tb-notif-clear">Tandai dibaca</button></div>
-                <div class="tb-notif-item"><span class="tb-notif-ndot" style="background:var(--accent)"></span><div class="tb-notif-content"><div class="tb-notif-body">Order ORD-001 masuk tahap negosiasi</div><div class="tb-notif-meta">2 menit lalu</div></div></div>
-                <div class="tb-notif-item read"><span class="tb-notif-ndot" style="background:var(--text3)"></span><div class="tb-notif-content"><div class="tb-notif-body">SPH-ORD-002 berhasil dicetak</div><div class="tb-notif-meta">1 jam lalu</div></div></div>
+                <div class="tb-notif-item unread"><div class="tb-notif-ic" style="--ic:var(--st-blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></div><div class="tb-notif-content"><div class="tb-notif-title">Order Baru Perlu Didesain</div><div class="tb-notif-body">INV-20260720-004 · Yayasan Al-Hikmah</div><div class="tb-notif-meta">2 menit lalu</div></div><span class="tb-notif-dot"></span></div>
+                <div class="tb-notif-item read"><div class="tb-notif-ic" style="--ic:var(--st-green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><div class="tb-notif-content"><div class="tb-notif-title">Produksi Selesai</div><div class="tb-notif-body">INV-20260718-007 · Bpk. Andi</div><div class="tb-notif-meta">1 jam lalu</div></div></div>
               </div>
             </div>
-            <div class="sg-code"><b>.tb-dropdown.tb-dd-user</b> &gt; .tb-dd-head/.tb-dd-item(.tb-dd-danger) · <b>.tb-dd-notif</b> &gt; .tb-notif-item(.read) &gt; .tb-notif-ndot</div>
+            <div class="sg-code"><b>.tb-dropdown.tb-dd-user</b> &gt; .tb-dd-head/.tb-dd-item(.tb-dd-danger) · <b>.tb-dd-notif</b> &gt; .tb-notif-item(.unread/.read) &gt; .tb-notif-ic(badge ikon, warna via <b>--ic</b>) + .tb-notif-content(.tb-notif-title/.tb-notif-body/.tb-notif-meta) + .tb-notif-dot(titik kanan, unread). Ikon &amp; warna per-intent diturunkan dari judul di <code>getNotifIcon()</code> (app-runtime.js), pakai token <b>--st-*</b>.</div>
           </div>
         </section>
 

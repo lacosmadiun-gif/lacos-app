@@ -969,21 +969,34 @@
     .tb-dd-danger { color: var(--accent2); }
     .tb-dd-danger:hover { background: var(--accent-dim); color: var(--accent2); }
     .tb-dd-danger svg, .tb-dd-danger:hover svg { color: var(--accent2); }
-    .tb-dd-notif { width: 300px; top: calc(100% + 9px); }
-    .tb-notif-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px 9px; border-bottom: 1px solid var(--border); }
-    .tb-notif-title { font-size: var(--fs-12); font-weight: 700; }
+    .tb-dd-notif { width: 344px; top: calc(100% + 9px); }
+    .tb-notif-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 15px 10px; border-bottom: 1px solid var(--border); }
+    .tb-notif-head .tb-notif-title { font-size: var(--fs-13); font-weight: 800; letter-spacing: -.2px; }
     .tb-notif-clear { font-size: var(--fs-10-5); font-weight: 600; color: var(--text3); cursor: pointer; border: none; background: none; font-family: var(--font); padding: 0; }
     .tb-notif-clear:hover { color: var(--text); }
-    .tb-notif-item { display: flex; gap: var(--space-10); padding: var(--space-10) var(--space-14); border-bottom: 1px solid var(--border); cursor: pointer; transition: background var(--dur-100); }
+    /* Daftar: batasi tinggi + scroll halus */
+    #tb-notif-list { max-height: 420px; overflow-y: auto; }
+    #tb-notif-list::-webkit-scrollbar { width: 5px; }
+    #tb-notif-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+    .tb-notif-item { display: flex; align-items: flex-start; gap: var(--space-11); padding: var(--space-11) var(--space-14); border-bottom: 1px solid var(--border); cursor: pointer; transition: background var(--dur-100); text-decoration: none; color: inherit; }
     .tb-notif-item:hover { background: var(--card2); }
     .tb-notif-item:last-child { border-bottom: none; }
-    .tb-notif-item.read .tb-notif-title,
-    .tb-notif-item.read .tb-notif-body { color: var(--text3); }
-    .tb-notif-ndot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: var(--space-5); }
+    /* Baris belum dibaca: tint aksen halus */
+    .tb-notif-item.unread { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+    .tb-notif-item.unread:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+    /* Badge ikon per-intent (warna via --ic inline) */
+    .tb-notif-ic { width: 34px; height: 34px; border-radius: var(--r-sm); flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--ic, var(--accent)) 15%, transparent); color: var(--ic, var(--accent)); }
+    .tb-notif-ic svg { width: 17px; height: 17px; }
     .tb-notif-content { flex: 1; min-width: 0; }
-    .tb-notif-title { font-size: var(--fs-12); font-weight: 600; line-height: 1.4; color: var(--text); word-break: break-word; }
-    .tb-notif-body { font-size: var(--fs-11-5); font-weight: 500; line-height: 1.5; color: var(--text); word-break: break-word; }
-    .tb-notif-meta { font-size: var(--fs-10); color: var(--text3); margin-top: var(--space-3); }
+    .tb-notif-item .tb-notif-title { font-size: var(--fs-12-5); font-weight: 700; line-height: 1.35; color: var(--text); word-break: break-word; }
+    .tb-notif-body { font-size: var(--fs-11-5); font-weight: 500; line-height: 1.45; color: var(--text2); word-break: break-word; margin-top: var(--space-2); }
+    .tb-notif-meta { font-size: var(--fs-10); color: var(--text3); margin-top: var(--space-4); }
+    /* Titik belum dibaca di kanan (selaras referensi) */
+    .tb-notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: var(--space-6); }
+    /* State sudah dibaca: redup */
+    .tb-notif-item.read .tb-notif-title { color: var(--text2); font-weight: 600; }
+    .tb-notif-item.read .tb-notif-body { color: var(--text3); }
+    .tb-notif-item.read .tb-notif-ic { background: var(--card2); color: var(--text3); }
     .tb-notif-empty { padding: 28px 14px; text-align: center; font-size: var(--fs-12); color: var(--text3); }
 
     .content {
