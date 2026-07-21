@@ -188,19 +188,18 @@
               _syncMatDefaultSupplier(list);
               const usedIds = new Set(list.map((r) => r.supplier_id));
               const availOpts = S.filter((s) => !usedIds.has(s.id));
-              const addFormHtml = `<div style="display:flex;gap:6px;margin-bottom:14px;align-items:center">
-          <select id="supp-add-sel" class="inp" style="flex:1;font-size:12px">
-            <option value="">— Pilih Supplier —</option>
-            ${availOpts.map((s) => `<option value="${s.id}">${esc(s.n)}</option>`).join('')}
-          </select>
-          <input type="number" id="supp-add-harga" class="inp" style="width:120px;font-size:12px" placeholder="Harga" min="0" step="1" />
-          <button class="btn-icon" style="color:var(--accent)" onclick="addSupplierPrice()" title="Tambah">
+              const suppSelOpts = [{ val: '', label: '— Pilih Supplier —' }, ...availOpts.map((s) => ({ val: s.id, label: esc(s.n) }))];
+              const addFormHtml = `<div style="display:flex;gap:10px;margin-bottom:14px;align-items:flex-end">
+          <div class="fld" style="margin:0;flex:1"><label>Supplier</label>${_cselHtml('supp-add-sel', suppSelOpts, '')}</div>
+          <div class="fld" style="margin:0;width:130px"><label>Harga</label><input type="number" id="supp-add-harga" class="inp" placeholder="Harga" min="0" step="1" /></div>
+          <button class="btn-icon" style="color:var(--accent);margin-bottom:2px" onclick="addSupplierPrice()" title="Tambah">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
           </button>
         </div>`;
               if (!list.length) {
                 body.innerHTML = addFormHtml +
                   '<div style="text-align:center;padding:16px;color:var(--text3);font-size:12px">Belum ada supplier untuk material ini. Tambahkan supplier + harganya di sini; yang ditandai default jadi supplier utama.</div>';
+                applyRpPrefixIn(document.getElementById('mo-supp-body'));
                 return;
               }
               const rowsHtml = list.map((r) => `
@@ -222,6 +221,7 @@
           <thead><tr><th>Supplier</th><th class="tdr">Harga</th><th>Default</th><th></th></tr></thead>
           <tbody>${rowsHtml}</tbody>
         </table></div>`;
+              applyRpPrefixIn(document.getElementById('mo-supp-body'));
             } catch {
               body.innerHTML = '<div style="text-align:center;padding:24px;color:var(--accent2)">Gagal memuat harga supplier.</div>';
             }
@@ -229,7 +229,7 @@
 
           async function addSupplierPrice() {
             const matId = _suppPriceMatId;
-            const supplierId = document.getElementById('supp-add-sel').value;
+            const supplierId = csVal('supp-add-sel');
             const harga = parseFloat(document.getElementById('supp-add-harga').value);
             if (!supplierId) { toast('Pilih supplier dulu', 'warn'); return; }
             if (!(harga >= 0)) { toast('Isi harga yang valid', 'warn'); return; }
