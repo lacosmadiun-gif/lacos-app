@@ -57,3 +57,25 @@ Selesai:
 Catatan sisa:
 
 - BB10 HIGH: update stok masih read-then-patch di Worker, belum atomic lintas request. Guard negatif sudah ada, tetapi concurrency penuh sebaiknya dipindah ke RPC/Postgres function.
+
+## Update 2026-07-21 — Supplier jadi single source of truth (material_suppliers)
+
+**Konteks / akar masalah:** dulu ada DUA tempat input supplier yang tabrakan — dropdown "Supplier" tunggal di modal Edit Material (nyimpen ke kolom `materials.supplier`, string nama) DAN modal "Harga Supplier" (`material_suppliers`, multi-supplier, dikubur di context menu). Karena guard rail anti-duplikat nama material, CS yang mau nambah supplier kedua (mis. LOGAM di samping Adi Fortune) malah **overwrite** field supplier baris existing → data supplier lama ketiban.
+
+**Keputusan:** kolom `materials.supplier` DI-DEPRECATE. Supplier per-material sekarang single source of truth di `material_suppliers` (baris `is_default` = supplier utama). Sudah di-backfill dari data lama (36 material → 36 baris default; nama supplier semua ketemu di tabel `suppliers`).
+
+**Yang berubah (commit 5762a4a):**
+- Worker `GET /materials`: field `supplier` DITURUNKAN dari `material_suppliers` (embed PostgREST, `is_default || baris pertama`). Shape response TIDAK berubah — `.s` di frontend & mobile tetap dapat string. Kolom `materials.supplier` tidak dibaca lagi (tapi belum di-drop dari schema).
+- Worker `POST /materials/:id/suppliers`: supplier PERTAMA otomatis `is_default=true`.
+- Worker generator PO reorder (`restock-needs`, `quick-buy-needs`): `supplier_id` + `harga` dari `material_suppliers` default. FIX bug lama yang isi `supplier_id` pakai `m.supplier` (string nama, bukan id).
+- Frontend Edit Material: dropdown Supplier DIHAPUS; label "Harga Beli" → "Harga Acuan (Quoting)"; tombol "Kelola Harga Supplier" (fungsi `suppPricesFromMatModal()`, muncul saat edit material tersimpan). `svMat`/import berhenti kirim field `supplier`. `.s` disinkron dari default via `_syncMatDefaultSupplier()`.
+
+**PENTING — deploy:** worker WAJIB di-deploy manual (`cd worker && wrangler deploy`) — belum sempat ke-deploy dari sesi Claude (auth error). Frontend sudah ke-push (auto CF Pages). Frontend baru aman jalan di worker lama (backfill bikin kolom==derive, display identik), tapi fitur derive/auto-default/reorder-fix baru aktif setelah worker deploy.
+
+**Follow-up belum kelar:**
+1. **Data Adi Fortune ketiban (2mm & 5mm Transparan):** harga Adi Fortune buat MAG Acrylic Transparan 4x8 2mm & 5mm HILANG (kolom di-overwrite jadi LOGAM). Tidak bisa dipulihkan dari DB — `material_price_history` KOSONG (0 baris, fitur history gak jalan), gak ada PO Adi Fortune buat 2 ketebalan itu. 3mm aman (ada PO Adi Fortune @740k, kebetulan sama dgn LOGAM). Perlu quote ulang ke Adi Fortune, terus isi ke `material_suppliers`.
+2. **Drop kolom `materials.supplier`** setelah yakin gak ada pembaca tersisa (Stage 4 — belum dikerjakan; kolom masih ada buat jaga-jaga).
+3. **`material_price_history` kosong** — PUT /materials nulis history saat harga_beli berubah tapi tabel tetap 0 baris; kemungkinan write gagal senyap (`.catch(()=>{})`). Perlu diselidiki terpisah.
+4. Guard rail duplikat nama material: pesan error sebaiknya arahin ke "pakai Kelola Harga Supplier" biar CS gak overwrite lagi.
+
+Lihat juga [[project_pengadaan]] (avg_cost weighted average dari GR) dan [[project_order_cost_model]] (COGS pakai avg_cost).
