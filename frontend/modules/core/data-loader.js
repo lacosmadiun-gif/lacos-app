@@ -48,6 +48,7 @@
                 m1: sets.margin1 ?? 30,
                 m2: sets.margin2 ?? 40,
                 m3: sets.margin3 ?? 50,
+                cbp: sets.calc_box_params || { cutting_rate: 4000, round_minutes: 5, round_price: 1000 },
               };
             await loadTemplates();
             await loadProducts();

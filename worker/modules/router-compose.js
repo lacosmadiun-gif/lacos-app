@@ -39,6 +39,8 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleLabels,
     handleNotifications,
     handleNotificationRead,
+    handleCalcConfigs,
+    handleCalcLetterWidth,
   } = handlers;
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
@@ -60,6 +62,11 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const tmplMatch = path.match(/^\/templates(?:\/([^/]+))?$/);
   if (tmplMatch) return handleTemplates(request, env, origin, tmplMatch[1]);
+
+  if (path === '/calc/letter-width') return handleCalcLetterWidth(request, env, origin);
+
+  const calcCfgMatch = path.match(/^\/calc-configs(?:\/([^/]+))?$/);
+  if (calcCfgMatch) return handleCalcConfigs(request, env, origin, calcCfgMatch[1], user);
 
   const prodMatch = path.match(/^\/products(?:\/([^/]+))?$/);
   if (prodMatch) return handleProducts(request, env, origin, prodMatch[1]);

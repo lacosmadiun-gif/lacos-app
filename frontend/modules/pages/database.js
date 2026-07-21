@@ -185,9 +185,10 @@
                   </td></tr>`
                 : '';
               // Bug #2 (opsi A): kolom Harga tampilkan harga supplier default (aktual) jika ada;
-              // harga_beli tetap acuan quoting (subline "acuan"), tidak di-overwrite.
+              // harga_beli tetap acuan quoting internal, tapi subline "acuan" dihilangkan
+              // karena noise saat list data numpuk.
               const hargaCell = m.sh != null
-                ? `<td class="tdr"><div style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:1px"><span style="font-weight:700">${idrN(m.sh)}</span>${m.h ? `<span style="font-size:9.5px;color:var(--text3)">acuan ${idrN(m.h)}</span>` : ''}</div></td>`
+                ? `<td class="tdr"><span style="font-weight:700">${idrN(m.sh)}</span></td>`
                 : `<td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--warning);font-weight:700">?</span>'}</td>`;
 
               let stokCell;

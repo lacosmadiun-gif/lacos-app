@@ -16,6 +16,7 @@
 - [Modul Pengadaan](project_pengadaan.md) — rules lifecycle void PO/GR, rollback behavior
 - [Modul Keuangan](project_keuangan.md) — gap frontend open (K6/K7/K8/K11/K13/K15), batasan ref_id/routing
 - [Modul Produk](project_produk.md) — batasan hpp auto-calc, struktur PRODUCT_VARIANTS/FINISHING_OPTIONS
+- [Calculator Baru — Channel Letter/Neonbox/Box](project_calculator_baru.md) — tab baru di Calculator, calc_price_configs, font-metrics HPP, follow-up admin link material/resep
 
 ## Webapp Desktop — Arsitektur & Keputusan Desain
 - [Frontend Architecture](project_frontend_architecture.md) — modular JS, boot rules, batasan keras loader (wajib baca sebelum ubah module-manifest)

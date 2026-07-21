@@ -773,26 +773,49 @@
             }
           }
 
-          function saveAsProduct() {
+          // Registry save-builder per tab Calculator — "umum" (bahan×area, dari
+          // calculator.js) dipertahankan sama persis; tab baru (Channel Letter/Neonbox/
+          // Box) daftar builder-nya sendiri dari file masing2 (window._calcTabSaveBuilders).
+          // Semua builder mengembalikan {nama, satuan, lebar, tinggi, hpp, defaultHargaJual, jumlah_pcs, items}
+          // atau null (builder sudah tampilkan toast error sendiri) supaya modal simpan-produk
+          // yang sama dipakai lintas tab tanpa duplikasi markup.
+          window._calcTabSaveBuilders = window._calcTabSaveBuilders || {};
+          let _calcPendingSave = null;
+
+          function _buildUmumSavePayload() {
             if (!calcRows.length) {
               toast('Tambahkan bahan dulu', 'error');
-              return;
+              return null;
             }
             const nama = document.getElementById('calc-nama').value.trim();
             let totalProp = 0;
-            calcRows.forEach((r) => {
+            const items = calcRows.map(({ id, ...r }) => {
               const c = calcRowCosts(r);
               totalProp += c.prop || 0;
+              return { ...r, snap_prop: c.prop || 0, snap_beli: c.beli || 0, snap_qty_beli: c.qtyBeliSat || '—' };
             });
             const hjDefault = Math.ceil((totalProp / (cfg.m3 < 100 ? 1 - cfg.m3 / 100 : 1)) / 500) * 500;
-            _saveProdHPP = totalProp;
-            document.getElementById('prod-save-nama').value = nama;
+            return {
+              nama, satuan: _calcSatuanDim, lebar: getLebar() || null, tinggi: getTinggi() || null,
+              hpp: totalProp, defaultHargaJual: hjDefault, jumlah_pcs: getPcs(), items,
+            };
+          }
+          window._calcTabSaveBuilders.umum = _buildUmumSavePayload;
+
+          function saveAsProduct() {
+            const tab = (typeof _calcActiveTab !== 'undefined' && _calcActiveTab) || 'umum';
+            const builder = window._calcTabSaveBuilders[tab] || _buildUmumSavePayload;
+            const staged = builder();
+            if (!staged) return;
+            _calcPendingSave = staged;
+            _saveProdHPP = staged.hpp;
+            document.getElementById('prod-save-nama').value = staged.nama;
             document.getElementById('prod-save-kode').value = _editingProdId ? (PRODUCTS.find(p => p.id === _editingProdId)?.kode_produk || '') : '';
-            document.getElementById('prod-save-hpp').textContent = idr(totalProp);
-            document.getElementById('prod-save-hj').value = hjDefault;
+            document.getElementById('prod-save-hpp').textContent = idr(staged.hpp);
+            document.getElementById('prod-save-hj').value = staged.defaultHargaJual;
             document.getElementById('prod-save-hj-warn').style.display = 'none';
-            document.getElementById('prod-save-hj-fmt').textContent = idr(hjDefault);
-            onSaveHjInput(hjDefault);
+            document.getElementById('prod-save-hj-fmt').textContent = idr(staged.defaultHargaJual);
+            onSaveHjInput(staged.defaultHargaJual);
             // Update button label based on edit mode
             document.getElementById('prod-save-btn').textContent = _editingProdId ? 'Update Produk' : 'Simpan Produk';
             oModal('mo-save-prod');
@@ -810,32 +833,20 @@
               toast('Harga jual harus lebih dari HPP', 'error');
               return;
             }
+            if (!_calcPendingSave) return;
             const btn = document.getElementById('prod-save-btn');
             btn.disabled = true;
             btn.innerHTML = '<span class="spinner"></span>Menyimpan...';
-            let totalProp = 0,
-              totalBeli = 0;
-            const items = calcRows.map(({ id, ...r }) => {
-              const c = calcRowCosts(r);
-              totalProp += c.prop || 0;
-              totalBeli += c.beli || 0;
-              return {
-                ...r,
-                snap_prop: c.prop || 0,
-                snap_beli: c.beli || 0,
-                snap_qty_beli: c.qtyBeliSat || '—',
-              };
-            });
             const payload = {
               nama,
               kode_produk,
-              satuan: _calcSatuanDim,
-              lebar: getLebar() || null,
-              tinggi: getTinggi() || null,
-              hpp: totalProp,
+              satuan: _calcPendingSave.satuan,
+              lebar: _calcPendingSave.lebar,
+              tinggi: _calcPendingSave.tinggi,
+              hpp: _calcPendingSave.hpp,
               harga_jual: hj,
-              jumlah_pcs: getPcs(),
-              items,
+              jumlah_pcs: _calcPendingSave.jumlah_pcs,
+              items: _calcPendingSave.items,
             };
             try {
               if (_editingProdId) {
@@ -843,11 +854,13 @@
                 const idx = PRODUCTS.findIndex((x) => x.id === _editingProdId);
                 if (idx !== -1) PRODUCTS[idx] = s;
                 _editingProdId = null;
+                _calcPendingSave = null;
                 cModal('mo-save-prod');
                 toast('Produk diperbarui');
               } else {
                 const s = await api('POST', '/products', payload);
                 PRODUCTS.unshift(s);
+                _calcPendingSave = null;
                 cModal('mo-save-prod');
                 toast('Produk disimpan');
               }

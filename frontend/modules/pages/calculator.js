@@ -1,4 +1,61 @@
-          // ── CALCULATOR (new) ──
+          // ── CALCULATOR TABS — Umum (bahan×area, default) | Channel Letter | Neonbox | Box ──
+          // Semua tab satu atap (satu halaman, satu hero/breakdown card di kanan yang di-share),
+          // tapi form input & formula tiap tab independen (lihat calculator-*.js). Tab baru
+          // register render/update/save-builder-nya sendiri; calculator.js cuma switch DOM.
+          let _calcActiveTab = 'umum';
+          const _CALC_TAB_LABELS = {
+            umum: 'Umum', channel_letter: 'Channel Letter', neonbox: 'Neonbox', box: 'Box Akrilik',
+          };
+          async function calcSetTab(tab) {
+            if (!_CALC_TAB_LABELS[tab]) return;
+            _calcActiveTab = tab;
+            document.querySelectorAll('.calc-tab-btn').forEach((p) =>
+              p.classList.toggle('on', p.dataset.tab === tab));
+            Object.keys(_CALC_TAB_LABELS).forEach((t) => {
+              const el = document.getElementById('calc-tab-' + t);
+              if (el) el.style.display = t === tab ? '' : 'none';
+            });
+            // Template & margin picker cuma relevan utk tab Umum — tab lain punya harga
+            // jual sendiri dari tabel jenis (Channel Letter/Neonbox) atau margin per-fabrikasi (Box).
+            const tmplBtn = document.getElementById('calc-tmpl-btn');
+            if (tmplBtn) tmplBtn.style.display = tab === 'umum' ? '' : 'none';
+            const marginPicker = document.querySelector('.calc-margin-picker');
+            if (marginPicker) marginPicker.style.display = tab === 'umum' ? '' : 'none';
+            if (tab !== 'umum') await loadCalcConfigs();
+            if (tab === 'umum') { rCalc(); uCalc(); }
+            else if (tab === 'channel_letter' && typeof rClTab === 'function') { rClTab(); uClTab(); }
+            else if (tab === 'neonbox' && typeof rNbTab === 'function') { rNbTab(); uNbTab(); }
+            else if (tab === 'box' && typeof rBoxTab === 'function') { rBoxTab(); uBoxTab(); }
+          }
+          // Dipanggil tab non-umum utk update hero/breakdown card yang di-share, tanpa
+          // menduplikasi markup kartu hero per tab.
+          function updateCalcHero({ label, price, meta, profit }) {
+            const heroLabel = document.getElementById('calc-hero-label');
+            const heroPrice = document.getElementById('calc-hero-price');
+            const heroArea = document.getElementById('calc-hero-area');
+            const heroProfit = document.getElementById('calc-hero-profit');
+            if (heroLabel) heroLabel.textContent = label;
+            if (heroPrice) heroPrice.textContent = idr(price || 0);
+            if (heroArea) heroArea.textContent = meta || '';
+            if (heroProfit) heroProfit.textContent = profit != null ? `Profit: ${idr(profit)}` : '';
+          }
+          function updateCalcStats({ hpp, hppSub, breakdownHtml }) {
+            const hppEl = document.getElementById('o-hpp-pcs');
+            if (hppEl) hppEl.textContent = idr(hpp || 0);
+            const areaWrap = document.getElementById('o-hpp-area');
+            if (areaWrap) areaWrap.style.display = 'none';
+            const noAreaWrap = document.getElementById('o-hpp-noarea');
+            if (noAreaWrap) { noAreaWrap.style.display = 'block'; noAreaWrap.textContent = hppSub || 'cost proporsional'; }
+            const totalEl = document.getElementById('o-hpp-total');
+            if (totalEl) totalEl.textContent = idr(hpp || 0);
+            const beliPcs = document.getElementById('o-beli-pcs');
+            if (beliPcs) beliPcs.textContent = '—';
+            const beliTotal = document.getElementById('o-beli-total');
+            if (beliTotal) beliTotal.textContent = '—';
+            const bd = document.getElementById('c-breakdown');
+            if (bd) bd.innerHTML = breakdownHtml || '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada data.</div>';
+          }
+
           // State
           let calcRows = [],
             calcRId = 0,

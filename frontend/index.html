@@ -82,7 +82,7 @@
         <span class="ni-label">Penjualan</span>
       </div>
       <div class="ni" data-perm="timeline" onclick="go('timeline')" title="Timeline">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h.01"/><path d="M4 16h.01"/><path d="M4 20h.01"/><path d="M4 4h.01"/><path d="M4 8h.01"/><path d="M9.414 13.414a2 2 0 0 0 1.414.586H19a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-8.172a2 2 0 0 0-1.414.586L8 12z"/><path d="M9.414 21.414a2 2 0 0 0 1.414.586H19a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-8.172a2 2 0 0 0-1.414.586L8 20z"/><path d="M9.414 5.414A2 2 0 0 0 10.828 6H19a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1h-8.172a2 2 0 0 0-1.414.586L8 4z"/></svg>
         <span class="ni-label">Timeline</span>
       </div>
 
@@ -769,7 +769,7 @@
                   flex-wrap: wrap;
                   align-items: center;
                 ">
-              <button class="btn btn-ghost btn-sm" onclick="openTemplateList()">
+              <button class="btn btn-ghost btn-sm" id="calc-tmpl-btn" onclick="openTemplateList()">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
                 Template
               </button>
@@ -784,53 +784,109 @@
             </div>
           </div>
 
+          <div class="mode-toggle stagger" style="flex-wrap:wrap;margin-bottom:12px">
+            <button class="mode-btn calc-tab-btn on" data-tab="umum" onclick="calcSetTab('umum')">Umum</button>
+            <button class="mode-btn calc-tab-btn" data-tab="channel_letter" onclick="calcSetTab('channel_letter')">Channel Letter</button>
+            <button class="mode-btn calc-tab-btn" data-tab="neonbox" onclick="calcSetTab('neonbox')">Neonbox</button>
+            <button class="mode-btn calc-tab-btn" data-tab="box" onclick="calcSetTab('box')">Box Akrilik</button>
+          </div>
+
           <div class="calc-layout stagger">
             <div class="calc-main">
               <div class="calc-card" style="margin-bottom:12px">
-                <div class="calc-product-band">
-                  <div class="fld" style="margin:0">
-                    <label>Nama Produk</label>
-                    <input class="inp" id="calc-nama" placeholder="Neonbox Akrilik Satu Sisi" />
-                  </div>
-                  <div class="fld" style="margin:0">
-                    <label>Satuan</label>
-                    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-top:2px" id="calc-sat-pills"></div>
-                  </div>
-                  <div id="calc-dimensi-wrap" class="calc-dim-wrap">
-                    <div class="fld">
-                      <label id="calc-lebar-lbl">Lebar (cm)</label>
-                      <input type="number" class="inp" id="calc-lebar" placeholder="0" min="0" oninput="onDimensiChange()" />
-                    </div>
-                    <div class="fld">
-                      <label id="calc-tinggi-lbl">Tinggi (cm)</label>
-                      <input type="number" class="inp" id="calc-tinggi" placeholder="0" min="0" oninput="onDimensiChange()" />
-                    </div>
-                  </div>
-                </div>
-                <div class="calc-mode-hint" id="calc-mode-hint">
-                  Auto memakai luas produk untuk qty bahan area. Manual dipakai untuk bahan yang jumlahnya diisi sendiri.
+                <div class="fld" style="margin:0">
+                  <label>Nama Produk</label>
+                  <input class="inp" id="calc-nama" placeholder="Neonbox Akrilik Satu Sisi" />
                 </div>
               </div>
 
-              <div class="calc-card calc-material-card">
-                <div class="ch">
-                  <div>
-                    <div class="ctitle">Daftar Bahan</div>
-                    <div class="csub">Pilih bahan, mode qty, satuan pakai, dan cek HPP per baris.</div>
+              <div id="calc-tab-umum">
+                <div class="calc-card" style="margin-bottom:12px">
+                  <div class="calc-product-band">
+                    <div class="fld" style="margin:0">
+                      <label>Satuan</label>
+                      <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-top:2px" id="calc-sat-pills"></div>
+                    </div>
+                    <div id="calc-dimensi-wrap" class="calc-dim-wrap">
+                      <div class="fld">
+                        <label id="calc-lebar-lbl">Lebar (cm)</label>
+                        <input type="number" class="inp" id="calc-lebar" placeholder="0" min="0" oninput="onDimensiChange()" />
+                      </div>
+                      <div class="fld">
+                        <label id="calc-tinggi-lbl">Tinggi (cm)</label>
+                        <input type="number" class="inp" id="calc-tinggi" placeholder="0" min="0" oninput="onDimensiChange()" />
+                      </div>
+                    </div>
                   </div>
-                  <button class="btn btn-acc btn-sm" onclick="addRow()">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                    Tambah Bahan
-                  </button>
+                  <div class="calc-mode-hint" id="calc-mode-hint">
+                    Auto memakai luas produk untuk qty bahan area. Manual dipakai untuk bahan yang jumlahnya diisi sendiri.
+                  </div>
                 </div>
-                <div class="calc-row-head">
-                  <span>Bahan</span>
-                  <span>Mode Qty</span>
-                  <span>Qty dan Satuan</span>
-                  <span style="text-align:right">HPP</span>
-                  <span></span>
+
+                <div class="calc-card calc-material-card">
+                  <div class="ch">
+                    <div>
+                      <div class="ctitle">Daftar Bahan</div>
+                      <div class="csub">Pilih bahan, mode qty, satuan pakai, dan cek HPP per baris.</div>
+                    </div>
+                    <button class="btn btn-acc btn-sm" onclick="addRow()">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                      Tambah Bahan
+                    </button>
+                  </div>
+                  <div class="calc-row-head">
+                    <span>Bahan</span>
+                    <span>Mode Qty</span>
+                    <span>Qty dan Satuan</span>
+                    <span style="text-align:right">HPP</span>
+                    <span></span>
+                  </div>
+                  <div id="c-rows"></div>
                 </div>
-                <div id="c-rows"></div>
+              </div>
+
+              <div id="calc-tab-channel_letter" style="display:none">
+                <div class="calc-card calc-material-card">
+                  <div class="ch">
+                    <div>
+                      <div class="ctitle">Channel Letter</div>
+                      <div class="csub">Harga jual: jumlah huruf × tinggi × harga jenis. HPP pakai lebar huruf asli (font-metrics) supaya huruf sempit vs lebar beda biaya.</div>
+                    </div>
+                    <button class="btn btn-acc btn-sm" onclick="addClRow()">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                      Tambah Baris
+                    </button>
+                  </div>
+                  <div id="ccl-rows"></div>
+                </div>
+              </div>
+
+              <div id="calc-tab-neonbox" style="display:none">
+                <div class="calc-card calc-material-card">
+                  <div class="ch">
+                    <div>
+                      <div class="ctitle">Neonbox</div>
+                      <div class="csub">Harga jual: panjang × lebar × harga jenis finishing. HPP dituntun dari resep produk (Calculator Umum) yang ditautkan per jenis di Settings.</div>
+                    </div>
+                    <button class="btn btn-acc btn-sm" onclick="addNbRow()">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                      Tambah Baris
+                    </button>
+                  </div>
+                  <div id="cnb-rows"></div>
+                </div>
+              </div>
+
+              <div id="calc-tab-box" style="display:none">
+                <div class="calc-card calc-material-card">
+                  <div class="ch">
+                    <div>
+                      <div class="ctitle">Box Akrilik</div>
+                      <div class="csub">Modal bahan + jasa cutting + jasa fabrikasi, margin mengikuti tipe fabrikasi.</div>
+                    </div>
+                  </div>
+                  <div id="cbox-form"></div>
+                </div>
               </div>
             </div>
 
@@ -1552,6 +1608,13 @@
                 <span class="tag tg">Terhubung</span>
               </div>
             </div>
+          </div>
+
+          <!-- Konfigurasi Kalkulator (Channel Letter / Neonbox / Box) — Admin only -->
+          <div class="card stagger" id="calc-cfg-admin-card" style="display:none;margin-bottom:16px">
+            <div class="ctitle">Konfigurasi Kalkulator</div>
+            <div class="csub" style="margin-bottom:6px">Harga & parameter Channel Letter, Neonbox, Box Akrilik — admin only</div>
+            <div id="calc-cfg-admin-body"></div>
           </div>
 
           <!-- Export, Import & Tools -->
@@ -3595,8 +3658,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260721-multi-supplier-gap"></script>
-        <script src="./modules/module-loader.js?v=20260721-multi-supplier-gap"></script>
+        <script src="./modules/module-manifest.js?v=20260721-calc-channel-neonbox-box"></script>
+        <script src="./modules/module-loader.js?v=20260721-calc-channel-neonbox-box"></script>
 
 </body>
 

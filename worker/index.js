@@ -889,6 +889,66 @@ async function handleSettings(request, env, origin) {
   }
   return err('Method tidak diizinkan', 405, origin);
 }
+// GET terbuka untuk semua user authed (dipakai Calculator utk quote), write admin-only
+// (per keputusan bisnis: harga2 ini sensitif, hanya admin yg boleh ubah dari Settings).
+async function handleCalcConfigs(request, env, origin, id, user) {
+  const method = request.method;
+
+  if (method === 'GET' && !id) {
+    const { ok: o, data } = await sbFetch(env, '/calc_price_configs?order=calc_type.asc,sort_order.asc');
+    if (!o) return err('Gagal ambil calc configs', 500, origin);
+    return ok(data, origin);
+  }
+  if (!hasPermission(user, 'all')) return err('Forbidden — hanya admin', 403, origin);
+  if (method === 'POST') {
+    const body = await request.json();
+    const { ok: o, data } = await sbFetch(env, '/calc_price_configs', {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal simpan calc config', 500, origin);
+    return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+  }
+  if (method === 'PUT' && id) {
+    const body = await request.json();
+    body.updated_at = new Date().toISOString();
+    const { ok: o, data } = await sbFetch(env, `/calc_price_configs?id=eq.${id}`, {
+      method: 'PATCH', body: JSON.stringify(body),
+    });
+    if (!o) return err('Gagal update calc config', 500, origin);
+    return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+  if (method === 'DELETE' && id) {
+    const { ok: o } = await sbFetch(env, `/calc_price_configs?id=eq.${id}`, { method: 'DELETE' });
+    if (!o) return err('Gagal hapus calc config', 500, origin);
+    return ok({ ok: true }, origin);
+  }
+  return err('Method tidak diizinkan', 405, origin);
+}
+
+// POST /calc/letter-width — estimasi lebar total teks (cm) pakai font-metrics asli
+// (reuse mesin opentype yang sama dgn neon simulator) utk HPP Channel Letter yang
+// membedakan huruf sempit ("I") vs lebar ("W") pada tinggi yang sama, bukan flat rate.
+async function handleCalcLetterWidth(request, env, origin) {
+  if (request.method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+  try {
+    const body = await request.json().catch(() => ({}));
+    const { text, heightCm, fontKey } = body || {};
+    const key = fontKey && _NEON_FONT_MAP[fontKey] ? fontKey : 'Montserrat';
+    if (!text || !(Number(heightCm) > 0)) return err('text dan heightCm wajib diisi', 400, origin);
+    const otFont = await _loadNeonFontServer(key);
+    const scale = Number(heightCm) / _neonCapHeight(otFont);
+    let widthCm = 0;
+    for (const char of [...String(text)]) {
+      if (char === ' ') continue;
+      const g = otFont.charToGlyph(char);
+      if (g) widthCm += (g.advanceWidth || 0) * scale;
+    }
+    return ok({ widthCm: Math.round(widthCm * 100) / 100, fontKey: key }, origin);
+  } catch (e) {
+    return err('Gagal hitung lebar huruf: ' + e.message, 500, origin);
+  }
+}
+
 async function handleTemplates(request, env, origin, id) {
   const method = request.method;
 
@@ -2763,6 +2823,8 @@ ATURAN:
         handleDataDump,
         handleSettings,
         handleTemplates,
+        handleCalcConfigs,
+        handleCalcLetterWidth,
         handleProducts,
         handleCustomers,
         handleOrderTimeline,

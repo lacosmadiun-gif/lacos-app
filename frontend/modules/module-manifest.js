@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260721-multi-supplier-gap';
+  globalScope.APP_MODULE_VERSION = '20260721-calc-channel-neonbox-box';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -104,7 +104,14 @@
       'pages/payables.js',
     ],
     settings: [
+      'pages/calculator-configs.js', // dipakai section admin "Konfigurasi Kalkulator" di bawah
       'pages/settings.js',
+    ],
+    calc: [
+      'pages/calculator-configs.js',
+      'pages/calculator-channel-letter.js',
+      'pages/calculator-neonbox.js',
+      'pages/calculator-box.js',
     ],
   };
 })(window);
