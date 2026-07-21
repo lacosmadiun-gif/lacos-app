@@ -17,21 +17,28 @@
     if (loadedScripts.has(path)) return Promise.resolve();
     if (loadingScripts.has(path)) return loadingScripts.get(path);
 
-    const promise = new Promise((resolve, reject) => {
-      const script = documentRef.createElement('script');
-      script.src = moduleUrl(path);
-      script.async = false;
-      script.onload = () => {
-        loadedScripts.add(path);
-        loadingScripts.delete(path);
-        resolve();
-      };
-      script.onerror = () => {
-        loadingScripts.delete(path);
-        reject(new Error(`Failed to load frontend module: ${path}`));
-      };
-      documentRef.body.appendChild(script);
-    }).then(() => undefined);
+    function attempt(bust) {
+      return new Promise((resolve, reject) => {
+        const script = documentRef.createElement('script');
+        // Retry pakai cache-bust unik supaya tidak kena cache negatif CDN/browser dari
+        // percobaan gagal (mis. race saat CF Pages mid-deploy) — 1 blip tidak bikin
+        // halaman lazy-load rusak permanen sampai reload.
+        let src = moduleUrl(path);
+        if (bust) src += (src.indexOf('?') === -1 ? '?' : '&') + '_r=' + Date.now();
+        script.src = src;
+        script.async = false;
+        script.onload = () => resolve();
+        script.onerror = () => { script.remove(); reject(new Error(`Failed to load frontend module: ${path}`)); };
+        documentRef.body.appendChild(script);
+      });
+    }
+
+    const promise = attempt(false)
+      .catch(() => new Promise(r => setTimeout(r, 400)).then(() => attempt(true)))
+      .then(
+        () => { loadedScripts.add(path); loadingScripts.delete(path); },
+        (e) => { loadingScripts.delete(path); throw e; }
+      );
 
     loadingScripts.set(path, promise);
     return promise;
