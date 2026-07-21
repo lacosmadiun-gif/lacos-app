@@ -1,15 +1,8 @@
           // ── DASHBOARD ──
-          let _dashPeriod = 'this_month';
-
-          function setDashPeriod(el, period) {
-            document.querySelectorAll('#page-dash .pchip').forEach(c => c.classList.remove('on'));
-            el.classList.add('on');
-            _dashPeriod = period;
-            const lbl = { this_month: 'Bulan Ini', last_month: 'Bulan Lalu', '30d': '30 Hari' }[period] || 'Bulan Ini';
-            const plEl = document.getElementById('d-omzet-period-lbl');
-            if (plEl) plEl.textContent = lbl;
-            rDashFinance();
-          }
+          // Period finance dikunci ke bulan ini — picker Bulan Ini/Lalu/30 Hari dihapus
+          // karena tiap ganti period nembak /finance/pl + /finance/cashflow (2 query
+          // berat) ke Supabase gratisan. Cukup 1x fetch bulan ini saat dashboard dibuka.
+          const _dashPeriod = 'this_month';
 
           function getDashRole() {
             const role = String(_userRole || '').toLowerCase();
@@ -167,6 +160,21 @@
             _dashResizeRaf = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
           }
 
+          // ResizeObserver di grid — jaring pengaman: chart selalu refit tiap grid/card
+          // berubah ukuran (resize card, toggle sidebar, dsb), bukan cuma pas event
+          // yang kita dispatch manual. Debounced biar nggak spam re-render pas drag.
+          let _dashGridRO = null;
+          let _dashROdebounce = 0;
+          function _dashObserveGrid() {
+            const container = document.getElementById('dash-blocks');
+            if (!container || _dashGridRO || typeof ResizeObserver === 'undefined') return;
+            _dashGridRO = new ResizeObserver(() => {
+              clearTimeout(_dashROdebounce);
+              _dashROdebounce = setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+            });
+            _dashGridRO.observe(container);
+          }
+
           function dashRenderBlockControls() {
             const container = document.getElementById('dash-blocks');
             if (!container) return;
@@ -262,6 +270,8 @@
             _dashDrag = { el, id, ghost, offX: e.clientX - rect.left, offY: e.clientY - rect.top };
             window.addEventListener('pointermove', _dashOnDragMove);
             window.addEventListener('pointerup', _dashOnDragEnd);
+            window.addEventListener('pointercancel', _dashOnDragEnd);
+            window.addEventListener('blur', _dashOnDragEnd); // alt+tab / kehilangan fokus di tengah drag → jangan biarin ghost nyangkut
           }
           function _dashOnDragMove(e) {
             if (!_dashDrag) return;
@@ -284,11 +294,14 @@
             document.body.classList.remove('dash-dragging');
             window.removeEventListener('pointermove', _dashOnDragMove);
             window.removeEventListener('pointerup', _dashOnDragEnd);
+            window.removeEventListener('pointercancel', _dashOnDragEnd);
+            window.removeEventListener('blur', _dashOnDragEnd);
             const order = [...container.querySelectorAll('.dash-block')].map(el => el.getAttribute('data-block'));
             const layout = _dashLoadLayout();
             layout.order = order;
             _dashSaveLayout(layout);
             _dashDrag = null;
+            _dashRefitCharts();
           }
 
           function _dashStartResize(e, el) {
@@ -302,8 +315,11 @@
             const rowH = parseFloat(getComputedStyle(container).gridAutoRows) || 78;
             const cellW = (container.clientWidth - gap * (DASH_COLS - 1)) / DASH_COLS;
             _dashResize = { el, id, startX: e.clientX, startY: e.clientY, startCol: span.col, startRow: span.row, cellW: cellW + gap, cellH: rowH + gap };
+            if (e.pointerId != null && el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
             window.addEventListener('pointermove', _dashOnResizeMove);
             window.addEventListener('pointerup', _dashOnResizeEnd);
+            window.addEventListener('pointercancel', _dashOnResizeEnd);
+            window.addEventListener('blur', _dashOnResizeEnd);
           }
           function _dashOnResizeMove(e) {
             if (!_dashResize) return;
@@ -313,7 +329,8 @@
             _dashResize.el.style.gridColumn = `span ${col}`;
             _dashResize.el.style.gridRow = `span ${row}`;
             _dashResize._col = col; _dashResize._row = row;
-            _dashRefitCharts();
+            // NB: chart TIDAK di-refit tiap move (dispatch resize per-move = janky/berat) —
+            // grid update live udah kasih feedback halus, chart refit sekali pas selesai.
           }
           function _dashOnResizeEnd() {
             if (!_dashResize) return;
@@ -322,6 +339,8 @@
             _dashSaveLayout(layout);
             window.removeEventListener('pointermove', _dashOnResizeMove);
             window.removeEventListener('pointerup', _dashOnResizeEnd);
+            window.removeEventListener('pointercancel', _dashOnResizeEnd);
+            window.removeEventListener('blur', _dashOnResizeEnd);
             _dashResize = null;
             _dashRefitCharts();
           }
@@ -528,6 +547,9 @@
                 colors,
                 plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
                 legend: { show: true, position: 'top', horizontalAlign: 'left' },
+                // y-axis pakai format ringkas (Rp jt/rb) — angka mentah "20000000" kepanjangan,
+                // numpuk jadi blob pas card compact. tickAmount dibatasi biar label nggak padat.
+                yaxis: { labels: { formatter: (v) => idrK(v) }, tickAmount: 4, forceNiceScale: true },
                 tooltip: { y: { formatter: (v) => idrK(v) } },
               });
               _dashCashflowChart.render();
@@ -590,8 +612,6 @@
 
           function rDashRoleLayout(role = getDashRole()) {
             const finance = dashCanSeeFinance(role);
-            const period = document.getElementById('d-period-bar');
-            if (period) period.style.display = finance ? '' : 'none';
             const trendBtn = document.querySelector('#d-trend-card .btn');
             const labels = {
               admin: {
@@ -737,6 +757,7 @@
 
           function rDash() {
             dashApplyLayout(); // urutan & visibilitas custom user (localStorage) — sebelum apa pun dirender
+            _dashObserveGrid();
             const role = getDashRole();
             rDashRoleLayout(role);
             const now = new Date();

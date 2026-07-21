@@ -1353,8 +1353,9 @@
     .dash-ov-resize:hover { opacity: 1; }
     .dash-drag-src { opacity: .35; }
     body.dash-dragging { cursor: grabbing; user-select: none; }
-    .dash-ghost { position: fixed; z-index: 9999; pointer-events: none; box-shadow: var(--shadow-lg); opacity: .95; }
-    .dash-ghost > .card { outline: 1px solid var(--accent); }
+    .dash-ghost { position: fixed; z-index: 9999; pointer-events: none; border-radius: var(--r-sm); box-shadow: var(--shadow-lg); opacity: .97; }
+    /* box-shadow (bukan outline) biar ngikut border-radius — outline selalu kotak. */
+    .dash-ghost > .card { border-radius: var(--r-sm); box-shadow: 0 0 0 2px var(--accent); }
     .pipeline { display: flex; flex-direction: column; gap: var(--space-5); }
     .ps { display: flex; align-items: center; justify-content: space-between; padding: 7px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); transition: all var(--dur-150); }
     .ps:hover { border-color: var(--border2); background: var(--card2); }
