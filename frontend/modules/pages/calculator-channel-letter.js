@@ -66,6 +66,11 @@
             return { charCount, sellUnit, sell: sellUnit * qty, hppUnit, hpp: hppUnit * qty };
           }
 
+          // Kolom grid tetap + 1 header di atas — dulu tiap baris pakai flex-wrap ad-hoc
+          // (field geser posisi kalau lebar konten beda antar baris). Pola ini menyamakan
+          // dgn .calc-row-head/.calc-item-row yg dipakai tab Umum.
+          const CL_ROW_COLS = 'minmax(0,1.7fr) 80px minmax(0,1.1fr) 56px minmax(0,.9fr) 24px';
+
           function rClTab() {
             const cont = document.getElementById('ccl-rows');
             if (!cont) return;
@@ -74,36 +79,28 @@
               return;
             }
             const jenisOpts = calcCfgByType('channel_letter').map((c) => ({ val: c.id, label: c.nama }));
-            cont.innerHTML = clRows.map((r) => {
+            const headHtml = `<div style="display:grid;grid-template-columns:${CL_ROW_COLS};gap:8px;padding:0 0 8px;border-bottom:1px solid var(--border);color:var(--text3);font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
+      <span>Teks</span><span>Tinggi</span><span>Jenis Huruf</span><span>Qty</span><span style="text-align:right">Harga Jual</span><span></span>
+    </div>`;
+            const rowsHtml = clRows.map((r) => {
               const calc = clRowCalc(r);
               const selId = 'cl-jenis-' + r.id;
               CSEL_ONCHANGE[selId] = (val) => onClRowField(r.id, 'cfgId', val);
-              return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:10px 0;border-bottom:1px solid var(--border)">
-      <div class="fld" style="margin:0;flex:2;min-width:160px">
-        <label>Teks</label>
-        <input class="inp" value="${esc(r.text)}" placeholder="Nama Toko" oninput="onClRowField(${r.id},'text',this.value)">
-      </div>
-      <div class="fld" style="margin:0;width:90px">
-        <label>Tinggi (cm)</label>
-        <input type="number" class="inp" value="${r.tinggi}" min="0" placeholder="0" oninput="onClRowField(${r.id},'tinggi',this.value)">
-      </div>
-      <div class="fld" style="margin:0;flex:1.4;min-width:180px">
-        <label>Jenis Huruf</label>
-        ${_cselHtml(selId, jenisOpts, r.cfgId, 'width:100%')}
-      </div>
-      <div class="fld" style="margin:0;width:64px">
-        <label>Qty</label>
-        <input type="number" class="inp" value="${r.qty}" min="1" oninput="onClRowField(${r.id},'qty',this.value)">
-      </div>
-      <div style="min-width:110px;text-align:right">
-        <div style="font-weight:700;font-size:13px">${idr(calc.sell)}</div>
-        <div style="font-size:10.5px;color:var(--text3)">${calc.charCount} huruf${r.widthLoading ? ' · menghitung lebar...' : ''}</div>
+              return `<div style="display:grid;grid-template-columns:${CL_ROW_COLS};gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)">
+      <input class="inp" style="font-size:12px;padding:6px 8px" value="${esc(r.text)}" placeholder="Nama Toko" oninput="onClRowField(${r.id},'text',this.value)">
+      <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.tinggi}" min="0" placeholder="0" oninput="onClRowField(${r.id},'tinggi',this.value)">
+      ${_cselHtml(selId, jenisOpts, r.cfgId, 'width:100%')}
+      <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.qty}" min="1" oninput="onClRowField(${r.id},'qty',this.value)">
+      <div style="min-width:0;text-align:right">
+        <div style="font-weight:800;font-size:12.5px">${idr(calc.sell)}</div>
+        <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${calc.charCount} huruf${r.widthLoading ? ' · menghitung lebar...' : ''}</div>
       </div>
       <button class="btn-icon" onclick="removeClRow(${r.id})" style="color:var(--accent2)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>`;
             }).join('');
+            cont.innerHTML = headHtml + rowsHtml;
           }
 
           function uClTab() {

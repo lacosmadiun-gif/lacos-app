@@ -36,54 +36,89 @@
             ],
           };
           const CALC_CFG_TYPES = [
-            { key: 'channel_letter', label: 'Channel Letter (Rp/cm per huruf)' },
-            { key: 'neonbox', label: 'Neonbox (Rp/cm²)' },
-            { key: 'box_tebal', label: 'Box — Tebal Bahan (Rp/cm²)' },
-            { key: 'box_fabrikasi', label: 'Box — Fabrikasi' },
+            { key: 'channel_letter', shortLabel: 'Channel Letter', sub: 'Rp per cm per huruf — dipakai untuk hitung HPP channel letter' },
+            { key: 'neonbox', shortLabel: 'Neonbox', sub: 'Rp per cm² per jenis finishing' },
+            { key: 'box_tebal', shortLabel: 'Box — Tebal Bahan', sub: 'Rp per cm² per ketebalan bahan' },
+            { key: 'box_fabrikasi', shortLabel: 'Box — Fabrikasi', sub: 'Flat fee dan margin per tipe fabrikasi' },
           ];
+          // Tab aktif dipilih via sub-tab (mode-toggle) — dulu 4 tipe di-stack sekaligus
+          // dalam 1 card, kerasa "numpuk"; sekarang cuma 1 tipe kelihatan dalam satu waktu,
+          // sama pola dgn tab switcher di halaman Calculator sendiri.
+          let _calcCfgActiveType = 'channel_letter';
+
+          function calcCfgSetTab(type) {
+            _calcCfgActiveType = type;
+            rCalcCfgAdmin();
+          }
+
+          // Kolom grid dinamis per tipe — field meta beda jumlah/lebar per tipe (mis. Neonbox
+          // punya dropdown produk yg lebih lebar dari sekadar angka). Header & baris item pakai
+          // string kolom yang sama persis supaya rata sempurna (pola sama dgn .calc-row-head/
+          // .calc-item-row di Calculator Umum, cuma kolomnya data-driven karena beda per tipe).
+          function _calcCfgGridCols(type) {
+            const metaFields = CALC_CFG_META_FIELDS[type] || [];
+            const metaCols = metaFields.map((f) => f.type === 'product-select' ? 'minmax(140px,1.2fr)' : '108px').join(' ');
+            return `minmax(0,1.4fr) 96px ${metaCols} 56px 60px`.trim();
+          }
 
           function rCalcCfgAdmin() {
             const card = document.getElementById('calc-cfg-admin-card');
             if (!card) return;
             if (!isAdmin()) { card.style.display = 'none'; return; }
             card.style.display = '';
+            const activeType = CALC_CFG_TYPES.find((t) => t.key === _calcCfgActiveType) || CALC_CFG_TYPES[0];
             const cont = document.getElementById('calc-cfg-admin-body');
-            cont.innerHTML = CALC_CFG_TYPES.map((t) => `
-              <div class="set-section-label" style="margin-top:14px">${esc(t.label)}</div>
-              <div id="calc-cfg-list-${t.key}"></div>
-              <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="calcCfgAddNew('${t.key}')">+ Tambah Jenis</button>
-            `).join('');
-            CALC_CFG_TYPES.forEach((t) => rCalcCfgList(t.key));
+            cont.innerHTML = `
+              <div class="mode-toggle" style="margin-bottom:12px;flex-wrap:wrap;height:auto">
+                ${CALC_CFG_TYPES.map((t) => `<button class="mode-btn${t.key === activeType.key ? ' on' : ''}" style="padding:7px 4px" onclick="calcCfgSetTab('${t.key}')">${esc(t.shortLabel)}</button>`).join('')}
+              </div>
+              <div class="csub" style="margin-bottom:10px">${esc(activeType.sub)}</div>
+              <div id="calc-cfg-list-active"></div>
+              <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="calcCfgAddNew('${activeType.key}')">+ Tambah Jenis</button>
+            `;
+            rCalcCfgList(activeType.key);
           }
 
           function rCalcCfgList(type) {
-            const el = document.getElementById('calc-cfg-list-' + type);
-            if (!el) return;
+            const el = document.getElementById('calc-cfg-list-active');
+            if (!el || type !== _calcCfgActiveType) return;
             const rows = CALC_CONFIGS[type] || [];
-            if (!rows.length) { el.innerHTML = '<div class="mini-empty">Belum ada data.</div>'; return; }
             const metaFields = CALC_CFG_META_FIELDS[type] || [];
-            el.innerHTML = rows.map((r) => {
+            const cols = _calcCfgGridCols(type);
+            const headHtml = `<div style="display:grid;grid-template-columns:${cols};gap:8px;padding:8px 10px;background:var(--card2);color:var(--text3);font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
+              <span>Nama</span><span>Harga</span>${metaFields.map((f) => `<span>${esc(f.label)}</span>`).join('')}<span style="text-align:center">Aktif</span><span></span>
+            </div>`;
+            if (!rows.length) {
+              el.innerHTML = `<div style="border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden">${headHtml}<div class="mini-empty" style="padding:16px">Belum ada data.</div></div>`;
+              return;
+            }
+            const rowsHtml = rows.map((r) => {
               const metaInputs = metaFields.map((f) => {
                 const val = r.meta?.[f.key];
                 if (f.type === 'product-select') {
                   const opts = ['<option value="">— tidak ditautkan —</option>']
                     .concat((PRODUCTS || []).map((p) =>
                       `<option value="${p.id}"${String(val) === String(p.id) ? ' selected' : ''}>${esc(p.nama)}</option>`));
-                  return `<div class="fld" style="margin:0;min-width:160px"><label>${esc(f.label)}</label><select class="inp" id="cfgm-${r.id}-${f.key}">${opts.join('')}</select></div>`;
+                  return `<select class="inp" style="font-size:12px;padding:6px 8px" id="cfgm-${r.id}-${f.key}">${opts.join('')}</select>`;
                 }
-                return `<div class="fld" style="margin:0;width:130px"><label>${esc(f.label)}</label><input type="number" step="${f.step || 'any'}" class="inp" id="cfgm-${r.id}-${f.key}" value="${val ?? ''}"></div>`;
+                return `<input type="number" step="${f.step || 'any'}" class="inp" style="font-size:12px;padding:6px 8px" id="cfgm-${r.id}-${f.key}" value="${val ?? ''}">`;
               }).join('');
-              return `<div class="calc-card" style="margin-bottom:8px;padding:10px 12px">
-                <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
-                  <div class="fld" style="margin:0;flex:1;min-width:160px"><label>Nama</label><input class="inp" id="cfgn-${r.id}" value="${esc(r.nama)}"></div>
-                  <div class="fld" style="margin:0;width:110px"><label>Harga</label><input type="number" class="inp" id="cfgh-${r.id}" value="${r.harga}"></div>
-                  ${metaInputs}
-                  <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text3)"><input type="checkbox" id="cfga-${r.id}" ${r.aktif !== false ? 'checked' : ''}> Aktif</label>
-                  <button class="btn btn-acc btn-sm" onclick="calcCfgSave('${type}','${r.id}')">Simpan</button>
-                  <button class="btn btn-danger btn-sm" onclick="calcCfgDelete('${type}','${r.id}')">Hapus</button>
+              return `<div style="display:grid;grid-template-columns:${cols};gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--border)">
+                <input class="inp" style="font-size:12px;padding:6px 8px" id="cfgn-${r.id}" value="${esc(r.nama)}">
+                <input type="number" class="inp" style="font-size:12px;padding:6px 8px" id="cfgh-${r.id}" value="${r.harga}">
+                ${metaInputs}
+                <label style="display:flex;justify-content:center"><input type="checkbox" id="cfga-${r.id}" ${r.aktif !== false ? 'checked' : ''}></label>
+                <div style="display:flex;gap:2px;justify-content:flex-end">
+                  <button class="btn-icon" onclick="calcCfgSave('${type}','${r.id}')" title="Simpan">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                  </button>
+                  <button class="btn-icon" style="color:var(--accent2)" onclick="calcCfgDelete('${type}','${r.id}')" title="Hapus">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
                 </div>
               </div>`;
             }).join('');
+            el.innerHTML = `<div style="border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden">${headHtml}${rowsHtml}</div>`;
           }
 
           async function calcCfgSave(type, id) {

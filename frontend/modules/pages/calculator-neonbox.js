@@ -51,6 +51,9 @@
             return { luasCm2, sellUnit, sell: sellUnit * qty, hppUnit, hpp: hppUnit * qty };
           }
 
+          // Sama dgn Channel Letter: grid kolom tetap + 1 header, bukan flex-wrap ad-hoc.
+          const NB_ROW_COLS = 'minmax(0,.55fr) minmax(0,.55fr) minmax(0,1.3fr) 56px minmax(0,.9fr) 24px';
+
           function rNbTab() {
             const cont = document.getElementById('cnb-rows');
             if (!cont) return;
@@ -59,36 +62,28 @@
               return;
             }
             const jenisOpts = calcCfgByType('neonbox').map((c) => ({ val: c.id, label: c.nama }));
-            cont.innerHTML = nbRows.map((r) => {
+            const headHtml = `<div style="display:grid;grid-template-columns:${NB_ROW_COLS};gap:8px;padding:0 0 8px;border-bottom:1px solid var(--border);color:var(--text3);font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
+      <span>Panjang</span><span>Lebar</span><span>Jenis Finishing</span><span>Qty</span><span style="text-align:right">Harga Jual</span><span></span>
+    </div>`;
+            const rowsHtml = nbRows.map((r) => {
               const calc = nbRowCalc(r);
               const selId = 'nb-jenis-' + r.id;
               CSEL_ONCHANGE[selId] = (val) => onNbRowField(r.id, 'cfgId', val);
-              return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:10px 0;border-bottom:1px solid var(--border)">
-      <div class="fld" style="margin:0;width:90px">
-        <label>Panjang (cm)</label>
-        <input type="number" class="inp" value="${r.panjang}" min="0" placeholder="0" oninput="onNbRowField(${r.id},'panjang',this.value)">
-      </div>
-      <div class="fld" style="margin:0;width:90px">
-        <label>Lebar (cm)</label>
-        <input type="number" class="inp" value="${r.lebar}" min="0" placeholder="0" oninput="onNbRowField(${r.id},'lebar',this.value)">
-      </div>
-      <div class="fld" style="margin:0;flex:1.4;min-width:200px">
-        <label>Jenis Finishing</label>
-        ${_cselHtml(selId, jenisOpts, r.cfgId, 'width:100%')}
-      </div>
-      <div class="fld" style="margin:0;width:64px">
-        <label>Qty</label>
-        <input type="number" class="inp" value="${r.qty}" min="1" oninput="onNbRowField(${r.id},'qty',this.value)">
-      </div>
-      <div style="min-width:110px;text-align:right">
-        <div style="font-weight:700;font-size:13px">${idr(calc.sell)}</div>
-        <div style="font-size:10.5px;color:var(--text3)">${Math.round(calc.luasCm2).toLocaleString('id-ID')} cm²</div>
+              return `<div style="display:grid;grid-template-columns:${NB_ROW_COLS};gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)">
+      <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.panjang}" min="0" placeholder="0" oninput="onNbRowField(${r.id},'panjang',this.value)">
+      <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.lebar}" min="0" placeholder="0" oninput="onNbRowField(${r.id},'lebar',this.value)">
+      ${_cselHtml(selId, jenisOpts, r.cfgId, 'width:100%')}
+      <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.qty}" min="1" oninput="onNbRowField(${r.id},'qty',this.value)">
+      <div style="min-width:0;text-align:right">
+        <div style="font-weight:800;font-size:12.5px">${idr(calc.sell)}</div>
+        <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${Math.round(calc.luasCm2).toLocaleString('id-ID')} cm²</div>
       </div>
       <button class="btn-icon" onclick="removeNbRow(${r.id})" style="color:var(--accent2)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>`;
             }).join('');
+            cont.innerHTML = headHtml + rowsHtml;
           }
 
           function uNbTab() {
