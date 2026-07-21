@@ -37,6 +37,7 @@
                 ${downloadControl}
                 <div style="display:flex;gap:4px;flex-shrink:0">
                   ${openControl}
+                  <button class="btn btn-sm btn-ghost" onclick="renameOrdAttachment(${attIdx})">Ganti Nama</button>
                   <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')">Hapus</button>
                 </div>
               </div>`;
@@ -402,6 +403,66 @@
               },
               'Hapus'
             );
+          }
+
+          function ensureOrdAttRenameModal() {
+            let el = document.getElementById('mo-ord-att-rename');
+            if (el) return el;
+            el = document.createElement('div');
+            el.className = 'overlay';
+            el.id = 'mo-ord-att-rename';
+            el.onclick = (ev) => { if (ev.target === el) cModal('mo-ord-att-rename'); };
+            el.innerHTML = `
+              <div class="modal" style="width:min(420px,94vw)">
+                <div class="mhd">
+                  <div class="mtitle">Ganti Nama Lampiran</div>
+                  <button class="btn-icon" onclick="cModal('mo-ord-att-rename')" title="Tutup" style="width:30px;height:30px">×</button>
+                </div>
+                <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
+                  <input class="inp" id="ord-att-rename-inp" placeholder="Nama file..." maxlength="255"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();saveOrdAttachmentRename();}">
+                  <div style="display:flex;gap:8px">
+                    <button class="btn btn-sm btn-ghost" style="flex:1" onclick="cModal('mo-ord-att-rename')">Batal</button>
+                    <button class="btn btn-sm btn-primary" style="flex:1" onclick="saveOrdAttachmentRename()">Simpan</button>
+                  </div>
+                </div>
+              </div>`;
+            document.body.appendChild(el);
+            return el;
+          }
+
+          let _ordAttRenameIdx = null;
+
+          function renameOrdAttachment(idx) {
+            const a = _ojAttachments[idx];
+            if (!a) return;
+            _ordAttRenameIdx = idx;
+            ensureOrdAttRenameModal();
+            const inp = document.getElementById('ord-att-rename-inp');
+            oModal('mo-ord-att-rename');
+            if (inp) {
+              inp.value = a.file_name || '';
+              setTimeout(() => { inp.focus(); inp.select(); }, 50);
+            }
+          }
+
+          async function saveOrdAttachmentRename() {
+            const idx = _ordAttRenameIdx;
+            const a = _ojAttachments[idx];
+            const inp = document.getElementById('ord-att-rename-inp');
+            const newName = (inp?.value || '').trim();
+            if (!a || !_oj?.id) return;
+            if (!newName) { toast('Nama file wajib diisi', 'warn'); return; }
+            if (newName === a.file_name) { cModal('mo-ord-att-rename'); return; }
+            try {
+              await api('PUT', `/orders/${_oj.id}/attachments/${a.id}`, { file_name: newName });
+              cModal('mo-ord-att-rename');
+              await refreshOrdAttachments();
+              syncTimelineOrderSideData();
+              try { _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || []; } catch {}
+              renderOrdModal();
+              toast('Nama lampiran diubah');
+            } catch { toast('Gagal ubah nama lampiran', 'error'); }
           }
 
           // Paste gambar dari clipboard (Ctrl+V) — ala Trello.

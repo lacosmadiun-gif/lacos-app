@@ -2026,6 +2026,26 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
     return ok({ ok: true }, origin);
   }
 
+  if (method === 'PUT' && attachmentId && attachmentId !== 'reorder') {
+    const body = await request.json().catch(() => null);
+    const fileName = String(body?.file_name || '').trim();
+    if (!fileName) return err('Nama file wajib diisi', 400, origin);
+
+    const q = `/order_attachments?id=eq.${attachmentId}&order_id=eq.${orderId}&is_deleted=eq.false&select=id,file_name`;
+    const attRes = await sbFetch(env, q);
+    const att = attRes.ok && Array.isArray(attRes.data) ? attRes.data[0] : null;
+    if (!att) return err('Lampiran tidak ditemukan', 404, origin);
+
+    const upd = await sbFetch(env, `/order_attachments?id=eq.${attachmentId}&order_id=eq.${orderId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ file_name: fileName }),
+    });
+    if (!upd.ok) return err('Gagal ubah nama lampiran', 500, origin);
+
+    await insertTimeline(env, orderId, user, 'Lampiran diubah nama', null, null, `${att.file_name || '?'} → ${fileName}`);
+    return ok({ ok: true, file_name: fileName }, origin);
+  }
+
   if (method === 'POST' && !attachmentId) {
     let form;
     try {
