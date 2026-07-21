@@ -4946,6 +4946,57 @@
             cursor: not-allowed;
           }
 
+          /* Switcher tab Calculator — beda dari .mode-toggle: TIDAK flex:1 (dulu 4 tombol
+             stretch penuh lebar, kerasa mengganggu), sekarang compact + ikon biar cepet
+             dikenali tanpa baca teks penuh. */
+          .calc-tab-switcher {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            width: fit-content;
+            max-width: 100%;
+            background: var(--card2);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            padding: 4px;
+          }
+
+          .calc-tab-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text3);
+            font-size: var(--fs-11);
+            font-weight: 700;
+            font-family: var(--font);
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all var(--dur-150);
+          }
+
+          .calc-tab-btn svg {
+            flex-shrink: 0;
+          }
+
+          .calc-tab-btn.on {
+            background: var(--accent-dim);
+            color: var(--accent2);
+          }
+
+          .calc-tab-btn:hover:not(.on) {
+            color: var(--text2);
+          }
+
+          @media (max-width: 560px) {
+            .calc-tab-btn span {
+              display: none;
+            }
+          }
+
           .breakdown-row {
             display: grid;
             grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);

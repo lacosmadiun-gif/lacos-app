@@ -784,11 +784,23 @@
             </div>
           </div>
 
-          <div class="mode-toggle stagger" style="flex-wrap:wrap;margin-bottom:12px">
-            <button class="mode-btn calc-tab-btn on" data-tab="umum" onclick="calcSetTab('umum')">Umum</button>
-            <button class="mode-btn calc-tab-btn" data-tab="channel_letter" onclick="calcSetTab('channel_letter')">Channel Letter</button>
-            <button class="mode-btn calc-tab-btn" data-tab="neonbox" onclick="calcSetTab('neonbox')">Neonbox</button>
-            <button class="mode-btn calc-tab-btn" data-tab="box" onclick="calcSetTab('box')">Box Akrilik</button>
+          <div class="calc-tab-switcher stagger" style="margin-bottom:12px">
+            <button class="calc-tab-btn on" data-tab="umum" onclick="calcSetTab('umum')" title="Umum">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Umum</span>
+            </button>
+            <button class="calc-tab-btn" data-tab="channel_letter" onclick="calcSetTab('channel_letter')" title="Channel Letter">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              <span>Channel Letter</span>
+            </button>
+            <button class="calc-tab-btn" data-tab="neonbox" onclick="calcSetTab('neonbox')" title="Neonbox">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>Neonbox</span>
+            </button>
+            <button class="calc-tab-btn" data-tab="box" onclick="calcSetTab('box')" title="Box Akrilik">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7l8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+              <span>Box Akrilik</span>
+            </button>
           </div>
 
           <div class="calc-layout stagger">
@@ -3676,8 +3688,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260721-box-wireframe-iso"></script>
-        <script src="./modules/module-loader.js?v=20260721-box-wireframe-iso"></script>
+        <script src="./modules/module-manifest.js?v=20260722-calc-tab-icons"></script>
+        <script src="./modules/module-loader.js?v=20260722-calc-tab-icons"></script>
 
 </body>
 
