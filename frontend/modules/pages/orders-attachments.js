@@ -24,7 +24,7 @@
               const downloadControl = attUrl
                 ? `<button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${attIdx})" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>`
                 : '';
-              return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
+              return `<div class="ord-att-row" data-att-idx="${attIdx}" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
                 <span style="cursor:grab;color:var(--text3);font-size:14px;flex-shrink:0;user-select:none;line-height:1;touch-action:none" title="Drag untuk ubah urutan" onpointerdown="attDragHandleDown(event,${attIdx})">⠿</span>
                 ${thumbHtml}
                 <div style="min-width:0;flex:1">
@@ -37,8 +37,8 @@
                 ${downloadControl}
                 <div style="display:flex;gap:4px;flex-shrink:0">
                   ${openControl}
-                  <button class="btn btn-sm btn-ghost" onclick="renameOrdAttachment(${attIdx})">Ganti Nama</button>
-                  <button class="btn btn-sm btn-ghost" onclick="delOrdAttachment('${a.id}')">Hapus</button>
+                  <button type="button" class="btn-icon" title="Ganti nama" onclick="renameOrdAttachment(${attIdx}, event)" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+                  <button type="button" class="btn-icon" title="Hapus" onclick="delOrdAttachment('${a.id}')" style="width:26px;height:26px;flex-shrink:0;color:var(--err)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
                 </div>
               </div>`;
             }).join('');
@@ -405,45 +405,68 @@
             );
           }
 
-          function ensureOrdAttRenameModal() {
-            let el = document.getElementById('mo-ord-att-rename');
-            if (el) return el;
-            el = document.createElement('div');
-            el.className = 'overlay';
-            el.id = 'mo-ord-att-rename';
-            el.onclick = (ev) => { if (ev.target === el) cModal('mo-ord-att-rename'); };
-            el.innerHTML = `
-              <div class="modal" style="width:min(420px,94vw)">
-                <div class="mhd">
-                  <div class="mtitle">Ganti Nama Lampiran</div>
-                  <button class="btn-icon" onclick="cModal('mo-ord-att-rename')" title="Tutup" style="width:30px;height:30px">×</button>
-                </div>
-                <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
-                  <input class="inp" id="ord-att-rename-inp" placeholder="Nama file..." maxlength="255"
-                    onkeydown="if(event.key==='Enter'){event.preventDefault();saveOrdAttachmentRename();}">
-                  <div style="display:flex;gap:8px">
-                    <button class="btn btn-sm btn-ghost" style="flex:1" onclick="cModal('mo-ord-att-rename')">Batal</button>
-                    <button class="btn btn-sm btn-primary" style="flex:1" onclick="saveOrdAttachmentRename()">Simpan</button>
-                  </div>
-                </div>
-              </div>`;
-            document.body.appendChild(el);
-            return el;
-          }
-
           let _ordAttRenameIdx = null;
 
-          function renameOrdAttachment(idx) {
+          function closeOrdAttRenamePopover() {
+            const pop = document.getElementById('ord-att-rename-pop');
+            if (pop) pop.remove();
+            document.removeEventListener('mousedown', _ordAttRenamePopOutside, true);
+            document.removeEventListener('keydown', _ordAttRenamePopEsc, true);
+            _ordAttRenameIdx = null;
+          }
+
+          function _ordAttRenamePopOutside(ev) {
+            const pop = document.getElementById('ord-att-rename-pop');
+            if (pop && !pop.contains(ev.target)) closeOrdAttRenamePopover();
+          }
+
+          function _ordAttRenamePopEsc(ev) {
+            if (ev.key === 'Escape') closeOrdAttRenamePopover();
+          }
+
+          function renameOrdAttachment(idx, ev) {
+            ev?.stopPropagation();
+            if (_ordAttRenameIdx === idx) { closeOrdAttRenamePopover(); return; }
+            closeOrdAttRenamePopover();
             const a = _ojAttachments[idx];
             if (!a) return;
             _ordAttRenameIdx = idx;
-            ensureOrdAttRenameModal();
+
+            const rowEl = document.querySelector(`.ord-att-row[data-att-idx="${idx}"]`);
+            const anchorRect = (ev?.currentTarget || rowEl)?.getBoundingClientRect();
+            if (!anchorRect) return;
+
+            const pop = document.createElement('div');
+            pop.id = 'ord-att-rename-pop';
+            pop.className = 'card';
+            pop.style.cssText = 'position:fixed;z-index:var(--z-top);width:min(280px,92vw);padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.22);border:1px solid var(--border2);background:var(--card);border-radius:var(--r-sm)';
+            pop.innerHTML = `
+              <input class="inp" id="ord-att-rename-inp" placeholder="Nama file..." maxlength="255" style="width:100%;box-sizing:border-box"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();saveOrdAttachmentRename();}else if(event.key==='Escape'){closeOrdAttRenamePopover();}">
+              <div style="display:flex;gap:6px;justify-content:flex-end">
+                <button type="button" class="btn-icon" title="Batal" onclick="closeOrdAttRenamePopover()" style="width:26px;height:26px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                <button type="button" class="btn-icon" title="Simpan" onclick="saveOrdAttachmentRename()" style="width:26px;height:26px;color:var(--green)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+              </div>`;
+            document.body.appendChild(pop);
+
+            const popW = pop.offsetWidth || 280;
+            const popH = pop.offsetHeight || 90;
+            let left = anchorRect.right - popW;
+            left = Math.max(8, Math.min(left, window.innerWidth - popW - 8));
+            let top = anchorRect.bottom + 6;
+            if (top + popH > window.innerHeight - 8) top = anchorRect.top - popH - 6;
+            pop.style.left = left + 'px';
+            pop.style.top = top + 'px';
+
             const inp = document.getElementById('ord-att-rename-inp');
-            oModal('mo-ord-att-rename');
             if (inp) {
               inp.value = a.file_name || '';
-              setTimeout(() => { inp.focus(); inp.select(); }, 50);
+              setTimeout(() => { inp.focus(); inp.select(); }, 30);
             }
+            setTimeout(() => {
+              document.addEventListener('mousedown', _ordAttRenamePopOutside, true);
+              document.addEventListener('keydown', _ordAttRenamePopEsc, true);
+            }, 0);
           }
 
           async function saveOrdAttachmentRename() {
@@ -453,10 +476,10 @@
             const newName = (inp?.value || '').trim();
             if (!a || !_oj?.id) return;
             if (!newName) { toast('Nama file wajib diisi', 'warn'); return; }
-            if (newName === a.file_name) { cModal('mo-ord-att-rename'); return; }
+            if (newName === a.file_name) { closeOrdAttRenamePopover(); return; }
             try {
               await api('PUT', `/orders/${_oj.id}/attachments/${a.id}`, { file_name: newName });
-              cModal('mo-ord-att-rename');
+              closeOrdAttRenamePopover();
               await refreshOrdAttachments();
               syncTimelineOrderSideData();
               try { _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || []; } catch {}
