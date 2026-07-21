@@ -89,13 +89,13 @@
             return svg;
           }
 
-          // ── Preview 3D (Three.js) — kamera terkunci sudut 3/4, TIDAK ada OrbitControls/
-          // drag-rotate (keputusan sengaja, bukan keterbatasan). Render cuma 1x tiap dimensi
-          // berubah (bukan requestAnimationFrame loop) — biaya setara render chart statis,
-          // bukan game-loop. Scene/renderer dibuat sekali (module-level _box3d), dipakai ulang
-          // terus — geometry & material lama di-dispose tiap re-render biar gak leak GPU memory.
-          let _box3d = null; // { renderer, scene, camera, canvas, mesh, aspect }
-          const BOX3D_W = 220, BOX3D_H = 190;
+          // ── Preview 3D (Three.js) — WIREFRAME (edges only), kamera ISOMETRIK ASLI (posisi
+          // diagonal (1,1,1) sama rata di 3 sumbu — bukan cuma "mirip 3/4"), TIDAK ada
+          // OrbitControls/drag-rotate (sengaja, bukan keterbatasan). Wireframe dipilih karena
+          // akrilik warnanya macam-macam & sering transparan — solid shaded jadi salah kesan
+          // (kelihatan kayak balok gelap). Render cuma 1x tiap dimensi berubah, bukan
+          // requestAnimationFrame loop. Scene/renderer dibuat sekali (module-level _box3d).
+          let _box3d = null; // { renderer, scene, camera, canvas, container, lines, aspect }
 
           function _boxEnsureThree() {
             return AppModuleLoader.ensureLib(APP_CDN_LIBS.THREE);
@@ -103,30 +103,52 @@
 
           function _box3dEnsureScene(container) {
             if (_box3d) return _box3d;
+            // Resolusi buffer canvas HARUS disamakan dgn ukuran tampil CSS (× devicePixelRatio) —
+            // kalau tidak, browser nge-stretch raster kecil ke box lebih besar dan hasilnya blur.
+            const cssW = Math.max(container.clientWidth || 0, 120);
+            const aspect = 0.86; // tinggi/lebar panel, cukup buat kotak landscape
+            const cssH = Math.round(cssW * aspect);
             const canvas = document.createElement('canvas');
-            canvas.width = BOX3D_W; canvas.height = BOX3D_H;
-            canvas.style.cssText = 'width:100%;height:auto;max-height:' + BOX3D_H + 'px;display:block';
+            canvas.style.cssText = 'width:100%;height:auto;display:block';
             container.appendChild(canvas);
             const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-            renderer.setSize(BOX3D_W, BOX3D_H, false);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(cssW, cssH, true);
             const scene = new THREE.Scene();
-            const aspect = BOX3D_H / BOX3D_W;
             const camera = new THREE.OrthographicCamera(-1, 1, aspect, -aspect, 0.1, 2000);
-            scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-            const dl = new THREE.DirectionalLight(0xffffff, 0.55);
-            dl.position.set(2, 3, 2);
-            scene.add(dl);
-            _box3d = { renderer, scene, camera, canvas, mesh: null, aspect };
+            _box3d = { renderer, scene, camera, canvas, container, lines: null, aspect };
             return _box3d;
           }
 
-          function _box3dDisposeMesh(box3d) {
-            if (!box3d.mesh) return;
-            box3d.scene.remove(box3d.mesh);
-            box3d.mesh.geometry.dispose();
-            (Array.isArray(box3d.mesh.material) ? box3d.mesh.material : [box3d.mesh.material]).forEach((m) => m.dispose());
-            box3d.mesh = null;
+          function _box3dDisposeLines(box3d) {
+            if (!box3d.lines) return;
+            box3d.lines.forEach((obj) => { box3d.scene.remove(obj); obj.geometry.dispose(); obj.material.dispose(); });
+            box3d.lines = null;
+          }
+
+          // 12 edge box, dibangun manual (bukan EdgesGeometry(BoxGeometry)) supaya bisa
+          // pilih-pilih: kalau tutup=Tidak, 4 garis sisi atas digambar redup (bukan solid) —
+          // representasi visual "box masih terbuka" tanpa perlu material solid/shading.
+          function _box3dBuildEdges(p, l, t, tutupYa) {
+            const hw = p / 2, hh = t / 2, hd = l / 2;
+            const c = {
+              A: [-hw, -hh, -hd], B: [hw, -hh, -hd], C: [hw, -hh, hd], D: [-hw, -hh, hd],
+              A2: [-hw, hh, -hd], B2: [hw, hh, -hd], C2: [hw, hh, hd], D2: [-hw, hh, hd],
+            };
+            const bottom = [[c.A, c.B], [c.B, c.C], [c.C, c.D], [c.D, c.A]];
+            const vertical = [[c.A, c.A2], [c.B, c.B2], [c.C, c.C2], [c.D, c.D2]];
+            const top = [[c.A2, c.B2], [c.B2, c.C2], [c.C2, c.D2], [c.D2, c.A2]];
+            return { solid: [...bottom, ...vertical, ...(tutupYa ? top : [])], faint: tutupYa ? [] : top };
+          }
+          function _box3dMakeLineSegments(pairs, color, opacity) {
+            const positions = new Float32Array(pairs.length * 6);
+            pairs.forEach(([a, b], i) => {
+              positions.set([...a, ...b], i * 6);
+            });
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const mat = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+            return new THREE.LineSegments(geo, mat);
           }
 
           async function _boxRender3d(container, p, l, t, tutupYa) {
@@ -139,28 +161,23 @@
             const box3d = _box3dEnsureScene(container);
             container.querySelector('.cbox-3d-empty')?.remove();
             box3d.canvas.style.display = 'block';
-            _box3dDisposeMesh(box3d);
+            _box3dDisposeLines(box3d);
 
-            const geo = new THREE.BoxGeometry(p, t, l);
-            const sideColor = 0x20202e; // ~ var(--card2)
-            const mats = [
-              new THREE.MeshStandardMaterial({ color: sideColor }), // +x
-              new THREE.MeshStandardMaterial({ color: sideColor }), // -x
-              new THREE.MeshStandardMaterial({ color: tutupYa ? 0x2a2a38 : 0x141419, transparent: !tutupYa, opacity: tutupYa ? 1 : 0.3 }), // +y (top/tutup)
-              new THREE.MeshStandardMaterial({ color: sideColor }), // -y (alas)
-              new THREE.MeshStandardMaterial({ color: sideColor }), // +z
-              new THREE.MeshStandardMaterial({ color: sideColor }), // -z
-            ];
-            const mesh = new THREE.Mesh(geo, mats);
-            box3d.scene.add(mesh);
-            box3d.mesh = mesh;
+            const { solid, faint } = _box3dBuildEdges(p, l, t, tutupYa);
+            const accentColor = 0x8b8b9e; // ~ var(--text2), netral spt garis gambar teknis
+            const lines = [_box3dMakeLineSegments(solid, accentColor, 1)];
+            if (faint.length) lines.push(_box3dMakeLineSegments(faint, accentColor, 0.35));
+            lines.forEach((ls) => box3d.scene.add(ls));
+            box3d.lines = lines;
 
-            // Fit kamera ortho ke ukuran box (padding 15%) — sudut 3/4 klasik (1,1,1) diagonal.
+            // Isometrik ASLI: kamera di posisi diagonal sama rata (1,1,1) — 3 sumbu sama
+            // panjang di layar, garis edge box jatuh persis di sudut 30° (bukan kira-kira).
             const maxDim = Math.max(p, l, t) || 1;
             const dist = maxDim * 2.5;
-            box3d.camera.position.set(dist, dist * 0.85, dist);
+            box3d.camera.position.set(dist, dist, dist);
+            box3d.camera.up.set(0, 1, 0);
             box3d.camera.lookAt(0, 0, 0);
-            const half = maxDim * 0.9;
+            const half = maxDim * 0.85;
             box3d.camera.left = -half; box3d.camera.right = half;
             box3d.camera.top = half * box3d.aspect; box3d.camera.bottom = -half * box3d.aspect;
             box3d.camera.updateProjectionMatrix();
