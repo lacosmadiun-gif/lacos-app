@@ -17,12 +17,16 @@
             clearTimeout(_clWidthTimers[id]);
             rClTab(); uClTab();
           }
+          // Field teks (text/tinggi/qty) TIDAK boleh trigger rClTab() — itu nge-innerHTML
+          // ulang semua baris termasuk <input> yang lagi difokus, fokus kabur tiap 1 digit
+          // (bug dilaporkan user). Cukup update kolom harga di baris itu (_clUpdateRowDisplay).
           function onClRowField(id, field, val) {
             const r = clRows.find((x) => x.id === id);
             if (!r) return;
             r[field] = val;
             if (field === 'text' || field === 'tinggi') _clScheduleWidth(id);
-            rClTab(); uClTab();
+            _clUpdateRowDisplay(id);
+            uClTab();
           }
           function _clScheduleWidth(id) {
             clearTimeout(_clWidthTimers[id]);
@@ -32,7 +36,7 @@
             const r = clRows.find((x) => x.id === id);
             if (!r || !r.text || !(parseFloat(r.tinggi) > 0)) return;
             r.widthLoading = true;
-            uClTab();
+            _clUpdateRowDisplay(id); uClTab();
             try {
               const res = await api('POST', '/calc/letter-width', {
                 text: r.text, heightCm: parseFloat(r.tinggi), fontKey: 'Montserrat',
@@ -40,7 +44,7 @@
               if (res && typeof res.widthCm === 'number') r.widthCm = res.widthCm;
             } catch { /* biarkan widthCm terakhir; HPP tetap jalan via fallback ratio */ }
             r.widthLoading = false;
-            rClTab(); uClTab();
+            _clUpdateRowDisplay(id); uClTab();
           }
           function clCharCount(text) {
             return (text || '').replace(/[ ,\-:.]/g, '').length;
@@ -71,6 +75,17 @@
           // dgn .calc-row-head/.calc-item-row yg dipakai tab Umum.
           const CL_ROW_COLS = 'minmax(0,1.7fr) 80px minmax(0,1.1fr) 56px minmax(0,.9fr) 24px';
 
+          function _clPriceHtml(r, calc) {
+            return `<div style="font-weight:800;font-size:12.5px">${idr(calc.sell)}</div>
+        <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${calc.charCount} huruf${r.widthLoading ? ' · menghitung lebar...' : ''}</div>`;
+          }
+          function _clUpdateRowDisplay(id) {
+            const r = clRows.find((x) => x.id === id);
+            const el = document.getElementById('cl-price-' + id);
+            if (!r || !el) return;
+            el.innerHTML = _clPriceHtml(r, clRowCalc(r));
+          }
+
           function rClTab() {
             const cont = document.getElementById('ccl-rows');
             if (!cont) return;
@@ -91,10 +106,7 @@
       <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.tinggi}" min="0" placeholder="0" oninput="onClRowField(${r.id},'tinggi',this.value)">
       ${_cselHtml(selId, jenisOpts, r.cfgId, 'width:100%')}
       <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.qty}" min="1" oninput="onClRowField(${r.id},'qty',this.value)">
-      <div style="min-width:0;text-align:right">
-        <div style="font-weight:800;font-size:12.5px">${idr(calc.sell)}</div>
-        <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${calc.charCount} huruf${r.widthLoading ? ' · menghitung lebar...' : ''}</div>
-      </div>
+      <div id="cl-price-${r.id}" style="min-width:0;text-align:right">${_clPriceHtml(r, calc)}</div>
       <button class="btn-icon" onclick="removeClRow(${r.id})" style="color:var(--accent2)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>

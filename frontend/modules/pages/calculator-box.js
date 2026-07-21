@@ -6,13 +6,19 @@
           // rate/menit. Margin% ditentukan oleh tipe fabrikasi (bukan pilihan bebas staff).
           let _boxState = { p: '', l: '', t: '', tebalId: '', tutup: 'Ya', fabId: '', qty: 1 };
 
+          // Field teks (p/l/t/qty) TIDAK boleh trigger rBoxTab() — itu nge-innerHTML ulang
+          // seluruh form termasuk <input> yang lagi difokus, jadi fokus kabur tiap 1 digit
+          // (bug dilaporkan user). Cukup recompute angka (uBoxTab) + preview SVG.
           function onBoxField(field, val) {
             _boxState[field] = val;
-            rBoxTab(); uBoxTab(); rBoxPreview();
+            uBoxTab(); rBoxPreview();
           }
           function setBoxTutup(val) {
             _boxState.tutup = val;
-            rBoxTab(); uBoxTab(); rBoxPreview();
+            document.querySelectorAll('#cbox-form .calc-mode-toggle-tutup .mode-btn').forEach((b) => {
+              b.classList.toggle('on', b.dataset.v === val);
+            });
+            uBoxTab(); rBoxPreview();
           }
 
           function boxCalc() {
@@ -159,9 +165,9 @@
         </div>
         <div class="fld" style="margin:0">
           <label>Tutup</label>
-          <div class="mode-toggle">
-            <button class="mode-btn ${_boxState.tutup === 'Ya' ? 'on' : ''}" onclick="setBoxTutup('Ya')">Ya</button>
-            <button class="mode-btn ${_boxState.tutup === 'Tidak' ? 'on' : ''}" onclick="setBoxTutup('Tidak')">Tidak</button>
+          <div class="mode-toggle calc-mode-toggle-tutup">
+            <button class="mode-btn ${_boxState.tutup === 'Ya' ? 'on' : ''}" data-v="Ya" onclick="setBoxTutup('Ya')">Ya</button>
+            <button class="mode-btn ${_boxState.tutup === 'Tidak' ? 'on' : ''}" data-v="Tidak" onclick="setBoxTutup('Tidak')">Tidak</button>
           </div>
         </div>
       </div>`;

@@ -15,11 +15,14 @@
             nbRows = nbRows.filter((r) => r.id !== id);
             rNbTab(); uNbTab();
           }
+          // Field teks (panjang/lebar/qty) TIDAK boleh trigger rNbTab() — nge-innerHTML ulang
+          // semua baris termasuk <input> yang lagi difokus, fokus kabur tiap 1 digit (bug
+          // dilaporkan user). Cukup update kolom harga baris itu (_nbUpdateRowDisplay).
           function onNbRowField(id, field, val) {
             const r = nbRows.find((x) => x.id === id);
             if (!r) return;
             r[field] = val;
-            rNbTab(); uNbTab();
+            _nbUpdateRowDisplay(id); uNbTab();
           }
           // Rp/cm² dari resep produk (dibangun via Calculator Umum) — bukan snapshot beku,
           // dihitung ulang tiap kali supaya ikut harga bahan terbaru.
@@ -54,6 +57,17 @@
           // Sama dgn Channel Letter: grid kolom tetap + 1 header, bukan flex-wrap ad-hoc.
           const NB_ROW_COLS = 'minmax(0,.55fr) minmax(0,.55fr) minmax(0,1.3fr) 56px minmax(0,.9fr) 24px';
 
+          function _nbPriceHtml(calc) {
+            return `<div style="font-weight:800;font-size:12.5px">${idr(calc.sell)}</div>
+        <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${Math.round(calc.luasCm2).toLocaleString('id-ID')} cm²</div>`;
+          }
+          function _nbUpdateRowDisplay(id) {
+            const r = nbRows.find((x) => x.id === id);
+            const el = document.getElementById('nb-price-' + id);
+            if (!r || !el) return;
+            el.innerHTML = _nbPriceHtml(nbRowCalc(r));
+          }
+
           function rNbTab() {
             const cont = document.getElementById('cnb-rows');
             if (!cont) return;
@@ -74,10 +88,7 @@
       <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.lebar}" min="0" placeholder="0" oninput="onNbRowField(${r.id},'lebar',this.value)">
       ${_cselHtml(selId, jenisOpts, r.cfgId, 'width:100%')}
       <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.qty}" min="1" oninput="onNbRowField(${r.id},'qty',this.value)">
-      <div style="min-width:0;text-align:right">
-        <div style="font-weight:800;font-size:12.5px">${idr(calc.sell)}</div>
-        <div style="font-size:10.5px;color:var(--text3);margin-top:2px">${Math.round(calc.luasCm2).toLocaleString('id-ID')} cm²</div>
-      </div>
+      <div id="nb-price-${r.id}" style="min-width:0;text-align:right">${_nbPriceHtml(calc)}</div>
       <button class="btn-icon" onclick="removeNbRow(${r.id})" style="color:var(--accent2)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
