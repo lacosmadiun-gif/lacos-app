@@ -23,6 +23,8 @@
               u2: r.unit_2,
               sq: r.stok_qty ?? 0,
               sm: r.stok_min ?? 0,
+              sh: r.supplier_harga ?? null,                       // harga supplier default (aktual, ≠ harga_beli)
+              sup: Array.isArray(r.suppliers) ? r.suppliers : [], // daftar semua supplier material ini
               created_at: r.created_at,
               updated_at: r.updated_at,
             }));

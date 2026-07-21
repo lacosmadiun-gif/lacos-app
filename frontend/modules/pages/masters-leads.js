@@ -32,8 +32,19 @@
             const nm = String(c?.nama || '').toLowerCase();
             return (ORDERS || []).filter(o => o.customer_id === c.id || (!!nm && String(o.customer_nama || '').toLowerCase() === nm));
           }
+          // Semua material yang punya supplier ini di material_suppliers (bukan cuma yang
+          // menjadikannya default). Fallback ke .s untuk material lama yang belum punya .sup.
           function masterSupplierMaterials(s) {
-            return (M || []).filter(m => m.s === s.id || m.s === s.n);
+            return (M || []).filter(m => {
+              const sup = Array.isArray(m.sup) ? m.sup : [];
+              if (sup.length) return sup.some(x => x.supplier_id === s.id || x.supplier_nama === s.n);
+              return m.s === s.id || m.s === s.n;
+            });
+          }
+          // Harga material ini menurut supplier tsb (dari material_suppliers), + flag default.
+          function masterSupplierMatPrice(m, s) {
+            const row = (Array.isArray(m.sup) ? m.sup : []).find(x => x.supplier_id === s.id || x.supplier_nama === s.n);
+            return row ? { harga: row.harga, is_default: !!row.is_default } : null;
           }
           function masterPurchases() {
             try { return Array.isArray(PURCHASES) ? PURCHASES : []; } catch { return []; }
@@ -186,14 +197,22 @@
             const hutang = masterSupplierHutang(s).filter(h => h.status !== 'paid');
             const outstanding = hutang.reduce((sum, h) => sum + (Number(h.remaining_amount) || 0), 0);
             const wa = masterWa(s.k);
-            const matRows = mats.slice(0, 8).map(m => `
+            const matRows = mats.slice(0, 8).map(m => {
+              // Harga = yang supplier ini tawarkan untuk material tsb (bukan harga_beli acuan).
+              const sp = masterSupplierMatPrice(m, s);
+              const priceStr = sp && sp.harga != null ? idr(sp.harga) : (m.h ? idr(m.h) : '-');
+              const defTag = sp && sp.is_default
+                ? ' <span class="tag" style="font-size:8px;padding:1px 5px;background:rgba(34,197,94,.15);color:var(--success)">Default</span>'
+                : '';
+              return `
               <div class="master-list-row">
                 <div class="master-list-main">
-                  <div class="master-list-title">${esc(m.n)}</div>
+                  <div class="master-list-title">${esc(m.n)}${defTag}</div>
                   <div class="master-list-sub">${esc(m.j || '-')} - ${esc(m.u || '-')}</div>
                 </div>
-                <div class="master-list-meta">${m.h ? idr(m.h) : '-'}</div>
-              </div>`).join('');
+                <div class="master-list-meta">${priceStr}</div>
+              </div>`;
+            }).join('');
             const poRows = purchases.slice(0, 6).map(p => `
               <div class="master-list-row" style="cursor:pointer" onclick="cModal('mo-master-detail');openPODetail('${p.id}')">
                 <div class="master-list-main">

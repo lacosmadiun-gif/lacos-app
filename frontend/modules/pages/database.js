@@ -161,20 +161,34 @@
             });
 
             const hasK = m => (m.v1 && m.u1) || (m.v2 && m.u2);
+            const hasSup = m => Array.isArray(m.sup) && m.sup.length > 0;
+            const expandable = m => hasK(m) || hasSup(m);
             document.getElementById('db-tb').innerHTML = list.map((m, i) => {
               const idx = M.indexOf(m);
               const isJasa = m.j === 'jasa';
               const isLow = !isJasa && m.sm > 0 && (m.sq || 0) < m.sm;
               const ageBadge = getStockAgeBadge(m);
               const rid = `dbr-${m.id}`;
-              const expandBtn = hasK(m)
-                ? `<button class="dot-btn" title="Lihat konversi" onclick="toggleDbKonv(this,'${rid}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>`
+              const expandBtn = expandable(m)
+                ? `<button class="dot-btn" title="Detail harga & konversi" onclick="toggleDbKonv(this,'${rid}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></button>`
                 : `<span style="width:28px;display:inline-block"></span>`;
               const k1 = m.v1 && m.u1 ? `1 ${m.u || 'unit'} = ${m.v1} ${m.u1}` : '';
               const k2 = m.v2 && m.u2 ? `1 ${m.u || 'unit'} = ${m.v2} ${m.u2}` : '';
-              const subRow = hasK(m)
-                ? `<tr id="${rid}" style="display:none;background:var(--card2)"><td></td><td colspan="5" style="padding:6px 10px 8px;font-size:11px;color:var(--text3)">${[k1, k2].filter(Boolean).map(k => `<span style="margin-right:16px">Konversi: ${k}</span>`).join('')}</td><td colspan="3"></td></tr>`
+              const konvHtml = [k1, k2].filter(Boolean).map(k => `<span style="margin-right:16px">Konversi: ${k}</span>`).join('');
+              const supHtml = hasSup(m)
+                ? m.sup.map(x => `<span style="margin-right:14px">${esc(x.supplier_nama || '-')}: <b style="color:var(--text2)">${x.harga != null ? idrN(x.harga) : '-'}</b>${x.is_default ? ' <span style="color:var(--success)">(default)</span>' : ''}</span>`).join('')
                 : '';
+              const subRow = expandable(m)
+                ? `<tr id="${rid}" style="display:none;background:var(--card2)"><td></td><td colspan="8" style="padding:7px 10px 9px;font-size:11px;color:var(--text3);line-height:1.9">
+                    ${supHtml ? `<div><span style="color:var(--text2);font-weight:700;text-transform:uppercase;font-size:9.5px;letter-spacing:.4px">Harga Supplier</span> &nbsp; ${supHtml}</div>` : ''}
+                    ${konvHtml ? `<div>${konvHtml}</div>` : ''}
+                  </td></tr>`
+                : '';
+              // Bug #2 (opsi A): kolom Harga tampilkan harga supplier default (aktual) jika ada;
+              // harga_beli tetap acuan quoting (subline "acuan"), tidak di-overwrite.
+              const hargaCell = m.sh != null
+                ? `<td class="tdr"><div style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:1px"><span style="font-weight:700">${idrN(m.sh)}</span>${m.h ? `<span style="font-size:9.5px;color:var(--text3)">acuan ${idrN(m.h)}</span>` : ''}</div></td>`
+                : `<td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--warning);font-weight:700">?</span>'}</td>`;
 
               let stokCell;
               if (isJasa) {
@@ -201,7 +215,7 @@
                 <td class="tdn">${esc(m.n)}</td>
                 <td><span class="badge ${getBadge(m.j)}">${m.j || '-'}</span></td>
                 <td>${m.s ? esc(m.s) : '<span style="color:var(--text3)">-</span>'}</td>
-                <td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--warning);font-weight:700">?</span>'}</td>
+                ${hargaCell}
                 <td style="color:var(--text3);font-weight:600;font-size:11.5px">${m.u || '-'}</td>
                 ${stokCell}
                 <td style="text-align:center">${expandBtn}</td>

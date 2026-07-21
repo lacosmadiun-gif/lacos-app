@@ -154,8 +154,9 @@
             if (m) showSupplierPrices(m.id, m.n);
           }
 
-          // Sinkronkan supplier default terbaru ke array M (.s) supaya daftar material,
-          // header-search, dll langsung ikut berubah tanpa perlu reload penuh.
+          // Sinkronkan snapshot supplier terbaru ke array M (.s/.sh/.sup) supaya daftar material,
+          // reciprocal view di modul Supplier, header-search, dll langsung ikut berubah tanpa
+          // reload penuh. Shape .sup disamakan dengan worker GET /materials.
           function _syncMatDefaultSupplier(list) {
             const mm = (M || []).find((x) => x.id === _suppPriceMatId);
             if (!mm) return;
@@ -163,11 +164,15 @@
             // Fallback ke baris pertama kalau belum ada yang default — samakan dengan worker
             // GET /materials (def = is_default || ms[0]).
             const def = arr.find((r) => r.is_default) || arr[0] || null;
-            const nextS = def ? (def.supplier_nama || null) : null;
-            if (mm.s !== nextS) {
-              mm.s = nextS;
-              if (typeof rDB === 'function') rDB();
-            }
+            mm.s = def ? (def.supplier_nama || null) : null;
+            mm.sh = def ? (def.harga ?? null) : null;
+            mm.sup = arr.map((r) => ({
+              supplier_id: r.supplier_id,
+              supplier_nama: r.supplier_nama || null,
+              harga: r.harga,
+              is_default: !!r.is_default,
+            }));
+            if (typeof rDB === 'function') rDB();
           }
 
           async function showSupplierPrices(matId, matNama) {

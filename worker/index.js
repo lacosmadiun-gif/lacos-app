@@ -654,7 +654,21 @@ async function handleMaterials(request, env, origin, id) {
       const ms = Array.isArray(m.material_suppliers) ? m.material_suppliers : [];
       const def = ms.find((x) => x.is_default) || ms[0] || null;
       const { material_suppliers, ...rest } = m;
-      return { ...rest, supplier: def?.suppliers?.nama ?? null };
+      // Lean list semua supplier material ini (buat reciprocal view di modul Supplier &
+      // enrichment chevron di list bahan baku). `supplier_harga` = harga supplier default —
+      // TERPISAH dari harga_beli (acuan quoting Calculator, tetap tak disentuh).
+      const suppliers = ms.map((x) => ({
+        supplier_id: x.supplier_id,
+        supplier_nama: x.suppliers?.nama ?? null,
+        harga: x.harga,
+        is_default: !!x.is_default,
+      }));
+      return {
+        ...rest,
+        supplier: def?.suppliers?.nama ?? null,
+        supplier_harga: def?.harga ?? null,
+        suppliers,
+      };
     });
     return ok(out, origin);
   }

@@ -79,3 +79,16 @@ Catatan sisa:
 4. Guard rail duplikat nama material: pesan error sebaiknya arahin ke "pakai Kelola Harga Supplier" biar CS gak overwrite lagi.
 
 Lihat juga [[project_pengadaan]] (avg_cost weighted average dari GR) dan [[project_order_cost_model]] (COGS pakai avg_cost).
+
+## Update 2026-07-21 (lanjutan) — Gap multi-supplier pasca-implementasi
+
+Empat gap dilaporkan setelah fitur multi-supplier live. Perbaikan:
+
+- **Reciprocal view (modul Supplier) buta ke non-default.** `masterSupplierMaterials()` dulu filter `m.s` (nama supplier default tunggal) → material dgn ≥2 supplier cuma muncul di bawah default-nya. FIX: worker `GET /materials` sekarang EXPOSE array lean `suppliers[]` (`{supplier_id, supplier_nama, harga, is_default}`) + `supplier_harga` (harga supplier default) per material — sebelumnya array `material_suppliers` diambil tapi DIBUANG (cuma sisa nama default). Perubahan ADDITIVE (field `supplier` string lama tetap; mobile aman abaikan field baru). Frontend `M` map dapat `.sup[]` + `.sh`; `masterSupplierMaterials` filter by membership di `.sup`.
+- **Harga list bahan baku (opsi A, keputusan user).** Kolom Harga tampilkan `.sh` (harga supplier default, aktual) sbg angka utama + `harga_beli` sbg subline "acuan". `harga_beli` TETAP acuan quoting Calculator yang independen — TIDAK di-overwrite saat set default. Fallback ke harga_beli kalau material belum punya supplier.
+- **Chevron enrichment.** Expand row (dulu cuma konversi satuan) sekarang juga list harga per-supplier (default ditandai). Chevron muncul kalau ada konversi ATAU ada supplier.
+- **`neon-fonts.js` gagal load (Katalog).** BUKAN bug persisten — dicek langsung, produksi serve 200. Transient (race saat CF Pages mid-deploy). Mitigasi: `module-loader.js` `loadScript` sekarang retry 1× (delay 400ms) dgn cache-bust `_r=<ts>` — 1 blip network gak bikin halaman lazy-load rusak permanen sampai reload.
+
+`_syncMatDefaultSupplier()` diperluas: sync `.s`/`.sh`/`.sup` sekaligus dari modal Harga Supplier (list update live tanpa reload penuh).
+
+**Deploy:** worker WAJIB `wrangler deploy` (perubahan GET /materials). Frontend auto CF Pages.
