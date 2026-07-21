@@ -469,7 +469,10 @@
                 colors,
                 plotOptions: { bar: { columnWidth: '65%', borderRadius: 3 } },
                 stroke: { width: 0 },
-                legend: { show: true, position: 'top', horizontalAlign: 'left' },
+                // toggleDataSeries:false — klik legend biasanya nyembunyiin series (default
+                // ApexCharts), gampang ke-klik nggak sengaja pas geser card & bikin bingung
+                // ("kok Order Selesai ilang") krn ini data bisnis, bukan chart eksploratif.
+                legend: { show: true, position: 'top', horizontalAlign: 'left', onItemClick: { toggleDataSeries: false } },
               });
               _dashIntakeChart.render();
             }
@@ -546,7 +549,7 @@
                 xaxis: { categories: labels },
                 colors,
                 plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
-                legend: { show: true, position: 'top', horizontalAlign: 'left' },
+                legend: { show: true, position: 'top', horizontalAlign: 'left', onItemClick: { toggleDataSeries: false } },
                 // y-axis pakai format ringkas (Rp jt/rb) — angka mentah "20000000" kepanjangan,
                 // numpuk jadi blob pas card compact. tickAmount dibatasi biar label nggak padat.
                 yaxis: { labels: { formatter: (v) => idrK(v) }, tickAmount: 4, forceNiceScale: true },
