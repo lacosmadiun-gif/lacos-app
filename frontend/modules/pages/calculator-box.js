@@ -61,9 +61,8 @@
             };
           }
 
-          // ── Preview visual (SVG statis, bukan Canvas/WebGL — jaring-jaring & isometrik
-          // cuma beberapa polygon per render, biayanya setara render tabel). Diregenerate
-          // tiap onBoxField()/setBoxTutup() lewat rBoxTab(). Belum ada sekat internal /
+          // ── Jaring-jaring (SVG statis) — acuan ukuran potongan bahan buat produksi.
+          // Preview 3D (isometrik) ada di bawah, terpisah. Belum ada sekat internal /
           // aksesoris (engsel, kancing) — itu scope lanjutan, lihat memory/project_calculator_baru.md.
           function _boxPanelSvg(x, y, w, h, fill, label, sub) {
             const showText = w > 26 && h > 15;
@@ -90,31 +89,83 @@
             return svg;
           }
 
-          function _boxIsoSvg(p, l, t, tutupYa) {
-            if (!(p > 0 && l > 0 && t > 0)) return '';
-            const cos30 = Math.cos(Math.PI / 6), sin30 = 0.5;
-            const proj = (x, y, z) => ({ sx: (x - y) * cos30, sy: (x + y) * sin30 - z });
-            const corners = {
-              A: proj(0, 0, 0), B: proj(p, 0, 0), C: proj(p, l, 0), D: proj(0, l, 0),
-              A2: proj(0, 0, t), B2: proj(p, 0, t), C2: proj(p, l, t), D2: proj(0, l, t),
-            };
-            const xs = Object.values(corners).map((c) => c.sx), ys = Object.values(corners).map((c) => c.sy);
-            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-            const availW = 220, availH = 190, pad = 16;
-            const k = Math.min((availW - 2 * pad) / (maxX - minX || 1), (availH - 2 * pad) / (maxY - minY || 1));
-            const pts = {};
-            Object.keys(corners).forEach((key) => {
-              const c = corners[key];
-              pts[key] = { x: pad + (c.sx - minX) * k, y: pad + (maxY - c.sy) * k };
-            });
-            const poly = (keys, fill) => `<polygon points="${keys.map((kk) => `${pts[kk].x},${pts[kk].y}`).join(' ')}" fill="${fill}" stroke="var(--border2)" stroke-width="1"/>`;
-            const vbW = (maxX - minX) * k + 2 * pad, vbH = (maxY - minY) * k + 2 * pad;
-            let svg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:auto;max-height:190px">`;
-            svg += poly(['A2', 'B2', 'C2', 'D2'], tutupYa ? 'var(--card2)' : 'var(--bg2)');
-            svg += poly(['A', 'B', 'B2', 'A2'], 'var(--card)');
-            svg += poly(['B', 'C', 'C2', 'B2'], '#141419');
-            svg += '</svg>';
-            return svg;
+          // ── Preview 3D (Three.js) — kamera terkunci sudut 3/4, TIDAK ada OrbitControls/
+          // drag-rotate (keputusan sengaja, bukan keterbatasan). Render cuma 1x tiap dimensi
+          // berubah (bukan requestAnimationFrame loop) — biaya setara render chart statis,
+          // bukan game-loop. Scene/renderer dibuat sekali (module-level _box3d), dipakai ulang
+          // terus — geometry & material lama di-dispose tiap re-render biar gak leak GPU memory.
+          let _box3d = null; // { renderer, scene, camera, canvas, mesh, aspect }
+          const BOX3D_W = 220, BOX3D_H = 190;
+
+          function _boxEnsureThree() {
+            return AppModuleLoader.ensureLib(APP_CDN_LIBS.THREE);
+          }
+
+          function _box3dEnsureScene(container) {
+            if (_box3d) return _box3d;
+            const canvas = document.createElement('canvas');
+            canvas.width = BOX3D_W; canvas.height = BOX3D_H;
+            canvas.style.cssText = 'width:100%;height:auto;max-height:' + BOX3D_H + 'px;display:block';
+            container.appendChild(canvas);
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(BOX3D_W, BOX3D_H, false);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            const scene = new THREE.Scene();
+            const aspect = BOX3D_H / BOX3D_W;
+            const camera = new THREE.OrthographicCamera(-1, 1, aspect, -aspect, 0.1, 2000);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+            const dl = new THREE.DirectionalLight(0xffffff, 0.55);
+            dl.position.set(2, 3, 2);
+            scene.add(dl);
+            _box3d = { renderer, scene, camera, canvas, mesh: null, aspect };
+            return _box3d;
+          }
+
+          function _box3dDisposeMesh(box3d) {
+            if (!box3d.mesh) return;
+            box3d.scene.remove(box3d.mesh);
+            box3d.mesh.geometry.dispose();
+            (Array.isArray(box3d.mesh.material) ? box3d.mesh.material : [box3d.mesh.material]).forEach((m) => m.dispose());
+            box3d.mesh = null;
+          }
+
+          async function _boxRender3d(container, p, l, t, tutupYa) {
+            try {
+              await _boxEnsureThree();
+            } catch {
+              container.innerHTML = '<div style="font-size:11px;color:var(--text3);padding:24px 0;text-align:center">Preview 3D gagal dimuat (cek koneksi).</div>';
+              return;
+            }
+            const box3d = _box3dEnsureScene(container);
+            container.querySelector('.cbox-3d-empty')?.remove();
+            box3d.canvas.style.display = 'block';
+            _box3dDisposeMesh(box3d);
+
+            const geo = new THREE.BoxGeometry(p, t, l);
+            const sideColor = 0x20202e; // ~ var(--card2)
+            const mats = [
+              new THREE.MeshStandardMaterial({ color: sideColor }), // +x
+              new THREE.MeshStandardMaterial({ color: sideColor }), // -x
+              new THREE.MeshStandardMaterial({ color: tutupYa ? 0x2a2a38 : 0x141419, transparent: !tutupYa, opacity: tutupYa ? 1 : 0.3 }), // +y (top/tutup)
+              new THREE.MeshStandardMaterial({ color: sideColor }), // -y (alas)
+              new THREE.MeshStandardMaterial({ color: sideColor }), // +z
+              new THREE.MeshStandardMaterial({ color: sideColor }), // -z
+            ];
+            const mesh = new THREE.Mesh(geo, mats);
+            box3d.scene.add(mesh);
+            box3d.mesh = mesh;
+
+            // Fit kamera ortho ke ukuran box (padding 15%) — sudut 3/4 klasik (1,1,1) diagonal.
+            const maxDim = Math.max(p, l, t) || 1;
+            const dist = maxDim * 2.5;
+            box3d.camera.position.set(dist, dist * 0.85, dist);
+            box3d.camera.lookAt(0, 0, 0);
+            const half = maxDim * 0.9;
+            box3d.camera.left = -half; box3d.camera.right = half;
+            box3d.camera.top = half * box3d.aspect; box3d.camera.bottom = -half * box3d.aspect;
+            box3d.camera.updateProjectionMatrix();
+
+            box3d.renderer.render(box3d.scene, box3d.camera);
           }
 
           function rBoxPreview() {
@@ -123,9 +174,17 @@
             if (!isoEl || !netEl) return;
             const p = parseFloat(_boxState.p) || 0, l = parseFloat(_boxState.l) || 0, t = parseFloat(_boxState.t) || 0;
             const tutupYa = _boxState.tutup === 'Ya';
-            const empty = '<div style="font-size:11px;color:var(--text3);padding:24px 0;text-align:center">Isi Panjang/Lebar/Tinggi dulu.</div>';
-            isoEl.innerHTML = (p > 0 && l > 0 && t > 0) ? _boxIsoSvg(p, l, t, tutupYa) : empty;
-            netEl.innerHTML = (p > 0 && l > 0 && t > 0) ? _boxNetSvg(p, l, t, tutupYa) : empty;
+            const valid = p > 0 && l > 0 && t > 0;
+            const empty = '<div class="cbox-3d-empty" style="font-size:11px;color:var(--text3);padding:24px 0;text-align:center">Isi Panjang/Lebar/Tinggi dulu.</div>';
+            netEl.innerHTML = valid ? _boxNetSvg(p, l, t, tutupYa) : empty;
+            if (valid) {
+              _boxRender3d(isoEl, p, l, t, tutupYa).catch(() => {});
+            } else if (_box3d) {
+              _box3d.canvas.style.display = 'none';
+              if (!isoEl.querySelector('.cbox-3d-empty')) isoEl.insertAdjacentHTML('beforeend', empty);
+            } else {
+              isoEl.innerHTML = empty;
+            }
           }
 
           function rBoxTab() {

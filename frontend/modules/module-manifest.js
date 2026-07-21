@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260721-calc-focus-fix';
+  globalScope.APP_MODULE_VERSION = '20260721-box-threejs';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -18,6 +18,7 @@
     QUILL_JS:   'https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js',
     QUILL_CSS:  'https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css',
     APEXCHARTS: 'https://cdnjs.cloudflare.com/ajax/libs/apexcharts/5.5.0/apexcharts.min.js',
+    THREE:      'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   };
 
   globalScope.APP_MODULE_SCRIPTS = [

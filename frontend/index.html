@@ -887,15 +887,15 @@
                   </div>
                   <div id="cbox-form"></div>
                 </div>
-                <!-- Preview locked 3/4 (bukan interaktif — sekadar gambaran bentuk) +
-                     jaring-jaring datar beranotasi ukuran (acuan cutting produksi). Keduanya
-                     SVG statis di-regenerate tiap dimensi berubah, lihat calculator-box.js
-                     _boxIsoSvg()/_boxNetSvg() — biaya render setara render tabel, bukan 3D. -->
+                <!-- Kiri: render Three.js sungguhan, kamera terkunci 3/4 (TANPA OrbitControls/
+                     drag-rotate — sengaja, bukan keterbatasan), 1x render tiap dimensi berubah
+                     (bukan animation loop). Kanan: jaring-jaring datar SVG beranotasi ukuran
+                     (acuan cutting produksi). Lihat calculator-box.js _boxRender3d()/_boxNetSvg(). -->
                 <div class="calc-card">
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
                     <div>
-                      <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:2px">Preview bentuk</div>
-                      <div style="font-size:10.5px;color:var(--text3);margin-bottom:10px">Sudut 3/4 terkunci</div>
+                      <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:2px">Preview 3D</div>
+                      <div style="font-size:10.5px;color:var(--text3);margin-bottom:10px">Sudut 3/4 terkunci — bukan interaktif</div>
                       <div id="cbox-preview-iso"></div>
                     </div>
                     <div>
@@ -3676,8 +3676,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260721-calc-focus-fix"></script>
-        <script src="./modules/module-loader.js?v=20260721-calc-focus-fix"></script>
+        <script src="./modules/module-manifest.js?v=20260721-box-threejs"></script>
+        <script src="./modules/module-loader.js?v=20260721-box-threejs"></script>
 
 </body>
 
