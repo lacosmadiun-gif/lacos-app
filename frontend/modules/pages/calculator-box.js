@@ -8,11 +8,11 @@
 
           function onBoxField(field, val) {
             _boxState[field] = val;
-            rBoxTab(); uBoxTab();
+            rBoxTab(); uBoxTab(); rBoxPreview();
           }
           function setBoxTutup(val) {
             _boxState.tutup = val;
-            rBoxTab(); uBoxTab();
+            rBoxTab(); uBoxTab(); rBoxPreview();
           }
 
           function boxCalc() {
@@ -53,6 +53,73 @@
               hppUnit, sellUnit, hpp: hppUnit * qty, sell: sellUnit * qty, qty,
               valid: p > 0 && l > 0 && t > 0 && !!tebalRow && !!fabRow,
             };
+          }
+
+          // ── Preview visual (SVG statis, bukan Canvas/WebGL — jaring-jaring & isometrik
+          // cuma beberapa polygon per render, biayanya setara render tabel). Diregenerate
+          // tiap onBoxField()/setBoxTutup() lewat rBoxTab(). Belum ada sekat internal /
+          // aksesoris (engsel, kancing) — itu scope lanjutan, lihat memory/project_calculator_baru.md.
+          function _boxPanelSvg(x, y, w, h, fill, label, sub) {
+            const showText = w > 26 && h > 15;
+            return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="var(--border2)" stroke-width="1"/>${showText ? `<text x="${x + w / 2}" y="${y + h / 2 - 2}" text-anchor="middle" fill="var(--text2)" font-size="8.5">${label}</text><text x="${x + w / 2}" y="${y + h / 2 + 9}" text-anchor="middle" fill="var(--text3)" font-size="7.5">${sub}</text>` : ''}</g>`;
+          }
+
+          function _boxNetSvg(p, l, t, tutupYa) {
+            if (!(p > 0 && l > 0 && t > 0)) return '';
+            const totalWUnits = p + 2 * t;
+            const totalHUnits = 2 * t + l + (tutupYa ? l : 0);
+            const availW = 240, availH = 210, pad = 10;
+            const k = Math.min((availW - 2 * pad) / totalWUnits, (availH - 2 * pad) / totalHUnits);
+            const xLeft = pad, xAlas = pad + t * k, xRight = pad + (t + p) * k;
+            const yFront = pad, yAlas = pad + t * k, yBack = pad + (t + l) * k, yTutup = pad + (2 * t + l) * k;
+            const vbW = totalWUnits * k + 2 * pad, vbH = totalHUnits * k + 2 * pad;
+            let svg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:auto;max-height:230px">`;
+            svg += _boxPanelSvg(xAlas, yFront, p * k, t * k, 'var(--card2)', 'Sisi', `${p}×${t}`);
+            svg += _boxPanelSvg(xLeft, yAlas, t * k, l * k, 'var(--card2)', 'Sisi', `${t}×${l}`);
+            svg += _boxPanelSvg(xAlas, yAlas, p * k, l * k, 'var(--bg2)', 'Alas', `${p}×${l}`);
+            svg += _boxPanelSvg(xRight, yAlas, t * k, l * k, 'var(--card2)', 'Sisi', `${t}×${l}`);
+            svg += _boxPanelSvg(xAlas, yBack, p * k, t * k, 'var(--card2)', 'Sisi', `${p}×${t}`);
+            if (tutupYa) svg += _boxPanelSvg(xAlas, yTutup, p * k, l * k, 'var(--bg2)', 'Tutup', `${p}×${l}`);
+            svg += '</svg>';
+            return svg;
+          }
+
+          function _boxIsoSvg(p, l, t, tutupYa) {
+            if (!(p > 0 && l > 0 && t > 0)) return '';
+            const cos30 = Math.cos(Math.PI / 6), sin30 = 0.5;
+            const proj = (x, y, z) => ({ sx: (x - y) * cos30, sy: (x + y) * sin30 - z });
+            const corners = {
+              A: proj(0, 0, 0), B: proj(p, 0, 0), C: proj(p, l, 0), D: proj(0, l, 0),
+              A2: proj(0, 0, t), B2: proj(p, 0, t), C2: proj(p, l, t), D2: proj(0, l, t),
+            };
+            const xs = Object.values(corners).map((c) => c.sx), ys = Object.values(corners).map((c) => c.sy);
+            const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+            const availW = 220, availH = 190, pad = 16;
+            const k = Math.min((availW - 2 * pad) / (maxX - minX || 1), (availH - 2 * pad) / (maxY - minY || 1));
+            const pts = {};
+            Object.keys(corners).forEach((key) => {
+              const c = corners[key];
+              pts[key] = { x: pad + (c.sx - minX) * k, y: pad + (maxY - c.sy) * k };
+            });
+            const poly = (keys, fill) => `<polygon points="${keys.map((kk) => `${pts[kk].x},${pts[kk].y}`).join(' ')}" fill="${fill}" stroke="var(--border2)" stroke-width="1"/>`;
+            const vbW = (maxX - minX) * k + 2 * pad, vbH = (maxY - minY) * k + 2 * pad;
+            let svg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:auto;max-height:190px">`;
+            svg += poly(['A2', 'B2', 'C2', 'D2'], tutupYa ? 'var(--card2)' : 'var(--bg2)');
+            svg += poly(['A', 'B', 'B2', 'A2'], 'var(--card)');
+            svg += poly(['B', 'C', 'C2', 'B2'], '#141419');
+            svg += '</svg>';
+            return svg;
+          }
+
+          function rBoxPreview() {
+            const isoEl = document.getElementById('cbox-preview-iso');
+            const netEl = document.getElementById('cbox-preview-net');
+            if (!isoEl || !netEl) return;
+            const p = parseFloat(_boxState.p) || 0, l = parseFloat(_boxState.l) || 0, t = parseFloat(_boxState.t) || 0;
+            const tutupYa = _boxState.tutup === 'Ya';
+            const empty = '<div style="font-size:11px;color:var(--text3);padding:24px 0;text-align:center">Isi Panjang/Lebar/Tinggi dulu.</div>';
+            isoEl.innerHTML = (p > 0 && l > 0 && t > 0) ? _boxIsoSvg(p, l, t, tutupYa) : empty;
+            netEl.innerHTML = (p > 0 && l > 0 && t > 0) ? _boxNetSvg(p, l, t, tutupYa) : empty;
           }
 
           function rBoxTab() {

@@ -878,7 +878,7 @@
               </div>
 
               <div id="calc-tab-box" style="display:none">
-                <div class="calc-card calc-material-card">
+                <div class="calc-card calc-material-card" style="margin-bottom:12px">
                   <div class="ch">
                     <div>
                       <div class="ctitle">Box Akrilik</div>
@@ -886,6 +886,24 @@
                     </div>
                   </div>
                   <div id="cbox-form"></div>
+                </div>
+                <!-- Preview locked 3/4 (bukan interaktif — sekadar gambaran bentuk) +
+                     jaring-jaring datar beranotasi ukuran (acuan cutting produksi). Keduanya
+                     SVG statis di-regenerate tiap dimensi berubah, lihat calculator-box.js
+                     _boxIsoSvg()/_boxNetSvg() — biaya render setara render tabel, bukan 3D. -->
+                <div class="calc-card">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                    <div>
+                      <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:2px">Preview bentuk</div>
+                      <div style="font-size:10.5px;color:var(--text3);margin-bottom:10px">Sudut 3/4 terkunci</div>
+                      <div id="cbox-preview-iso"></div>
+                    </div>
+                    <div>
+                      <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:2px">Jaring-jaring</div>
+                      <div style="font-size:10.5px;color:var(--text3);margin-bottom:10px">Acuan ukuran potongan bahan</div>
+                      <div id="cbox-preview-net"></div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -3658,8 +3676,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260721-calc-settings-ux"></script>
-        <script src="./modules/module-loader.js?v=20260721-calc-settings-ux"></script>
+        <script src="./modules/module-manifest.js?v=20260721-box-preview-svg"></script>
+        <script src="./modules/module-loader.js?v=20260721-box-preview-svg"></script>
 
 </body>
 

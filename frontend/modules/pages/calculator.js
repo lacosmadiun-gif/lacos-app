@@ -25,7 +25,7 @@
             if (tab === 'umum') { rCalc(); uCalc(); }
             else if (tab === 'channel_letter' && typeof rClTab === 'function') { rClTab(); uClTab(); }
             else if (tab === 'neonbox' && typeof rNbTab === 'function') { rNbTab(); uNbTab(); }
-            else if (tab === 'box' && typeof rBoxTab === 'function') { rBoxTab(); uBoxTab(); }
+            else if (tab === 'box' && typeof rBoxTab === 'function') { rBoxTab(); uBoxTab(); rBoxPreview(); }
           }
           // Dipanggil tab non-umum utk update hero/breakdown card yang di-share, tanpa
           // menduplikasi markup kartu hero per tab.
