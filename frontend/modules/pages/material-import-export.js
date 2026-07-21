@@ -227,7 +227,7 @@
                     M[idx] = {
                       id: existing.id,
                       n: saved.nama,
-                      s: saved.supplier,
+                      s: existing.s, // supplier dikelola di material_suppliers — jangan clobber saat update
                       j: saved.jenis,
                       h: saved.harga_beli,
                       u: saved.unit,
@@ -240,10 +240,25 @@
                   } else {
                     // INSERT
                     const saved = await api('POST', '/materials', item);
+                    // Supplier di kolom `materials.supplier` sudah deprecated (GET /materials
+                    // menurunkan dari material_suppliers). Kalau baris impor punya nama supplier
+                    // yang cocok, buat baris default material_suppliers supaya supplier tetap muncul.
+                    let importedSupNama = null;
+                    const supMatch = item.supplier
+                      ? (S || []).find((s) => (s.n || '').trim().toLowerCase() === item.supplier.trim().toLowerCase())
+                      : null;
+                    if (supMatch && item.harga_beli != null) {
+                      try {
+                        await api('POST', `/materials/${saved.id}/suppliers`, {
+                          supplier_id: supMatch.id, harga: item.harga_beli, is_default: true,
+                        });
+                        importedSupNama = supMatch.n;
+                      } catch { /* supplier opsional — abaikan kalau gagal */ }
+                    }
                     M.push({
                       id: saved.id,
                       n: saved.nama,
-                      s: saved.supplier,
+                      s: importedSupNama,
                       j: saved.jenis,
                       h: saved.harga_beli,
                       u: saved.unit,

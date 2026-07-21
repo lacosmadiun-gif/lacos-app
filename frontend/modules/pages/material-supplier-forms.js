@@ -12,12 +12,6 @@
               ...satuanVals().map(s => ({val:s, label:s}))
             ], sel);
           }
-          function popSup(sel) {
-            csSetOptions('ms', [
-              {val:'', label:'— Kosong —'},
-              ...S.map(s => ({val:s.id, label:s.n}))
-            ], sel);
-          }
 
           function openAddMat() {
             document.getElementById('mi').value = '';
@@ -26,10 +20,12 @@
               (id) => (document.getElementById(id).value = ''),
             );
             popJ(document.getElementById('mj'), '');
-            popSup('');
             ['mu', 'mu1', 'mu2'].forEach((id) =>
               popS(document.getElementById(id), ''),
             );
+            // Kelola Harga Supplier butuh material id → sembunyikan saat tambah baru
+            const suppRow = document.getElementById('mat-supp-row');
+            if (suppRow) suppRow.style.display = 'none';
             document.getElementById('mo-ale').innerHTML = '';
             oModal('mo-m');
           }
@@ -45,11 +41,12 @@
             document.getElementById('mv1').value = m.v1 || '';
             document.getElementById('mv2').value = m.v2 || '';
             popJ(document.getElementById('mj'), m.j);
-            const supplierMatch = S.find(s => s.id === m.s || s.n === m.s);
-            popSup(supplierMatch?.id || '');
             popS(document.getElementById('mu'), m.u);
             popS(document.getElementById('mu1'), m.u1 || '');
             popS(document.getElementById('mu2'), m.u2 || '');
+            // Material tersimpan → tombol Kelola Harga Supplier tersedia
+            const suppRow = document.getElementById('mat-supp-row');
+            if (suppRow) suppRow.style.display = '';
             document.getElementById('mo-ale').innerHTML = '';
             oModal('mo-m');
           }
@@ -62,11 +59,10 @@
                 '<div class="ale">Nama, Jenis, dan Unit wajib diisi.</div>';
               return;
             }
-            const supplierId = csVal('ms');
-            const supplierName = S.find(s => s.id === supplierId)?.n || supplierId || null;
+            // Supplier tidak lagi di-set dari sini — dikelola di material_suppliers
+            // (via tombol Kelola Harga Supplier). Field materials.supplier di-deprecate.
             const d = {
               nama: n,
-              supplier: supplierName,
               jenis: j,
               harga_beli: parseFloat(document.getElementById('mh').value) || null,
               harga_jual: parseFloat(document.getElementById('mhj').value) || null,
@@ -91,7 +87,7 @@
                   ...prev,
                   id: prev.id,
                   n: saved.nama,
-                  s: saved.supplier,
+                  s: prev.s, // supplier dikelola terpisah (material_suppliers) — jangan clobber
                   j: saved.jenis,
                   h: saved.harga_beli,
                   hj: saved.harga_jual || 0,
@@ -113,7 +109,7 @@
                 M.push({
                   id: saved.id,
                   n: saved.nama,
-                  s: saved.supplier,
+                  s: null, // material baru belum punya supplier — ditambah via Kelola Harga Supplier
                   j: saved.jenis,
                   h: saved.harga_beli,
                   hj: saved.harga_jual || 0,
@@ -137,15 +133,41 @@
             btn.disabled = false;
             btn.innerHTML = 'Simpan';
           }
-          // ── HARGA PER SUPPLIER (material_suppliers) ──
-          // Terpisah dari field "Harga Beli" di form Edit Material (itu tetap acuan quoting
-          // Calculator). Ini murni buat Pengadaan pilih harga yang benar sesuai supplier PO.
+          // ── HARGA PER SUPPLIER (material_suppliers) — SINGLE SOURCE OF TRUTH ──
+          // Supplier sebuah material ditentukan di sini (bukan lagi kolom materials.supplier).
+          // Baris yang ditandai default → itu yang jadi supplier utama (dipakai Pengadaan &
+          // ditampilkan di daftar). Field "Harga Acuan" di Edit Material terpisah — itu murni
+          // referensi quoting Calculator, sengaja bisa beda dari harga supplier.
           let _suppPriceMatId = null;
 
           function ctxSupplierPrices() {
             const m = M[ctxIdx];
             closeCtx();
             if (m) showSupplierPrices(m.id, m.n);
+          }
+
+          // Dipanggil dari tombol "Kelola Harga Supplier" di dalam modal Edit Material.
+          function suppPricesFromMatModal() {
+            const idxStr = document.getElementById('mi').value;
+            if (idxStr === '') return;
+            const m = M[parseInt(idxStr)];
+            if (m) showSupplierPrices(m.id, m.n);
+          }
+
+          // Sinkronkan supplier default terbaru ke array M (.s) supaya daftar material,
+          // header-search, dll langsung ikut berubah tanpa perlu reload penuh.
+          function _syncMatDefaultSupplier(list) {
+            const mm = (M || []).find((x) => x.id === _suppPriceMatId);
+            if (!mm) return;
+            const arr = Array.isArray(list) ? list : [];
+            // Fallback ke baris pertama kalau belum ada yang default — samakan dengan worker
+            // GET /materials (def = is_default || ms[0]).
+            const def = arr.find((r) => r.is_default) || arr[0] || null;
+            const nextS = def ? (def.supplier_nama || null) : null;
+            if (mm.s !== nextS) {
+              mm.s = nextS;
+              if (typeof rDB === 'function') rDB();
+            }
           }
 
           async function showSupplierPrices(matId, matNama) {
@@ -163,6 +185,7 @@
             try {
               const rows = await api('GET', `/materials/${matId}/suppliers`);
               const list = Array.isArray(rows) ? rows : [];
+              _syncMatDefaultSupplier(list);
               const usedIds = new Set(list.map((r) => r.supplier_id));
               const availOpts = S.filter((s) => !usedIds.has(s.id));
               const addFormHtml = `<div style="display:flex;gap:6px;margin-bottom:14px;align-items:center">
@@ -177,7 +200,7 @@
         </div>`;
               if (!list.length) {
                 body.innerHTML = addFormHtml +
-                  '<div style="text-align:center;padding:16px;color:var(--text3);font-size:12px">Belum ada harga per-supplier untuk material ini. Pengadaan akan pakai harga acuan (field Harga Beli) sampai ditambahkan di sini.</div>';
+                  '<div style="text-align:center;padding:16px;color:var(--text3);font-size:12px">Belum ada supplier untuk material ini. Tambahkan supplier + harganya di sini; yang ditandai default jadi supplier utama.</div>';
                 return;
               }
               const rowsHtml = list.map((r) => `

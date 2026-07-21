@@ -643,9 +643,20 @@ async function handleMaterials(request, env, origin, id) {
   const method = request.method;
 
   if (method === 'GET' && !id) {
-    const { ok: o, data } = await sbFetch(env, '/materials?order=created_at.asc');
+    // Supplier per-material = single source of truth di material_suppliers (bukan lagi
+    // kolom materials.supplier yang di-deprecate). Field `supplier` di response diturunkan
+    // dari baris material_suppliers yang is_default → nama supplier. Shape tetap: `supplier`
+    // string (frontend `.s` & mobile tak berubah); nested array dibuang biar payload ramping.
+    const { ok: o, data } = await sbFetch(env,
+      '/materials?order=created_at.asc&select=*,material_suppliers(supplier_id,harga,is_default,suppliers(nama))');
     if (!o) return err('Gagal ambil data', 500, origin);
-    return ok(data, origin);
+    const out = (Array.isArray(data) ? data : []).map((m) => {
+      const ms = Array.isArray(m.material_suppliers) ? m.material_suppliers : [];
+      const def = ms.find((x) => x.is_default) || ms[0] || null;
+      const { material_suppliers, ...rest } = m;
+      return { ...rest, supplier: def?.suppliers?.nama ?? null };
+    });
+    return ok(out, origin);
   }
   if (method === 'POST') {
     const body = await request.json();
@@ -717,7 +728,16 @@ async function handleMaterialSuppliers(request, env, origin, materialId, subId) 
     if (body.harga === undefined || body.harga === null || Number(body.harga) < 0) {
       return err('harga wajib diisi dan tidak boleh negatif', 400, origin);
     }
-    if (body.is_default) {
+    // Supplier pertama untuk material ini otomatis jadi default — supaya material yang punya
+    // ≥1 supplier selalu punya supplier utama (dipakai GET /materials & daftar). Tanpa ini,
+    // add supplier pertama bisa menghasilkan material tanpa default (supplier "hilang").
+    let makeDefault = !!body.is_default;
+    if (!makeDefault) {
+      const { data: existing } = await sbFetch(env,
+        `/material_suppliers?material_id=eq.${materialId}&select=id&limit=1`);
+      if (!Array.isArray(existing) || existing.length === 0) makeDefault = true;
+    }
+    if (makeDefault) {
       await sbFetch(env, `/material_suppliers?material_id=eq.${materialId}`, {
         method: 'PATCH', body: JSON.stringify({ is_default: false }),
       });
@@ -728,7 +748,7 @@ async function handleMaterialSuppliers(request, env, origin, materialId, subId) 
         material_id: materialId,
         supplier_id: body.supplier_id,
         harga: Number(body.harga),
-        is_default: !!body.is_default,
+        is_default: makeDefault,
       }),
     });
     if (!o) return err('Gagal simpan harga supplier: ' + JSON.stringify(data), 500, origin);

@@ -2651,18 +2651,7 @@
                   </div>
                 </div>
                 <div class="fld">
-                  <label>Supplier</label>
-                  <div class="csel">
-                    <input type="hidden" id="ms" value="">
-                    <div class="csel-trigger" onclick="csToggle(this)">
-                      <span class="csel-val ph">— Kosong —</span>
-                      <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </div>
-                    <div class="csel-dd"></div>
-                  </div>
-                </div>
-                <div class="fld">
-                  <label>Harga Beli (Rp)</label>
+                  <label>Harga Acuan (Rp) <span style="font-size:9px;color:var(--text3);font-weight:400">referensi quoting Calculator</span></label>
                   <div class="rp-wrap"><span class="rp-prefix">Rp</span><input type="number" class="inp" id="mh" placeholder="0" min="0" /></div>
                 </div>
                 <div class="fld">
@@ -2753,6 +2742,17 @@
                       <div class="rp-wrap"><span class="rp-prefix">Rp</span><input type="number" class="inp" id="mhj2" placeholder="auto" min="0" /></div>
                     </div>
                   </div>
+                </div>
+              </div>
+              <!-- Supplier & harga per-supplier dikelola di sini (material_suppliers), bukan
+                   lagi field tunggal di atas — single source of truth. Cuma muncul saat edit
+                   material yang sudah tersimpan (butuh material id). -->
+              <div id="mat-supp-row" style="display:none;margin-top:11px">
+                <button type="button" class="btn btn-outline" style="width:100%" onclick="suppPricesFromMatModal()">
+                  Kelola Harga Supplier
+                </button>
+                <div style="font-size:10px;color:var(--text3);margin-top:6px;line-height:1.5">
+                  Atur harga per-supplier (Adi Fortune, LOGAM, dst) di sini. Harga Acuan di atas tetap dipakai Calculator untuk quoting.
                 </div>
               </div>
             </div>
@@ -3595,8 +3595,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260721-sph-negotiation"></script>
-        <script src="./modules/module-loader.js?v=20260721-sph-negotiation"></script>
+        <script src="./modules/module-manifest.js?v=20260721-material-supplier-sot"></script>
+        <script src="./modules/module-loader.js?v=20260721-material-supplier-sot"></script>
 
 </body>
 

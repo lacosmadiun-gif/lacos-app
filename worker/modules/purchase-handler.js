@@ -205,9 +205,13 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     // suggested_qty = target - stok_qty → nutup minus + isi sampai stok_min.
     if (purchaseId === 'restock-needs' && method === 'GET') {
       const { data: matsD } = await sbFetch(env,
-        '/materials?select=id,nama,unit,jenis,stok_qty,stok_min,harga_beli,supplier&limit=5000',
+        '/materials?select=id,nama,unit,jenis,stok_qty,stok_min,harga_beli&limit=5000',
       );
       const allMats = Array.isArray(matsD) ? matsD : [];
+      // Supplier + harga PO diambil dari default material_suppliers (single source of truth).
+      // Dulu supplier_id keisi materials.supplier (string nama) — salah, karena field ini id.
+      const { data: msD } = await sbFetch(env, '/material_suppliers?is_default=eq.true&select=material_id,supplier_id,harga');
+      const defSup = new Map((Array.isArray(msD) ? msD : []).map(r => [r.material_id, r]));
       const round3 = n => Math.round(n * 1000) / 1000;
       // Beli dibulatkan ke ATAS ke satuan beli utuh (tidak bisa beli pecahan).
       const ceilUnit = n => { const v = Math.max(0, n); return v > 0.0001 ? Math.ceil(v - 1e-9) : 0; };
@@ -228,8 +232,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           stok_min:     Number(m.stok_min) || 0,
           target_qty:   round3(target),
           shortfall_qty: ceilUnit(shortfall),
-          harga_beli:   Number(m.harga_beli) || 0,
-          supplier_id:  m.supplier || null,
+          harga_beli:   Number(defSup.get(m.id)?.harga ?? m.harga_beli) || 0,
+          supplier_id:  defSup.get(m.id)?.supplier_id || null,
           is_negative:  stok < 0,
         }))
         .sort((a, b) => Number(a.stok_qty) - Number(b.stok_qty)); // paling minus dulu
@@ -256,9 +260,12 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
 
       // Fetch all materials — BOM rows only have `nama`, no material_id/ref_id
       const { data: matsD } = await sbFetch(env,
-        '/materials?select=id,nama,unit,stok_qty,harga_beli,supplier,vol_1,unit_1,vol_2,unit_2&limit=2000',
+        '/materials?select=id,nama,unit,stok_qty,harga_beli,vol_1,unit_1,vol_2,unit_2&limit=2000',
       );
       const allMats = Array.isArray(matsD) ? matsD : [];
+      // Supplier + harga PO dari default material_suppliers (lihat catatan di restock-needs).
+      const { data: msD } = await sbFetch(env, '/material_suppliers?is_default=eq.true&select=material_id,supplier_id,harga');
+      const defSup = new Map((Array.isArray(msD) ? msD : []).map(r => [r.material_id, r]));
       const matById = new Map(allMats.map(m => [m.id, m]));
       const matByName = new Map(allMats.map(m => [(m.nama || '').toLowerCase(), m]));
 
@@ -315,8 +322,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           required_qty: round3(required),
           stok_qty: round3(stok),
           shortfall_qty: ceilUnit(required - stok),
-          harga_beli: Number(mat.harga_beli) || 0,
-          supplier_id: mat.supplier || null,
+          harga_beli: Number(defSup.get(mat.id)?.harga ?? mat.harga_beli) || 0,
+          supplier_id: defSup.get(mat.id)?.supplier_id || null,
         };
       });
       return ok(result, origin);
