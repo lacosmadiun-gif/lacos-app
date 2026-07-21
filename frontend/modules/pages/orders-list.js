@@ -217,6 +217,11 @@
             const dateText = new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
             const timeText = String(o.deadline_time || '').slice(0, 5);
             const timeHtml = timeText ? `<span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${esc(timeText)}</span>` : '';
+            // Order udah final (done/cancelled) — urgensi deadline udah ga relevan,
+            // badge LEWAT/DEKAT cuma bikin noise merah di tab yang isinya selesai semua.
+            if (o.status === 'done' || o.status === 'cancelled') {
+              return `<div class="ord-dl-cell"><span style="color:var(--text3)">${dateText}</span>${timeHtml}</div>`;
+            }
             // Hari-diff selalu date-only (untuk threshold DEKAT)
             const dlDay = new Date(o.deadline + 'T00:00:00'); dlDay.setHours(0, 0, 0, 0);
             const diff = Math.floor((dlDay - today) / 86400000);

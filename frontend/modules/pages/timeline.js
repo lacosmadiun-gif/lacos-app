@@ -178,7 +178,6 @@
           ];
 
           const TL_STEP = {
-            negotiation:            'Sedang Negosiasi',
             confirmed:              'Menunggu Desain',
             design_in_progress:     'Sedang Didesain',
             design_review:          'Menunggu Approval',

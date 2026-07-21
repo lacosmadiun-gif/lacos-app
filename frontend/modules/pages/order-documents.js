@@ -347,7 +347,13 @@
             }
             if (!saved) return;
             _ojDocs = [saved, ...(_ojDocs || []).filter(d => d.id !== saved.id)];
-            renderOrdModal();
+            // SPH pertama kali dibuat dari draft → order dianggap sudah diajukan ke
+            // customer, pindah ke status 'negotiation' (Pengajuan).
+            if (_oj.status === 'draft') {
+              await advOrdStatus('negotiation');
+            } else {
+              renderOrdModal();
+            }
             const pdfData = saved.data || data;
             const docNumber = saved.doc_number || pdfData.doc_number || pdfData.nomor_sph || ('SPH-' + (_oj.nomor_order || 'ORDER'));
             toast(`${docNumber} disimpan`);
