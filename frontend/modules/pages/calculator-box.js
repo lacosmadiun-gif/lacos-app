@@ -89,16 +89,27 @@
             return svg;
           }
 
-          // ── Preview 3D (Three.js) — WIREFRAME (edges only), kamera ISOMETRIK ASLI (posisi
-          // diagonal (1,1,1) sama rata di 3 sumbu — bukan cuma "mirip 3/4"), TIDAK ada
-          // OrbitControls/drag-rotate (sengaja, bukan keterbatasan). Wireframe dipilih karena
-          // akrilik warnanya macam-macam & sering transparan — solid shaded jadi salah kesan
-          // (kelihatan kayak balok gelap). Render cuma 1x tiap dimensi berubah, bukan
-          // requestAnimationFrame loop. Scene/renderer dibuat sekali (module-level _box3d).
-          let _box3d = null; // { renderer, scene, camera, canvas, container, lines, aspect }
+          // ── Preview 3D (Three.js) — kamera ISOMETRIK ASLI (posisi diagonal (1,1,1) sama
+          // rata di 3 sumbu), TIDAK ada OrbitControls/drag-rotate (sengaja). Dua mode tampilan
+          // (toggle via setBoxViewMode): 'wireframe' (garis tepi doang) dan 'shaded' (solid
+          // transparan spt akrilik/kaca beneran, MeshPhysicalMaterial). Keduanya digambar sekali
+          // ke scene yang sama, tinggal toggle .visible saat ganti mode — gak perlu rebuild
+          // geometry. Render cuma 1x tiap dimensi/mode berubah, bukan requestAnimationFrame loop.
+          let _box3d = null; // { renderer, scene, camera, canvas, container, lines, mesh, aspect }
+          let _box3dViewMode = 'wireframe';
 
           function _boxEnsureThree() {
             return AppModuleLoader.ensureLib(APP_CDN_LIBS.THREE);
+          }
+
+          function setBoxViewMode(mode) {
+            _box3dViewMode = mode;
+            document.querySelectorAll('.calc-box-view-btn').forEach((b) => b.classList.toggle('on', b.dataset.v === mode));
+            if (_box3d) {
+              if (_box3d.lines) _box3d.lines.forEach((ls) => { ls.visible = mode === 'wireframe'; });
+              if (_box3d.mesh) _box3d.mesh.visible = mode === 'shaded';
+              _box3d.renderer.render(_box3d.scene, _box3d.camera);
+            }
           }
 
           function _box3dEnsureScene(container) {
@@ -116,14 +127,41 @@
             renderer.setSize(cssW, cssH, true);
             const scene = new THREE.Scene();
             const camera = new THREE.OrthographicCamera(-1, 1, aspect, -aspect, 0.1, 2000);
-            _box3d = { renderer, scene, camera, canvas, container, lines: null, aspect };
+            // Lighting cuma dipakai mode shaded, tapi murah buat 1 mesh — dibiarkan nyala terus.
+            scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+            const dl = new THREE.DirectionalLight(0xffffff, 0.65);
+            dl.position.set(2, 3, 2);
+            scene.add(dl);
+            _box3d = { renderer, scene, camera, canvas, container, lines: null, mesh: null, aspect };
             return _box3d;
           }
 
           function _box3dDisposeLines(box3d) {
-            if (!box3d.lines) return;
-            box3d.lines.forEach((obj) => { box3d.scene.remove(obj); obj.geometry.dispose(); obj.material.dispose(); });
-            box3d.lines = null;
+            if (box3d.lines) {
+              box3d.lines.forEach((obj) => { box3d.scene.remove(obj); obj.geometry.dispose(); obj.material.dispose(); });
+              box3d.lines = null;
+            }
+            if (box3d.mesh) {
+              box3d.scene.remove(box3d.mesh);
+              box3d.mesh.geometry.dispose();
+              (Array.isArray(box3d.mesh.material) ? box3d.mesh.material : [box3d.mesh.material]).forEach((m) => m.dispose());
+              box3d.mesh = null;
+            }
+          }
+
+          // Material kaca/akrilik — tint mint lembut, transparan, sedikit clearcoat biar ada
+          // kilau kaca (matching referensi visual user), BUKAN warna solid gelap.
+          function _box3dGlassMaterial(faceOpacity) {
+            return new THREE.MeshPhysicalMaterial({
+              color: 0x7fd1c9,
+              transparent: true,
+              opacity: faceOpacity,
+              roughness: 0.15,
+              metalness: 0,
+              clearcoat: 0.6,
+              clearcoatRoughness: 0.2,
+              side: THREE.DoubleSide,
+            });
           }
 
           // 12 edge box, dibangun manual (bukan EdgesGeometry(BoxGeometry)) supaya bisa
@@ -167,8 +205,23 @@
             const accentColor = 0x8b8b9e; // ~ var(--text2), netral spt garis gambar teknis
             const lines = [_box3dMakeLineSegments(solid, accentColor, 1)];
             if (faint.length) lines.push(_box3dMakeLineSegments(faint, accentColor, 0.35));
-            lines.forEach((ls) => box3d.scene.add(ls));
+            lines.forEach((ls) => { ls.visible = _box3dViewMode === 'wireframe'; box3d.scene.add(ls); });
             box3d.lines = lines;
+
+            // Mesh solid (mode shaded) — material array per-face [+x,-x,+y(top),-y(alas),+z,-z].
+            // Tutup=Tidak: sisi atas dibikin hampir tembus pandang (bukan dihapus, biar gak
+            // ribet konstruksi geometry manual per-face) sbg indikasi box masih terbuka.
+            const geo = new THREE.BoxGeometry(p, t, l);
+            const faceOpacity = 0.35;
+            const mats = [
+              _box3dGlassMaterial(faceOpacity), _box3dGlassMaterial(faceOpacity),
+              _box3dGlassMaterial(tutupYa ? faceOpacity : 0.04),
+              _box3dGlassMaterial(faceOpacity), _box3dGlassMaterial(faceOpacity), _box3dGlassMaterial(faceOpacity),
+            ];
+            const mesh = new THREE.Mesh(geo, mats);
+            mesh.visible = _box3dViewMode === 'shaded';
+            box3d.scene.add(mesh);
+            box3d.mesh = mesh;
 
             // Isometrik ASLI: kamera di posisi diagonal sama rata (1,1,1) — 3 sumbu sama
             // panjang di layar, garis edge box jatuh persis di sudut 30° (bukan kira-kira).
