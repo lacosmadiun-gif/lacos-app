@@ -5,7 +5,7 @@
             } catch { }
           }
 
-          let _prodView = 'grid',
+          let _prodView = 'list',
             _prodQ = '',
             _prodKat = '';
           function setProdView(v) {
