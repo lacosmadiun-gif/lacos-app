@@ -50,8 +50,9 @@
             const marginPct = fabRow ? Number(fabRow.meta?.margin_pct) || 0 : 0;
 
             const hppUnit = modalBahan + jasaCutting + flatFee;
-            const marginRp = hppUnit * marginPct;
-            const sellUnitRaw = hppUnit + marginRp;
+            const marginDenom = Math.max(1 - marginPct, 0.01);
+            const sellUnitRaw = hppUnit / marginDenom;
+            const marginRp = sellUnitRaw - hppUnit;
             const sellUnit = Math.ceil(sellUnitRaw / cbp.round_price) * cbp.round_price;
 
             return {
