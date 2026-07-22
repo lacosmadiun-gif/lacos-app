@@ -85,12 +85,17 @@
             const sekatRowWUnits = sekatCount > 0 ? sekatCount * l + (sekatCount - 1) * gap : 0;
             const totalWUnits = Math.max(crossWUnits, sekatRowWUnits);
             const totalHUnits = crossHUnits + (sekatCount > 0 ? gap + t : 0);
-            const availW = 240, availH = 210, pad = 10;
-            const k = Math.min((availW - 2 * pad) / totalWUnits, (availH - 2 * pad) / totalHUnits);
+            // viewBox cuma nentuin proporsi internal — ukuran tampil (kotak) disamakan persis
+            // dgn viewport Preview 3D via CSS aspect-ratio di container (index.html), SVG
+            // tinggal isi 100% lebar+tinggi & letterbox otomatis (preserveAspectRatio default).
+            // k nominal (bukan fit-to-container) — cuma biar threshold showText di
+            // _boxPanelSvg (w>26 && h>15) tetap masuk akal terlepas dari cm asli box.
+            const pad = 10;
+            const k = 3;
             const xLeft = pad, xAlas = pad + t * k, xRight = pad + (t + p) * k;
             const yFront = pad, yAlas = pad + t * k, yBack = pad + (t + l) * k, yTutup = pad + (2 * t + l) * k;
             const vbW = totalWUnits * k + 2 * pad, vbH = totalHUnits * k + 2 * pad;
-            let svg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:auto;max-height:230px">`;
+            let svg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:100%">`;
             svg += _boxPanelSvg(xAlas, yFront, p * k, t * k, 'var(--card2)', 'Sisi', `${p}×${t}`);
             svg += _boxPanelSvg(xLeft, yAlas, t * k, l * k, 'var(--card2)', 'Sisi', `${t}×${l}`);
             svg += _boxPanelSvg(xAlas, yAlas, p * k, l * k, 'var(--bg2)', 'Alas', `${p}×${l}`);
