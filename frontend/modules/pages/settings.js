@@ -32,7 +32,7 @@
             ],
             box_fabrikasi: [
               { key: 'flat_fee', label: 'Flat Fee (Rp)', type: 'number', step: '1000' },
-              { key: 'margin_pct', label: 'Margin (0-1)', type: 'number', step: '0.01' },
+              { key: 'margin_pct', label: 'Margin (%)', type: 'percent', step: '1' },
             ],
           };
           const CALC_CFG_TYPES = [
@@ -101,6 +101,10 @@
                       `<option value="${p.id}"${String(val) === String(p.id) ? ' selected' : ''}>${esc(p.nama)}</option>`));
                   return `<select class="inp" style="font-size:12px;padding:6px 8px" id="cfgm-${r.id}-${f.key}">${opts.join('')}</select>`;
                 }
+                if (f.type === 'percent') {
+                  const pctVal = val == null || val === '' ? '' : Math.round(Number(val) * 100 * 100) / 100;
+                  return `<input type="number" step="${f.step || '1'}" class="inp" style="font-size:12px;padding:6px 8px" id="cfgm-${r.id}-${f.key}" value="${pctVal}">`;
+                }
                 return `<input type="number" step="${f.step || 'any'}" class="inp" style="font-size:12px;padding:6px 8px" id="cfgm-${r.id}-${f.key}" value="${val ?? ''}">`;
               }).join('');
               return `<div style="display:grid;grid-template-columns:${cols};gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--border)">
@@ -127,7 +131,9 @@
             metaFields.forEach((f) => {
               const el = document.getElementById(`cfgm-${id}-${f.key}`);
               if (!el) return;
-              meta[f.key] = f.type === 'product-select' ? (el.value || null) : (el.value === '' ? null : parseFloat(el.value));
+              if (f.type === 'product-select') meta[f.key] = el.value || null;
+              else if (f.type === 'percent') meta[f.key] = el.value === '' ? null : parseFloat(el.value) / 100;
+              else meta[f.key] = el.value === '' ? null : parseFloat(el.value);
             });
             const payload = {
               nama: document.getElementById(`cfgn-${id}`).value.trim(),
