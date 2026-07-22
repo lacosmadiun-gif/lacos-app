@@ -54,8 +54,16 @@ Satu-satunya yang HPP-nya bersih (bukan estimasi) — modal, jasa cutting, jasa 
 - `modal = luas × harga_per_cm2(tebal)`
 - `durasi_menit = ROUNDUP(keliling_total_cm × durasi_cut_factor(tebal) / 60, ke kelipatan round_minutes)`, `jasa_cutting = durasi_menit × cutting_rate`
 - `jasa_fabrikasi = flat_fee(fabrikasi)`
-- `margin% ditentukan fabrikasi` (bukan pilihan bebas staff) → `hpp = modal+cutting+fabrikasi`, `sell = ROUNDUP((hpp × (1+margin%)) / round_price) × round_price`
-- **Verified exact match** vs Excel referensi (P=40,L=35,T=20, Bening 2mm, Lem, tutup=Tidak → HPP Rp204.000, sell Rp245.000, cross-checked cell-by-cell).
+- `margin% ditentukan fabrikasi` (bukan pilihan bebas staff) → `hpp = modal+cutting+fabrikasi`, `sell = ROUNDUP((hpp / (1 - margin%)) / round_price) × round_price`
+- **PENTING — margin = GROSS MARGIN, bukan markup** (keputusan user 2026-07-22). Rumus bagi `/(1-margin%)` supaya margin% = porsi profit thd HARGA JUAL, konsisten dgn "Price Margin" produk umum (`calculator.js` pakai `h/(1-mg/100)`). Sebelumnya sempat markup `×(1+margin%)` yg cocok Excel referensi lama (P40/L35/T20 Bening/Lem → sell 245.000), tapi user pilih gross-margin (jadi 255.000) krn lebih valid & konsisten. Excel note lama sudah SUPERSEDED — jangan balik ke markup.
+- Field margin di Settings (`box_fabrikasi`) input sbg PERSEN (30), disimpan ke DB sbg fraction (0.3). Field type `percent` di `CALC_CFG_META_FIELDS` (settings.js) handle konversi ×100 tampil / ÷100 simpan.
+- Ada guard `Math.max(1 - marginPct, 0.01)` cegah divide-by-zero kalau margin_pct ≥ 1.
+
+### Box Akrilik — Sekat (partisi internal, 2026-07-22)
+- Field "Sekat" (jumlah) di form. Tiap sekat = 1 panel `L×T`, tebal/harga bahan sama dgn box, membagi sisi Panjang jadi (n+1) kompartemen sama besar.
+- `luasSekat = n × (L×T)` → nambah `luasCm2` (modal). `kelilingSekat = n × 2(L+T)` → nambah jasa cutting. Tetap clean-HPP (auto dari dimensi, bukan flat-fee).
+- Visual: 3D preview gambar bidang internal (garis biru wireframe / plane mint shaded), jaring-jaring tambah potongan lepas `L×T` label "Sekat". Semua di `calculator-box.js`.
+- **Belum dikerjakan**: lubang/slot & kuping (mounting ears) — rencana pakai flat-fee per unit admin-configurable (calc_type baru di `calc_price_configs`). Sekat sengaja auto, aksesoris lain flat-fee.
 
 ## Seed data (dari Excel referensi user)
 

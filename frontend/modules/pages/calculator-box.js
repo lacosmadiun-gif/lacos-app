@@ -4,7 +4,7 @@
           // Luas bahan = 2×(P×T) + 2×(L×T) + (tutup? 2:1)×(P×L)  [box selalu punya alas,
           // tutup=Ya nambah 1 tutup lagi]. Jasa cutting = durasi (dibulatkan per N menit) ×
           // rate/menit. Margin% ditentukan oleh tipe fabrikasi (bukan pilihan bebas staff).
-          let _boxState = { p: '', l: '', t: '', tebalId: '', tutup: 'Ya', fabId: '', qty: 1 };
+          let _boxState = { p: '', l: '', t: '', tebalId: '', tutup: 'Ya', fabId: '', qty: 1, sekat: 0 };
 
           // Field teks (p/l/t/qty) TIDAK boleh trigger rBoxTab() — itu nge-innerHTML ulang
           // seluruh form termasuk <input> yang lagi difokus, jadi fokus kabur tiap 1 digit
@@ -29,17 +29,23 @@
             const tebalRow = calcCfgById('box_tebal', _boxState.tebalId);
             const fabRow = calcCfgById('box_fabrikasi', _boxState.fabId);
             const tutupYa = _boxState.tutup === 'Ya';
+            // Sekat = partisi internal yang membagi sisi Panjang jadi (n+1) kompartemen sama
+            // besar. Tiap sekat = 1 panel akrilik L×T (tebal & harga bahan sama dgn box),
+            // nambah luas bahan + keliling potong → otomatis masuk modal & jasa cutting.
+            const sekatCount = Math.max(0, Math.floor(parseFloat(_boxState.sekat) || 0));
 
             const luasSisi = 2 * (p * t) + 2 * (l * t);
             const luasTutup = (tutupYa ? 2 : 1) * (p * l);
-            const luasCm2 = luasSisi + luasTutup;
+            const luasSekat = sekatCount * (l * t);
+            const luasCm2 = luasSisi + luasTutup + luasSekat;
 
             const hargaPerCm2 = tebalRow ? Number(tebalRow.harga) || 0 : 0;
             const modalBahan = luasCm2 * hargaPerCm2;
 
             const kelilingTutup = (tutupYa ? 2 : 1) * (p + l);
             const kelilingSisi = 2 * (l + t) + 2 * (p + t);
-            const totalKelilingCm = kelilingTutup + kelilingSisi;
+            const kelilingSekat = sekatCount * 2 * (l + t);
+            const totalKelilingCm = kelilingTutup + kelilingSisi + kelilingSekat;
             const durasiFactor = tebalRow ? Number(tebalRow.meta?.durasi_cut_factor) || 0 : 0;
             const cbp = (typeof cfg !== 'undefined' && cfg.cbp) || { cutting_rate: 4000, round_minutes: 5, round_price: 1000 };
             const durasiMenitRaw = (totalKelilingCm * durasiFactor) / 60;
@@ -56,7 +62,7 @@
             const sellUnit = Math.ceil(sellUnitRaw / cbp.round_price) * cbp.round_price;
 
             return {
-              luasCm2, modalBahan, durasiMenit, jasaCutting, flatFee, marginPct, marginRp,
+              luasCm2, luasSekat, sekatCount, modalBahan, durasiMenit, jasaCutting, flatFee, marginPct, marginRp,
               hppUnit, sellUnit, hpp: hppUnit * qty, sell: sellUnit * qty, qty,
               valid: p > 0 && l > 0 && t > 0 && !!tebalRow && !!fabRow,
             };
@@ -70,10 +76,15 @@
             return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="var(--border2)" stroke-width="1"/>${showText ? `<text x="${x + w / 2}" y="${y + h / 2 - 2}" text-anchor="middle" fill="var(--text2)" font-size="8.5">${label}</text><text x="${x + w / 2}" y="${y + h / 2 + 9}" text-anchor="middle" fill="var(--text3)" font-size="7.5">${sub}</text>` : ''}</g>`;
           }
 
-          function _boxNetSvg(p, l, t, tutupYa) {
+          function _boxNetSvg(p, l, t, tutupYa, sekatCount = 0) {
             if (!(p > 0 && l > 0 && t > 0)) return '';
-            const totalWUnits = p + 2 * t;
-            const totalHUnits = 2 * t + l + (tutupYa ? l : 0);
+            const gap = 1; // gap antar potongan (dalam unit cm) di baris sekat
+            // Sekat digambar sbg potongan lepas (L×T) di baris bawah, di luar lipatan box.
+            const crossWUnits = p + 2 * t;
+            const crossHUnits = 2 * t + l + (tutupYa ? l : 0);
+            const sekatRowWUnits = sekatCount > 0 ? sekatCount * l + (sekatCount - 1) * gap : 0;
+            const totalWUnits = Math.max(crossWUnits, sekatRowWUnits);
+            const totalHUnits = crossHUnits + (sekatCount > 0 ? gap + t : 0);
             const availW = 240, availH = 210, pad = 10;
             const k = Math.min((availW - 2 * pad) / totalWUnits, (availH - 2 * pad) / totalHUnits);
             const xLeft = pad, xAlas = pad + t * k, xRight = pad + (t + p) * k;
@@ -86,6 +97,13 @@
             svg += _boxPanelSvg(xRight, yAlas, t * k, l * k, 'var(--card2)', 'Sisi', `${t}×${l}`);
             svg += _boxPanelSvg(xAlas, yBack, p * k, t * k, 'var(--card2)', 'Sisi', `${p}×${t}`);
             if (tutupYa) svg += _boxPanelSvg(xAlas, yTutup, p * k, l * k, 'var(--bg2)', 'Tutup', `${p}×${l}`);
+            if (sekatCount > 0) {
+              const ySekat = pad + (crossHUnits + gap) * k;
+              for (let i = 0; i < sekatCount; i++) {
+                const xSekat = pad + i * (l + gap) * k;
+                svg += _boxPanelSvg(xSekat, ySekat, l * k, t * k, 'var(--acc-dim)', 'Sekat', `${l}×${t}`);
+              }
+            }
             svg += '</svg>';
             return svg;
           }
@@ -109,6 +127,7 @@
             if (_box3d) {
               if (_box3d.lines) _box3d.lines.forEach((ls) => { ls.visible = mode === 'wireframe'; });
               if (_box3d.mesh) _box3d.mesh.visible = mode === 'shaded';
+              if (_box3d.sekatMeshes) _box3d.sekatMeshes.forEach((sm) => { sm.visible = mode === 'shaded'; });
               _box3d.renderer.render(_box3d.scene, _box3d.camera);
             }
           }
@@ -148,6 +167,10 @@
               (Array.isArray(box3d.mesh.material) ? box3d.mesh.material : [box3d.mesh.material]).forEach((m) => m.dispose());
               box3d.mesh = null;
             }
+            if (box3d.sekatMeshes) {
+              box3d.sekatMeshes.forEach((sm) => { box3d.scene.remove(sm); sm.geometry.dispose(); sm.material.dispose(); });
+              box3d.sekatMeshes = null;
+            }
           }
 
           // Material kaca/akrilik — tint mint lembut, transparan, sedikit clearcoat biar ada
@@ -179,6 +202,19 @@
             const top = [[c.A2, c.B2], [c.B2, c.C2], [c.C2, c.D2], [c.D2, c.A2]];
             return { solid: [...bottom, ...vertical, ...(tutupYa ? top : [])], faint: tutupYa ? [] : top };
           }
+          // Sekat = bidang internal pada x konstan (membagi Panjang jadi n+1 kompartemen sama
+          // besar). Tiap sekat = 1 rectangle spanning y (tinggi) × z (lebar). Geo box = (p,t,l)
+          // → x=p, y=t, z=l, jadi sekat berdiri tegak memotong sumbu x.
+          function _box3dBuildSekatEdges(p, l, t, sekatCount) {
+            const hh = t / 2, hd = l / 2;
+            const pairs = [];
+            for (let i = 1; i <= sekatCount; i++) {
+              const xi = -p / 2 + i * (p / (sekatCount + 1));
+              const s1 = [xi, -hh, -hd], s2 = [xi, hh, -hd], s3 = [xi, hh, hd], s4 = [xi, -hh, hd];
+              pairs.push([s1, s2], [s2, s3], [s3, s4], [s4, s1]);
+            }
+            return pairs;
+          }
           function _box3dMakeLineSegments(pairs, color, opacity) {
             const positions = new Float32Array(pairs.length * 6);
             pairs.forEach(([a, b], i) => {
@@ -190,7 +226,7 @@
             return new THREE.LineSegments(geo, mat);
           }
 
-          async function _boxRender3d(container, p, l, t, tutupYa) {
+          async function _boxRender3d(container, p, l, t, tutupYa, sekatCount = 0) {
             try {
               await _boxEnsureThree();
             } catch {
@@ -204,8 +240,11 @@
 
             const { solid, faint } = _box3dBuildEdges(p, l, t, tutupYa);
             const accentColor = 0x8b8b9e; // ~ var(--text2), netral spt garis gambar teknis
+            const sekatColor = 0x5b9bd5; // biru lembut biar sekat kebedaan dari edge box
             const lines = [_box3dMakeLineSegments(solid, accentColor, 1)];
             if (faint.length) lines.push(_box3dMakeLineSegments(faint, accentColor, 0.35));
+            const sekatEdges = _box3dBuildSekatEdges(p, l, t, sekatCount);
+            if (sekatEdges.length) lines.push(_box3dMakeLineSegments(sekatEdges, sekatColor, 0.95));
             lines.forEach((ls) => { ls.visible = _box3dViewMode === 'wireframe'; box3d.scene.add(ls); });
             box3d.lines = lines;
 
@@ -223,6 +262,21 @@
             mesh.visible = _box3dViewMode === 'shaded';
             box3d.scene.add(mesh);
             box3d.mesh = mesh;
+
+            // Sekat mode shaded — bidang tipis (PlaneGeometry L×T) diputar 90° ke bidang YZ,
+            // ditaruh di x kompartemen. Sedikit lebih pekat dari dinding biar kebaca "isi".
+            const sekatMeshes = [];
+            for (let i = 1; i <= sekatCount; i++) {
+              const xi = -p / 2 + i * (p / (sekatCount + 1));
+              const pg = new THREE.PlaneGeometry(l, t);
+              const sm = new THREE.Mesh(pg, _box3dGlassMaterial(0.5));
+              sm.rotation.y = Math.PI / 2;
+              sm.position.x = xi;
+              sm.visible = _box3dViewMode === 'shaded';
+              box3d.scene.add(sm);
+              sekatMeshes.push(sm);
+            }
+            box3d.sekatMeshes = sekatMeshes;
 
             // Isometrik ASLI: kamera di posisi diagonal sama rata (1,1,1) — 3 sumbu sama
             // panjang di layar, garis edge box jatuh persis di sudut 30° (bukan kira-kira).
@@ -245,11 +299,12 @@
             if (!isoEl || !netEl) return;
             const p = parseFloat(_boxState.p) || 0, l = parseFloat(_boxState.l) || 0, t = parseFloat(_boxState.t) || 0;
             const tutupYa = _boxState.tutup === 'Ya';
+            const sekatCount = Math.max(0, Math.floor(parseFloat(_boxState.sekat) || 0));
             const valid = p > 0 && l > 0 && t > 0;
             const empty = '<div class="cbox-3d-empty" style="font-size:11px;color:var(--text3);padding:24px 0;text-align:center">Isi Panjang/Lebar/Tinggi dulu.</div>';
-            netEl.innerHTML = valid ? _boxNetSvg(p, l, t, tutupYa) : empty;
+            netEl.innerHTML = valid ? _boxNetSvg(p, l, t, tutupYa, sekatCount) : empty;
             if (valid) {
-              _boxRender3d(isoEl, p, l, t, tutupYa).catch(() => {});
+              _boxRender3d(isoEl, p, l, t, tutupYa, sekatCount).catch(() => {});
             } else if (_box3d) {
               _box3d.canvas.style.display = 'none';
               if (!isoEl.querySelector('.cbox-3d-empty')) isoEl.insertAdjacentHTML('beforeend', empty);
@@ -283,6 +338,10 @@
           <label>Qty</label>
           <input type="number" class="inp" value="${_boxState.qty}" min="1" oninput="onBoxField('qty',this.value)">
         </div>
+        <div class="fld" style="margin:0;width:72px">
+          <label>Sekat</label>
+          <input type="number" class="inp" value="${_boxState.sekat}" min="0" placeholder="0" oninput="onBoxField('sekat',this.value)">
+        </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
         <div class="fld" style="margin:0;flex:1.4;min-width:180px">
@@ -312,7 +371,7 @@
               profit: c.sell - c.hpp,
             });
             const breakdownHtml = c.valid ? `
-      <div class="calc-bd-row"><div><div class="calc-bd-name">Modal Bahan</div><div class="calc-bd-meta">${Math.round(c.luasCm2).toLocaleString('id-ID')} cm²</div></div><div class="calc-bd-amt">${idr(c.modalBahan)}</div></div>
+      <div class="calc-bd-row"><div><div class="calc-bd-name">Modal Bahan</div><div class="calc-bd-meta">${Math.round(c.luasCm2).toLocaleString('id-ID')} cm²${c.sekatCount ? ` · incl ${c.sekatCount} sekat (${Math.round(c.luasSekat).toLocaleString('id-ID')} cm²)` : ''}</div></div><div class="calc-bd-amt">${idr(c.modalBahan)}</div></div>
       <div class="calc-bd-row"><div><div class="calc-bd-name">Jasa Cutting</div><div class="calc-bd-meta">${c.durasiMenit} menit</div></div><div class="calc-bd-amt">${idr(c.jasaCutting)}</div></div>
       <div class="calc-bd-row"><div><div class="calc-bd-name">Jasa Fabrikasi</div></div><div class="calc-bd-amt">${idr(c.flatFee)}</div></div>
       <div class="calc-bd-row"><div><div class="calc-bd-name">Margin (${Math.round(c.marginPct * 100)}%)</div></div><div class="calc-bd-amt">${idr(c.marginRp)}</div></div>
@@ -333,7 +392,7 @@
             const items = [{
               tipe: 'calc_box', p: parseFloat(_boxState.p) || 0, l: parseFloat(_boxState.l) || 0,
               t: parseFloat(_boxState.t) || 0, tutup: _boxState.tutup, tebal: tebalRow?.nama || null,
-              fabrikasi: fabRow?.nama || null, qty: c.qty,
+              fabrikasi: fabRow?.nama || null, sekat: c.sekatCount, qty: c.qty,
               snap_prop: c.hpp, snap_beli: c.hpp,
             }];
             return {
