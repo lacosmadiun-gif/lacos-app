@@ -1482,24 +1482,24 @@
         : mediaData;
       if (grid) {
         grid.innerHTML = filtered.length ? filtered.map(a => `
-      <a class="media-card" href="/media/${a.slug || a.id}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
-        ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}" loading="lazy" decoding="async">` : ''}
+      <a class="media-card" href="/media/${encodeURIComponent(a.slug || a.id)}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
+        ${a.foto_cover ? `<img src="${escHtml(a.foto_cover)}" alt="${escHtml(a.judul)}" loading="lazy" decoding="async">` : ''}
         <div class="media-card-info">
           <div class="media-meta">
-            <span class="media-cat-badge">${a.kategori || 'News'}</span>
+            <span class="media-cat-badge">${escHtml(a.kategori || 'News')}</span>
             <span class="media-time">${a.published_at ? new Date(a.published_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Terbaru'}</span>
           </div>
-          <h3>${a.judul}</h3>
-          <p>${a.ringkasan || ''}</p>
+          <h3>${escHtml(a.judul)}</h3>
+          <p>${escHtml(a.ringkasan || '')}</p>
         </div>
       </a>`).join('')
-        : `<p style="color:var(--gray-muted);padding:24px 0;">Tidak ada artikel untuk "<strong style="color:var(--white);">${q}</strong>".</p>`;
+        : `<p style="color:var(--gray-muted);padding:24px 0;">Tidak ada artikel untuk "<strong style="color:var(--white);">${escHtml(q)}</strong>".</p>`;
       }
       if (recent) {
         recent.innerHTML = mediaData.slice(0, 4).map(a => `
-      <a class="recent-item" href="/media/${a.slug || a.id}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
-        ${a.foto_cover ? `<img src="${a.foto_cover}" alt="${a.judul}" loading="lazy" decoding="async">` : ''}
-        <div class="recent-info"><h4>${a.judul}</h4><span>${a.kategori || 'Artikel'}</span></div>
+      <a class="recent-item" href="/media/${encodeURIComponent(a.slug || a.id)}" onclick="event.preventDefault();openArticle('${a.slug || a.id}')">
+        ${a.foto_cover ? `<img src="${escHtml(a.foto_cover)}" alt="${escHtml(a.judul)}" loading="lazy" decoding="async">` : ''}
+        <div class="recent-info"><h4>${escHtml(a.judul)}</h4><span>${escHtml(a.kategori || 'Artikel')}</span></div>
       </a>`).join('');
       }
     }
@@ -1602,21 +1602,13 @@
       if (a.foto_cover) {
         const isVidCover = /\.(mp4|webm|mov)(\?.*)?$/i.test(a.foto_cover);
         html += isVidCover
-          ? `<video src="${a.foto_cover}" autoplay loop muted playsinline style="width:100%;max-height:420px;border-radius:0;margin-bottom:36px;object-fit:cover;"></video>`
-          : `<img src="${a.foto_cover}" style="width:100%;max-height:420px;border-radius:0;margin-bottom:36px;object-fit:cover;" alt="${a.judul}">`;
+          ? `<video src="${escHtml(a.foto_cover)}" autoplay loop muted playsinline style="width:100%;max-height:420px;border-radius:0;margin-bottom:36px;object-fit:cover;"></video>`
+          : `<img src="${escHtml(a.foto_cover)}" style="width:100%;max-height:420px;border-radius:0;margin-bottom:36px;object-fit:cover;" alt="${escHtml(a.judul)}">`;
       }
-      if (a.ringkasan) html += `<p style="font-size:21px;margin-bottom:28px;color:var(--white);font-weight:500;">${a.ringkasan}</p>`;
-      if (a.konten) {
-        if (!window.marked) {
-          try { await ensureMarked(); } catch (_) {}
-        }
-        if (window.marked) {
-          if (!window._markedConfigured) { marked.use({ gfm: true, breaks: true }); window._markedConfigured = true; }
-          html += marked.parse(a.konten);
-        } else {
-          html += markdownToHtml(a.konten);
-        }
-      }
+      if (a.ringkasan) html += `<p style="font-size:21px;margin-bottom:28px;color:var(--white);font-weight:500;">${escHtml(a.ringkasan)}</p>`;
+      // Konten selalu lewat markdownToHtml (escape-first + safe link) — bukan marked,
+      // yang tidak mensanitasi raw HTML. Konten artikel adalah markdown murni.
+      if (a.konten) html += markdownToHtml(a.konten);
       // CTA di bawah artikel
       html += `<div style="margin-top:56px;padding:36px;background:linear-gradient(135deg,var(--red),#8b181a);border-radius:16px;text-align:center;">
         <p style="font-size:13px;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,0.7);margin-bottom:10px;">Masih ada pertanyaan soal ini?</p>
@@ -1640,19 +1632,33 @@
         if (titleEl) titleEl.textContent = sameKat.length ? 'Artikel Serupa' : 'Artikel Lainnya';
         sidebar.innerHTML = related.map(x => `
       <div class="recent-item" onclick="openArticle('${x.slug || x.id}')">
-        ${x.foto_cover ? `<img src="${x.foto_cover}" alt="${x.judul}" loading="lazy" decoding="async">` : ''}
-        <div class="recent-info"><h4>${x.judul}</h4><span>${x.kategori || 'Artikel'}</span></div>
+        ${x.foto_cover ? `<img src="${escHtml(x.foto_cover)}" alt="${escHtml(x.judul)}" loading="lazy" decoding="async">` : ''}
+        <div class="recent-info"><h4>${escHtml(x.judul)}</h4><span>${escHtml(x.kategori || 'Artikel')}</span></div>
       </div>`).join('');
       }
     }
 
+    // Escape teks untuk disisipkan ke HTML (field plain-text: judul, ringkasan, dll).
+    function escHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    // Hanya izinkan skema URL aman untuk href link — blokir javascript:, data:, dll.
+    function safeHref(url) {
+      const u = String(url || '').trim();
+      return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
+    }
+    // Markdown → HTML aman. Escape `<>&` DULU (baris 1: raw HTML jadi teks inert),
+    // baru transform markdown. Link di-sanitize via safeHref. Konten artikel = markdown
+    // murni, jadi ini setara dengan renderer server ([[catchall]].js) & media/article.html.
     function markdownToHtml(md) {
-      return md
+      return String(md || '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/^### (.+)$/gm, '<h3>$1</h3>')
         .replace(/^## (.+)$/gm, '<h2>$1</h2>')
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\[(.+?)\]\((.+?)\)/g, (m, text, href) => `<a href="${safeHref(href)}" rel="noopener">${text}</a>`)
         .replace(/^- (.+)$/gm, '<li>$1</li>')
         .replace(/(<li>[\s\S]*?<\/li>\n?)+/g, m => `<ul>${m}</ul>`)
         .replace(/^---$/gm, '<hr>')

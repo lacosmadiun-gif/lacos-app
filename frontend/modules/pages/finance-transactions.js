@@ -1,5 +1,6 @@
           // ── BUKU BESAR ──
           let PEMBUKUAN = [];
+          let TRANSFERS = []; // cache transfer terakhir — dipakai openEditTransfer(id) lookup
           let _pbFilter = 'semua';
           let _pbQ = '';
           let _backToPembukuan = false; // Track if user came from buku besar
@@ -421,6 +422,7 @@
             try {
               const data = await api('GET', '/finance/accounts/transfers');
               const transfers = Array.isArray(data) ? data : [];
+              TRANSFERS = transfers;
               if (!transfers.length) {
                 list.innerHTML = '<div style="padding:20px 16px;color:var(--text3);text-align:center">Belum ada transfer.</div>';
                 return;
@@ -429,10 +431,10 @@
               list.innerHTML = transfers.map(t => `
           <div style="display:flex;align-items:center;gap:12px;padding:9px 16px;border-bottom:1px solid var(--border)">
             <div style="font-size:12px;color:var(--text2);white-space:nowrap">${(t.tanggal || '').slice(0, 10)}</div>
-            <div style="flex:1;font-size:12px">${accMap[t.from_account_id] || '?'} → ${accMap[t.to_account_id] || '?'}${t.keterangan ? ' · ' + t.keterangan : ''}</div>
+            <div style="flex:1;font-size:12px">${esc(accMap[t.from_account_id] || '?')} → ${esc(accMap[t.to_account_id] || '?')}${t.keterangan ? ' · ' + esc(t.keterangan) : ''}</div>
             <div style="font-size:12px;font-weight:600">${finRp(t.nominal)}</div>
             <div style="display:flex;gap:4px;flex-shrink:0">
-              <button class="btn btn-ghost btn-sm" onclick="openEditTransfer('${t.id}','${t.from_account_id}','${t.to_account_id}',${Number(t.nominal)},'${(t.tanggal||'').slice(0,10)}','${(t.keterangan||'').replace(/'/g,"\\'")}')">Edit</button>
+              <button class="btn btn-ghost btn-sm" onclick="openEditTransfer('${t.id}')">Edit</button>
               <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteTransfer('${t.id}')">Hapus</button>
             </div>
           </div>`).join('');
@@ -493,16 +495,20 @@
             oModal('mo-transfer');
           }
 
-          function openEditTransfer(id, fromId, toId, nominal, tanggal, keterangan) {
+          function openEditTransfer(id) {
             if (!ACCOUNTS.length) return;
+            // Lookup record dari cache — hindari passing field (mis. keterangan)
+            // lewat atribut onclick yang rawan HTML/JS injection.
+            const t = TRANSFERS.find(x => x.id === id);
+            if (!t) return;
             _transferEditId = id;
             document.getElementById('mo-transfer-title').textContent = 'Edit Transfer';
             _populateAccountSelects('tr-from', 'tr-to');
-            csSetVal('tr-from', fromId);
-            csSetVal('tr-to', toId);
-            document.getElementById('tr-nominal').value = nominal;
-            document.getElementById('tr-tanggal').value = tanggal;
-            document.getElementById('tr-keterangan').value = keterangan || '';
+            csSetVal('tr-from', t.from_account_id);
+            csSetVal('tr-to', t.to_account_id);
+            document.getElementById('tr-nominal').value = Number(t.nominal) || 0;
+            document.getElementById('tr-tanggal').value = (t.tanggal || '').slice(0, 10);
+            document.getElementById('tr-keterangan').value = t.keterangan || '';
             oModal('mo-transfer');
           }
 

@@ -179,6 +179,21 @@ async function getRateLimitAttempts(env, email) {
   return raw ? parseInt(raw) : 0;
 }
 
+// Rate limit endpoint PUBLIK (tanpa auth) berbasis IP — cegah spam/flood form.
+// Return true = sudah lewat batas (harus ditolak). KV tidak ada → tidak memblokir.
+async function checkPublicRateLimit(env, request, bucket, max, windowSec) {
+  if (!env.SESSIONS) return false;
+  const ip = request.headers.get('CF-Connecting-IP')
+    || (request.headers.get('X-Forwarded-For') || '').split(',')[0].trim()
+    || 'unknown';
+  const key = `publicrl:${bucket}:${ip}`;
+  const raw = await env.SESSIONS.get(key);
+  const attempts = raw ? parseInt(raw) : 0;
+  if (attempts >= max) return true;
+  await env.SESSIONS.put(key, String(attempts + 1), { expirationTtl: windowSec });
+  return false;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // TOKEN REVOCATION (pakai KV)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1223,6 +1238,10 @@ async function handlePublic(request, env, path, pubCors) {
 
   // POST /public/estimate
   if (path === '/public/estimate' && method === 'POST') {
+    // Rate limit: maks 30 hitung / 60 dtk per IP (kalkulator harga — user wajar
+    // beberapa kali ubah dimensi, jadi limit lebih longgar dari form lead)
+    if (await checkPublicRateLimit(env, request, 'estimate', 30, 60))
+      return new Response(JSON.stringify({ error: 'Terlalu banyak permintaan, coba lagi sebentar.' }), { status: 429, headers: { 'Content-Type': 'application/json', ...pubCors } });
     let body;
     try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } }); }
     const { product_id, variant_id, lebar, tinggi, qty, jumlah } = body || {};
@@ -1390,6 +1409,9 @@ async function handlePublic(request, env, path, pubCors) {
 
   // POST /public/leads
   if (path === '/public/leads' && method === 'POST') {
+    // Rate limit: maks 5 submit / 60 dtk per IP (form lead — manusia submit 1-2x)
+    if (await checkPublicRateLimit(env, request, 'leads', 5, 60))
+      return new Response(JSON.stringify({ error: 'Terlalu banyak permintaan, coba lagi sebentar.' }), { status: 429, headers: { 'Content-Type': 'application/json', ...pubCors } });
     let body;
     try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } }); }
     const { nama, whatsapp, brief } = body || {};
@@ -2059,6 +2081,13 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
     if (fileSize <= 0) return err('File kosong', 400, origin);
     if (fileSize > 10 * 1024 * 1024) return err('Maksimum ukuran file 10MB', 400, origin);
 
+    // Tolak tipe file yang bisa dieksekusi/di-render sbg kode saat dibuka —
+    // tidak ada alasan bisnis lampiran order berupa HTML/skrip/executable.
+    // (SVG diizinkan tapi serving-nya di-hardening di handleAttachmentImage.)
+    const _ext = (String(file.name || '').split('.').pop() || '').toLowerCase();
+    const BLOCKED_UPLOAD_EXT = ['html', 'htm', 'xhtml', 'shtml', 'js', 'mjs', 'exe', 'bat', 'cmd', 'com', 'scr', 'sh', 'msi', 'jar', 'vbs', 'ps1', 'hta', 'jsp', 'php'];
+    if (BLOCKED_UPLOAD_EXT.includes(_ext)) return err('Tipe file ini tidak diizinkan untuk lampiran', 415, origin);
+
     const orderRes = await sbFetch(env, `/orders?id=eq.${orderId}&select=id,nomor_order,customer_nama,trello_card_id,status`);
     const ord = orderRes.ok && Array.isArray(orderRes.data) ? orderRes.data[0] : null;
     if (!ord) return err('Order tidak ditemukan', 404, origin);
@@ -2185,12 +2214,18 @@ async function handleAttachmentImage(request, env, origin, orderId, attachmentId
 
   const ct = imgRes.headers.get('Content-Type') || att.mime_type || 'application/octet-stream';
   const isImage = /^image\//i.test(ct);
+  const isSvg = /image\/svg\+xml/i.test(ct) || /\.svg$/i.test(att.file_name || '');
   const respHeaders = {
     'Content-Type': ct,
     'Cache-Control': 'private, max-age=3600',
     'Access-Control-Allow-Origin': origin || '*',
+    // Cegah browser menebak-nebak tipe (mis. octet-stream disulap jadi HTML).
+    'X-Content-Type-Options': 'nosniff',
   };
-  if (!isImage && att.file_name) {
+  // Non-image → paksa download. SVG → tetap image/svg+xml (bisa dipreview via <img>,
+  // script SVG dinonaktifkan browser di konteks itu) TAPI dipaksa download saat
+  // dibuka langsung sbg dokumen top-level, supaya SVG ber-script tak dieksekusi.
+  if ((!isImage || isSvg) && att.file_name) {
     respHeaders['Content-Disposition'] = `attachment; filename="${att.file_name.replace(/"/g, '_')}"`;
   }
   return new Response(imgRes.body, { status: 200, headers: respHeaders });

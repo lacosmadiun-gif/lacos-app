@@ -215,7 +215,16 @@ function esc(s) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// Basic Markdown → HTML (untuk konten artikel)
+// Hanya izinkan skema URL aman untuk href link — blokir javascript:, data:, dll.
+function safeHref(url) {
+  const u = String(url || '').trim();
+  return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
+}
+
+// Basic Markdown → HTML (untuk konten artikel).
+// PENTING: konten artikel adalah markdown MURNI (bukan HTML) — jadi teks tiap
+// baris di-escape DULU sebelum transform markdown, supaya raw HTML apa pun
+// (mis. <script>, <img onerror>) jadi teks inert, bukan tag yang dieksekusi.
 function md2html(md) {
   if (!md) return '';
   const lines = md.split('\n');
@@ -228,10 +237,10 @@ function md2html(md) {
       if (inList) { out.push('</ul>'); inList = false; }
       continue;
     }
-    const p = t
+    const p = esc(t)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" rel="noopener">$1</a>');
+      .replace(/\[(.+?)\]\((.+?)\)/g, (m, text, href) => `<a href="${safeHref(href)}" rel="noopener">${text}</a>`);
 
     if (/^### /.test(t)) {
       if (inList) { out.push('</ul>'); inList = false; }
@@ -268,7 +277,9 @@ function withBrandSuffix(title) {
 // Base HTML shell untuk semua pre-rendered pages
 function baseHtml({ title, desc, image, url, schemas = [], bodyHtml, ogType = 'website' }) {
   const schemaScripts = schemas
-    .map(s => `<script type="application/ld+json">${JSON.stringify(s)}</script>`)
+    // Escape `<` jadi < supaya nilai user-controlled (mis. judul artikel yang
+    // memuat `</script>`) tidak bisa breakout dari tag <script type=ld+json>.
+    .map(s => `<script type="application/ld+json">${JSON.stringify(s).replace(/</g, '\\u003c')}</script>`)
     .join('\n');
   return `<!DOCTYPE html>
 <html lang="id">

@@ -143,7 +143,15 @@
   <script src="/assets/js/main.js"></script>
   <script>
 
-    // Simple markdown-to-HTML (paragraphs, headings, lists, bold, italic)
+    // Hanya izinkan skema URL aman untuk href link — blokir javascript:, data:, dll.
+    function safeHref(url) {
+      const u = String(url || '').trim();
+      return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
+    }
+
+    // Simple markdown-to-HTML (paragraphs, headings, lists, bold, italic).
+    // Konten artikel = markdown MURNI → escape teks dulu sebelum transform,
+    // supaya raw HTML (mis. <script>) jadi teks inert, bukan tag.
     function mdToHtml(md) {
       if (!md) return '';
       const lines = md.split('\n');
@@ -155,10 +163,10 @@
           if (inList) { out.push('</ul>'); inList = false; }
           continue;
         }
-        const p = t
+        const p = esc(t)
           .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
           .replace(/\*(.+?)\*/g, '<em>$1</em>')
-          .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" rel="noopener">$1</a>');
+          .replace(/\[(.+?)\]\((.+?)\)/g, (m, text, href) => `<a href="${safeHref(href)}" rel="noopener">${text}</a>`);
         if (/^### /.test(t))      { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h3>${p.slice(4)}</h3>`); }
         else if (/^## /.test(t)) { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h2>${p.slice(3)}</h2>`); }
         else if (/^# /.test(t))  { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h2>${p.slice(2)}</h2>`); }
