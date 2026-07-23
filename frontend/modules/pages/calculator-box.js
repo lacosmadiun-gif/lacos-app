@@ -76,7 +76,7 @@
             return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="var(--border2)" stroke-width="1"/>${showText ? `<text x="${x + w / 2}" y="${y + h / 2 - 2}" text-anchor="middle" fill="var(--text2)" font-size="8.5">${label}</text><text x="${x + w / 2}" y="${y + h / 2 + 9}" text-anchor="middle" fill="var(--text3)" font-size="7.5">${sub}</text>` : ''}</g>`;
           }
 
-          function _boxNetSvg(p, l, t, tutupYa, sekatCount = 0) {
+          function _boxNetSvg(p, l, t, tutupYa, sekatCount = 0, availW = 260, availH = 224) {
             if (!(p > 0 && l > 0 && t > 0)) return '';
             const gap = 1; // gap antar potongan (dalam unit cm) di baris sekat
             // Sekat digambar sbg potongan lepas (L×T) di baris bawah, di luar lipatan box.
@@ -85,17 +85,16 @@
             const sekatRowWUnits = sekatCount > 0 ? sekatCount * l + (sekatCount - 1) * gap : 0;
             const totalWUnits = Math.max(crossWUnits, sekatRowWUnits);
             const totalHUnits = crossHUnits + (sekatCount > 0 ? gap + t : 0);
-            // viewBox cuma nentuin proporsi internal — ukuran tampil (kotak) disamakan persis
-            // dgn viewport Preview 3D via CSS aspect-ratio di container (index.html), SVG
-            // tinggal isi 100% lebar+tinggi & letterbox otomatis (preserveAspectRatio default).
-            // k nominal (bukan fit-to-container) — cuma biar threshold showText di
-            // _boxPanelSvg (w>26 && h>15) tetap masuk akal terlepas dari cm asli box.
-            const pad = 10;
-            const k = 3;
-            const xLeft = pad, xAlas = pad + t * k, xRight = pad + (t + p) * k;
-            const yFront = pad, yAlas = pad + t * k, yBack = pad + (t + l) * k, yTutup = pad + (2 * t + l) * k;
-            const vbW = totalWUnits * k + 2 * pad, vbH = totalHUnits * k + 2 * pad;
-            let svg = `<svg viewBox="0 0 ${vbW} ${vbH}" style="width:100%;height:100%">`;
+            // k dihitung dari ukuran container ASLI (persis viewport Preview 3D, lihat
+            // rBoxPreview) — konten di-scale sepenuh mungkin lalu di-center di sumbu yg
+            // longgar (bukan cuma di-fit ke kotak kecil fixed 240x210 spt sebelumnya).
+            const padMin = 8;
+            const k = Math.max(0.1, Math.min((availW - 2 * padMin) / totalWUnits, (availH - 2 * padMin) / totalHUnits));
+            const contentW = totalWUnits * k, contentH = totalHUnits * k;
+            const offX = (availW - contentW) / 2, offY = (availH - contentH) / 2;
+            const xLeft = offX, xAlas = offX + t * k, xRight = offX + (t + p) * k;
+            const yFront = offY, yAlas = offY + t * k, yBack = offY + (t + l) * k, yTutup = offY + (2 * t + l) * k;
+            let svg = `<svg viewBox="0 0 ${availW} ${availH}" style="width:100%;height:100%">`;
             svg += _boxPanelSvg(xAlas, yFront, p * k, t * k, 'var(--card2)', 'Sisi', `${p}×${t}`);
             svg += _boxPanelSvg(xLeft, yAlas, t * k, l * k, 'var(--card2)', 'Sisi', `${t}×${l}`);
             svg += _boxPanelSvg(xAlas, yAlas, p * k, l * k, 'var(--bg2)', 'Alas', `${p}×${l}`);
@@ -103,9 +102,9 @@
             svg += _boxPanelSvg(xAlas, yBack, p * k, t * k, 'var(--card2)', 'Sisi', `${p}×${t}`);
             if (tutupYa) svg += _boxPanelSvg(xAlas, yTutup, p * k, l * k, 'var(--bg2)', 'Tutup', `${p}×${l}`);
             if (sekatCount > 0) {
-              const ySekat = pad + (crossHUnits + gap) * k;
+              const ySekat = offY + (crossHUnits + gap) * k;
               for (let i = 0; i < sekatCount; i++) {
-                const xSekat = pad + i * (l + gap) * k;
+                const xSekat = offX + i * (l + gap) * k;
                 svg += _boxPanelSvg(xSekat, ySekat, l * k, t * k, 'var(--acc-dim)', 'Sekat', `${l}×${t}`);
               }
             }
@@ -307,7 +306,8 @@
             const sekatCount = Math.max(0, Math.floor(parseFloat(_boxState.sekat) || 0));
             const valid = p > 0 && l > 0 && t > 0;
             const empty = '<div class="cbox-3d-empty" style="font-size:11px;color:var(--text3);padding:24px 0;text-align:center">Isi Panjang/Lebar/Tinggi dulu.</div>';
-            netEl.innerHTML = valid ? _boxNetSvg(p, l, t, tutupYa, sekatCount) : empty;
+            const netW = netEl.clientWidth || 260, netH = netEl.clientHeight || Math.round(netW * 0.86);
+            netEl.innerHTML = valid ? _boxNetSvg(p, l, t, tutupYa, sekatCount, netW, netH) : empty;
             if (valid) {
               _boxRender3d(isoEl, p, l, t, tutupYa, sekatCount).catch(() => {});
             } else if (_box3d) {
