@@ -188,7 +188,11 @@
                 : '<div class="empty"><p style="font-size:12px">Belum ada produk. Hitung di Calculator lalu klik "Simpan Produk".</p></div>';
               return;
             }
-            if (_prodView === 'list') {
+            // Di HP tabel list overflow horizontal → paksa grid (kartu) yang sudah
+            // mobile-friendly. Toggle view disembunyikan via CSS di <768px.
+            const _prodMobile = !!(window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches);
+            const _effView = _prodMobile ? 'grid' : _prodView;
+            if (_effView === 'list') {
               cont.innerHTML = `<div class="card stagger">
     <div style="padding:9px 16px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px">
       <span>${list.length} produk</span>

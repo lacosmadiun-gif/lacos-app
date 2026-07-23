@@ -157,6 +157,7 @@
             const el = document.getElementById('pb-list');
             if (!el) return;
             if (!list.length) {
+              el.classList.remove('has-mcards');
               el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">Belum ada catatan</p></div>`;
               return;
             }
@@ -213,7 +214,36 @@
               <td style="text-align:right;font-weight:600;color:${isInflow ? 'var(--success-bright)' : 'var(--accent2)'}">${isInflow ? '' : '-'}${idr(Number(r.nominal) || 0)}</td>
               <td style="text-align:center">${deleteBtn}</td>
             </tr>`;
-            }).join('')}</tbody></table></div>`;
+            }).join('')}</tbody></table></div>` +
+            // Mobile card list — dirender berdampingan dgn tabel; CSS yang toggle (<768px).
+            `<div class="mcard-list">${list.map((r) => {
+              const isInflow = r.tipe === 'inflow';
+              const tipeColor = isInflow ? 'var(--success-bright)' : 'var(--accent2)';
+              const tipeBg = isInflow ? 'var(--success-dim)' : 'rgba(232,41,58,.12)';
+              const hasSource = r.ref_id;
+              const clickHandler = hasSource
+                ? (isInflow ? `openOrdFromPembukuan('${r.ref_id}')` : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`)
+                : '';
+              const _srcLbl = { order_payment: 'Penjualan', purchase: 'Pembelian', hutang_payment: 'Bayar Hutang', manual: 'Manual' };
+              const srcLabel = _srcLbl[r.source_type] || r.source_type || 'Manual';
+              const dateStr = r.tanggal
+                ? new Date(r.tanggal + 'T12:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                : new Date(r.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+              const canDelete = r.source_type === 'manual';
+              return `<div class="mcard"${clickHandler ? ` onclick="${clickHandler}"` : ' style="cursor:default"'}>
+                <div class="mcard-row1">
+                  <div class="mcard-cust">${esc(r.keterangan || '—')}<span class="mcard-ono">${esc(srcLabel)}${r.kategori ? ' · ' + esc(r.kategori) : ''}</span></div>
+                  <span class="ord-sbadge" style="color:${tipeColor};background:${tipeBg};flex-shrink:0">${r.tipe}</span>
+                </div>
+                <div class="mcard-kv"><span class="k">Tanggal</span><span class="v num">${dateStr}</span></div>
+                <div class="mcard-foot">
+                  <div class="mcard-total" style="color:${tipeColor}">${isInflow ? '' : '-'}${idr(Number(r.nominal) || 0)}<small>${isInflow ? 'uang masuk' : 'uang keluar'}</small></div>
+                  ${canDelete
+                    ? `<button class="btn-icon" style="width:26px;height:26px;opacity:.6" onclick="event.stopPropagation();delPbEntry('${r.id}')" title="Hapus">${xS}</button>`
+                    : `<span class="mcard-chev">${hasSource ? 'Lihat ›' : ''}</span>`}
+                </div></div>`;
+            }).join('')}</div>`;
+            el.classList.add('has-mcards');
           }
 
           async function delPbEntry(id) {

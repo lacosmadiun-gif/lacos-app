@@ -5349,4 +5349,7 @@
   .dash-block > .card > #d-orders,
   .dash-block > .card > #d-stats,
   .dash-block > .card > #d-noprice { overflow: visible; }
+
+  /* Produk — toggle grid/list disembunyikan (di HP dipaksa grid/kartu) */
+  .prod-view-toggle { display: none; }
 }
