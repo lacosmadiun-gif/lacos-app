@@ -1,0 +1,124 @@
+// MOBILE-SHELL — bottom nav, sheet modal, swipe gesture
+// Ditambahkan sesuai design-system/mobile-webapp-brief.md
+
+(function () {
+  'use strict';
+
+  // ── Helper ──
+  function _isMobileView() {
+    return window.matchMedia('(max-width: 767.98px)').matches;
+  }
+
+  // ── More menu (Lainnya) ──
+  function toggleMoreMenu() {
+    const menu = document.getElementById('more-menu');
+    const btn = document.getElementById('bnav-more');
+    if (!menu) return;
+    const opening = !menu.classList.contains('open');
+    menu.classList.toggle('open', opening);
+    if (btn) btn.classList.toggle('more-on', opening);
+  }
+  function closeMoreMenu() {
+    const menu = document.getElementById('more-menu');
+    const btn = document.getElementById('bnav-more');
+    if (menu) menu.classList.remove('open');
+    if (btn) btn.classList.remove('more-on');
+  }
+  window.toggleMoreMenu = toggleMoreMenu;
+  window.closeMoreMenu = closeMoreMenu;
+
+  // Klik di luar panel menutup
+  document.addEventListener('click', function (e) {
+    if (!_isMobileView()) return;
+    if (!e.target.closest('#more-menu,#bnav-more')) {
+      closeMoreMenu();
+    }
+  });
+
+  // ── Wrapper go — sync tab Lainnya ──
+  (function initMobileNavSync() {
+    const MAIN_TABS = ['dash', 'penjualan', 'timeline', 'database'];
+    const origGo = window.go;
+    if (!origGo) return;
+    window.go = async function (p, fromPop) {
+      await origGo(p, fromPop);
+      const more = document.getElementById('bnav-more');
+      if (more) more.classList.toggle('more-on', !MAIN_TABS.includes(p));
+      closeMoreMenu();
+    };
+  })();
+
+  // ── Inject back button di sheet modal ──
+  (function initSheetBackButton() {
+    const origOModal = window.oModal;
+    if (!origOModal) return;
+    window.oModal = function (id) {
+      origOModal(id);
+      if (!_isMobileView()) return;
+      var overlay = document.getElementById(id);
+      var modal = overlay && overlay.querySelector('.modal');
+      if (!modal || modal.querySelector(':scope > .sheet-back-btn')) return;
+      var btn = document.createElement('button');
+      btn.className = 'sheet-back-btn';
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'Kembali');
+      btn.innerHTML = '&lsaquo;';
+      btn.onclick = function (e) { e.stopPropagation(); cModal(id); };
+      modal.prepend(btn);
+    };
+  })();
+
+  // ── Swipe-down gesture ──
+  (function initSheetSwipe() {
+    var modal = null, overlayId = null, startY = 0, startX = 0, startT = 0,
+        dragging = false, decided = false;
+
+    document.addEventListener('touchstart', function (e) {
+      if (!_isMobileView()) return;
+      var m = e.target.closest('.overlay.on .modal');
+      if (!m || m.scrollTop > 0) return;
+      modal = m;
+      overlayId = m.closest('.overlay').id;
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      startT = Date.now();
+      dragging = true; decided = false;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function (e) {
+      if (!dragging || !modal) return;
+      var dy = e.touches[0].clientY - startY;
+      var dx = e.touches[0].clientX - startX;
+      if (!decided) {
+        if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+        if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) { dragging = false; return; }
+        decided = true;
+      }
+      e.preventDefault();
+      modal.style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
+    }, { passive: false });
+
+    document.addEventListener('touchend', function (e) {
+      if (!dragging || !modal) { dragging = false; return; }
+      dragging = false;
+      if (!decided) { modal = null; return; }
+      var dy = e.changedTouches[0].clientY - startY;
+      var dt = Math.max(1, Date.now() - startT);
+      var shouldClose = dy >= 120 || (dy >= 30 && dy / dt >= 0.5);
+      var m = modal, id = overlayId;
+      m.style.transition = 'transform .2s var(--ease-standard)';
+      if (shouldClose) {
+        m.style.transform = 'translateY(100%)';
+        setTimeout(function () {
+          cModal(id);
+          m.style.transition = ''; m.style.transform = '';
+        }, 220);
+      } else {
+        m.style.transform = '';
+        setTimeout(function () { m.style.transition = ''; }, 220);
+      }
+      modal = null;
+    });
+  })();
+
+})();

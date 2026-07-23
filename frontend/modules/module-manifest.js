@@ -59,6 +59,7 @@
     'core/app-bootstrap.js',
     'pages/calculator.js',
     'pages/user-manager.js',
+    'core/mobile-shell.js',
     'core/app-init.js',
   ];
 

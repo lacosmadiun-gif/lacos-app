@@ -42,7 +42,7 @@ Keep `pages/public-catalog.js` eager because Product detail actions can refresh 
 
 ## Domain Map
 
-- Core shell/runtime: `core/app-state.js`, `core/runtime-config.js`, `core/shell-ui.js`, `core/legacy-state.js`, `core/app-runtime.js`, `core/data-loader.js`, `core/navigation.js`, `core/global-search.js`, `core/header-search.js`, `core/media-utils.js`, `core/ui-controls.js`, `core/app-bootstrap.js`, `core/app-init.js`
+- Core shell/runtime: `core/app-state.js`, `core/runtime-config.js`, `core/shell-ui.js`, `core/legacy-state.js`, `core/app-runtime.js`, `core/data-loader.js`, `core/navigation.js`, `core/global-search.js`, `core/header-search.js`, `core/media-utils.js`, `core/ui-controls.js`, `core/mobile-shell.js`, `core/app-bootstrap.js`, `core/app-init.js`
 - Sales/orders: `order-workflow.js`, `pages/orders-state.js`, `pages/orders-*.js`, `pages/order-documents.js`
 - Operations: `pages/timeline.js`, `pages/tasks-checklist.js`, `pages/deadlines.js`, `pages/attendance.js`, `pages/dashboard.js`
 - Master/data tools: `pages/database.js`, `pages/data-dump.js`, `pages/masters-leads.js`, `pages/material-import-export.js`, `pages/material-supplier-forms.js`, `pages/products.js`

@@ -124,7 +124,23 @@
       <td style="text-align:center"><button class="btn-icon" style="width:24px;height:24px;opacity:.6" onclick="event.stopPropagation();copyToClipboard('${o.nomor_order}')" title="Copy nomor order">${copyIcon}</button></td>
     </tr>`,
                 )
-                .join('')}</tbody></table></div>`;
+                .join('')}</tbody></table></div>` +
+            `<div class="mcard-list">${list.map((o) => {
+              const overdueTag = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
+              const dateStr = new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+              return `<div class="mcard" onclick="openOrd('${o.id}')">
+                <div class="mcard-row1">
+                  <div class="mcard-cust">${esc(o.customer_nama || 'Walk-in')}<span class="mcard-ono">${esc(o.nomor_order)}</span></div>
+                  ${ordBadge(o.status)}${overdueTag}
+                </div>
+                <div class="mcard-kv"><span class="k">Pembayaran</span><span class="v">${paymentBadge(o._paid, o._total)}</span></div>
+                <div class="mcard-kv"><span class="k">Tanggal</span><span class="v num">${dateStr}</span></div>
+                <div class="mcard-foot">
+                  <div class="mcard-total">${o._total != null ? idr(o._total) : '&mdash;'}<small>Total order</small></div>
+                  <span class="mcard-chev">Detail &rsaquo;</span>
+                </div></div>`;
+            }).join('')}</div>`;
+            el.classList.add('has-mcards');
           }
           // ── Export Order Excel ──
           function ordPeriodToDates(period) {
