@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile-Friendly Webapp — Mockup / Brief Visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =========================================================================
+   TOKEN WARNA — disalin PERSIS dari frontend/assets/app.css (dark = :root,
+   light = body.light). Ini supaya mockup identik dengan webapp production.
+   ========================================================================= */
+:root{
+  --bg:#0e0e12; --bg2:#13131a; --card:#17171f; --card2:#20202e;
+  --border:rgba(255,255,255,.09); --border2:rgba(255,255,255,.13);
+  --accent:#e8293a; --accent2:#ff5566; --accent-dim:rgba(232,41,58,.13); --accent-glow:rgba(232,41,58,.28);
+  --text:#f0f0f5; --text2:#8b8b9e; --text3:#6b6b82;
+  --success:#22c55e; --success-dim:rgba(34,197,94,.13); --success-bright:#34d399;
+  --info:#4fa3e0; --info-dim:rgba(79,163,224,.13); --warning:#fb923c; --warning-dim:rgba(251,146,60,.15);
+  --danger:#e8293a; --danger-dim:rgba(232,41,58,.13);
+  --font:'Plus Jakarta Sans',sans-serif; --mono:'JetBrains Mono',monospace;
+  --r:12px; --r2:18px; --r-sm:8px; --control-h:40px;
+}
+body.light{
+  --bg:#f2f2f7; --bg2:#e8e8ef; --card:#ffffff; --card2:#f0f0f8;
+  --border:rgba(0,0,0,.07); --border2:rgba(0,0,0,.12);
+  --accent:#e8293a; --accent2:#c41e2e; --accent-dim:rgba(232,41,58,.09); --accent-glow:rgba(232,41,58,.18);
+  --text:#1a1a2e; --text2:#5a5a78; --text3:#9898b2;
+  --success:#16a34a; --success-dim:rgba(22,163,74,.11);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:var(--font); background:var(--bg2); color:var(--text);
+  line-height:1.45; -webkit-font-smoothing:antialiased;
+  padding:0 0 80px;
+}
+h1,h2,h3,h4{margin:0}
+code,.mono{font-family:var(--mono)}
+
+/* ---------- Page chrome (halaman brief-nya sendiri, bukan bagian app) ---------- */
+.page-head{
+  position:sticky; top:0; z-index:50; background:var(--bg);
+  border-bottom:1px solid var(--border); padding:16px 22px;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+}
+.page-head .brand{font-weight:800; font-size:16px; letter-spacing:-.2px}
+.page-head .brand .dot{color:var(--accent)}
+.page-head .sub{color:var(--text2); font-size:12.5px; flex:1; min-width:200px}
+.theme-btn{
+  font-family:var(--font); cursor:pointer; border:1px solid var(--border2);
+  background:var(--card); color:var(--text); padding:8px 14px; border-radius:99px;
+  font-size:12.5px; font-weight:600;
+}
+.wrap{max-width:1180px; margin:0 auto; padding:0 22px}
+.section{margin-top:38px}
+.section-kicker{font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px}
+.section-title{font-size:22px; font-weight:800; letter-spacing:-.4px}
+.section-desc{color:var(--text2); font-size:13.5px; margin-top:8px; max-width:760px}
+
+.note{
+  margin-top:14px; border-left:3px solid var(--accent); background:var(--accent-dim);
+  padding:11px 14px; border-radius:0 var(--r-sm) var(--r-sm) 0; font-size:12.5px; color:var(--text);
+}
+.note b{font-weight:700}
+.pill{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--card2); color:var(--text2); border:1px solid var(--border); letter-spacing:.02em}
+
+/* ---------- Compare grid: BEFORE (desktop) vs AFTER (mobile) ---------- */
+.compare{display:grid; grid-template-columns:1fr; gap:26px; margin-top:22px}
+@media(min-width:900px){.compare{grid-template-columns:1.35fr .9fr; align-items:start}}
+.frame-label{display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; font-weight:700; color:var(--text2)}
+.frame-label .tag{font-size:10px; font-weight:800; letter-spacing:.08em; padding:3px 9px; border-radius:6px; text-transform:uppercase}
+.tag.before{background:var(--card2); color:var(--text2); border:1px solid var(--border)}
+.tag.after{background:var(--success-dim); color:var(--success-bright); border:1px solid transparent}
+body.light .tag.after{color:var(--success)}
+
+/* ===== Desktop device frame ===== */
+.desktop{
+  border:1px solid var(--border); border-radius:var(--r2); overflow:hidden;
+  background:var(--bg); box-shadow:0 20px 50px rgba(0,0,0,.28);
+}
+.dtop{height:30px; background:var(--card); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; padding:0 12px}
+.dtop i{width:9px; height:9px; border-radius:50%; background:var(--text3); opacity:.5; display:block}
+.dbody{display:flex; height:420px}
+/* Desktop sidebar */
+.d-side{width:150px; background:var(--card); border-right:1px solid var(--border); padding:12px 8px; flex-shrink:0}
+.d-side .logo{font-weight:800; font-size:12px; padding:6px 10px 12px}
+.d-side .logo .dot{color:var(--accent)}
+.d-nav{display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:var(--r-sm); font-size:11.5px; color:var(--text2); font-weight:600; margin-bottom:2px}
+.d-nav .ic{width:15px; height:15px; flex-shrink:0; opacity:.75}
+.d-nav.active{background:var(--accent-dim); color:var(--accent)}
+.d-nav.active .ic{opacity:1}
+.d-main{flex:1; padding:14px 16px; overflow:hidden}
+.d-h{font-size:14px; font-weight:800; margin-bottom:3px}
+.d-sub{font-size:10.5px; color:var(--text2); margin-bottom:12px}
+/* Desktop table */
+.tbl{width:100%; border-collapse:collapse; font-size:10.5px}
+.tbl th{text-align:left; color:var(--text3); font-weight:700; text-transform:uppercase; letter-spacing:.05em; font-size:9px; padding:6px 8px; border-bottom:1px solid var(--border)}
+.tbl td{padding:8px; border-bottom:1px solid var(--border); color:var(--text); white-space:nowrap}
+.tbl tr:hover td{background:var(--card2)}
+.tbl .num{font-family:var(--mono); font-size:10px}
+
+/* ===== Phone device frame ===== */
+.phone{
+  width:290px; margin:0 auto; border:9px solid #0a0a0e; border-radius:38px;
+  background:var(--bg); overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.4);
+  position:relative;
+}
+body.light .phone{border-color:#111}
+.p-notch{position:absolute; top:0; left:50%; transform:translateX(-50%); width:110px; height:22px; background:#0a0a0e; border-radius:0 0 14px 14px; z-index:6}
+body.light .phone .p-notch{background:#111}
+.p-screen{height:560px; display:flex; flex-direction:column; position:relative; background:var(--bg2)}
+/* Phone topbar */
+.p-top{padding:26px 16px 10px; background:var(--bg); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; flex-shrink:0}
+.p-top .t-title{font-weight:800; font-size:15px; flex:1}
+.p-top .t-title small{display:block; font-weight:500; font-size:10.5px; color:var(--text2)}
+.p-icobtn{width:34px; height:34px; border-radius:10px; background:var(--card); border:1px solid var(--border); display:grid; place-items:center; color:var(--text2)}
+/* Phone scroll body */
+.p-body{flex:1; overflow-y:auto; padding:12px 12px 14px}
+.p-body::-webkit-scrollbar{width:0}
+
+/* ---------- MOBILE: card list (tabel → card) ---------- */
+.mcard{
+  background:var(--card); border:1px solid var(--border); border-radius:var(--r);
+  padding:12px 13px; margin-bottom:10px;
+}
+.mcard .row1{display:flex; align-items:flex-start; gap:8px; margin-bottom:8px}
+.mcard .cust{font-weight:700; font-size:13.5px; flex:1; line-height:1.25}
+.mcard .cust .ono{display:block; font-family:var(--mono); font-size:10px; color:var(--text3); font-weight:500; margin-top:2px}
+.mcard .kv{display:flex; justify-content:space-between; font-size:12px; padding:3px 0}
+.mcard .kv .k{color:var(--text3)}
+.mcard .kv .v{color:var(--text); font-weight:600; text-align:right}
+.mcard .kv .v.num{font-family:var(--mono); font-size:11.5px}
+.mcard .foot{display:flex; align-items:center; justify-content:space-between; margin-top:9px; padding-top:9px; border-top:1px solid var(--border)}
+.mcard .total{font-family:var(--mono); font-weight:700; font-size:13px}
+.mcard .total small{font-family:var(--font); font-weight:500; font-size:10px; color:var(--text3); display:block}
+
+.sbadge{display:inline-block; font-size:10px; font-weight:700; padding:3px 9px; border-radius:99px; white-space:nowrap}
+.chevbtn{font-size:11px; color:var(--accent); font-weight:700}
+
+/* ---------- MOBILE bottom nav (sidebar → bottom navbar) ---------- */
+.p-btmnav{
+  flex-shrink:0; display:flex; background:var(--card); border-top:1px solid var(--border);
+  padding:6px 4px 8px;
+}
+.bn{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--text3); font-size:9px; font-weight:600}
+.bn .ic{width:20px; height:20px}
+.bn.active{color:var(--accent)}
+
+/* ---------- MOBILE full-screen sheet (modal → full-screen) ---------- */
+.sheet{
+  position:absolute; inset:0; z-index:8; background:var(--bg2);
+  display:flex; flex-direction:column;
+  animation:slideup .28s cubic-bezier(.2,.9,.2,1);
+}
+@keyframes slideup{from{transform:translateY(28px); opacity:.4} to{transform:none; opacity:1}}
+.sheet-top{
+  padding:26px 14px 12px; background:var(--card); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px; flex-shrink:0;
+}
+.sheet-top .back{width:32px; height:32px; border-radius:9px; background:var(--card2); display:grid; place-items:center; color:var(--text); font-size:16px}
+.sheet-top .st-title{font-weight:800; font-size:14px; flex:1}
+.sheet-top .st-title small{display:block; font-weight:500; font-size:10px; color:var(--text3); font-family:var(--mono)}
+.sheet-body{flex:1; overflow-y:auto; padding:14px 14px 90px}
+.sblock{background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:13px; margin-bottom:12px}
+.sblock h4{font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--text3); margin-bottom:10px}
+.sline{display:flex; justify-content:space-between; font-size:12.5px; padding:5px 0; border-bottom:1px solid var(--border)}
+.sline:last-child{border-bottom:0}
+.sline .k{color:var(--text2)}
+.sline .v{font-weight:600; text-align:right}
+.sline .v.num{font-family:var(--mono)}
+.sitem{display:flex; justify-content:space-between; gap:8px; font-size:12px; padding:7px 0; border-bottom:1px solid var(--border)}
+.sitem:last-child{border-bottom:0}
+.sitem .nm{font-weight:600}
+.sitem .qty{color:var(--text3); font-size:11px; font-family:var(--mono)}
+/* sticky action bar in sheet */
+.sheet-actions{
+  position:absolute; left:0; right:0; bottom:0; padding:12px 14px 16px;
+  background:linear-gradient(to top,var(--card) 72%,transparent); display:flex; gap:9px;
+}
+.sbtn{flex:1; padding:12px; border-radius:10px; font-family:var(--font); font-weight:700; font-size:12.5px; border:none; text-align:center}
+.sbtn.ghost{background:var(--card2); color:var(--text2); border:1px solid var(--border2); flex:1}
+.sbtn.primary{background:var(--accent); color:#fff; flex:1.8}
+
+/* ---------- desktop modal (before) ---------- */
+.d-modalwrap{position:relative; height:420px; background:var(--bg); display:grid; place-items:center; overflow:hidden}
+.d-modalwrap .scrim{position:absolute; inset:0; background:rgba(0,0,0,.55)}
+.d-modal{position:relative; width:78%; max-height:86%; background:var(--card); border:1px solid var(--border2); border-radius:var(--r); overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.5); display:flex; flex-direction:column}
+.d-modal .m-h{display:flex; align-items:center; justify-content:space-between; padding:11px 14px; border-bottom:1px solid var(--border)}
+.d-modal .m-h b{font-size:12px}
+.d-modal .m-h .x{color:var(--text3); font-size:14px}
+.d-modal .m-b{padding:13px 14px; overflow:auto; font-size:10.5px; color:var(--text2)}
+.d-modal .m-grid{display:grid; grid-template-columns:1fr 1fr; gap:6px 18px; margin-bottom:10px}
+.d-modal .m-grid .k{color:var(--text3)}
+.d-modal .m-grid .v{color:var(--text); text-align:right; font-family:var(--mono)}
+.d-modal .m-f{padding:10px 14px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px}
+.mini-btn{font-size:10px; padding:6px 12px; border-radius:7px; font-weight:700}
+.mini-btn.g{background:var(--card2); color:var(--text2); border:1px solid var(--border2)}
+.mini-btn.p{background:var(--accent); color:#fff}
+
+/* legend / spec table at bottom */
+.specgrid{display:grid; grid-template-columns:1fr; gap:12px; margin-top:20px}
+@media(min-width:760px){.specgrid{grid-template-columns:repeat(3,1fr)}}
+.spec{background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:15px}
+.spec .n{font-size:11px; font-weight:800; color:var(--accent); letter-spacing:.05em; text-transform:uppercase}
+.spec h4{font-size:14px; margin:6px 0 7px}
+.spec p{font-size:12px; color:var(--text2); margin:0}
+.spec .arrow{font-family:var(--mono); font-size:11px; color:var(--text3); margin-top:9px}
+.spec .arrow b{color:var(--text)}
+
+.bp{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+.bp .b{flex:1; min-width:170px; background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:12px 14px}
+.bp .b .rng{font-family:var(--mono); font-weight:700; font-size:13px; color:var(--text)}
+.bp .b .lb{font-size:11px; color:var(--text2); margin-top:3px}
+.bp .b.on{border-color:var(--accent); background:var(--accent-dim)}
+
+.decision{background:var(--card); border:1px solid var(--border2); border-radius:var(--r); padding:16px 18px; margin-top:16px}
+.decision h4{font-size:14px; margin-bottom:10px; display:flex; align-items:center; gap:8px}
+.decision ol{margin:0; padding-left:20px}
+.decision li{font-size:13px; color:var(--text); margin-bottom:9px}
+.decision li b{color:var(--accent)}
+.decision li span{color:var(--text2)}
+
+footer{max-width:1180px; margin:40px auto 0; padding:20px 22px; border-top:1px solid var(--border); color:var(--text3); font-size:11.5px}
+
+svg{display:block}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <div class="brand">Lacos<span class="dot">.</span> — Mobile-Friendly Webapp</div>
+  <div class="sub">Brief visual untuk agent implementasi. Webapp desktop (<code>frontend/</code>) dibuat responsif — BUKAN app native terpisah. Semua warna memakai token asli dari <code>app.css</code>.</div>
+  <button class="theme-btn" id="themeBtn">◐ Light / Dark</button>
+</div>
+
+<div class="wrap">
+
+  <!-- INTRO -->
+  <div class="section" style="margin-top:26px">
+    <div class="section-kicker">Tujuan</div>
+    <div class="section-title">3 transformasi inti desktop → mobile</div>
+    <div class="section-desc">
+      Setiap section di bawah menampilkan <b>SEBELUM</b> (tampilan desktop sekarang) dan <b>SESUDAH</b> (target mobile &lt;768px),
+      diterapkan ke modul <b>Penjualan / Order</b> — modul paling representatif karena punya tabel besar + modal detail.
+      Frame HP di sini di-lock ke ~290px agar terlihat seperti layar HP; di implementasi nyata pakai media query, bukan lebar tetap.
+    </div>
+    <div class="specgrid">
+      <div class="spec"><div class="n">01</div><h4>Sidebar → Bottom Navbar</h4><p>Navigasi kiri desktop pindah jadi tab bar fixed di bawah (ikon + label singkat).</p><div class="arrow">.sidebar <b>→</b> .bottom-nav</div></div>
+      <div class="spec"><div class="n">02</div><h4>Tabel → Card List</h4><p>1 baris tabel = 1 card. Field penting ditumpuk vertikal, angka tetap monospace.</p><div class="arrow">&lt;table&gt; <b>→</b> .mcard list</div></div>
+      <div class="spec"><div class="n">03</div><h4>Modal → Full-screen Sheet</h4><p>Dialog overlay tengah jadi halaman penuh, slide-in dari bawah, action bar sticky.</p><div class="arrow">.modal <b>→</b> .sheet</div></div>
+    </div>
+  </div>
+
+  <!-- BREAKPOINTS -->
+  <div class="section">
+    <div class="section-kicker">Breakpoint</div>
+    <div class="section-title">Rentang layar & perilaku</div>
+    <div class="bp">
+      <div class="b on"><div class="rng">&lt; 768px</div><div class="lb">MOBILE — bottom nav, card list, full-screen sheet. (Frame demo di halaman ini.)</div></div>
+      <div class="b"><div class="rng">768 – 1024px</div><div class="lb">TABLET — sidebar boleh collapse jadi ikon-only; tabel boleh 2-kolom card grid. <span class="pill">perlu keputusan</span></div></div>
+      <div class="b"><div class="rng">&gt; 1024px</div><div class="lb">DESKTOP — layout eksisting, tak berubah.</div></div>
+    </div>
+  </div>
+
+  <!-- ============ SECTION 1 & 2: LIST ============ -->
+  <div class="section">
+    <div class="section-kicker">Demo 01 + 02</div>
+    <div class="section-title">Penjualan — daftar order</div>
+    <div class="section-desc">Sidebar berubah jadi bottom nav, dan tabel multi-kolom berubah jadi list of cards. Perhatikan: kolom sekunder (deadline, tipe) tetap tampil sebagai key-value di dalam card, status jadi badge, total jadi angka besar.</div>
+
+    <div class="compare">
+      <!-- BEFORE: desktop -->
+      <div>
+        <div class="frame-label"><span class="tag before">Before</span> Desktop — sidebar + tabel</div>
+        <div class="desktop">
+          <div class="dtop"><i></i><i></i><i></i></div>
+          <div class="dbody">
+            <div class="d-side">
+              <div class="logo">Lacos<span class="dot">.</span></div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</div>
+              <div class="d-nav active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>Penjualan</div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4"/><path d="M12 21V11"/></svg>Bahan Baku</div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Pengadaan</div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Keuangan</div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/></svg>Produk</div>
+            </div>
+            <div class="d-main">
+              <div class="d-h">Penjualan</div>
+              <div class="d-sub">142 order · 12 aktif minggu ini</div>
+              <table class="tbl">
+                <thead><tr><th>Order</th><th>Customer</th><th>Tipe</th><th>Status</th><th>Deadline</th><th>Total</th></tr></thead>
+                <tbody>
+                  <tr><td class="num">#ORD-1042</td><td>CV Sinar Jaya</td><td>Produksi</td><td><span style="color:#a78bfa">Sedang Didesain</span></td><td class="num">25 Jul</td><td class="num">4.850.000</td></tr>
+                  <tr><td class="num">#ORD-1041</td><td>Toko Berkah</td><td>Direct</td><td><span style="color:var(--warning)">Produksi</span></td><td class="num">24 Jul</td><td class="num">1.200.000</td></tr>
+                  <tr><td class="num">#ORD-1039</td><td>Bpk. Hendra</td><td>Produksi</td><td><span style="color:var(--info)">Dikonfirmasi</span></td><td class="num">28 Jul</td><td class="num">7.300.000</td></tr>
+                  <tr><td class="num">#ORD-1038</td><td>PT Maju Terus</td><td>Produksi</td><td><span style="color:var(--success-bright)">Selesai</span></td><td class="num">20 Jul</td><td class="num">15.600.000</td></tr>
+                  <tr><td class="num">#ORD-1037</td><td>Warung Kopi 88</td><td>Direct</td><td><span style="color:#14b8a6">Menunggu Finalisasi</span></td><td class="num">22 Jul</td><td class="num">2.150.000</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="note"><b>Anotasi:</b> di desktop navigasi permanen di kiri (<code>--z-sidebar:10</code>), data padat dalam tabel 6 kolom yang butuh horizontal space. Di HP tabel ini overflow / tak terbaca → inilah yang di-transform.</div>
+      </div>
+
+      <!-- AFTER: phone list -->
+      <div>
+        <div class="frame-label"><span class="tag after">After</span> Mobile — bottom nav + card list</div>
+        <div class="phone">
+          <div class="p-notch"></div>
+          <div class="p-screen">
+            <div class="p-top">
+              <div class="t-title">Penjualan<small>142 order · 12 aktif</small></div>
+              <div class="p-icobtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+              <div class="p-icobtn" style="background:var(--accent);color:#fff;border-color:transparent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            </div>
+            <div class="p-body">
+
+              <div class="mcard" id="openSheetCard">
+                <div class="row1">
+                  <div class="cust">CV Sinar Jaya<span class="ono">#ORD-1042</span></div>
+                  <span class="sbadge" style="color:#a78bfa;background:rgba(167,139,250,.13)">Sedang Didesain</span>
+                </div>
+                <div class="kv"><span class="k">Tipe</span><span class="v">Produksi</span></div>
+                <div class="kv"><span class="k">Deadline</span><span class="v num">25 Jul 2026</span></div>
+                <div class="foot">
+                  <div class="total">Rp 4.850.000<small>Total order</small></div>
+                  <span class="chevbtn">Detail ›</span>
+                </div>
+              </div>
+
+              <div class="mcard">
+                <div class="row1">
+                  <div class="cust">Toko Berkah<span class="ono">#ORD-1041</span></div>
+                  <span class="sbadge" style="color:var(--warning);background:rgba(251,146,60,.13)">Produksi</span>
+                </div>
+                <div class="kv"><span class="k">Tipe</span><span class="v">Direct</span></div>
+                <div class="kv"><span class="k">Deadline</span><span class="v num">24 Jul 2026</span></div>
+                <div class="foot"><div class="total">Rp 1.200.000<small>Total order</small></div><span class="chevbtn">Detail ›</span></div>
+              </div>
+
+              <div class="mcard">
+                <div class="row1">
+                  <div class="cust">Bpk. Hendra<span class="ono">#ORD-1039</span></div>
+                  <span class="sbadge" style="color:var(--info);background:var(--info-dim)">Dikonfirmasi</span>
+                </div>
+                <div class="kv"><span class="k">Tipe</span><span class="v">Produksi</span></div>
+                <div class="kv"><span class="k">Deadline</span><span class="v num">28 Jul 2026</span></div>
+                <div class="foot"><div class="total">Rp 7.300.000<small>Total order</small></div><span class="chevbtn">Detail ›</span></div>
+              </div>
+
+              <div class="mcard">
+                <div class="row1">
+                  <div class="cust">PT Maju Terus<span class="ono">#ORD-1038</span></div>
+                  <span class="sbadge" style="color:var(--success-bright);background:rgba(52,211,153,.13)">Selesai</span>
+                </div>
+                <div class="kv"><span class="k">Tipe</span><span class="v">Produksi</span></div>
+                <div class="kv"><span class="k">Deadline</span><span class="v num">20 Jul 2026</span></div>
+                <div class="foot"><div class="total">Rp 15.600.000<small>Total order</small></div><span class="chevbtn">Detail ›</span></div>
+              </div>
+
+            </div>
+
+            <!-- BOTTOM NAV -->
+            <div class="p-btmnav">
+              <div class="bn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</div>
+              <div class="bn active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>Penjualan</div>
+              <div class="bn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4"/><path d="M12 21V11"/></svg>Bahan</div>
+              <div class="bn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Keuangan</div>
+              <div class="bn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>Lainnya</div>
+            </div>
+
+          </div>
+        </div>
+        <div class="note"><b>Tap card mana saja</b> untuk melihat Demo 03 (full-screen sheet). Bottom nav muat 4–5 item; sisanya (Pengadaan, Produk, Timeline, Settings) masuk tab <b>“Lainnya”</b>. <span class="pill">perlu keputusan: item mana yang di-nav vs di “Lainnya”</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SECTION 3: MODAL ============ -->
+  <div class="section">
+    <div class="section-kicker">Demo 03</div>
+    <div class="section-title">Detail order — modal → full-screen sheet</div>
+    <div class="section-desc">Di desktop, detail order muncul sebagai modal overlay di tengah (scrim gelap). Di mobile jadi halaman penuh yang slide dari bawah, dengan header berisi tombol back, konten scrollable, dan action bar sticky di bawah.</div>
+
+    <div class="compare">
+      <!-- BEFORE: desktop modal -->
+      <div>
+        <div class="frame-label"><span class="tag before">Before</span> Desktop — modal overlay</div>
+        <div class="desktop">
+          <div class="dtop"><i></i><i></i><i></i></div>
+          <div class="d-modalwrap">
+            <div class="scrim"></div>
+            <div class="d-modal">
+              <div class="m-h"><b>Order #ORD-1042 — CV Sinar Jaya</b><span class="x">✕</span></div>
+              <div class="m-b">
+                <div class="m-grid">
+                  <span class="k">Status</span><span class="v">Sedang Didesain</span>
+                  <span class="k">Tipe</span><span class="v">Produksi</span>
+                  <span class="k">Deadline</span><span class="v">25 Jul 2026</span>
+                  <span class="k">Telp</span><span class="v">0812-3456-7890</span>
+                </div>
+                <div style="border-top:1px solid var(--border); padding-top:8px; margin-top:4px">
+                  <div style="display:flex;justify-content:space-between;padding:3px 0"><span>Neon Box 2×1m — Custom</span><span class="mono">3.200.000</span></div>
+                  <div style="display:flex;justify-content:space-between;padding:3px 0"><span>Huruf Timbul Akrilik</span><span class="mono">1.650.000</span></div>
+                </div>
+              </div>
+              <div class="m-f"><span class="mini-btn g">Tutup</span><span class="mini-btn p">Ubah Status</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="note"><b>Anotasi:</b> modal desktop <code>--z-overlay:999</code> lebar ~600–800px di tengah viewport. Di HP terlalu sempit & tombol close kecil → jadi full-screen sheet.</div>
+      </div>
+
+      <!-- AFTER: phone full-screen sheet -->
+      <div>
+        <div class="frame-label"><span class="tag after">After</span> Mobile — full-screen sheet</div>
+        <div class="phone">
+          <div class="p-notch"></div>
+          <div class="p-screen">
+            <!-- underlying list (dim) -->
+            <div class="p-top"><div class="t-title">Penjualan<small>142 order · 12 aktif</small></div></div>
+            <div class="p-body" style="opacity:.35"><div class="mcard" style="height:70px"></div><div class="mcard" style="height:70px"></div></div>
+
+            <!-- SHEET on top -->
+            <div class="sheet">
+              <div class="sheet-top">
+                <div class="back" id="closeSheet">‹</div>
+                <div class="st-title">CV Sinar Jaya<small>#ORD-1042</small></div>
+                <span class="sbadge" style="color:#a78bfa;background:rgba(167,139,250,.13)">Sedang Didesain</span>
+              </div>
+              <div class="sheet-body">
+                <div class="sblock">
+                  <h4>Informasi Order</h4>
+                  <div class="sline"><span class="k">Tipe</span><span class="v">Produksi</span></div>
+                  <div class="sline"><span class="k">Deadline</span><span class="v num">25 Jul 2026</span></div>
+                  <div class="sline"><span class="k">Telp Customer</span><span class="v num">0812-3456-7890</span></div>
+                  <div class="sline"><span class="k">Dibuat</span><span class="v num">18 Jul 2026</span></div>
+                </div>
+                <div class="sblock">
+                  <h4>Item</h4>
+                  <div class="sitem"><span class="nm">Neon Box 2×1m — Custom<br><span class="qty">1 unit × 3.200.000</span></span><span class="v num" style="font-weight:700">3.200.000</span></div>
+                  <div class="sitem"><span class="nm">Huruf Timbul Akrilik<br><span class="qty">1 set × 1.650.000</span></span><span class="v num" style="font-weight:700">1.650.000</span></div>
+                </div>
+                <div class="sblock">
+                  <h4>Pembayaran</h4>
+                  <div class="sline"><span class="k">Total</span><span class="v num">4.850.000</span></div>
+                  <div class="sline"><span class="k">DP diterima</span><span class="v num" style="color:var(--success-bright)">2.000.000</span></div>
+                  <div class="sline"><span class="k">Sisa</span><span class="v num" style="color:var(--danger)">2.850.000</span></div>
+                </div>
+              </div>
+              <div class="sheet-actions">
+                <button class="sbtn ghost">Tutup</button>
+                <button class="sbtn primary">Ubah Status</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <div class="note"><b>Tap ‹ back</b> untuk menutup. Konten modal desktop yang di-<i>grid</i> ditata ulang jadi <b>section blocks</b> vertikal (Info / Item / Pembayaran). Action bar sticky di bawah selalu terjangkau ibu jari.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DECISIONS -->
+  <div class="section">
+    <div class="section-kicker">Untuk agent implementasi</div>
+    <div class="section-title">Keputusan yang perlu di-lock sebelum coding</div>
+    <div class="decision">
+      <h4>◆ Butuh keputusan user</h4>
+      <ol>
+        <li><b>Isi bottom nav (max 4–5 slot).</b> <span>Ada 8 modul (Dashboard, Penjualan, Bahan Baku, Pengadaan, Keuangan, Produk, Timeline, Settings). Mana 4 yang jadi tab utama, mana yang masuk menu “Lainnya”/drawer?</span></li>
+        <li><b>Strategi tablet (768–1024px).</b> <span>Sidebar collapse jadi ikon-only, atau langsung pakai layout mobile? Tabel jadi 2-kolom card grid atau tetap tabel dengan horizontal scroll?</span></li>
+        <li><b>Gesture nav.</b> <span>Full-screen sheet ditutup via tombol back saja, atau juga swipe-down / swipe-right? (menambah kompleksitas, tapi terasa native).</span></li>
+        <li><b>Kolom mana yang tampil di card.</b> <span>Tabel order punya banyak kolom — mockup ini menampilkan Customer, No, Status, Tipe, Deadline, Total. Perlu konfirmasi field prioritas per modul.</span></li>
+      </ol>
+    </div>
+    <div class="note" style="margin-top:16px">
+      <b>Catatan teknis untuk agent:</b> project ini single-file <code>frontend/index.html</code> 17.000+ baris — backlog minta pendekatan <b>bertahap per komponen</b>, bukan rewrite. Prioritas awal disarankan: (1) bottom-nav shell, (2) satu modul list (Penjualan) sebagai pilot card-list + sheet, lalu replikasi pola ke modul lain. Semua styling harus reuse token <code>app.css</code> yang sudah ada.
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Mockup statis — <code>design-system/mobile-webapp-mockup.html</code>. Konten dummy, hanya untuk ilustrasi struktur/layout. Token warna disalin dari <code>frontend/assets/app.css</code> (dark = :root, light = body.light). Bukan implementasi di codebase production.
+</footer>
+
+<script>
+  document.getElementById('themeBtn').addEventListener('click',()=>document.body.classList.toggle('light'));
+  // demo interaksi: buka/tutup sheet dari card pertama section list bawah tidak perlu — sheet section 3 punya toggle sendiri
+  var card=document.getElementById('openSheetCard');
+  if(card){card.style.cursor='pointer';card.addEventListener('click',()=>{document.querySelector('.section:nth-of-type(4)')?.scrollIntoView({behavior:'smooth'});});}
+  var close=document.getElementById('closeSheet');
+  if(close){close.style.cursor='pointer';close.addEventListener('click',()=>{var s=close.closest('.sheet');if(s)s.style.display='none';});}
+</script>
+</body>
+</html>

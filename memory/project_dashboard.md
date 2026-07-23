@@ -11,8 +11,6 @@
 ```
 [PAGE HEADER] ptitle "Dashboard" + date-pill (#dstr)
 
-[PERIOD PICKER] .period-bar — Finance: Bulan Ini | Bulan Lalu | 30 Hari
-
 [HERO KPI ROW] .g3
   Card 1: Order Aktif  →  go('penjualan')
   Card 2: Omzet        →  go('keuangan')
@@ -66,7 +64,6 @@ Keduanya di-attach ke setiap order object saat load awal. Tidak butuh fetch tamb
 | Fungsi | Deskripsi |
 |---|---|
 | `rDash()` | Entry point — render semua bagian sync, trigger async |
-| `setDashPeriod(el, period)` | Toggle period chip, update `_dashPeriod`, re-call `rDashFinance()` |
 | `rDashMinBar()` | Render mini pipeline bar 4px di dalam hero Order Aktif card |
 | `rDashPipeline()` | Render `.ps` rows di `#d-pipeline` |
 | `rDashHealth()` | Render piutang + overdue dari data lokal, lalu panggil `rDashHutang()` |
@@ -76,10 +73,10 @@ Keduanya di-attach ke setiap order object saat load awal. Tidak butuh fetch tamb
 ### Period State
 
 ```js
-let _dashPeriod = 'this_month'; // 'this_month' | 'last_month' | '30d'
+const _dashPeriod = 'this_month'; // dikunci — picker Bulan Ini/Lalu/30 Hari sudah DIHAPUS
 ```
 
-Hanya mempengaruhi query ke `/finance/pl` (from/to). Area chart selalu 30 hari terakhir.
+**Picker period sudah dihapus dari UI** (tidak ada lagi `.period-bar`/`setDashPeriod`) — `_dashPeriod` sekarang `const` yang selalu `'this_month'`. Alasan: tiap ganti period dulu nembak `/finance/pl` + `/finance/cashflow` (2 query berat) ke Supabase gratisan; sekarang cukup 1× fetch bulan ini saat dashboard dibuka (lihat komentar `dashboard.js:1-5`). Area chart tetap selalu 30 hari terakhir (independen dari `_dashPeriod`).
 
 ---
 
@@ -113,11 +110,6 @@ Hanya mempengaruhi query ke `/finance/pl` (from/to). Area chart selalu 30 hari t
 | `.ps-dot` | Dot 8px bulat |
 | `.ps-name` | Nama stage 12px |
 | `.ps-count` | Angka 14px bold |
-| `.period-bar` | Row period picker |
-| `.period-lbl` | Label "Finance:" 11px |
-| `.period-chips` | Flex container chip |
-| `.pchip` | Chip filter period |
-| `.pchip.on` | State aktif chip |
 | `.d-ord-hd` | Header row tabel order |
 | `.d-ord-row` | Baris tabel order — hover expand |
 | `.d-st-badge` | Status badge 10px di tabel order |

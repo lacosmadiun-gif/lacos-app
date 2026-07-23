@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — Mobile Mockup / Brief Visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* =========================================================================
+   TOKEN WARNA — disalin PERSIS dari frontend/assets/app.css (dark = :root,
+   light = body.light). Sama dengan mobile-webapp-mockup.html biar konsisten.
+   ========================================================================= */
+:root{
+  --bg:#0e0e12; --bg2:#13131a; --card:#17171f; --card2:#20202e;
+  --border:rgba(255,255,255,.09); --border2:rgba(255,255,255,.13);
+  --accent:#e8293a; --accent2:#ff5566; --accent-dim:rgba(232,41,58,.13); --accent-glow:rgba(232,41,58,.28);
+  --text:#f0f0f5; --text2:#8b8b9e; --text3:#6b6b82;
+  --success:#22c55e; --success-dim:rgba(34,197,94,.13); --success-bright:#34d399;
+  --info:#4fa3e0; --info-dim:rgba(79,163,224,.13); --warning:#fb923c; --warning-dim:rgba(251,146,60,.15);
+  --danger:#e8293a; --danger-dim:rgba(232,41,58,.13);
+  --font:'Plus Jakarta Sans',sans-serif; --mono:'JetBrains Mono',monospace;
+  --r:12px; --r2:18px; --r-sm:8px; --control-h:40px;
+}
+body.light{
+  --bg:#f2f2f7; --bg2:#e8e8ef; --card:#ffffff; --card2:#f0f0f8;
+  --border:rgba(0,0,0,.07); --border2:rgba(0,0,0,.12);
+  --accent:#e8293a; --accent2:#c41e2e; --accent-dim:rgba(232,41,58,.09); --accent-glow:rgba(232,41,58,.18);
+  --text:#1a1a2e; --text2:#5a5a78; --text3:#9898b2;
+  --success:#16a34a; --success-dim:rgba(22,163,74,.11);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:var(--font); background:var(--bg2); color:var(--text);
+  line-height:1.45; -webkit-font-smoothing:antialiased;
+  padding:0 0 80px;
+}
+h1,h2,h3,h4{margin:0}
+code,.mono{font-family:var(--mono)}
+
+/* ---------- Page chrome (halaman brief-nya sendiri) ---------- */
+.page-head{
+  position:sticky; top:0; z-index:50; background:var(--bg);
+  border-bottom:1px solid var(--border); padding:16px 22px;
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+}
+.page-head .brand{font-weight:800; font-size:16px; letter-spacing:-.2px}
+.page-head .brand .dot{color:var(--accent)}
+.page-head .sub{color:var(--text2); font-size:12.5px; flex:1; min-width:200px}
+.theme-btn{
+  font-family:var(--font); cursor:pointer; border:1px solid var(--border2);
+  background:var(--card); color:var(--text); padding:8px 14px; border-radius:99px;
+  font-size:12.5px; font-weight:600;
+}
+.wrap{max-width:1180px; margin:0 auto; padding:0 22px}
+.section{margin-top:38px}
+.section-kicker{font-size:11px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px}
+.section-title{font-size:22px; font-weight:800; letter-spacing:-.4px}
+.section-desc{color:var(--text2); font-size:13.5px; margin-top:8px; max-width:760px}
+
+.note{
+  margin-top:14px; border-left:3px solid var(--accent); background:var(--accent-dim);
+  padding:11px 14px; border-radius:0 var(--r-sm) var(--r-sm) 0; font-size:12.5px; color:var(--text);
+}
+.note b{font-weight:700}
+.pill{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--card2); color:var(--text2); border:1px solid var(--border); letter-spacing:.02em}
+
+/* ---------- Compare grid: BEFORE (desktop) vs AFTER (mobile) ---------- */
+.compare{display:grid; grid-template-columns:1fr; gap:26px; margin-top:22px}
+@media(min-width:900px){.compare{grid-template-columns:1.35fr .9fr; align-items:start}}
+.frame-label{display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; font-weight:700; color:var(--text2)}
+.frame-label .tag{font-size:10px; font-weight:800; letter-spacing:.08em; padding:3px 9px; border-radius:6px; text-transform:uppercase}
+.tag.before{background:var(--card2); color:var(--text2); border:1px solid var(--border)}
+.tag.after{background:var(--success-dim); color:var(--success-bright); border:1px solid transparent}
+body.light .tag.after{color:var(--success)}
+
+/* ===== Desktop device frame ===== */
+.desktop{
+  border:1px solid var(--border); border-radius:var(--r2); overflow:hidden;
+  background:var(--bg); box-shadow:0 20px 50px rgba(0,0,0,.28);
+}
+.dtop{height:30px; background:var(--card); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; padding:0 12px}
+.dtop i{width:9px; height:9px; border-radius:50%; background:var(--text3); opacity:.5; display:block}
+.dbody{display:flex; height:520px}
+.d-side{width:150px; background:var(--card); border-right:1px solid var(--border); padding:12px 8px; flex-shrink:0}
+.d-side .logo{font-weight:800; font-size:12px; padding:6px 10px 12px}
+.d-side .logo .dot{color:var(--accent)}
+.d-nav{display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:var(--r-sm); font-size:11.5px; color:var(--text2); font-weight:600; margin-bottom:2px}
+.d-nav .ic{width:15px; height:15px; flex-shrink:0; opacity:.75}
+.d-nav.active{background:var(--accent-dim); color:var(--accent)}
+.d-nav.active .ic{opacity:1}
+.d-main{flex:1; padding:14px 16px; overflow-y:auto}
+.d-main::-webkit-scrollbar{width:5px}
+.d-main::-webkit-scrollbar-thumb{background:var(--border2); border-radius:9px}
+.d-h{font-size:14px; font-weight:800; margin-bottom:3px}
+.d-sub{font-size:10.5px; color:var(--text2); margin-bottom:12px}
+
+/* desktop dashboard widgets (compressed) */
+.d-g3{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px}
+.d-kpi{background:var(--card2); border:1px solid var(--border); border-radius:var(--r-sm); padding:9px 10px}
+.d-kpi .k{font-size:8.5px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; font-weight:700}
+.d-kpi .v{font-size:16px; font-weight:800; letter-spacing:-.5px; margin-top:3px}
+.d-kpi .s{font-size:8.5px; color:var(--text2); margin-top:2px}
+.d-gchart{display:grid; grid-template-columns:3fr 2fr; gap:8px; margin-bottom:10px}
+.d-chartbox{background:var(--card2); border:1px solid var(--border); border-radius:var(--r-sm); padding:9px 10px}
+.d-chartbox .k{font-size:8.5px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; font-weight:700; margin-bottom:6px}
+.d-ps{display:flex; align-items:center; justify-content:space-between; padding:3px 0; font-size:9.5px}
+.d-ps .l{display:flex; align-items:center; gap:5px; color:var(--text2)}
+.d-ps .dot{width:6px; height:6px; border-radius:50%}
+.d-ps .c{font-weight:700; font-size:10px}
+.d-tbl{width:100%; border-collapse:collapse; font-size:9.5px}
+.d-tbl th{text-align:left; color:var(--text3); font-weight:700; text-transform:uppercase; letter-spacing:.04em; font-size:8px; padding:5px 6px; border-bottom:1px solid var(--border)}
+.d-tbl td{padding:6px; border-bottom:1px solid var(--border); color:var(--text); white-space:nowrap}
+.d-tbl .num{font-family:var(--mono); font-size:9px}
+
+/* ===== Phone device frame ===== */
+.phone{
+  width:290px; margin:0 auto; border:9px solid #0a0a0e; border-radius:38px;
+  background:var(--bg); overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.4);
+  position:relative;
+}
+body.light .phone{border-color:#111}
+.p-notch{position:absolute; top:0; left:50%; transform:translateX(-50%); width:110px; height:22px; background:#0a0a0e; border-radius:0 0 14px 14px; z-index:6}
+body.light .phone .p-notch{background:#111}
+.p-screen{height:600px; display:flex; flex-direction:column; position:relative; background:var(--bg2)}
+.p-top{padding:26px 16px 10px; background:var(--bg); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; flex-shrink:0}
+.p-top .t-title{font-weight:800; font-size:15px; flex:1}
+.p-top .t-title small{display:block; font-weight:500; font-size:10.5px; color:var(--text2)}
+.p-icobtn{width:34px; height:34px; border-radius:10px; background:var(--card); border:1px solid var(--border); display:grid; place-items:center; color:var(--text2)}
+.p-body{flex:1; overflow-y:auto; padding:12px 12px 14px}
+.p-body::-webkit-scrollbar{width:0}
+
+/* ---------- MOBILE DASHBOARD widgets ---------- */
+/* section eyebrow inside phone */
+.m-eyebrow{font-size:9.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--text3); margin:14px 2px 8px}
+
+/* KPI — horizontal snap scroll (grid .g3 → scroll row) */
+.m-kpi-scroll{display:flex; gap:9px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:4px; margin:0 -12px; padding-left:12px; padding-right:12px}
+.m-kpi-scroll::-webkit-scrollbar{height:0}
+.m-kpi{scroll-snap-align:start; flex:0 0 148px; background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:13px 13px 12px}
+.m-kpi .k{font-size:9.5px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; font-weight:700}
+.m-kpi .v{font-size:23px; font-weight:800; letter-spacing:-1px; margin-top:5px; line-height:1}
+.m-kpi .s{font-size:10px; color:var(--text2); margin-top:5px}
+.m-kpi .badge{display:inline-flex; align-items:center; gap:3px; font-size:9.5px; font-weight:700; padding:2px 7px; border-radius:99px; margin-top:6px}
+/* mini pipeline bar inside Order Aktif KPI */
+.m-minibar{display:flex; height:4px; border-radius:99px; overflow:hidden; margin-top:9px}
+.m-minibar span{display:block}
+
+/* health cards — horizontal scroll of 3 */
+.m-health-scroll{display:flex; gap:9px; overflow-x:auto; scroll-snap-type:x mandatory; margin:0 -12px; padding:0 12px 4px}
+.m-health-scroll::-webkit-scrollbar{height:0}
+.m-hc{scroll-snap-align:start; flex:0 0 150px; background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:12px}
+.m-hc .top{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
+.m-hc .hlbl{font-size:9px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; font-weight:700}
+.m-hc .hbadge{font-size:9px; font-weight:700; padding:2px 7px; border-radius:99px}
+.m-hc .hbadge.danger{background:var(--danger-dim); color:var(--accent2)}
+.m-hc .hbadge.warning{background:var(--warning-dim); color:var(--warning)}
+.m-hc .hval{font-size:17px; font-weight:800; letter-spacing:-.5px}
+.m-hc .hsub{font-size:10px; color:var(--text2); margin-top:3px}
+
+/* generic dashboard card */
+.m-card{background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:13px; margin-bottom:11px}
+.m-card .ch{font-size:9.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--text3); margin-bottom:11px; display:flex; justify-content:space-between; align-items:center}
+.m-card .ch .more{font-size:10px; color:var(--accent); font-weight:700; letter-spacing:0; text-transform:none}
+
+/* area chart card */
+.m-chart svg{width:100%; height:auto; display:block}
+.m-spark-lbl{display:flex; justify-content:space-between; font-family:var(--mono); font-size:8.5px; color:var(--text3); margin-top:6px}
+
+/* pipeline rows */
+.m-ps{display:flex; align-items:center; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--border)}
+.m-ps:last-child{border-bottom:0}
+.m-ps .l{display:flex; align-items:center; gap:8px}
+.m-ps .dot{width:8px; height:8px; border-radius:50%; flex-shrink:0}
+.m-ps .nm{font-size:12px; color:var(--text)}
+.m-ps .c{font-size:14px; font-weight:800; font-family:var(--mono)}
+
+/* order terbaru → card rows (mini-tabel → cards) */
+.m-ord{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border)}
+.m-ord:last-child{border-bottom:0}
+.m-ord .oi{flex:1; min-width:0}
+.m-ord .oc{font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.m-ord .om{font-size:10px; color:var(--text3); font-family:var(--mono); margin-top:1px}
+.m-ord .ot{text-align:right; flex-shrink:0}
+.m-ord .otot{font-size:12px; font-weight:700; font-family:var(--mono)}
+.m-sbadge{display:inline-block; font-size:8.5px; font-weight:700; padding:2px 7px; border-radius:99px; white-space:nowrap; margin-top:3px}
+
+/* alert / stat rows */
+.m-alert{display:flex; align-items:center; gap:9px; padding:8px 0; border-bottom:1px solid var(--border); font-size:12px}
+.m-alert:last-child{border-bottom:0}
+.m-alert .adot{width:6px; height:6px; border-radius:50%; background:var(--warning); flex-shrink:0}
+.m-alert .an{flex:1}
+.m-alert .av{font-size:10px; color:var(--text3); font-family:var(--mono)}
+.m-stat{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border)}
+.m-stat:last-child{border-bottom:0}
+.m-stat .si{width:30px; height:30px; border-radius:var(--r-sm); display:grid; place-items:center; flex-shrink:0}
+.m-stat .sl{flex:1; font-size:12px; color:var(--text2)}
+.m-stat .sv{font-size:15px; font-weight:800}
+
+/* MOBILE bottom nav (sidebar → bottom navbar) — sesuai keputusan user */
+.p-btmnav{flex-shrink:0; display:flex; background:var(--card); border-top:1px solid var(--border); padding:6px 4px 8px}
+.bn{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--text3); font-size:9px; font-weight:600}
+.bn .ic{width:20px; height:20px}
+.bn.active{color:var(--accent)}
+
+/* spec / breakpoint / decision (sama pola dgn mockup pertama) */
+.specgrid{display:grid; grid-template-columns:1fr; gap:12px; margin-top:20px}
+@media(min-width:760px){.specgrid{grid-template-columns:repeat(3,1fr)}}
+.spec{background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:15px}
+.spec .n{font-size:11px; font-weight:800; color:var(--accent); letter-spacing:.05em; text-transform:uppercase}
+.spec h4{font-size:14px; margin:6px 0 7px}
+.spec p{font-size:12px; color:var(--text2); margin:0}
+.spec .arrow{font-family:var(--mono); font-size:11px; color:var(--text3); margin-top:9px}
+.spec .arrow b{color:var(--text)}
+.bp{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+.bp .b{flex:1; min-width:170px; background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:12px 14px}
+.bp .b .rng{font-family:var(--mono); font-weight:700; font-size:13px; color:var(--text)}
+.bp .b .lb{font-size:11px; color:var(--text2); margin-top:3px}
+.bp .b.on{border-color:var(--accent); background:var(--accent-dim)}
+.decision{background:var(--card); border:1px solid var(--border2); border-radius:var(--r); padding:16px 18px; margin-top:16px}
+.decision h4{font-size:14px; margin-bottom:10px; display:flex; align-items:center; gap:8px}
+.decision ol{margin:0; padding-left:20px}
+.decision li{font-size:13px; color:var(--text); margin-bottom:9px}
+.decision li b{color:var(--accent)}
+.decision li span{color:var(--text2)}
+.locked{background:var(--success-dim); border:1px solid transparent; border-left:3px solid var(--success-bright); border-radius:0 var(--r-sm) var(--r-sm) 0; padding:11px 14px; margin-top:14px; font-size:12.5px}
+body.light .locked{border-left-color:var(--success)}
+.locked b{font-weight:700}
+
+footer{max-width:1180px; margin:40px auto 0; padding:20px 22px; border-top:1px solid var(--border); color:var(--text3); font-size:11.5px}
+svg{display:block}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <div class="brand">Lacos<span class="dot">.</span> — Dashboard Mobile</div>
+  <div class="sub">Mockup mobile untuk modul <b>Dashboard</b> (<code>#page-dash</code>). Fokus: transformasi grid multi-kolom (<code>.g3</code>/<code>.g-chart</code>/<code>.g2</code>) → stack &amp; snap-scroll. Token warna asli dari <code>app.css</code>.</div>
+  <button class="theme-btn" id="themeBtn">◐ Light / Dark</button>
+</div>
+
+<div class="wrap">
+
+  <!-- INTRO -->
+  <div class="section" style="margin-top:26px">
+    <div class="section-kicker">Tujuan</div>
+    <div class="section-title">Dashboard desktop → mobile</div>
+    <div class="section-desc">
+      Dashboard adalah modul paling padat grid — <b>3 baris grid multi-kolom</b> (KPI, Health, Chart+Pipeline) plus tabel Order Terbaru dan 2 widget bawah.
+      Di HP semua kolom-berdampingan itu harus jadi <b>vertikal / snap-scroll</b> tanpa kehilangan hierarki. Frame HP di-lock ~290px sekadar ilustrasi;
+      implementasi nyata pakai media query <code>&lt;768px</code>, bukan lebar tetap.
+    </div>
+    <div class="specgrid">
+      <div class="spec"><div class="n">01</div><h4>KPI &amp; Health grid → snap-scroll</h4><p>Baris <code>.g3</code> (3 kartu sejajar) jadi baris kartu geser horizontal ber-snap, hemat ruang vertikal tapi semua tetap kebaca.</p><div class="arrow">.g3 <b>→</b> horizontal snap</div></div>
+      <div class="spec"><div class="n">02</div><h4>Chart+Pipeline → stack</h4><p>Grid <code>.g-chart</code> (3fr/2fr) jadi 2 kartu tumpuk penuh. Area chart tetap pakai <code>viewBox</code> → auto lebar 100%.</p><div class="arrow">.g-chart <b>→</b> 1 kolom</div></div>
+      <div class="spec"><div class="n">03</div><h4>Order Terbaru: mini-tabel → cards</h4><p>Baris <code>.d-ord-row</code> jadi baris kartu ringkas (customer + no + status badge + total), bukan tabel horizontal.</p><div class="arrow">&lt;table&gt; <b>→</b> .m-ord rows</div></div>
+    </div>
+  </div>
+
+  <!-- BREAKPOINTS -->
+  <div class="section">
+    <div class="section-kicker">Breakpoint</div>
+    <div class="section-title">Rentang layar &amp; perilaku</div>
+    <div class="bp">
+      <div class="b on"><div class="rng">&lt; 768px</div><div class="lb">MOBILE — semua grid jadi 1 kolom / snap-scroll, bottom nav, KPI geser horizontal. (Frame demo di halaman ini.)</div></div>
+      <div class="b"><div class="rng">768 – 1024px</div><div class="lb">TABLET — <code>.g3</code> boleh tetap 3-kolom / <code>.g-chart</code> jadi 2-kolom; sidebar collapse ikon-only.</div></div>
+      <div class="b"><div class="rng">&gt; 1024px</div><div class="lb">DESKTOP — layout eksisting, tak berubah.</div></div>
+    </div>
+  </div>
+
+  <!-- ============ COMPARE ============ -->
+  <div class="section">
+    <div class="section-kicker">Demo</div>
+    <div class="section-title">Dashboard penuh — before / after</div>
+    <div class="section-desc">Kiri: dashboard desktop sekarang (dipadatkan agar muat frame). Kanan: seluruh dashboard mobile dalam satu scroll — coba scroll di dalam frame HP.</div>
+
+    <div class="compare">
+      <!-- BEFORE: desktop -->
+      <div>
+        <div class="frame-label"><span class="tag before">Before</span> Desktop — sidebar + grid multi-kolom</div>
+        <div class="desktop">
+          <div class="dtop"><i></i><i></i><i></i></div>
+          <div class="dbody">
+            <div class="d-side">
+              <div class="logo">Lacos<span class="dot">.</span></div>
+              <div class="d-nav active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>Penjualan</div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>Timeline</div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4"/><path d="M12 21V11"/></svg>Bahan Baku</div>
+              <div class="d-nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Keuangan</div>
+            </div>
+            <div class="d-main">
+              <div class="d-h">Dashboard</div>
+              <div class="d-sub">Rabu, 22 Juli 2026 · Juli 2026</div>
+              <!-- KPI g3 -->
+              <div class="d-g3">
+                <div class="d-kpi"><div class="k">Order Aktif</div><div class="v">12</div><div class="s">3 mendekati deadline</div></div>
+                <div class="d-kpi"><div class="k">Omzet</div><div class="v">48,2 jt</div><div class="s">bulan ini</div></div>
+                <div class="d-kpi"><div class="k">Laba Bersih</div><div class="v" style="color:var(--success-bright)">11,7 jt</div><div class="s">▲ 8% vs lalu</div></div>
+              </div>
+              <!-- Health g3 -->
+              <div class="d-g3">
+                <div class="d-kpi"><div class="k">Hutang Belum Lunas</div><div class="v" style="font-size:14px">9,4 jt</div><div class="s">4 supplier</div></div>
+                <div class="d-kpi"><div class="k">Piutang Outstanding</div><div class="v" style="font-size:14px">16,1 jt</div><div class="s">7 order</div></div>
+                <div class="d-kpi"><div class="k">Deadline Terlewat</div><div class="v" style="font-size:14px; color:var(--accent2)">3</div><div class="s">perlu tindakan</div></div>
+              </div>
+              <!-- chart + pipeline g-chart -->
+              <div class="d-gchart">
+                <div class="d-chartbox">
+                  <div class="k">Cashflow 30 Hari</div>
+                  <svg viewBox="0 0 220 70" preserveAspectRatio="none" style="width:100%;height:56px">
+                    <defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+                    <path d="M0,52 C30,44 45,30 70,34 C95,38 110,18 140,22 C170,26 190,12 220,16 L220,70 L0,70 Z" fill="url(#dg)"/>
+                    <path d="M0,52 C30,44 45,30 70,34 C95,38 110,18 140,22 C170,26 190,12 220,16" fill="none" stroke="var(--accent)" stroke-width="2"/>
+                  </svg>
+                </div>
+                <div class="d-chartbox">
+                  <div class="k">Pipeline</div>
+                  <div class="d-ps"><div class="l"><span class="dot" style="background:var(--info)"></span>Dikonfirmasi</div><span class="c">4</span></div>
+                  <div class="d-ps"><div class="l"><span class="dot" style="background:#a78bfa"></span>Desain</div><span class="c">3</span></div>
+                  <div class="d-ps"><div class="l"><span class="dot" style="background:var(--warning)"></span>Produksi</div><span class="c">2</span></div>
+                  <div class="d-ps"><div class="l"><span class="dot" style="background:var(--success-bright)"></span>Siap</div><span class="c">3</span></div>
+                </div>
+              </div>
+              <!-- order terbaru table -->
+              <div class="d-chartbox">
+                <div class="k">Order Terbaru</div>
+                <table class="d-tbl">
+                  <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead>
+                  <tbody>
+                    <tr><td class="num">#1042</td><td>CV Sinar Jaya</td><td style="color:#a78bfa">Desain</td><td class="num">4.850.000</td></tr>
+                    <tr><td class="num">#1041</td><td>Toko Berkah</td><td style="color:var(--warning)">Produksi</td><td class="num">1.200.000</td></tr>
+                    <tr><td class="num">#1039</td><td>Bpk. Hendra</td><td style="color:var(--info)">Konfirmasi</td><td class="num">7.300.000</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="note"><b>Anotasi:</b> desktop menampung 3 baris grid <code>.g3</code>/<code>.g-chart</code> berdampingan + tabel — padat secara horizontal. Di HP semua kolom sejajar ini overflow → di-transform jadi stack &amp; snap-scroll di kanan.</div>
+      </div>
+
+      <!-- AFTER: phone dashboard -->
+      <div>
+        <div class="frame-label"><span class="tag after">After</span> Mobile — stack + snap-scroll + bottom nav</div>
+        <div class="phone">
+          <div class="p-notch"></div>
+          <div class="p-screen">
+            <div class="p-top">
+              <div class="t-title">Dashboard<small>Rabu, 22 Juli 2026 · Juli 2026</small></div>
+              <div class="p-icobtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/></svg></div>
+            </div>
+            <div class="p-body">
+
+              <!-- KPI snap scroll -->
+              <div class="m-eyebrow">Ringkasan</div>
+              <div class="m-kpi-scroll">
+                <div class="m-kpi">
+                  <div class="k">Order Aktif</div>
+                  <div class="v">12</div>
+                  <div class="m-minibar">
+                    <span style="flex:4;background:var(--info)"></span>
+                    <span style="flex:3;background:#a78bfa"></span>
+                    <span style="flex:2;background:var(--warning)"></span>
+                    <span style="flex:3;background:var(--success-bright)"></span>
+                  </div>
+                  <div class="s">3 mendekati deadline</div>
+                </div>
+                <div class="m-kpi">
+                  <div class="k">Omzet</div>
+                  <div class="v" style="font-size:20px">Rp 48,2<small style="font-size:12px"> jt</small></div>
+                  <div class="s">bulan ini</div>
+                </div>
+                <div class="m-kpi">
+                  <div class="k">Laba Bersih</div>
+                  <div class="v" style="font-size:20px; color:var(--success-bright)">Rp 11,7<small style="font-size:12px"> jt</small></div>
+                  <span class="badge" style="background:var(--success-dim); color:var(--success-bright)">▲ 8% vs lalu</span>
+                </div>
+              </div>
+
+              <!-- HEALTH snap scroll -->
+              <div class="m-eyebrow">Kesehatan Bisnis</div>
+              <div class="m-health-scroll">
+                <div class="m-hc">
+                  <div class="top"><span class="hlbl">Hutang</span><span class="hbadge warning">4 supplier</span></div>
+                  <div class="hval">Rp 9,4 jt</div>
+                  <div class="hsub">belum lunas</div>
+                </div>
+                <div class="m-hc">
+                  <div class="top"><span class="hlbl">Piutang</span><span class="hbadge warning">7 order</span></div>
+                  <div class="hval">Rp 16,1 jt</div>
+                  <div class="hsub">outstanding</div>
+                </div>
+                <div class="m-hc">
+                  <div class="top"><span class="hlbl">Deadline</span><span class="hbadge danger">Terlewat</span></div>
+                  <div class="hval" style="color:var(--accent2)">3</div>
+                  <div class="hsub">perlu tindakan</div>
+                </div>
+              </div>
+
+              <!-- CHART card -->
+              <div class="m-eyebrow" style="margin-bottom:8px">Cashflow 30 Hari</div>
+              <div class="m-card m-chart">
+                <svg viewBox="0 0 300 96" preserveAspectRatio="none" style="height:96px">
+                  <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+                  <line x1="0" y1="24" x2="300" y2="24" stroke="var(--border)" stroke-width="1"/>
+                  <line x1="0" y1="60" x2="300" y2="60" stroke="var(--border)" stroke-width="1"/>
+                  <path d="M0,74 C40,66 60,40 95,46 C130,52 150,22 190,28 C230,34 258,14 300,20 L300,96 L0,96 Z" fill="url(#mg)"/>
+                  <path d="M0,74 C40,66 60,40 95,46 C130,52 150,22 190,28 C230,34 258,14 300,20" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+                  <circle cx="300" cy="20" r="3.5" fill="var(--accent)"/>
+                </svg>
+                <div class="m-spark-lbl"><span>23 Jun</span><span>8 Jul</span><span>22 Jul</span></div>
+              </div>
+
+              <!-- PIPELINE card -->
+              <div class="m-card">
+                <div class="ch">Order Pipeline</div>
+                <div class="m-ps"><div class="l"><span class="dot" style="background:var(--info)"></span><span class="nm">Dikonfirmasi</span></div><span class="c">4</span></div>
+                <div class="m-ps"><div class="l"><span class="dot" style="background:#a78bfa"></span><span class="nm">Sedang Didesain</span></div><span class="c">3</span></div>
+                <div class="m-ps"><div class="l"><span class="dot" style="background:var(--warning)"></span><span class="nm">Produksi</span></div><span class="c">2</span></div>
+                <div class="m-ps"><div class="l"><span class="dot" style="background:var(--success-bright)"></span><span class="nm">Siap</span></div><span class="c">3</span></div>
+              </div>
+
+              <!-- ORDER TERBARU → cards -->
+              <div class="m-card">
+                <div class="ch">Order Terbaru <span class="more">Lihat semua ›</span></div>
+                <div class="m-ord">
+                  <div class="oi"><div class="oc">CV Sinar Jaya</div><div class="om">#ORD-1042</div><span class="m-sbadge" style="color:#a78bfa;background:rgba(167,139,250,.13)">Sedang Didesain</span></div>
+                  <div class="ot"><div class="otot">Rp 4.850.000</div></div>
+                </div>
+                <div class="m-ord">
+                  <div class="oi"><div class="oc">Toko Berkah</div><div class="om">#ORD-1041</div><span class="m-sbadge" style="color:var(--warning);background:var(--warning-dim)">Produksi</span></div>
+                  <div class="ot"><div class="otot">Rp 1.200.000</div></div>
+                </div>
+                <div class="m-ord">
+                  <div class="oi"><div class="oc">Bpk. Hendra</div><div class="om">#ORD-1039</div><span class="m-sbadge" style="color:var(--info);background:var(--info-dim)">Dikonfirmasi</span></div>
+                  <div class="ot"><div class="otot">Rp 7.300.000</div></div>
+                </div>
+              </div>
+
+              <!-- PERLU PERHATIAN -->
+              <div class="m-card">
+                <div class="ch">Perlu Perhatian</div>
+                <div class="m-alert"><span class="adot"></span><span class="an">Akrilik Bening 3mm</span><span class="av">harga kosong</span></div>
+                <div class="m-alert"><span class="adot"></span><span class="an">Lem Acrylic G</span><span class="av">harga kosong</span></div>
+                <div class="m-alert"><span class="adot"></span><span class="an">LED Module 12V</span><span class="av">harga kosong</span></div>
+              </div>
+
+              <!-- DATA RINGKAS -->
+              <div class="m-card" style="margin-bottom:4px">
+                <div class="ch">Data Ringkas</div>
+                <div class="m-stat"><span class="si" style="background:var(--info-dim)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span class="sl">Customer</span><span class="sv">148</span></div>
+                <div class="m-stat"><span class="si" style="background:var(--warning-dim)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/></svg></span><span class="sl">Bahan Baku</span><span class="sv">63</span></div>
+                <div class="m-stat"><span class="si" style="background:var(--success-dim)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--success-bright)" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/></svg></span><span class="sl">Produk</span><span class="sv">96</span></div>
+                <div class="m-stat"><span class="si" style="background:var(--accent-dim)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg></span><span class="sl">Template</span><span class="sv">21</span></div>
+              </div>
+
+            </div>
+
+            <!-- BOTTOM NAV — keputusan user (Dashboard/Penjualan/Timeline/Bahan + Lainnya) -->
+            <div class="p-btmnav">
+              <div class="bn active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</div>
+              <div class="bn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>Penjualan</div>
+              <div class="bn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>Timeline</div>
+              <div class="bn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4"/><path d="M12 21V11"/></svg>Bahan</div>
+              <div class="bn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>Lainnya</div>
+            </div>
+
+          </div>
+        </div>
+        <div class="note"><b>Scroll di dalam frame HP.</b> Urutan atas→bawah = prioritas: KPI → health → chart → pipeline → order terbaru → alert → data ringkas. KPI &amp; Health <b>geser horizontal</b> (snap) supaya 3 kartu tak makan tinggi layar. Tidak ada period picker — periode finance dikunci ke bulan berjalan (lihat catatan di bawah).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAPPING GRID -->
+  <div class="section">
+    <div class="section-kicker">Peta transformasi</div>
+    <div class="section-title">Tiap widget dashboard → perilaku mobile</div>
+    <div class="section-desc">Acuan langsung untuk agent implementasi. Nama grid/ID diambil dari <code>memory/project_dashboard.md</code> (struktur <code>#page-dash</code> yang asli).</div>
+    <div class="specgrid" style="grid-template-columns:1fr">
+      <div class="spec" style="padding:0; overflow:hidden">
+        <table style="width:100%; border-collapse:collapse; font-size:12.5px">
+          <thead><tr style="background:var(--card2)"><th style="text-align:left; padding:10px 14px; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em">Widget (desktop)</th><th style="text-align:left; padding:10px 14px; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em">Grid asli</th><th style="text-align:left; padding:10px 14px; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:.05em">Mobile &lt;768px</th></tr></thead>
+          <tbody style="color:var(--text2)">
+            <tr style="border-top:1px solid var(--border)"><td style="padding:9px 14px; color:var(--text); font-weight:600">Hero KPI (Order/Omzet/Laba)</td><td style="padding:9px 14px"><code>.g3</code></td><td style="padding:9px 14px">Snap-scroll horizontal, kartu min 148px</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:9px 14px; color:var(--text); font-weight:600">Health (Hutang/Piutang/Deadline)</td><td style="padding:9px 14px"><code>.g3</code></td><td style="padding:9px 14px">Snap-scroll horizontal, kartu min 150px</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:9px 14px; color:var(--text); font-weight:600">Area chart + Pipeline</td><td style="padding:9px 14px"><code>.g-chart</code> (3fr/2fr)</td><td style="padding:9px 14px">Stack 1 kolom; chart full-width via <code>viewBox</code></td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:9px 14px; color:var(--text); font-weight:600">Order Terbaru</td><td style="padding:9px 14px"><code>.d-ord-row</code> (tabel)</td><td style="padding:9px 14px">Card rows: customer+no+badge+total</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:9px 14px; color:var(--text); font-weight:600">Perlu Perhatian + Data Ringkas</td><td style="padding:9px 14px"><code>.g2</code></td><td style="padding:9px 14px">Stack 1 kolom penuh</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DECISIONS -->
+  <div class="section">
+    <div class="section-kicker">Untuk agent implementasi</div>
+    <div class="section-title">Sudah dikunci &amp; yang masih perlu diputuskan</div>
+
+    <div class="locked">
+      <b>✓ Sudah dikunci user:</b> Bottom nav = <b>Dashboard · Penjualan · Timeline · Bahan Baku · Lainnya</b> (Pengadaan/Keuangan/Produk/Settings masuk tab "Lainnya"). Sheet ditutup via tombol back + swipe-down. Breakpoint mobile &lt;768 / tablet 768–1024 / desktop &gt;1024. — konsisten dengan <code>mobile-webapp-brief.md</code>.
+    </div>
+
+    <div class="decision">
+      <h4>◆ Khusus Dashboard — perlu keputusan</h4>
+      <ol>
+        <li><b>KPI &amp; Health: snap-scroll horizontal atau stack vertikal?</b> <span>Mockup ini pakai snap-scroll (hemat tinggi, 3 kartu geser). Alternatif: tumpuk vertikal penuh (semua kelihatan tanpa geser, tapi dashboard jadi sangat panjang). Rekomendasi: snap-scroll.</span></li>
+        <li><b>Area chart di HP — interaktif atau statis?</b> <span>Tetap SVG <code>viewBox</code> (sudah responsif). Perlu tooltip on-tap per titik, atau cukup garis + titik terakhir seperti sekarang? Tooltip nambah kerja touch-handling.</span></li>
+        <li><b>Urutan widget di HP.</b> <span>Mockup: KPI → health → chart → pipeline → order → alert → stats. Konfirmasi apakah "Order Terbaru" perlu naik lebih tinggi (di atas chart) karena paling sering dilihat.</span></li>
+      </ol>
+    </div>
+    <div class="note" style="margin-top:16px">
+      <b>Catatan teknis:</b> Dashboard dirender oleh <code>rDash()</code> (+ <code>rDashFinance()</code>, <code>rDashHealth()</code>, dst — lihat <code>memory/project_dashboard.md</code>). Transformasi ini <b>murni CSS/layout</b>: fungsi render &amp; sumber data (<code>ORDERS</code>, <code>/finance/pl</code>, <code>/hutang</code>) TIDAK berubah. Cukup ubah class grid <code>.g3</code>/<code>.g-chart</code>/<code>.g2</code> di media query, plus wrapper snap-scroll untuk KPI/Health. Ikuti pola &amp; batasan di <code>mobile-webapp-brief.md</code> (jangan sentuh <code>go()</code>/<code>oModal()</code>/module-manifest).<br><br>
+      <b>Sengaja TIDAK ada period picker</b> ("Bulan Ini/Bulan Lalu/30 Hari") — sudah dihapus dari production (<code>dashboard.js:1-5</code>). <code>_dashPeriod</code> sekarang <code>const</code> dikunci ke <code>'this_month'</code> supaya dashboard cuma nembak <code>/finance/pl</code> + <code>/finance/cashflow</code> 1× saat dibuka, bukan tiap ganti period — Supabase project ini di free tier. JANGAN tambahkan picker ini kembali di versi mobile.
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Mockup statis — <code>design-system/dashboard-mobile-mockup.html</code>. Konten dummy, ilustrasi struktur/layout modul Dashboard di mobile. Token warna disalin dari <code>frontend/assets/app.css</code>. Bukan implementasi di codebase production.
+</footer>
+
+<script>
+  document.getElementById('themeBtn').addEventListener('click',()=>document.body.classList.toggle('light'));
+</script>
+</body>
+</html>
