@@ -337,7 +337,15 @@
           }
 
           function rTimeline() {
-            document.body.classList.toggle('tl-kanban-mode', _tlView === 'kanban');
+            // Guard: rTimeline() jg dipanggil dari refresh background (realtime broadcast
+            // order_changed dari user/order LAIN, lihat _tlHandleBroadcast) yg bisa nembak
+            // kapan aja — bukan cuma saat user lagi buka Timeline. Tanpa guard ini,
+            // tl-kanban-mode ke-toggle ON di <body> sementara user lagi di halaman LAIN,
+            // bikin .content (scroll container semua page) freeze di scrollTop saat itu
+            // (bug: "scroll ke bawah lalu macet, gak bisa scroll balik ke atas").
+            if (document.getElementById('page-timeline')?.classList.contains('on')) {
+              document.body.classList.toggle('tl-kanban-mode', _tlView === 'kanban');
+            }
             if (_tlView === 'calendar') { rTimelineCalendar(); return; }
             const boardEl = document.getElementById('kanban-board');
             if (!boardEl) return;

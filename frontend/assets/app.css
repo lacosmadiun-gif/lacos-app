@@ -1241,8 +1241,12 @@
     .kanban-col-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
     .kanban-col-empty { padding: 18px 12px; text-align: center; color: var(--text3); font-size: var(--fs-11); }
     .kanban-col-ft { flex-shrink: 0; min-height: 2px; }
-    /* ── Kanban mode: board scroll horizontal only, card list scroll per column ── */
-    body.tl-kanban-mode .content { overflow-y: hidden; }
+    /* ── Kanban mode: board scroll horizontal only, card list scroll per column ──
+       Defense-in-depth: scoped with :has(#page-timeline.on) so a stray tl-kanban-mode
+       class on <body> (e.g. leaked from a background realtime refresh while user is on
+       a DIFFERENT page — see rTimeline() guard in timeline.js) can't freeze scroll
+       anywhere except when Timeline itself is the active page. */
+    body.tl-kanban-mode .content:has(#page-timeline.on) { overflow-y: hidden; }
     body.tl-kanban-mode .kanban-col-body { max-height: calc(100vh - 230px); }
     /* ── Timeline Calendar View ── */
     .tl-cal { overflow-x:auto; border:1px solid var(--border); border-radius:var(--r2); background:var(--card); }
