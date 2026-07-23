@@ -27,7 +27,7 @@ Belum dikerjakan dari sesi audit:
 - **TL4**: `tlQuickAction` untuk `done` masih N+1 — defer sampai ada aggregate endpoint
 - **Tax Antisipasi**: NPWP/PKP customer & supplier, `tax_withholding`, tab Pajak order detail, dan tab Pajak Keuangan masih planned. Lihat `memory/project_tax_antisipasi.md`.
 - **User Manager RBAC**: refresh permission dari DB, route permission map, delegation rules. Lihat `memory/project_user_manager_permission_plan.md`.
-- **Mobile app**: pending; jangan edit `mobile/` sampai project mobile explicit dilanjutkan.
+- **Mobile app native (Quasar/Capacitor)**: di-scrap 2026-07-23, folder `mobile/` sudah dihapus dari repo. Kalau ada kebutuhan akses mobile ke depan, arahnya ke "Mobile-Friendly Webapp" (responsive layout `frontend/`) — lihat section di bawah, bukan app native terpisah lagi.
 
 ---
 
