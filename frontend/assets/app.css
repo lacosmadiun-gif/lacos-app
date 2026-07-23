@@ -5186,14 +5186,22 @@
   .tb-search-hint, .tb-kbd { display: none; }
   .topbar { padding: 0 10px; }
 
-  /* Sheet modal — full-screen */
-  .overlay.on {
+  /* Modal biasa (konfirmasi, form kecil) — tetap dialog terpusat, sekadar
+     dikecilkan agar muat layar HP. BUKAN full-screen. */
+  .overlay .modal {
+    max-width: 92vw !important;
+    max-height: 88dvh;
+  }
+
+  /* Sheet full-screen — OPT-IN: hanya modal detail besar yang ditandai
+     .is-sheet oleh mobile-shell.js (allowlist SHEET_MODAL_IDS). */
+  .overlay.is-sheet.on {
     align-items: stretch;
     justify-content: stretch;
     padding: 0;
     backdrop-filter: none;
   }
-  .overlay .modal {
+  .overlay.is-sheet > .modal {
     width: 100vw !important;
     max-width: 100vw !important;
     height: 100vh;
@@ -5307,4 +5315,23 @@
 
   /* Halaman padding — konsisten dengan content mobile */
   .page { padding-bottom: 8px; }
+
+  /* ── DASHBOARD — grid 12-kolom → stack 1 kolom di HP ──
+     Tiap .dash-block punya inline grid-column:span N + grid-auto-rows tinggi
+     tetap; di HP itu bikin KPI/health kejepit 3-kolan & Pipeline kepotong.
+     Override: full-width, tinggi mengikuti konten, tanpa scroll internal. */
+  #dash-blocks {
+    grid-template-columns: 1fr !important;
+    grid-auto-rows: auto !important;
+  }
+  #dash-blocks > .dash-block {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+  #dash-blocks > .dash-block > .card { height: auto; }
+  .dash-block > .card > .pipeline,
+  .dash-block > .card > #d-pipeline,
+  .dash-block > .card > #d-orders,
+  .dash-block > .card > #d-stats,
+  .dash-block > .card > #d-noprice { overflow: visible; }
 }

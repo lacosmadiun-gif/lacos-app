@@ -48,15 +48,24 @@
     };
   })();
 
-  // ── Inject back button di sheet modal ──
+  // Allowlist modal yang jadi full-screen SHEET di mobile — HANYA detail besar.
+  // Modal lain (konfirmasi, form kecil) tetap dialog terpusat biasa.
+  var SHEET_MODAL_IDS = ['mo-ord', 'mo-po-detail', 'mo-master-detail'];
+
+  // ── Tandai .is-sheet + inject back button, HANYA untuk modal di allowlist ──
   (function initSheetBackButton() {
     const origOModal = window.oModal;
     if (!origOModal) return;
     window.oModal = function (id) {
       origOModal(id);
-      if (!_isMobileView()) return;
       var overlay = document.getElementById(id);
-      var modal = overlay && overlay.querySelector('.modal');
+      if (!overlay) return;
+      var isSheet = SHEET_MODAL_IDS.indexOf(id) !== -1;
+      // Class .is-sheet dipasang selalu (bukan cuma saat mobile) — CSS full-screen
+      // sudah di-scope dalam @media <768px, jadi di desktop class ini tak berefek.
+      overlay.classList.toggle('is-sheet', isSheet);
+      if (!isSheet || !_isMobileView()) return;
+      var modal = overlay.querySelector('.modal');
       if (!modal || modal.querySelector(':scope > .sheet-back-btn')) return;
       var btn = document.createElement('button');
       btn.className = 'sheet-back-btn';
@@ -75,7 +84,8 @@
 
     document.addEventListener('touchstart', function (e) {
       if (!_isMobileView()) return;
-      var m = e.target.closest('.overlay.on .modal');
+      // Swipe-down-to-close hanya untuk sheet full-screen, bukan dialog biasa.
+      var m = e.target.closest('.overlay.is-sheet.on .modal');
       if (!m || m.scrollTop > 0) return;
       modal = m;
       overlayId = m.closest('.overlay').id;
