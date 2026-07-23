@@ -37,7 +37,7 @@
 
   // ── Wrapper go — sync tab Lainnya ──
   (function initMobileNavSync() {
-    const MAIN_TABS = ['dash', 'penjualan', 'database', 'keuangan'];
+    const MAIN_TABS = ['dash', 'penjualan', 'timeline', 'database'];
     const origGo = window.go;
     if (!origGo) return;
     window.go = async function (p, fromPop) {
