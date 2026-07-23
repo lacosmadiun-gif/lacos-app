@@ -5316,19 +5316,34 @@
   /* Halaman padding — konsisten dengan content mobile */
   .page { padding-bottom: 8px; }
 
-  /* ── DASHBOARD — grid 12-kolom → stack 1 kolom di HP ──
+  /* ── DASHBOARD — grid 12-kolom → 2 kolom rapi di HP ──
      Tiap .dash-block punya inline grid-column:span N + grid-auto-rows tinggi
-     tetap; di HP itu bikin KPI/health kejepit 3-kolan & Pipeline kepotong.
-     Override: full-width, tinggi mengikuti konten, tanpa scroll internal. */
+     tetap; di HP itu bikin KPI/health kejepit 3-kolom & Pipeline kepotong.
+     Override: base 2-kolom, tinggi ikut konten. */
   #dash-blocks {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-auto-rows: auto !important;
+    gap: 8px !important;
   }
+  /* Default: blok lebar (chart, order terbaru, dll) → full-width (2 kolom) */
   #dash-blocks > .dash-block {
-    grid-column: 1 / -1 !important;
+    grid-column: span 2 !important;
     grid-row: auto !important;
   }
   #dash-blocks > .dash-block > .card { height: auto; }
+  /* KPI + health = kartu statistik kecil → 1/2 lebar. 6 kartu berurutan =
+     3 baris @2 kartu, rapi tanpa orphan. */
+  #dash-blocks > .dash-block[data-block^="kpi-"],
+  #dash-blocks > .dash-block[data-block^="health-"] {
+    grid-column: span 1 !important;
+  }
+  #dash-blocks > .dash-block[data-block^="kpi-"] > .card,
+  #dash-blocks > .dash-block[data-block^="health-"] > .card { padding: 13px 14px; }
+  /* Angka besar dikecilkan biar tak wrap di setengah lebar */
+  #dash-blocks .kpi-val { font-size: 22px !important; }
+  /* Mini-bar stage-label disembunyikan (kartu sempit) — bar warna tetap tampil */
+  #dash-blocks .mini-labels { display: none; }
+  /* Widget list tak perlu scroll internal saat full-width */
   .dash-block > .card > .pipeline,
   .dash-block > .card > #d-pipeline,
   .dash-block > .card > #d-orders,
