@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">lacos-mobile</string>
-    <string name="title_activity_main">lacos-mobile</string>
-    <string name="package_name">com.lacosmadiun.mobile</string>
-    <string name="custom_url_scheme">com.lacosmadiun.mobile</string>
-</resources>

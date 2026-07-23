@@ -6,7 +6,6 @@ Monorepo for LACOS Indonesia:
 - Desktop webapp
 - Cloudflare Worker API
 - Supabase-backed database workflows
-- Quasar/Capacitor mobile app
 
 ## Start Here
 
@@ -27,7 +26,6 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 | `landing/` | Public website and SEO/article routes | Cloudflare Pages `lacos-landing` |
 | `frontend/` | Desktop webapp | Cloudflare Pages `database-app-csk` |
 | `worker/` | Cloudflare Worker API | Worker `db-app-worker` |
-| `mobile/` | Quasar + Capacitor mobile app | Android build / mobile dev |
 | `supabase/` | Supabase config, production-aligned migration history, local seed | DB workflow; seed is local only |
 | `memory/` | Detailed notes and audits | Documentation |
 | `scripts/` | Local helper scripts | Local tooling |
@@ -53,7 +51,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Desktop webapp local source is advanced and not safe to deploy alone.
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
 - Worker is not Git-auto-deployed yet; deploy Worker manually with Wrangler.
-- Mobile project is currently pending; do not include `mobile/` in cleanup unless it is explicitly resumed.
+- Mobile project was scrapped 2026-07-23; `mobile/` no longer exists in this repo.
 - `supabase/migrations/` is now aligned with the linked production migration history.
 - `supabase/seed.sql` and `supabase/local-only-migrations/` are local-dev assets, not production migrations.
 - Production DB delta for the advanced webapp was applied and tracked as `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE.md` before any future DB push.

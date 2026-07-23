@@ -15,8 +15,7 @@ If a task touches a specific area, also read the matching memory file:
 
 - `landing/`: `memory/landing_seo_indexing.md`
 - `frontend/`: `frontend/modules/README.md`, `memory/project_frontend_architecture.md`
-- `worker/`: `PROJECT_CONTEXT.md`, `memory/project_mobile.md`
-- `mobile/`: `memory/project_mobile.md`
+- `worker/`: `PROJECT_CONTEXT.md`
 - `supabase/`: `memory/local_dev_supabase.md`, `memory/local_dummy_expected.md`
 
 If docs conflict with code, inspect the code and explain the conflict before acting.
@@ -26,7 +25,6 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - `landing/`: public website at `https://lacosindonesia.com`
 - `frontend/`: desktop webapp for `app.lacosindonesia.com` / Cloudflare Pages `database-app-csk`
 - `worker/`: Cloudflare Worker API `db-app-worker`
-- `mobile/`: Quasar + Capacitor mobile app
 - `supabase/`: local Supabase config, migrations, and dummy seed
 - `memory/`: detailed project notes and session history
 - `scripts/`: local helper scripts
@@ -38,7 +36,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Desktop webapp Pages project `database-app-csk` is also connected to GitHub auto deploy from `main`.
 - Landing SEO/article route fixes were pushed and verified on 2026-06-02.
 - Worker deploy remains manual via Wrangler; all other layers auto-deploy from `main`.
-- Mobile project is active but desktop-only unless explicitly resumed.
+- Mobile project was scrapped 2026-07-23; repo is desktop webapp only now.
 - Supabase active migrations in `supabase/migrations/` are production-history aligned; local-only legacy migrations live in `supabase/local-only-migrations/`.
 - Production RLS hardening is already applied for backend-owned public tables; browser Supabase roles should not be reopened unless a direct browser Supabase client requirement is proven.
 - Production DB cleanup has removed duplicate task/deadline indexes, fixed `update_updated_at_column` function search path, fixed finance RLS initplan policies, and removed permissive backend-owned table policies from linked advisor. Linked advisor currently only reports `auth_leaked_password_protection`, which is a Supabase Auth dashboard setting.
@@ -56,10 +54,9 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Do not delete `supabase/migrations/20260501000000_pre_history_manual_baseline.sql`; it represents schema that existed before remote migration history started and is required for local `db reset`.
 - Do not reopen direct `anon`/`authenticated` table access on Worker-owned tables unless a browser Supabase client requirement is proven.
 - Do not deploy advanced `frontend/` without the matching Worker and DB schema.
-- Do not touch `mobile/` while the mobile project is pending. If the mobile project is resumed, check Worker impact in `memory/project_mobile.md` before deploying shared endpoint changes.
 - Do not manually deploy `frontend/` or `landing/` with Wrangler unless it is an emergency; normal Pages deploy is GitHub push to `main`.
 - Do not revert user or previous-agent changes unless explicitly asked.
-- Keep landing, desktop webapp, mobile, Worker, and Supabase changes separated by commit/branch where possible.
+- Keep landing, desktop webapp, Worker, and Supabase changes separated by commit/branch where possible.
 
 ## Deployment Rules
 
@@ -125,7 +122,6 @@ git diff --cached --stat
 - No emoji in UI labels, badges, buttons, sidebar, placeholders, or warnings.
 - Use flat SVG icons with `currentColor`.
 - Do not add decorative UI work unrelated to the task.
-- For mobile, follow the design system in `CLAUDE.md` and `memory/project_mobile.md`.
 
 ## Local Dev Quick Facts
 

@@ -6,9 +6,6 @@
 - [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live
 - [Local Dummy Seed Expected](local_dummy_expected.md) — angka patokan audit seed 3 bulan untuk regression lokal; verifikasi ulang pasca accrual engine
 
-## Mobile App
-- [Mobile App](project_mobile.md) — **BACA INI DULU** jika menyentuh folder `mobile/`. Quasar v2 + Capacitor v7, semua fitur, gotchas, API endpoints, status implementasi
-
 ## Webapp Desktop — Modul Utama
 - [Modul Penjualan](project_penjualan.md) — fitur, batasan snapshot harga_satuan, fungsi lintas-modul
 - [Modul Timeline](project_timeline.md) — arsitektur, koneksi ke Penjualan, batasan shared state, TL4 pending

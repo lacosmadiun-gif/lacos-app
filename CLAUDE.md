@@ -2,98 +2,6 @@
 
 > Baca `AGENTS.md`, `README.md`, dan `PROJECT_CONTEXT.md` sebelum mulai task apapun.
 > Memory ada di `memory/` (dalam repo ini) — baca `memory/MEMORY.md` untuk index lengkap.
-> Untuk task mobile (folder `mobile/`) — baca `memory/project_mobile.md` terlebih dahulu.
-
-## Rule: Mobile Design System — WAJIB DIIKUTI
-
-Semua UI di folder `mobile/` harus konsisten dengan design system berikut. Acuan utama: `OrderDetailPage.vue`.
-
-> **Pengecualian:** Kalau ada task perombakan desain / design overhaul secara eksplisit, Claude boleh improve dan establish design baru — tapi harus konsisten dalam satu sesi perombakan tersebut, dan token/class baru yang dibuat harus didokumentasikan di sini.
-
-### Larangan keras
-- **DILARANG KERAS pakai emoji** di UI (template, label, teks, placeholder, apapun)
-- Dilarang pakai inline style untuk spacing/color yang sudah ada class-nya
-- Dilarang buat class CSS baru kalau sudah ada yang equivalent di file yang sama atau di OrderDetailPage.vue
-
-### Token warna
-- Teks utama: `var(--text)`
-- Teks sekunder: `var(--text2)`, `var(--text3)`
-- Background: `var(--bg)`, `var(--bg2)`, `var(--card)`, `var(--surface)`, `var(--surface2)`
-- Border: `var(--border)`, `var(--border2)`
-- Aksen utama: `var(--acc)`, `var(--acc-dim)`
-- Status: `var(--blue)`, `var(--green)`, `var(--orange)`, `var(--err)`
-
-### Komponen standar
-| Komponen | Class |
-|---|---|
-| Bottom sheet wrapper | `.sheet-wrap` |
-| Sheet handle bar | `.sheet-handle` |
-| Sheet title | `.sheet-title` |
-| Sheet action row | `.sheet-actions` |
-| Tombol batal | `.sheet-cancel` |
-| Tombol konfirmasi | `.sheet-confirm .sheet-confirm--blue` / `--green` |
-| Input field | `.field-input` |
-| Textarea | `.field-textarea` |
-| Label field | `.field-label` |
-| Section block (card) | `.section-block` |
-| Section title | `.section-title` |
-| Empty state mini | `.mini-empty` |
-
-### Tombol aksi
-- **Batal**: `background: var(--surface)`, `border: 1px solid var(--border2)`, `color: var(--text2)`, padding 14px, `flex:1`
-- **Konfirmasi**: `background: var(--blue)` atau `var(--green)`, `color: #fff`, padding 14px, `flex:2`
-- Selalu dalam wrapper `.sheet-actions` (`display:flex; gap:10px`)
-
-### Typography
-- Label section: 11px, font-weight 700, uppercase, `color: var(--text3)`
-- Body text: 13–14px, `color: var(--text)`
-- Meta/sub text: 11–12px, `color: var(--text3)`
-- Nominal/angka penting: font-weight 700–800
-
----
-
-## Rule: Mobile Dev — Tool Check
-
-Setiap sesi di device baru yang menyentuh folder `mobile/` dan butuh menjalankan build/dev, Claude WAJIB tanya user terlebih dahulu:
-"Sudah ada Node.js, Quasar CLI (`npm i -g @quasar/cli`), dan Java JDK 17 di device ini?"
-
-- Jika semua sudah ada → langsung lanjut, skip instruksi install
-- Jika ada yang kurang → flag hanya yang kurang, sebutkan cara install-nya saja
-
-Catatan: Claude tidak bisa detect tools di mesin user — harus tanya langsung.
-
----
-
-## Rule: Mobile Debugging — Chrome Remote DevTools (bukan simulasi)
-
-Untuk debug mobile app di HP fisik, workflow yang benar adalah:
-
-1. Sambung HP ke PC via USB, aktifkan USB Debugging di HP
-2. Jalankan dev server dengan hot reload:
-   ```powershell
-   cd mobile
-   quasar dev -m capacitor -T android
-   ```
-3. Buka `chrome://inspect/#devices` di Chrome desktop → klik **inspect** di bawah nama app
-4. DevTools lengkap tersedia: Console, Network, Elements, Breakpoints
-
-Catatan penting:
-- Claude TIDAK bisa akses ADB langsung (Bash berjalan di sandbox Claude, bukan di Windows user)
-- Workflow debug: user copy-paste error/log dari Chrome DevTools → Claude analisa → fix kode → hot reload langsung kelihatan di HP
-- Tidak perlu rebuild APK untuk setiap perubahan saat mode dev
-
----
-
-## Rule: Worker Changes → Mobile Impact Check
-
-Setiap kali ada task yang **mengubah `worker/`** (endpoint baru, perubahan response format, path berubah, auth diubah, CORS diubah), Claude WAJIB:
-1. Cek `memory/project_mobile.md` section 12 (daftar endpoint yang dipakai mobile)
-2. Jika ada endpoint yang terpengaruh → **flagging eksplisit** ke user sebelum atau sesudah implementasi: "⚠️ Perubahan ini mempengaruhi mobile app di endpoint X — perlu update `OrderDetailPage.vue` / `useApi.js` / dll"
-3. Jika tidak ada endpoint mobile yang terpengaruh → cukup konfirmasi singkat "Mobile tidak terpengaruh"
-
-Ini berlaku otomatis — user tidak perlu mengingatkan setiap saat.
-
----
 
 ## Finance Scope — ACCRUAL ACCOUNTING (Live 2026-06-14)
 
@@ -193,7 +101,6 @@ git config user.email "lacosmadiun@gmail.com"
 Clone di device baru:
 ```powershell
 git clone https://github.com/lacosmadiun-gif/lacos-app.git
-cd lacos-app/mobile && npm install
 ```
 
 ---
