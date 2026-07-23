@@ -118,6 +118,24 @@
             ]);
             const count = document.getElementById('cust-count');
             if (count) count.textContent = `${list.length} dari ${CUSTOMERS.length} pelanggan`;
+            // Mobile card list — dirender berdampingan dengan tabel.
+            const custCardsHtml = list.map((x) => {
+              const c = x.c;
+              const wa = masterWa(c.telepon);
+              const kontak = c.telepon || c.email || '-';
+              return `<div class="mcard" onclick="openCustomerDetail('${c.id}')">
+                <div class="mcard-row1">
+                  <div class="mcard-cust">${esc(c.nama)}<span class="mcard-ono">${esc(kontak)}</span></div>
+                  <span class="badge bg-default">${x.orders.length} order</span>
+                </div>
+                ${c.alamat ? `<div class="mcard-kv"><span class="k">Alamat</span><span class="v" style="max-width:60%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.alamat)}</span></div>` : ''}
+                ${wa ? `<div class="mcard-kv"><span class="k">WhatsApp</span><span class="v"><a href="${wa}" target="_blank" onclick="event.stopPropagation()" style="color:var(--accent2)">${esc(c.telepon)}</a></span></div>` : ''}
+                <div class="mcard-foot">
+                  <div class="mcard-total">${x.orders.length}<small>total order</small></div>
+                  <span class="mcard-chev">Detail &rsaquo;</span>
+                </div></div>`;
+            }).join('');
+
             document.getElementById('cust-tb').innerHTML = list.map((x, i) => {
               const c = x.c;
               const wa = masterWa(c.telepon);
@@ -131,6 +149,16 @@
                 <td style="width:40px;text-align:center"><button class="dot-btn" onclick="ctxCust(event,${x.idx})">${masterDots()}</button></td>
               </tr>`;
             }).join('') || masterEmpty(q ? 'Tidak ada pelanggan sesuai pencarian' : 'Belum ada pelanggan', 7);
+
+            // Toggle wrapper class + render card list untuk mobile.
+            const custTw = document.getElementById('cust-tb').closest('.tw');
+            const custCard = custTw && custTw.parentElement;
+            if (custCard) {
+              custCard.classList.add('has-mcards');
+              const old = custCard.querySelector(':scope > .mcard-list');
+              if (old) old.remove();
+              custCard.insertAdjacentHTML('beforeend', `<div class="mcard-list">${custCardsHtml || `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">${q ? 'Tidak ada pelanggan sesuai pencarian' : 'Belum ada pelanggan'}</p></div>`}</div>`);
+            }
           }
           function openMasterDetail(title, actionLabel, actionHref, bodyHtml) {
             document.getElementById('master-detail-title').textContent = title;

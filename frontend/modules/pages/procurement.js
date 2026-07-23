@@ -212,6 +212,7 @@
             if (!body) return;
             if (!list.length) {
               body.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text3)">Belum ada Purchase Order.</div>';
+              body.classList.remove('has-mcards');
               rPengSummary();
               return;
             }
@@ -246,7 +247,30 @@
             </div>
           </td>
         </tr>`;
-            }).join('')}</tbody></table></div>`;
+            }).join('')}</tbody></table></div>` +
+            `<div class="mcard-list">${list.map((p) => {
+              const st = PO_STATUS[p.status] || PO_STATUS.draft;
+              const sup = p.suppliers?.nama || '-';
+              const dateVal = p.created_at ? new Date(p.created_at) : null;
+              const tgl = dateVal && !Number.isNaN(dateVal.getTime()) ? dateVal.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+              const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : '-';
+              const poNomor = p.nomor_purchase || '-';
+              const tipeBadge = p.tipe === 'cash'
+                ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
+                : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
+              return `<div class="mcard" onclick="openPODetail('${p.id}')">
+                <div class="mcard-row1">
+                  <div class="mcard-cust">${esc(sup)}<span class="mcard-ono">${esc(poNomor)}</span></div>
+                  <span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span>
+                </div>
+                <div class="mcard-kv"><span class="k">Tipe</span><span class="v">${tipeBadge}</span></div>
+                <div class="mcard-kv"><span class="k">Tanggal</span><span class="v num">${tgl}</span></div>
+                <div class="mcard-foot">
+                  <div class="mcard-total">${total}<small>Total PO</small></div>
+                  <span class="mcard-chev">Detail &rsaquo;</span>
+                </div></div>`;
+            }).join('')}</div>`;
+            body.classList.add('has-mcards');
             rPengSummary();
           }
 

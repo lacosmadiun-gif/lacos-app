@@ -163,6 +163,41 @@
             const hasK = m => (m.v1 && m.u1) || (m.v2 && m.u2);
             const hasSup = m => Array.isArray(m.sup) && m.sup.length > 0;
             const expandable = m => hasK(m) || hasSup(m);
+            // Mobile card list — dirender berdampingan dengan tabel; CSS yang toggle.
+            // Klik card = buka context menu yang sama dengan tombol dots (edit/hapus/dll).
+            const dbCardsHtml = list.map((m) => {
+              const idx = M.indexOf(m);
+              const isJasa = m.j === 'jasa';
+              const isLow = !isJasa && m.sm > 0 && (m.sq || 0) < m.sm;
+              const ageBadge = getStockAgeBadge(m);
+              const hargaTxt = m.sh != null
+                ? idrN(m.sh)
+                : (m.h ? idrN(m.h) : '?');
+              let stokTxt = '-', stokColor = 'var(--text3)';
+              if (!isJasa) {
+                const qty = m.sq != null ? (Number.isInteger(m.sq) ? m.sq : parseFloat(m.sq.toFixed(2))) : 0;
+                stokTxt = m.sq != null ? qty + (m.u ? ' ' + m.u : '') : '-';
+                const isNeg = m.sq != null && m.sq < 0;
+                stokColor = isNeg ? '#ef4444' : isLow ? 'var(--danger-soft)' : m.sq === 0 ? 'var(--text3)' : 'var(--text)';
+              }
+              const tags = [];
+              if (!isJasa && m.sq != null && m.sq < 0) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(239,68,68,.18);color:#ef4444;font-weight:700">Minus</span>`);
+              else if (isLow) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
+              if (ageBadge) tags.push(ageBadge);
+              return `<div class="mcard" onclick="openCtx(event,${idx},'mat')">
+                <div class="mcard-row1">
+                  <div class="mcard-cust">${esc(m.n)}<span class="mcard-ono">${esc(m.j || '-')}${m.s ? ' · ' + esc(m.s) : ''}</span></div>
+                  <span class="badge ${getBadge(m.j)}">${m.j || '-'}</span>
+                </div>
+                <div class="mcard-kv"><span class="k">Harga Beli</span><span class="v num">${hargaTxt}</span></div>
+                <div class="mcard-kv"><span class="k">Stok</span><span class="v num" style="color:${stokColor}">${stokTxt}${m.u ? ' / ' + esc(m.u) : ''}</span></div>
+                ${tags.length ? `<div class="mcard-kv"><span class="k">Status</span><span class="v" style="display:flex;gap:3px">${tags.join('')}</span></div>` : ''}
+                <div class="mcard-foot">
+                  <div class="mcard-total">${isJasa ? 'Jasa' : stokTxt}<small>${isJasa ? 'tanpa stok fisik' : 'stok saat ini'}</small></div>
+                  <span class="mcard-chev">Aksi &rsaquo;</span>
+                </div></div>`;
+            }).join('');
+
             document.getElementById('db-tb').innerHTML = list.map((m, i) => {
               const idx = M.indexOf(m);
               const isJasa = m.j === 'jasa';
@@ -223,6 +258,16 @@
                 <td style="width:40px;text-align:center"><button class="dot-btn" onclick="openCtx(event,${idx},'mat')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td>
               </tr>${subRow}`;
             }).join('') || `<tr><td colspan="9"><div class="empty"><p style="font-size:12px">Tidak ada data</p></div></td></tr>`;
+
+            // Toggle wrapper class + render card list untuk mobile.
+            const dbTw = document.getElementById('db-tb').closest('.tw');
+            const dbCard = dbTw && dbTw.parentElement;
+            if (dbCard) {
+              dbCard.classList.add('has-mcards');
+              const old = dbCard.querySelector(':scope > .mcard-list');
+              if (old) old.remove();
+              dbCard.insertAdjacentHTML('beforeend', `<div class="mcard-list">${dbCardsHtml || `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">Tidak ada data</p></div>`}</div>`);
+            }
           }
 
           function toggleDbKonv(btn, rid) {

@@ -5276,3 +5276,35 @@
   }
   #sb-toggle { display: none; }
 }
+
+/* =========================================================================
+   MOBILE LAYER EXTENSION — card list generalisasi (Bahan, Pengadaan,
+   Pelanggan) + polish per-modul. Ditambahkan sesuai brief §6.4.
+   ========================================================================= */
+@media (max-width: 767.98px) {
+  /* mcard-list di dalam .card (Bahan/Pelanggan) — padding disesuaikan
+     karena .card sudah punya padding sendiri */
+  .card.has-mcards .mcard-list { padding: 4px 10px 12px; }
+  .card.has-mcards { padding: 0; }
+
+  /* po-body (Pengadaan) — card list full-bleed */
+  #po-body.has-mcards .mcard-list { padding: 10px 12px; }
+
+  /* Fallback: tabel yang belum di-card-kan tetap scroll horizontal di HP */
+  .tw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Summary grids — wrap rapi di layar kecil */
+  #dt-summary-grid { display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 8px !important; }
+  #dt-summary-grid .card.csm { margin-bottom: 0; }
+  #dt-summary-grid .card.csm .sv { font-size: 15px; }
+  .master-summary, .peng-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .master-summary .master-stat, .peng-summary .card.csm { margin-bottom: 0; }
+
+  /* Filter/search bars — wrap supaya tidak overflow horizontal */
+  .master-toolbar { flex-wrap: wrap; gap: 6px; }
+  .master-toolbar .inp, #db-srch, #cust-q { flex: 1 1 100%; min-width: 0; }
+  #db-pills, .pills { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+
+  /* Halaman padding — konsisten dengan content mobile */
+  .page { padding-bottom: 8px; }
+}
