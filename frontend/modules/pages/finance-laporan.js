@@ -160,7 +160,7 @@
           }
 
           function _rPLDetailBody(d) {
-            const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+            const rp = n => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
             const lineRow = (label, val, faint) => `<div style="display:flex;justify-content:space-between;padding:${faint ? '3px 0' : '4px 0'};font-size:${faint ? '11.5px' : '12px'}">
               <span style="color:${faint ? 'var(--text3)' : 'var(--text2)'};${faint ? 'padding-left:8px' : ''}">${esc(label)}</span>
               <span style="color:${faint ? 'var(--text2)' : 'var(--text)'}">${rp(val)}</span>
