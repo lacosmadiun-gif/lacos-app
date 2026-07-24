@@ -16,11 +16,12 @@
           }
 
           function rFinPL(d) {
-            const btnStyle = (active) =>
-              `padding:5px 14px;font-size:11px;font-weight:700;border-radius:20px;cursor:pointer;border:1px solid ${active ? 'var(--acc)' : 'var(--border)'};background:${active ? 'var(--acc)' : 'var(--surface)'};color:${active ? '#fff' : 'var(--text2)'}`;
-            const toggle = `<div style="display:flex;gap:6px">
-              <button onclick="_switchPlMode('ringkas')" style="${btnStyle(_plMode==='ringkas')}">Ringkas</button>
-              <button onclick="_switchPlMode('bulanan')" style="${btnStyle(_plMode==='bulanan')}">Per Bulan</button>
+            // Toggle Ringkas/Per Bulan pakai class .keu-fchip yang sudah dipakai di halaman
+            // ini (period filter) — dulu inline style sendiri dgn token warna yang gak ada
+            // (var(--acc)/var(--surface)), sekarang reuse komponen yang sudah benar.
+            const toggle = `<div style="display:flex;gap:4px">
+              <button class="keu-fchip${_plMode === 'ringkas' ? ' on' : ''}" onclick="_switchPlMode('ringkas')">Ringkas</button>
+              <button class="keu-fchip${_plMode === 'bulanan' ? ' on' : ''}" onclick="_switchPlMode('bulanan')">Per Bulan</button>
             </div>`;
             const header = `<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0">\
 <div style="font-size:13px;font-weight:700">Laporan Laba Rugi</div>${toggle}</div>`;
@@ -37,11 +38,11 @@
                 const gross  = (row.revenue || 0) - (row.cogs || 0);
                 const net    = gross - (row.operating_expense || 0);
                 const ytdNet = (cumRev - cumCogs) - cumOpExp;
-                const nc = net > 0 ? 'var(--green)' : net < 0 ? 'var(--err)' : 'var(--text2)';
+                const nc = net > 0 ? 'var(--success-bright)' : net < 0 ? 'var(--danger-soft)' : 'var(--text2)';
                 return `<tr style="border-bottom:1px solid var(--border)">
                   <td style="padding:10px 14px;font-weight:600">${esc(row.period || '-')}</td>
-                  <td style="padding:10px 14px;text-align:right;color:var(--green);font-weight:600">${finRp(row.revenue||0)}</td>
-                  <td style="padding:10px 14px;text-align:right;color:var(--err)">${finRp(row.cogs||0)}</td>
+                  <td style="padding:10px 14px;text-align:right;color:var(--success-bright);font-weight:600">${finRp(row.revenue||0)}</td>
+                  <td style="padding:10px 14px;text-align:right;color:var(--danger-soft)">${finRp(row.cogs||0)}</td>
                   <td style="padding:10px 14px;text-align:right">${finRp(gross)}</td>
                   <td style="padding:10px 14px;text-align:right">${finRp(row.operating_expense||0)}</td>
                   <td style="padding:10px 14px;text-align:right;color:${nc};font-weight:700">${finRp(net)}</td>
@@ -53,7 +54,7 @@
               return `<div class="card stagger">${header}
                 <div style="overflow-x:auto;padding-top:12px">
                   <table style="border-collapse:collapse;width:100%;min-width:700px">
-                    <thead><tr style="background:var(--surface2);border-bottom:2px solid var(--border2)">
+                    <thead><tr style="background:var(--card2);border-bottom:2px solid var(--border2)">
                       <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase">Periode</th>
                       ${th('Pendapatan')}${th('HPP')}${th('Laba Kotor')}${th('Beban Operasional')}${th('Laba Bersih')}${th('YTD Pendapatan')}${th('YTD Laba Bersih')}
                     </tr></thead>
@@ -67,30 +68,27 @@
             const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
             const net = (d.pendapatan || 0) - (d.totalBeban || 0);
             const netColor = net >= 0 ? 'var(--success-bright)' : 'var(--accent2)';
-            const cards = `<div style="display:flex;gap:0;border-bottom:1px solid var(--border)">
-              <div style="flex:1;padding:12px 16px;border-right:1px solid var(--border)">
-                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Total Masuk</div>
-                <div style="font-size:16px;font-weight:700;color:var(--success-bright)">${rp(d.pendapatan)}</div>
-              </div>
-              <div style="flex:1;padding:12px 16px;border-right:1px solid var(--border)">
-                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Total Keluar</div>
-                <div style="font-size:16px;font-weight:700;color:var(--accent2)">${rp(d.totalBeban)}</div>
-              </div>
-              <div style="flex:1;padding:12px 16px">
-                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Net</div>
-                <div style="font-size:16px;font-weight:700;color:${netColor}">${rp(net)}</div>
-              </div>
+            // KPI tile (var(--card2), rounded) — dulu flex-row dgn divider garis, sekarang
+            // konsisten dgn pola tile yang dipakai di dashboard/settings/calculator.
+            const kpiTile = (label, val, color) => `<div style="background:var(--card2);border-radius:10px;padding:12px">
+              <div style="font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">${label}</div>
+              <div style="font-size:17px;font-weight:800;color:${color}">${val}</div>
+            </div>`;
+            const cards = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 16px">
+              ${kpiTile('Total Masuk', rp(d.pendapatan), 'var(--success-bright)')}
+              ${kpiTile('Total Keluar', rp(d.totalBeban), 'var(--accent2)')}
+              ${kpiTile('Net', rp(net), netColor)}
             </div>`;
 
             const plRow = (label, val, isBold, accent, isSubtotal) => {
               const s = isBold
-                ? `border-top:2px solid var(--border2);padding:12px 16px;font-weight:800;font-size:14px;background:var(--surface)`
+                ? `border-top:2px solid var(--border2);padding:12px 16px;font-weight:800;font-size:14px;background:var(--card)`
                 : isSubtotal
-                  ? `border-top:1px solid var(--border2);padding:10px 16px;font-weight:700;background:var(--surface)`
+                  ? `border-top:1px solid var(--border2);padding:10px 16px;font-weight:700;background:var(--card)`
                   : `border-bottom:1px solid var(--border);padding:8px 16px`;
               return `<tr><td style="${s}">${label}</td><td style="${s};text-align:right;${accent||''}">${finRp(val)}</td></tr>`;
             };
-            const plSec = lbl => `<tr><td colspan="2" style="padding:6px 16px 2px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;border-top:1px solid var(--border);background:var(--surface2)">${lbl}</td></tr>`;
+            const plSec = lbl => `<tr><td colspan="2" style="padding:6px 16px 2px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;border-top:1px solid var(--border);background:var(--card2)">${lbl}</td></tr>`;
 
             const breakdown = d.bebanBreakdown || [];
             const hppRows  = breakdown.filter(b => b.kode === '5-1001' || b.kode === '5-1002');
@@ -105,11 +103,11 @@
               ${plRow('Total Penerimaan', d.pendapatan)}
               ${plSec('Beban Pokok Penjualan (HPP)')}
               ${hppDetail || plRow('HPP Penjualan', d.bebanHPP)}
-              ${plRow('Total HPP', d.bebanHPP, false, 'color:var(--err)', true)}
+              ${plRow('Total HPP', d.bebanHPP, false, 'color:var(--danger-soft)', true)}
               ${plRow('Laba Kotor', labaKotor, false, finColor(labaKotor), true)}
               ${plSec('Beban Operasional')}
               ${opsDetail || plRow('Beban Lainnya', d.bebanLain)}
-              ${plRow('Total Beban Ops', d.bebanLain, false, 'color:var(--err)', true)}
+              ${plRow('Total Beban Ops', d.bebanLain, false, 'color:var(--danger-soft)', true)}
               ${plRow('Laba Bersih', d.labaBersih, true, finColor(d.labaBersih))}
             </tbody></table>`;
 
@@ -189,7 +187,7 @@
             <tbody>${d.orders.map(o => `
               <tr style="border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s"
                   onclick="openOrderPLDetail('${o.orderId}')"
-                  onmouseenter="this.style.background='var(--surface)'" onmouseleave="this.style.background=''">
+                  onmouseenter="this.style.background='var(--card)'" onmouseleave="this.style.background=''">
                 <td style="padding:8px 12px;font-size:12px;font-weight:600">${o.nomorOrder}</td>
                 <td style="padding:8px 12px;font-size:12px">${o.customerNama}</td>
                 <td style="padding:8px 12px;font-size:12px;color:var(--text2)">${o.tanggalSelesai || '-'}</td>

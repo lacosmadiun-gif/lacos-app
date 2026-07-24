@@ -345,7 +345,7 @@
               const data = await api('GET', `/finance/general-ledger?coa_id=${encodeURIComponent(coaId)}&from=${from}&to=${to}`);
               modalBody.innerHTML = rGlDetail(data);
             } catch(e) {
-              modalBody.innerHTML = '<div style="padding:24px;text-align:center;color:var(--err)">Gagal: '+(e?.message||e)+'</div>';
+              modalBody.innerHTML = '<div style="padding:24px;text-align:center;color:var(--danger-soft)">Gagal: '+(e?.message||e)+'</div>';
             }
           }
 
@@ -379,7 +379,7 @@
               h += '<td style="padding:6px 12px;text-align:right;font-weight:700">'+fRp(l.saldo_running||0)+'</td>';
               h += '</tr>';
             }
-            h += '<tr style="border-top:2px solid var(--border);background:var(--surface)">';
+            h += '<tr style="border-top:2px solid var(--border);background:var(--card)">';
             h += '<td colspan="3" style="padding:8px 12px;font-weight:700;color:var(--text2)">Total Mutasi</td>';
             h += '<td style="padding:8px 12px;text-align:right;font-weight:700">'+fRp(totalD)+'</td>';
             h += '<td style="padding:8px 12px;text-align:right;font-weight:700">'+fRp(totalK)+'</td>';

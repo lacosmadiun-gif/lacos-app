@@ -36,7 +36,7 @@
             const items = FIN_TRIAL_BALANCE.filter(c => !c.is_header).map(c =>
               `<div onclick="pickGlCoa('${esc(c.coa_id)}','${esc(c.coa_kode)} - ${esc(c.coa_nama)}')"
                     style="padding:9px 12px;cursor:pointer;font-size:13px;border-radius:4px;"
-                    onmouseenter="this.style.background='var(--surface2)'" onmouseleave="this.style.background=''"
+                    onmouseenter="this.style.background='var(--card2)'" onmouseleave="this.style.background=''"
                     data-gl-opt="${esc((c.coa_kode + ' ' + c.coa_nama).toLowerCase())}">
                  <span style="color:var(--text3);font-size:11px;font-weight:700;margin-right:8px;">${esc(c.coa_kode)}</span>${esc(c.coa_nama)}
                </div>`
@@ -114,8 +114,8 @@
             const saldoColor = saldo => {
               if (saldo === 0) return 'var(--text2)';
               return isDebitNormal
-                ? (saldo > 0 ? 'var(--green)' : 'var(--err)')
-                : (saldo < 0 ? 'var(--green)' : 'var(--err)');
+                ? (saldo > 0 ? 'var(--success-bright)' : 'var(--danger-soft)')
+                : (saldo < 0 ? 'var(--success-bright)' : 'var(--danger-soft)');
             };
             // saldo_running di-sign sebagai (debit - kredit) kumulatif:
             //   > 0 = saldo Debit, < 0 = saldo Kredit. Tampilkan sisi-nya agar
@@ -132,11 +132,11 @@
               const debit  = line.debit  || 0;
               const kredit = line.kredit || 0;
               const saldo  = line.saldo_running ?? 0;
-              const bg     = i % 2 === 1 ? 'background:var(--surface);' : '';
+              const bg     = i % 2 === 1 ? 'background:var(--card);' : '';
               const canNav = !!line.je_id;
               const jeCell = canNav
                 ? `<span onclick="glJeNavigate('${esc(line.je_id)}')"
-                          style="color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:2px;"
+                          style="color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;"
                           title="Lihat detail jurnal">${esc(line.nomor_je || '-')}</span>`
                 : `<span>${esc(line.nomor_je || '-')}</span>`;
               return `
@@ -152,8 +152,8 @@
 
             // info bar: nama + kode akun yang sedang dilihat
             const infoBar = coaNama ? `
-              <div style="margin-top:16px;padding:10px 14px;background:var(--surface);border-radius:6px;border-left:3px solid var(--acc);display:flex;align-items:center;gap:10px;">
-                <span style="font-family:monospace;font-size:11px;font-weight:700;color:var(--acc);">${esc(coaKode)}</span>
+              <div style="margin-top:16px;padding:10px 14px;background:var(--card);border-radius:6px;border-left:3px solid var(--accent);display:flex;align-items:center;gap:10px;">
+                <span style="font-family:monospace;font-size:11px;font-weight:700;color:var(--accent);">${esc(coaKode)}</span>
                 <span style="font-size:13px;font-weight:600;">${esc(coaNama)}</span>
                 ${coaTipe ? `<span style="font-size:11px;color:var(--text3);margin-left:auto;">${coaTipe}</span>` : ''}
               </div>` : '';
@@ -164,8 +164,8 @@
             const actualSide = saldoSide(saldoAkhir);
             const isAbnormal = saldoAkhir !== 0 && actualSide && actualSide !== normalSide;
             const abnormalNote = isAbnormal ? `
-              <div style="margin-top:10px;padding:10px 14px;background:rgba(var(--err-rgb,220,50,50),0.06);border-left:3px solid var(--err);border-radius:4px;font-size:13px;color:var(--text2);">
-                <b style="color:var(--err);">Saldo di sisi yang salah.</b>
+              <div style="margin-top:10px;padding:10px 14px;background:rgba(var(--err-rgb,220,50,50),0.06);border-left:3px solid var(--danger-soft);border-radius:4px;font-size:13px;color:var(--text2);">
+                <b style="color:var(--danger-soft);">Saldo di sisi yang salah.</b>
                 Akun ini normalnya bersaldo <b>${normalSide === 'Dr' ? 'Debit' : 'Kredit'}</b>,
                 tetapi saldo akhir berada di <b>${actualSide === 'Dr' ? 'Debit' : 'Kredit'} ${idr(Math.abs(saldoAkhir))}</b>.
                 ${normalSide === 'Dr'
@@ -181,7 +181,7 @@
                 <div style="overflow-x:auto;margin-top:12px;">
                   <table style="border-collapse:collapse;width:100%;min-width:580px;">
                     <thead>
-                      <tr style="background:var(--surface2);border-bottom:2px solid var(--border2);">
+                      <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
                         <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Tanggal</th>
                         <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">No. Jurnal</th>
                         <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Keterangan</th>
@@ -191,19 +191,19 @@
                       </tr>
                     </thead>
                     <tbody>
-                      <tr style="border-bottom:1px solid var(--border);background:var(--surface);">
+                      <tr style="border-bottom:1px solid var(--border);background:var(--card);">
                         <td colspan="5" style="padding:10px 14px;font-size:12px;color:var(--text3);">Saldo Awal</td>
                         <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldoColor(saldoAwal)};">${fmtSaldo(saldoAwal)}</td>
                       </tr>
                       ${rows.join('')}
-                      <tr style="border-top:1px solid var(--border2);background:var(--surface);">
+                      <tr style="border-top:1px solid var(--border2);background:var(--card);">
                         <td colspan="2" style="padding:9px 14px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;">Total Mutasi</td>
                         <td style="padding:9px 14px;"></td>
-                        <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--green);">${idr(totalDebit)}</td>
-                        <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--err);">${idr(totalKredit)}</td>
+                        <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--success-bright);">${idr(totalDebit)}</td>
+                        <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--danger-soft);">${idr(totalKredit)}</td>
                         <td style="padding:9px 14px;"></td>
                       </tr>
-                      <tr style="border-top:2px solid var(--border2);background:var(--surface2);font-weight:700;">
+                      <tr style="border-top:2px solid var(--border2);background:var(--card2);font-weight:700;">
                         <td colspan="5" style="padding:12px 14px;">Saldo Akhir</td>
                         <td style="padding:12px 14px;text-align:right;color:${saldoColor(saldoAkhir)};">${fmtSaldo(saldoAkhir)}</td>
                       </tr>
@@ -265,7 +265,7 @@
               const coa = l.chart_of_accounts || {};
               return `
                 <tr style="border-bottom:1px solid var(--border);">
-                  <td style="padding:8px 10px;font-family:monospace;font-size:11px;font-weight:700;color:var(--acc);white-space:nowrap;">${esc(coa.kode || l.coa_id || '-')}</td>
+                  <td style="padding:8px 10px;font-family:monospace;font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;">${esc(coa.kode || l.coa_id || '-')}</td>
                   <td style="padding:8px 10px;font-size:12px;">${esc(coa.nama || '-')}</td>
                   <td style="padding:8px 10px;font-size:12px;color:var(--text3);">${esc(l.keterangan || '')}</td>
                   <td style="padding:8px 10px;text-align:right;font-size:12px;">${Number(l.debit)  > 0 ? idr(l.debit)  : ''}</td>
@@ -277,7 +277,7 @@
               <div style="overflow-x:auto;">
                 <table style="border-collapse:collapse;width:100%;min-width:440px;">
                   <thead>
-                    <tr style="background:var(--surface2);border-bottom:2px solid var(--border2);">
+                    <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
                       <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Kode</th>
                       <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Akun</th>
                       <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Keterangan</th>
@@ -287,10 +287,10 @@
                   </thead>
                   <tbody>${bodyRows}</tbody>
                   <tfoot>
-                    <tr style="border-top:2px solid var(--border2);background:var(--surface);">
+                    <tr style="border-top:2px solid var(--border2);background:var(--card);">
                       <td colspan="3" style="padding:8px 10px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;">Total</td>
-                      <td style="padding:8px 10px;text-align:right;font-size:12px;font-weight:700;color:var(--green);">${idr(totalD)}</td>
-                      <td style="padding:8px 10px;text-align:right;font-size:12px;font-weight:700;color:var(--err);">${idr(totalK)}</td>
+                      <td style="padding:8px 10px;text-align:right;font-size:12px;font-weight:700;color:var(--success-bright);">${idr(totalD)}</td>
+                      <td style="padding:8px 10px;text-align:right;font-size:12px;font-weight:700;color:var(--danger-soft);">${idr(totalK)}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -302,7 +302,7 @@
               : '';
             footerEl.innerHTML = `
               <button class="btn btn-sm" onclick="cModal('mo-gl-je')"
-                      style="background:var(--surface);border:1px solid var(--border2);color:var(--text2);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;">
+                      style="background:var(--card);border:1px solid var(--border2);color:var(--text2);padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;">
                 Tutup
               </button>
               ${meta.cta ? `

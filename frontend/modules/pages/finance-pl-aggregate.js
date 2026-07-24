@@ -36,9 +36,9 @@
               const ytdGrossProfit = cumulativeRevenue - cumulativeCogs;
               const ytdNetIncome = ytdGrossProfit - cumulativeOpExp;
 
-              const revenueColor = (row.revenue || 0) > 0 ? 'var(--green)' : 'var(--text2)';
-              const cogsColor = (row.cogs || 0) > 0 ? 'var(--err)' : 'var(--text2)';
-              const netColor = netIncome > 0 ? 'var(--green)' : (netIncome < 0 ? 'var(--err)' : 'var(--text2)');
+              const revenueColor = (row.revenue || 0) > 0 ? 'var(--success-bright)' : 'var(--text2)';
+              const cogsColor = (row.cogs || 0) > 0 ? 'var(--danger-soft)' : 'var(--text2)';
+              const netColor = netIncome > 0 ? 'var(--success-bright)' : (netIncome < 0 ? 'var(--danger-soft)' : 'var(--text2)');
 
               return `
                 <tr style="border-bottom:1px solid var(--border);">
@@ -59,7 +59,7 @@
               <div style="overflow-x:auto;padding:20px;">
                 <table style="border-collapse:collapse;width:100%;">
                   <thead>
-                    <tr style="background:var(--surface2);border-bottom:2px solid var(--border2);">
+                    <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
                       <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Periode</th>
                       <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Pendapatan</th>
                       <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">HPP</th>

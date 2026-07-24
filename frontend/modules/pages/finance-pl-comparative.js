@@ -92,7 +92,7 @@
               // For cost items: going up is bad; for income: going up is good
               const isPositive = m.isCost ? varRp < 0 : varRp > 0;
               const isNegative = m.isCost ? varRp > 0 : varRp < 0;
-              const varColor   = isPositive ? 'var(--green)' : (isNegative ? 'var(--err)' : 'var(--text2)');
+              const varColor   = isPositive ? 'var(--success-bright)' : (isNegative ? 'var(--danger-soft)' : 'var(--text2)');
 
               return `
                 <tr style="border-bottom:1px solid var(--border);">
@@ -112,9 +112,9 @@
               const v1 = (m.period1 ?? 0).toFixed(1);
               const v2 = (m.period2 ?? 0).toFixed(1);
               const diff = ((m.period2 ?? 0) - (m.period1 ?? 0)).toFixed(1);
-              const diffColor = parseFloat(diff) > 0 ? 'var(--green)' : (parseFloat(diff) < 0 ? 'var(--err)' : 'var(--text2)');
+              const diffColor = parseFloat(diff) > 0 ? 'var(--success-bright)' : (parseFloat(diff) < 0 ? 'var(--danger-soft)' : 'var(--text2)');
               return `
-                <tr style="border-bottom:1px solid var(--border);background:var(--surface);">
+                <tr style="border-bottom:1px solid var(--border);background:var(--card);">
                   <td style="padding:10px 14px;font-weight:600;color:var(--text3);font-size:12px;">Margin Bersih</td>
                   <td style="padding:10px 14px;text-align:right;color:var(--text2);">${v1}%</td>
                   <td style="padding:10px 14px;text-align:right;color:var(--text2);">${v2}%</td>
@@ -151,7 +151,7 @@
                 <div style="overflow-x:auto;">
                   <table style="border-collapse:collapse;width:100%;">
                     <thead>
-                      <tr style="background:var(--surface2);border-bottom:2px solid var(--border2);">
+                      <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
                         <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Akun</th>
                         <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">${label1}</th>
                         <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">${label2}</th>

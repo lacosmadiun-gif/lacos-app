@@ -29,7 +29,7 @@
             const today = (d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date());
             const val = _invReconAsOf || today;
             return `
-              <div style="padding:20px;border-bottom:1px solid var(--border);background:var(--surface);">
+              <div style="padding:20px;border-bottom:1px solid var(--border);background:var(--card);">
                 <label style="display:block;font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Rekonsiliasi Per Tanggal</label>
                 <div class="dp-wrap" id="inv-recon-asof-wrap">
                   <div class="dp-trigger" id="inv-recon-asof-trigger" onclick="dpToggle('inv-recon-asof')">
@@ -64,7 +64,7 @@
 
               const highlightVariance = absPct > 5 || Math.abs(varRp) > 500000;
               const bgColor  = highlightVariance ? 'rgba(var(--err-rgb,220,53,69),0.05)' : 'transparent';
-              const textColor = varRp !== 0 ? 'var(--err)' : 'var(--text)';
+              const textColor = varRp !== 0 ? 'var(--danger-soft)' : 'var(--text)';
 
               const pctDisplay = varPct != null ? `${varPct.toFixed(2)}%` : '-';
               const notesHtml  = row.notes
@@ -92,13 +92,13 @@
             const totalVarRp     = d?.variance                 ?? 0;
             const totalVarPct    = d?.variance_pct;
             const statusLabel    = d?.status === 'critical' ? 'Kritis' : d?.status === 'warning' ? 'Peringatan' : 'Normal';
-            const statusColor    = d?.status === 'critical' ? 'var(--err)' : d?.status === 'warning' ? 'var(--orange)' : 'var(--green)';
+            const statusColor    = d?.status === 'critical' ? 'var(--danger-soft)' : d?.status === 'warning' ? 'var(--orange)' : 'var(--success-bright)';
             const summaryHtml    = d?.summary ? `
-              <div style="margin-bottom:16px;padding:12px 14px;background:var(--surface);border-radius:6px;display:flex;gap:20px;flex-wrap:wrap;align-items:center;">
+              <div style="margin-bottom:16px;padding:12px 14px;background:var(--card);border-radius:6px;display:flex;gap:20px;flex-wrap:wrap;align-items:center;">
                 <div><span style="color:var(--text3);font-size:12px;">Status:</span> <strong style="color:${statusColor};">${statusLabel}</strong></div>
                 <div><span style="color:var(--text3);font-size:12px;">Total Material:</span> <strong>${d.summary.total_materials}</strong></div>
-                <div><span style="color:var(--text3);font-size:12px;">Match Sempurna:</span> <strong style="color:var(--green);">${d.summary.perfect_match}</strong></div>
-                <div><span style="color:var(--text3);font-size:12px;">Varians &gt;5%:</span> <strong style="color:var(--err);">${d.summary.variance_gt_5pct}</strong></div>
+                <div><span style="color:var(--text3);font-size:12px;">Match Sempurna:</span> <strong style="color:var(--success-bright);">${d.summary.perfect_match}</strong></div>
+                <div><span style="color:var(--text3);font-size:12px;">Varians &gt;5%:</span> <strong style="color:var(--danger-soft);">${d.summary.variance_gt_5pct}</strong></div>
               </div>
             ` : '';
 
@@ -109,7 +109,7 @@
                 <p style="font-size:11px;color:var(--text3);margin-bottom:12px;">Rekonsiliasi berbasis nilai (Rp). Nilai Operasional = stok_qty x harga_beli. Nilai Jurnal = saldo akumulatif akun 1-1300 per material.</p>
                 <table style="border-collapse:collapse;width:100%;">
                   <thead>
-                    <tr style="background:var(--surface2);border-bottom:2px solid var(--border2);">
+                    <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
                       <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Material</th>
                       <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Stok (Qty)</th>
                       <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Nilai Operasional</th>
@@ -120,12 +120,12 @@
                   </thead>
                   <tbody>
                     ${rows.join('')}
-                    <tr style="border-top:2px solid var(--border2);background:var(--surface2);font-weight:700;">
+                    <tr style="border-top:2px solid var(--border2);background:var(--card2);font-weight:700;">
                       <td style="padding:12px 14px;" colspan="2">Total</td>
                       <td style="padding:12px 14px;text-align:right;">${idr(totalOpVal)}</td>
                       <td style="padding:12px 14px;text-align:right;">${idr(totalJoVal)}</td>
-                      <td style="padding:12px 14px;text-align:right;color:${totalVarRp !== 0 ? 'var(--err)' : 'var(--text)'};">${idr(totalVarRp)}</td>
-                      <td style="padding:12px 14px;text-align:right;color:${totalVarRp !== 0 ? 'var(--err)' : 'var(--text)'};">${totalVarPct != null ? totalVarPct.toFixed(2) + '%' : '-'}</td>
+                      <td style="padding:12px 14px;text-align:right;color:${totalVarRp !== 0 ? 'var(--danger-soft)' : 'var(--text)'};">${idr(totalVarRp)}</td>
+                      <td style="padding:12px 14px;text-align:right;color:${totalVarRp !== 0 ? 'var(--danger-soft)' : 'var(--text)'};">${totalVarPct != null ? totalVarPct.toFixed(2) + '%' : '-'}</td>
                     </tr>
                   </tbody>
                 </table>
