@@ -348,8 +348,10 @@ export function createFinanceHandler({
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+      const granularityParam = url.searchParams.get('granularity');
+      const granularity = granularityParam === 'day' ? 'day' : 'month';
       const { inflows, outflows } = await fetchCashFlowLedger(sbFetch, env, period.from, period.to);
-      return ok(buildCashFlow(period.from, period.to, inflows, outflows), origin);
+      return ok(buildCashFlow(period.from, period.to, inflows, outflows, granularity), origin);
     }
 
     if (sub0 === 'neraca') {

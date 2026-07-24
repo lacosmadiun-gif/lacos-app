@@ -359,7 +359,14 @@
             _dashChartLibReady = true;
           }
 
-          async function drawDashArea(vals, labels, emptyText = 'Belum ada data') {
+          // opts.seriesName/opts.currency — chart ini dipakai ulang buat dua konteks beda:
+          // jumlah order per hari (rDashOperationalTrend, default) dan nominal Rupiah
+          // pemasukan (rDashFinance). Dulu label tooltip & format angka ke-hardcode 'Order'
+          // + angka mentah — makanya di chart Revenue tooltip-nya nunjukin "Order: 39296098"
+          // padahal itu Rupiah. Sekarang label & formatter ikut opts.
+          async function drawDashArea(vals, labels, emptyText = 'Belum ada data', opts = {}) {
+            const seriesName = opts.seriesName || 'Order';
+            const valueFormatter = opts.currency ? (v) => idr(v) : (v) => Math.round(v).toLocaleString('id-ID');
             const wrapEl = document.getElementById('d-area-chart');
             const emptyEl = document.getElementById('d-area-empty');
             const fromEl = document.getElementById('d-spark-from');
@@ -390,19 +397,20 @@
                 colors: [color],
                 fill: { colors: [color] },
                 xaxis: { categories: labels },
+                tooltip: { x: { show: false }, y: { formatter: valueFormatter } },
               });
-              _dashAreaChart.updateSeries([{ data: vals }]);
+              _dashAreaChart.updateSeries([{ name: seriesName, data: vals }]);
             } else {
               _dashAreaChart = new ApexCharts(wrapEl, {
                 // height:'100%' — card grid fixed-row-height kasih .chart-wrap tinggi
                 // definit (flex:1), jadi '100%' aman. Refit saat resize via _dashRefitCharts.
                 chart: { type: 'area', height: '100%', sparkline: { enabled: true } }, // sparkline — sumbu disembunyikan, 1 series
-                series: [{ name: 'Order', data: vals }],
+                series: [{ name: seriesName, data: vals }],
                 xaxis: { categories: labels },
                 colors: [color],
                 fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02 }, colors: [color] },
                 stroke: { width: 2, curve: 'smooth' },
-                tooltip: { x: { show: false } },
+                tooltip: { x: { show: false }, y: { formatter: valueFormatter } },
               });
               _dashAreaChart.render();
             }
@@ -514,6 +522,25 @@
               });
               _dashPiutangAgingChart.render();
             }
+          }
+
+          const _DASH_MONTHS_ID_SHORT = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+          // Rollup harian (dari /finance/cashflow?granularity=day) → bulanan, client-side —
+          // dipakai drawDashCashflow biar tetap "per bulan" tanpa nembak query kedua.
+          function _dashAggregateMonthly(dailyEntries) {
+            const map = new Map();
+            (dailyEntries || []).forEach((e) => {
+              const key = (e.period || '').slice(0, 7); // YYYY-MM dari YYYY-MM-DD
+              if (!key) return;
+              if (!map.has(key)) map.set(key, { period: key, inflow: 0, outflow: 0 });
+              const m = map.get(key);
+              m.inflow += e.inflow || 0;
+              m.outflow += e.outflow || 0;
+            });
+            return [...map.values()].map((m) => {
+              const [y, mo] = m.period.split('-');
+              return { ...m, label: `${_DASH_MONTHS_ID_SHORT[parseInt(mo) - 1]} ${y}` };
+            });
           }
 
           // Cashflow masuk vs keluar (admin) — reuse data yang sudah di-fetch rDashFinance,
@@ -1233,9 +1260,12 @@
             const cfFrom = cf30.toISOString().slice(0, 10);
 
             try {
+              // granularity=day — chart Revenue di bawah janji "30 Hari" / "harian", jadi
+              // butuh titik per-hari beneran (dulu ke-default bulanan dari worker, makanya
+              // sumbu-x cuma nunjukin 2 titik "Juni 2026"/"Juli 2026" walau judulnya 30 hari).
               const [plRes, cfRes] = await Promise.all([
                 api('GET', `/finance/pl?from=${from}&to=${to}`),
-                api('GET', `/finance/cashflow?from=${cfFrom}&to=${today}`),
+                api('GET', `/finance/cashflow?from=${cfFrom}&to=${today}&granularity=day`),
               ]);
 
               const pendapatan = plRes?.pendapatan || 0;
@@ -1265,18 +1295,22 @@
                 elProgWrap.innerHTML = '';
               }
 
-              // Area chart
-              const months = cfRes?.months || [];
-              if (months.length) {
-                drawDashArea(months.map(mo => mo.inflow || 0), months.map(mo => mo.label), 'Belum ada data');
+              // Area chart — sekarang beneran harian (lihat komentar granularity=day di atas).
+              const days = cfRes?.months || [];
+              const areaOpts = { seriesName: 'Pemasukan', currency: true };
+              if (days.length) {
+                drawDashArea(days.map(d => d.inflow || 0), days.map(d => d.label), 'Belum ada data', areaOpts);
                 const fromEl2 = document.getElementById('d-spark-from');
                 const toEl2   = document.getElementById('d-spark-to');
-                if (fromEl2) fromEl2.textContent = months[0]?.label || cfFrom;
-                if (toEl2)   toEl2.textContent   = months[months.length-1]?.label || today;
+                if (fromEl2) fromEl2.textContent = days[0]?.label || cfFrom;
+                if (toEl2)   toEl2.textContent   = days[days.length-1]?.label || today;
               } else {
-                drawDashArea([], [], 'Belum ada data');
+                drawDashArea([], [], 'Belum ada data', areaOpts);
               }
-              drawDashCashflow(months); // reuse fetch yang sama — admin only (gated di rDash lewat dashCanSeeFinance)
+              // Chart Cashflow (Masuk vs Keluar) tetap per-bulan ("Per bulan, 30 hari terakhir")
+              // — agregasi client-side dari data harian yang sama, gak nembak query kedua ke
+              // Supabase (constraint free-tier, lihat catatan _dashPeriod di atas file ini).
+              drawDashCashflow(_dashAggregateMonthly(days));
             } catch {
               const elOmzet = document.getElementById('d-omzet');
               const elLaba  = document.getElementById('d-laba');

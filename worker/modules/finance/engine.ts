@@ -195,27 +195,37 @@ export function buildCashFlow(
   to: string,
   inflows: InflowEntry[],
   outflows: OutflowEntry[],
+  granularity: 'month' | 'day' = 'month',
 ): CashFlowReport {
-  const monthMap = new Map<string, { inflow: number; outflow: number }>();
+  const bucketMap = new Map<string, { inflow: number; outflow: number }>();
 
-  // Seed every month in range so months with zero activity still appear
+  // Seed setiap bucket dalam rentang biar yang nol aktivitas tetap muncul (chart gak
+  // bolong). Granularity 'day' dipakai sparkline dashboard (butuh titik harian beneran,
+  // bukan per-bulan) — 'month' tetap default buat laporan Cashflow di halaman Keuangan.
   const cur = new Date(from + 'T00:00:00');
   const end = new Date(to   + 'T00:00:00');
-  cur.setDate(1);
-  while (cur <= end) {
-    const key = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}`;
-    if (!monthMap.has(key)) monthMap.set(key, { inflow: 0, outflow: 0 });
-    cur.setMonth(cur.getMonth() + 1);
+  const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+  const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (granularity === 'day') {
+    while (cur <= end) {
+      bucketMap.set(dayKey(cur), { inflow: 0, outflow: 0 });
+      cur.setDate(cur.getDate() + 1);
+    }
+  } else {
+    cur.setDate(1);
+    while (cur <= end) {
+      bucketMap.set(monthKey(cur), { inflow: 0, outflow: 0 });
+      cur.setMonth(cur.getMonth() + 1);
+    }
   }
 
+  const keyOf = (tanggal: string) => granularity === 'day' ? tanggal.slice(0, 10) : tanggal.slice(0, 7);
   for (const e of inflows) {
-    const key = e.tanggal.slice(0, 7);
-    const m   = monthMap.get(key);
+    const m = bucketMap.get(keyOf(e.tanggal));
     if (m) m.inflow += n(e.nominal);
   }
   for (const e of outflows) {
-    const key = e.tanggal.slice(0, 7);
-    const m   = monthMap.get(key);
+    const m = bucketMap.get(keyOf(e.tanggal));
     if (m) m.outflow += n(e.nominal);
   }
 
@@ -224,20 +234,20 @@ export function buildCashFlow(
   let totalOutflow = 0;
   const months: CashFlowMonth[] = [];
 
-  for (const [period, { inflow, outflow }] of monthMap) {
+  for (const [period, { inflow, outflow }] of bucketMap) {
     const net = inflow - outflow;
     running      += net;
     totalInflow  += inflow;
     totalOutflow += outflow;
-    const [y, m] = period.split('-');
-    months.push({
-      period,
-      label: `${MONTHS_ID[parseInt(m) - 1]} ${y}`,
-      inflow,
-      outflow,
-      net,
-      runningBalance: running,
-    });
+    let label: string;
+    if (granularity === 'day') {
+      const [y, m, d] = period.split('-');
+      label = `${d} ${MONTHS_ID[parseInt(m) - 1].slice(0, 3)}`;
+    } else {
+      const [y, m] = period.split('-');
+      label = `${MONTHS_ID[parseInt(m) - 1]} ${y}`;
+    }
+    months.push({ period, label, inflow, outflow, net, runningBalance: running });
   }
 
   return { from, to, months, totalInflow, totalOutflow, totalNet: totalInflow - totalOutflow };
