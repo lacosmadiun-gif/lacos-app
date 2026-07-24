@@ -3470,10 +3470,13 @@
           .keu-fchip { font-size: var(--fs-11); font-weight: 600; font-family: inherit; padding: var(--space-4) var(--space-11); border-radius: 20px; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; white-space: nowrap; transition: all var(--dur-150); }
           .keu-fchip:hover { color: var(--text2); }
           .keu-fchip.on { background: var(--card2); border-color: var(--border2); color: var(--text); }
-          .laporan-nav { display: flex; gap: var(--space-4); padding: 12px 16px 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
-          .laporan-tab { font-family: inherit; font-size: var(--fs-11); font-weight: 600; padding: 6px 14px; border-radius: var(--r-sm) var(--r-sm) 0 0; border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+          /* Dulu overflow-x:auto (scroll tersembunyi, 9 laporan gak kebaca sekaligus) —
+             sekarang wrap ke baris baru + ikon per tab biar cepet dikenali tanpa scroll. */
+          .laporan-nav { display: flex; flex-wrap: wrap; gap: var(--space-4); padding: 12px 16px; border-bottom: 1px solid var(--border); }
+          .laporan-tab { display: flex; align-items: center; gap: 5px; font-family: inherit; font-size: var(--fs-11); font-weight: 600; padding: 7px 12px; border-radius: var(--r-sm); border: 1px solid transparent; background: none; color: var(--text3); cursor: pointer; white-space: nowrap; transition: all var(--dur-150); }
+          .laporan-tab svg { flex-shrink: 0; }
           .laporan-tab:hover { color: var(--text2); }
-          .laporan-tab.on { color: var(--text); border-bottom-color: var(--accent); }
+          .laporan-tab.on { background: var(--accent-dim); color: var(--accent2); }
 
           /* Pengadaan redesign */
           .peng-summary { display: flex; flex-wrap: wrap; gap: var(--space-10); margin-bottom: var(--space-14); }

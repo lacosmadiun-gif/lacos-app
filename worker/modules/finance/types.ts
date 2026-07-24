@@ -79,6 +79,7 @@ export interface PLAggregate {
     outflow: TaggedOutflow[];
   };
   bebanBreakdown?: Array<{ kode: string; nama: string; nilai: number }>;
+  pendapatanBreakdown?: Array<{ kode: string; nama: string; nilai: number }>;
 }
 
 // ── P&L Per Order ─────────────────────────────────────────────────────────────

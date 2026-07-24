@@ -19,9 +19,10 @@
             // Toggle Ringkas/Per Bulan pakai class .keu-fchip yang sudah dipakai di halaman
             // ini (period filter) — dulu inline style sendiri dgn token warna yang gak ada
             // (var(--acc)/var(--surface)), sekarang reuse komponen yang sudah benar.
-            const toggle = `<div style="display:flex;gap:4px">
+            const toggle = `<div style="display:flex;gap:4px;align-items:center">
               <button class="keu-fchip${_plMode === 'ringkas' ? ' on' : ''}" onclick="_switchPlMode('ringkas')">Ringkas</button>
               <button class="keu-fchip${_plMode === 'bulanan' ? ' on' : ''}" onclick="_switchPlMode('bulanan')">Per Bulan</button>
+              <button class="btn btn-ghost btn-sm" style="margin-left:6px" onclick="openPLDetail()">Lihat Detail</button>
             </div>`;
             const header = `<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0">\
 <div style="font-size:13px;font-weight:700">Laporan Laba Rugi</div>${toggle}</div>`;
@@ -133,6 +134,86 @@
             </div>` : '';
 
             return `<div class="card stagger">${header}${cards}${plTable}${breakdownSection}</div>`;
+          }
+
+          // ── Modal Detail Laba Rugi — breakdown per kategori COA ASLI (parent_id di
+          // chart_of_accounts), bukan format periodic-inventory textbook (Persediaan
+          // Awal/Pembelian/Akhir) — sistem kita perpetual, HPP dijurnal langsung per
+          // order selesai, jadi baris semacam itu gak ada datanya (lihat diskusi user).
+          // Cuma nampilin apa yang beneran ada di jurnal.
+          async function openPLDetail() {
+            if (!_coaList.length) { try { _coaList = await api('GET', '/finance/coa'); } catch { } }
+            const bodyEl = document.getElementById('mo-pl-detail-body');
+            if (bodyEl) bodyEl.innerHTML = _rPLDetailBody(_finData || {});
+            oModal('mo-pl-detail');
+          }
+          function closePLDetail() { cModal('mo-pl-detail'); }
+
+          // Kategori parent (Beban Operasional/Overhead/SDM/dst) diambil dari relasi
+          // parent_id COA asli — bukan ditebak dari nama, jadi selalu sinkron kalau COA
+          // diubah/ditambah lewat menu COA.
+          function _coaParentName(kode) {
+            const acc = (_coaList || []).find(c => c.kode === kode);
+            if (!acc || !acc.parent_id) return 'Lainnya';
+            const parent = (_coaList || []).find(c => c.id === acc.parent_id);
+            return parent?.nama || 'Lainnya';
+          }
+
+          function _rPLDetailBody(d) {
+            const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+            const lineRow = (label, val, faint) => `<div style="display:flex;justify-content:space-between;padding:${faint ? '3px 0' : '4px 0'};font-size:${faint ? '11.5px' : '12px'}">
+              <span style="color:${faint ? 'var(--text3)' : 'var(--text2)'};${faint ? 'padding-left:8px' : ''}">${esc(label)}</span>
+              <span style="color:${faint ? 'var(--text2)' : 'var(--text)'}">${rp(val)}</span>
+            </div>`;
+            const sectionLabel = (label, margin) => `<div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin:${margin || '14px'} 0 4px">${esc(label)}</div>`;
+            const totalRow = (label, val, color) => `<div style="display:flex;justify-content:space-between;padding:6px 0;margin-top:2px;border-top:1px solid var(--border);font-size:12.5px;font-weight:700">
+              <span>${esc(label)}</span><span style="color:${color}">${rp(val)}</span>
+            </div>`;
+            const empty = (msg) => `<div style="font-size:11.5px;color:var(--text3);padding:4px 0">${msg}</div>`;
+
+            const revBreakdown = d.pendapatanBreakdown || [];
+            const revRows = revBreakdown.length ? revBreakdown.map(r => lineRow(r.nama, r.nilai)).join('') : empty('Tidak ada rincian');
+
+            const bebanBreakdown = d.bebanBreakdown || [];
+            const hppItems = bebanBreakdown.filter(b => b.kode === '5-1001' || b.kode === '5-1002');
+            const hppRows = hppItems.length ? hppItems.map(b => lineRow(b.nama, b.nilai)).join('') : empty('Tidak ada rincian');
+
+            const opsItems = bebanBreakdown.filter(b => b.kode !== '5-1001' && b.kode !== '5-1002');
+            const groups = new Map();
+            opsItems.forEach(b => {
+              const cat = _coaParentName(b.kode);
+              if (!groups.has(cat)) groups.set(cat, []);
+              groups.get(cat).push(b);
+            });
+            const opsHtml = groups.size
+              ? [...groups.entries()].map(([cat, items]) => sectionLabel(cat, '12px') + items.map(b => lineRow(b.nama, b.nilai, true)).join('')).join('')
+              : empty('Tidak ada beban operasional pada periode ini');
+
+            const labaKotor = (d.pendapatan || 0) - (d.bebanHPP || 0);
+            const labaKotorColor = labaKotor >= 0 ? 'var(--success-bright)' : 'var(--danger-soft)';
+            const labaBersihColor = (d.labaBersih || 0) >= 0 ? 'var(--success-bright)' : 'var(--danger-soft)';
+
+            return `
+              ${sectionLabel('Pendapatan', '10px')}
+              ${revRows}
+              ${totalRow('Total Pendapatan', d.pendapatan, 'var(--success-bright)')}
+
+              ${sectionLabel('Harga Pokok Penjualan')}
+              ${hppRows}
+              ${totalRow('Total HPP', d.bebanHPP, 'var(--danger-soft)')}
+
+              <div style="display:flex;justify-content:space-between;padding:9px 8px;margin:8px 0;border-top:1px solid var(--border2);border-bottom:1px solid var(--border2);font-size:13px;font-weight:800;background:var(--card2);border-radius:6px">
+                <span>Laba Kotor</span><span style="color:${labaKotorColor}">${rp(labaKotor)}</span>
+              </div>
+
+              ${sectionLabel('Beban Operasional')}
+              ${opsHtml}
+              ${totalRow('Total Beban Operasional', d.bebanLain, 'var(--danger-soft)')}
+
+              <div style="display:flex;justify-content:space-between;padding:10px 8px;margin-top:10px;border-radius:6px;background:var(--accent-dim);font-size:13.5px;font-weight:800">
+                <span>Laba Bersih</span><span style="color:${labaBersihColor}">${rp(d.labaBersih)}</span>
+              </div>
+            `;
           }
 
           function rFinLedger(inflows, outflows) {

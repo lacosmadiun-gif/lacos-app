@@ -292,10 +292,13 @@ export function buildPLAggregateFromJournal(
   let bebanHPP   = 0;
   let bebanLain  = 0;
   const bebanBreakdown: Array<{ kode: string; nama: string; nilai: number }> = [];
+  const pendapatanBreakdown: Array<{ kode: string; nama: string; nilai: number }> = [];
 
   for (const l of summaries) {
     if (l.coa_tipe === 'revenue') {
-      pendapatan += l.total_kredit - l.total_debit;
+      const netRev = l.total_kredit - l.total_debit;
+      pendapatan += netRev;
+      if (netRev !== 0) pendapatanBreakdown.push({ kode: l.coa_kode, nama: l.coa_nama, nilai: netRev });
     } else if (l.coa_tipe === 'expense') {
       const net = l.total_debit - l.total_kredit;
       if (net <= 0) continue;
@@ -310,6 +313,7 @@ export function buildPLAggregateFromJournal(
   }
 
   bebanBreakdown.sort((a, b) => b.nilai - a.nilai);
+  pendapatanBreakdown.sort((a, b) => b.nilai - a.nilai);
   const totalBeban = bebanHPP + bebanLain;
   return {
     period,
@@ -320,6 +324,7 @@ export function buildPLAggregateFromJournal(
     labaBersih: pendapatan - totalBeban,
     entries: { inflow: [], outflow: [] },
     bebanBreakdown,
+    pendapatanBreakdown,
   };
 }
 
