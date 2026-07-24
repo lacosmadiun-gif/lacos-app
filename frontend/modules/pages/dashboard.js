@@ -364,13 +364,26 @@
           // pemasukan (rDashFinance). Dulu label tooltip & format angka ke-hardcode 'Order'
           // + angka mentah — makanya di chart Revenue tooltip-nya nunjukin "Order: 39296098"
           // padahal itu Rupiah. Sekarang label & formatter ikut opts.
+          // opts.series2 — series kedua opsional {name, data, color}, dipakai rDashFinance
+          // buat nampilin Pengeluaran (merah) bareng Pemasukan (biru) di chart yang sama.
+          // Sparkline (sumbu+legend disembunyikan) dimatiin otomatis kalau ada series2 —
+          // 2 garis tanpa legend bakal ambigu warna mana yang mana.
           async function drawDashArea(vals, labels, emptyText = 'Belum ada data', opts = {}) {
             const seriesName = opts.seriesName || 'Order';
+            // Tooltip pakai idr() (angka persis) — beda dari label sumbu-y yang pakai idrK()
+            // (ringkas, Rp jt/rb) biar gak numpuk di ruang sempit. Precision buat tooltip,
+            // ringkas buat axis.
             const valueFormatter = opts.currency ? (v) => idr(v) : (v) => Math.round(v).toLocaleString('id-ID');
+            const series2 = opts.series2 || null;
             const wrapEl = document.getElementById('d-area-chart');
             const emptyEl = document.getElementById('d-area-empty');
             const fromEl = document.getElementById('d-spark-from');
             const toEl = document.getElementById('d-spark-to');
+            // Caption from/to di bawah chart cuma relevan buat sparkline (sumbu disembunyikan
+            // total) — begitu ada series2, sumbu-x sendiri udah nunjukin label lengkap tiap
+            // hari, caption itu jadi info dobel (mubazir).
+            const sparkLabelsEl = wrapEl?.closest('.card')?.querySelector('.spark-labels');
+            if (sparkLabelsEl) sparkLabelsEl.style.display = series2 ? 'none' : '';
             if (!wrapEl) return;
 
             if (_dashAreaChart && !document.body.contains(wrapEl)) {
@@ -378,7 +391,8 @@
               _dashAreaChart = null;
             }
 
-            if (!vals.length || !vals.some(v => v > 0)) {
+            const hasData = vals.some(v => v > 0) || (series2 && series2.data.some(v => v > 0));
+            if (!vals.length || !hasData) {
               if (_dashAreaChart) { _dashAreaChart.destroy(); _dashAreaChart = null; }
               wrapEl.style.display = 'none';
               if (emptyEl) { emptyEl.style.display = 'flex'; emptyEl.textContent = emptyText; }
@@ -392,25 +406,42 @@
             await _dashEnsureCharts();
 
             const color = AppChartTheme.categorical(0); // blue — lanjutan peran var(--info) lama
+            const colors = series2 ? [color, series2.color || AppChartTheme.categorical(5)] : [color];
+            const seriesArr = series2
+              ? [{ name: seriesName, data: vals }, { name: series2.name, data: series2.data }]
+              : [{ name: seriesName, data: vals }];
+            const legendOpt = { show: !!series2, position: 'top', horizontalAlign: 'left', onItemClick: { toggleDataSeries: false } };
+            // 30 label harian penuh numpuk kalau semua ditulis — tickAmount batasin jumlah
+            // yang tampil (ApexCharts otomatis pilih yang merata), y-axis pakai format ringkas
+            // (Rp jt/rb) biar "20000000" gak makan tempat & bikin label lain kepotong.
+            const xaxisOpt = series2 ? { categories: labels, tickAmount: 6 } : { categories: labels };
+            const yaxisOpt = series2 ? { labels: { formatter: (v) => idrK(v) }, tickAmount: 4, forceNiceScale: true } : undefined;
+
             if (_dashAreaChart) {
               _dashAreaChart.updateOptions({
-                colors: [color],
-                fill: { colors: [color] },
-                xaxis: { categories: labels },
-                tooltip: { x: { show: false }, y: { formatter: valueFormatter } },
+                colors,
+                fill: { colors },
+                xaxis: xaxisOpt,
+                yaxis: yaxisOpt,
+                legend: legendOpt,
+                tooltip: { x: { show: !!series2 }, y: { formatter: valueFormatter } },
               });
-              _dashAreaChart.updateSeries([{ name: seriesName, data: vals }]);
+              _dashAreaChart.updateSeries(seriesArr);
             } else {
               _dashAreaChart = new ApexCharts(wrapEl, {
                 // height:'100%' — card grid fixed-row-height kasih .chart-wrap tinggi
                 // definit (flex:1), jadi '100%' aman. Refit saat resize via _dashRefitCharts.
-                chart: { type: 'area', height: '100%', sparkline: { enabled: true } }, // sparkline — sumbu disembunyikan, 1 series
-                series: [{ name: seriesName, data: vals }],
-                xaxis: { categories: labels },
-                colors: [color],
-                fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02 }, colors: [color] },
+                // sparkline cuma buat kasus 1 series (sumbu+legend disembunyikan) — 2 series
+                // butuh legend biar biru/merah kebedain.
+                chart: { type: 'area', height: '100%', sparkline: { enabled: !series2 } },
+                series: seriesArr,
+                xaxis: xaxisOpt,
+                yaxis: yaxisOpt,
+                colors,
+                fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: series2 ? 0.22 : 0.35, opacityTo: 0.02 }, colors },
                 stroke: { width: 2, curve: 'smooth' },
-                tooltip: { x: { show: false }, y: { formatter: valueFormatter } },
+                legend: legendOpt,
+                tooltip: { x: { show: !!series2 }, y: { formatter: valueFormatter } },
               });
               _dashAreaChart.render();
             }
@@ -646,8 +677,8 @@
             const labels = {
               admin: {
                 sub: 'Ringkasan aktivitas & data',
-                trendTitle: 'Revenue 30 Hari',
-                trendSub: 'Total pemasukan harian',
+                trendTitle: 'Arus Kas 30 Hari',
+                trendSub: 'Pemasukan vs pengeluaran harian',
                 trendGo: 'keuangan',
                 pipelineTitle: 'Order Pipeline',
                 pipelineSub: 'Distribusi status saat ini',
@@ -1296,8 +1327,13 @@
               }
 
               // Area chart — sekarang beneran harian (lihat komentar granularity=day di atas).
+              // Dua series: Pemasukan (biru) + Pengeluaran (merah, sama dgn warna Keluar di
+              // chart Cashflow bar biar konsisten) — data harian yang sama, tanpa fetch tambahan.
               const days = cfRes?.months || [];
-              const areaOpts = { seriesName: 'Pemasukan', currency: true };
+              const areaOpts = {
+                seriesName: 'Pemasukan', currency: true,
+                series2: { name: 'Pengeluaran', data: days.map(d => d.outflow || 0), color: AppChartTheme.categorical(5) },
+              };
               if (days.length) {
                 drawDashArea(days.map(d => d.inflow || 0), days.map(d => d.label), 'Belum ada data', areaOpts);
                 const fromEl2 = document.getElementById('d-spark-from');
