@@ -168,7 +168,10 @@
               terbilang_total: _orderDocTerbilang(total),
               has_dimensi: _ojItems.some(it => (it.panjang && it.lebar) || it.dimensi),
               tanggal_cetak: _orderDocDate(new Date()),
-              catatan: _oj.catatan || '',
+              // Catatan dokumen (SPH) TERPISAH dari catatan internal order (_oj.catatan).
+              // Default kosong — SPH punya catatan sendiri yang diketik & disimpan lewat
+              // _sphLatestData() (di-load di openSPHReview). Invoice tidak pakai catatan.
+              catatan: '',
               operator: currentEmail || '',
               payments: _ojPays.map(p => ({ tipe: p.tipe, nominal: _orderDocMoney(p.nominal) })),
               intro_lines: introLines,
@@ -642,11 +645,10 @@
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(8.5);
             doc.setTextColor(80, 80, 80);
+            // Catatan order (_oj.catatan) SENGAJA tidak ditampilkan di Faktur —
+            // itu catatan internal tim produksi (spesifikasi bahan/ukuran dll),
+            // bukan untuk customer. Faktur cukup nama + telp.
             if (_oj.customer_telp) doc.text('Telp: ' + _oj.customer_telp, mL, y + 5);
-            if (_oj.catatan) {
-              const catatanLines = doc.splitTextToSize('Catatan: ' + _oj.catatan, 90);
-              doc.text(catatanLines, mL, y + (_oj.customer_telp ? 10 : 5));
-            }
 
             // Payment info kanan
             doc.setFont('helvetica', 'normal');
