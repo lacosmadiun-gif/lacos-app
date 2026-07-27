@@ -52,9 +52,20 @@
     };
   })();
 
-  // Allowlist modal yang jadi full-screen SHEET di mobile — HANYA detail besar.
+  // Allowlist modal yang jadi full-screen SHEET di mobile — HANYA detail besar & preview.
   // Modal lain (konfirmasi, form kecil) tetap dialog terpusat biasa.
-  var SHEET_MODAL_IDS = ['mo-ord', 'mo-po-detail', 'mo-master-detail'];
+  var SHEET_MODAL_IDS = [
+    'mo-ord',
+    'mo-po-detail',
+    'mo-master-detail',
+    'mo-sph-review',
+    'mo-spk-review',
+    'mo-pdf-preview',
+    'mo-ord-att-preview',
+    'mo-material-audit',
+    'mo-cust',
+    'mo-hutang-detail'
+  ];
 
   // ── Tandai .is-sheet + inject back button, HANYA untuk modal di allowlist ──
   (function initSheetBackButton() {
@@ -70,14 +81,17 @@
       overlay.classList.toggle('is-sheet', isSheet);
       if (!isSheet || !_isMobileView()) return;
       var modal = overlay.querySelector('.modal');
-      if (!modal || modal.querySelector(':scope > .sheet-back-btn')) return;
+      if (!modal) return;
+      var mhd = modal.querySelector(':scope > .mhd');
+      var container = mhd || modal;
+      if (container.querySelector('.sheet-back-btn')) return;
       var btn = document.createElement('button');
       btn.className = 'sheet-back-btn';
       btn.type = 'button';
       btn.setAttribute('aria-label', 'Kembali');
       btn.innerHTML = '&lsaquo;';
       btn.onclick = function (e) { e.stopPropagation(); cModal(id); };
-      modal.prepend(btn);
+      container.prepend(btn);
     };
   })();
 

@@ -5351,14 +5351,15 @@
     padding: 0;
     backdrop-filter: none;
   }
-  .overlay.is-sheet > .modal {
+  .overlay.is-sheet > .modal,
+  .overlay.is-sheet#mo-ord.timeline-card-mode .od-modal-split {
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100vh;
-    height: 100dvh;
+    height: 100vh !important;
+    height: 100dvh !important;
     max-height: 100dvh !important;
-    border-radius: 0;
-    border: none;
+    border-radius: 0 !important;
+    border: none !important;
     display: flex;
     flex-direction: column;
     animation: sheet-in var(--dur-280) var(--ease-pop);
@@ -5369,23 +5370,27 @@
     to   { transform: none; }
   }
   .sheet-back-btn {
-    position: sticky; top: 0;
-    align-self: flex-start;
-    margin: 10px 0 0 10px;
-    width: 34px; height: 34px;
-    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px; height: 30px;
+    border-radius: 8px;
     background: var(--card2);
     border: 1px solid var(--border);
     color: var(--text);
-    display: grid; place-items: center;
     font-size: 18px; line-height: 1;
     cursor: pointer;
-    z-index: 5;
     flex-shrink: 0;
+    margin-right: 2px;
+  }
+  .overlay.is-sheet > .modal > .sheet-back-btn {
+    position: sticky; top: 10px; left: 10px;
+    margin: 10px 0 0 10px;
+    z-index: 5;
   }
 
   /* Order split — 1 kolom di mobile */
-  .od-split { grid-template-columns: 1fr; overflow-y: auto; }
+  .od-split { grid-template-columns: 1fr; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .od-split-rail { border-left: none; border-top: 1px solid var(--border); }
 
   /* Penjualan filter bar mobile */
