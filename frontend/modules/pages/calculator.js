@@ -11,6 +11,10 @@
             _calcActiveTab = tab;
             document.querySelectorAll('.calc-tab-btn').forEach((p) =>
               p.classList.toggle('on', p.dataset.tab === tab));
+            // Nama Produk (shared lintas tab) & kartu Satuan/Dimensi (Umum-only) divisualkan
+            // sbg satu kartu menyatu (hairline divider, bukan gap) — cuma valid kalau kartu
+            // keduanya kepakai bareng, makanya di-toggle sesuai tab aktif.
+            document.getElementById('calc-nama-card')?.classList.toggle('merged', tab === 'umum');
             Object.keys(_CALC_TAB_LABELS).forEach((t) => {
               const el = document.getElementById('calc-tab-' + t);
               if (el) el.style.display = t === tab ? '' : 'none';
@@ -843,7 +847,7 @@
                 : 'per pcs';
             }
             if (heroProfit) heroProfit.textContent = `Profit: ${idr(activePrice - totalProp)}`;
-            const hint = document.getElementById('calc-mode-hint');
+            const hint = document.getElementById('calc-mode-hint-text');
             if (hint) {
               if (isAreaDim()) {
                 const unit = AREA_DIMS[_calcSatuanDim]?.lbl || 'cm';

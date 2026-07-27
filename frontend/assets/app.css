@@ -4458,19 +4458,59 @@
           }
 
           .calc-dim-wrap .fld {
-            width: 82px;
+            width: 68px;
             margin: 0;
           }
 
+          /* ── Nama Produk + Satuan/Dimensi: dua kartu terpisah (Nama Produk shared
+             lintas tab, kartu kedua cuma ada di tab Umum -- lihat calcSetTab()), tapi
+             ditata NYATU visual (hairline divider, bukan gap) lewat class .merged yg
+             di-toggle sesuai tab aktif. Compact mockup 2026-07-27. ── */
+          .calc-nama-card {
+            padding: 13px 14px;
+          }
+          .calc-nama-card.merged {
+            margin-bottom: 0 !important;
+            border-bottom: none;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+          }
+          .calc-nama-row {
+            display: flex;
+            align-items: center;
+            gap: var(--space-10);
+          }
+          .calc-inline-lbl {
+            font-size: var(--fs-10);
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            color: var(--text3);
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .calc-nama-row .calc-inline-lbl { width: 78px; }
+
+          .calc-band-card {
+            padding: 13px 14px;
+            margin-top: 0;
+            border-top: 1px solid var(--border);
+            border-top-left-radius: 0;
+            border-top-right-radius: 0;
+          }
+
           .calc-mode-hint {
-            margin-top: var(--space-10);
-            padding: var(--space-8) var(--space-10);
-            border: 1px solid var(--border);
-            border-radius: var(--r-sm);
-            background: var(--card2);
-            color: var(--text2);
-            font-size: var(--fs-11-5);
-            line-height: 1.5;
+            margin-top: var(--space-8);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text3);
+            font-size: var(--fs-10-5);
+            line-height: 1.4;
+          }
+          .calc-hint-icon {
+            flex-shrink: 0;
+            opacity: 0.7;
           }
 
           .calc-material-card .ch {
