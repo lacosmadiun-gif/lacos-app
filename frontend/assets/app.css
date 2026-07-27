@@ -5451,7 +5451,7 @@
   .dp-trigger, .ord-time-trigger {
     width: 100% !important;
     box-sizing: border-box !important;
-    padding-inline: 8px !important;
+    padding: 0 8px 0 30px !important;
   }
   .dp-val, #ord-deadline-time-label {
     overflow: hidden !important;
