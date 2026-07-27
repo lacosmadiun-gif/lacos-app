@@ -102,9 +102,11 @@
 
     document.addEventListener('touchstart', function (e) {
       if (!_isMobileView()) return;
-      // Swipe-down-to-close hanya untuk sheet full-screen, bukan dialog biasa.
-      var m = e.target.closest('.overlay.is-sheet.on .modal');
-      if (!m || m.scrollTop > 0) return;
+      // Swipe-down-to-close HANYA dipicu dari header modal sheet (.mhd, topbar, atau drag handle)
+      var header = e.target.closest('.overlay.is-sheet.on .modal .mhd, .overlay.is-sheet.on .modal .sheet-topbar, .overlay.is-sheet.on .modal .sheet-back-btn, .overlay.is-sheet.on .modal .more-menu-drag');
+      if (!header) return;
+      var m = header.closest('.modal');
+      if (!m) return;
       modal = m;
       overlayId = m.closest('.overlay').id;
       startY = e.touches[0].clientY;
