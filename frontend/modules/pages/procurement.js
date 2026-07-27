@@ -1,4 +1,4 @@
-﻿          // PENGADAAN (PURCHASE ORDER)
+          // PENGADAAN (PURCHASE ORDER)
           // ══════════════════════════════════════════════════
           let PURCHASES = [], _poFilter = 'all', _poQ = '', _poEditId = null, _poItems = [], _poDetailId = null, _pengView = 'po';
           let _poQbOpen = false, _poActiveOrders = [], _qbNeeds = [];
@@ -258,7 +258,7 @@
               const tipeBadge = p.tipe === 'cash'
                 ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
                 : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
-              return `<div class="mcard" onclick="openPODetail('${p.id}')">
+              return `<div class="mcard" style="--mcard-accent:${st.color}" onclick="openPODetail('${p.id}')">
                 <div class="mcard-row1">
                   <div class="mcard-cust">${esc(sup)}<span class="mcard-ono">${esc(poNomor)}</span></div>
                   <span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span>
@@ -267,7 +267,7 @@
                 <div class="mcard-kv"><span class="k">Tanggal</span><span class="v num">${tgl}</span></div>
                 <div class="mcard-foot">
                   <div class="mcard-total">${total}<small>Total PO</small></div>
-                  <span class="mcard-chev">Detail &rsaquo;</span>
+                  <span class="mcard-chev">&rsaquo;</span>
                 </div></div>`;
             }).join('')}</div>`;
             body.classList.add('has-mcards');

@@ -13,24 +13,28 @@
   function toggleMoreMenu() {
     const menu = document.getElementById('more-menu');
     const btn = document.getElementById('bnav-more');
+    const backdrop = document.getElementById('more-menu-backdrop');
     if (!menu) return;
     const opening = !menu.classList.contains('open');
     menu.classList.toggle('open', opening);
     if (btn) btn.classList.toggle('more-on', opening);
+    if (backdrop) backdrop.classList.toggle('open', opening);
   }
   function closeMoreMenu() {
     const menu = document.getElementById('more-menu');
     const btn = document.getElementById('bnav-more');
+    const backdrop = document.getElementById('more-menu-backdrop');
     if (menu) menu.classList.remove('open');
     if (btn) btn.classList.remove('more-on');
+    if (backdrop) backdrop.classList.remove('open');
   }
   window.toggleMoreMenu = toggleMoreMenu;
   window.closeMoreMenu = closeMoreMenu;
 
-  // Klik di luar panel menutup
+  // Klik di luar panel menutup (hanya jika backdrop tidak ada di DOM)
   document.addEventListener('click', function (e) {
     if (!_isMobileView()) return;
-    if (!e.target.closest('#more-menu,#bnav-more')) {
+    if (!e.target.closest('#more-menu,#bnav-more,#more-menu-backdrop')) {
       closeMoreMenu();
     }
   });

@@ -1,4 +1,4 @@
-﻿          const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
+          const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
             draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
             negotiation: { label: 'Negosiasi', color: '#eab308', bg: 'rgba(234,179,8,.13)' },
             confirmed: { label: 'Dikonfirmasi', color: 'var(--info)', bg: 'var(--info-dim)' },
@@ -128,16 +128,21 @@
             `<div class="mcard-list">${list.map((o) => {
               const overdueTag = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
               const dateStr = new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-              return `<div class="mcard" onclick="openOrd('${o.id}')">
+              const stMeta = AppWorkflow.ORDER_STATUS_META[o.status] || {};
+              const accentColor = stMeta.color || 'var(--border2)';
+              const deadlineStr = o.deadline ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
+              const isOverdue = _ordOverdueSet.has(o.id);
+              return `<div class="mcard" style="--mcard-accent:${accentColor}" onclick="openOrd('${o.id}')">
                 <div class="mcard-row1">
                   <div class="mcard-cust">${esc(o.customer_nama || 'Walk-in')}<span class="mcard-ono">${esc(o.nomor_order)}</span></div>
                   ${ordBadge(o.status)}${overdueTag}
                 </div>
-                <div class="mcard-kv"><span class="k">Pembayaran</span><span class="v">${paymentBadge(o._paid, o._total)}</span></div>
-                <div class="mcard-kv"><span class="k">Tanggal</span><span class="v num">${dateStr}</span></div>
+                <div class="mcard-kv"><span class="k">Tipe</span><span class="v">${o.order_type === 'direct' ? 'Direct' : 'Produksi'}</span></div>
+                ${deadlineStr ? `<div class="mcard-kv"><span class="k">Deadline</span><span class="v" style="${isOverdue ? 'color:var(--danger)' : ''}">${deadlineStr}</span></div>` : ''}
+                <div class="mcard-kv"><span class="k">Bayar</span><span class="v">${paymentBadge(o._paid, o._total)}</span></div>
                 <div class="mcard-foot">
                   <div class="mcard-total">${o._total != null ? idr(o._total) : '&mdash;'}<small>Total order</small></div>
-                  <span class="mcard-chev">Detail &rsaquo;</span>
+                  <span class="mcard-chev">&rsaquo;</span>
                 </div></div>`;
             }).join('')}</div>`;
             el.classList.add('has-mcards');

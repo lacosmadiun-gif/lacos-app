@@ -5195,6 +5195,19 @@
   .bottom-nav .bnav-item.on,
   .bottom-nav .bnav-item.more-on { color: var(--accent); background: none; }
 
+  /* Backdrop overlay — tampil di balik more-menu */
+  .more-menu-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-topbar) - 1);
+    background: rgba(0,0,0,.45);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    animation: fu var(--dur-200) var(--ease-pop);
+  }
+  .more-menu-backdrop.open { display: block; }
+
   /* Panel "Lainnya" */
   .more-menu.open {
     display: block;
@@ -5206,24 +5219,51 @@
     border-top: 1px solid var(--border2);
     border-radius: var(--r2) var(--r2) 0 0;
     box-shadow: var(--shadow-lg);
-    padding: 16px 14px;
+    padding: 6px 14px 16px;
     animation: fu var(--dur-200) var(--ease-pop);
+  }
+  /* Drag handle di atas more-menu */
+  .more-menu-drag {
+    width: 36px; height: 4px;
+    background: var(--card3, #27273a);
+    border-radius: 2px;
+    margin: 0 auto 14px;
+  }
+  .more-menu-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
   }
   .more-menu-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 12px 6px;
+    gap: 10px 6px;
   }
   .more-item {
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
-    padding: 10px 2px;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding: 4px 2px 8px;
     border-radius: var(--r);
     color: var(--text2);
     font-size: 10.5px; font-weight: 600; text-align: center;
     cursor: pointer;
+    transition: opacity .12s;
   }
-  .more-item svg { width: 22px; height: 22px; }
-  .more-item:active { background: var(--card2); }
+  .more-item:active { opacity: .7; }
+  /* Icon wrapper em bunder */
+  .more-item-icon {
+    width: 44px; height: 44px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: grid; place-items: center;
+    transition: background .15s, border-color .15s;
+  }
+  .more-item svg { width: 20px; height: 20px; }
+  .more-item span { line-height: 1.2; color: var(--text2); }
+  /* Hapus active background lama, pakai opacity saja */
 
   /* Topbar mobile — sembunyikan hint & kbd */
   .tb-search-hint, .tb-kbd { display: none; }
@@ -5295,21 +5335,33 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--r);
-    padding: 12px 13px;
-    margin-bottom: 10px;
+    padding: 12px 13px 12px 16px;
+    margin-bottom: 8px;
     cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  /* Left accent bar — warna status via --mcard-accent */
+  .mcard::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--mcard-accent, var(--border2));
+    border-radius: 0 2px 2px 0;
   }
   .mcard-row1 { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
   .mcard-cust { font-weight: 700; font-size: 13.5px; flex: 1; line-height: 1.25; color: var(--text); }
-  .mcard-ono  { display: block; font-family: var(--mono); font-size: 10px; color: var(--text3); font-weight: 500; margin-top: 2px; }
-  .mcard-kv   { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 3px 0; }
+  .mcard-ono  { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--text3); font-weight: 500; margin-top: 2px; }
+  .mcard-kv   { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; padding: 2.5px 0; }
   .mcard-kv .k { color: var(--text3); }
   .mcard-kv .v { color: var(--text); font-weight: 600; text-align: right; }
-  .mcard-kv .v.num { font-family: var(--mono); font-size: 11.5px; }
+  .mcard-kv .v.num { font-family: var(--mono); font-size: 11px; }
   .mcard-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border); }
   .mcard-total { font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--text); }
-  .mcard-total small { font-family: var(--font); font-weight: 500; font-size: 10px; color: var(--text3); display: block; }
-  .mcard-chev { font-size: 11px; color: var(--accent); font-weight: 700; }
+  .mcard-total small { font-family: var(--font); font-weight: 500; font-size: 9.5px; color: var(--text3); display: block; }
+  .mcard-chev { font-size: 14px; color: var(--accent); font-weight: 700; line-height: 1; }
 }
 
 @media (min-width: 768px) {
