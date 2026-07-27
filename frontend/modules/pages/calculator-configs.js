@@ -29,9 +29,10 @@
           // Turunkan Rp/cm² dari material master (dipakai Channel Letter & Box utk HPP —
           // basis satuan sama dgn Calculator Umum, bukan tabel harga terpisah).
           function materialCostPerCm2(mat) {
-            if (!mat || !mat.h) return 0;
-            if (mat.u1 === 'cm²' && mat.v1) return mat.h / mat.v1;
-            if (mat.u2 === 'cm²' && mat.v2) return mat.h / mat.v2;
-            if (mat.u === 'cm²') return mat.h;
+            const cost = mat ? (mat.h || mat.sh || 0) : 0;
+            if (!cost) return 0;
+            if (mat.u1 === 'cm²' && mat.v1) return cost / mat.v1;
+            if (mat.u2 === 'cm²' && mat.v2) return cost / mat.v2;
+            if (mat.u === 'cm²') return cost;
             return 0;
           }

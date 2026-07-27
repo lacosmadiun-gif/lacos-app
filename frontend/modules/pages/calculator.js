@@ -165,8 +165,9 @@
           function getHargaJual(mat) {
             if (!mat) return 0;
             if (mat.hj) return mat.hj;
-            if (!mat.h) return 0;
-            const raw = mat.h / (1 - cfg.mg / 100);
+            const cost = mat.h || mat.sh || 0;
+            if (!cost) return 0;
+            const raw = cost / (1 - cfg.mg / 100);
             if (raw < 10000) return Math.ceil(raw / 500) * 500;
             return cfg.pb <= 1 ? Math.ceil(raw) : Math.ceil(raw / cfg.pb) * cfg.pb;
           }
@@ -185,7 +186,7 @@
             // Jasa in-house tidak masuk HPP — biaya tercakup di payroll bulanan, bukan modal per-order
             if (mat.j === 'jasa')
               return { prop: 0, beli: 0, qtyBeli: 0, qtyBeliSat: '', hargaPerSat: 0, unitBeli: mat.u };
-            const hj = mat.h || 0; // harga beli (cost price) — bukan harga jual, untuk HPP yang akurat
+            const hj = mat.h || mat.sh || 0; // harga beli (cost price) acuan quoting — fallback ke harga supplier default jika harga_beli acuan belum diset
             if (!hj)
               return {
                 prop: 0,
@@ -714,7 +715,7 @@
                 const costs = calcRowCosts(r);
                 const isAuto = r.mode === 'auto';
                 const matMeta = mat
-                  ? [mat.j, mat.h ? idrN(mat.h) + '/' + mat.u : '', mat.s]
+                  ? [mat.j, (mat.h || mat.sh) ? idrN(mat.h || mat.sh) + '/' + mat.u : '', mat.s]
                     .filter(Boolean)
                     .join(' | ')
                   : 'Pilih bahan dari database';
