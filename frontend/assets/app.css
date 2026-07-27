@@ -3782,7 +3782,22 @@
           .od-check-meta { flex-shrink: 0; color: var(--text3); font-size: var(--fs-10); }
           .od-check-empty { padding: 4px 0; color: var(--text3); font-size: var(--fs-12); }
           .od-check-add { display: flex; gap: var(--space-6); margin-top: var(--space-8); padding-top: 8px; border-top: 1px solid var(--border); }
-          .od-rail-footer { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-6); }
+          .od-rail-footer {
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-6);
+            /* Sticky ke bawah rail yang scrollable — tombol SPH/SPK/Nota + aksi
+               selalu terjangkau tanpa scroll. Offset & padding menutup padding
+               bawaan .od-split-rail supaya nempel flush di dasar. */
+            position: sticky;
+            bottom: calc(-1 * var(--space-16));
+            padding-top: var(--space-8);
+            padding-bottom: var(--space-16);
+            background: var(--card);
+            z-index: 3;
+            box-shadow: 0 -8px 14px -10px rgba(0, 0, 0, .28);
+          }
           .od-rail-btns { display: flex; gap: var(--space-6); align-items: center; flex-wrap: wrap; }
           @media (max-width: 900px) {
             .od-modal-split { width: 96vw !important; }
