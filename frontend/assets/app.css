@@ -4550,8 +4550,8 @@
 
           .calc-item-row {
             display: grid;
-            grid-template-columns: minmax(0, 2fr) auto minmax(0, 1.05fr);
-            gap: var(--space-16);
+            grid-template-columns: minmax(0, 1fr) auto minmax(96px, auto);
+            gap: var(--space-14);
             align-items: center;
             padding: 11px 13px;
             margin-bottom: var(--space-8);
@@ -4578,25 +4578,35 @@
           .cir-meta-ph { color: var(--text3); }
 
           /* control cluster: toggle mode + stepper qty + satuan */
-          .cir-ctrl { display: flex; align-items: center; gap: var(--space-6); justify-self: start; }
+          /* cluster ter-group (box inset), children sedikit lebih terang biar kebaca */
+          .cir-ctrl {
+            display: flex; align-items: center; gap: var(--space-6);
+            justify-self: start; flex-shrink: 0;
+            padding: 4px; border: 1px solid var(--border); border-radius: var(--r-sm);
+            background: var(--bg2);
+          }
           .cir-modetog {
             width: 32px; height: 32px; flex-shrink: 0;
-            border: 1px solid var(--border2); border-radius: 6px; background: var(--card);
+            border: 1px solid var(--border); border-radius: 6px; background: var(--card2);
             color: var(--text3); display: grid; place-items: center; cursor: pointer;
             transition: background var(--dur-150), color var(--dur-150);
           }
           .cir-modetog svg { width: 15px; height: 15px; }
           .cir-modetog:hover { color: var(--text); }
           .cir-modetog.auto { background: var(--accent); border-color: transparent; color: #fff; }
-          .cir-stepper { display: flex; align-items: center; border: 1px solid var(--border2); border-radius: 6px; background: var(--card); overflow: hidden; }
-          .cir-stepper button { border: none; background: none; color: var(--text2); width: 26px; height: 32px; font-size: 15px; line-height: 1; cursor: pointer; font-family: var(--font); }
-          .cir-stepper button:hover:not(:disabled) { background: var(--card2); color: var(--text); }
+          .cir-modetog-spacer { width: 32px; height: 32px; flex-shrink: 0; display: block; }
+          .cir-stepper { display: flex; align-items: center; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--card2); overflow: hidden; height: 32px; }
+          .cir-stepper button { border: none; background: none; color: var(--text2); width: 26px; height: 100%; font-size: 15px; line-height: 1; cursor: pointer; font-family: var(--font); flex-shrink: 0; }
+          .cir-stepper button:hover:not(:disabled) { background: var(--card); color: var(--text); }
           .cir-stepper button:disabled { opacity: .3; cursor: not-allowed; }
-          .cir-stepper input { width: 50px; border: none; background: none; color: var(--text); text-align: center; font-variant-numeric: tabular-nums; font-size: var(--fs-13); font-weight: 600; -moz-appearance: textfield; }
+          .cir-stepper input { width: 48px; border: none; background: none; color: var(--text); text-align: center; font-variant-numeric: tabular-nums; font-size: var(--fs-13); font-weight: 600; -moz-appearance: textfield; padding: 0; }
           .cir-stepper input::-webkit-outer-spin-button, .cir-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-          .cir-stepper.dis { background: var(--card2); }
+          .cir-stepper.dis { opacity: .85; }
           .cir-stepper.dis input { color: var(--text3); }
-          .cir-sat { flex-shrink: 0; }
+          /* satuan: override .csel width:100% jadi lebar tetap dalam cluster,
+             samakan tinggi 32px & bg biar kebaca (default trigger min-height 36 + bg2) */
+          .cir-ctrl .cir-sat { flex-shrink: 0; width: 74px; }
+          .cir-ctrl .cir-sat .csel-trigger { min-height: 32px; height: 32px; padding: 0 8px; background: var(--card2); border-color: var(--border); }
 
           /* HPP result + hapus */
           .cir-hpp { position: relative; min-width: 0; text-align: right; padding-right: 24px; }
@@ -4817,6 +4827,7 @@
               padding: 12px 13px;
             }
             .cir-ctrl { justify-self: stretch; }
+            .cir-modetog-spacer { display: none; }
             .cir-stepper { flex: 1; }
             .cir-stepper input { width: auto; flex: 1; min-width: 0; }
             .cir-name-row { padding-right: 28px; } /* ruang buat tombol hapus pojok */

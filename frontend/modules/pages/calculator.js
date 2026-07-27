@@ -745,7 +745,7 @@
                 const _linkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/></svg>';
                 const modeTogHtml = showToggle
                   ? `<button type="button" class="cir-modetog${isAuto ? ' auto' : ''}" onclick="toggleRowMode(${r.id})" title="${isAuto ? 'Auto: qty ikut luas produk — klik untuk Manual' : 'Manual: ketik qty — klik untuk Auto (ikut luas)'}">${isAuto ? _linkSvg : _pencilSvg}</button>`
-                  : '';
+                  : '<span class="cir-modetog-spacer" aria-hidden="true"></span>';
                 return `<div class="calc-item-row">
       <div class="cir-mat">
         <div class="cir-name-row">
