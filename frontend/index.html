@@ -237,6 +237,13 @@
 
     <main class="main" onclick="sbDismissFlyout()">
       <div class="topbar">
+        <!-- Brand — hanya tampil di mobile, disembunyikan di desktop via CSS -->
+        <div class="tb-brand" style="display:none">
+          <div class="tb-brand-logo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <span class="tb-brand-name">Lacos<span>App</span></span>
+        </div>
         <span class="tb-page-name" id="pname">Dashboard</span>
         <span class="save-dot" id="save-dot"></span>
         <div style="flex:1"></div>
