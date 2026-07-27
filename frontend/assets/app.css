@@ -5350,6 +5350,7 @@
     justify-content: stretch;
     padding: 0;
     backdrop-filter: none;
+    overflow-x: hidden !important;
   }
   .overlay.is-sheet > .modal,
   .overlay.is-sheet#mo-ord.timeline-card-mode .od-modal-split {
@@ -5362,6 +5363,7 @@
     border: none !important;
     display: flex;
     flex-direction: column;
+    overflow-x: hidden !important;
     animation: sheet-in var(--dur-280) var(--ease-pop);
     will-change: transform;
   }
@@ -5389,9 +5391,35 @@
     z-index: 5;
   }
 
-  /* Order split — 1 kolom di mobile */
-  .od-split { grid-template-columns: 1fr; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* Order split — 1 kolom di mobile & cegah overflow horizontal */
+  .od-split {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .od-split-main, .od-split-rail {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
   .od-split-rail { border-left: none; border-top: 1px solid var(--border); }
+
+  /* Responsive Attachment Row pada Mobile — cegah overflow tombol lampiran */
+  .ord-att-row {
+    flex-wrap: wrap !important;
+    row-gap: 6px !important;
+    column-gap: 8px !important;
+    padding: 8px 10px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .ord-att-row > div:nth-child(3) {
+    flex: 1 1 110px !important;
+    min-width: 0 !important;
+  }
 
   /* Penjualan filter bar mobile */
   .ord-filter-bar { flex-wrap: wrap; gap: 6px; }
