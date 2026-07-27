@@ -334,6 +334,21 @@
             rCalc();
             uCalc();
           }
+          // Toggle mode ringkas (1 tombol ikon) — flip manual<->auto.
+          function toggleRowMode(id) {
+            const r = calcRows.find((r) => r.id === id);
+            if (!r) return;
+            onRowMode(id, r.mode === 'auto' ? 'manual' : 'auto');
+          }
+          // Stepper qty +/- (mode manual saja; auto ikut luas jadi dikunci).
+          function stepRowQty(id, delta) {
+            const r = calcRows.find((r) => r.id === id);
+            if (!r || (r.mode === 'auto' && isAreaDim())) return;
+            const cur = parseFloat(r.qty) || 0;
+            r.qty = Math.max(0, Math.round((cur + delta) * 10000) / 10000);
+            rCalc();
+            uCalc();
+          }
 
           // ── DATE PICKER (singleton portal) ──
           const _DP = {};   // id → { vY, vM, sel, myMode, myY, ph, onChange, disabled }
@@ -713,42 +728,53 @@
                   ? [...new Set([mat.u, mat.u1, mat.u2].filter(Boolean))]
                   : [];
                 const costs = calcRowCosts(r);
-                const isAuto = r.mode === 'auto';
-                const matMeta = mat
-                  ? [mat.j, (mat.h || mat.sh) ? idrN(mat.h || mat.sh) + '/' + mat.u : '', mat.s]
-                    .filter(Boolean)
-                    .join(' | ')
-                  : 'Pilih bahan dari database';
                 const hppSub = costs.beli
                   ? `Modal ${idrN(costs.beli)}${costs.qtyBeliSat ? ' | ' + costs.qtyBeliSat : ''}`
                   : 'Belum dihitung';
+                // Kategori (mat.j) jadi chip; harga & supplier (mat.s) jadi meta terstruktur.
+                const catChip = mat && mat.j ? `<span class="cir-chip">${esc(mat.j)}</span>` : '';
+                const priceStr = mat && (mat.h || mat.sh) ? 'Rp ' + idrN(mat.h || mat.sh) + '/' + mat.u : '';
+                const metaHtml = mat
+                  ? `${priceStr ? `<span class="cir-price">${esc(priceStr)}</span>` : ''}${mat.s ? `<span class="cir-sup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>${esc(mat.s)}</span>` : ''}` || '<span class="cir-meta-ph">—</span>'
+                  : '<span class="cir-meta-ph">Pilih bahan dari database</span>';
+                // Auto hanya berlaku saat kalkulasi berbasis luas. Kalau tidak,
+                // toggle disembunyikan (mode selalu manual) → deret bahan bersih tanpa noise.
+                const showToggle = isAreaDim();
+                const isAuto = r.mode === 'auto' && showToggle;
+                const _pencilSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
+                const _linkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/></svg>';
+                const modeTogHtml = showToggle
+                  ? `<button type="button" class="cir-modetog${isAuto ? ' auto' : ''}" onclick="toggleRowMode(${r.id})" title="${isAuto ? 'Auto: qty ikut luas produk — klik untuk Manual' : 'Manual: ketik qty — klik untuk Auto (ikut luas)'}">${isAuto ? _linkSvg : _pencilSvg}</button>`
+                  : '';
                 return `<div class="calc-item-row">
-      <div class="calc-mat-cell">
-        <div class="mat-combo">
-          <div class="mc-trigger" id="mc-t-c-${r.id}" onclick="mcToggle('c',${r.id},event)">
-            <span class="mc-val${r.nama ? ' sel' : ''}">${r.nama ? esc(r.nama) : 'Pilih Bahan'}</span>
-            <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+      <div class="cir-mat">
+        <div class="cir-name-row">
+          <div class="mat-combo">
+            <div class="mc-trigger" id="mc-t-c-${r.id}" onclick="mcToggle('c',${r.id},event)">
+              <span class="mc-val${r.nama ? ' sel' : ''}">${r.nama ? esc(r.nama) : 'Pilih Bahan'}</span>
+              <svg class="mc-chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
           </div>
+          ${catChip}
         </div>
-        <div class="calc-mat-sub">${esc(matMeta)}</div>
+        <div class="cir-meta">${metaHtml}</div>
       </div>
-      <div class="mode-toggle">
-        <button class="mode-btn ${!isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'manual')" title="Isi qty sendiri">Manual</button>
-        <button class="mode-btn ${isAuto ? 'on' : ''}" onclick="onRowMode(${r.id},'auto')" title="Qty mengikuti luas produk" ${!isAreaDim() ? 'disabled' : ''}>Auto</button>
+      <div class="cir-ctrl">
+        ${modeTogHtml}
+        <div class="cir-stepper${isAuto ? ' dis' : ''}">
+          <button type="button" tabindex="-1" onclick="stepRowQty(${r.id},-1)" ${isAuto ? 'disabled' : ''}>−</button>
+          <input type="number" inputmode="decimal" value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''} oninput="onRowQty(${r.id},this.value)">
+          <button type="button" tabindex="-1" onclick="stepRowQty(${r.id},1)" ${isAuto ? 'disabled' : ''}>+</button>
+        </div>
+        <div class="csel cir-sat" style="min-width:64px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
       </div>
-      <div class="calc-qty-cell">
-        <input type="number" class="inp" style="${isAuto ? 'background:var(--card2);color:var(--text3)' : ''}"
-          value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''}
-          oninput="onRowQty(${r.id},this.value)">
-        <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
+      <div class="cir-hpp">
+        <div class="cir-hpp-val${costs.prop ? '' : ' empty'}">${costs.prop ? idrN(costs.prop) : '–'}</div>
+        <div class="cir-hpp-sub">${esc(hppSub)}</div>
+        <button class="cir-x" onclick="removeRow(${r.id})" title="Hapus bahan">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
-      <div class="calc-hpp-cell">
-        <div class="calc-hpp-val">${costs.prop ? idrN(costs.prop) : '-'}</div>
-        <div class="calc-hpp-sub">${esc(hppSub)}</div>
-      </div>
-      <button class="btn-icon" onclick="removeRow(${r.id})" style="color:var(--accent2)">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-      </button>
     </div>`;
               })
               .join('');

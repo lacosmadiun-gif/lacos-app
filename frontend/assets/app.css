@@ -4545,62 +4545,66 @@
             text-transform: uppercase;
           }
 
+          /* ── Baris bahan (redesign Opsi A) — kartu per baris ── */
+          .calc-row-head { display: none; }
+
           .calc-item-row {
             display: grid;
-            grid-template-columns: minmax(0, 1.55fr) 134px minmax(155px, .9fr) minmax(118px, .75fr) 28px;
-            gap: var(--space-8);
+            grid-template-columns: minmax(0, 2fr) auto minmax(0, 1.05fr);
+            gap: var(--space-16);
             align-items: center;
-            padding: 8px 0;
-            border-bottom: 1px solid var(--border);
+            padding: 11px 13px;
+            margin-bottom: var(--space-8);
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            background: var(--card2);
           }
+          .calc-item-row:last-child { margin-bottom: 0; }
 
-          .calc-item-row:last-child {
-            border-bottom: none;
+          /* material zone */
+          .cir-mat { min-width: 0; }
+          .cir-name-row { display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; }
+          .cir-name-row .mat-combo { flex: 1; min-width: 130px; }
+          .cir-chip {
+            flex-shrink: 0; white-space: nowrap;
+            font-size: 9px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
+            padding: 2px 7px; border-radius: 5px;
+            background: var(--card); border: 1px solid var(--border2); color: var(--text2);
           }
+          .cir-meta { display: flex; align-items: center; gap: var(--space-10); margin-top: 6px; font-size: var(--fs-11); color: var(--text3); overflow: hidden; }
+          .cir-meta .cir-price { color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+          .cir-meta .cir-sup { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .cir-meta .cir-sup svg { flex-shrink: 0; opacity: .8; }
+          .cir-meta-ph { color: var(--text3); }
 
-          .calc-mat-cell {
-            min-width: 0;
+          /* control cluster: toggle mode + stepper qty + satuan */
+          .cir-ctrl { display: flex; align-items: center; gap: var(--space-6); justify-self: start; }
+          .cir-modetog {
+            width: 32px; height: 32px; flex-shrink: 0;
+            border: 1px solid var(--border2); border-radius: 6px; background: var(--card);
+            color: var(--text3); display: grid; place-items: center; cursor: pointer;
+            transition: background var(--dur-150), color var(--dur-150);
           }
+          .cir-modetog svg { width: 15px; height: 15px; }
+          .cir-modetog:hover { color: var(--text); }
+          .cir-modetog.auto { background: var(--accent); border-color: transparent; color: #fff; }
+          .cir-stepper { display: flex; align-items: center; border: 1px solid var(--border2); border-radius: 6px; background: var(--card); overflow: hidden; }
+          .cir-stepper button { border: none; background: none; color: var(--text2); width: 26px; height: 32px; font-size: 15px; line-height: 1; cursor: pointer; font-family: var(--font); }
+          .cir-stepper button:hover:not(:disabled) { background: var(--card2); color: var(--text); }
+          .cir-stepper button:disabled { opacity: .3; cursor: not-allowed; }
+          .cir-stepper input { width: 50px; border: none; background: none; color: var(--text); text-align: center; font-variant-numeric: tabular-nums; font-size: var(--fs-13); font-weight: 600; -moz-appearance: textfield; }
+          .cir-stepper input::-webkit-outer-spin-button, .cir-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+          .cir-stepper.dis { background: var(--card2); }
+          .cir-stepper.dis input { color: var(--text3); }
+          .cir-sat { flex-shrink: 0; }
 
-          .calc-mat-sub {
-            margin-top: var(--space-4);
-            overflow: hidden;
-            color: var(--text3);
-            font-size: var(--fs-10-5);
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
-
-          .calc-qty-cell {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 78px;
-            gap: var(--space-6);
-            align-items: center;
-          }
-
-          .calc-qty-cell .inp {
-            font-size: var(--fs-12);
-            padding: 6px 8px;
-          }
-
-          .calc-hpp-cell {
-            min-width: 0;
-            text-align: right;
-          }
-
-          .calc-hpp-val {
-            color: var(--text);
-            font-size: var(--fs-12-5);
-            font-weight: 800;
-            font-variant-numeric: tabular-nums;
-          }
-
-          .calc-hpp-sub {
-            margin-top: var(--space-3);
-            color: var(--text3);
-            font-size: var(--fs-10-5);
-            font-variant-numeric: tabular-nums;
-          }
+          /* HPP result + hapus */
+          .cir-hpp { position: relative; min-width: 0; text-align: right; padding-right: 24px; }
+          .cir-hpp-val { color: var(--text); font-size: var(--fs-15); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+          .cir-hpp-val.empty { color: var(--text3); }
+          .cir-hpp-sub { margin-top: 2px; color: var(--text3); font-size: var(--fs-10); font-variant-numeric: tabular-nums; }
+          .cir-x { position: absolute; top: -2px; right: -4px; width: 24px; height: 24px; border: none; border-radius: 6px; background: none; color: var(--text3); cursor: pointer; display: grid; place-items: center; }
+          .cir-x:hover { background: var(--accent-dim); color: var(--accent); }
 
           .calc-price-hero {
             padding: 16px;
@@ -4801,27 +4805,23 @@
           }
 
           @media (max-width: 820px) {
-            .calc-product-band,
-            .calc-row-head,
-            .calc-item-row {
+            .calc-product-band {
               grid-template-columns: minmax(0, 1fr);
             }
 
-            .calc-row-head {
-              display: none;
-            }
-
+            /* Baris bahan → stack vertikal di layar sempit */
             .calc-item-row {
-              padding: 10px 0;
+              position: relative;
+              grid-template-columns: minmax(0, 1fr);
+              gap: 10px;
+              padding: 12px 13px;
             }
-
-            .calc-qty-cell {
-              grid-template-columns: minmax(0, 1fr) 96px;
-            }
-
-            .calc-hpp-cell {
-              text-align: left;
-            }
+            .cir-ctrl { justify-self: stretch; }
+            .cir-stepper { flex: 1; }
+            .cir-stepper input { width: auto; flex: 1; min-width: 0; }
+            .cir-name-row { padding-right: 28px; } /* ruang buat tombol hapus pojok */
+            .cir-hpp { position: static; text-align: left; padding-right: 0; }
+            .cir-x { top: 10px; right: 9px; } /* anchor ke kartu (row position:relative) */
           }
 
           /* ── Searchable Material Combobox ── */
