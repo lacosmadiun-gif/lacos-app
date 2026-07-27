@@ -1,4 +1,4 @@
-﻿          function _initPdfHandlebars() {
+          function _initPdfHandlebars() {
             if (!window.Handlebars || Handlebars.__lacos_init) return;
             Handlebars.__lacos_init = true;
             Handlebars.registerHelper('rupiah', v => 'Rp ' + Number(v).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}));
@@ -255,6 +255,11 @@
                 </div>
                 <div class="mft" style="flex-shrink:0">
                   <button class="btn btn-ghost" onclick="closePdfPreview()">Tutup</button>
+                  ${(typeof printNotaDotMatrixHTML === 'function' && typeof _oj !== 'undefined' && _oj) ? `
+                  <button class="btn btn-ghost" onclick="printNotaDotMatrixHTML()" style="display:flex;align-items:center;gap:6px" title="Cetak format khusus printer Dot Matrix (Continuous Form 29.7cm)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+                    Cetak Dot Matrix
+                  </button>` : ''}
                   <button class="btn btn-ghost" onclick="printPdfPreview()" style="display:flex;align-items:center;gap:6px">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
                     Cetak

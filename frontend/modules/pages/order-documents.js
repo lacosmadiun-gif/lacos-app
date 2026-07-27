@@ -1,4 +1,4 @@
-﻿          // ── NOTA / FAKTUR PDF ──
+          // ── NOTA / FAKTUR PDF ──
           function _orderDocMoney(n) {
             return n == null ? '-' : 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
           }
@@ -191,6 +191,206 @@
             const data = buildOrderPdfData('invoice');
             await generatePdf('invoice', data, 'Nota-' + _oj.nomor_order + '.pdf', _printNotaLegacy);
           }
+
+          function printNotaDotMatrixHTML() {
+            if (!_oj) return;
+            const data = buildOrderPdfData('invoice');
+            if (!data) return;
+
+            const win = window.open('', '_blank', 'width=980,height=650');
+            if (!win) { toast('Gagal membuka jendela cetak, periksa pop-up blocker browser', 'error'); return; }
+
+            const itemsRows = data.items.map((it, idx) => `
+              <tr>
+                <td style="text-align:center;vertical-align:top;">${it.no}</td>
+                <td style="vertical-align:top;">
+                  <strong>${esc(it.nama_item || it.nama || '')}</strong>
+                  ${it.dimensi ? `<div style="font-size:9pt;color:#333;">Ukuran: ${esc(it.dimensi)}</div>` : ''}
+                  ${it.spesifikasi ? `<div style="font-size:8.5pt;color:#444;white-space:pre-line;">${esc(it.spesifikasi)}</div>` : ''}
+                </td>
+                <td style="text-align:center;vertical-align:top;">${it.qty} ${esc(it.satuan || 'pcs')}</td>
+                <td style="text-align:right;vertical-align:top;">${it.harga_satuan}</td>
+                <td style="text-align:right;vertical-align:top;">${it.subtotal}</td>
+              </tr>
+            `).join('');
+
+            const sumRowsHtml = data.summary_rows.map(r => `
+              <div style="display:flex;justify-content:space-between;padding:2px 0;font-size:9.5pt;">
+                <span>${esc(r.label)}:</span>
+                <span style="font-weight:${r.label.toUpperCase().includes('TOTAL') ? 'bold' : 'normal'}">${esc(r.value)}</span>
+              </div>
+            `).join('');
+
+            win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Nota Dot Matrix - ${esc(data.nomor_order)}</title>
+  <style>
+    @page {
+      size: 297mm 140mm;
+      margin: 4mm 8mm;
+    }
+    *, *:before, *:after { box-sizing: border-box; }
+    body {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10pt;
+      color: #000;
+      background: #fff;
+      margin: 0;
+      padding: 8px 12px;
+      line-height: 1.35;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #000;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+    }
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title {
+      font-size: 14pt;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+    .brand-sub {
+      font-size: 8.5pt;
+    }
+    .doc-title-box {
+      text-align: right;
+    }
+    .doc-title {
+      font-size: 13pt;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    .meta-grid {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 9.5pt;
+      border-bottom: 1px dashed #000;
+      padding-bottom: 4px;
+    }
+    table.items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+    }
+    table.items-table th, table.items-table td {
+      border: 1px solid #000;
+      padding: 4px 6px;
+      font-size: 9.5pt;
+    }
+    table.items-table th {
+      background: #fff;
+      text-transform: uppercase;
+      font-weight: bold;
+    }
+    .footer-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-top: 6px;
+      gap: 15px;
+    }
+    .footer-left {
+      flex: 1;
+      font-size: 8.5pt;
+    }
+    .terbilang-box {
+      font-style: italic;
+      font-size: 9pt;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+    .bank-box {
+      border: 1px solid #000;
+      padding: 4px 8px;
+      display: inline-block;
+      margin-top: 4px;
+    }
+    .summary-box {
+      width: 280px;
+      border: 1px solid #000;
+      padding: 6px 8px;
+      background: #fff;
+    }
+    @media print {
+      body { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand-section">
+      <svg width="36" height="38" viewBox="0 0 138.4 146.1" fill="none">
+        <polygon points="73.2,35.3 40.5,35.3 -0.3,119 32.4,119" fill="#000000"/>
+        <polygon points="57.2,1.3 90,1.3 138.7,101.7 106,101.7" fill="#000000"/>
+        <polygon points="32.8,119 98.2,119 83.9,89.6 18.5,89.6" fill="#000000"/>
+      </svg>
+      <div>
+        <div class="brand-title">LACOS ADVERTISING</div>
+        <div class="brand-sub">Langgeng Cipto Sejahtera</div>
+        <div class="brand-sub">Jl. Panti Karya No. 11, Taman, Mojorejo Madiun 63139 | WA: 081803390888</div>
+      </div>
+    </div>
+    <div class="doc-title-box">
+      <div class="doc-title">FAKTUR PENJUALAN</div>
+      <div style="font-size:9.5pt;">No: <strong>${esc(data.nomor_order)}</strong></div>
+      <div style="font-size:9pt;">Tgl: ${esc(data.tanggal_order)}</div>
+    </div>
+  </div>
+
+  <div class="meta-grid">
+    <div>Pelanggan: <strong>${esc(data.customer_nama)}</strong> ${data.customer_telp ? '(' + esc(data.customer_telp) + ')' : ''}</div>
+    <div>Status Bayar: <strong>${esc(data.status)}</strong></div>
+  </div>
+
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th style="width:30px;">NO</th>
+        <th>NAMA ITEM & SPESIFIKASI</th>
+        <th style="width:85px;text-align:center;">QTY</th>
+        <th style="width:115px;text-align:right;">HARGA SAT.</th>
+        <th style="width:125px;text-align:right;">SUBTOTAL</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${itemsRows}
+    </tbody>
+  </table>
+
+  <div class="footer-grid">
+    <div class="footer-left">
+      <div class="terbilang-box">Terbilang: ${esc(data.terbilang_total)}</div>
+      <div class="bank-box">
+        <strong>Pembayaran Transfer:</strong> BCA 1772 645 206 a/n Ayu Kusuma
+      </div>
+      ${data.catatan ? `<div style="margin-top:4px;">Catatan: ${esc(data.catatan)}</div>` : ''}
+    </div>
+    <div class="summary-box">
+      ${sumRowsHtml}
+    </div>
+  </div>
+
+  <script>
+    window.onload = function() {
+      window.print();
+    };
+  </script>
+</body>
+</html>`);
+            win.document.close();
+          }
+          window.printNotaDotMatrixHTML = printNotaDotMatrixHTML;
           function printSPH() {
             openSPHReview();
           }
