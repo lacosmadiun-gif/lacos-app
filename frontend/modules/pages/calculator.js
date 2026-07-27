@@ -769,7 +769,7 @@
         <div class="csel cir-sat" style="min-width:64px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
       </div>
       <div class="cir-hpp">
-        <div class="cir-hpp-val${costs.prop ? '' : ' empty'}">${costs.prop ? idrN(costs.prop) : '–'}</div>
+        <div class="cir-hpp-val${costs.prop ? '' : ' is-empty'}">${costs.prop ? idrN(costs.prop) : '–'}</div>
         <div class="cir-hpp-sub">${esc(hppSub)}</div>
         <button class="cir-x" onclick="removeRow(${r.id})" title="Hapus bahan">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
