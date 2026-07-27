@@ -763,7 +763,7 @@
         ${modeTogHtml}
         <div class="cir-stepper${isAuto ? ' dis' : ''}">
           <button type="button" tabindex="-1" onclick="stepRowQty(${r.id},-1)" ${isAuto ? 'disabled' : ''}>−</button>
-          <input type="number" inputmode="decimal" value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''} oninput="onRowQty(${r.id},this.value)">
+          <input type="number" class="spn" inputmode="decimal" value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''} oninput="onRowQty(${r.id},this.value)">
           <button type="button" tabindex="-1" onclick="stepRowQty(${r.id},1)" ${isAuto ? 'disabled' : ''}>+</button>
         </div>
         <div class="csel cir-sat" style="min-width:64px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
