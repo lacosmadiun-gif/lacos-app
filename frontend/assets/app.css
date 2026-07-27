@@ -5196,6 +5196,7 @@
   }
   .bottom-nav .bnav-item.on,
   .bottom-nav .bnav-item.more-on { color: var(--accent); background: none; }
+  .bottom-nav .bnav-item::before { display: none !important; }
 
   /* Backdrop overlay — tampil di balik more-menu TAPI di bawah navbar */
   .more-menu-backdrop {
