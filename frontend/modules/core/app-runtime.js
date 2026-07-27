@@ -123,10 +123,10 @@
           }
           function renderNotificationBadge() {
             const badge = document.getElementById('tb-notif-badge');
-            const count = getUnreadCount();
             if (!badge) return;
-            badge.style.display = count > 0 ? '' : 'none';
-            badge.textContent = count > 99 ? '99+' : String(count);
+            // Dot indicator aja (ada notif belum dibaca / nggak) — bukan angka, biar konsisten
+            // sama ukuran CSS-nya (7x7px, didesain sbg dot, bukan wadah teks).
+            badge.style.display = getUnreadCount() > 0 ? '' : 'none';
           }
           function escapeHtml(str) {
             return String(str || '')
