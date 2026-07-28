@@ -77,13 +77,23 @@
           // Tanpa komponen = perilaku lama persis (list datar, tanpa chrome grup).
           let calcGroups = [], // [{ id, nama }]
             calcGId = 0;
+          // Komponen yang sedang TERBUKA. Disimpan di luar DOM karena rCalc() nge-innerHTML
+          // ulang seluruh daftar. Sentinel 0 = bucket "Tanpa Komponen".
+          const _calcGrupOpen = new Set();
+          const _LEPAS = 0;
 
           function _calcGroupName(grupId) {
             return calcGroups.find((g) => g.id === grupId)?.nama || '';
           }
+          function toggleCalcGroup(grupId) {
+            if (_calcGrupOpen.has(grupId)) _calcGrupOpen.delete(grupId);
+            else _calcGrupOpen.add(grupId);
+            rCalc();
+          }
           function addCalcGroup() {
             calcGId += 1;
             calcGroups.push({ id: calcGId, nama: '' });
+            _calcGrupOpen.add(calcGId); // komponen baru langsung kebuka — mau diisi
             rCalc();
             uCalc();
             // Fokuskan ke input nama komponen yang baru dibuat
@@ -105,6 +115,10 @@
               // klik tidak sengaja tidak menghilangkan pekerjaan yang sudah diisi.
               calcRows.forEach((r) => { if (r.grupId === grupId) r.grupId = null; });
               calcGroups = calcGroups.filter((x) => x.id !== grupId);
+              _calcGrupOpen.delete(grupId);
+              // Bahan yatim pindah ke bucket Tanpa Komponen — buka bucket-nya biar
+              // kelihatan, jangan sampai user kira bahannya ikut kehapus.
+              if (isi.length) _calcGrupOpen.add(_LEPAS);
               rCalc();
               uCalc();
               if (isi.length) toast(`Komponen dihapus — ${isi.length} bahan dipindah ke Tanpa Komponen`);
@@ -327,6 +341,8 @@
             const targetGrup = grupId !== undefined
               ? grupId
               : (calcGroups.length ? calcGroups[calcGroups.length - 1].id : null);
+            // Baris baru harus kelihatan — kalau komponen tujuannya lagi terlipat, buka.
+            _calcGrupOpen.add(targetGrup ?? _LEPAS);
             calcRows.push({
               id: calcRId++,
               grupId: targetGrup,
@@ -345,6 +361,7 @@
           function clrCalc() {
             calcRows = [];
             calcGroups = [];
+            _calcGrupOpen.clear();
             _tmplEditId = null;
             ['calc-nama', 'calc-lebar', 'calc-tinggi'].forEach(
               (id) => (document.getElementById(id).value = ''),
@@ -809,8 +826,8 @@
             </div>
           </div>
           ${catChip}
+          <div class="cir-meta">${metaHtml}</div>
         </div>
-        <div class="cir-meta">${metaHtml}</div>
       </div>
       <div class="cir-ctrl">
         ${modeTogHtml}
@@ -835,23 +852,31 @@
           // dimasukkan ke komponen manapun) — tidak bisa di-rename/hapus, tapi tetap
           // ditampilkan supaya tidak ada bahan yang "hilang" dari pandangan.
           function _calcGroupSectionHtml(g, rows) {
+            const gid = g ? g.id : _LEPAS;
+            const open = _calcGrupOpen.has(gid);
             const subtotal = rows.reduce((s, r) => s + (calcRowCosts(r).prop || 0), 0);
             const body = rows.length
               ? rows.map(_calcRowHtml).join('')
               : '<div class="calc-grup-empty">Belum ada bahan di komponen ini.</div>';
-            const head = g
+            // stopPropagation di input & tombol aksi — klik di situ jangan ikut melipat.
+            const nama = g
               ? `<input class="calc-grup-nama" id="calc-grup-nama-${g.id}" value="${esc(g.nama)}"
                     placeholder="Nama komponen (mis. Neonbox)" maxlength="60"
-                    oninput="onCalcGroupName(${g.id},this.value)">
-                 <button class="calc-grup-x" onclick="delCalcGroup(${g.id})" title="Hapus komponen">
-                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                 </button>`
+                    onclick="event.stopPropagation()"
+                    oninput="onCalcGroupName(${g.id},this.value)">`
               : '<span class="calc-grup-nama-ph">Tanpa Komponen</span>';
-            return `<div class="calc-grup">
-      <div class="calc-grup-hd">
-        ${head}
-        <span class="calc-grup-total" title="Subtotal HPP komponen ini">${subtotal ? idrN(subtotal) : '–'}</span>
-        <button class="calc-grup-add" onclick="addRow(${g ? g.id : 'null'})" title="Tambah bahan ke komponen ini">+ Bahan</button>
+            return `<div class="calc-grup${open ? ' open' : ''}">
+      <div class="calc-grup-hd" onclick="toggleCalcGroup(${gid})" title="${open ? 'Klik untuk lipat' : 'Klik untuk buka'}">
+        <svg class="calc-grup-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+        ${nama}
+        <span class="calc-grup-cnt">${rows.length} bahan</span>
+        <span class="calc-grup-total" title="Subtotal HPP komponen ini">${subtotal ? idrN(subtotal) : ''}</span>
+        <span style="display:flex;gap:4px;flex-shrink:0" onclick="event.stopPropagation()">
+          <button class="calc-grup-add" onclick="addRow(${g ? g.id : 'null'})" title="Tambah bahan ke komponen ini">+ Bahan</button>
+          ${g ? `<button class="calc-grup-x" onclick="delCalcGroup(${g.id})" title="Hapus komponen">
+                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                 </button>` : ''}
+        </span>
       </div>
       <div class="calc-grup-body">${body}</div>
     </div>`;
@@ -1089,6 +1114,7 @@
             // Bangun ulang komponen dari nama `grup` di items (urutan sesuai kemunculan).
             // Produk lama tidak punya `grup` → calcGroups kosong → tampil datar spt dulu.
             calcGroups = [];
+            _calcGrupOpen.clear();
             const _grupMap = new Map();
             (p.items || []).forEach((it) => {
               const nama = (it.grup || '').trim();
@@ -1097,6 +1123,10 @@
               _grupMap.set(nama, calcGId);
               calcGroups.push({ id: calcGId, nama });
             });
+            // Produk dgn >1 komponen dibuka dalam keadaan terlipat — yang dibutuhkan saat
+            // membuka produk lama itu ringkasan (nama + subtotal per komponen), bukan
+            // semua bahan sekaligus. Satu komponen saja → langsung dibuka.
+            if (calcGroups.length === 1) _calcGrupOpen.add(calcGroups[0].id);
             calcRows = (p.items || []).map((it) => {
               const mat = !it.mat_id ? M.find((m) => m.n === it.nama) : null;
               return {

@@ -4548,30 +4548,33 @@
           /* ── Baris bahan (redesign Opsi A) — kartu per baris ── */
           .calc-row-head { display: none; }
 
+          /* Baris bahan sengaja TANPA border/background/radius sendiri — wadahnya sudah
+             kartu Daftar Bahan (atau section komponen). Sebelumnya tiap baris berkartu,
+             jadi chrome-nya bertumpuk (kartu > kartu > kotak kontrol) dan terasa bulky.
+             Pemisah antar baris cukup garis rambut. */
           .calc-item-row {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) auto minmax(170px, auto);
-            gap: 28px;
+            grid-template-columns: minmax(0, 1fr) auto minmax(130px, auto);
+            gap: 14px;
             align-items: center;
-            padding: 13px 16px;
-            margin-bottom: var(--space-8);
-            border: 1px solid var(--border);
-            border-radius: var(--r-sm);
-            background: var(--card2);
+            padding: 7px 0;
+            border-bottom: 1px solid var(--border);
           }
-          .calc-item-row:last-child { margin-bottom: 0; }
+          .calc-item-row:last-child { border-bottom: none; }
 
           /* material zone */
           .cir-mat { min-width: 0; }
           .cir-name-row { display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; }
-          .cir-name-row .mat-combo { flex: 1; min-width: 130px; }
+          .cir-name-row .mat-combo { flex: 1 1 190px; min-width: 130px; }
           .cir-chip {
             flex-shrink: 0; white-space: nowrap;
             font-size: 9px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
             padding: 2px 7px; border-radius: 5px;
             background: var(--card); border: 1px solid var(--border2); color: var(--text2);
           }
-          .cir-meta { display: flex; align-items: center; gap: var(--space-10); margin-top: 6px; font-size: var(--fs-11); color: var(--text3); overflow: hidden; }
+          /* Meta (harga + supplier) sebaris dgn nama bahan, bukan baris kedua — dulu
+             `margin-top:6px` bikin tiap baris terisi makan ±17px ekstra. */
+          .cir-meta { display: flex; align-items: center; gap: var(--space-10); flex: 1 1 0; min-width: 0; font-size: var(--fs-11); color: var(--text3); overflow: hidden; }
           .cir-meta .cir-price { color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
           .cir-meta .cir-sup { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
           .cir-meta .cir-sup svg { flex-shrink: 0; opacity: .8; }
@@ -4579,11 +4582,11 @@
 
           /* control cluster: toggle mode + stepper qty + satuan */
           /* cluster ter-group (box inset), children sedikit lebih terang biar kebaca */
+          /* Cluster kontrol tidak lagi dibungkus kotak sendiri — jarak rapat sudah cukup
+             bikin toggle+stepper+satuan kebaca sbg satu grup, tanpa lapisan border ketiga. */
           .cir-ctrl {
-            display: flex; align-items: center; gap: var(--space-6);
+            display: flex; align-items: center; gap: var(--space-5);
             justify-self: start; flex-shrink: 0;
-            padding: 4px; border: 1px solid var(--border); border-radius: var(--r-sm);
-            background: var(--bg2);
           }
           .cir-modetog {
             width: 32px; height: 32px; flex-shrink: 0;
@@ -4798,17 +4801,37 @@
           .calc-grup {
             border: 1px solid var(--border);
             border-radius: var(--r-sm);
-            margin-bottom: var(--space-8);
+            margin-bottom: var(--space-6);
             overflow: hidden;
           }
+          .calc-grup:last-child { margin-bottom: 0; }
+          /* Header = tombol lipat. Komponen yang tidak sedang dikerjakan cukup tampil
+             sbg satu bar (nama + jumlah bahan + subtotal), isinya disembunyikan. */
           .calc-grup-hd {
             display: flex;
             align-items: center;
             gap: var(--space-6);
-            padding: 6px 8px;
+            padding: 5px 7px 5px 8px;
             background: var(--card2);
-            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            user-select: none;
           }
+          .calc-grup.open .calc-grup-hd { border-bottom: 1px solid var(--border); }
+          .calc-grup-hd:hover { background: var(--bg2); }
+          .calc-grup-caret {
+            flex-shrink: 0;
+            color: var(--text3);
+            transition: transform var(--dur-150);
+          }
+          .calc-grup.open .calc-grup-caret { transform: rotate(90deg); }
+          .calc-grup-cnt {
+            flex-shrink: 0;
+            font-size: var(--fs-10);
+            color: var(--text3);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+          }
+          .calc-grup:not(.open) .calc-grup-body { display: none; }
           .calc-grup-nama {
             flex: 1;
             min-width: 0;
@@ -4874,7 +4897,7 @@
           }
           .calc-grup-add:hover { color: var(--accent); border-color: var(--accent); }
           .calc-grup-x:hover { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
-          .calc-grup-body { padding: 2px 8px; }
+          .calc-grup-body { padding: 0 10px; }
           .calc-grup-empty {
             padding: 10px 4px;
             font-size: var(--fs-11);
@@ -4931,9 +4954,12 @@
             .calc-item-row {
               position: relative;
               grid-template-columns: minmax(0, 1fr);
-              gap: 10px;
-              padding: 12px 13px;
+              gap: 8px;
+              padding: 10px 0;
             }
+            /* Di layar sempit meta balik jadi baris sendiri — kalau dipaksa sebaris
+               dgn combo, dua-duanya kepotong jadi elipsis dan tidak terbaca. */
+            .cir-meta { flex: 1 1 100%; }
             .cir-ctrl { justify-self: stretch; }
             .cir-modetog-spacer { display: none; }
             .cir-stepper { flex: 1; }
