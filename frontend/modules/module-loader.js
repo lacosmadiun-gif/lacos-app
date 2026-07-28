@@ -53,7 +53,17 @@
   }
 
   function ensurePageModules(page) {
-    return loadScripts(pageModules[page] || []);
+    const paths = pageModules[page] || [];
+    if (!paths.length) return Promise.resolve();
+    const t0 = performance.now();
+    return loadScripts(paths).then(() => {
+      // Group per-page biar console tidak numpuk flat 1 baris per script — DevTools
+      // Sources tab tetap nampilin semua <script> individual (itu normal, lazy-load
+      // granular), ini cuma bikin log loadnya gampang di-trace pas debug.
+      console.groupCollapsed(`%c[module] ${page} %c${paths.length} file, ${Math.round(performance.now() - t0)}ms`, 'color:#22c55e;font-weight:600', 'color:#6b6b76;font-weight:400');
+      paths.forEach((p) => console.log(p));
+      console.groupEnd();
+    });
   }
 
   const loadedLibs = new Set();

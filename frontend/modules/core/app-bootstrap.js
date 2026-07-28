@@ -1,5 +1,53 @@
           async function init() {
             initTheme();
+
+            // ── Global Autofill Suppression ──
+            function enforceNoAutofill(container = document) {
+              try {
+                const root = container && (container.nodeType === 1 || container.nodeType === 9) ? container : document;
+                const selectors = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]), form';
+                const applyNoAutofill = (el) => {
+                  if (!el || !el.setAttribute) return;
+                  if (el.tagName && el.tagName.toLowerCase() === 'form') {
+                    el.setAttribute('autocomplete', 'off');
+                    return;
+                  }
+                  if (el.type === 'password' || el.type === 'email') {
+                    el.setAttribute('autocomplete', 'new-password');
+                  } else {
+                    el.setAttribute('autocomplete', 'off');
+                  }
+                  el.setAttribute('autocorrect', 'off');
+                  el.setAttribute('autocapitalize', 'off');
+                  if (el.type === 'text' || el.type === 'number' || !el.type) {
+                    el.setAttribute('spellcheck', 'false');
+                  }
+                };
+                if (root.matches && root.matches(selectors)) {
+                  applyNoAutofill(root);
+                }
+                if (root.querySelectorAll) {
+                  root.querySelectorAll(selectors).forEach(applyNoAutofill);
+                }
+              } catch (err) {
+                console.warn('[Autofill Suppressor]', err);
+              }
+            }
+
+            enforceNoAutofill(document);
+            if (typeof MutationObserver !== 'undefined' && document.body) {
+              const _autofillObserver = new MutationObserver((mutations) => {
+                mutations.forEach((mutation) => {
+                  mutation.addedNodes.forEach((node) => {
+                    if (node.nodeType === 1) {
+                      enforceNoAutofill(node);
+                    }
+                  });
+                });
+              });
+              _autofillObserver.observe(document.body, { childList: true, subtree: true });
+            }
+
             const loader = document.getElementById('app-loader');
 
             async function applyMeData(data) {
