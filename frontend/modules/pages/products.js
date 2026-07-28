@@ -1,4 +1,4 @@
-﻿          async function loadProducts() {
+          async function loadProducts() {
             try {
               const d = await api('GET', '/products');
               PRODUCTS = d || [];
@@ -338,7 +338,7 @@
               total_cost_beli: _m(totalCostBeli),
             };
             const fname = (p.nama || 'produk').replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-') + '-laporan.pdf';
-            await generatePdf('laporan_produk', data, fname);
+            await generatePdf('laporan_produk', data, fname, () => _exportProdPDFLegacy(id));
           }
           async function _exportProdPDFLegacy(id) {
             const p = PRODUCTS.find((x) => x.id === id);
@@ -346,153 +346,163 @@
             await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF);
             await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO);
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+            const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
             const W = doc.internal.pageSize.getWidth();
-            let y = 16;
+            const H = doc.internal.pageSize.getHeight();
+            const _m = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});
+            const hjRow = (m) => { const hpp = p.hpp || 0; return m < 100 ? Math.ceil(hpp / (1 - m / 100)) : hpp; };
+            const tglStr = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-            // Header
-            doc.setFontSize(20);
-            doc.setFont(undefined, 'bold');
-            doc.text('Laporan Produk', W / 2, y, { align: 'center' });
-            y += 8;
-            doc.setFontSize(9);
-            doc.setFont(undefined, 'normal');
-            doc.setTextColor(130);
-            doc.text(
-              new Date().toLocaleDateString('id-ID', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              }),
-              W / 2,
-              y,
-              { align: 'center' },
-            );
-            y += 10;
-            doc.setTextColor(0);
+            // Page 1 Header Banner (Red Accent)
+            doc.setFillColor(192, 36, 40); // #c02428
+            doc.rect(0, 0, W, 26, 'F');
 
-            // Nama produk
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(255, 255, 255);
+            doc.text('LAPORAN PRODUK', 14, 8);
+
             doc.setFontSize(14);
-            doc.setFont(undefined, 'bold');
-            doc.text(p.nama, 14, y);
-            y += 2;
+            doc.setFont('helvetica', 'bold');
+            doc.text(doc.splitTextToSize(p.nama || '', 130), 14, 15);
 
-            // Stat cards
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(220, 220, 220);
+            doc.text(`Dicetak: ${tglStr}`, 14, 22);
+
+            doc.setFontSize(16);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(255, 255, 255);
+            doc.text('LACOS', W - 14, 13, { align: 'right' });
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(230, 230, 230);
+            doc.text('DATABASE APP', W - 14, 18, { align: 'right' });
+
+            let y = 32;
+
+            // Stat Summary Row
             const dim = p.lebar && p.tinggi ? `${p.lebar} × ${p.tinggi} m` : '—';
             doc.autoTable({
               startY: y,
-              head: [['Dimensi', 'Jumlah PCS', 'HPP / pcs', 'Harga Jual / pcs']],
+              head: [['HPP / PCS', 'HARGA JUAL / PCS', 'DIMENSI / QTY']],
               body: [
-                [
-                  dim,
-                  p.jumlah_pcs || 1,
-                  'Rp ' + Math.round(p.hpp || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
-                  'Rp ' + Math.round(p.harga_jual || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
-                ],
+                [_m(p.hpp), _m(p.harga_jual), `${dim} (${p.jumlah_pcs || 1} pcs)`],
               ],
-              theme: 'grid',
-              headStyles: { fillColor: [99, 102, 241], fontSize: 9 },
-              bodyStyles: { fontSize: 11, fontStyle: 'bold' },
+              theme: 'plain',
+              headStyles: { fillColor: [245, 245, 245], textColor: [120, 120, 120], fontSize: 8, fontStyle: 'bold' },
+              bodyStyles: { fontSize: 11, fontStyle: 'bold', textColor: [17, 17, 17] },
               margin: { left: 14, right: 14 },
             });
-            y = doc.lastAutoTable.finalY + 10;
+            y = doc.lastAutoTable.finalY + 6;
 
-            // Margin variants
-            doc.setFontSize(10);
-            doc.setFont(undefined, 'bold');
-            doc.text('Harga Jual per Margin', 14, y);
-            y += 3;
-            const hjRow = (m) => {
-              const hpp = p.hpp || 0;
-              return m < 100 ? Math.ceil(hpp / (1 - m / 100)) : hpp;
-            };
+            // Margin References
+            const m1h = hjRow(cfg.m1), m2h = hjRow(cfg.m2), m3h = hjRow(cfg.m3);
             doc.autoTable({
               startY: y,
-              head: [['Margin', 'Persentase', 'Harga Jual / pcs']],
-              body: [
-                [
-                  'Margin #1',
-                  cfg.m1 + '%',
-                  'Rp ' + Math.round(hjRow(cfg.m1)).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
-                ],
-                [
-                  'Margin #2',
-                  cfg.m2 + '%',
-                  'Rp ' + Math.round(hjRow(cfg.m2)).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
-                ],
-                [
-                  'Margin #3 (default)',
-                  cfg.m3 + '%',
-                  'Rp ' + Math.round(hjRow(cfg.m3)).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
-                ],
-              ],
-              theme: 'striped',
-              headStyles: { fillColor: [80, 80, 110], fontSize: 9 },
-              bodyStyles: { fontSize: 10 },
+              head: [[`Margin #1 (${cfg.m1}%)`, `Margin #2 (${cfg.m2}%)`, `Margin #3 (${cfg.m3}%)`]],
+              body: [[_m(m1h), _m(m2h), _m(m3h)]],
+              theme: 'grid',
+              headStyles: { fillColor: [248, 248, 248], textColor: [120, 120, 120], fontSize: 8 },
+              bodyStyles: { fontSize: 9.5, fontStyle: 'bold', textColor: [17, 17, 17] },
               margin: { left: 14, right: 14 },
             });
-            y = doc.lastAutoTable.finalY + 10;
+            y = doc.lastAutoTable.finalY + 8;
 
-            // Breakdown bahan
-            if (p.items && p.items.length) {
-              doc.setFontSize(10);
-              doc.setFont(undefined, 'bold');
-              doc.text('Breakdown Bahan', 14, y);
-              y += 3;
-              const totalProp = (p.items || []).reduce(
-                (s, r) => s + (r.snap_prop || 0),
-                0,
-              );
+            // Breakdown Bahan Table
+            const items = p.items || [];
+            if (items.length) {
+              const tableBody = [];
+              const _g = (r) => (r.grup || '').trim();
+              const namaGrup = [...new Set(items.map(_g).filter(Boolean))];
+
+              const pushGroup = (grupNama, rows) => {
+                const subProp = rows.reduce((a, r) => a + (Number(r.snap_prop) || 0), 0);
+                const subBeli = rows.reduce((a, r) => a + (Number(r.snap_beli) || 0), 0);
+                tableBody.push([
+                  { content: grupNama.toUpperCase(), colSpan: 3, styles: { fontStyle: 'bold', textColor: [192, 36, 40], fillColor: [250, 243, 243] } },
+                  { content: _m(subProp), styles: { fontStyle: 'bold', textColor: [192, 36, 40], fillColor: [250, 243, 243], halign: 'right' } },
+                  { content: subBeli ? _m(subBeli) : '', styles: { fontStyle: 'bold', textColor: [192, 36, 40], fillColor: [250, 243, 243], halign: 'right' } },
+                ]);
+                rows.forEach(r => {
+                  tableBody.push([
+                    r.nama || '—',
+                    r.snap_qty_beli || '—',
+                    r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
+                    r.snap_prop != null ? _m(r.snap_prop) : '—',
+                    r.snap_beli != null ? _m(r.snap_beli) : '—',
+                  ]);
+                });
+              };
+
+              if (namaGrup.length) {
+                const lepas = items.filter(r => !_g(r));
+                if (lepas.length) pushGroup('Tanpa Komponen', lepas);
+                namaGrup.forEach(g => pushGroup(g, items.filter(r => _g(r) === g)));
+              } else {
+                items.filter(r => r.nama).forEach(r => {
+                  tableBody.push([
+                    r.nama || '—',
+                    r.snap_qty_beli || '—',
+                    r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
+                    r.snap_prop != null ? _m(r.snap_prop) : '—',
+                    r.snap_beli != null ? _m(r.snap_beli) : '—',
+                  ]);
+                });
+              }
+
+              const totalCostProp = items.reduce((s, r) => s + (r.snap_prop || 0), 0);
+              const totalCostBeli = items.reduce((s, r) => s + (r.snap_beli || 0), 0);
+
               doc.autoTable({
                 startY: y,
-                head: [
-                  ['Bahan', 'Qty Beli', 'Qty Pakai', 'Cost Prop', 'Cost Beli'],
-                ],
-                body: (p.items || []).filter(r => r.nama).map((r) => [
-                  r.nama || '—',
-                  r.snap_qty_beli || '—',
-                  r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
-                  r.snap_prop != null
-                    ? 'Rp ' + Math.round(r.snap_prop).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})
-                    : '—',
-                  r.snap_beli != null
-                    ? 'Rp ' + Math.round(r.snap_beli).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})
-                    : '—',
-                ]),
-                foot: [
-                  [
-                    'Total HPP',
-                    '',
-                    '',
-                    'Rp ' + Math.round(totalProp).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}),
-                    '',
-                  ],
-                ],
-                theme: 'striped',
-                headStyles: { fillColor: [99, 102, 241], fontSize: 8 },
-                bodyStyles: { fontSize: 9 },
-                footStyles: {
-                  fillColor: [40, 40, 60],
-                  textColor: [255, 255, 255],
-                  fontStyle: 'bold',
+                head: [['BAHAN', 'QTY BELI', 'QTY PAKAI', 'COST PROP', 'COST BELI']],
+                body: tableBody,
+                foot: [[
+                  { content: 'Total HPP', colSpan: 3, styles: { fontStyle: 'bold', fillColor: [247, 247, 247] } },
+                  { content: _m(totalCostProp), styles: { fontStyle: 'bold', halign: 'right', fillColor: [247, 247, 247] } },
+                  { content: _m(totalCostBeli), styles: { fontStyle: 'bold', halign: 'right', fillColor: [247, 247, 247] } },
+                ]],
+                theme: 'plain',
+                showHead: 'everyPage',
+                margin: { top: 20, bottom: 16, left: 14, right: 14 },
+                headStyles: { fillColor: [17, 17, 17], textColor: [255, 255, 255], fontSize: 8, fontStyle: 'bold', halign: 'left' },
+                columnStyles: {
+                  0: { cellWidth: 'auto', halign: 'left' },
+                  1: { cellWidth: 26, halign: 'right' },
+                  2: { cellWidth: 26, halign: 'right' },
+                  3: { cellWidth: 32, halign: 'right' },
+                  4: { cellWidth: 32, halign: 'right' },
                 },
-                margin: { left: 14, right: 14 },
+                bodyStyles: { fontSize: 8.5, textColor: [30, 30, 30] },
+                didDrawPage: (data) => {
+                  // Top banner on Page 2+
+                  if (data.pageNumber > 1) {
+                    doc.setFillColor(192, 36, 40);
+                    doc.rect(0, 0, W, 14, 'F');
+                    doc.setFontSize(8);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setTextColor(255, 255, 255);
+                    doc.text(`LAPORAN PRODUK — ${p.nama || ''}`, 14, 9);
+                    doc.text('LACOS', W - 14, 9, { align: 'right' });
+                  }
+                  // Footer on every page
+                  doc.setFontSize(8);
+                  doc.setFont('helvetica', 'normal');
+                  doc.setTextColor(150, 150, 150);
+                  doc.text('Database App — Lacos', 14, H - 8);
+                  doc.text(`Halaman ${data.pageNumber} dari ${doc.internal.getNumberOfPages()}`, W - 14, H - 8, { align: 'right' });
+                }
               });
             }
 
-            // Footer
-            const pH = doc.internal.pageSize.getHeight();
-            doc.setFontSize(8);
-            doc.setTextColor(150);
-            doc.text('Database App — Lacos', W / 2, pH - 8, { align: 'center' });
-
-            const fname =
-              (p.nama || 'produk')
-                .replace(/[^a-zA-Z0-9]/g, '-')
-                .replace(/-+/g, '-') + '-laporan.pdf';
-            doc.save(fname);
-            toast('PDF berhasil diunduh');
+            const blobUrl = doc.output('bloburl');
+            if (typeof showPdfPreviewModal === 'function') {
+              showPdfPreviewModal(blobUrl, (p.nama || 'produk') + '-laporan.pdf');
+            } else {
+              doc.save((p.nama || 'produk') + '-laporan.pdf');
+            }
           }
 
           // ── DUPLIKAT PRODUK ──
