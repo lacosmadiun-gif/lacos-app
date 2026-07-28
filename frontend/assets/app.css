@@ -4669,15 +4669,19 @@
           }
 
           .calc-margin-picker {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: var(--space-7);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-6);
             margin-top: var(--space-13);
           }
 
-          .calc-margin-btn {
+          .calc-margin-row {
+            display: flex;
+            align-items: center;
+            gap: var(--space-10);
+            width: 100%;
             min-width: 0;
-            padding: 8px 6px;
+            padding: 9px 11px;
             border: 1px solid var(--border);
             border-radius: var(--r-sm);
             background: var(--card);
@@ -4688,34 +4692,75 @@
             transition: border-color var(--dur-150), background var(--dur-150), color var(--dur-150);
           }
 
-          .calc-margin-btn:hover,
-          .calc-margin-btn.on {
+          .calc-margin-row:hover,
+          .calc-margin-row.on {
             border-color: var(--accent);
             background: var(--accent-dim);
             color: var(--text);
           }
 
-          .calc-margin-btn small {
-            display: block;
-            margin-bottom: var(--space-3);
-            color: var(--text3);
+          .cmr-check {
+            flex-shrink: 0;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border2);
+            display: grid;
+            place-items: center;
+            transition: border-color var(--dur-150), background var(--dur-150);
+          }
+
+          .calc-margin-row.on .cmr-check {
+            border-color: var(--accent);
+            background: var(--accent);
+          }
+
+          .cmr-check svg { display: none; color: #fff; }
+          .calc-margin-row.on .cmr-check svg { display: block; }
+
+          .cmr-lbl {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+          }
+
+          .cmr-lbl small {
             font-size: var(--fs-9-5);
             font-weight: 800;
             letter-spacing: .4px;
             text-transform: uppercase;
+            color: var(--text3);
           }
 
-          .calc-margin-btn b {
-            display: block;
-            overflow: hidden;
-            font-size: var(--fs-12-5);
+          .calc-margin-row.on .cmr-lbl small { color: var(--text2); }
+
+          .cmr-profit {
+            font-size: var(--fs-10);
+            color: var(--text3);
+          }
+
+          .cmr-price {
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+          }
+
+          .cmr-price b {
+            font-size: var(--fs-14);
+            font-weight: 800;
+            color: var(--text);
             font-variant-numeric: tabular-nums;
-            text-overflow: ellipsis;
             white-space: nowrap;
           }
 
-          .calc-margin-btn .rd {
-            display: block;
+          .cmr-area {
+            font-size: var(--fs-9-5);
+            color: var(--text3);
+            white-space: nowrap;
           }
 
           .calc-stat-grid {

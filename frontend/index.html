@@ -953,28 +953,43 @@
                   <span id="calc-hero-profit" style="display:block;margin-top:3px">Profit: Rp 0</span>
                 </div>
                 <div class="calc-margin-picker">
-                  <button class="calc-margin-btn" id="calc-mbtn-1" onclick="setCalcHeroMargin(1)">
-                    <small>Margin #1 (<span id="lm1">30</span>%)</small>
-                    <b id="r-m1-pcs">Rp 0</b>
-                    <span class="rd">profit: <span id="r-d1">Rp 0</span></span>
-                    <span id="r-m1-area" style="display:none;margin-top:4px;font-size:10.5px;color:var(--text3)">
-                      <span id="r-m1-m2"></span> /m² <span style="color:var(--border2);margin:0 2px">|</span> <span id="r-m1-cm2"></span> /cm²
+                  <button class="calc-margin-row" id="calc-mbtn-1" onclick="setCalcHeroMargin(1)">
+                    <span class="cmr-check"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span>
+                    <span class="cmr-lbl">
+                      <small>Margin #1 (<span id="lm1">30</span>%)</small>
+                      <span class="cmr-profit">profit <span id="r-d1">Rp 0</span></span>
+                    </span>
+                    <span class="cmr-price">
+                      <b id="r-m1-pcs">Rp 0</b>
+                      <span id="r-m1-area" class="cmr-area" style="display:none">
+                        <span id="r-m1-m2"></span>/m² <span style="color:var(--border2)">|</span> <span id="r-m1-cm2"></span>/cm²
+                      </span>
                     </span>
                   </button>
-                  <button class="calc-margin-btn on" id="calc-mbtn-2" onclick="setCalcHeroMargin(2)">
-                    <small>Margin #2 (<span id="lm2">40</span>%)</small>
-                    <b id="r-m2-pcs">Rp 0</b>
-                    <span class="rd">profit: <span id="r-d2">Rp 0</span></span>
-                    <span id="r-m2-area" style="display:none;margin-top:4px;font-size:10.5px;color:var(--text3)">
-                      <span id="r-m2-m2"></span> /m² <span style="color:var(--border2);margin:0 2px">|</span> <span id="r-m2-cm2"></span> /cm²
+                  <button class="calc-margin-row on" id="calc-mbtn-2" onclick="setCalcHeroMargin(2)">
+                    <span class="cmr-check"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span>
+                    <span class="cmr-lbl">
+                      <small>Margin #2 (<span id="lm2">40</span>%)</small>
+                      <span class="cmr-profit">profit <span id="r-d2">Rp 0</span></span>
+                    </span>
+                    <span class="cmr-price">
+                      <b id="r-m2-pcs">Rp 0</b>
+                      <span id="r-m2-area" class="cmr-area" style="display:none">
+                        <span id="r-m2-m2"></span>/m² <span style="color:var(--border2)">|</span> <span id="r-m2-cm2"></span>/cm²
+                      </span>
                     </span>
                   </button>
-                  <button class="calc-margin-btn" id="calc-mbtn-3" onclick="setCalcHeroMargin(3)">
-                    <small>Margin #3 (<span id="lm3">50</span>%)</small>
-                    <b id="r-m3-pcs">Rp 0</b>
-                    <span class="rd">profit: <span id="r-d3">Rp 0</span></span>
-                    <span id="r-m3-area" style="display:none;margin-top:4px;font-size:10.5px;color:var(--text3)">
-                      <span id="r-m3-m2"></span> /m² <span style="color:var(--border2);margin:0 2px">|</span> <span id="r-m3-cm2"></span> /cm²
+                  <button class="calc-margin-row" id="calc-mbtn-3" onclick="setCalcHeroMargin(3)">
+                    <span class="cmr-check"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span>
+                    <span class="cmr-lbl">
+                      <small>Margin #3 (<span id="lm3">50</span>%)</small>
+                      <span class="cmr-profit">profit <span id="r-d3">Rp 0</span></span>
+                    </span>
+                    <span class="cmr-price">
+                      <b id="r-m3-pcs">Rp 0</b>
+                      <span id="r-m3-area" class="cmr-area" style="display:none">
+                        <span id="r-m3-m2"></span>/m² <span style="color:var(--border2)">|</span> <span id="r-m3-cm2"></span>/cm²
+                      </span>
                     </span>
                   </button>
                 </div>
