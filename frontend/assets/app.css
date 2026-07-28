@@ -4834,7 +4834,9 @@
           .calc-grup:not(.open) .calc-grup-body { display: none; }
           .calc-grup-nama {
             flex: 1;
+            max-width: 260px;
             min-width: 0;
+            margin-right: auto;
             height: 26px;
             padding: 0 8px;
             border: 1px solid transparent;
@@ -4855,6 +4857,7 @@
           .calc-grup-nama-ph {
             flex: 1;
             min-width: 0;
+            margin-right: auto;
             padding: 0 8px;
             font-size: var(--fs-10-5);
             font-weight: 700;

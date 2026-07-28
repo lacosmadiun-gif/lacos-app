@@ -863,6 +863,7 @@
             const nama = g
               ? `<input class="calc-grup-nama" id="calc-grup-nama-${g.id}" value="${esc(g.nama)}"
                     placeholder="Nama komponen (mis. Neonbox)" maxlength="60"
+                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                     onclick="event.stopPropagation()"
                     oninput="onCalcGroupName(${g.id},this.value)">`
               : '<span class="calc-grup-nama-ph">Tanpa Komponen</span>';
