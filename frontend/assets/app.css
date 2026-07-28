@@ -2322,6 +2322,22 @@
     .rp-wrap input { padding-left: 30px !important; }
     .rp-wrap .spin-wrap .nfmt { left: 30px; max-width: calc(100% - 64px); }
 
+    .mat-konv-toggle { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-sm); cursor: pointer; user-select: none; margin-top: 2px; }
+    .mat-konv-toggle-lbl { display: flex; align-items: center; gap: 7px; font-size: var(--fs-11); font-weight: 600; color: var(--text2); }
+    .mat-konv-badge { font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 20px; background: var(--accent-dim); color: var(--accent); }
+    .mat-konv-badge.empty { background: var(--card); color: var(--text3); }
+    .mat-konv-chev { flex-shrink: 0; color: var(--text3); transition: transform var(--dur-160); }
+    .mat-konv-toggle.open .mat-konv-chev { transform: rotate(180deg); }
+    .mat-konv-body { max-height: 0; overflow: hidden; transition: max-height var(--dur-200) ease; }
+    .mat-konv-body.open { max-height: 420px; }
+    .mat-konv-inner { padding-top: 10px; }
+    .mat-konv-row { position: relative; display: grid; grid-template-columns: minmax(0,1fr) 88px minmax(0,1fr); gap: 7px; padding: 10px; margin-bottom: 8px; background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-sm); }
+    .mat-konv-row .fld { margin-bottom: 0; }
+    #mat-konv-row2 { padding-right: 30px; }
+    .mat-konv-rm { position: absolute; top: 9px; right: 9px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; color: var(--text3); border-radius: 6px; cursor: pointer; }
+    .mat-konv-rm:hover { background: var(--accent-dim); color: var(--accent); }
+    .mat-konv-add { display: flex; align-items: center; gap: 6px; font-size: var(--fs-11); font-weight: 600; color: var(--accent); cursor: pointer; padding: 4px 2px; width: fit-content; }
+
     .ale {
       padding: 8px 12px;
       border-radius: 7px;
@@ -4873,9 +4889,13 @@
             white-space: nowrap;
             flex-shrink: 0;
           }
-          .calc-grup-add,
           .calc-grup-x {
             flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            width: 24px;
+            height: 24px;
+            padding: 0;
             border: 1px solid var(--border2);
             border-radius: 6px;
             background: var(--card);
@@ -4884,28 +4904,22 @@
             cursor: pointer;
             transition: color var(--dur-120), border-color var(--dur-120);
           }
-          .calc-grup-add {
-            height: 24px;
-            padding: 0 9px;
-            font-size: var(--fs-10);
-            font-weight: 700;
-            white-space: nowrap;
-          }
-          .calc-grup-x {
-            display: grid;
-            place-items: center;
-            width: 24px;
-            height: 24px;
-            padding: 0;
-          }
-          .calc-grup-add:hover { color: var(--accent); border-color: var(--accent); }
           .calc-grup-x:hover { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
           .calc-grup-body { padding: 0 10px; }
-          .calc-grup-empty {
-            padding: 10px 4px;
+          .calc-grup-addrow {
+            margin: 6px 0 9px;
+            padding: 8px 10px;
+            border: 1.5px dashed var(--border2);
+            border-radius: var(--r-sm);
+            text-align: center;
             font-size: var(--fs-11);
+            font-weight: 600;
             color: var(--text3);
+            cursor: pointer;
+            user-select: none;
+            transition: border-color var(--dur-120), color var(--dur-120), background var(--dur-120);
           }
+          .calc-grup-addrow:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
 
           .calc-bd-name {
             overflow: hidden;

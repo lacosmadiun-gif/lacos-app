@@ -888,9 +888,8 @@
             const gid = g ? g.id : _LEPAS;
             const open = _calcGrupOpen.has(gid);
             const subtotal = rows.reduce((s, r) => s + (calcRowCosts(r).prop || 0), 0);
-            const body = rows.length
-              ? rows.map(_calcRowHtml).join('')
-              : '<div class="calc-grup-empty">Belum ada bahan di komponen ini.</div>';
+            const addRowGhost = `<div class="calc-grup-addrow" onclick="addRow(${g ? g.id : 'null'})" title="Tambah bahan ke komponen ini">+ Tambah bahan</div>`;
+            const body = (rows.length ? rows.map(_calcRowHtml).join('') : '') + addRowGhost;
             // stopPropagation di input & tombol aksi — klik di situ jangan ikut melipat.
             const nama = g
               ? `<input class="calc-grup-nama" id="calc-grup-nama-${g.id}" value="${esc(g.nama)}"
@@ -905,12 +904,11 @@
         ${nama}
         <span class="calc-grup-cnt">${rows.length} bahan</span>
         <span class="calc-grup-total" title="Subtotal HPP komponen ini">${subtotal ? idrN(subtotal) : ''}</span>
-        <span style="display:flex;gap:4px;flex-shrink:0" onclick="event.stopPropagation()">
-          <button class="calc-grup-add" onclick="addRow(${g ? g.id : 'null'})" title="Tambah bahan ke komponen ini">+ Bahan</button>
-          ${g ? `<button class="calc-grup-x" onclick="delCalcGroup(${g.id})" title="Hapus komponen">
-                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                 </button>` : ''}
-        </span>
+        ${g ? `<span style="display:flex;flex-shrink:0" onclick="event.stopPropagation()">
+          <button class="calc-grup-x" onclick="delCalcGroup(${g.id})" title="Hapus komponen">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </span>` : ''}
       </div>
       <div class="calc-grup-body">${body}</div>
     </div>`;

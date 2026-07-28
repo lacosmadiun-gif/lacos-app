@@ -13,6 +13,38 @@
             ], sel);
           }
 
+          // ── Konversi Satuan — seksi collapsible (mv1/mu1/mhj1 selalu ada,
+          // mv2/mu2/mhj2 opsional & baru dirender kalau user klik "Tambah konversi"
+          // atau material sudah punya data konversi #2 (mode edit). ──
+          function _matKonvSetOpen(open) {
+            document.getElementById('mat-konv-toggle').classList.toggle('open', open);
+            document.getElementById('mat-konv-body').classList.toggle('open', open);
+          }
+          function _matKonvUpdateBadge() {
+            const has1 = !!document.getElementById('mv1').value;
+            const row2On = document.getElementById('mat-konv-row2').style.display !== 'none';
+            const has2 = row2On && !!document.getElementById('mv2').value;
+            const count = (has1 ? 1 : 0) + (has2 ? 1 : 0);
+            const badge = document.getElementById('mat-konv-badge');
+            badge.textContent = count;
+            badge.classList.toggle('empty', count === 0);
+          }
+          function toggleMatKonv() {
+            const body = document.getElementById('mat-konv-body');
+            _matKonvSetOpen(!body.classList.contains('open'));
+          }
+          function matKonvAddRow2() {
+            document.getElementById('mat-konv-row2').style.display = '';
+            document.getElementById('mat-konv-add').style.display = 'none';
+            _matKonvUpdateBadge();
+          }
+          function matKonvRemoveRow2() {
+            ['mv2', 'mhj2'].forEach((id) => (document.getElementById(id).value = ''));
+            csSetVal('mu2', '');
+            document.getElementById('mat-konv-row2').style.display = 'none';
+            document.getElementById('mat-konv-add').style.display = '';
+            _matKonvUpdateBadge();
+          }
           function openAddMat() {
             document.getElementById('mi').value = '';
             document.getElementById('mo-mt').textContent = 'Tambah Material';
@@ -23,6 +55,10 @@
             ['mu', 'mu1', 'mu2'].forEach((id) =>
               popS(document.getElementById(id), ''),
             );
+            document.getElementById('mat-konv-row2').style.display = 'none';
+            document.getElementById('mat-konv-add').style.display = '';
+            _matKonvSetOpen(false);
+            _matKonvUpdateBadge();
             // Kelola Harga Supplier butuh material id → sembunyikan saat tambah baru
             const suppRow = document.getElementById('mat-supp-row');
             if (suppRow) suppRow.style.display = 'none';
@@ -44,6 +80,11 @@
             popS(document.getElementById('mu'), m.u);
             popS(document.getElementById('mu1'), m.u1 || '');
             popS(document.getElementById('mu2'), m.u2 || '');
+            const hasKonv2 = !!m.v2;
+            document.getElementById('mat-konv-row2').style.display = hasKonv2 ? '' : 'none';
+            document.getElementById('mat-konv-add').style.display = hasKonv2 ? 'none' : '';
+            _matKonvSetOpen(!!m.v1 || hasKonv2);
+            _matKonvUpdateBadge();
             // Material tersimpan → tombol Kelola Harga Supplier tersedia
             const suppRow = document.getElementById('mat-supp-row');
             if (suppRow) suppRow.style.display = '';

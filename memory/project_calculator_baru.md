@@ -79,3 +79,18 @@ Settings page (`pages/settings.js` + card `#calc-cfg-admin-card` di `index.html`
 2. `editProdInCalc()` belum support round-trip produk dari 3 tab baru
 3. `products.pricing_model`/`calc_type` belum di-set saat save dari tab baru — COGS di `orders-core-handler.js` akan fallback ke `order_items.hpp` aggregate dgn warning "BOM kosong" (perilaku existing yang sudah ada, bukan bug baru — snapshot hpp sudah akurat by design jadi fallback-nya valid)
 4. Neonbox multi-row belum tervalidasi lebar (cuma 1 baris tested), Box masih single-form (bukan multi-row) — sesuai scope MVP
+
+## Follow-up — Tab Umum: "Modal Keluar" over-count kalau material sama dipisah beberapa baris (2026-07-27, di-skip user, disimpan utk sesi lain)
+
+**Gejala yang dilaporkan user**: komponen A butuh akrilik 30×30, komponen B (material sama) butuh 60×60 — dua baris terpisah, masing-masing di-bulatkan ke atas jadi "beli 1 lembar" sendiri-sendiri → total 2 lembar, padahal luas gabungan (4.500cm²) jauh di bawah 1 lembar standar (±28.320cm², dari `materials.vol_1`).
+
+**Akar penyebab**: `calcRowCosts()` (`calculator.js:240-333`) hitung `qtyBeli = Math.ceil(qty/vol)` **per baris independen** — untuk satuan area (lembar, `vol` dari `mat.v1`/`v2`) maupun length (batang/roll, `vol` dari cm¹/mtr¹ conversion). Nggak ada agregasi lintas baris/komponen sebelum pembulatan. Ini bukan spesifik ke fitur Komponen — kalkulator lama (flat, tanpa komponen) sudah kena juga kalau ada 2 baris material sama; Komponen cuma bikin lebih sering kejadian krn motivasi misah baris per bagian.
+
+**PENTING — dampaknya CUMA ke "Modal Keluar", BUKAN ke harga jual customer**:
+- `HPP` (dasar harga jual, `o-hpp-pcs`) = `totalProp` = jumlah `prop` = `(qty/vol)*hj` **proporsional, exact, tidak dibulatkan** → sudah benar matematis mau dipecah jadi berapa baris pun.
+- `Modal Keluar` (`o-beli-pcs`, disimpan sbg `snap_beli` per item) = `totalBeli` = jumlah `qtyBeli*hj` **dibulatkan ke atas per baris** → ini yang over-count.
+- Jadi harga ke customer AMAN, tapi estimasi belanja bahan (buat staff pembelian/produksi) bisa nyesatin — bisa mikir butuh 2 lembar padahal cukup 1.
+
+**Rencana fix (belum dikerjakan)**: agregasi `qty` per material (`mat_id`, fallback nama) di SELURUH produk (lintas komponen) sebelum `Math.ceil()` — hitung `qtyBeli` sekali per material, baru alokasikan kembali ke tiap baris cuma buat tampilan (bukan buat hitung ulang `prop`/HPP, yg sudah benar). Titik yang kena sentuh: `uCalc()` (Modal Keluar), `_buildUmumSavePayload()` (`products.js`, snapshot `snap_beli`), breakdown per baris (kiri & kanan), PDF Laporan Produk (`cost_beli` per baris).
+
+**Caveat pendekatan**: berbasis jumlah luas/panjang (area-sum), BUKAN simulasi potong nyata (bin-packing) — kalau bentuknya nggak nge-nest rapi, realita bisa lebih boros dari hitungan. Tapi tetap lebih akurat dari sekarang yang PASTI over-estimate.
