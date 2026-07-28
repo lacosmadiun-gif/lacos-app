@@ -746,7 +746,7 @@
           }
 
           function _mcReposition() {
-            if (!_mcP || !_mcR) return;
+            if (!_mcDD.classList.contains('on') || !_mcP || !_mcR) return;
             const tr = document.getElementById(`mc-t-${_mcP}-${_mcR}`);
             if (!tr) { mcCloseAll(); return; }
             const rect = tr.getBoundingClientRect();
@@ -755,15 +755,23 @@
               return;
             }
             const w = Math.max(rect.width, 260);
-            let l = rect.left + window.scrollX;
-            if (rect.left + w > window.innerWidth - 8)
-              l = window.innerWidth - w - 8 + window.scrollX;
-            _mcDD.style.cssText = `top:${rect.bottom + window.scrollY + 4}px;left:${l}px;width:${w}px`;
+            let l = rect.left;
+            if (l + w > window.innerWidth - 8)
+              l = Math.max(8, window.innerWidth - w - 8);
+            _mcDD.style.position = 'fixed';
+            _mcDD.style.top = `${rect.bottom + 4}px`;
+            _mcDD.style.left = `${l}px`;
+            _mcDD.style.width = `${w}px`;
+            _mcDD.style.zIndex = '99999';
           }
 
           // Dynamic reposition & auto-close on scroll or window resize
-          window.addEventListener('scroll', _mcReposition, { capture: true, passive: true });
-          window.addEventListener('resize', _mcReposition, { passive: true });
+          window.addEventListener('scroll', () => {
+            if (_mcDD.classList.contains('on')) _mcReposition();
+          }, { capture: true, passive: true });
+          window.addEventListener('resize', () => {
+            if (_mcDD.classList.contains('on')) _mcReposition();
+          }, { passive: true });
 
           // Close on outside click
           document.addEventListener('click', (e) => {
@@ -782,7 +790,6 @@
             if (alreadyOpen) return;
             _mcP = prefix;
             _mcR = rowId;
-            _mcReposition();
             // Isi list
             const rows = prefix === 'c' ? calcRows : _editRows;
             const r = rows.find((x) => x.id === rowId);
@@ -794,6 +801,7 @@
             );
             _mcDD.classList.add('on');
             tr.classList.add('open');
+            _mcReposition();
             if (inp) setTimeout(() => inp.focus(), 0);
           }
 

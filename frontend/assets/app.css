@@ -5026,7 +5026,7 @@
 
           /* Singleton portal — selalu di body, posisi diset JS */
           .mc-dd {
-            position: absolute;
+            position: fixed;
             min-width: 220px;
             background: var(--card);
             border: 1px solid var(--border2);
