@@ -1,4 +1,4 @@
-﻿          async function loadProducts() {
+          async function loadProducts() {
             try {
               const d = await api('GET', '/products');
               PRODUCTS = d || [];
@@ -966,53 +966,93 @@
             const dim = p.lebar && p.tinggi ? `${p.lebar} × ${p.tinggi} m` : '—';
             const fotos = parseProdFotos(p.foto_url);
             const rows = _prodBahanRowsHtml(p.items);
-            const fotoHtml = fotos.length
-              ? `<div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px">${fotos.map(u => `<img src="${esc(u)}" style="height:140px;min-width:140px;object-fit:cover;border-radius: var(--r-sm);border:1px solid var(--border);flex-shrink:0">`).join('')}</div>`
-              : '';
             const bahancnt = (p.items || []).filter(r => r.nama).length;
+            const variants = PRODUCT_VARIANTS[p.id] || [];
+            const finishingList = FINISHING_OPTIONS[p.id] || [];
+
+            const profitRp = Math.max(0, (p.harga_jual || 0) - (p.hpp || 0));
+            const marginPct = p.harga_jual && p.harga_jual > p.hpp ? ((p.harga_jual - p.hpp) / p.harga_jual * 100).toFixed(1) : '0';
+
+            const heroImgUrl = fotos.length ? esc(fotos[0]) : 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=500';
+            const thumbsHtml = fotos.length > 1
+              ? `<div class="prod-hero-thumbs">${fotos.map((u, i) => `<img class="prod-thumb-mini${i===0?' active':''}" src="${esc(u)}" onclick="setMainProdHero(this)">`).join('')}</div>`
+              : '';
+
             document.getElementById('mo-prod-body').innerHTML = `
-    ${fotoHtml}
-    ${p.kode_produk ? `<div style="font-size:10px;font-weight:700;color:var(--text3);background:var(--card2);display:inline-flex;padding:3px 8px;border-radius:8px;margin-bottom:10px;font-family:monospace">SKU ${esc(p.kode_produk)}</div>` : ''}
-    ${p.is_service ? `<div style="margin-bottom:8px"><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--blue)' : 'var(--green)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span></div>` : ''}
-    ${p.kategori ? `<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);background:var(--card2);padding:3px 8px;border-radius:20px">${esc(p.kategori)}</span>${p.diskon ? `<span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span>` : ''}</div>` : p.diskon ? `<div style="margin-bottom:10px"><span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span></div>` : ''}
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px">
-      <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Dimensi</div>
-        <div style="font-size:14px;font-weight:700">${dim}</div>
+    <div class="prod-studio-body">
+      <!-- LEFT SIDEBAR: Hero Preview & Profitability -->
+      <div class="prod-studio-sidebar">
+        <div class="prod-hero-stage">
+          <img id="main-prod-hero-img" src="${heroImgUrl}" alt="${esc(p.nama)}">
+          ${thumbsHtml}
+        </div>
+
+        <div class="prod-profit-stage">
+          <div class="prod-profit-lbl">Harga Jual & Profitability</div>
+          <div class="prod-profit-price">${idr(p.harga_jual)}</div>
+          <div class="prod-margin-progress-wrap">
+            <div class="prod-margin-progress-info">
+              <span>Margin ${marginPct}%</span>
+              <span>+${idr(profitRp)}</span>
+            </div>
+            <div class="prod-margin-progress-bar">
+              <div class="prod-margin-progress-fill" style="width: ${Math.min(100, Math.max(0, marginPct))}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="prod-specs-grid">
+          <div class="prod-spec-item">
+            <div class="prod-spec-item-lbl">Dimensi</div>
+            <div class="prod-spec-item-val">${dim}</div>
+          </div>
+          <div class="prod-spec-item">
+            <div class="prod-spec-item-lbl">HPP Modal</div>
+            <div class="prod-spec-item-val">${idr(p.hpp)}</div>
+          </div>
+          <div class="prod-spec-item">
+            <div class="prod-spec-item-lbl">Katalog Shop</div>
+            <div class="prod-spec-item-val" style="color:${p.shop_enabled ? 'var(--green)' : 'var(--text3)'}">${p.shop_enabled ? 'Tampil' : 'Tersembunyi'}</div>
+          </div>
+          <div class="prod-spec-item">
+            <div class="prod-spec-item-lbl">Simulator LP</div>
+            <div class="prod-spec-item-val" style="color:${p.public_enabled ? 'var(--green)' : 'var(--text3)'}">${p.public_enabled ? 'Aktif' : 'Nonaktif'}</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">
+          ${p.kode_produk ? `<span class="badge badge-sku">SKU ${esc(p.kode_produk)}</span>` : ''}
+          ${p.kategori ? `<span class="badge badge-cat">${esc(p.kategori)}</span>` : ''}
+          ${p.is_service ? `<span class="badge ${p.service_type === 'vendor' ? 'badge-blue' : 'badge-green'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>` : ''}
+        </div>
       </div>
-      <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">HPP</div>
-        <div style="font-size:15px;font-weight:800">${idr(p.hpp)}</div>
+
+      <!-- RIGHT MAIN WORKSPACE -->
+      <div class="prod-studio-main">
+        <div class="prod-nav-pills">
+          <button type="button" class="prod-pill-btn active" onclick="switchProdPill('bahan', this)">Rincian Bahan (${bahancnt})</button>
+          <button type="button" class="prod-pill-btn" onclick="switchProdPill('varian', this)">Varian (${variants.length})</button>
+          <button type="button" class="prod-pill-btn" onclick="switchProdPill('finishing', this)">Finishing (${finishingList.length})</button>
+        </div>
+
+        <!-- Section 1: Bahan -->
+        <div id="sec-prod-bahan" style="display:flex;flex-direction:column;gap:10px">
+          <div class="breakdown-row header"><div>Bahan</div><div>Qty Beli</div><div>Qty Pakai</div><div>Cost Prop</div><div>Cost Beli</div></div>
+          ${rows || '<div style="font-size:12px;color:var(--text3);padding:14px 0">Belum ada bahan terdaftar</div>'}
+        </div>
+
+        <!-- Section 2: Varian -->
+        <div id="sec-prod-varian" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+          ${_renderProdVarianSection(p)}
+        </div>
+
+        <!-- Section 3: Finishing -->
+        <div id="sec-prod-finishing" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+          ${['area', 'letter'].includes(p.pricing_model || 'area') ? _renderProdFinishingSection(p) : '<div style="font-size:12px;color:var(--text3);padding:12px">Finishing hanya tersedia untuk produk berbasis area</div>'}
+        </div>
       </div>
-      <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Harga Jual</div>
-        <div style="font-size:15px;font-weight:800;color:var(--accent2)">${idr(p.harga_jual)}</div>
-      </div>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">
-      <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Shop</div>
-        <div style="font-size:12px;font-weight:600;color:${p.shop_enabled ? 'var(--success)' : 'var(--text3)'}">${p.shop_enabled ? 'Tampil' : 'Tersembunyi'}</div>
-      </div>
-      <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Simulator</div>
-        <div style="font-size:12px;font-weight:600;color:${p.public_enabled ? 'var(--success)' : 'var(--text3)'}">${p.public_enabled ? 'Aktif' : 'Nonaktif'}</div>
-      </div>
-      <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Diskon</div>
-        <div style="font-size:12px;font-weight:600;color:${p.diskon ? 'var(--accent2)' : 'var(--text3)'}">${p.diskon ? p.diskon + '%' : '—'}</div>
-      </div>
-    </div>
-    <button onclick="toggleProdBahan()" id="btn-prod-bahan" style="width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--card2);border:1px solid var(--border);border-radius: var(--r-sm);padding:10px 12px;cursor:pointer;margin-bottom:6px">
-      <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Bahan (${bahancnt})</span>
-      <svg id="chevron-prod-bahan" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform .2s;transform:rotate(0deg)"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <div id="prod-bahan-collapse" style="display:none">
-      <div class="breakdown-row header"><div>Bahan</div><div>Qty Beli</div><div>Qty Pakai</div><div>Cost Prop</div><div>Cost Beli</div></div>
-      ${rows || '<div style="font-size:12px;color:var(--text3);padding:12px 0">Tidak ada bahan</div>'}
-    </div>
-    ${_renderProdVarianSection(p)}
-    ${['area', 'letter'].includes(p.pricing_model || 'area') ? _renderProdFinishingSection(p) : ''}`;
+    </div>`;
+
             document.getElementById('mo-prod-foot').innerHTML = `
     <button class="btn btn-danger btn-sm" onclick="deleteProdFromModal()">Hapus</button>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1027,6 +1067,21 @@
       <button class="btn btn-ghost btn-sm" onclick="_startProdEdit()">Edit Info & Foto</button>
       <button class="btn btn-acc btn-sm" onclick="editProdInCalc('${p.id}')">Edit Bahan</button>
     </div>`;
+          }
+
+          function setMainProdHero(thumbEl) {
+            document.querySelectorAll('.prod-thumb-mini').forEach(img => img.classList.remove('active'));
+            thumbEl.classList.add('active');
+            document.getElementById('main-prod-hero-img').src = thumbEl.src;
+          }
+
+          function switchProdPill(tab, btnEl) {
+            document.querySelectorAll('.prod-pill-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            ['bahan', 'varian', 'finishing'].forEach(t => {
+              const sec = document.getElementById('sec-prod-' + t);
+              if (sec) sec.classList.toggle('hidden', t !== tab);
+            });
           }
 
           function toggleProdBahan() {
@@ -1054,7 +1109,7 @@
                 <button class="btn btn-sm btn-danger" onclick="deleteVariant('${v.id}','${p.id}')">×</button>
               </div>`;
             }).join('') : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius: var(--r-sm)">Belum ada varian — tambah agar muncul di simulator</div>`;
-            return `<div style="margin-top:10px">
+            return `<div style="margin-top:4px">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
                 <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Varian (${variants.length})</span>
                 <button class="btn btn-sm btn-acc" onclick="openAddVariant('${p.id}')">+ Tambah</button>
@@ -1074,7 +1129,7 @@
                 <button class="btn btn-sm btn-ghost" onclick="openEditFinishing('${f.id}','${p.id}')">Edit</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteFinishing('${f.id}','${p.id}')">×</button>
               </div>`).join('') : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius: var(--r-sm)">Belum ada finishing</div>`;
-            return `<div style="margin-top:10px">
+            return `<div style="margin-top:4px">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
                 <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Finishing (${list.length})</span>
                 <button class="btn btn-sm btn-acc" onclick="openAddFinishing('${p.id}')">+ Tambah</button>
@@ -1096,87 +1151,81 @@
 
           function _renderProdEdit(p) {
             _prodFotos = parseProdFotos(p.foto_url);
-            document.getElementById('mo-prod-title').textContent = 'Edit Produk';
+            document.getElementById('mo-prod-title').textContent = 'Edit Informasi Produk';
             document.getElementById('mo-prod-body').innerHTML = `
-    <div class="fld" style="margin-bottom:14px"><label>Nama Produk</label><input class="inp" id="prod-edit-nama" value="${esc(p.nama)}"></div>
-    <div class="fld" style="margin-bottom:14px"><label>Kategori</label><input class="inp" id="prod-edit-kategori" value="${esc(p.kategori || '')}" placeholder="Contoh: Neonbox, Vandel, Gantungan Kunci..."></div>
-    <div class="fld" style="margin-bottom:14px"><label>Kode Produk (SKU)</label><input class="inp" id="prod-edit-kode" value="${esc(p.kode_produk || '')}" placeholder="Contoh: NB-001, HT-SS-001..."></div>
-    <div class="fld" style="margin-bottom:14px">
-      <label>Foto Produk</label>
-      <div id="prod-foto-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px"></div>
-      <div style="display:flex;gap:8px">
-        <button type="button" class="btn btn-ghost btn-sm" onclick="toggleProdFotoPanel('upload')" id="btn-prod-upload" style="flex:1">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Upload
-        </button>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="toggleProdFotoPanel('library')" id="btn-prod-library" style="flex:1">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Library
-        </button>
-      </div>
-      <div id="mo-prod-foto-panel" style="display:none;flex-direction:column;margin-top:8px;border:1px solid var(--border);border-radius: var(--r-sm);overflow:hidden;background:var(--card2)">
-        <div style="display:flex;border-bottom:1px solid var(--border)">
-          <button id="ptab-upload" onclick="switchProdFotoTab('upload')" style="flex:1;padding:8px;font-size:11px;font-weight:600;background:var(--accent);color:#fff;border:none;cursor:pointer">Upload</button>
-          <button id="ptab-library" onclick="switchProdFotoTab('library')" style="flex:1;padding:8px;font-size:11px;font-weight:600;background:transparent;color:var(--text2);border:none;cursor:pointer">Library</button>
-        </div>
-        <div id="ptab-upload-body" style="padding:10px">
-          <label style="display:block;text-align:center;padding:20px;border:2px dashed var(--border);border-radius:6px;cursor:pointer;color:var(--text3);font-size:12px" for="prod-foto-file-input">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 6px"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-            Klik untuk pilih gambar
-          </label>
-          <input type="file" id="prod-foto-file-input" accept="image/*" multiple style="display:none" onchange="prodFotoUpload(this.files)">
-          <div id="prod-upload-progress" style="margin-top:8px;font-size:11px;color:var(--text3)"></div>
-        </div>
-        <div id="ptab-library-body" style="display:none;padding:8px;max-height:200px;overflow-y:auto">
-          <div id="prod-library-empty" style="display:none;text-align:center;padding:16px;color:var(--text3);font-size:12px">Library kosong.</div>
-          <div id="prod-library-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"></div>
+    <div style="padding:20px;display:flex;flex-direction:column;gap:16px">
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+        <div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Informasi Dasar</div>
+        <div class="fld" style="margin-bottom:12px"><label class="lbl">Nama Produk</label><input class="inp" id="prod-edit-nama" value="${esc(p.nama)}"></div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          <div class="fld"><label class="lbl">Kategori</label><input class="inp" id="prod-edit-kategori" value="${esc(p.kategori || '')}" placeholder="Neonbox, Vandel, Banner..."></div>
+          <div class="fld"><label class="lbl">Kode SKU</label><input class="inp" id="prod-edit-kode" value="${esc(p.kode_produk || '')}" placeholder="NB-001, HT-001..."></div>
         </div>
       </div>
-    </div>
-    <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px;margin-bottom:14px">
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px">
-        <div>
-          <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">HPP (otomatis)</div>
-          <div style="font-size:13px;font-weight:700" id="prod-edit-hpp-display" data-hpp="${p.hpp || 0}">${idr(p.hpp)}</div>
+
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+        <div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Foto Produk</div>
+        <div id="prod-foto-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px"></div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="toggleProdFotoPanel('upload')" id="btn-prod-upload" style="flex:1">Upload Foto</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="toggleProdFotoPanel('library')" id="btn-prod-library" style="flex:1">Pilih dari Library</button>
         </div>
-        <div>
-          <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Margin</div>
-          <div style="font-size:13px;font-weight:700;color:var(--accent2)" id="prod-edit-margin-display">${p.harga_jual > p.hpp ? ((p.harga_jual - p.hpp) / p.harga_jual * 100).toFixed(1) + '%' : '—'}</div>
-        </div>
-      </div>
-      <div>
-        <label style="font-size:11px;color:var(--text2);font-weight:600">Harga Jual <span style="font-weight:400;color:var(--text3)">(min. di atas HPP)</span></label>
-        <input class="inp" id="prod-edit-hj" type="text" inputmode="numeric" value="${Math.round(p.harga_jual || 0)}" oninput="onEditHjInput(this.value)" style="margin-top:4px" placeholder="0">
-        <div style="font-size:11px;color:var(--text3);margin-top:3px" id="prod-edit-hj-fmt">${idr(Math.round(p.harga_jual || 0))}</div>
-        <div style="font-size:11px;color:var(--accent2);margin-top:2px;display:none" id="prod-edit-hj-warn">Harga jual harus lebih dari HPP</div>
-      </div>
-    </div>
-    <div style="margin-bottom:14px">
-      <label style="font-size:11px;color:var(--text2);font-weight:600;display:block;margin-bottom:6px">Model Harga Simulator</label>
-      ${_cselHtml('prod-edit-pricing-model', [{val:'area',label:'Area (harga per m²)'},{val:'pcs',label:'Per Pcs (harga satuan)'}], p.pricing_model || 'area', 'font-size:13px')}
-      <div style="font-size:11px;color:var(--text3);margin-top:4px">Menentukan cara kalkulasi harga di simulator landing page</div>
-    </div>
-    <div style="margin-bottom:14px;border:1px solid var(--border);border-radius: var(--r-sm);padding:12px;background:var(--card2)">
-      <div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px">Tipe Produk (Akuntansi)</div>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:8px">
-        <input type="checkbox" id="prod-edit-is-service" ${p.is_service ? 'checked' : ''} onchange="onProdEditIsServiceChange(this.checked)" style="width:15px;height:15px;cursor:pointer">
-        <span style="font-size:13px;font-weight:600;color:var(--text)">Ini adalah Jasa/Layanan</span>
-      </label>
-      <div id="prod-edit-service-type-wrap" style="display:${p.is_service ? 'block' : 'none'};margin-top:6px">
-        <div style="font-size:11px;color:var(--text2);font-weight:600;margin-bottom:6px">Tipe Jasa</div>
-        ${_cselHtml('prod-edit-service-type', [
-          {val:'in-house', label:'In-House (Tim Salaried) — Biaya sudah di Payroll'},
-          {val:'vendor',   label:'Vendor/Borongan — Ada biaya nyata per order'},
-        ], p.service_type || 'in-house', 'font-size:12px')}
-        <div id="prod-edit-service-hint" style="font-size:11px;color:var(--text3);margin-top:6px">
-          ${p.service_type === 'vendor'
-            ? 'Biaya vendor dijurnal ke 5-2004 / Hutang Usaha saat order selesai.'
-            : 'Tidak ada jurnal COGS per order — biaya sudah masuk payroll bulanan.'}
+        <div id="mo-prod-foto-panel" style="display:none;flex-direction:column;margin-top:10px;border:1px solid var(--border);border-radius: var(--r-sm);overflow:hidden;background:var(--card3)">
+          <div style="display:flex;border-bottom:1px solid var(--border)">
+            <button id="ptab-upload" onclick="switchProdFotoTab('upload')" style="flex:1;padding:8px;font-size:11px;font-weight:600;background:var(--accent);color:#fff;border:none;cursor:pointer">Upload Baru</button>
+            <button id="ptab-library" onclick="switchProdFotoTab('library')" style="flex:1;padding:8px;font-size:11px;font-weight:600;background:transparent;color:var(--text2);border:none;cursor:pointer">Media Library</button>
+          </div>
+          <div id="ptab-upload-body" style="padding:12px">
+            <label style="display:block;text-align:center;padding:24px;border:2px dashed var(--border2);border-radius:8px;cursor:pointer;color:var(--text3);font-size:12px" for="prod-foto-file-input">Klik atau tarik gambar ke sini</label>
+            <input type="file" id="prod-foto-file-input" accept="image/*" multiple style="display:none" onchange="prodFotoUpload(this.files)">
+            <div id="prod-upload-progress" style="margin-top:8px;font-size:11px;color:var(--text3)"></div>
+          </div>
+          <div id="ptab-library-body" style="display:none;padding:10px;max-height:200px;overflow-y:auto">
+            <div id="prod-library-empty" style="display:none;text-align:center;padding:16px;color:var(--text3);font-size:12px">Library kosong.</div>
+            <div id="prod-library-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px"></div>
+          </div>
         </div>
       </div>
-    </div>
-    <div style="font-size:11px;color:var(--text3);padding:10px 12px;background:var(--card2);border-radius: var(--r-sm);display:flex;align-items:center;gap:8px">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-      Untuk edit bahan, gunakan tombol <strong>Edit Bahan</strong> di halaman produk.
+
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+        <div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Harga Jual & Profitability</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px">
+          <div>
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase">HPP Modal (Auto)</div>
+            <div style="font-size:16px;font-weight:800" id="prod-edit-hpp-display" data-hpp="${p.hpp || 0}">${idr(p.hpp)}</div>
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase">Profit Margin</div>
+            <div style="font-size:16px;font-weight:800;color:var(--green)" id="prod-edit-margin-display">${p.harga_jual > p.hpp ? ((p.harga_jual - p.hpp) / p.harga_jual * 100).toFixed(1) + '%' : '—'}</div>
+          </div>
+        </div>
+        <div class="fld">
+          <label class="lbl">Harga Jual Produk (Rp)</label>
+          <input class="inp" id="prod-edit-hj" type="text" inputmode="numeric" value="${Math.round(p.harga_jual || 0)}" oninput="onEditHjInput(this.value)" placeholder="0">
+          <div style="font-size:11px;color:var(--text3);margin-top:3px" id="prod-edit-hj-fmt">${idr(Math.round(p.harga_jual || 0))}</div>
+          <div style="font-size:11px;color:var(--accent);margin-top:2px;display:none" id="prod-edit-hj-warn">Harga jual harus lebih dari HPP</div>
+        </div>
+        <div class="fld" style="margin-top:12px">
+          <label class="lbl">Model Harga Simulator</label>
+          ${_cselHtml('prod-edit-pricing-model', [{val:'area',label:'Area (harga per m²)'},{val:'pcs',label:'Per Pcs (harga satuan)'}], p.pricing_model || 'area', 'font-size:13px')}
+        </div>
+      </div>
+
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:16px">
+        <div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Tipe Produk (Akuntansi ERP)</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="prod-edit-is-service" ${p.is_service ? 'checked' : ''} onchange="onProdEditIsServiceChange(this.checked)" style="width:16px;height:16px;cursor:pointer">
+          <span style="font-size:13px;font-weight:600">Ini adalah Jasa / Layanan</span>
+        </label>
+        <div id="prod-edit-service-type-wrap" style="display:${p.is_service ? 'block' : 'none'};margin-top:10px">
+          ${_cselHtml('prod-edit-service-type', [
+            {val:'in-house', label:'In-House (Tim Salaried) — Biaya sudah di Payroll'},
+            {val:'vendor',   label:'Vendor/Borongan — Ada biaya nyata per order'},
+          ], p.service_type || 'in-house', 'font-size:12px')}
+        </div>
+      </div>
     </div>`;
+
             document.getElementById('mo-prod-foot').innerHTML = `
     <button class="btn btn-ghost" onclick="_cancelProdEdit()">Batal</button>
     <button class="btn btn-acc" id="prod-edit-save-btn" onclick="doUpdateProd()">Simpan Perubahan</button>`;

@@ -5802,13 +5802,6 @@
   #dt-summary-grid .card.csm .sv { font-size: 15px; }
   .master-summary, .peng-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .master-summary .master-stat, .peng-summary .card.csm { margin-bottom: 0; }
-
-  /* Filter/search bars — wrap supaya tidak overflow horizontal */
-  .master-toolbar { flex-wrap: wrap; gap: 6px; }
-  .master-toolbar .inp, #db-srch, #cust-q { flex: 1 1 100%; min-width: 0; }
-  #db-pills, .pills { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
-
-  /* Halaman padding — konsisten dengan content mobile */
   .page { padding-bottom: 8px; }
 
   /* ── DASHBOARD — grid 12-kolom → 2 kolom rapi di HP ──
@@ -5847,4 +5840,205 @@
 
   /* Produk — toggle grid/list disembunyikan (di HP dipaksa grid/kartu) */
   .prod-view-toggle { display: none; }
+}
+
+/* =========================================================================
+   PRODUCT STUDIO MODAL REDESIGN (Konsep 2 — Studio 2-Column Split)
+   ========================================================================= */
+#mo-prod-detail .modal {
+  width: 940px;
+  max-width: 95vw;
+}
+
+#mo-prod-detail .mbd {
+  padding: 0;
+  max-height: calc(85vh - 110px);
+  overflow-y: auto;
+}
+
+.prod-studio-body {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 480px;
+}
+
+.prod-studio-sidebar {
+  background: var(--card2);
+  border-right: 1px solid var(--border);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.prod-hero-stage {
+  width: 100%;
+  height: 200px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--border2);
+  background: var(--bg2);
+}
+
+.prod-hero-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.prod-hero-thumbs {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  border-radius: 6px;
+}
+
+.prod-thumb-mini {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity var(--dur-150), border-color var(--dur-150);
+}
+
+.prod-thumb-mini.active, .prod-thumb-mini:hover {
+  opacity: 1;
+  border-color: var(--accent);
+}
+
+.prod-profit-stage {
+  background: linear-gradient(145deg, rgba(232, 41, 58, 0.14) 0%, rgba(20, 22, 34, 0.85) 100%);
+  border: 1px solid rgba(232, 41, 58, 0.35);
+  border-radius: var(--r-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prod-profit-lbl {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+.prod-profit-price {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
+}
+
+.prod-margin-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.prod-margin-progress-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.prod-margin-progress-bar {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.prod-margin-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green) 0%, #34d399 100%);
+  border-radius: 10px;
+  transition: width var(--dur-150);
+}
+
+.prod-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.prod-spec-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.prod-spec-item-lbl {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 2px;
+}
+
+.prod-spec-item-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.prod-studio-main {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.prod-nav-pills {
+  display: flex;
+  gap: 6px;
+  background: var(--card2);
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  width: fit-content;
+}
+
+.prod-pill-btn {
+  padding: 6px 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text3);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all var(--dur-150);
+}
+
+.prod-pill-btn.active {
+  background: var(--card3);
+  color: var(--text);
+  border: 1px solid var(--border2);
+}
+
+@media (max-width: 820px) {
+  #mo-prod-detail .modal { width: 100%; max-width: 100%; }
+  .prod-studio-body { grid-template-columns: minmax(0, 1fr); }
+  .prod-studio-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
 }

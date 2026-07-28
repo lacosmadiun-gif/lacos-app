@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mockup Redesign Modal Produk — Lacos ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0d13;
+      --card: #131622;
+      --card2: #1a1d2e;
+      --card3: #22263d;
+      --border: rgba(255, 255, 255, 0.08);
+      --border2: rgba(255, 255, 255, 0.14);
+      --border-accent: rgba(232, 41, 58, 0.4);
+      --text: #f3f4f6;
+      --text2: #9ca3af;
+      --text3: #6b7280;
+      --accent: #e8293a;
+      --accent-hover: #ff3b4e;
+      --accent-dim: rgba(232, 41, 58, 0.15);
+      --green: #10b981;
+      --green-dim: rgba(16, 185, 129, 0.15);
+      --blue: #3b82f6;
+      --blue-dim: rgba(59, 130, 246, 0.15);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.15);
+      --r-sm: 8px;
+      --r: 12px;
+      --r-lg: 16px;
+      --font: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font); }
+    body { background: var(--bg); color: var(--text); padding: 24px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+
+    /* Mockup Control Bar */
+    .mockup-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; max-width: 820px; margin-bottom: 20px;
+      padding: 12px 18px; background: var(--card); border: 1px solid var(--border2);
+      border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .mockup-title { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .mockup-title span { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: var(--accent-dim); color: var(--accent); }
+    .view-switcher { display: flex; background: var(--bg); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+    .view-btn { padding: 6px 14px; font-size: 12px; font-weight: 600; border: none; background: transparent; color: var(--text2); border-radius: 6px; cursor: pointer; transition: all .15s; }
+    .view-btn.active { background: var(--card2); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+
+    /* Modal Backdrop Simulation */
+    .modal-wrap {
+      width: 100%; max-width: 820px; background: var(--card);
+      border: 1px solid var(--border2); border-radius: var(--r-lg);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6); overflow: hidden; display: flex; flex-direction: column;
+    }
+
+    /* Modal Header */
+    .modal-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 24px; border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02) 0%, transparent 100%);
+    }
+    .modal-hd-left { display: flex; align-items: center; gap: 12px; }
+    .modal-title { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.2px; }
+    .badge { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge-sku { font-family: var(--mono); background: var(--card3); color: var(--text2); border: 1px solid var(--border); }
+    .badge-cat { background: var(--card2); color: var(--text2); border: 1px solid var(--border2); }
+    .badge-green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+    .badge-blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(59,130,246,0.3); }
+    .btn-close { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text2); display: grid; place-items: center; cursor: pointer; }
+    .btn-close:hover { color: var(--text); background: var(--card3); }
+
+    /* Modal Body */
+    .modal-bd { padding: 24px; overflow-y: auto; max-height: calc(85vh - 140px); display: flex; flex-direction: column; gap: 20px; }
+
+    /* Gallery Row */
+    .gallery-wrap { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .gallery-img { height: 130px; width: 150px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--border2); flex-shrink: 0; }
+
+    /* Metrics Cards Grid */
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .metric-card {
+      background: var(--card2); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 16px; display: flex; flex-direction: column; gap: 6px; position: relative; overflow: hidden;
+    }
+    .metric-card.hero {
+      background: linear-gradient(135deg, rgba(232,41,58,0.12) 0%, rgba(232,41,58,0.02) 100%);
+      border-color: var(--border-accent);
+    }
+    .metric-lbl { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.6px; }
+    .metric-val { font-size: 20px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+    .metric-val.accent { color: var(--accent); }
+    .metric-sub { font-size: 11px; color: var(--green); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+
+    /* Badges Row */
+    .status-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .status-item {
+      background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-sm);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .status-lbl { font-size: 11px; font-weight: 600; color: var(--text3); }
+    .status-val { font-size: 12px; font-weight: 700; color: var(--green); }
+
+    /* Tabs Section Inside Modal */
+    .tab-bar { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .tab-item {
+      padding: 8px 16px; font-size: 12px; font-weight: 700; color: var(--text3);
+      border: none; background: transparent; cursor: pointer; border-radius: 6px; transition: all .15s;
+    }
+    .tab-item.active { background: var(--card2); color: var(--text); border: 1px solid var(--border2); }
+
+    /* Data Table / List Cards */
+    .table-box { background: var(--card2); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+    .table-head {
+      display: grid; grid-template-columns: 2.2fr 1fr 1fr 1fr 1fr;
+      padding: 10px 16px; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--border);
+      font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .table-row {
+      display: grid; grid-template-columns: 2.2fr 1fr 1fr 1fr 1fr;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); align-items: center;
+      font-size: 12px; color: var(--text2);
+    }
+    .table-row:last-child { border-bottom: none; }
+    .table-row-name { font-weight: 600; color: var(--text); }
+
+    /* Form Card (Edit View) */
+    .form-card {
+      background: var(--card2); border: 1px solid var(--border); border-radius: var(--r);
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .form-card-title { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 2px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .form-fld { display: flex; flex-direction: column; gap: 6px; }
+    .form-fld.full { grid-column: span 2; }
+    .form-lbl { font-size: 11px; font-weight: 600; color: var(--text2); }
+    .form-inp {
+      background: var(--card); border: 1px solid var(--border2); border-radius: var(--r-sm);
+      padding: 9px 12px; font-size: 13px; color: var(--text); outline: none; transition: border-color .15s;
+    }
+    .form-inp:focus { border-color: var(--accent); }
+
+    /* Upload Drag Zone */
+    .upload-zone {
+      border: 2px dashed var(--border2); border-radius: var(--r-sm); padding: 20px;
+      text-align: center; color: var(--text3); font-size: 12px; cursor: pointer; transition: background .15s;
+    }
+    .upload-zone:hover { background: rgba(255,255,255,0.02); border-color: var(--text3); }
+
+    /* Modal Footer */
+    .modal-ft {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 24px; border-top: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+    }
+    .btn-group { display: flex; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 16px; font-size: 12px; font-weight: 700; border-radius: 8px;
+      border: 1px solid transparent; cursor: pointer; transition: all .15s;
+    }
+    .btn-ghost { background: var(--card2); border-color: var(--border2); color: var(--text2); }
+    .btn-ghost:hover { background: var(--card3); color: var(--text); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #ef4444; border-color: rgba(239,68,68,0.3); }
+    .btn-danger:hover { background: #ef4444; color: #fff; }
+
+    /* Hide section helper */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Mockup Control Header -->
+  <div class="mockup-nav">
+    <div class="mockup-title">
+      Redesign Modal Produk <span>Preview Mockup</span>
+    </div>
+    <div class="view-switcher">
+      <button class="view-btn active" onclick="switchMockupView('detail')">Detail Produk</button>
+      <button class="view-btn" onclick="switchMockupView('edit')">Form Edit Produk</button>
+    </div>
+  </div>
+
+  <!-- Main Modal Container -->
+  <div class="modal-wrap">
+
+    <!-- Modal Header -->
+    <div class="modal-hd">
+      <div class="modal-hd-left">
+        <h2 class="modal-title" id="m-title">Neonbox Akrilik Logogram 2 Sisi</h2>
+        <span class="badge badge-sku">SKU NB-002</span>
+        <span class="badge badge-cat">Neonbox</span>
+        <span class="badge badge-green">In-House</span>
+      </div>
+      <button class="btn-close">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- VIEW 1: DETAIL PRODUK -->
+    <div class="modal-bd" id="view-detail">
+      
+      <!-- Photo Gallery -->
+      <div class="gallery-wrap">
+        <img class="gallery-img" src="https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400" alt="Foto Produk">
+        <img class="gallery-img" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=400" alt="Foto Produk 2">
+        <img class="gallery-img" src="https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=400" alt="Foto Produk 3">
+      </div>
+
+      <!-- Hero Metrics (HPP vs Harga Jual vs Margin) -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-lbl">Dimensi Produk</div>
+          <div class="metric-val">2.0 × 3.0 m</div>
+          <div class="metric-sub" style="color:var(--text3)">Luas: 6.00 m²</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-lbl">HPP (Modal Bahan)</div>
+          <div class="metric-val">Rp 4.731.000</div>
+          <div class="metric-sub" style="color:var(--text3)">Total 4 jenis bahan</div>
+        </div>
+        <div class="metric-card hero">
+          <div class="metric-lbl">Harga Jual</div>
+          <div class="metric-val accent">Rp 9.864.046</div>
+          <div class="metric-sub">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+            Profit Margin 52.0% (Rp 5.133.046)
+          </div>
+        </div>
+      </div>
+
+      <!-- Channel & Status Cards -->
+      <div class="status-row">
+        <div class="status-item">
+          <span class="status-lbl">Tampil di Katalog/Shop</span>
+          <span class="status-val">Aktif</span>
+        </div>
+        <div class="status-item">
+          <span class="status-lbl">Simulator Landing Page</span>
+          <span class="status-val">Aktif</span>
+        </div>
+        <div class="status-item">
+          <span class="status-lbl">Model Kalkulasi</span>
+          <span class="status-val" style="color:var(--text)">Per Area (m²)</span>
+        </div>
+      </div>
+
+      <!-- Tabbed Sub-content (Bahan / Varian / Finishing) -->
+      <div>
+        <div class="tab-bar">
+          <button class="tab-item active" onclick="switchDetailTab('bahan')">Rincian Bahan (4)</button>
+          <button class="tab-item" onclick="switchDetailTab('varian')">Varian Produk (2)</button>
+          <button class="tab-item" onclick="switchDetailTab('finishing')">Pilihan Finishing (3)</button>
+        </div>
+
+        <!-- Tab 1: Bahan -->
+        <div id="tab-sec-bahan" style="margin-top: 14px;">
+          <div class="table-box">
+            <div class="table-head">
+              <div>Nama Bahan</div>
+              <div>Qty Beli</div>
+              <div>Qty Pakai</div>
+              <div>Cost Prop</div>
+              <div>Cost Beli</div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-name">MAG Acrylic Susu 5mm | 2x3m</div>
+              <div>2 lbr</div>
+              <div>1.00 lbr</div>
+              <div>Rp 2.365.500</div>
+              <div>Rp 4.731.000</div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-name">Plat Galvanis 0.8 mm</div>
+              <div>6 lbr</div>
+              <div>3.00 lbr</div>
+              <div>Rp 1.050.000</div>
+              <div>Rp 2.100.000</div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-name">MAG Acrylic Warna 4x8 3mm</div>
+              <div>2 lbr</div>
+              <div>1.00 lbr</div>
+              <div>Rp 741.523</div>
+              <div>Rp 1.483.046</div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-name">Sticker Oracal 8500</div>
+              <div>10 mtr²</div>
+              <div>6.00 mtr²</div>
+              <div>Rp 930.000</div>
+              <div>Rp 1.550.000</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Varian -->
+        <div id="tab-sec-varian" class="hidden" style="margin-top: 14px;">
+          <div class="table-box">
+            <div class="table-row">
+              <div class="table-row-name">Satu Sisi Standard</div>
+              <div style="grid-column: span 3; color: var(--text2);">Rp 1.250.000/m²</div>
+              <div style="text-align: right;"><button class="btn btn-ghost" style="padding: 4px 8px; font-size: 11px;">Edit</button></div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-name">Dua Sisi Premium (High Output)</div>
+              <div style="grid-column: span 3; color: var(--text2);">Rp 1.644.000/m²</div>
+              <div style="text-align: right;"><button class="btn btn-ghost" style="padding: 4px 8px; font-size: 11px;">Edit</button></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Finishing -->
+        <div id="tab-sec-finishing" class="hidden" style="margin-top: 14px;">
+          <div class="table-box">
+            <div class="table-row">
+              <div class="table-row-name">Laminasi Glossy OutDoor</div>
+              <div style="grid-column: span 3; color: var(--text2);">+Rp 35.000/m²</div>
+              <div style="text-align: right;"><button class="btn btn-ghost" style="padding: 4px 8px; font-size: 11px;">Edit</button></div>
+            </div>
+            <div class="table-row">
+              <div class="table-row-name">Rangka Besi Hollow Powder Coating</div>
+              <div style="grid-column: span 3; color: var(--text2);">+Rp 120.000/m²</div>
+              <div style="text-align: right;"><button class="btn btn-ghost" style="padding: 4px 8px; font-size: 11px;">Edit</button></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- VIEW 2: FORM EDIT PRODUK -->
+    <div class="modal-bd hidden" id="view-edit">
+      
+      <!-- Section 1: Informasi Dasar -->
+      <div class="form-card">
+        <div class="form-card-title">Informasi Dasar Produk</div>
+        <div class="form-grid">
+          <div class="form-fld full">
+            <label class="form-lbl">Nama Produk</label>
+            <input class="form-inp" value="Neonbox Akrilik Logogram 2 Sisi" placeholder="Masukkan nama produk">
+          </div>
+          <div class="form-fld">
+            <label class="form-lbl">Kategori</label>
+            <input class="form-inp" value="Neonbox" placeholder="Kategori">
+          </div>
+          <div class="form-fld">
+            <label class="form-lbl">Kode Produk (SKU)</label>
+            <input class="form-inp" value="NB-002" placeholder="SKU">
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Foto Produk -->
+      <div class="form-card">
+        <div class="form-card-title">Foto Produk</div>
+        <div class="gallery-wrap" style="margin-bottom: 6px;">
+          <img class="gallery-img" src="https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400">
+          <img class="gallery-img" src="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=400">
+        </div>
+        <div class="upload-zone">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:0 auto 8px;opacity:0.6"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+          Tarik foto ke sini atau <strong>klik untuk upload foto baru</strong>
+        </div>
+      </div>
+
+      <!-- Section 3: Penetapan Harga & Profitability -->
+      <div class="form-card">
+        <div class="form-card-title">Harga & Margin Profit</div>
+        <div class="form-grid">
+          <div class="form-fld">
+            <label class="form-lbl">HPP (Otomatis dari Bahan)</label>
+            <input class="form-inp" value="Rp 4.731.000" disabled style="background:var(--bg);color:var(--text2)">
+          </div>
+          <div class="form-fld">
+            <label class="form-lbl">Harga Jual Produk</label>
+            <input class="form-inp" value="9.864.046" style="border-color:var(--border-accent);font-weight:700">
+          </div>
+          <div class="form-fld full" style="background:var(--card);padding:12px 16px;border-radius:8px;border:1px solid var(--border);display:flex;flex-direction:row;align-items:center;justify-content:space-between">
+            <span style="font-size:12px;color:var(--text2);font-weight:600">Profit Bersih per Unit</span>
+            <span style="font-size:15px;font-weight:800;color:var(--green)">Rp 5.133.046 (52.0% Margin)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: Akuntansi & Jasa -->
+      <div class="form-card">
+        <div class="form-card-title">Tipe Produk (Akuntansi ERP)</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="checkbox" id="chk-service" style="width:16px;height:16px;accent-color:var(--accent)">
+          <label for="chk-service" style="font-size:13px;font-weight:600;cursor:pointer">Ini adalah Jasa / Layanan (Bukan produk cetak murni)</label>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <div class="modal-ft">
+      <button class="btn btn-danger">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+        Hapus
+      </button>
+      <div class="btn-group" id="ft-detail-actions">
+        <button class="btn btn-ghost">Duplikat</button>
+        <button class="btn btn-ghost">Export PDF</button>
+        <button class="btn btn-ghost" onclick="switchMockupView('edit')">Edit Info & Foto</button>
+        <button class="btn btn-accent">Edit Bahan (Kalkulator)</button>
+      </div>
+      <div class="btn-group hidden" id="ft-edit-actions">
+        <button class="btn btn-ghost" onclick="switchMockupView('detail')">Batal</button>
+        <button class="btn btn-accent" onclick="switchMockupView('detail')">Simpan Perubahan</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function switchMockupView(view) {
+      document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+      const detailSec = document.getElementById('view-detail');
+      const editSec = document.getElementById('view-edit');
+      const titleEl = document.getElementById('m-title');
+      const ftDetail = document.getElementById('ft-detail-actions');
+      const ftEdit = document.getElementById('ft-edit-actions');
+
+      if (view === 'detail') {
+        event.target.classList.add('active');
+        detailSec.classList.remove('hidden');
+        editSec.classList.add('hidden');
+        titleEl.textContent = 'Neonbox Akrilik Logogram 2 Sisi';
+        ftDetail.classList.remove('hidden');
+        ftEdit.classList.add('hidden');
+      } else {
+        document.querySelectorAll('.view-btn')[1].classList.add('active');
+        detailSec.classList.add('hidden');
+        editSec.classList.remove('hidden');
+        titleEl.textContent = 'Edit Informasi Produk';
+        ftDetail.classList.add('hidden');
+        ftEdit.classList.remove('hidden');
+      }
+    }
+
+    function switchDetailTab(tab) {
+      document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      ['bahan', 'varian', 'finishing'].forEach(t => {
+        const sec = document.getElementById('tab-sec-' + t);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+      });
+    }
+  </script>
+</body>
+</html>
