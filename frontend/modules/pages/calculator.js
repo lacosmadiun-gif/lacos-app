@@ -703,7 +703,8 @@
             return el;
           })();
           let _mcP = null,
-            _mcR = null; // active prefix & rowId
+            _mcR = null, // active prefix & rowId
+            _mcTargetEl = null; // active trigger DOM element
 
           function _mcInput(q) {
             const rows = _mcP === 'c' ? calcRows : _editRows;
@@ -746,10 +747,10 @@
           }
 
           function _mcReposition() {
-            if (!_mcDD.classList.contains('on') || !_mcP || !_mcR) return;
-            const tr = document.getElementById(`mc-t-${_mcP}-${_mcR}`);
-            if (!tr) { mcCloseAll(); return; }
-            const rect = tr.getBoundingClientRect();
+            if (!_mcDD.classList.contains('on') || !_mcTargetEl) return;
+            if (!document.body.contains(_mcTargetEl)) { mcCloseAll(); return; }
+            const rect = _mcTargetEl.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) return;
             if (rect.bottom < -100 || rect.top > window.innerHeight + 100) {
               mcCloseAll();
               return;
@@ -782,7 +783,7 @@
 
           function mcToggle(prefix, rowId, e) {
             if (e) e.stopPropagation();
-            const tr = document.getElementById(`mc-t-${prefix}-${rowId}`);
+            const tr = (e && e.currentTarget) || document.getElementById(`mc-t-${prefix}-${rowId}`);
             if (!tr) return;
             const alreadyOpen =
               _mcDD.classList.contains('on') && _mcP === prefix && _mcR === rowId;
@@ -790,6 +791,7 @@
             if (alreadyOpen) return;
             _mcP = prefix;
             _mcR = rowId;
+            _mcTargetEl = tr;
             // Isi list
             const rows = prefix === 'c' ? calcRows : _editRows;
             const r = rows.find((x) => x.id === rowId);
@@ -817,6 +819,7 @@
             _mcDD.classList.remove('on');
             _mcP = null;
             _mcR = null;
+            _mcTargetEl = null;
             document
               .querySelectorAll('.mc-trigger.open')
               .forEach((x) => x.classList.remove('open'));
