@@ -4580,18 +4580,17 @@
 
           /* material zone */
           .cir-mat { min-width: 0; }
-          .cir-name-row { display: flex; align-items: center; gap: var(--space-8); flex-wrap: wrap; }
-          .cir-name-row .mat-combo { flex: 1 1 190px; min-width: 130px; }
+          .cir-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; min-width: 0; }
+          .cir-name-row .mat-combo { flex: 0 0 280px; width: 280px; min-width: 0; }
           .cir-chip {
-            flex-shrink: 0; white-space: nowrap;
+            flex: 0 0 68px; width: 68px; text-align: center; white-space: nowrap;
             font-size: 9px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
-            padding: 2px 7px; border-radius: 5px;
+            padding: 2px 5px; border-radius: 5px; box-sizing: border-box;
             background: var(--card); border: 1px solid var(--border2); color: var(--text2);
           }
-          /* Meta (harga + supplier) sebaris dgn nama bahan, bukan baris kedua — dulu
-             `margin-top:6px` bikin tiap baris terisi makan ±17px ekstra. */
-          .cir-meta { display: flex; align-items: center; gap: var(--space-10); flex: 1 1 0; min-width: 0; font-size: var(--fs-11); color: var(--text3); overflow: hidden; }
-          .cir-meta .cir-price { color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+          /* Meta (harga + supplier) sebaris dgn nama bahan, terpisah & sejajar presisi */
+          .cir-meta { display: flex; align-items: center; gap: var(--space-10); flex: 1 1 0; min-width: 0; font-size: var(--fs-11); color: var(--text3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+          .cir-meta .cir-price { color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
           .cir-meta .cir-sup { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
           .cir-meta .cir-sup svg { flex-shrink: 0; opacity: .8; }
           .cir-meta-ph { color: var(--text3); }
