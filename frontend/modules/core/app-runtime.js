@@ -1,4 +1,4 @@
-﻿          // ── PERMISSION HELPERS ──
+          // ── PERMISSION HELPERS ──
           function hasPermission(perm) {
             return _userPermissions.includes('all') || _userPermissions.includes(perm);
           }
@@ -585,6 +585,17 @@
             const isOpen = triggerEl.classList.contains('open');
             _csCloseAll();
             if (!isOpen) {
+              // Auto-inject search input bar if dropdown has at least 3 items and doesn't have one yet
+              let si = dd.querySelector('.csel-search-inp');
+              const items = dd.querySelectorAll('.csel-item');
+              if (!si && items.length >= 3) {
+                const searchWrap = document.createElement('div');
+                searchWrap.className = 'csel-search-wrap';
+                searchWrap.innerHTML = '<input class="csel-search-inp" placeholder="Cari..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="csSearch(this)" onclick="event.stopPropagation()">';
+                dd.insertBefore(searchWrap, dd.firstChild);
+                si = searchWrap.querySelector('.csel-search-inp');
+              }
+
               triggerEl.classList.add('open');
               const rect = triggerEl.getBoundingClientRect();
               const minW = parseFloat(getComputedStyle(dd).minWidth) || 160;
@@ -608,8 +619,7 @@
                 zIndex: '22050',
               });
               dd.classList.add('open');
-              // jika ada search input: reset filter + fokus
-              const si = dd.querySelector('.csel-search-inp');
+              // reset filter + fokus
               if (si) {
                 si.value = '';
                 dd.querySelectorAll('.csel-item').forEach(it => it.style.display = '');
@@ -674,20 +684,16 @@
           }
           function csSearch(inp) {
             const q = inp.value.toLowerCase();
-            inp.closest('.csel-dd').querySelectorAll('.csel-item').forEach(it => {
-              it.style.display = it.textContent.toLowerCase().includes(q) ? '' : 'none';
+            const dd = inp.closest('.csel-dd');
+            if (!dd) return;
+            dd.querySelectorAll('.csel-item').forEach(it => {
+              const text = (it.textContent || '').toLowerCase();
+              const val = (it.dataset.val || '').toLowerCase();
+              it.style.display = (text.includes(q) || val.includes(q)) ? '' : 'none';
             });
           }
           function _cselHtml(id, options, val, style) {
-            const cur = val ?? '';
-            const active = options.find(o => String(o.val) === String(cur));
-            const label = active ? active.label : (options[0]?.label || '');
-            const isph = !active && (label.startsWith('—') || label.startsWith('–') || !label);
-            const items = options.map(o =>
-              `<div class="csel-item${String(o.val)===String(cur)?' active':''}" data-val="${String(o.val).replace(/"/g,'&quot;')}" onclick="csPick(this)">${o.label}</div>`
-            ).join('');
-            const chev = `<svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-            return `<div class="csel"${style ? ` style="${style}"` : ''}><input type="hidden" id="${id}" value="${String(cur).replace(/"/g,'&quot;')}"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val${isph?' ph':''}">${label}</span>${chev}</div><div class="csel-dd">${items}</div></div>`;
+            return _cselSearchHtml(id, options, val, style, 'Cari...');
           }
           function _cselSearchHtml(id, options, val, style, placeholder) {
             const cur = val ?? '';
@@ -698,7 +704,7 @@
               `<div class="csel-item${String(o.val)===String(cur)?' active':''}" data-val="${String(o.val).replace(/"/g,'&quot;')}" onclick="csPick(this)">${o.label}</div>`
             ).join('');
             const chev = `<svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-            const searchBar = `<div class="csel-search-wrap"><input class="csel-search-inp" placeholder="${placeholder||'Cari...'}" oninput="csSearch(this)" onclick="event.stopPropagation()"></div>`;
+            const searchBar = `<div class="csel-search-wrap"><input class="csel-search-inp" placeholder="${placeholder||'Cari...'}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="csSearch(this)" onclick="event.stopPropagation()"></div>`;
             return `<div class="csel"${style ? ` style="${style}"` : ''}><input type="hidden" id="${id}" value="${String(cur).replace(/"/g,'&quot;')}"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val${isph?' ph':''}">${label}</span>${chev}</div><div class="csel-dd">${searchBar}${items}</div></div>`;
           }
           // close on outside click
