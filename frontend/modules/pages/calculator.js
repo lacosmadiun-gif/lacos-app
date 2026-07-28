@@ -336,11 +336,12 @@
           // section Tanpa Komponen). Keduanya harus dibedakan — kalau pakai `??` saja,
           // klik "+ Bahan" di Tanpa Komponen malah nyasar ke komponen terakhir.
           function addRow(grupId) {
-            // Tanpa arg + sudah ada komponen → masuk ke komponen TERAKHIR (niat paling
-            // mungkin saat lagi ngisi komponen itu), bukan nyangkut di Tanpa Komponen.
-            const targetGrup = grupId !== undefined
-              ? grupId
-              : (calcGroups.length ? calcGroups[calcGroups.length - 1].id : null);
+            // Tanpa arg (tombol utama "+ Tambah Bahan") → SELALU Tanpa Komponen, bukan
+            // "komponen terakhir" spt sebelumnya — itu bikin tombol utama jadi kembar
+            // sama tombol "+ Bahan" milik komponen terakhir (dua tombol, hasil sama,
+            // posisi jauh — confusing). Sekarang perannya jelas beda: tombol utama =
+            // bahan lepas, tombol per-komponen = ke komponen itu spesifik.
+            const targetGrup = grupId !== undefined ? grupId : null;
             // Baris baru harus kelihatan — kalau komponen tujuannya lagi terlipat, buka.
             _calcGrupOpen.add(targetGrup ?? _LEPAS);
             calcRows.push({
