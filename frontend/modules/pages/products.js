@@ -343,10 +343,16 @@
           async function _exportProdPDFLegacy(id) {
             const p = PRODUCTS.find((x) => x.id === id);
             if (!p) return;
-            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF);
-            await AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO);
-            const { jsPDF } = window.jspdf;
+            await AppModuleLoader.ensureJsPdfWithAutoTable();
+            const jsPDF = window.jspdf ? window.jspdf.jsPDF : window.jsPDF;
+            if (!jsPDF) { toast('Gagal memuat library PDF', 'error'); return; }
+            if (jsPDF.API && typeof jsPDF.API.autoTable === 'function' && typeof jsPDF.prototype.autoTable !== 'function') {
+              jsPDF.prototype.autoTable = jsPDF.API.autoTable;
+            }
             const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+            if (typeof doc.autoTable !== 'function' && jsPDF.API && typeof jsPDF.API.autoTable === 'function') {
+              doc.autoTable = jsPDF.API.autoTable;
+            }
             const W = doc.internal.pageSize.getWidth();
             const H = doc.internal.pageSize.getHeight();
             const _m = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0});

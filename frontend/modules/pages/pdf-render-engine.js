@@ -297,8 +297,7 @@
 
           async function generatePdf(type, data, filename, fallbackFn, opts = {}) {
             await Promise.all([
-              AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF),
-              AppModuleLoader.ensureLib(APP_CDN_LIBS.JSPDF_AUTO),
+              AppModuleLoader.ensureJsPdfWithAutoTable(),
               AppModuleLoader.ensureLib(APP_CDN_LIBS.HANDLEBARS),
               AppModuleLoader.ensureLib(APP_CDN_LIBS.H2C),
               AppModuleLoader.ensureLib(APP_CDN_LIBS.QR),
