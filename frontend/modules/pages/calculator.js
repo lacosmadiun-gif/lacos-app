@@ -745,6 +745,33 @@
             );
           }
 
+          function _mcReposition() {
+            if (!_mcP || !_mcR) return;
+            const tr = document.getElementById(`mc-t-${_mcP}-${_mcR}`);
+            if (!tr) { mcCloseAll(); return; }
+            const rect = tr.getBoundingClientRect();
+            if (rect.bottom < 0 || rect.top > window.innerHeight) {
+              mcCloseAll();
+              return;
+            }
+            const w = Math.max(rect.width, 260);
+            let l = rect.left + window.scrollX;
+            if (rect.left + w > window.innerWidth - 8)
+              l = window.innerWidth - w - 8 + window.scrollX;
+            _mcDD.style.cssText = `top:${rect.bottom + window.scrollY + 4}px;left:${l}px;width:${w}px`;
+          }
+
+          // Dynamic reposition & auto-close on scroll or window resize
+          window.addEventListener('scroll', _mcReposition, { capture: true, passive: true });
+          window.addEventListener('resize', _mcReposition, { passive: true });
+
+          // Close on outside click
+          document.addEventListener('click', (e) => {
+            if (_mcDD.classList.contains('on') && !e.target.closest('#mc-portal') && !e.target.closest('.mc-trigger')) {
+              mcCloseAll();
+            }
+          }, true);
+
           function mcToggle(prefix, rowId, e) {
             if (e) e.stopPropagation();
             const tr = document.getElementById(`mc-t-${prefix}-${rowId}`);
@@ -755,13 +782,7 @@
             if (alreadyOpen) return;
             _mcP = prefix;
             _mcR = rowId;
-            // Posisi: absolute terhadap document
-            const rect = tr.getBoundingClientRect();
-            const w = Math.max(rect.width, 260);
-            let l = rect.left + window.scrollX;
-            if (rect.left + w > window.innerWidth - 8)
-              l = window.innerWidth - w - 8 + window.scrollX;
-            _mcDD.style.cssText = `top:${rect.bottom + window.scrollY + 4}px;left:${l}px;width:${w}px`;
+            _mcReposition();
             // Isi list
             const rows = prefix === 'c' ? calcRows : _editRows;
             const r = rows.find((x) => x.id === rowId);
