@@ -750,12 +750,12 @@
             const tr = document.getElementById(`mc-t-${_mcP}-${_mcR}`);
             if (!tr) { mcCloseAll(); return; }
             const rect = tr.getBoundingClientRect();
-            if (rect.bottom < 0 || rect.top > window.innerHeight) {
+            if (rect.bottom < -100 || rect.top > window.innerHeight + 100) {
               mcCloseAll();
               return;
             }
             const w = Math.max(rect.width, 260);
-            let l = rect.left;
+            let l = Math.max(8, rect.left);
             if (l + w > window.innerWidth - 8)
               l = Math.max(8, window.innerWidth - w - 8);
             _mcDD.style.position = 'fixed';
@@ -778,7 +778,7 @@
             if (_mcDD.classList.contains('on') && !e.target.closest('#mc-portal') && !e.target.closest('.mc-trigger')) {
               mcCloseAll();
             }
-          }, true);
+          });
 
           function mcToggle(prefix, rowId, e) {
             if (e) e.stopPropagation();

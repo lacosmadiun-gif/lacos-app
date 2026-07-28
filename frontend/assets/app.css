@@ -5032,13 +5032,13 @@
             border: 1px solid var(--border2);
             border-radius: var(--r);
             box-shadow: var(--shadow-md);
-            z-index: var(--z-float);
+            z-index: 99999;
             overflow: hidden;
             display: none;
           }
 
           #mo-ord .mc-dd {
-            z-index: 21050 !important;
+            z-index: 99999 !important;
           }
 
           .mc-dd.on {
