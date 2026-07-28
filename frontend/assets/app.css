@@ -2325,7 +2325,10 @@
     .mat-konv-toggle { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-sm); cursor: pointer; user-select: none; margin-top: 2px; }
     .mat-konv-toggle-lbl { display: flex; align-items: center; gap: 7px; font-size: var(--fs-11); font-weight: 600; color: var(--text2); }
     .mat-konv-badge { font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 20px; background: var(--accent-dim); color: var(--accent); }
-    .mat-konv-badge.empty { background: var(--card); color: var(--text3); }
+    /* JANGAN pakai class `empty` telanjang di sini: ada .empty global (padding 36px,
+       text-align center) yang bikin badge melar jadi kotak besar. Modifier harus
+       ber-scope — konvensi yang sama dipakai .mc-empty/.kanban-col-empty/dst. */
+    .mat-konv-badge.is-empty { background: var(--card); color: var(--text3); }
     .mat-konv-chev { flex-shrink: 0; color: var(--text3); transition: transform var(--dur-160); }
     .mat-konv-toggle.open .mat-konv-chev { transform: rotate(180deg); }
     .mat-konv-body { max-height: 0; overflow: hidden; transition: max-height var(--dur-200) ease; }

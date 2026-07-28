@@ -27,7 +27,7 @@
             const count = (has1 ? 1 : 0) + (has2 ? 1 : 0);
             const badge = document.getElementById('mat-konv-badge');
             badge.textContent = count;
-            badge.classList.toggle('empty', count === 0);
+            badge.classList.toggle('is-empty', count === 0);
           }
           function toggleMatKonv() {
             const body = document.getElementById('mat-konv-body');
