@@ -66,6 +66,57 @@
             TEMPLATES = [],
             calcHeroMarginIdx = 2,
             _editingProdId = null; // produk yang sedang di-edit dari modul Produk
+          // ── KOMPONEN (grup bahan) ──
+          // Satu pekerjaan sering terdiri dari beberapa komponen (mis. Neonbox + Tiang).
+          // Dulu bahannya kecampur jadi satu list datar, jadi biar kepisah harus disimpan
+          // sbg produk terpisah → numpuk di modul Produk. Sekarang komponen cuma
+          // PENGELOMPOKAN di dalam SATU produk: HPP total tetap sama, tapi breakdown
+          // (kalkulator, detail produk, PDF laporan) kepisah per komponen.
+          //   calcRows[].grupId → id lokal (bukan disimpan)
+          //   items[].grup      → NAMA komponen (yang disimpan ke products.items)
+          // Tanpa komponen = perilaku lama persis (list datar, tanpa chrome grup).
+          let calcGroups = [], // [{ id, nama }]
+            calcGId = 0;
+
+          function _calcGroupName(grupId) {
+            return calcGroups.find((g) => g.id === grupId)?.nama || '';
+          }
+          function addCalcGroup() {
+            calcGId += 1;
+            calcGroups.push({ id: calcGId, nama: '' });
+            rCalc();
+            uCalc();
+            // Fokuskan ke input nama komponen yang baru dibuat
+            setTimeout(() => document.getElementById(`calc-grup-nama-${calcGId}`)?.focus(), 30);
+          }
+          // TIDAK memanggil rCalc() — input nama ada di dalam markup yang di-innerHTML
+          // ulang, kalau re-render fokus user kabur tiap ketik 1 huruf (bug yang sama
+          // pernah kejadian di form Box, lihat calculator-box.js onBoxField).
+          function onCalcGroupName(grupId, val) {
+            const g = calcGroups.find((x) => x.id === grupId);
+            if (g) g.nama = val;
+          }
+          function delCalcGroup(grupId) {
+            const g = calcGroups.find((x) => x.id === grupId);
+            if (!g) return;
+            const isi = calcRows.filter((r) => r.grupId === grupId);
+            const hapus = () => {
+              // Bahan TIDAK ikut terhapus — cuma dilepas jadi tanpa komponen, supaya
+              // klik tidak sengaja tidak menghilangkan pekerjaan yang sudah diisi.
+              calcRows.forEach((r) => { if (r.grupId === grupId) r.grupId = null; });
+              calcGroups = calcGroups.filter((x) => x.id !== grupId);
+              rCalc();
+              uCalc();
+              if (isi.length) toast(`Komponen dihapus — ${isi.length} bahan dipindah ke Tanpa Komponen`);
+            };
+            if (!isi.length) return hapus();
+            showConfirm(
+              'Hapus komponen?',
+              `"${g.nama || 'Komponen'}" punya ${isi.length} bahan. Bahannya tidak ikut dihapus, cuma dilepas jadi Tanpa Komponen.`,
+              hapus,
+              'Hapus',
+            );
+          }
           const SATUAN_AREA = ['cm²'];
           const SATUAN_LENGTH = ['cm¹', 'mtr¹'];
           const AREA_DIMS = {
@@ -267,9 +318,18 @@
             return { prop, beli, qtyBeli, qtyBeliSat, hargaPerSat: hj, unitBeli };
           }
 
-          function addRow() {
+          // PENTING: `undefined` (tombol utama, tanpa arg) ≠ `null` (tombol "+ Bahan" di
+          // section Tanpa Komponen). Keduanya harus dibedakan — kalau pakai `??` saja,
+          // klik "+ Bahan" di Tanpa Komponen malah nyasar ke komponen terakhir.
+          function addRow(grupId) {
+            // Tanpa arg + sudah ada komponen → masuk ke komponen TERAKHIR (niat paling
+            // mungkin saat lagi ngisi komponen itu), bukan nyangkut di Tanpa Komponen.
+            const targetGrup = grupId !== undefined
+              ? grupId
+              : (calcGroups.length ? calcGroups[calcGroups.length - 1].id : null);
             calcRows.push({
               id: calcRId++,
+              grupId: targetGrup,
               nama: '',
               satuan: '',
               qty: '',
@@ -284,6 +344,7 @@
           }
           function clrCalc() {
             calcRows = [];
+            calcGroups = [];
             _tmplEditId = null;
             ['calc-nama', 'calc-lebar', 'calc-tinggi'].forEach(
               (id) => (document.getElementById(id).value = ''),
@@ -714,15 +775,7 @@
               .forEach((x) => x.classList.remove('open'));
           }
 
-          function rCalc() {
-            const cont = document.getElementById('c-rows');
-            if (!calcRows.length) {
-              cont.innerHTML =
-                '<div class="empty"><p style="font-size:12px">Belum ada bahan. Klik "+ Tambah Bahan".</p></div>';
-              return;
-            }
-            cont.innerHTML = calcRows
-              .map((r) => {
+          function _calcRowHtml(r) {
                 const mat = M.find((x) => x.n === r.nama);
                 const satuanOpts = mat
                   ? [...new Set([mat.u, mat.u1, mat.u2].filter(Boolean))]
@@ -776,8 +829,53 @@
         </button>
       </div>
     </div>`;
-              })
-              .join('');
+          }
+
+          // Satu section komponen. g === null → bucket "Tanpa Komponen" (bahan yang belum
+          // dimasukkan ke komponen manapun) — tidak bisa di-rename/hapus, tapi tetap
+          // ditampilkan supaya tidak ada bahan yang "hilang" dari pandangan.
+          function _calcGroupSectionHtml(g, rows) {
+            const subtotal = rows.reduce((s, r) => s + (calcRowCosts(r).prop || 0), 0);
+            const body = rows.length
+              ? rows.map(_calcRowHtml).join('')
+              : '<div class="calc-grup-empty">Belum ada bahan di komponen ini.</div>';
+            const head = g
+              ? `<input class="calc-grup-nama" id="calc-grup-nama-${g.id}" value="${esc(g.nama)}"
+                    placeholder="Nama komponen (mis. Neonbox)" maxlength="60"
+                    oninput="onCalcGroupName(${g.id},this.value)">
+                 <button class="calc-grup-x" onclick="delCalcGroup(${g.id})" title="Hapus komponen">
+                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                 </button>`
+              : '<span class="calc-grup-nama-ph">Tanpa Komponen</span>';
+            return `<div class="calc-grup">
+      <div class="calc-grup-hd">
+        ${head}
+        <span class="calc-grup-total" title="Subtotal HPP komponen ini">${subtotal ? idrN(subtotal) : '–'}</span>
+        <button class="calc-grup-add" onclick="addRow(${g ? g.id : 'null'})" title="Tambah bahan ke komponen ini">+ Bahan</button>
+      </div>
+      <div class="calc-grup-body">${body}</div>
+    </div>`;
+          }
+
+          function rCalc() {
+            const cont = document.getElementById('c-rows');
+            if (!calcRows.length && !calcGroups.length) {
+              cont.innerHTML =
+                '<div class="empty"><p style="font-size:12px">Belum ada bahan. Klik "+ Tambah Bahan".</p></div>';
+              return;
+            }
+            // Tanpa komponen → render datar persis seperti sebelumnya (mayoritas produk
+            // sederhana tidak butuh chrome grup sama sekali).
+            if (!calcGroups.length) {
+              cont.innerHTML = calcRows.map(_calcRowHtml).join('');
+              return;
+            }
+            const out = [];
+            const lepas = calcRows.filter((r) => !r.grupId);
+            if (lepas.length) out.push(_calcGroupSectionHtml(null, lepas));
+            calcGroups.forEach((g) =>
+              out.push(_calcGroupSectionHtml(g, calcRows.filter((r) => r.grupId === g.id))));
+            cont.innerHTML = out.join('');
           }
 
           function uCalc() {
@@ -893,19 +991,36 @@
                 '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada bahan terisi.</div>';
               return;
             }
-            bd.innerHTML = breakdown
-              .map((r) => {
-                const pct = totalProp > 0 ? Math.round(((r.prop || 0) / totalProp) * 100) : 0;
-                const qtyPakai = r.qty ? Number(r.qty).toLocaleString('id-ID') + ' ' + r.satuan : '-';
-                const qtyBeli = r.qtyBeliSat || '-';
-                const nama = r.nama.length > 42 ? r.nama.slice(0, 39) + '...' : r.nama;
-                return `<div class="calc-bd-row">
+            const bdRowHtml = (r) => {
+              const pct = totalProp > 0 ? Math.round(((r.prop || 0) / totalProp) * 100) : 0;
+              const qtyPakai = r.qty ? Number(r.qty).toLocaleString('id-ID') + ' ' + r.satuan : '-';
+              const qtyBeli = r.qtyBeliSat || '-';
+              const nama = r.nama.length > 42 ? r.nama.slice(0, 39) + '...' : r.nama;
+              return `<div class="calc-bd-row">
       <div>
         <div class="calc-bd-name">${esc(nama)}</div>
         <div class="calc-bd-meta">Pakai ${esc(qtyPakai)} | Beli ${esc(qtyBeli)}</div>
       </div>
       <div class="calc-bd-amt">${idr(r.prop)}<small>${pct}% | modal ${idr(r.beli)}</small></div>
     </div>`;
+            };
+            if (!calcGroups.length) {
+              bd.innerHTML = breakdown.map(bdRowHtml).join('');
+              return;
+            }
+            // Breakdown ikut kepisah per komponen — ini inti kebutuhannya: di laporan,
+            // biaya Neonbox tidak nyampur sama biaya Tiang.
+            const seksi = [];
+            const lepas = breakdown.filter((r) => !r.grupId);
+            if (lepas.length) seksi.push({ nama: 'Tanpa Komponen', rows: lepas });
+            calcGroups.forEach((g) => {
+              const rows = breakdown.filter((r) => r.grupId === g.id);
+              if (rows.length) seksi.push({ nama: g.nama || 'Komponen', rows });
+            });
+            bd.innerHTML = seksi
+              .map((s) => {
+                const sub = s.rows.reduce((a, r) => a + (r.prop || 0), 0);
+                return `<div class="calc-bd-grup"><span>${esc(s.nama)}</span><span>${idr(sub)}</span></div>${s.rows.map(bdRowHtml).join('')}`;
               })
               .join('');
           }
@@ -971,9 +1086,25 @@
             // Load data produk ke state calculator
             _editingProdId = prodId;
             _tmplEditId = null;
+            // Bangun ulang komponen dari nama `grup` di items (urutan sesuai kemunculan).
+            // Produk lama tidak punya `grup` → calcGroups kosong → tampil datar spt dulu.
+            calcGroups = [];
+            const _grupMap = new Map();
+            (p.items || []).forEach((it) => {
+              const nama = (it.grup || '').trim();
+              if (!nama || _grupMap.has(nama)) return;
+              calcGId += 1;
+              _grupMap.set(nama, calcGId);
+              calcGroups.push({ id: calcGId, nama });
+            });
             calcRows = (p.items || []).map((it) => {
               const mat = !it.mat_id ? M.find((m) => m.n === it.nama) : null;
-              return { ...it, mat_id: it.mat_id || mat?.id || null, id: calcRId++ };
+              return {
+                ...it,
+                mat_id: it.mat_id || mat?.id || null,
+                grupId: _grupMap.get((it.grup || '').trim()) || null,
+                id: calcRId++,
+              };
             });
             document.getElementById('calc-nama').value = p.nama || '';
             document.getElementById('calc-lebar').value = p.lebar || '';

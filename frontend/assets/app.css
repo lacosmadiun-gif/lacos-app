@@ -4773,6 +4773,114 @@
             padding-bottom: 0;
           }
 
+          /* Header komponen di panel breakdown kanan */
+          .calc-bd-grup {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-8);
+            margin-top: var(--space-10);
+            padding: 5px 0;
+            border-bottom: 1.5px solid var(--accent);
+            font-size: var(--fs-9-5);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--accent);
+          }
+          .calc-bd-grup:first-child { margin-top: 0; }
+          .calc-bd-grup > span:last-child {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0;
+          }
+
+          /* ── Section komponen di Daftar Bahan (kalkulator) ── */
+          .calc-grup {
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            margin-bottom: var(--space-8);
+            overflow: hidden;
+          }
+          .calc-grup-hd {
+            display: flex;
+            align-items: center;
+            gap: var(--space-6);
+            padding: 6px 8px;
+            background: var(--card2);
+            border-bottom: 1px solid var(--border);
+          }
+          .calc-grup-nama {
+            flex: 1;
+            min-width: 0;
+            height: 26px;
+            padding: 0 8px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text);
+            font-family: var(--font);
+            font-size: var(--fs-11-5);
+            font-weight: 700;
+          }
+          .calc-grup-nama:hover { border-color: var(--border2); }
+          .calc-grup-nama:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: var(--card);
+          }
+          .calc-grup-nama::placeholder { color: var(--text3); font-weight: 500; }
+          .calc-grup-nama-ph {
+            flex: 1;
+            min-width: 0;
+            padding: 0 8px;
+            font-size: var(--fs-10-5);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text3);
+          }
+          .calc-grup-total {
+            font-size: var(--fs-11-5);
+            font-weight: 800;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+          .calc-grup-add,
+          .calc-grup-x {
+            flex-shrink: 0;
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            background: var(--card);
+            color: var(--text2);
+            font-family: var(--font);
+            cursor: pointer;
+            transition: color var(--dur-120), border-color var(--dur-120);
+          }
+          .calc-grup-add {
+            height: 24px;
+            padding: 0 9px;
+            font-size: var(--fs-10);
+            font-weight: 700;
+            white-space: nowrap;
+          }
+          .calc-grup-x {
+            display: grid;
+            place-items: center;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+          }
+          .calc-grup-add:hover { color: var(--accent); border-color: var(--accent); }
+          .calc-grup-x:hover { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
+          .calc-grup-body { padding: 2px 8px; }
+          .calc-grup-empty {
+            padding: 10px 4px;
+            font-size: var(--fs-11);
+            color: var(--text3);
+          }
+
           .calc-bd-name {
             overflow: hidden;
             color: var(--text);
@@ -5091,6 +5199,29 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
           }
+
+          /* Divider komponen di breakdown bahan (detail produk) — misahin biaya
+             Neonbox vs Tiang dst. supaya tidak kebaca sebagai satu daftar campur. */
+          .breakdown-grup {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-8);
+            margin-top: var(--space-10);
+            padding: 6px 0 5px;
+            border-top: 1.5px solid var(--accent);
+            border-bottom: 1px solid var(--border);
+            font-size: var(--fs-9-5);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--accent);
+          }
+          .breakdown-grup > span:last-child {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0;
+          }
+          #prod-bahan-collapse > .breakdown-grup:first-of-type { margin-top: 2px; }
 
           .tmpl-item {
             display: flex;

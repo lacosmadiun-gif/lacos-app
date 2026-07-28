@@ -333,13 +333,7 @@
                 { label: 'Margin #2', persen: cfg.m2 + '%', harga: _m(m2h), aktif: isM2 },
                 { label: 'Margin #3', persen: cfg.m3 + '%', harga: _m(m3h), aktif: isM3 },
               ],
-              bahan_rows: (p.items || []).filter(r => r.nama).map(r => ({
-                nama: r.nama || '—',
-                qty_beli: r.snap_qty_beli || '—',
-                qty_pakai: r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
-                cost_prop: r.snap_prop != null ? _m(r.snap_prop) : '—',
-                cost_beli: r.snap_beli != null ? _m(r.snap_beli) : '—',
-              })),
+              bahan_rows: _pdfBahanRows(p.items, _m),
               total_cost_prop: _m(totalCostProp),
               total_cost_beli: _m(totalCostBeli),
             };
@@ -793,10 +787,17 @@
             }
             const nama = document.getElementById('calc-nama').value.trim();
             let totalProp = 0;
-            const items = calcRows.map(({ id, ...r }) => {
+            // grupId cuma id lokal kalkulator — yang disimpan ke produk NAMA komponennya
+            // (`grup`), biar breakdown tetap kepisah walau produk dibuka ulang / diedit
+            // dari device lain. Item tanpa komponen → grup '' (perilaku lama).
+            const items = calcRows.map(({ id, grupId, ...r }) => {
               const c = calcRowCosts(r);
               totalProp += c.prop || 0;
-              return { ...r, snap_prop: c.prop || 0, snap_beli: c.beli || 0, snap_qty_beli: c.qtyBeliSat || '—' };
+              return {
+                ...r,
+                grup: _calcGroupName(grupId),
+                snap_prop: c.prop || 0, snap_beli: c.beli || 0, snap_qty_beli: c.qtyBeliSat || '—',
+              };
             });
             const hjDefault = Math.ceil((totalProp / (cfg.m3 < 100 ? 1 - cfg.m3 / 100 : 1)) / 500) * 500;
             return {
@@ -904,22 +905,67 @@
             catch { return [fotoUrl]; }
           }
 
-          function _renderProdView(p) {
-            document.getElementById('mo-prod-title').textContent = p.nama;
-            const dim = p.lebar && p.tinggi ? `${p.lebar} × ${p.tinggi} m` : '—';
-            const fotos = parseProdFotos(p.foto_url);
-            const rows = (p.items || [])
-              .filter(r => r.nama)
-              .map(
-                (r) => `<div class="breakdown-row">
+          // Sama seperti _prodBahanRowsHtml tapi utk PDF: baris header komponen disisipkan
+          // ke dalam array bahan_rows dgn penanda `is_grup` (template default merender-nya
+          // sbg divider). Template kustom yang belum tahu flag ini tetap aman — barisnya
+          // cuma tampil sbg baris biasa berisi nama komponen + subtotal, bukan error.
+          function _pdfBahanRows(items, fmt) {
+            const list = (items || []).filter((r) => r.nama);
+            const row = (r) => ({
+              is_grup: false,
+              nama: r.nama || '—',
+              qty_beli: r.snap_qty_beli || '—',
+              qty_pakai: r.qty ? r.qty + ' ' + (r.satuan || '') : '—',
+              cost_prop: r.snap_prop != null ? fmt(r.snap_prop) : '—',
+              cost_beli: r.snap_beli != null ? fmt(r.snap_beli) : '—',
+            });
+            const _g = (r) => (r.grup || '').trim();
+            const namaGrup = [...new Set(list.map(_g).filter(Boolean))];
+            if (!namaGrup.length) return list.map(row);
+            const out = [];
+            const pushSeksi = (nama, rows) => {
+              const sub = rows.reduce((a, r) => a + (Number(r.snap_prop) || 0), 0);
+              out.push({ is_grup: true, nama, qty_beli: '', qty_pakai: '', cost_prop: fmt(sub), cost_beli: '' });
+              rows.forEach((r) => out.push(row(r)));
+            };
+            const lepas = list.filter((r) => !_g(r));
+            if (lepas.length) pushSeksi('Tanpa Komponen', lepas);
+            namaGrup.forEach((n) => pushSeksi(n, list.filter((r) => _g(r) === n)));
+            return out;
+          }
+
+          // Breakdown bahan di detail produk. Kalau item punya `grup` (komponen dari
+          // kalkulator, mis. Neonbox / Tiang), dirender kepisah per komponen + subtotal —
+          // bukan satu daftar campur. Produk lama tanpa `grup` → daftar datar spt dulu.
+          function _prodBahanRowsHtml(items) {
+            const list = (items || []).filter((r) => r.nama);
+            const rowHtml = (r) => `<div class="breakdown-row">
     <div>${esc(r.nama || '—')}</div>
     <div>${r.snap_qty_beli || '—'}</div>
     <div>${r.qty ? r.qty + ' ' + (r.satuan || '') : '—'}</div>
     <div>${r.snap_prop != null ? idr(r.snap_prop) : '—'}</div>
     <div>${r.snap_beli != null ? idr(r.snap_beli) : '—'}</div>
-  </div>`,
-              )
+  </div>`;
+            const _g = (r) => (r.grup || '').trim();
+            const namaGrup = [...new Set(list.map(_g).filter(Boolean))];
+            if (!namaGrup.length) return list.map(rowHtml).join('');
+            const seksi = [];
+            const lepas = list.filter((r) => !_g(r));
+            if (lepas.length) seksi.push({ nama: 'Tanpa Komponen', rows: lepas });
+            namaGrup.forEach((n) => seksi.push({ nama: n, rows: list.filter((r) => _g(r) === n) }));
+            return seksi
+              .map((s) => {
+                const sub = s.rows.reduce((a, r) => a + (Number(r.snap_prop) || 0), 0);
+                return `<div class="breakdown-grup"><span>${esc(s.nama)}</span><span>${idr(sub)}</span></div>${s.rows.map(rowHtml).join('')}`;
+              })
               .join('');
+          }
+
+          function _renderProdView(p) {
+            document.getElementById('mo-prod-title').textContent = p.nama;
+            const dim = p.lebar && p.tinggi ? `${p.lebar} × ${p.tinggi} m` : '—';
+            const fotos = parseProdFotos(p.foto_url);
+            const rows = _prodBahanRowsHtml(p.items);
             const fotoHtml = fotos.length
               ? `<div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px">${fotos.map(u => `<img src="${esc(u)}" style="height:140px;min-width:140px;object-fit:cover;border-radius: var(--r-sm);border:1px solid var(--border);flex-shrink:0">`).join('')}</div>`
               : '';

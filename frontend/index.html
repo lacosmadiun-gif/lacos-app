@@ -849,10 +849,16 @@
                       <div class="ctitle">Daftar Bahan</div>
                       <div class="csub">Pilih bahan, mode qty, satuan pakai, dan cek HPP per baris.</div>
                     </div>
-                    <button class="btn btn-acc btn-sm" onclick="addRow()">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                      Tambah Bahan
-                    </button>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                      <button class="btn btn-ghost btn-sm" onclick="addCalcGroup()" title="Pisah jadi komponen (mis. Neonbox, Tiang) — tetap 1 produk">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="18" height="7" rx="1"/></svg>
+                        Tambah Komponen
+                      </button>
+                      <button class="btn btn-acc btn-sm" onclick="addRow()">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        Tambah Bahan
+                      </button>
+                    </div>
                   </div>
                   <div class="calc-row-head">
                     <span>Bahan</span>
