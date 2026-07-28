@@ -835,7 +835,7 @@
                   ? `Modal ${idrN(costs.beli)}${costs.qtyBeliSat ? ' | ' + costs.qtyBeliSat : ''}`
                   : 'Belum dihitung';
                 // Kategori (mat.j) jadi chip; harga & supplier (mat.s) jadi meta terstruktur.
-                const catChip = mat && mat.j ? `<span class="cir-chip">${esc(mat.j)}</span>` : '';
+                const catChip = mat && mat.j ? `<span class="cir-chip">${esc(mat.j)}</span>` : '<span class="cir-chip-ph" aria-hidden="true"></span>';
                 const priceStr = mat && (mat.h || mat.sh) ? 'Rp ' + idrN(mat.h || mat.sh) + '/' + mat.u : '';
                 const metaHtml = mat
                   ? `${priceStr ? `<span class="cir-price">${esc(priceStr)}</span>` : ''}${mat.s ? `<span class="cir-sup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>${esc(mat.s)}</span>` : ''}` || '<span class="cir-meta-ph">—</span>'

@@ -4570,8 +4570,8 @@
              Pemisah antar baris cukup garis rambut. */
           .calc-item-row {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) auto minmax(130px, auto);
-            gap: 14px;
+            grid-template-columns: minmax(0, 1fr) 210px 170px;
+            gap: 16px;
             align-items: center;
             padding: 7px 0;
             border-bottom: 1px solid var(--border);
@@ -4580,16 +4580,18 @@
 
           /* material zone */
           .cir-mat { min-width: 0; }
-          .cir-name-row { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; min-width: 0; }
-          .cir-name-row .mat-combo { flex: 0 0 280px; width: 280px; min-width: 0; }
+          .cir-name-row { display: grid; grid-template-columns: 270px 68px minmax(0, 1fr); gap: 10px; align-items: center; min-width: 0; }
+          .cir-name-row .mat-combo { min-width: 0; }
           .cir-chip {
-            flex: 0 0 68px; width: 68px; text-align: center; white-space: nowrap;
+            width: 68px; text-align: center; white-space: nowrap;
             font-size: 9px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
-            padding: 2px 5px; border-radius: 5px; box-sizing: border-box;
+            padding: 2px 4px; border-radius: 5px; box-sizing: border-box;
             background: var(--card); border: 1px solid var(--border2); color: var(--text2);
+            overflow: hidden; text-overflow: ellipsis; display: inline-block;
           }
+          .cir-chip-ph { width: 68px; height: 1px; visibility: hidden; display: inline-block; }
           /* Meta (harga + supplier) sebaris dgn nama bahan, terpisah & sejajar presisi */
-          .cir-meta { display: flex; align-items: center; gap: var(--space-10); flex: 1 1 0; min-width: 0; font-size: var(--fs-11); color: var(--text3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+          .cir-meta { display: flex; align-items: center; gap: var(--space-10); min-width: 0; font-size: var(--fs-11); color: var(--text3); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
           .cir-meta .cir-price { color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
           .cir-meta .cir-sup { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
           .cir-meta .cir-sup svg { flex-shrink: 0; opacity: .8; }
@@ -4601,7 +4603,7 @@
              bikin toggle+stepper+satuan kebaca sbg satu grup, tanpa lapisan border ketiga. */
           .cir-ctrl {
             display: flex; align-items: center; gap: var(--space-5);
-            justify-self: start; flex-shrink: 0;
+            justify-self: start; flex-shrink: 0; width: 210px;
           }
           .cir-modetog {
             width: 32px; height: 32px; flex-shrink: 0;
