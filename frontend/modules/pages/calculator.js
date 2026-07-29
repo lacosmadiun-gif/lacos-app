@@ -849,10 +849,12 @@
                 const modeTogHtml = showToggle
                   ? `<button type="button" class="cir-modetog${isAuto ? ' auto' : ''}" onclick="toggleRowMode(${r.id})" title="${isAuto ? 'Auto: qty ikut luas produk — klik untuk Manual' : 'Manual: ketik qty — klik untuk Auto (ikut luas)'}">${isAuto ? _linkSvg : _pencilSvg}</button>`
                   : '<span class="cir-modetog-spacer" aria-hidden="true"></span>';
-                const _dotsSvg = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="2" cy="2" r="0.9" fill="#ffffff"/><circle cx="5" cy="2" r="0.9" fill="#ffffff"/><circle cx="8" cy="2" r="0.9" fill="#ffffff"/><circle cx="2" cy="5" r="0.9" fill="#ffffff"/><circle cx="5" cy="5" r="0.9" fill="#ffffff"/><circle cx="8" cy="5" r="0.9" fill="#ffffff"/><circle cx="2" cy="8" r="0.9" fill="#ffffff"/><circle cx="5" cy="8" r="0.9" fill="#ffffff"/><circle cx="8" cy="8" r="0.9" fill="#ffffff"/></svg>`;
+                const _dotsSvg = `<svg class="cir-drag-dots" width="8" height="12" viewBox="0 0 8 12" fill="none"><circle cx="2.5" cy="2.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="2.5" r="0.95" fill="#ffffff"/><circle cx="2.5" cy="6.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="6.5" r="0.95" fill="#ffffff"/><circle cx="2.5" cy="10.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="10.5" r="0.95" fill="#ffffff"/></svg>`;
                 return `<div class="calc-item-row" data-row-id="${r.id}">
-      <div class="cir-drag-handle" title="Drag untuk atur urutan bahan" onpointerdown="calcRowDragHandleDown(event,${r.id})">
-        ${_dotsSvg}
+      <div class="cir-drag-zone" title="Drag untuk atur urutan bahan" onpointerdown="calcRowDragHandleDown(event,${r.id})">
+        <div class="cir-drag-handle">
+          ${_dotsSvg}
+        </div>
       </div>
       <div class="cir-mat">
         <div class="cir-name-row">
