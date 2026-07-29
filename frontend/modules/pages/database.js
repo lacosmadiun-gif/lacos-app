@@ -1,4 +1,4 @@
-﻿          // ── DATABASE ──
+          // ── DATABASE ──
           function buildPills() {
             document.getElementById('db-pills').innerHTML = [
               'semua',
@@ -150,9 +150,10 @@
             const grid = document.getElementById('dt-summary-grid');
             if (grid) grid.innerHTML = cards.join('');
 
+            const sm = (typeof smartMatch === 'function') ? smartMatch : ((t, k) => String(t || '').toLowerCase().includes(String(k || '').toLowerCase()));
             let list = M.filter(m => {
               const mj = dbF === 'semua' || m.j === dbF;
-              const ms = !dbSrch || [m.n, m.j, m.s].some(v => v && v.toLowerCase().includes(dbSrch.toLowerCase()));
+              const ms = !dbSrch || [m.n, m.j, m.s].some(v => v && sm(v, dbSrch));
               return mj && ms;
             });
             if (dbSortCol) list = [...list].sort((a, b) => {

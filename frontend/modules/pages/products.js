@@ -25,9 +25,10 @@
 
           function _legacyRProd() {
             const cont = document.getElementById('prod-cont');
-            const q = (_prodQ || '').toLowerCase().trim();
+            const q = (_prodQ || '').trim();
+            const sm = (typeof smartMatch === 'function') ? smartMatch : ((t, k) => String(t || '').toLowerCase().includes(String(k || '').toLowerCase()));
             const list = q
-              ? PRODUCTS.filter((p) => p.nama && p.nama.toLowerCase().includes(q))
+              ? PRODUCTS.filter((p) => (p.nama && sm(p.nama, q)) || (p.kode_produk && sm(p.kode_produk, q)) || (p.kategori && sm(p.kategori, q)))
               : PRODUCTS;
             const countEl = document.getElementById('prod-count');
             if (countEl)
@@ -174,12 +175,14 @@
             rProdFilterChips();
             const cont = document.getElementById('prod-cont');
             if (!cont) return;
-            const q = (_prodQ || '').toLowerCase().trim();
+            const q = (_prodQ || '').trim();
+            const sm = (typeof smartMatch === 'function') ? smartMatch : ((t, k) => String(t || '').toLowerCase().includes(String(k || '').toLowerCase()));
             let list = _prodKat ? PRODUCTS.filter(p => p.kategori === _prodKat) : [...PRODUCTS];
             if (q) {
               list = list.filter(p =>
-                (p.nama && p.nama.toLowerCase().includes(q)) ||
-                (p.kode_produk && p.kode_produk.toLowerCase().includes(q))
+                (p.nama && sm(p.nama, q)) ||
+                (p.kode_produk && sm(p.kode_produk, q)) ||
+                (p.kategori && sm(p.kategori, q))
               );
             }
             if (!list.length) {

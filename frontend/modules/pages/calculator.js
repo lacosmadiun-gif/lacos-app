@@ -684,12 +684,14 @@
           }
 
           function _mcItems(sel, q) {
-            const kw = (q || '').toLowerCase();
+            const kw = (q || '').trim();
+            const sm = (typeof smartMatch === 'function') ? smartMatch : ((t, k) => String(t || '').toLowerCase().includes(String(k || '').toLowerCase()));
             const all = kw
               ? M.filter(
                 (m) =>
-                  m.n.toLowerCase().includes(kw) ||
-                  (m.j && m.j.toLowerCase().includes(kw)),
+                  sm(m.n, kw) ||
+                  (m.j && sm(m.j, kw)) ||
+                  (m.s && sm(m.s, kw)),
               )
               : M;
             // Cap 80 awal agar render cepat; ketik untuk tampilkan lebih

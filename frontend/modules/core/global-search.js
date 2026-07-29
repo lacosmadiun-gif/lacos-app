@@ -18,8 +18,9 @@
           function gsSearch(q) {
             _gsIdx = -1;
             const el = document.getElementById('gs-results');
-            if (!q.trim()) { el.innerHTML = gsEmpty(); return; }
-            const kw = q.trim().toLowerCase();
+            if (!q || !q.trim()) { el.innerHTML = gsEmpty(); return; }
+            const kw = q.trim();
+            const sm = (typeof smartMatch === 'function') ? smartMatch : ((t, k) => String(t || '').toLowerCase().includes(String(k || '').toLowerCase()));
             const results = [];
 
             const GS_ICONS = {
@@ -32,8 +33,7 @@
 
             // Orders
             ORDERS.forEach((o) => {
-              const match = (o.nomor_order || '').toLowerCase().includes(kw)
-                || (o.customer_nama || '').toLowerCase().includes(kw);
+              const match = sm(o.nomor_order, kw) || sm(o.customer_nama, kw);
               if (match) results.push({
                 type: 'order',
                 label: o.nomor_order || '—',
@@ -45,7 +45,7 @@
 
             // Customers
             CUSTOMERS.forEach((c) => {
-              if ((c.nama || '').toLowerCase().includes(kw) || (c.telepon || '').toLowerCase().includes(kw)) {
+              if (sm(c.nama, kw) || sm(c.telepon, kw) || sm(c.alamat, kw)) {
                 results.push({
                   type: 'customer',
                   label: c.nama || '—',
@@ -58,7 +58,7 @@
 
             // Products
             PRODUCTS.forEach((p) => {
-              if ((p.nama || '').toLowerCase().includes(kw) || (p.kategori || '').toLowerCase().includes(kw)) {
+              if (sm(p.nama, kw) || sm(p.kategori, kw) || sm(p.kode_produk, kw)) {
                 results.push({
                   type: 'product',
                   label: p.nama || '—',
@@ -71,7 +71,7 @@
 
             // Materials
             M.forEach((m) => {
-              if ((m.n || '').toLowerCase().includes(kw) || (m.j || '').toLowerCase().includes(kw)) {
+              if (sm(m.n, kw) || sm(m.j, kw) || sm(m.s, kw)) {
                 results.push({
                   type: 'material',
                   label: m.n || '—',
@@ -84,7 +84,7 @@
 
             // Suppliers
             S.forEach((s) => {
-              if ((s.n || '').toLowerCase().includes(kw) || (s.c || '').toLowerCase().includes(kw)) {
+              if (sm(s.n, kw) || sm(s.c, kw) || sm(s.a, kw)) {
                 results.push({
                   type: 'supplier',
                   label: s.n || '—',

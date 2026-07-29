@@ -134,6 +134,34 @@
               .replace(/</g, '&lt;')
               .replace(/>/g, '&gt;');
           }
+
+          function smartMatch(text, query) {
+            if (!query || !String(query).trim()) return true;
+            if (!text) return false;
+
+            const tStr = String(text);
+            const qStr = String(query).trim();
+
+            const tLower = tStr.toLowerCase();
+            const qLower = qStr.toLowerCase();
+
+            if (tLower.includes(qLower)) return true;
+
+            const norm = (str) =>
+              str
+                .replace(/(\d+)\s*x\s*(\d+)/gi, '$1x$2 $1 x $2')
+                .replace(/(\d+)\s*(mm|cm|m|g|kg|pcs|lembar|pack|lbr|bks|ktk|box|rol|roll)\b/gi, '$1$2 $1 $2');
+
+            const tNorm = norm(tLower);
+            const qTokens = qLower.split(/\s+/).filter(Boolean);
+
+            return qTokens.every((tok) => {
+              if (tLower.includes(tok) || tNorm.includes(tok)) return true;
+              const tokNorm = norm(tok);
+              return tLower.includes(tokNorm) || tNorm.includes(tokNorm);
+            });
+          }
+          window.smartMatch = smartMatch;
           function formatTime(iso) {
             if (!iso) return '';
             const d = new Date(iso);
