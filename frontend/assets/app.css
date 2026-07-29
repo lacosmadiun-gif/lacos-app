@@ -4649,74 +4649,65 @@
           }
           .calc-item-row:last-child { border-bottom: none; }
 
-          /* Material & Control zones sit IN FRONT of the drag handle with background */
-          .cir-mat, .cir-ctrl, .cir-hpp {
-            position: relative;
-            z-index: 2;
-          }
-
-          /* Hit zone di sisi kiri row (hanya aktif bila kursor berada benar-benar di area dekat handle) */
-          .cir-drag-zone {
-            position: absolute;
-            left: -20px;
-            top: 0;
-            bottom: 0;
-            width: 44px;
-            z-index: 3;
-            cursor: grab;
-            touch-action: none;
-            user-select: none;
-            -webkit-user-select: none;
-          }
-          .cir-drag-zone:active {
-            cursor: grabbing;
-          }
-
           /* Handle Drag Merah + 2x3 Titik Putih.
-             z-index: 1 (DI BAWAH CONTENT ROW), sliding keluar dari bawah row (kanan ke kiri). */
+             Menggunakan hit area ::before di sisi kiri row agar HANYA aktif bila kursor berada benar-benar di dekat sisi kiri. */
           .cir-drag-handle {
             position: absolute;
-            left: 4px;
+            left: -14px;
             top: 50%;
-            width: 16px;
+            width: 18px;
             height: 28px;
             background: var(--accent, #e8293a);
             border-radius: 6px 2px 2px 6px;
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1;
-            box-shadow: -2px 2px 8px rgba(232, 41, 58, 0.35);
+            cursor: grab;
+            z-index: 10;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            box-shadow: -2px 2px 10px rgba(232, 41, 58, 0.4);
             opacity: 0;
-            /* Kanan ke kiri dari BAWAH row: mulai dari translateX(24px) (tersembunyi rapat di bawah .cir-mat)
-               dan bergeser ke translateX(0) (muncul mengintip ke kiri luar row) */
-            transform: translateY(-50%) translateX(24px);
+            /* Animasi kanan-ke-kiri: mulai tersembunyi dari translateX(14px) bergeser ke translateX(0) */
+            transform: translateY(-50%) translateX(14px);
             transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
                         transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
                         background-color 0.15s ease,
                         box-shadow 0.15s ease;
-            pointer-events: none;
           }
 
-          /* Handle HANYA muncul saat kursor mendekati area zone / hover handle */
-          .cir-drag-zone:hover .cir-drag-handle,
+          /* Area pemicu hover (hit area) meluas ke kiri agar mudah disentuh kursor saat mendekat */
+          .cir-drag-handle::before {
+            content: '';
+            position: absolute;
+            inset: -6px -10px -6px -24px;
+            z-index: 1;
+          }
+
+          /* Handle HANYA muncul saat kursor mendekati sisi kiri (hit area handle) */
           .cir-drag-handle:hover,
           .cir-drag-handle.is-dragging {
             opacity: 1;
             transform: translateY(-50%) translateX(0);
           }
 
-          .cir-drag-zone:hover .cir-drag-handle {
+          .cir-drag-handle:hover {
             background: #dc2626;
-            box-shadow: -3px 3px 12px rgba(232, 41, 58, 0.5);
+            box-shadow: -3px 3px 14px rgba(232, 41, 58, 0.55);
+          }
+
+          .cir-drag-handle:active {
+            cursor: grabbing;
+            transform: translateY(-50%) translateX(0) scale(1.08);
           }
 
           /* Ghost row placeholder saat baris sedang ditarik */
           .calc-item-row.is-dragging-src {
-            background: color-mix(in srgb, var(--accent) 8%, transparent) !important;
-            border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent) !important;
+            background: color-mix(in srgb, var(--accent) 9%, transparent) !important;
+            border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, transparent) !important;
             border-radius: 6px !important;
-            opacity: 0.6 !important;
+            opacity: 0.65 !important;
           }
           .calc-item-row.is-dragging-src * {
             opacity: 0.35 !important;

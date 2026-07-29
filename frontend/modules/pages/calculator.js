@@ -851,10 +851,8 @@
                   : '<span class="cir-modetog-spacer" aria-hidden="true"></span>';
                 const _dotsSvg = `<svg class="cir-drag-dots" width="8" height="12" viewBox="0 0 8 12" fill="none"><circle cx="2.5" cy="2.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="2.5" r="0.95" fill="#ffffff"/><circle cx="2.5" cy="6.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="6.5" r="0.95" fill="#ffffff"/><circle cx="2.5" cy="10.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="10.5" r="0.95" fill="#ffffff"/></svg>`;
                 return `<div class="calc-item-row" data-row-id="${r.id}">
-      <div class="cir-drag-zone" title="Drag untuk atur urutan bahan" onpointerdown="calcRowDragHandleDown(event,${r.id})">
-        <div class="cir-drag-handle">
-          ${_dotsSvg}
-        </div>
+      <div class="cir-drag-handle" title="Drag untuk atur urutan bahan" onpointerdown="calcRowDragHandleDown(event,${r.id})">
+        ${_dotsSvg}
       </div>
       <div class="cir-mat">
         <div class="cir-name-row">
