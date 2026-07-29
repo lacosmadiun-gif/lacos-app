@@ -4649,13 +4649,27 @@
           }
           .calc-item-row:last-child { border-bottom: none; }
 
+          /* Field material, control, & HPP berada di LAYER ATAS (z-index: 2) dengan background kartu */
+          .cir-mat {
+            position: relative;
+            z-index: 2;
+            min-width: 0;
+            background: var(--card);
+          }
+          .cir-ctrl, .cir-hpp {
+            position: relative;
+            z-index: 2;
+          }
+
           /* Handle Drag Merah + 2x3 Titik Putih.
-             Menggunakan hit area ::before di sisi kiri row agar HANYA aktif bila kursor berada benar-benar di dekat sisi kiri. */
+             z-index: 1 (DI BAWAH FIELD MATERIAL PICKER).
+             Default (tersembunyi): terselip rapat di bawah field material (translateX(22px)).
+             Hover (kursor mendekat): meluncur ke kiri dari bawah field material (translateX(-14px))! */
           .cir-drag-handle {
             position: absolute;
-            left: -14px;
+            left: 0;
             top: 50%;
-            width: 18px;
+            width: 16px;
             height: 28px;
             background: var(--accent, #e8293a);
             border-radius: 6px 2px 2px 6px;
@@ -4663,33 +4677,30 @@
             align-items: center;
             justify-content: center;
             cursor: grab;
-            z-index: 10;
-            touch-action: none;
-            user-select: none;
-            -webkit-user-select: none;
-            box-shadow: -2px 2px 10px rgba(232, 41, 58, 0.4);
+            z-index: 1; /* Di bawah .cir-mat (z-index: 2) */
+            box-shadow: -2px 2px 8px rgba(232, 41, 58, 0.35);
             opacity: 0;
-            /* Animasi kanan-ke-kiri: mulai tersembunyi dari translateX(14px) bergeser ke translateX(0) */
-            transform: translateY(-50%) translateX(14px);
+            /* Slide kanan ke kiri dari BAWAH field: mulai terselip rapat di bawah .cir-mat (translateX(22px)) */
+            transform: translateY(-50%) translateX(22px);
             transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
                         transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
                         background-color 0.15s ease,
                         box-shadow 0.15s ease;
           }
 
-          /* Area pemicu hover (hit area) meluas ke kiri agar mudah disentuh kursor saat mendekat */
+          /* Hit area ::before meluas ke kiri agar pemicu hover aktif saat kursor mendekati ujung kiri */
           .cir-drag-handle::before {
             content: '';
             position: absolute;
-            inset: -6px -10px -6px -24px;
-            z-index: 1;
+            inset: -6px -10px -6px -28px;
+            z-index: 3;
           }
 
-          /* Handle HANYA muncul saat kursor mendekati sisi kiri (hit area handle) */
+          /* Handle meluncur ke kiri keluar dari bawah field material saat kursor mendekati sisi kiri */
           .cir-drag-handle:hover,
           .cir-drag-handle.is-dragging {
             opacity: 1;
-            transform: translateY(-50%) translateX(0);
+            transform: translateY(-50%) translateX(-14px);
           }
 
           .cir-drag-handle:hover {
@@ -4699,18 +4710,21 @@
 
           .cir-drag-handle:active {
             cursor: grabbing;
-            transform: translateY(-50%) translateX(0) scale(1.08);
+            transform: translateY(-50%) translateX(-14px) scale(1.08);
           }
 
-          /* Ghost row placeholder saat baris sedang ditarik */
+          /* Ghost row placeholder BERSIH & BLANK saat baris sedang ditarik */
           .calc-item-row.is-dragging-src {
-            background: color-mix(in srgb, var(--accent) 9%, transparent) !important;
-            border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, transparent) !important;
-            border-radius: 6px !important;
-            opacity: 0.65 !important;
+            background: color-mix(in srgb, var(--accent) 7%, transparent) !important;
+            border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent) !important;
+            border-radius: 8px !important;
+            min-height: 42px !important;
+            box-sizing: border-box !important;
           }
+          /* Sembunyikan seluruh isi teks & tombol di slot asal agar menjadi ghost placeholder yang bersih */
           .calc-item-row.is-dragging-src * {
-            opacity: 0.35 !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
             pointer-events: none !important;
           }
 
