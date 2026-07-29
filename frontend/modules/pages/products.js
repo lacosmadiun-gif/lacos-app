@@ -338,7 +338,7 @@
               total_cost_beli: _m(totalCostBeli),
             };
             const fname = (p.nama || 'produk').replace(/[^a-zA-Z0-9]/g, '-').replace(/-+/g, '-') + '-laporan.pdf';
-            await generatePdf('laporan_produk', data, fname);
+            await _exportProdPDFLegacy(id);
           }
           async function _exportProdPDFLegacy(id) {
             const p = PRODUCTS.find((x) => x.id === id);
