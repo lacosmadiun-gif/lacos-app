@@ -4718,15 +4718,13 @@
             transform: translateY(-50%) translateX(-14px) scale(1.05);
           }
 
-          /* Ghost row placeholder BERSIH & BLANK saat baris sedang ditarik */
+          /* Baris asal saat ditarik: sepenuhnya transparan tanpa garis putus-putus */
           .calc-item-row.is-dragging-src {
-            background: color-mix(in srgb, var(--accent) 7%, transparent) !important;
-            border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent) !important;
-            border-radius: 8px !important;
-            min-height: 42px !important;
-            box-sizing: border-box !important;
+            background: transparent !important;
+            border: none !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
           }
-          /* Sembunyikan seluruh isi teks & tombol di slot asal agar menjadi ghost placeholder yang bersih */
           .calc-item-row.is-dragging-src * {
             visibility: hidden !important;
             opacity: 0 !important;
