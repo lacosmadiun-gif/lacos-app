@@ -4638,6 +4638,18 @@
              kartu Daftar Bahan (atau section komponen). Sebelumnya tiap baris berkartu,
              jadi chrome-nya bertumpuk (kartu > kartu > kotak kontrol) dan terasa bulky.
              Pemisah antar baris cukup garis rambut. */
+          /* Sorot Kata Kunci Pencarian (Soft Red Highlight) */
+          .sh-hl {
+            background: color-mix(in srgb, var(--accent, #e8293a) 20%, transparent);
+            color: var(--accent, #e8293a);
+            padding: 1px 4px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-style: normal;
+            display: inline-block;
+            line-height: 1.2;
+          }
+
           .calc-item-row {
             position: relative;
             display: grid;

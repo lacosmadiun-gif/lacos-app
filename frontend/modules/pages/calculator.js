@@ -705,11 +705,13 @@
             return (
               show
                 .map((m) => {
+                  const hl = (typeof highlightMatch === 'function') ? highlightMatch : esc;
                   const sub = [m.j, m.s, m.h ? idrN(m.h) + '/' + m.u : '']
                     .filter(Boolean)
                     .join(' · ');
+                  const nameHtml = kw ? hl(m.n, kw) : esc(m.n);
                   return `<div class="mc-item${m.n === sel ? ' sel' : ''}" data-v="${esc(m.n)}" onclick="mcPick(this.dataset.v)">
-      <div class="mc-iname">${esc(m.n)}</div>${sub ? `<div class="mc-isub">${esc(sub)}</div>` : ''}
+      <div class="mc-iname">${nameHtml}</div>${sub ? `<div class="mc-isub">${esc(sub)}</div>` : ''}
     </div>`;
                 })
                 .join('') + more

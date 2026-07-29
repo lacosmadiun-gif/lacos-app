@@ -135,6 +135,25 @@
               .replace(/>/g, '&gt;');
           }
 
+          // Kamus Sinonim & Singkatan Percetakan/Manufaktur (QoL Search Engine)
+          const PRINTING_SYNONYMS = [
+            ['stiker', 'sticker', 'stikres'],
+            ['akrilik', 'acrylic', 'mc'],
+            ['banner', 'flexi', 'spanduk', 'mmt'],
+            ['vandel', 'plakat', 'trophy', 'tropy'],
+            ['nota', 'kwitansi', 'invoice', 'bon'],
+            ['kaos', 'tshirt', 't-shirt', 'baju'],
+            ['neonbox', 'neon box'],
+            ['huruf timbul', 'letter', 'channel letter'],
+          ];
+
+          function _getSynonyms(tok) {
+            const t = String(tok || '').toLowerCase();
+            if (!t) return [t];
+            const group = PRINTING_SYNONYMS.find(g => g.some(s => s.toLowerCase() === t));
+            return group ? group.map(s => s.toLowerCase()) : [t];
+          }
+
           function smartMatch(text, query) {
             if (!query || !String(query).trim()) return true;
             if (!text) return false;
@@ -156,12 +175,47 @@
             const qTokens = qLower.split(/\s+/).filter(Boolean);
 
             return qTokens.every((tok) => {
-              if (tLower.includes(tok) || tNorm.includes(tok)) return true;
-              const tokNorm = norm(tok);
-              return tLower.includes(tokNorm) || tNorm.includes(tokNorm);
+              const syns = _getSynonyms(tok);
+              return syns.some((s) => {
+                if (tLower.includes(s) || tNorm.includes(s)) return true;
+                const tokNorm = norm(s);
+                return tLower.includes(tokNorm) || tNorm.includes(tokNorm);
+              });
             });
           }
           window.smartMatch = smartMatch;
+
+          function highlightMatch(text, query) {
+            if (!text) return '';
+            const rawStr = String(text);
+            if (!query || !String(query).trim()) return escapeHtml(rawStr);
+
+            const qTokens = String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
+            if (!qTokens.length) return escapeHtml(rawStr);
+
+            const patterns = new Set();
+            qTokens.forEach((tok) => {
+              _getSynonyms(tok).forEach((s) => {
+                if (s && s.length >= 1) patterns.add(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+              });
+            });
+
+            const sortedPatterns = Array.from(patterns).sort((a, b) => b.length - a.length);
+            if (!sortedPatterns.length) return escapeHtml(rawStr);
+
+            const regex = new RegExp(`(${sortedPatterns.join('|')})`, 'gi');
+            const parts = rawStr.split(regex);
+            return parts
+              .map((part) => {
+                if (!part) return '';
+                if (regex.test(part)) {
+                  return `<mark class="sh-hl">${escapeHtml(part)}</mark>`;
+                }
+                return escapeHtml(part);
+              })
+              .join('');
+          }
+          window.highlightMatch = highlightMatch;
           function formatTime(iso) {
             if (!iso) return '';
             const d = new Date(iso);

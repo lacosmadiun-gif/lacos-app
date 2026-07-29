@@ -164,6 +164,8 @@
             const hasK = m => (m.v1 && m.u1) || (m.v2 && m.u2);
             const hasSup = m => Array.isArray(m.sup) && m.sup.length > 0;
             const expandable = m => hasK(m) || hasSup(m);
+            const hl = (typeof highlightMatch === 'function') ? highlightMatch : esc;
+
             // Mobile card list — dirender berdampingan dengan tabel; CSS yang toggle.
             // Klik card = buka context menu yang sama dengan tombol dots (edit/hapus/dll).
             const dbCardsHtml = list.map((m) => {
@@ -185,9 +187,10 @@
               if (!isJasa && m.sq != null && m.sq < 0) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(239,68,68,.18);color:#ef4444;font-weight:700">Minus</span>`);
               else if (isLow) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
               if (ageBadge) tags.push(ageBadge);
+              const nameHtml = dbSrch ? hl(m.n, dbSrch) : esc(m.n);
               return `<div class="mcard" onclick="openCtx(event,${idx},'mat')">
                 <div class="mcard-row1">
-                  <div class="mcard-cust">${esc(m.n)}<span class="mcard-ono">${esc(m.j || '-')}${m.s ? ' · ' + esc(m.s) : ''}</span></div>
+                  <div class="mcard-cust">${nameHtml}<span class="mcard-ono">${esc(m.j || '-')}${m.s ? ' · ' + esc(m.s) : ''}</span></div>
                   <span class="badge ${getBadge(m.j)}">${m.j || '-'}</span>
                 </div>
                 <div class="mcard-kv"><span class="k">Harga Beli</span><span class="v num">${hargaTxt}</span></div>
@@ -220,9 +223,6 @@
                     ${konvHtml ? `<div>${konvHtml}</div>` : ''}
                   </td></tr>`
                 : '';
-              // Bug #2 (opsi A): kolom Harga tampilkan harga supplier default (aktual) jika ada;
-              // harga_beli tetap acuan quoting internal, tapi subline "acuan" dihilangkan
-              // karena noise saat list data numpuk.
               const hargaCell = m.sh != null
                 ? `<td class="tdr"><span style="font-weight:700">${idrN(m.sh)}</span></td>`
                 : `<td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--warning);font-weight:700">?</span>'}</td>`;
@@ -247,9 +247,10 @@
                 </td>`;
               }
 
+              const nameHtml = dbSrch ? hl(m.n, dbSrch) : esc(m.n);
               return `<tr>
                 <td style="color:var(--text3)">${i + 1}</td>
-                <td class="tdn">${esc(m.n)}</td>
+                <td class="tdn">${nameHtml}</td>
                 <td><span class="badge ${getBadge(m.j)}">${m.j || '-'}</span></td>
                 <td>${m.s ? esc(m.s) : '<span style="color:var(--text3)">-</span>'}</td>
                 ${hargaCell}

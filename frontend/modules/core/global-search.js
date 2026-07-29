@@ -95,6 +95,8 @@
               }
             });
 
+            const hl = (typeof highlightMatch === 'function') ? highlightMatch : esc;
+
             if (!results.length) {
               el.innerHTML = `<div style="padding:24px 16px;text-align:center;color:var(--text3);font-size:12px">Tidak ada hasil untuk "<strong>${esc(q)}</strong>"</div>`;
               return;
@@ -105,11 +107,12 @@
                 style="display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .15s">
                 <span style="flex-shrink:0;color:var(--text3)">${GS_ICONS[r.type] || ''}</span>
                 <div style="flex:1;min-width:0">
-                  <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
-                  <div style="font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.sub)}</div>
+                  <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${hl(r.label, kw)}</div>
+                  <div style="font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${hl(r.sub, kw)}</div>
                 </div>
-                <span style="font-size:10px;padding:2px 8px;border-radius:10px;background:var(--card2);color:var(--text3);flex-shrink:0">${esc(r.badge)}</span>
-              </div>`).join('');
+                <span style="flex-shrink:0;font-size:10px;padding:2px 8px;border-radius:10px;background:var(--card2);color:var(--text2);font-weight:600">${esc(r.badge)}</span>
+              </div>
+            `).join('');
 
             // Store results for keyboard nav
             el._results = results;
