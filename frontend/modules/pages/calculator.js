@@ -923,7 +923,7 @@
               background: var(--card);
               border: 1.5px solid var(--accent);
               border-radius: 8px;
-              box-shadow: 0 12px 32px rgba(232, 41, 58, 0.28), 0 4px 12px rgba(0,0,0,0.3);
+              box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
               opacity: 0.96;
               transform: scale(1.02);
               transition: transform 0.1s ease, box-shadow 0.1s ease;

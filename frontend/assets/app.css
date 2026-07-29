@@ -4667,7 +4667,8 @@
           /* Handle Drag Merah + 2x3 Titik Putih.
              z-index: 1 (DI BAWAH FIELD MATERIAL PICKER .mc-trigger).
              Tinggi: 34px (SAMA PERSIS dengan tinggi field material picker).
-             Lebar diperpanjang ke kanan (width: 32px) agar mengisi corner/radius 6px field material saat meluncur keluar. */
+             Lebar diperpanjang ke kanan (width: 32px) agar mengisi corner/radius 6px field material saat meluncur keluar.
+             TANPA EFEK GLOW (box-shadow: none). */
           .cir-drag-handle {
             position: absolute;
             left: 0;
@@ -4683,14 +4684,13 @@
             box-sizing: border-box;
             cursor: grab;
             z-index: 1; /* Di bawah .mc-trigger (z-index: 2) */
-            box-shadow: -2px 2px 8px rgba(232, 41, 58, 0.35);
+            box-shadow: none;
             opacity: 0;
             /* Slide kanan ke kiri dari BAWAH field: terselip rapat di bawah .mc-trigger (translateX(24px)) */
             transform: translateY(-50%) translateX(24px);
             transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
                         transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-                        background-color 0.15s ease,
-                        box-shadow 0.15s ease;
+                        background-color 0.15s ease;
           }
 
           /* Hit area ::before meluas ke kiri agar pemicu hover aktif saat kursor mendekati ujung kiri */
@@ -4710,7 +4710,7 @@
 
           .cir-drag-handle:hover {
             background: #dc2626;
-            box-shadow: -3px 3px 14px rgba(232, 41, 58, 0.55);
+            box-shadow: none;
           }
 
           .cir-drag-handle:active {
