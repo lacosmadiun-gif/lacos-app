@@ -1228,7 +1228,7 @@
             document.getElementById('calc-nama').value = t.nama || '';
             document.getElementById('calc-lebar').value = t.lebar || '';
             document.getElementById('calc-tinggi').value = t.tinggi || '';
-            calcRows = (t.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            calcRows = (t.items || []).filter((it) => it && it.nama && it.nama.trim() !== '').map((it) => ({ ...it, id: calcRId++ }));
             onDimensiChange();
             cModal('mo-tmpl');
             toast('Template dimuat');
@@ -1240,7 +1240,7 @@
             document.getElementById('calc-nama').value = (t.nama || '') + ' - Copy';
             document.getElementById('calc-lebar').value = t.lebar || '';
             document.getElementById('calc-tinggi').value = t.tinggi || '';
-            calcRows = (t.items || []).map((it) => ({ ...it, id: calcRId++ }));
+            calcRows = (t.items || []).filter((it) => it && it.nama && it.nama.trim() !== '').map((it) => ({ ...it, id: calcRId++ }));
             onDimensiChange();
             cModal('mo-tmpl');
             toast('Duplikat — edit lalu simpan');
@@ -1269,7 +1269,7 @@
             // membuka produk lama itu ringkasan (nama + subtotal per komponen), bukan
             // semua bahan sekaligus. Satu komponen saja → langsung dibuka.
             if (calcGroups.length === 1) _calcGrupOpen.add(calcGroups[0].id);
-            calcRows = (p.items || []).map((it) => {
+            calcRows = (p.items || []).filter((it) => it && it.nama && it.nama.trim() !== '').map((it) => {
               const mat = !it.mat_id ? M.find((m) => m.n === it.nama) : null;
               return {
                 ...it,
@@ -1307,6 +1307,11 @@
           }
           let _tmplEditId = null;
           async function doSaveTemplate() {
+            const validRows = calcRows.filter((r) => r && r.nama && r.nama.trim() !== '');
+            if (!validRows.length) {
+              toast('Pilih bahan terlebih dahulu pada baris yang ada', 'error');
+              return;
+            }
             const nama = document.getElementById('tmpl-save-nama').value.trim();
             if (!nama) {
               toast('Nama wajib diisi', 'error');
@@ -1320,7 +1325,7 @@
               lebar: getLebar() || null,
               tinggi: getTinggi() || null,
               jumlah_pcs: getPcs(),
-              items: calcRows.map(({ id, ...r }) => r),
+              items: validRows.map(({ id, ...r }) => r),
             };
             try {
               // Jika nama berubah dari template yang di-load → buat baru, bukan update

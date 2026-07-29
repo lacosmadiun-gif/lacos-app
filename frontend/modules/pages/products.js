@@ -797,8 +797,9 @@
           let _calcPendingSave = null;
 
           function _buildUmumSavePayload() {
-            if (!calcRows.length) {
-              toast('Tambahkan bahan dulu', 'error');
+            const validRows = calcRows.filter((r) => r && r.nama && r.nama.trim() !== '');
+            if (!validRows.length) {
+              toast('Pilih bahan terlebih dahulu pada baris yang ada', 'error');
               return null;
             }
             const nama = document.getElementById('calc-nama').value.trim();
@@ -806,7 +807,7 @@
             // grupId cuma id lokal kalkulator — yang disimpan ke produk NAMA komponennya
             // (`grup`), biar breakdown tetap kepisah walau produk dibuka ulang / diedit
             // dari device lain. Item tanpa komponen → grup '' (perilaku lama).
-            const items = calcRows.map(({ id, grupId, ...r }) => {
+            const items = validRows.map(({ id, grupId, ...r }) => {
               const c = calcRowCosts(r);
               totalProp += c.prop || 0;
               return {
@@ -1305,20 +1306,22 @@
             const kode_produk = document.getElementById('prod-edit-kode')?.value.trim() || null;
             const is_service = !!(document.getElementById('prod-edit-is-service')?.checked);
             const service_type = is_service ? (document.getElementById('prod-edit-service-type')?.value || 'in-house') : null;
+            const rawItems = _editRows.length ? _editRows : (p.items || []);
+            const validItems = rawItems.filter((r) => r && r.nama && r.nama.trim() !== '');
             const payload = {
               nama,
               kategori,
               kode_produk,
               lebar: p.lebar,
               tinggi: p.tinggi,
-              hpp: p.hpp,
+              hpp: parseFloat(document.getElementById('prod-edit-hpp-display')?.dataset?.hpp) || p.hpp,
               harga_jual: hjInput,
               jumlah_pcs: p.jumlah_pcs,
               foto_url,
               pricing_model,
               is_service,
               service_type,
-              items: p.items,
+              items: validItems.map(({ id, ...r }) => r),
             };
             try {
               const s = await api('PUT', `/products/${_prodDetailId}`, payload);
