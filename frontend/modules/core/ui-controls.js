@@ -290,13 +290,18 @@
           function _qcPlace() {
             if (!_qcInput || !_qcTrig) return;
             const r = _qcInput.getBoundingClientRect();
-            // Trigger ditaruh DI LUAR tepi kanan field: tidak menutupi isi field dan
-            // tidak butuh padding tambahan, jadi layout field mana pun tak berubah.
+            // Trigger nempel di POJOK KANAN ATAS field — titik tengahnya jatuh persis
+            // di sudut, jadi setengah menumpuk ke dalam & setengah menggantung keluar.
+            // Nilai di tengah field tetap kebaca, dan layout field tak perlu diubah.
             const TW = 22;
-            let tx = r.right + 4;
-            if (tx + TW > window.innerWidth - 6) tx = r.right - TW - 4; // mepet layar → masuk ke dalam
+            let tx = r.right - TW / 2;
+            let ty = r.top - TW / 2;
+            // Jangan keluar viewport (field mepet tepi kanan / baris paling atas).
+            if (tx + TW > window.innerWidth - 6) tx = window.innerWidth - TW - 6;
+            if (tx < 4) tx = 4;
+            if (ty < 4) ty = 4;
             _qcTrig.style.left = Math.round(tx) + 'px';
-            _qcTrig.style.top = Math.round(r.top + (r.height - TW) / 2) + 'px';
+            _qcTrig.style.top = Math.round(ty) + 'px';
             if (_qcPop.classList.contains('on')) {
               const pw = _qcPop.offsetWidth || 252, ph = _qcPop.offsetHeight || 210;
               let x = Math.max(8, Math.min(r.left, window.innerWidth - pw - 8));
@@ -307,9 +312,10 @@
             }
           }
 
-          // Trigger mengambang 4px di luar tepi field, jadi kursor sempat melewati celah
-          // kosong sebelum sampai ke tombol. Tanpa jeda, mouseout di field keburu
-          // menyembunyikannya dan tombol jadi mustahil diklik lewat hover.
+          // Trigger menumpuk di sudut field, jadi kursor tak perlu menyeberangi celah
+          // kosong untuk mencapainya. Jeda 220ms + cek :hover di _qcHideTrigger tetap
+          // dipertahankan supaya bagian tombol yang menggantung di luar field juga
+          // tetap bisa diklik tanpa keburu hilang oleh mouseout.
           let _qcHideT = null;
           function _qcShowTrigger(inp) {
             if (_qcPop && _qcPop.classList.contains('on')) return; // popover kebuka → jangan pindah
