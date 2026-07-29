@@ -145,6 +145,7 @@
             ['kaos', 'tshirt', 't-shirt', 'baju'],
             ['neonbox', 'neon box'],
             ['huruf timbul', 'letter', 'channel letter'],
+            ['inch', 'in', 'inci', 'inche', 'inches', '"'],
           ];
 
           function _getSynonyms(tok) {
@@ -168,8 +169,9 @@
 
             const norm = (str) =>
               str
+                .replace(/(\d+)\s*["”']/g, '$1inch $1 inch $1"')
                 .replace(/(\d+)\s*x\s*(\d+)/gi, '$1x$2 $1 x $2')
-                .replace(/(\d+)\s*(mm|cm|m|g|kg|pcs|lembar|pack|lbr|bks|ktk|box|rol|roll)\b/gi, '$1$2 $1 $2');
+                .replace(/(\d+)\s*(inch|in|inci|inches|mm|cm|m|gsm|ply|gr|g|kg|pcs|lembar|lbr|pack|pck|bks|ktk|box|rol|roll|liter|ml|v|w|a|hz|k|oz|pt|px)\b/gi, '$1$2 $1 $2');
 
             const tNorm = norm(tLower);
             const qTokens = qLower.split(/\s+/).filter(Boolean);
