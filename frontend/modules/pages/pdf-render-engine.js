@@ -351,9 +351,64 @@
               const { jsPDF } = window.jspdf;
               const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
               const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
-              const imgH = (canvas.height * pw) / canvas.width;
-              let yOff = 0;
-              while (yOff < imgH) { if (yOff > 0) pdf.addPage(); pdf.addImage(imgData, 'JPEG', 0, -yOff, pw, imgH); yOff += ph; }
+              const pxPerMm = canvas.width / pw;
+              const pageCanvasH = ph * pxPerMm;
+
+              if (canvas.height <= pageCanvasH) {
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                pdf.addImage(imgData, 'JPEG', 0, 0, pw, (canvas.height * pw) / canvas.width);
+              } else {
+                const containerRect = el.getBoundingClientRect();
+                const breakableEls = Array.from(el.querySelectorAll('tr, .breakdown-row, hr, div, table, p, h1, h2, h3'));
+                const elementBoundaries = breakableEls.map(elem => {
+                  const rect = elem.getBoundingClientRect();
+                  const top = (rect.top - containerRect.top) * (canvas.height / containerRect.height);
+                  const bottom = (rect.bottom - containerRect.top) * (canvas.height / containerRect.height);
+                  return { top, bottom, height: bottom - top };
+                }).filter(b => b.height > 0 && b.height < pageCanvasH);
+
+                let currentY = 0;
+                let pageIdx = 0;
+
+                while (currentY < canvas.height - 5) {
+                  if (pageIdx > 0) pdf.addPage();
+                  let targetY = currentY + pageCanvasH;
+                  let breakY = targetY;
+
+                  if (targetY < canvas.height) {
+                    const crossingElem = elementBoundaries.find(b => b.top > currentY + (pageCanvasH * 0.4) && b.top < targetY && b.bottom > targetY);
+                    if (crossingElem) {
+                      breakY = crossingElem.top;
+                    } else {
+                      const fittingElems = elementBoundaries.filter(b => b.top >= currentY && b.bottom <= targetY);
+                      if (fittingElems.length > 0) {
+                        const maxBottom = Math.max(...fittingElems.map(b => b.bottom));
+                        if (maxBottom > currentY + (pageCanvasH * 0.5)) {
+                          breakY = maxBottom;
+                        }
+                      }
+                    }
+                  } else {
+                    breakY = canvas.height;
+                  }
+
+                  const sliceH = Math.max(1, Math.min(breakY - currentY, canvas.height - currentY));
+                  const sliceCanvas = document.createElement('canvas');
+                  sliceCanvas.width = canvas.width;
+                  sliceCanvas.height = sliceH;
+                  const ctx = sliceCanvas.getContext('2d');
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+                  ctx.drawImage(canvas, 0, currentY, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+
+                  const sliceImgData = sliceCanvas.toDataURL('image/jpeg', 0.95);
+                  const slicePdfH = (sliceH * pw) / canvas.width;
+                  pdf.addImage(sliceImgData, 'JPEG', 0, 0, pw, slicePdfH);
+
+                  currentY = breakY;
+                  pageIdx++;
+                }
+              }
               if (opts.extraImages?.length) {
                 for (const { url, name } of opts.extraImages) {
                   try {
