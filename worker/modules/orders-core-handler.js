@@ -376,7 +376,11 @@ export function createOrdersCoreHandler({
             const multiplier = Number(item.qty) || 1;
             for (const row of bom) {
               if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor' || isJasaUnit(row.satuan)) continue;
-              const mat = matById.get(row.material_id || row.ref_id) || matByName.get((row.nama || '').toLowerCase());
+              // mat_id = field yang benar-benar disimpan kalkulator ke BOM produk.
+              // Tanpa ini lookup by-id selalu meleset dan deduksi stok jatuh ke
+              // pencocokan nama — bahan yang di-rename lolos tanpa dikurangi stoknya.
+              // Samakan dgn purchase-handler.js & order-material-audit-handler.js.
+              const mat = matById.get(row.mat_id || row.material_id || row.ref_id) || matByName.get((row.nama || '').toLowerCase());
               if (!mat) continue;
               addNeed(mat, convertQtyToBase((Number(row.qty) || 0) * multiplier, row.satuan, mat));
             }
