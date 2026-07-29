@@ -4649,12 +4649,15 @@
           }
           .calc-item-row:last-child { border-bottom: none; }
 
-          /* Field material, control, & HPP berada di LAYER ATAS (z-index: 2) dengan background kartu */
+          /* Field material, control, & HPP berada di LAYER ATAS (z-index: 2) */
           .cir-mat {
             position: relative;
             z-index: 2;
             min-width: 0;
-            background: var(--card);
+          }
+          .cir-name-row {
+            position: relative;
+            z-index: 2;
           }
           .cir-ctrl, .cir-hpp {
             position: relative;
@@ -4662,26 +4665,28 @@
           }
 
           /* Handle Drag Merah + 2x3 Titik Putih.
-             z-index: 1 (DI BAWAH FIELD MATERIAL PICKER).
-             Default (tersembunyi): terselip rapat di bawah field material (translateX(22px)).
-             Hover (kursor mendekat): meluncur ke kiri dari bawah field material (translateX(-14px))! */
+             z-index: 1 (DI BAWAH FIELD MATERIAL PICKER .mc-trigger).
+             Tinggi: 34px (SAMA PERSIS dengan tinggi field material picker).
+             Lebar diperpanjang ke kanan (width: 32px) agar mengisi corner/radius 6px field material saat meluncur keluar. */
           .cir-drag-handle {
             position: absolute;
             left: 0;
             top: 50%;
-            width: 16px;
-            height: 28px;
+            width: 32px;
+            height: 34px;
             background: var(--accent, #e8293a);
-            border-radius: 6px 2px 2px 6px;
+            border-radius: 6px 0 0 6px;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start;
+            padding-left: 3px;
+            box-sizing: border-box;
             cursor: grab;
-            z-index: 1; /* Di bawah .cir-mat (z-index: 2) */
+            z-index: 1; /* Di bawah .mc-trigger (z-index: 2) */
             box-shadow: -2px 2px 8px rgba(232, 41, 58, 0.35);
             opacity: 0;
-            /* Slide kanan ke kiri dari BAWAH field: mulai terselip rapat di bawah .cir-mat (translateX(22px)) */
-            transform: translateY(-50%) translateX(22px);
+            /* Slide kanan ke kiri dari BAWAH field: terselip rapat di bawah .mc-trigger (translateX(24px)) */
+            transform: translateY(-50%) translateX(24px);
             transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
                         transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
                         background-color 0.15s ease,
@@ -4692,11 +4697,11 @@
           .cir-drag-handle::before {
             content: '';
             position: absolute;
-            inset: -6px -10px -6px -28px;
+            inset: -4px -10px -4px -28px;
             z-index: 3;
           }
 
-          /* Handle meluncur ke kiri keluar dari bawah field material saat kursor mendekati sisi kiri */
+          /* Handle meluncur ke kiri (translateX(-14px)) dari bawah field material saat kursor mendekati sisi kiri */
           .cir-drag-handle:hover,
           .cir-drag-handle.is-dragging {
             opacity: 1;
@@ -4710,7 +4715,7 @@
 
           .cir-drag-handle:active {
             cursor: grabbing;
-            transform: translateY(-50%) translateX(-14px) scale(1.08);
+            transform: translateY(-50%) translateX(-14px) scale(1.05);
           }
 
           /* Ghost row placeholder BERSIH & BLANK saat baris sedang ditarik */
