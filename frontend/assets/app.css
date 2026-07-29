@@ -4639,6 +4639,7 @@
              jadi chrome-nya bertumpuk (kartu > kartu > kotak kontrol) dan terasa bulky.
              Pemisah antar baris cukup garis rambut. */
           .calc-item-row {
+            position: relative;
             display: grid;
             grid-template-columns: minmax(0, 1fr) 210px 170px;
             gap: 16px;
@@ -4647,6 +4648,56 @@
             border-bottom: 1px solid var(--border);
           }
           .calc-item-row:last-child { border-bottom: none; }
+
+          /* Handle Drag Row Daftar Bahan (Kalkulator) — Merah + 3x3 titik putih, animasi kanan ke kiri */
+          .cir-drag-handle {
+            position: absolute;
+            left: -14px;
+            top: 50%;
+            width: 18px;
+            height: 28px;
+            background: var(--accent, #e8293a);
+            border-radius: 6px 2px 2px 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            z-index: 5;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            box-shadow: -2px 2px 8px rgba(232, 41, 58, 0.35);
+            opacity: 0;
+            /* Kanan ke kiri: mulai dari translateX(14px) bergeser ke translateX(0) saat cursor mendekat */
+            transform: translateY(-50%) translateX(14px);
+            transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                        background-color 0.15s ease,
+                        box-shadow 0.15s ease;
+          }
+
+          /* Muncul ketika cursor mendekati / hover baris atau handle */
+          .calc-item-row:hover .cir-drag-handle,
+          .cir-drag-handle:hover,
+          .cir-drag-handle.is-dragging {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+          }
+
+          .cir-drag-handle:hover {
+            background: #dc2626;
+            box-shadow: -3px 3px 12px rgba(232, 41, 58, 0.5);
+          }
+
+          .cir-drag-handle:active {
+            cursor: grabbing;
+            transform: translateY(-50%) translateX(0) scale(1.08);
+          }
+
+          .calc-item-row.is-dragging-src {
+            opacity: 0.25 !important;
+            filter: grayscale(40%);
+          }
 
           /* material zone */
           .cir-mat { min-width: 0; }
@@ -5100,6 +5151,11 @@
             .cir-name-row { padding-right: 28px; } /* ruang buat tombol hapus pojok */
             .cir-hpp { position: static; text-align: left; padding-right: 0; margin-left: 0; }
             .cir-x { top: 10px; right: 9px; } /* anchor ke kartu (row position:relative) */
+            .cir-drag-handle {
+              opacity: 0.85;
+              transform: translateY(-50%) translateX(0);
+              left: -10px;
+            }
           }
 
           /* ── Searchable Material Combobox ── */

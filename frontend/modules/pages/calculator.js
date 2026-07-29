@@ -849,7 +849,11 @@
                 const modeTogHtml = showToggle
                   ? `<button type="button" class="cir-modetog${isAuto ? ' auto' : ''}" onclick="toggleRowMode(${r.id})" title="${isAuto ? 'Auto: qty ikut luas produk — klik untuk Manual' : 'Manual: ketik qty — klik untuk Auto (ikut luas)'}">${isAuto ? _linkSvg : _pencilSvg}</button>`
                   : '<span class="cir-modetog-spacer" aria-hidden="true"></span>';
-                return `<div class="calc-item-row">
+                const _dotsSvg = `<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="2" cy="2" r="0.9" fill="#ffffff"/><circle cx="5" cy="2" r="0.9" fill="#ffffff"/><circle cx="8" cy="2" r="0.9" fill="#ffffff"/><circle cx="2" cy="5" r="0.9" fill="#ffffff"/><circle cx="5" cy="5" r="0.9" fill="#ffffff"/><circle cx="8" cy="5" r="0.9" fill="#ffffff"/><circle cx="2" cy="8" r="0.9" fill="#ffffff"/><circle cx="5" cy="8" r="0.9" fill="#ffffff"/><circle cx="8" cy="8" r="0.9" fill="#ffffff"/></svg>`;
+                return `<div class="calc-item-row" data-row-id="${r.id}">
+      <div class="cir-drag-handle" title="Drag untuk atur urutan bahan" onpointerdown="calcRowDragHandleDown(event,${r.id})">
+        ${_dotsSvg}
+      </div>
       <div class="cir-mat">
         <div class="cir-name-row">
           <div class="mat-combo">
@@ -880,6 +884,154 @@
       </div>
     </div>`;
           }
+
+          // ── DRAG REORDERING ROW DAFTAR BAHAN KALKULATOR ──
+          let _calcDragState = null;
+
+          function calcRowDragHandleDown(ev, rowId) {
+            if (ev.button && ev.button !== 0) return;
+            ev.preventDefault();
+            if (_calcDragState) return;
+
+            const srcIdx = calcRows.findIndex((r) => r.id === rowId);
+            if (srcIdx < 0) return;
+
+            const rowEl = ev.target.closest('.calc-item-row');
+            if (!rowEl) return;
+
+            const containerEl = rowEl.parentElement;
+            if (!containerEl) return;
+
+            const allRowEls = Array.from(containerEl.querySelectorAll(':scope > .calc-item-row'));
+            const elIdx = allRowEls.indexOf(rowEl);
+            if (elIdx < 0) return;
+
+            const cachedRects = allRowEls.map((el) => el.getBoundingClientRect());
+            const rect = cachedRects[elIdx];
+            const offsetY = ev.clientY - rect.top;
+            const offsetX = ev.clientX - rect.left;
+
+            const clone = rowEl.cloneNode(true);
+            clone.classList.add('is-dragging-clone');
+            clone.style.cssText = `
+              position: fixed;
+              top: ${rect.top}px;
+              left: ${rect.left}px;
+              width: ${rect.width}px;
+              z-index: 9999;
+              pointer-events: none;
+              background: var(--card);
+              border: 1.5px solid var(--accent);
+              border-radius: 8px;
+              box-shadow: 0 12px 32px rgba(232, 41, 58, 0.28), 0 4px 12px rgba(0,0,0,0.3);
+              opacity: 0.96;
+              transform: scale(1.02);
+              transition: transform 0.1s ease, box-shadow 0.1s ease;
+            `;
+            document.body.appendChild(clone);
+
+            rowEl.classList.add('is-dragging-src');
+            allRowEls.forEach((el, i) => {
+              if (i !== elIdx) el.style.transition = 'transform 0.18s cubic-bezier(0.4, 0, 0.2, 1)';
+            });
+
+            _calcDragState = {
+              rowId,
+              srcIdx,
+              elIdx,
+              toElIdx: elIdx,
+              clone,
+              rowEl,
+              containerEl,
+              allRowEls,
+              cachedRects,
+              offsetY,
+              offsetX,
+            };
+
+            if (navigator.vibrate) {
+              try { navigator.vibrate(25); } catch (_) {}
+            }
+
+            document.addEventListener('pointermove', _calcPtrMove, { passive: false });
+            document.addEventListener('pointerup', _calcPtrUp, { once: true });
+            document.addEventListener('pointercancel', _calcPtrUp, { once: true });
+          }
+
+          function _calcPtrMove(ev) {
+            if (!_calcDragState) return;
+            ev.preventDefault();
+            const { clone, allRowEls, elIdx, cachedRects, offsetY, offsetX } = _calcDragState;
+
+            clone.style.top = (ev.clientY - offsetY) + 'px';
+            clone.style.left = (ev.clientX - offsetX) + 'px';
+
+            const cloneMidY = ev.clientY - offsetY + cachedRects[elIdx].height / 2;
+            let newToIdx = 0;
+            let minDistance = Infinity;
+
+            for (let i = 0; i < allRowEls.length; i++) {
+              const r = cachedRects[i];
+              const dist = Math.abs(cloneMidY - (r.top + r.height / 2));
+              if (dist < minDistance) {
+                minDistance = dist;
+                newToIdx = i;
+              }
+            }
+
+            if (newToIdx === _calcDragState.toElIdx) return;
+            _calcDragState.toElIdx = newToIdx;
+
+            const shiftH = cachedRects[elIdx].height + 8;
+            allRowEls.forEach((el, i) => {
+              if (i === elIdx) return;
+              let shift = 0;
+              if (elIdx < newToIdx && i > elIdx && i <= newToIdx) shift = -shiftH;
+              else if (elIdx > newToIdx && i >= newToIdx && i < elIdx) shift = shiftH;
+              el.style.transform = shift ? `translateY(${shift}px)` : '';
+            });
+          }
+
+          function _calcPtrUp() {
+            if (!_calcDragState) return;
+            document.removeEventListener('pointermove', _calcPtrMove);
+
+            const { clone, rowEl, allRowEls, elIdx, toElIdx, rowId } = _calcDragState;
+            _calcDragState = null;
+
+            if (clone && clone.parentNode) clone.parentNode.removeChild(clone);
+            rowEl.classList.remove('is-dragging-src');
+
+            allRowEls.forEach((el) => {
+              el.style.transition = '';
+              el.style.transform = '';
+            });
+
+            if (elIdx !== toElIdx && toElIdx >= 0 && toElIdx < allRowEls.length) {
+              const targetRowEl = allRowEls[toElIdx];
+              const targetRowId = parseInt(targetRowEl.dataset.rowId, 10);
+
+              const fromIdx = calcRows.findIndex((r) => r.id === rowId);
+              const toIdx = calcRows.findIndex((r) => r.id === targetRowId);
+
+              if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+                const movedItem = calcRows[fromIdx];
+                const targetItem = calcRows[toIdx];
+
+                if (movedItem && targetItem) {
+                  movedItem.grupId = targetItem.grupId;
+                }
+
+                calcRows.splice(fromIdx, 1);
+                calcRows.splice(toIdx, 0, movedItem);
+
+                rCalc();
+                uCalc();
+              }
+            }
+          }
+
+          window.calcRowDragHandleDown = calcRowDragHandleDown;
 
           // Satu section komponen. g === null → bucket "Tanpa Komponen" (bahan yang belum
           // dimasukkan ke komponen manapun) — tidak bisa di-rename/hapus, tapi tetap
