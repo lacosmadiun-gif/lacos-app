@@ -1,5 +1,38 @@
           let _attDrag = null;
 
+          // Galeri berkas untuk mode timeline. Di sana brief kerja dimulai dari melihat
+          // gambar, jadi thumbnail 40px pada baris daftar terlalu kecil untuk dipakai.
+          // Gambar tampil sebagai grid; non-gambar tetap jadi baris ringkas di bawahnya.
+          function _renderOrdAttGallery() {
+            if (!_ojAttachments.length) {
+              return '<div style="font-size:11.5px;color:var(--text3);padding:10px 0">Belum ada berkas.</div>';
+            }
+            const imgs = [], others = [];
+            _ojAttachments.forEach((a, i) => {
+              const url = orderAttachmentUrl(a);
+              (isOrderImageAttachment(a) && url ? imgs : others).push({ a, i, url });
+            });
+            const gridHtml = imgs.length ? `
+              <div class="od-att-gal">
+                ${imgs.map(({ a, i, url }) => `
+                  <button type="button" class="od-att-tile" onclick="openOrderAttachmentPreview(${i})" title="${esc(a.file_name || 'Lampiran')}">
+                    <img src="${esc(url)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" onerror="this.closest('.od-att-tile').classList.add('broken')">
+                    <span class="od-att-cap">${esc(a.file_name || 'Lampiran')}</span>
+                  </button>`).join('')}
+              </div>` : '';
+            const othersHtml = others.length ? `
+              <div class="od-att-files">
+                ${others.map(({ a, i, url }) => `
+                  <div class="od-att-file">
+                    <span style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</span>
+                    <span class="od-att-fname">${esc(a.file_name || 'Lampiran')}</span>
+                    ${url ? `<a class="btn btn-sm btn-ghost" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Buka</a>` : ''}
+                    <button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${i})" style="width:24px;height:24px;flex-shrink:0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
+                  </div>`).join('')}
+              </div>` : '';
+            return gridHtml + othersHtml;
+          }
+
           function _renderOrdAttList() {
             if (!_ojAttachments.length) return '<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>';
             if (!document.getElementById('att-drag-style')) {

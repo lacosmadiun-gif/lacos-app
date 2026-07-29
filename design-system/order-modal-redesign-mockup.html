@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup — Rapikan Modal Order (mo-ord)</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1115; --bg2:#14171d; --card:#191d24; --card2:#1e232b;
+  --border:#262c36; --border2:#333b47;
+  --text:#e8ecf2; --text2:#a6b0bf; --text3:#6b7686;
+  --accent:#e8293a; --accent2:#ff5566; --accent-dim:rgba(232,41,58,.12);
+  --success:#10b981; --success-dim:rgba(16,185,129,.12);
+  --info:#3b82f6; --orange:#f97316; --danger-soft:#f87171;
+  --r:12px; --r-sm:8px;
+  --font:'Plus Jakarta Sans',sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:20px;font-weight:800;margin:0 0 6px}
+.sub{color:var(--text3);font-size:12.5px;margin-bottom:26px;line-height:1.6}
+h2{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.tag{display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:20px;margin-left:8px;vertical-align:middle}
+.tag.bad{background:var(--accent-dim);color:var(--accent2)}
+.tag.good{background:var(--success-dim);color:var(--success)}
+
+/* ══ shell modal ══ */
+.mod{width:1000px;background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhd{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border);background:var(--card)}
+.mtitle{font-size:14px;font-weight:800}
+.badge{font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px}
+.badge.st{color:var(--info);background:rgba(59,130,246,.13)}
+.badge.audit{color:var(--orange);background:rgba(249,115,22,.12)}
+.ico{width:28px;height:28px;border:none;border-radius:7px;background:none;color:var(--text3);display:grid;place-items:center;cursor:pointer}
+.ico:hover{background:var(--card2);color:var(--text)}
+
+/* hero */
+.hero{padding:13px 16px;border-bottom:1px solid var(--border);background:var(--bg2);display:flex;align-items:center;gap:14px}
+.hero-nm{font-size:16px;font-weight:800}
+.hero-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.stagerow{margin-left:auto;display:flex;gap:4px}
+.stg{font-size:10px;font-weight:700;padding:4px 9px;border-radius:6px;background:var(--card2);color:var(--text3);border:1px solid var(--border)}
+.stg.on{background:var(--accent);color:#fff;border-color:transparent}
+
+.split{display:grid;grid-template-columns:1.45fr 1fr}
+.main{padding:16px 18px;border-right:1px solid var(--border);max-height:520px;overflow-y:auto}
+.rail{padding:14px 16px;background:var(--bg2);max-height:520px;overflow-y:auto}
+
+/* seksi lama — ritme tidak konsisten */
+.old-t{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text3)}
+.old-sec{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--border)}
+.old-box{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2);padding:10px;margin-top:7px;font-size:12px;color:var(--text2)}
+
+/* ══ komponen baru: satu seksi konsisten ══ */
+.sec{margin-bottom:16px}
+.sec:last-child{margin-bottom:0}
+.sec-hd{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.sec-t{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text3)}
+.sec-count{font-size:10px;font-weight:700;padding:1px 7px;border-radius:20px;background:var(--card2);color:var(--text3);border:1px solid var(--border)}
+.sec-act{margin-left:auto;font-size:11px;font-weight:700;color:var(--accent2);cursor:pointer}
+.sec-bd{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2);overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:9px 11px;border-bottom:1px solid var(--border);font-size:12px}
+.row:last-child{border-bottom:0}
+.row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .qt{color:var(--text3);font-size:11px;font-variant-numeric:tabular-nums}
+.row .vl{font-weight:700;font-variant-numeric:tabular-nums}
+.pad{padding:11px;font-size:12px;color:var(--text2);line-height:1.55}
+
+/* tabs (Opsi A) */
+.tabs{display:flex;gap:2px;padding:3px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;margin-bottom:14px}
+.tab{flex:1;text-align:center;font-size:11.5px;font-weight:700;padding:7px 4px;border-radius:6px;color:var(--text3);cursor:pointer;border:none;background:none;font-family:var(--font)}
+.tab.on{background:var(--card2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tab .n{display:inline-block;margin-left:5px;font-size:9.5px;padding:0 5px;border-radius:20px;background:var(--border);color:var(--text3)}
+.tab.on .n{background:var(--accent);color:#fff}
+
+/* rail */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.kpi{padding:9px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card)}
+.kpi.tot{background:var(--accent-dim);border-color:rgba(232,41,58,.22);grid-column:1/-1}
+.kpi-l{font-size:9px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;color:var(--text3)}
+.kpi-v{font-size:15px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.kpi.tot .kpi-v{font-size:21px;color:var(--accent2);letter-spacing:-.5px}
+.kpi-v.sm{font-size:12px}
+.bar{height:5px;border-radius:6px;background:var(--border);overflow:hidden;margin-top:9px}
+.bar>i{display:block;height:100%;width:62%;background:var(--success);border-radius:6px}
+.barlbl{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:5px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:var(--card2);border:1px solid var(--border);color:var(--text2);margin:0 4px 4px 0}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--info)}
+
+/* footer aksi */
+.mft{display:flex;align-items:center;gap:8px;padding:11px 16px;border-top:1px solid var(--border);background:var(--card)}
+.btn{font-family:var(--font);font-size:12px;font-weight:700;padding:8px 14px;border-radius:8px;border:1px solid var(--border2);background:var(--card2);color:var(--text2);cursor:pointer}
+.btn.acc{background:var(--accent);border-color:transparent;color:#fff}
+.btn.gh{background:none}
+.spacer{margin-left:auto}
+
+/* ══ mode timeline: papan kartu ══ */
+.mod.tl{width:1120px}
+.mod.tl .split{grid-template-columns:minmax(0,1fr) 304px;background:var(--bg)}
+.mod.tl .main{background:var(--bg);padding:18px 20px;display:flex;flex-direction:column;gap:12px;border-right:0}
+.mod.tl .rail{background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;gap:12px}
+.mod.tl .hero{background:var(--card)}
+.mod.tl .mtitle{font-size:12px;color:var(--text2);font-weight:600}
+.card{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:14px}
+.snap{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:16px}
+.snap-eye{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--text3);font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.snap-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.snap-nm{font-size:22px;font-weight:800;line-height:1.15}
+.snap-sub{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--text3);margin-top:4px}
+.snap-badges{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.snap-pill{font-size:10px;font-weight:800;padding:3px 9px;border-radius:20px;background:var(--card2);border:1px solid var(--border);color:var(--text2)}
+.snap-pill.warn{color:var(--orange);background:rgba(249,115,22,.12);border-color:transparent}
+.snap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.snap-info{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2);padding:8px 9px}
+.snap-l{font-size:9px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.snap-v{font-size:12px;font-weight:700}
+
+/* catatan */
+.note{border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--r-sm);background:var(--card);padding:13px 15px;margin:14px 0 0;font-size:12.5px;line-height:1.65;color:var(--text2)}
+.note b{color:var(--text)}
+.note ul{margin:8px 0 0;padding-left:18px}
+.note li{margin-bottom:5px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.cmp>div{border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;background:var(--card)}
+.cmp h4{margin:0 0 8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.cmp.bad h4,.cmp>div.b h4{color:var(--accent2)}
+.cmp>div.g h4{color:var(--success)}
+.cmp p{margin:0;font-size:12px;color:var(--text2);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Rapikan Modal Order (<code>mo-ord</code>)</h1>
+  <div class="sub">
+    Modal yang sama (<code>mo-ord</code>) dipakai Penjualan, Timeline, dan Pembukuan — dibedakan flag <code>_ordModalSource</code>.<br>
+    Tapi <b>tampilannya memang sengaja beda</b>: seksi yang sama dirender sebagai <b>kartu</b> di timeline dan <b>daftar datar</b> di penjualan
+    (<code>class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}"</code>).<br>
+    Karena itu halaman ini membahas <b>dua mode terpisah</b> — bagian 1–3 mode Penjualan, bagian 4 mode Timeline.
+  </div>
+
+  <!-- ════════ SEBELUM ════════ -->
+  <h2>Sebelum <span class="tag bad">10 seksi menumpuk</span></h2>
+
+  <div class="mod">
+    <div class="mhd">
+      <span class="mtitle">INV-2607-014</span>
+      <span class="badge st">Design Approved</span>
+      <span class="badge audit">Belum Diaudit</span>
+      <button class="ico" style="margin-left:auto">👁</button>
+      <button class="ico">%</button>
+      <button class="ico">✕</button>
+    </div>
+    <div class="hero">
+      <div>
+        <div class="hero-nm">Mie Gacoan — Letter Sign Playground</div>
+        <div class="hero-sub">PT Gacoan Nusantara · Deadline 12 Agu 2026</div>
+      </div>
+      <div class="stagerow">
+        <span class="stg">Draft</span><span class="stg on">Desain</span><span class="stg">Produksi</span><span class="stg">Kirim</span>
+      </div>
+    </div>
+    <div class="split">
+      <div class="main">
+        <div class="old-sec"><div class="old-t">Tipe Order</div><div class="old-box">Produksi</div></div>
+        <div class="old-sec"><div class="old-t">Pelanggan</div><div class="old-box">PT Gacoan Nusantara · 0812-3456-7890</div></div>
+        <div class="old-sec"><div class="old-t">Item (3)</div><div class="old-box">Logogram · Channel Letter · Rangka</div></div>
+        <div class="old-sec"><div class="old-t">Catatan</div><div class="old-box">Finishing doff, jangan glossy.</div></div>
+        <div class="old-sec"><div class="old-t">Checklist</div><div class="old-box">2 dari 5 selesai</div></div>
+        <div class="old-sec"><div class="old-t">Aktivitas</div><div class="old-box">7 entri riwayat</div></div>
+        <div class="old-sec"><div class="old-t">Lampiran</div><div class="old-box">4 file</div></div>
+        <div class="old-sec"><div class="old-t">Dokumen</div><div class="old-box">SPH · Nota · SPK</div></div>
+        <div class="old-sec"><div class="old-t">Catat Pembayaran</div><div class="old-box">Form nominal + tipe</div></div>
+        <div class="old-sec" style="border-bottom:0;margin-bottom:0"><div class="old-t" style="color:var(--accent2)">Area Risiko</div><div class="old-box">Batalkan order</div></div>
+      </div>
+      <div class="rail">
+        <div class="old-t" style="margin-bottom:8px">Ringkasan</div>
+        <div class="kpis" style="margin-bottom:14px">
+          <div class="kpi tot"><div class="kpi-l">Total</div><div class="kpi-v">Rp 24.500.000</div></div>
+          <div class="kpi"><div class="kpi-l">Status</div><div class="kpi-v sm" style="color:var(--info)">Design Approved</div></div>
+          <div class="kpi"><div class="kpi-l">Terbayar</div><div class="kpi-v sm" style="color:var(--success)">Rp 15.000.000</div></div>
+          <div class="kpi"><div class="kpi-l">Sisa</div><div class="kpi-v sm" style="color:var(--danger-soft)">Rp 9.500.000</div></div>
+        </div>
+        <div class="old-t" style="margin-bottom:8px">Status</div>
+        <div class="kpis" style="margin-bottom:14px">
+          <div class="kpi"><div class="kpi-l">Tahap</div><div class="kpi-v sm" style="color:var(--info)">Design Approved</div></div>
+          <div class="kpi"><div class="kpi-l">Deadline</div><div class="kpi-v sm">12 Agu 2026</div></div>
+        </div>
+        <div class="old-t" style="margin-bottom:8px">Label</div>
+        <div style="margin-bottom:14px"><span class="pill"><i class="dot"></i>Prioritas</span><span class="pill"><i class="dot"></i>Repeat</span></div>
+        <div class="old-t" style="margin-bottom:8px">Riwayat Bayar</div>
+        <div class="old-box" style="margin-top:0">DP Rp 10.000.000 · Termin Rp 5.000.000</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Yang bikin berantakan:</b>
+    <ul>
+      <li><b>Status tampil dua kali di rail</b> — sekali di kartu Ringkasan, sekali lagi sebagai seksi sendiri.</li>
+      <li><b>10 seksi datar</b> di kolom kiri, semua setara. Item dan Catat Pembayaran (paling sering dipakai) tenggelam di antara Aktivitas dan Lampiran.</li>
+      <li><b>Ritme spasi tak konsisten</b> — judul seksi ditimpa <code>style="margin:0"</code> / <code>margin:0 0 3px</code> / <code>margin-bottom:6px</code> di 12 tempat berbeda.</li>
+      <li><b>Aksi tersebar</b> — tombol simpan/status/batal nyempil di dalam aliran scroll, bukan di tempat tetap.</li>
+    </ul>
+  </div>
+
+  <!-- ════════ OPSI A ════════ -->
+  <h2>Opsi A — Kolom kiri jadi tab <span class="tag good">scroll paling pendek</span></h2>
+
+  <div class="mod">
+    <div class="mhd">
+      <span class="mtitle">INV-2607-014</span>
+      <span class="badge st">Design Approved</span>
+      <span class="badge audit">Belum Diaudit</span>
+      <button class="ico" style="margin-left:auto">👁</button>
+      <button class="ico">%</button>
+      <button class="ico">✕</button>
+    </div>
+    <div class="hero">
+      <div>
+        <div class="hero-nm">Mie Gacoan — Letter Sign Playground</div>
+        <div class="hero-sub">PT Gacoan Nusantara · 0812-3456-7890 · Produksi</div>
+      </div>
+      <div class="stagerow">
+        <span class="stg">Draft</span><span class="stg on">Desain</span><span class="stg">Produksi</span><span class="stg">Kirim</span>
+      </div>
+    </div>
+    <div class="split">
+      <div class="main">
+        <div class="tabs">
+          <button class="tab on">Item<span class="n">3</span></button>
+          <button class="tab">Bayar<span class="n">2</span></button>
+          <button class="tab">Berkas<span class="n">7</span></button>
+          <button class="tab">Aktivitas</button>
+        </div>
+
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Item</span><span class="sec-count">3</span><span class="sec-act">+ Tambah</span></div>
+          <div class="sec-bd">
+            <div class="row"><span class="nm">Logogram — Akrilik + LED</span><span class="qt">1 pcs</span><span class="vl">Rp 5.197.023</span></div>
+            <div class="row"><span class="nm">Channel Letter 30 cm</span><span class="qt">12 huruf</span><span class="vl">Rp 14.400.000</span></div>
+            <div class="row"><span class="nm">Rangka Hollow + Instalasi</span><span class="qt">1 ls</span><span class="vl">Rp 4.902.977</span></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Catatan Internal</span></div>
+          <div class="sec-bd"><div class="pad">Finishing doff, jangan glossy. Koordinasi pasang dengan tim mall H-2.</div></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Checklist</span><span class="sec-count">2 / 5</span></div>
+          <div class="sec-bd">
+            <div class="row"><span class="nm">✓ Desain disetujui klien</span></div>
+            <div class="row"><span class="nm">✓ File produksi dikirim</span></div>
+            <div class="row"><span class="nm" style="color:var(--text3)">○ Bahan akrilik datang</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail">
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Ringkasan</span></div>
+          <div class="kpis">
+            <div class="kpi tot"><div class="kpi-l">Total</div><div class="kpi-v">Rp 24.500.000</div></div>
+            <div class="kpi"><div class="kpi-l">Terbayar</div><div class="kpi-v sm" style="color:var(--success)">Rp 15.000.000</div></div>
+            <div class="kpi"><div class="kpi-l">Sisa</div><div class="kpi-v sm" style="color:var(--danger-soft)">Rp 9.500.000</div></div>
+          </div>
+          <div class="bar"><i></i></div>
+          <div class="barlbl"><span>Terbayar 62%</span><span>Deadline 12 Agu</span></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Label</span><span class="sec-act">Kelola</span></div>
+          <div><span class="pill"><i class="dot"></i>Prioritas</span><span class="pill"><i class="dot" style="background:var(--orange)"></i>Repeat</span></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Riwayat Bayar</span><span class="sec-count">2</span></div>
+          <div class="sec-bd">
+            <div class="row"><span class="nm">DP · 2 Jul</span><span class="vl">Rp 10.000.000</span></div>
+            <div class="row"><span class="nm">Termin 1 · 20 Jul</span><span class="vl">Rp 5.000.000</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mft">
+      <button class="btn gh">Batalkan Order</button>
+      <span class="spacer"></span>
+      <button class="btn">Dokumen</button>
+      <button class="btn acc">Lanjut ke Produksi →</button>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Perubahan Opsi A:</b>
+    <ul>
+      <li>Kolom kiri dipecah <b>4 tab</b> — Item / Bayar / Berkas / Aktivitas. Scroll turun drastis, yang sering dipakai langsung kelihatan.</li>
+      <li>Rail <b>tidak lagi menduplikat Status</b>. Tahap sudah ada di stepper hero dan badge header, jadi rail fokus ke angka + progres bayar.</li>
+      <li><b>Bar progres bayar</b> menggantikan dua kartu KPI yang cuma teks.</li>
+      <li>Aksi utama pindah ke <b>footer tetap</b>, tidak ikut ter-scroll. "Batalkan Order" dipisah jauh di kiri.</li>
+      <li>Pelanggan &amp; tipe order naik ke hero — dua seksi hilang tanpa kehilangan info.</li>
+    </ul>
+  </div>
+
+  <!-- ════════ OPSI B ════════ -->
+  <h2>Opsi B — Tetap satu scroll, cuma dirapikan <span class="tag good">perubahan paling kecil</span></h2>
+
+  <div class="mod">
+    <div class="mhd">
+      <span class="mtitle">INV-2607-014</span>
+      <span class="badge st">Design Approved</span>
+      <span class="badge audit">Belum Diaudit</span>
+      <button class="ico" style="margin-left:auto">👁</button>
+      <button class="ico">%</button>
+      <button class="ico">✕</button>
+    </div>
+    <div class="hero">
+      <div>
+        <div class="hero-nm">Mie Gacoan — Letter Sign Playground</div>
+        <div class="hero-sub">PT Gacoan Nusantara · 0812-3456-7890 · Produksi</div>
+      </div>
+      <div class="stagerow">
+        <span class="stg">Draft</span><span class="stg on">Desain</span><span class="stg">Produksi</span><span class="stg">Kirim</span>
+      </div>
+    </div>
+    <div class="split">
+      <div class="main">
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Item</span><span class="sec-count">3</span><span class="sec-act">+ Tambah</span></div>
+          <div class="sec-bd">
+            <div class="row"><span class="nm">Logogram — Akrilik + LED</span><span class="qt">1 pcs</span><span class="vl">Rp 5.197.023</span></div>
+            <div class="row"><span class="nm">Channel Letter 30 cm</span><span class="qt">12 huruf</span><span class="vl">Rp 14.400.000</span></div>
+            <div class="row"><span class="nm">Rangka Hollow + Instalasi</span><span class="qt">1 ls</span><span class="vl">Rp 4.902.977</span></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Catat Pembayaran</span></div>
+          <div class="sec-bd"><div class="pad">Nominal · Tipe · Akun tujuan</div></div>
+        </div>
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Catatan Internal</span></div>
+          <div class="sec-bd"><div class="pad">Finishing doff, jangan glossy.</div></div>
+        </div>
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Checklist</span><span class="sec-count">2 / 5</span></div>
+          <div class="sec-bd"><div class="pad">2 dari 5 selesai</div></div>
+        </div>
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Lampiran &amp; Dokumen</span><span class="sec-count">7</span></div>
+          <div class="sec-bd"><div class="pad">4 file · SPH, Nota, SPK</div></div>
+        </div>
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Aktivitas</span><span class="sec-count">7</span></div>
+          <div class="sec-bd"><div class="pad">Riwayat perubahan status &amp; edit</div></div>
+        </div>
+      </div>
+      <div class="rail">
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Ringkasan</span></div>
+          <div class="kpis">
+            <div class="kpi tot"><div class="kpi-l">Total</div><div class="kpi-v">Rp 24.500.000</div></div>
+            <div class="kpi"><div class="kpi-l">Terbayar</div><div class="kpi-v sm" style="color:var(--success)">Rp 15.000.000</div></div>
+            <div class="kpi"><div class="kpi-l">Sisa</div><div class="kpi-v sm" style="color:var(--danger-soft)">Rp 9.500.000</div></div>
+          </div>
+          <div class="bar"><i></i></div>
+          <div class="barlbl"><span>Terbayar 62%</span><span>Deadline 12 Agu</span></div>
+        </div>
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Label</span><span class="sec-act">Kelola</span></div>
+          <div><span class="pill"><i class="dot"></i>Prioritas</span><span class="pill"><i class="dot" style="background:var(--orange)"></i>Repeat</span></div>
+        </div>
+        <div class="sec">
+          <div class="sec-hd"><span class="sec-t">Riwayat Bayar</span><span class="sec-count">2</span></div>
+          <div class="sec-bd">
+            <div class="row"><span class="nm">DP · 2 Jul</span><span class="vl">Rp 10.000.000</span></div>
+            <div class="row"><span class="nm">Termin 1 · 20 Jul</span><span class="vl">Rp 5.000.000</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mft">
+      <button class="btn gh">Batalkan Order</button>
+      <span class="spacer"></span>
+      <button class="btn">Dokumen</button>
+      <button class="btn acc">Lanjut ke Produksi →</button>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Perubahan Opsi B:</b>
+    <ul>
+      <li>Satu komponen <code>.od-sec</code> untuk semua seksi — <b>hapus 12 override margin inline</b>, ritme spasi seragam.</li>
+      <li><b>Lampiran + Dokumen digabung</b> jadi satu seksi berkas. Tipe Order &amp; Pelanggan naik ke hero.</li>
+      <li>Urutan diubah menurut frekuensi pakai: Item → Catat Pembayaran → Catatan → Checklist → Berkas → Aktivitas.</li>
+      <li>Rail sama seperti Opsi A: Status tak lagi dobel, ada bar progres bayar.</li>
+      <li>Footer aksi tetap. "Area Risiko" tidak lagi jadi seksi — cukup tombol di footer kiri.</li>
+    </ul>
+  </div>
+
+  <!-- ════════ MODE TIMELINE ════════ -->
+  <h2>Mode Timeline — sekarang <span class="tag good">sudah berbentuk kartu</span></h2>
+  <div class="sub" style="margin:-4px 0 14px">
+    Modal yang sama, tapi read-only snapshot: <b>angka keuangan disembunyikan</b> (<code>showFinanceValues = isCS &amp;&amp; !isTimelineSnapshot</code>),
+    "Catatan" berganti nama jadi <b>"Deskripsi"</b>, dan Catatan + Checklist tetap bisa diedit meski mode snapshot.
+  </div>
+
+  <div class="mod tl">
+    <div class="mhd">
+      <span class="mtitle">INV-2607-014</span>
+      <span class="badge st">Design Approved</span>
+      <button class="ico" style="margin-left:auto">✕</button>
+    </div>
+    <div class="hero">
+      <div>
+        <div class="hero-nm">Mie Gacoan — Letter Sign Playground</div>
+        <div class="hero-sub">Deadline 12 Agu 2026</div>
+      </div>
+      <div class="stagerow">
+        <span class="stg">Draft</span><span class="stg on">Desain</span><span class="stg">Produksi</span><span class="stg">Kirim</span>
+      </div>
+    </div>
+    <div class="split">
+      <div class="main">
+        <div class="snap">
+          <div class="snap-eye"><span>Kartu timeline</span><span>2 Jul 2026</span></div>
+          <div class="snap-top">
+            <div style="min-width:0">
+              <div class="snap-nm">PT Gacoan Nusantara</div>
+              <div class="snap-sub">INV-2607-014</div>
+            </div>
+            <div class="snap-badges">
+              <span class="snap-pill" style="color:var(--info);background:rgba(59,130,246,.13);border-color:transparent">Design Approved</span>
+              <span class="snap-pill">Produksi</span>
+              <span class="snap-pill warn">Revisi 2x</span>
+            </div>
+          </div>
+          <div class="snap-grid">
+            <div class="snap-info"><div class="snap-l">Telepon</div><div class="snap-v">0812-3456-7890</div></div>
+            <div class="snap-info"><div class="snap-l">Deadline</div><div class="snap-v">12 Agu 2026</div></div>
+            <div class="snap-info"><div class="snap-l">Dibuat</div><div class="snap-v">2 Jul 2026</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="sec-hd"><span class="sec-t">Deskripsi</span></div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.55">Finishing doff, jangan glossy. Koordinasi pasang dengan tim mall H-2.</div>
+        </div>
+
+        <div class="card">
+          <div class="sec-hd"><span class="sec-t">Item</span><span class="sec-count">3</span></div>
+          <div class="sec-bd">
+            <div class="row"><span class="nm">Logogram — Akrilik + LED</span><span class="qt">1 pcs</span></div>
+            <div class="row"><span class="nm">Channel Letter 30 cm</span><span class="qt">12 huruf</span></div>
+            <div class="row"><span class="nm">Rangka Hollow + Instalasi</span><span class="qt">1 ls</span></div>
+          </div>
+          <div style="margin-top:9px;font-size:10.5px;color:var(--text3)">Nilai disembunyikan pada mode timeline</div>
+        </div>
+
+        <div class="card">
+          <div class="sec-hd"><span class="sec-t">Checklist</span><span class="sec-count">2 / 5</span></div>
+          <div class="sec-bd">
+            <div class="row"><span class="nm">✓ Desain disetujui klien</span></div>
+            <div class="row"><span class="nm" style="color:var(--text3)">○ Bahan akrilik datang</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail">
+        <div class="card">
+          <div class="sec-hd"><span class="sec-t">Status</span></div>
+          <div class="kpis">
+            <div class="kpi" style="grid-column:1/-1"><div class="kpi-l">Tahap</div><div class="kpi-v sm" style="color:var(--info)">Design Approved</div></div>
+            <div class="kpi" style="grid-column:1/-1"><div class="kpi-l">Deadline</div><div class="kpi-v sm">12 Agu 2026</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sec-hd"><span class="sec-t">Label</span></div>
+          <div><span class="pill"><i class="dot"></i>Prioritas</span><span class="pill"><i class="dot" style="background:var(--orange)"></i>Repeat</span></div>
+        </div>
+        <div class="card">
+          <div class="sec-hd"><span class="sec-t">Lampiran</span><span class="sec-count">4</span></div>
+          <div class="sec-bd">
+            <div class="row"><span class="nm">layout-final-v3.pdf</span></div>
+            <div class="row"><span class="nm">foto-lokasi.jpg</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Mode timeline sebenarnya sudah rapi</b> — sudah berbentuk papan kartu, hierarkinya jelas, nama pelanggan jadi judul besar.
+    Yang perlu dibereskan cuma dua hal kecil:
+    <ul>
+      <li><b>Rail masih pakai kartu KPI dua kolom</b> untuk isi yang cuma teks (Tahap &amp; Deadline), padahal keduanya sudah tampil di badge header dan stepper hero. Bisa jadi satu baris ringkas.</li>
+      <li><b>Judul seksi di dalam kartu</b> masih pakai override inline yang sama seperti mode penjualan.</li>
+    </ul>
+    Selebihnya: <b>jangan diubah</b>. Ini justru acuan yang benar.
+  </div>
+
+  <h2>Perbandingan</h2>
+  <div class="cmp">
+    <div class="b">
+      <h4>Opsi A — Tab</h4>
+      <p>Scroll paling pendek, paling enak buat order ramai item. Tapi perlu state tab baru, dan sebagian info jadi tersembunyi satu klik — kurang pas kalau kamu sering mau lihat item sambil baca catatan.</p>
+    </div>
+    <div class="g">
+      <h4>Opsi B — Satu scroll</h4>
+      <p>Perubahan paling kecil dan paling aman: murni komponen + urutan + gabung seksi. Tidak ada perilaku baru yang bisa rusak di tiga mode (penjualan/timeline/pembukuan). Semua tetap kelihatan tanpa klik.</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Saranku: Opsi B — dan alasannya berubah setelah melihat mode timeline.</b>
+    <ul>
+      <li>Ternyata <b>timeline sudah memakai papan kartu</b>, sementara penjualan masih daftar datar. Dua bahasa visual dalam satu modal, dibedakan satu ternary <code>od-card-section</code>.</li>
+      <li>Opsi B pada dasarnya <b>membawa penjualan ke bahasa yang sudah dipakai timeline</b>. Jadi ini bukan gaya baru — ini menyatukan ke acuan yang sudah ada dan sudah kamu setujui saat timeline dibuat.</li>
+      <li>Setelah menyatu, ternary itu bisa disederhanakan: kartu jadi <b>default</b>, bukan pengecualian mode.</li>
+      <li>Opsi A (tab) aku tidak sarankan sekarang. Modal ini punya lima flag kapabilitas (<code>isReadOnly</code>, <code>canEditFields</code>, <code>canEditItems</code>, <code>canManagePayment</code>, <code>allowStatusAction</code>) × tiga mode. Menambah state tab melipatgandakan kombinasi yang harus diuji, dan timeline tidak butuh tab sama sekali.</li>
+    </ul>
+    <b>Urutan kerja yang aman:</b> rapikan penjualan dulu (Opsi B) → setelah dua mode seragam, baru sederhanakan ternary-nya → tab menyusul kalau memang perlu.
+  </div>
+
+</div>
+</body>
+</html>

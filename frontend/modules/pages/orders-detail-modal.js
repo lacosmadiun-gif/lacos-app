@@ -744,6 +744,31 @@
                 </div>
               </div>`;
             // ══ BUILD LEFT SIDE (main) ══
+            // Opsi D — panel "Lengkapi order ini". Order dibuat lewat POST kosong duluan
+            // (orders-create.js), jadi draft baru selalu tampil melompong. Panel ini menyebut
+            // apa yang kurang. Sengaja BUKAN wizard bernomor: syaratnya boleh diisi urutan
+            // bebas, jadi penandanya centang — nomor akan menyiratkan urutan wajib yang tidak ada.
+            const setupNeeds = [
+              { key: 'pelanggan', label: 'Pelanggan', ok: !!(o.customer_id || (o.customer_nama || '').trim()), val: (o.customer_nama || '').trim() || 'Belum dipilih' },
+              { key: 'item', label: 'Item', ok: _ojItems.length > 0, val: _ojItems.length ? `${_ojItems.length} item` : 'Belum ada' },
+              { key: 'deadline', label: 'Deadline', ok: !!o.deadline, val: o.deadline ? deadlineTxt : 'Belum diisi' },
+            ];
+            const setupDone = setupNeeds.every(n => n.ok);
+            const setupPanelHtml = (isDraft && !isReadOnly && !setupDone) ? `
+              <div class="od-setup">
+                <div class="od-setup-t">Lengkapi order ini</div>
+                <div class="od-setup-s">Dibutuhkan sebelum order bisa dikonfirmasi. Urutan bebas.</div>
+                <div class="od-setup-steps">
+                  ${setupNeeds.map(n => `
+                    <div class="od-setup-step${n.ok ? ' done' : ''}">
+                      <span class="od-setup-box">${n.ok ? '✓' : ''}</span>
+                      <span style="min-width:0">
+                        <span class="od-setup-l">${n.label}</span>
+                        <span class="od-setup-v">${esc(n.val)}</span>
+                      </span>
+                    </div>`).join('')}
+                </div>
+              </div>` : '';
             const catatanHtml = (canEditCatatan || o.catatan) ? `
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div class="od-section-title">${isTimelineSnapshot ? 'Deskripsi' : 'Catatan'}</div>
@@ -770,9 +795,7 @@
                 </div>
                 ${riwayatHtml}
               </div>` : '';
-            const mainHtml = `
-              ${snapBannerHtml}
-              ${infoGroupHtml}
+            const itemSectionHtml = `
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
@@ -809,23 +832,80 @@
                 ${_ojItems.length
                   ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${showFinanceValues ? '<span style="text-align:right">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}`
                   : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdItems ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
-              </div>
-              ${checklistMainHtml}
-              ${catatanHtml}
-              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
-                <div class="od-section-title">Lampiran</div>
-                <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
-                ${canManageAttachment ? `<div id="ord-att-drop" class="att-drop" onclick="pickOrdAttachment()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrdAttDrop(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span class="att-drop-lbl">Klik, seret, atau paste (Ctrl+V) ke sini</span><span class="att-drop-sub">Semua format · gambar bisa langsung paste dari clipboard</span></div>` : ''}
-              </div>
-              <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
-                <summary><span>Daftar Lampiran (${_ojAttachments.length})</span></summary>
-                <div class="od-acc-body">
-                  <div id="ord-att-list" style="display:grid;gap:5px">
-                    ${_renderOrdAttList()}
-                  </div>
+              </div>`;
+            // Berkas. Di mode timeline dipakai galeri (thumbnail besar) karena brief kerja
+            // dimulai dari melihat gambar, bukan dari membaca nama file.
+            const _attDropHtml = `<div id="ord-att-drop" class="att-drop" onclick="pickOrdAttachment()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrdAttDrop(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span class="att-drop-lbl">Klik, seret, atau paste (Ctrl+V) ke sini</span><span class="att-drop-sub">Semua format · gambar bisa langsung paste dari clipboard</span></div>`;
+            const _attInputHtml = '<input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">';
+            const berkasHtml = isTimelineSnapshot
+              // Timeline: galeri memimpin, dropzone menyusul di kartu yang sama. Brief kerja
+              // dibaca dari gambarnya, jadi kotak unggah tidak boleh mendahului isi.
+              ? `<div class="od-section od-card-section">
+                  <div class="od-card-section-head"><div class="od-section-title" style="margin:0">Berkas</div><span>${_ojAttachments.length} file</span></div>
+                  ${_attInputHtml}
+                  ${_renderOrdAttGallery()}
+                  ${canManageAttachment ? `<div style="margin-top:10px">${_attDropHtml}</div>` : ''}
+                  <div id="ord-att-list" style="display:none"></div>
+                </div>`
+              : `<div class="od-section">
+                  <div class="od-section-title">Lampiran</div>
+                  ${_attInputHtml}
+                  ${canManageAttachment ? _attDropHtml : ''}
                 </div>
-              </details>
-              ${timelineActivityHtml}
+                <details class="od-acc" id="ord-att-acc" open>
+                  <summary><span>Daftar Lampiran (${_ojAttachments.length})</span></summary>
+                  <div class="od-acc-body">
+                    <div id="ord-att-list" style="display:grid;gap:5px">
+                      ${_renderOrdAttList()}
+                    </div>
+                  </div>
+                </details>`;
+            // ══ Opsi D — peta tahap → seksi menonjol vs terlipat ══
+            // Urutan mengikuti apa yang dikerjakan pada tahap itu; yang belum relevan
+            // TIDAK dihapus, hanya dilipat jadi baris ringkas dan tetap bisa dibuka.
+            // Guard: seksi yang berisi editor/form aktif tidak pernah dilipat, karena
+            // Quill & input butuh ukuran nyata saat init.
+            const _secHtml = {
+              item: itemSectionHtml,
+              checklist: checklistMainHtml,
+              catatan: catatanHtml,
+              berkas: berkasHtml,
+              aktivitas: timelineActivityHtml,
+            };
+            const _secLabel = { item: `Item (${_ojItems.length})`, checklist: 'Checklist', catatan: isTimelineSnapshot ? 'Deskripsi' : 'Catatan', berkas: `Berkas (${_ojAttachments.length})`, aktivitas: 'Aktivitas' };
+            const _stage = o.status;
+            let _order, _fold;
+            if (isTimelineSnapshot) {
+              // Brief kerja dibaca dari deskripsi lalu gambar — keduanya paling atas.
+              _order = ['catatan', 'berkas', 'checklist', 'item', 'aktivitas'];
+              _fold = ['item'];
+            } else if (isDraft) {
+              _order = ['item', 'catatan', 'berkas', 'checklist'];
+              _fold = ['berkas', 'checklist'];
+            } else if (['confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved'].includes(_stage)) {
+              _order = ['item', 'berkas', 'checklist', 'catatan'];
+              _fold = [];
+            } else if (_stage === 'done') {
+              _order = ['berkas', 'checklist', 'item', 'catatan'];
+              _fold = ['item'];
+            } else {
+              _order = ['checklist', 'berkas', 'item', 'catatan'];
+              _fold = ['item'];
+            }
+            const _neverFold = new Set();
+            if (canEditCatatan) _neverFold.add('catatan');   // Quill butuh ukuran nyata
+            if (!lockOrdItems) _neverFold.add('item');       // form tambah item aktif
+            const _sectionsHtml = _order.map((k) => {
+              const html = _secHtml[k];
+              if (!html) return '';
+              if (!_fold.includes(k) || _neverFold.has(k)) return html;
+              return `<details class="od-fold"><summary><span class="od-fold-t">${esc(_secLabel[k])}</span><span class="od-fold-c">›</span></summary><div class="od-fold-body">${html}</div></details>`;
+            }).join('');
+            const mainHtml = `
+              ${snapBannerHtml}
+              ${setupPanelHtml}
+              ${infoGroupHtml}
+              ${_sectionsHtml}
               ${dangerActionHtml}`;
             // ══ BUILD RIGHT SIDE (rail) ══
             let railHtml;
