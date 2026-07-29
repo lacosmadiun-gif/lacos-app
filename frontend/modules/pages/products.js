@@ -843,6 +843,15 @@
             onSaveHjInput(staged.defaultHargaJual);
             // Update button label based on edit mode
             document.getElementById('prod-save-btn').textContent = _editingProdId ? 'Update Produk' : 'Simpan Produk';
+            // Mode edit bertahan sampai kalkulator dibersihkan, jadi harus kelihatan
+            // produk mana yang bakal ditimpa — tanpa ini gampang tak sengaja menimpa
+            // produk lama saat menyusun produk baru di kalkulator yang sama.
+            const editBar = document.getElementById('prod-save-editbar');
+            if (editBar) {
+              const target = _editingProdId ? PRODUCTS.find(p => p.id === _editingProdId) : null;
+              editBar.style.display = target ? 'flex' : 'none';
+              if (target) document.getElementById('prod-save-editnama').textContent = target.nama || '(tanpa nama)';
+            }
             oModal('mo-save-prod');
           }
 
@@ -878,7 +887,9 @@
                 const s = await api('PUT', '/products/' + _editingProdId, payload);
                 const idx = PRODUCTS.findIndex((x) => x.id === _editingProdId);
                 if (idx !== -1) PRODUCTS[idx] = s;
-                _editingProdId = null;
+                // JANGAN matikan mode edit di sini. Kalkulator masih menampilkan produk
+                // yang sama, jadi dulu simpan berikutnya jatuh ke cabang POST dan bikin
+                // duplikat. Mode edit sekarang berakhir lewat clrCalc() saja.
                 _calcPendingSave = null;
                 cModal('mo-save-prod');
                 toast('Produk diperbarui');
@@ -893,7 +904,7 @@
               toast('Gagal simpan produk', 'error');
             }
             btn.disabled = false;
-            btn.textContent = 'Simpan Produk';
+            btn.textContent = _editingProdId ? 'Update Produk' : 'Simpan Produk';
           }
 
           // Detail & Edit produk

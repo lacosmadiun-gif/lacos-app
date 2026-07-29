@@ -356,6 +356,9 @@
             calcGroups = [];
             _calcGrupOpen.clear();
             _tmplEditId = null;
+            // Wajib ikut direset — kalau tidak, membersihkan kalkulator lalu menyusun
+            // produk BARU akan tetap ber-PUT ke produk lama dan menimpanya diam-diam.
+            _editingProdId = null;
             ['calc-nama', 'calc-lebar', 'calc-tinggi'].forEach(
               (id) => (document.getElementById(id).value = ''),
             );
