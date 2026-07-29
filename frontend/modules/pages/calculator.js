@@ -170,11 +170,6 @@
               const tl = document.getElementById('calc-tinggi-lbl');
               if (ll) ll.textContent = `Lebar (${lbl})`;
               if (tl) tl.textContent = `Tinggi (${lbl})`;
-              const luas = getLuasCm2();
-              calcRows.forEach((r) => { if (r.mode === 'auto') r.qty = luas; });
-            } else {
-              // non-area: disable auto mode rows
-              calcRows.forEach((r) => { if (r.mode === 'auto') { r.mode = 'manual'; } });
             }
             document.querySelectorAll('.dim-pill').forEach((p) =>
               p.classList.toggle('on', p.dataset.val === val));
@@ -218,11 +213,9 @@
             rCalcSatuanPills();
           }
 
+          // Dimensi hanya menyuplai tampilan harga per m²/cm². Qty bahan tidak lagi
+          // terikat ke luas produk (mode auto dicabut) — cukup render ulang ringkasan.
           function onDimensiChange() {
-            const luas = getLuasCm2();
-            calcRows.forEach((r) => {
-              if (r.mode === 'auto') r.qty = luas;
-            });
             rCalc();
             uCalc();
           }
@@ -350,7 +343,6 @@
               nama: '',
               satuan: '',
               qty: '',
-              mode: 'manual',
             });
             rCalc();
           }
@@ -379,20 +371,7 @@
             if (mat) {
               r.mat_id = mat.id || null;
               r.satuan = mat.u1 || mat.u;
-              if (SATUAN_AREA.includes(r.satuan) && getLuasCm2() > 0) {
-                r.mode = 'auto';
-                r.qty = getLuasCm2();
-              } else r.mode = 'manual';
             }
-            rCalc();
-            uCalc();
-          }
-          function onRowMode(id, mode) {
-            const r = calcRows.find((r) => r.id === id);
-            if (!r) return;
-            if (mode === 'auto' && !isAreaDim()) return;
-            r.mode = mode;
-            if (mode === 'auto') r.qty = getLuasCm2();
             rCalc();
             uCalc();
           }
@@ -406,23 +385,12 @@
             const r = calcRows.find((r) => r.id === id);
             if (!r) return;
             r.satuan = val;
-            if (SATUAN_AREA.includes(val) && getLuasCm2() > 0) {
-              r.mode = 'auto';
-              r.qty = getLuasCm2();
-            }
             rCalc();
             uCalc();
           }
-          // Toggle mode ringkas (1 tombol ikon) — flip manual<->auto.
-          function toggleRowMode(id) {
-            const r = calcRows.find((r) => r.id === id);
-            if (!r) return;
-            onRowMode(id, r.mode === 'auto' ? 'manual' : 'auto');
-          }
-          // Stepper qty +/- (mode manual saja; auto ikut luas jadi dikunci).
           function stepRowQty(id, delta) {
             const r = calcRows.find((r) => r.id === id);
-            if (!r || (r.mode === 'auto' && isAreaDim())) return;
+            if (!r) return;
             const cur = parseFloat(r.qty) || 0;
             r.qty = Math.max(0, Math.round((cur + delta) * 10000) / 10000);
             rCalc();
@@ -840,15 +808,6 @@
                 const metaHtml = mat
                   ? `${priceStr ? `<span class="cir-price">${esc(priceStr)}</span>` : ''}${mat.s ? `<span class="cir-sup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>${esc(mat.s)}</span>` : ''}` || '<span class="cir-meta-ph">—</span>'
                   : '<span class="cir-meta-ph">Pilih bahan dari database</span>';
-                // Auto hanya berlaku saat kalkulasi berbasis luas. Kalau tidak,
-                // toggle disembunyikan (mode selalu manual) → deret bahan bersih tanpa noise.
-                const showToggle = isAreaDim();
-                const isAuto = r.mode === 'auto' && showToggle;
-                const _pencilSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
-                const _linkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/></svg>';
-                const modeTogHtml = showToggle
-                  ? `<button type="button" class="cir-modetog${isAuto ? ' auto' : ''}" onclick="toggleRowMode(${r.id})" title="${isAuto ? 'Auto: qty ikut luas produk — klik untuk Manual' : 'Manual: ketik qty — klik untuk Auto (ikut luas)'}">${isAuto ? _linkSvg : _pencilSvg}</button>`
-                  : '<span class="cir-modetog-spacer" aria-hidden="true"></span>';
                 const _dotsSvg = `<svg class="cir-drag-dots" width="8" height="12" viewBox="0 0 8 12" fill="none"><circle cx="2.5" cy="2.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="2.5" r="0.95" fill="#ffffff"/><circle cx="2.5" cy="6.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="6.5" r="0.95" fill="#ffffff"/><circle cx="2.5" cy="10.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="10.5" r="0.95" fill="#ffffff"/></svg>`;
                 return `<div class="calc-item-row" data-row-id="${r.id}">
       <div class="cir-drag-handle" title="Drag untuk atur urutan bahan" onpointerdown="calcRowDragHandleDown(event,${r.id})">
@@ -867,11 +826,10 @@
         </div>
       </div>
       <div class="cir-ctrl">
-        ${modeTogHtml}
-        <div class="cir-stepper${isAuto ? ' dis' : ''}">
-          <button type="button" tabindex="-1" onclick="stepRowQty(${r.id},-1)" ${isAuto ? 'disabled' : ''}>−</button>
-          <input type="number" class="spn" inputmode="decimal" value="${r.qty}" placeholder="0" min="0" step="any" ${isAuto ? 'readonly' : ''} oninput="onRowQty(${r.id},this.value)">
-          <button type="button" tabindex="-1" onclick="stepRowQty(${r.id},1)" ${isAuto ? 'disabled' : ''}>+</button>
+        <div class="cir-stepper">
+          <button type="button" tabindex="-1" onclick="stepRowQty(${r.id},-1)">−</button>
+          <input type="number" class="spn" inputmode="decimal" value="${r.qty}" placeholder="0" min="0" step="any" oninput="onRowQty(${r.id},this.value)">
+          <button type="button" tabindex="-1" onclick="stepRowQty(${r.id},1)">+</button>
         </div>
         <div class="csel cir-sat" style="min-width:64px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '-')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['-']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onRowSatuan(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
       </div>
@@ -1186,10 +1144,10 @@
               if (isAreaDim()) {
                 const unit = AREA_DIMS[_calcSatuanDim]?.lbl || 'cm';
                 hint.textContent = hasLuas
-                  ? `Auto memakai luas ${getLebar().toLocaleString('id-ID')} x ${getTinggi().toLocaleString('id-ID')} ${unit} = ${Math.round(luasCm2).toLocaleString('id-ID')} cm². Manual dipakai untuk bahan yang jumlahnya diisi sendiri.`
-                  : 'Isi lebar dan tinggi agar mode Auto bisa mengikuti luas produk. Manual dipakai untuk bahan yang jumlahnya diisi sendiri.';
+                  ? `Luas ${getLebar().toLocaleString('id-ID')} x ${getTinggi().toLocaleString('id-ID')} ${unit} = ${Math.round(luasCm2).toLocaleString('id-ID')} cm² — dipakai untuk harga per m²/cm².`
+                  : 'Isi lebar dan tinggi untuk melihat harga per m²/cm². Qty tiap bahan diisi sendiri.';
               } else {
-                hint.textContent = 'Produk non-area: mode Auto dimatikan. Gunakan Manual untuk semua qty bahan.';
+                hint.textContent = 'Produk non-area: harga dihitung per pcs. Qty tiap bahan diisi sendiri.';
               }
             }
 

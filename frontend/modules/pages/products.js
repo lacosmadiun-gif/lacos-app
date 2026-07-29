@@ -1283,7 +1283,6 @@
               nama: '',
               qty: '',
               satuan: '',
-              mode: 'manual',
             });
             document.getElementById('edit-rows-cont').innerHTML = _editRowsHTML();
           }

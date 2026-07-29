@@ -4641,7 +4641,7 @@
           .calc-item-row {
             position: relative;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 210px 170px;
+            grid-template-columns: minmax(0, 1fr) 173px 170px;
             gap: 16px;
             align-items: center;
             padding: 7px 0;
@@ -4753,29 +4753,17 @@
           /* control cluster: toggle mode + stepper qty + satuan */
           /* cluster ter-group (box inset), children sedikit lebih terang biar kebaca */
           /* Cluster kontrol tidak lagi dibungkus kotak sendiri — jarak rapat sudah cukup
-             bikin toggle+stepper+satuan kebaca sbg satu grup, tanpa lapisan border ketiga. */
+             bikin stepper+satuan kebaca sbg satu grup, tanpa lapisan border ketiga. */
           .cir-ctrl {
             display: flex; align-items: center; gap: var(--space-5);
-            justify-self: start; flex-shrink: 0; width: 210px;
+            justify-self: start; flex-shrink: 0; width: 173px;
           }
-          .cir-modetog {
-            width: 32px; height: 32px; flex-shrink: 0;
-            border: 1px solid var(--border); border-radius: 6px; background: var(--card2);
-            color: var(--text3); display: grid; place-items: center; cursor: pointer;
-            transition: background var(--dur-150), color var(--dur-150);
-          }
-          .cir-modetog svg { width: 15px; height: 15px; }
-          .cir-modetog:hover { color: var(--text); }
-          .cir-modetog.auto { background: var(--accent); border-color: transparent; color: #fff; }
-          .cir-modetog-spacer { width: 32px; height: 32px; flex-shrink: 0; display: block; }
           .cir-stepper { display: flex; align-items: center; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--card2); overflow: hidden; height: 32px; }
           .cir-stepper button { border: none; background: none; color: var(--text2); width: 26px; height: 100%; font-size: 15px; line-height: 1; cursor: pointer; font-family: var(--font); flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
           .cir-stepper button:hover:not(:disabled) { background: var(--card); color: var(--text); }
           .cir-stepper button:disabled { opacity: .3; cursor: not-allowed; }
           .cir-stepper input { width: 48px; height: 100%; border: none; background: none; color: var(--text); text-align: center; font-family: var(--font); font-variant-numeric: tabular-nums; font-size: var(--fs-13); font-weight: 600; appearance: none; -moz-appearance: textfield; -webkit-appearance: none; padding: 0; outline: none; }
           .cir-stepper input::-webkit-outer-spin-button, .cir-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-          .cir-stepper.dis { opacity: .85; }
-          .cir-stepper.dis input { color: var(--text3); }
           /* satuan: override .csel width:100% jadi lebar tetap dalam cluster,
              samakan tinggi 32px & bg biar kebaca (default trigger min-height 36 + bg2) */
           .cir-ctrl .cir-sat { flex-shrink: 0; width: 74px; }
@@ -5179,7 +5167,6 @@
                dgn combo, dua-duanya kepotong jadi elipsis dan tidak terbaca. */
             .cir-meta { flex: 1 1 100%; }
             .cir-ctrl { justify-self: stretch; }
-            .cir-modetog-spacer { display: none; }
             .cir-stepper { flex: 1; }
             .cir-stepper input { width: auto; flex: 1; min-width: 0; }
             .cir-name-row { padding-right: 28px; } /* ruang buat tombol hapus pojok */
