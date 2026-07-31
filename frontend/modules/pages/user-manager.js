@@ -54,29 +54,54 @@
               ]
             },
             {
-              cat: 'Timeline & Work Order',
+              cat: 'Timeline & Work Order (SPK)',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
               items: [
-                { key: 'timeline:view', label: 'Lihat Linimasa & Kanban' },
-                { key: 'timeline:cs_actions', label: 'Aksi Status CS' },
                 {
-                  key: 'timeline:design_actions',
-                  label: 'Aksi & Berkas Desain',
+                  key: 'timeline:view',
+                  label: 'Lihat Board Timeline & Status Order',
                   children: [
-                    { key: 'timeline:upload_proof', label: 'Unggah File Proofing Desain' },
-                    { key: 'timeline:approve_design', label: 'Beri Persetujuan Desain (Approved)' },
-                    { key: 'timeline:revision_request', label: 'Minta Revisi Desain' },
+                    {
+                      key: 'timeline:cs_actions',
+                      label: 'Aksi CS (Kirim Revisi, Handover, Selesai)',
+                      children: [
+                        { key: 'timeline:revision_request', label: 'Ajukan Catatan Revisi Desain' },
+                      ]
+                    },
+                    {
+                      key: 'timeline:design_actions',
+                      label: 'Aksi Desainer (Mulai Desain & Proofing)',
+                      children: [
+                        { key: 'timeline:upload_proof', label: 'Unggah File Proofing / Mockup Desain' },
+                        { key: 'timeline:approve_design', label: 'Approve Desain & Kirim ke Produksi' },
+                      ]
+                    },
+                    {
+                      key: 'timeline:production_actions',
+                      label: 'Aksi Produksi (Proses SPK & Finishing)',
+                      children: [
+                        { key: 'timeline:spk_manage', label: 'Kelola SPK & Instruksi Cetak Produksi' },
+                        { key: 'timeline:production_photo', label: 'Unggah Foto Dokumentasi Hasil Produksi' },
+                        { key: 'timeline:material_audit', label: 'Audit Pemakaian Bahan Baku (SPK Material)' },
+                      ]
+                    },
+                    {
+                      key: 'timeline:checklist_edit',
+                      label: 'Kelola Checklist Pekerjaan & Deadline',
+                      children: [
+                        { key: 'timeline:set_deadline', label: 'Ubah / Set Tenggat Deadline Pekerjaan' },
+                      ]
+                    },
+                    {
+                      key: 'timeline:print_spk',
+                      label: 'Cetak / Download File SPK Work Order',
+                      children: [
+                        { key: 'timeline:upload_attachment', label: 'Unggah & Hapus Lampiran File Kartu' },
+                        { key: 'timeline:reopen', label: 'Buka Kembali Order Selesai (Re-open)' },
+                      ]
+                    },
                   ]
                 },
-                {
-                  key: 'timeline:production_actions',
-                  label: 'Aksi & Berkas Produksi',
-                  children: [
-                    { key: 'timeline:material_audit', label: 'Audit Pemakaian Material Produksi' },
-                  ]
-                },
-                { key: 'timeline:checklist_edit', label: 'Edit Checklist & Deadline' },
-                { key: 'timeline:reopen', label: 'Buka Kembali Order (Re-open)' },
               ]
             },
             {
@@ -299,15 +324,15 @@
           const ROLE_PRESETS = {
             cs: [
               'dashboard', 'penjualan:view', 'penjualan:create', 'penjualan:edit', 'penjualan:discount', 'penjualan:payments', 'penjualan:documents',
-              'timeline:view', 'timeline:cs_actions', 'timeline:checklist_edit', 'pelanggan:view', 'pelanggan:manage',
-              'produk:view', 'calc:view', 'absensi:view'
+              'timeline:view', 'timeline:cs_actions', 'timeline:revision_request', 'timeline:checklist_edit', 'timeline:set_deadline', 'timeline:print_spk', 'timeline:upload_attachment',
+              'pelanggan:view', 'pelanggan:manage', 'produk:view', 'calc:view', 'absensi:view'
             ],
             design: [
-              'dashboard', 'timeline:view', 'timeline:design_actions', 'timeline:upload_proof', 'timeline:approve_design', 'timeline:checklist_edit',
+              'dashboard', 'timeline:view', 'timeline:design_actions', 'timeline:upload_proof', 'timeline:approve_design', 'timeline:checklist_edit', 'timeline:set_deadline', 'timeline:print_spk', 'timeline:upload_attachment',
               'produk:view', 'calc:view', 'absensi:view'
             ],
             production: [
-              'dashboard', 'timeline:view', 'timeline:production_actions', 'timeline:checklist_edit',
+              'dashboard', 'timeline:view', 'timeline:production_actions', 'timeline:spk_manage', 'timeline:production_photo', 'timeline:material_audit', 'timeline:checklist_edit', 'timeline:set_deadline', 'timeline:print_spk', 'timeline:upload_attachment',
               'database:view', 'supplier:view', 'pengadaan:view', 'absensi:view'
             ],
             finance: [
