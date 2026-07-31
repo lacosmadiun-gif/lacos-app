@@ -17,15 +17,17 @@
             if (!n) return null;
             return 'https://wa.me/' + (n.startsWith('0') ? '62' + n.slice(1) : n);
           }
+          const _masterPiutangSkipStatus = new Set(['cancelled', 'draft', 'negotiation']);
           function masterOrderTotal(o) {
             const values = [o?._total, o?.total_amount, o?.grand_total, o?.total];
             const raw = values.find(v => Number(v) > 0) ?? values.find(v => v != null) ?? 0;
             return Number(raw) || 0;
           }
           function masterOrderSisa(o) {
-            if (o?._sisa != null) return Number(o._sisa) || 0;
+            if (!o || _masterPiutangSkipStatus.has(o.status)) return 0;
+            if (o._sisa != null) return Math.max(0, Number(o._sisa) || 0);
             const total = masterOrderTotal(o);
-            const paid = Number(o?._paid || 0);
+            const paid = Number(o._paid || 0);
             return Math.max(0, total - paid);
           }
           function masterCustomerOrders(c) {
@@ -108,7 +110,7 @@
               : all;
             const activeCustomers = all.filter(x => x.orders.length).length;
             const openOrders = (ORDERS || []).filter(o => !['done', 'cancelled'].includes(o.status || ''));
-            const piutang = (ORDERS || []).filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + masterOrderSisa(o), 0);
+            const piutang = (ORDERS || []).reduce((sum, o) => sum + masterOrderSisa(o), 0);
             const summary = document.getElementById('cust-summary');
             if (summary) summary.innerHTML = masterStatsHtml([
               { label: 'Total Pelanggan', value: String(CUSTOMERS.length), sub: `${CUSTOMERS.filter(c => c.telepon || c.email).length} punya kontak` },
@@ -181,7 +183,7 @@
             const orders = masterCustomerOrders(c).sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
             const active = orders.filter(o => !['done', 'cancelled'].includes(o.status || '')).length;
             const omzet = orders.reduce((sum, o) => sum + masterOrderTotal(o), 0);
-            const piutang = orders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + masterOrderSisa(o), 0);
+            const piutang = orders.reduce((sum, o) => sum + masterOrderSisa(o), 0);
             const wa = masterWa(c.telepon);
             const orderRows = orders.slice(0, 8).map(o => `
               <div class="master-list-row" style="cursor:pointer" onclick="cModal('mo-master-detail');openOrd('${o.id}')">
