@@ -295,6 +295,7 @@
             ['neonbox', 'neon box'],
             ['huruf timbul', 'letter', 'channel letter'],
             ['inch', 'in', 'inci', 'inche', 'inches', '"'],
+            ['transparan', 'bening'],
           ];
 
           function _getSynonyms(tok) {
