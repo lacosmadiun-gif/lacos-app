@@ -1429,10 +1429,6 @@
               <div class="ptitle">User Manager</div>
               <div class="psub">Kelola pengguna, hak akses role, dan matrix permission ERP</div>
             </div>
-            <button class="btn btn-acc btn-sm" onclick="openAddUserModal()">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-              Tambah User
-            </button>
           </div>
 
           <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(340px, 1fr));gap:16px;align-items:start">
@@ -1443,10 +1439,16 @@
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                   <span class="ctitle" style="font-size:13px">Daftar Pengguna System</span>
                 </div>
-                <button class="btn btn-ghost btn-xs" onclick="loadUsers()">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                  Refresh
-                </button>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <button class="btn btn-ghost btn-xs" onclick="loadUsers()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    Refresh
+                  </button>
+                  <button class="btn btn-acc btn-xs" onclick="openAddUserModal()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    Tambah User
+                  </button>
+                </div>
               </div>
               <div id="users-list"></div>
             </div>

@@ -710,6 +710,13 @@ const CHILD_IMPLIES_PARENT = {
   'user_manager:roles': 'user_manager:manage',
   'settings:manage': 'settings',
   'settings:print_format': 'settings:manage',
+  'marketing:view': 'marketing',
+  'marketing:see_budget': 'marketing:view',
+  'marketing:leads_manage': 'marketing:view',
+  'marketing:leads_assign': 'marketing:leads_manage',
+  'marketing:leads_export': 'marketing:leads_manage',
+  'marketing:campaign_manage': 'marketing:view',
+  'marketing:vouchers': 'marketing:campaign_manage',
 };
 
 /** Cek apakah payload punya permission tertentu */
