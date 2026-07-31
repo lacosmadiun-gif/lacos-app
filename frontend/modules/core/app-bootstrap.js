@@ -285,14 +285,37 @@
               const perm = el.getAttribute('data-perm');
               el.style.display = hasPermission(perm) ? '' : 'none';
             });
-            // Hide group header + children jika semua child hidden
-            document.querySelectorAll('.ni-group-header').forEach(hd => {
+
+            // Count groups with at least 1 visible child
+            const groupHeaderEls = Array.from(document.querySelectorAll('.ni-group-header'));
+            const visibleGroups = groupHeaderEls.filter(hd => {
+              const ch = document.getElementById(hd.id + '-ch');
+              if (!ch) return false;
+              return Array.from(ch.querySelectorAll('[data-perm]')).some(el => el.style.display !== 'none');
+            });
+
+            const isSingleGroup = visibleGroups.length === 1;
+
+            groupHeaderEls.forEach(hd => {
               const ch = document.getElementById(hd.id + '-ch');
               if (!ch) return;
-              const hasVisible = Array.from(ch.querySelectorAll('[data-perm]'))
-                .some(el => el.style.display !== 'none');
-              hd.style.display = hasVisible ? '' : 'none';
-              ch.style.display = hasVisible ? '' : 'none';
+
+              const hasVisible = Array.from(ch.querySelectorAll('[data-perm]')).some(el => el.style.display !== 'none');
+
+              if (!hasVisible) {
+                hd.style.display = 'none';
+                ch.style.display = 'none';
+                ch.classList.remove('unwrapped');
+              } else if (isSingleGroup) {
+                // Auto-Unwrap single group for compact/specific roles (e.g. dgmarketing)
+                hd.style.display = 'none';
+                ch.style.display = '';
+                ch.classList.add('unwrapped');
+              } else {
+                hd.style.display = '';
+                ch.style.display = '';
+                ch.classList.remove('unwrapped');
+              }
             });
           }
 

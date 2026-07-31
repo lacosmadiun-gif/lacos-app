@@ -796,8 +796,17 @@
       max-height: 320px;
     }
     /* Collapsed sidebar: sembunyikan group children, pakai flyout */
-    .sidebar:not(.expanded) .ni-group-children {
+    .sidebar:not(.expanded) .ni-group-children:not(.unwrapped) {
       max-height: 0 !important;
+    }
+    /* Auto-Unwrap Single Group */
+    .ni-group-children.unwrapped {
+      max-height: none !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    .sidebar.expanded .ni-group-children.unwrapped .ni {
+      padding-left: 8px;
     }
     /* Group header: child active state */
     .ni-group-header.child-on {
