@@ -567,45 +567,16 @@
             const el = document.getElementById('roles-list');
             if (!el) return;
             if (!ROLES.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:12px 0;text-align:center">Belum ada role.</div>'; return; }
-            const legacyLabels = {
-              dashboard: 'Dashboard',
-              penjualan: 'Penjualan',
-              timeline: 'Timeline',
-              timeline_cs_actions: 'Aksi CS',
-              timeline_design_actions: 'Aksi Desain',
-              timeline_production_actions: 'Aksi Produksi',
-              tasks: 'Checklist & Deadline',
-              pelanggan: 'Pelanggan',
-              keuangan: 'Keuangan',
-              pengadaan: 'Pengadaan',
-              database: 'Bahan Baku',
-              supplier: 'Supplier',
-              produk: 'Produk',
-              calc: 'Calculator',
-              katalog: 'Katalog Publik',
-              absensi: 'Absensi',
-              settings: 'Pengaturan Toko',
-              user_manager: 'User Manager',
-              marketing: 'Marketing'
-            };
             el.innerHTML = ROLES.map((r) => {
-              const perms = Array.isArray(r.permissions) ? r.permissions : [];
-              const isAll = perms.includes('all');
-              const permLabels = isAll ? ['Semua akses'] : perms.map((p) => ALL_PERMISSIONS.find((x) => x.key === p)?.label || legacyLabels[p] || p);
-              return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-                  <div style="display:flex;align-items:center;gap:8px">
-                    <span style="font-size:13px;font-weight:600;color:var(--text)">${esc(r.nama)}</span>
-                    ${r.is_system ? '<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:var(--bg3);color:var(--text3);border:1px solid var(--border);font-weight:700">SYSTEM</span>' : ''}
-                  </div>
-                  <button class="btn btn-ghost btn-xs" onclick="openEditRole('${r.id}')" style="display:inline-flex;align-items:center;gap:4px">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                    Edit
-                  </button>
+              return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span style="font-size:13px;font-weight:600;color:var(--text)">${esc(r.nama)}</span>
+                  ${r.is_system ? '<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:var(--bg3);color:var(--text3);border:1px solid var(--border);font-weight:700">SYSTEM</span>' : ''}
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:5px">
-                  ${permLabels.map((l) => `<span style="font-size:10px;padding:2px 7px;border-radius:var(--r-sm);background:var(--bg2);border:1px solid var(--border);color:var(--text2)">${esc(l)}</span>`).join('')}
-                </div>
+                <button class="btn btn-ghost btn-xs" onclick="openEditRole('${r.id}')" style="display:inline-flex;align-items:center;gap:4px">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                  Edit
+                </button>
               </div>`;
             }).join('');
           }
