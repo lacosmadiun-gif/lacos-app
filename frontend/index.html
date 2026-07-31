@@ -1613,141 +1613,161 @@
         <div class="page" id="page-settings">
           <div class="ph stagger">
             <div>
-              <div class="ptitle">Settings</div>
-              <div class="psub">Konfigurasi global aplikasi</div>
+              <div class="ptitle">Settings Toko</div>
+              <div class="psub">Konfigurasi global harga, akun, kalkulator & referensi data</div>
             </div>
           </div>
 
           <div class="g2 stagger">
             <!-- Pengaturan Harga -->
             <div class="card">
-              <div class="ctitle">Pengaturan Harga</div>
-              <div class="csub" style="margin-bottom:14px">Tersimpan otomatis ke database</div>
-              <div class="set-section-label">Harga Beli → Harga Jual</div>
-              <div class="sr">
+              <div class="ch">
                 <div>
-                  <div class="sl">Price Margin</div>
-                  <div class="sd">% markup harga beli ke harga jual</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:5px">
-                  <input type="number" class="si" id="s-mg" value="20" min="0" max="100" onchange="svSet()" />
-                  <span class="si-unit">%</span>
+                  <div class="ctitle">Pengaturan Margin & Harga</div>
+                  <div class="csub">Konfigurasi persentase margin & pembulatan harga jual</div>
                 </div>
               </div>
-              <div class="sr">
-                <div>
-                  <div class="sl">Pembulatan</div>
-                  <div class="sd">Pembulatan harga jual ke kelipatan</div>
+              <div style="display:flex;flex-direction:column;gap:14px;margin-top:12px">
+                <div class="fld">
+                  <label class="lbl">Price Margin Baseline (%)</label>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <input type="number" class="inp" id="s-mg" value="20" min="0" max="100" onchange="svSet()" style="flex:1" />
+                    <span style="font-size:12px;color:var(--text3);font-weight:600">%</span>
+                  </div>
+                  <span style="font-size:11px;color:var(--text3)">% Markup standar dari harga beli ke harga jual</span>
                 </div>
-                <input type="number" class="si" id="s-pb" value="1" min="1" onchange="svSet()" />
-              </div>
-              <div class="set-section-label" style="margin-top:14px">Margin Jual Produk</div>
-              <div class="sr">
-                <div>
-                  <div class="sl">Margin #1</div>
-                  <div class="sd">Margin terendah</div>
+
+                <div class="fld">
+                  <label class="lbl">Kelipatan Pembulatan Harga (Rp)</label>
+                  <input type="number" class="inp" id="s-pb" value="1" min="1" onchange="svSet()" />
+                  <span style="font-size:11px;color:var(--text3)">Pembulatan harga jual ke kelipatan nominal terdekat</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:5px">
-                  <input type="number" class="si" id="s-m1" value="30" onchange="svSet()" /><span
-                    class="si-unit">%</span>
-                </div>
-              </div>
-              <div class="sr">
-                <div>
-                  <div class="sl">Margin #2</div>
-                  <div class="sd">Margin standar</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:5px">
-                  <input type="number" class="si" id="s-m2" value="40" onchange="svSet()" /><span
-                    class="si-unit">%</span>
-                </div>
-              </div>
-              <div class="sr" style="border-bottom:none">
-                <div>
-                  <div class="sl">Margin #3</div>
-                  <div class="sd">Margin tertinggi — default harga produk</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:5px">
-                  <input type="number" class="si" id="s-m3" value="50" onchange="svSet()" /><span class="si-unit"
-                    style="color:var(--accent2)">%</span>
+
+                <div style="border-top:1px solid var(--border);padding-top:12px">
+                  <div style="font-size:11px;font-weight:700;color:var(--text2);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px">Tingkat Margin Produk</div>
+                  <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:10px">
+                    <div class="fld">
+                      <label class="lbl">Margin #1 (Min)</label>
+                      <div style="display:flex;align-items:center;gap:4px">
+                        <input type="number" class="inp" id="s-m1" value="30" onchange="svSet()" />
+                        <span style="font-size:11px;color:var(--text3)">%</span>
+                      </div>
+                    </div>
+                    <div class="fld">
+                      <label class="lbl">Margin #2 (Std)</label>
+                      <div style="display:flex;align-items:center;gap:4px">
+                        <input type="number" class="inp" id="s-m2" value="40" onchange="svSet()" />
+                        <span style="font-size:11px;color:var(--text3)">%</span>
+                      </div>
+                    </div>
+                    <div class="fld">
+                      <label class="lbl">Margin #3 (Max)</label>
+                      <div style="display:flex;align-items:center;gap:4px">
+                        <input type="number" class="inp" id="s-m3" value="50" onchange="svSet()" />
+                        <span style="font-size:11px;color:var(--accent)">%</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
             <!-- Info Akun -->
             <div class="card">
-              <div class="ctitle">Akun & Status</div>
-              <div class="csub" style="margin-bottom:14px">Informasi sesi dan koneksi aktif</div>
-              <div class="sr">
-                <div><div class="sl">Email</div></div>
-                <span id="info-email" style="font-size:12px;font-weight:600;color:var(--text2)">—</span>
+              <div class="ch">
+                <div>
+                  <div class="ctitle">Informasi Akun & Sesi</div>
+                  <div class="csub">Status autentikasi & ringkasan database</div>
+                </div>
               </div>
-              <div class="sr">
-                <div><div class="sl">Material</div></div>
-                <span id="info-mat" style="font-weight:700;color:var(--text)">0</span>
-              </div>
-              <div class="sr">
-                <div><div class="sl">Supplier</div></div>
-                <span id="info-sup" style="font-weight:700;color:var(--text)">0</span>
-              </div>
-              <div class="sr">
-                <div><div class="sl">Auth</div></div>
-                <span class="tag tg">httpOnly Cookie</span>
-              </div>
-              <div class="sr" style="border-bottom:none">
-                <div><div class="sl">Status</div></div>
-                <span class="tag tg">Terhubung</span>
+              <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm)">
+                  <span style="font-size:12px;color:var(--text3);font-weight:500">Email Akun</span>
+                  <span id="info-email" style="font-size:12px;font-weight:600;color:var(--text)">—</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm)">
+                  <span style="font-size:12px;color:var(--text3);font-weight:500">Jumlah Bahan Baku</span>
+                  <span id="info-mat" style="font-size:12px;font-weight:700;color:var(--accent)">0</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm)">
+                  <span style="font-size:12px;color:var(--text3);font-weight:500">Jumlah Supplier</span>
+                  <span id="info-sup" style="font-size:12px;font-weight:700;color:var(--text)">0</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm)">
+                  <span style="font-size:12px;color:var(--text3);font-weight:500">Metode Auth</span>
+                  <span class="badge badge-success">httpOnly Cookie</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm)">
+                  <span style="font-size:12px;color:var(--text3);font-weight:500">Status Database</span>
+                  <span class="badge badge-success">Terhubung</span>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- Konfigurasi Kalkulator (Channel Letter / Neonbox / Box) — Admin only -->
-          <div class="card stagger" id="calc-cfg-admin-card" style="display:none;margin-bottom:16px">
-            <div class="ctitle">Konfigurasi Kalkulator</div>
-            <div class="csub" style="margin-bottom:6px">Harga & parameter Channel Letter, Neonbox, Box Akrilik — admin only</div>
-            <div id="calc-cfg-admin-body"></div>
+          <div class="card stagger" id="calc-cfg-admin-card" style="display:none;margin-bottom:16px;margin-top:16px">
+            <div class="ch">
+              <div>
+                <div class="ctitle">Konfigurasi Parameter Kalkulator (Admin)</div>
+                <div class="csub">Harga dasar & loading factor untuk Channel Letter, Neonbox, dan Box Akrilik</div>
+              </div>
+            </div>
+            <div id="calc-cfg-admin-body" style="margin-top:12px"></div>
           </div>
 
           <!-- Export, Import & Tools -->
-          <div class="g2 stagger">
+          <div class="g2 stagger" style="margin-top:16px">
             <div class="card">
-              <div class="ctitle">Export &amp; Import</div>
-              <div class="csub" style="margin-bottom:12px">Unduh atau upload data material</div>
-              <div style="display:flex;flex-direction:column;gap:8px">
+              <div class="ch">
+                <div>
+                  <div class="ctitle">Export & Import Data</div>
+                  <div class="csub">Unduh cadangan atau upload data bahan baku baru</div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
                 <button class="btn btn-ghost" onclick="exportExcel()" style="justify-content:flex-start">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
                   Export Excel (.xlsx)
                 </button>
                 <button class="btn btn-ghost" onclick="exportCSV()" style="justify-content:flex-start">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></svg>
-                  Export CSV
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></svg>
+                  Export CSV (.csv)
                 </button>
                 <label class="btn btn-ghost" style="cursor:pointer;justify-content:flex-start;width:100%">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
-                  Import (.xlsx / .csv)
-                  <input type="file" id="import-file" accept=".xlsx,.csv" style="display:none"
-                    onchange="importFile(this)" />
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+                  Import Material (.xlsx / .csv)
+                  <input type="file" id="import-file" accept=".xlsx,.csv" style="display:none" onchange="importFile(this)" />
                 </label>
               </div>
-              <div style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.7">
-                Export: <span id="export-count">0</span> material tersimpan<br>
-                Import — wajib: <b style="color:var(--text2)">nama, unit</b> — opsional: jenis, supplier, harga_beli
+              <div style="font-size:11px;color:var(--text3);margin-top:10px;line-height:1.6;padding:8px;background:var(--bg2);border-radius:var(--r-sm)">
+                Total Tersimpan: <b style="color:var(--text)"><span id="export-count">0</span> material</b><br>
+                Format Import wajib: <b style="color:var(--accent)">nama, unit</b> — opsional: jenis, supplier, harga_beli
               </div>
               <div id="import-status" style="margin-top:10px;font-size:12px"></div>
             </div>
+
             <div class="card">
-              <div class="ctitle">Recalculate HPP Produk</div>
-              <div class="csub" style="margin-bottom:12px">Hitung ulang HPP semua produk dari harga material terkini</div>
-              <button class="btn btn-acc" id="recalc-btn" onclick="recalcAllProd()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                Recalculate Semua
-              </button>
-              <div style="font-size:11px;color:var(--text3);margin-top:10px"><span id="recalc-prod-count">0</span> produk tersimpan</div>
+              <div class="ch">
+                <div>
+                  <div class="ctitle">Hitung Ulang HPP Produk</div>
+                  <div class="csub">Sinkronkan HPP semua resep produk dari harga beli bahan terkini</div>
+                </div>
+              </div>
+              <div style="margin-top:12px">
+                <button class="btn btn-acc" id="recalc-btn" onclick="recalcAllProd()" style="width:100%;justify-content:center">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  Recalculate Semua HPP Produk
+                </button>
+                <div style="font-size:11px;color:var(--text3);margin-top:10px;text-align:center">
+                  Tersimpan: <b style="color:var(--text)"><span id="recalc-prod-count">0</span> produk master</b>
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- Referensi Data -->
-          <div class="g2 stagger">
+          <div class="g2 stagger" style="margin-top:16px">
             <div class="card">
               <div class="ch">
                 <div>
@@ -1755,28 +1775,28 @@
                   <div class="csub">Klasifikasi bahan — dipakai di Database & Calculator</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px">
-                  <span class="tag tg" id="jenis-count">0 jenis</span>
+                  <span class="badge badge-neutral" id="jenis-count">0 jenis</span>
                   <button class="btn btn-acc btn-sm" onclick="openAddJenis()">+ Tambah</button>
                 </div>
               </div>
-              <div id="jenis-grid"
-                style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px">
-              </div>
+              <div id="jenis-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px"></div>
             </div>
+
             <div class="card">
               <div class="ch">
                 <div>
-                  <div class="ctitle">Satuan</div>
-                  <div class="csub">Satuan ukur — dipakai di Database & Calculator</div>
+                  <div class="ctitle">Satuan Ukur</div>
+                  <div class="csub">Satuan standar — dipakai di Database & Calculator</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px">
-                  <span class="tag tg" id="satuan-count">0 satuan</span>
+                  <span class="badge badge-neutral" id="satuan-count">0 satuan</span>
                   <button class="btn btn-acc btn-sm" onclick="openAddSatuan()">+ Tambah</button>
                 </div>
               </div>
-              <div id="satuan-grid" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
+              <div id="satuan-grid" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
             </div>
           </div>
+        </div>
 
         </div>
 
