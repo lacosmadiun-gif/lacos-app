@@ -213,8 +213,14 @@
             const isChecked = activePerms.includes(item.key) || activePerms.includes('all');
             const hasChildren = Array.isArray(item.children) && item.children.length > 0;
 
+            const chevBtn = hasChildren
+              ? `<button type="button" class="perm-node-chev-btn" onclick="toggleSubTreeCollapse(this, event)" style="background:transparent;border:none;padding:2px 4px;margin-right:2px;cursor:pointer;color:var(--text3);display:inline-flex;align-items:center;border-radius:3px" title="Buka/Tutup Sub-Permission">
+                  <svg class="perm-node-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform .15s ease"><path d="m6 9 6 6 6-6"/></svg>
+                </button>`
+              : `<span style="width:18px;display:inline-block"></span>`;
+
             const childrenHtml = hasChildren
-              ? `<div class="perm-tree-children" style="margin-left:14px;padding-left:10px;border-left:2px solid var(--border);display:flex;flex-direction:column;gap:3px;margin-top:3px;margin-bottom:4px">
+              ? `<div class="perm-tree-children" style="margin-left:22px;padding-left:10px;border-left:2px solid var(--border);display:flex;flex-direction:column;gap:3px;margin-top:3px;margin-bottom:4px">
                   ${item.children.map(child => renderPermissionMatrixNode(child, activePerms, gIdx, level + 1)).join('')}
                  </div>`
               : '';
@@ -222,7 +228,8 @@
             return `
               <div class="perm-tree-node" data-key="${item.key}">
                 <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:var(--r-sm);color:var(--text);transition:background .12s" onmouseover="this.style.background='var(--card)'" onmouseout="this.style.background='transparent'">
-                  <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                    ${chevBtn}
                     <input type="checkbox" class="perm-chk perm-grp-${gIdx}" data-key="${item.key}" value="${item.key}" ${isChecked ? 'checked' : ''} onchange="onPermCheckToggle(this, ${gIdx})" style="width:14px;height:14px;accent-color:var(--accent);flex-shrink:0">
                     <span style="font-weight:${level === 0 ? '600' : '400'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.label)}</span>
                   </div>
@@ -266,7 +273,10 @@
               return `
                 <div style="background:var(--bg2);border-radius:var(--r-sm);padding:12px 14px;margin-bottom:12px;border:1px solid var(--border)">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)">
-                    <div style="font-size:12px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:7px">
+                    <div style="font-size:12px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:6px">
+                      <button type="button" onclick="toggleCategoryCollapse(${gIdx}, event)" style="background:transparent;border:none;padding:2px;cursor:pointer;color:var(--accent);display:inline-flex;align-items:center;border-radius:3px" title="Buka/Tutup Modul">
+                        <svg id="perm-grp-chev-${gIdx}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform .15s ease"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
                       <span style="display:flex;align-items:center">${g.icon}</span>
                       <span>${esc(g.cat)}</span>
                     </div>
@@ -275,7 +285,7 @@
                       <span style="font-weight:600">Pilih Semua</span>
                     </label>
                   </div>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));gap:8px 16px;align-items:start">
+                  <div class="perm-grp-body-${gIdx}" style="display:flex;flex-direction:column;gap:6px">
                     ${itemsTreeHtml}
                   </div>
                 </div>
@@ -285,6 +295,65 @@
             return presetsHtml + groupsHtml;
           }
 
+          function toggleSubTreeCollapse(btnEl, evt) {
+            if (evt) evt.stopPropagation();
+            const nodeEl = btnEl.closest('.perm-tree-node');
+            if (!nodeEl) return;
+            const childrenContainer = nodeEl.querySelector(':scope > .perm-tree-children');
+            const chevSvg = btnEl.querySelector('.perm-node-chev');
+            if (!childrenContainer) return;
+
+            const isHidden = childrenContainer.style.display === 'none';
+            childrenContainer.style.display = isHidden ? 'flex' : 'none';
+            if (chevSvg) {
+              chevSvg.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(-90deg)';
+            }
+          }
+          window.toggleSubTreeCollapse = toggleSubTreeCollapse;
+
+          function toggleCategoryCollapse(gIdx, evt) {
+            if (evt) evt.stopPropagation();
+            const bodyEl = document.querySelector(`.perm-grp-body-${gIdx}`);
+            const chevSvg = document.getElementById(`perm-grp-chev-${gIdx}`);
+            if (!bodyEl) return;
+
+            const isHidden = bodyEl.style.display === 'none';
+            bodyEl.style.display = isHidden ? 'flex' : 'none';
+            if (chevSvg) {
+              chevSvg.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(-90deg)';
+            }
+          }
+          window.toggleCategoryCollapse = toggleCategoryCollapse;
+
+          function syncTreeIndeterminate(scope = document) {
+            const nodes = Array.from(scope.querySelectorAll('.perm-tree-node'));
+            // Process bottom-up by reversing DOM order
+            nodes.reverse().forEach(nodeEl => {
+              const directChk = nodeEl.querySelector(':scope > label input[type="checkbox"]');
+              const childrenContainer = nodeEl.querySelector(':scope > .perm-tree-children');
+              if (!directChk || !childrenContainer) return;
+
+              const childChks = Array.from(childrenContainer.querySelectorAll('.perm-tree-node > label input[type="checkbox"]'));
+              if (!childChks.length) return;
+
+              const checkedCount = childChks.filter(c => c.checked).length;
+              const indeterminateCount = childChks.filter(c => c.indeterminate).length;
+              const totalCount = childChks.length;
+
+              if (checkedCount === totalCount && indeterminateCount === 0) {
+                directChk.checked = true;
+                directChk.indeterminate = false;
+              } else if (checkedCount > 0 || indeterminateCount > 0) {
+                directChk.checked = false;
+                directChk.indeterminate = true;
+              } else {
+                directChk.checked = false;
+                directChk.indeterminate = false;
+              }
+            });
+          }
+          window.syncTreeIndeterminate = syncTreeIndeterminate;
+
           function onPermCheckToggle(chkEl, gIdx) {
             const isChecked = chkEl.checked;
             const nodeEl = chkEl.closest('.perm-tree-node');
@@ -293,22 +362,22 @@
             // 1. Cascade down to all child checkboxes underneath
             nodeEl.querySelectorAll('.perm-tree-children input[type="checkbox"]').forEach(c => {
               c.checked = isChecked;
+              c.indeterminate = false;
             });
 
-            // 2. Cascade up to all parent checkboxes if checked
-            if (isChecked) {
-              let parentNode = nodeEl.parentElement?.closest('.perm-tree-node');
-              while (parentNode) {
-                const parentChk = parentNode.querySelector(':scope > label input[type="checkbox"]');
-                if (parentChk) parentChk.checked = true;
-                parentNode = parentNode.parentElement?.closest('.perm-tree-node');
-              }
-            }
+            // 2. Sync indeterminate state for all nodes in the modal
+            const container = nodeEl.closest('#er-perms') || document;
+            syncTreeIndeterminate(container);
           }
           window.onPermCheckToggle = onPermCheckToggle;
 
           function toggleGroupPerms(gIdx, checked) {
-            document.querySelectorAll(`.perm-grp-${gIdx}`).forEach(el => el.checked = checked);
+            document.querySelectorAll(`.perm-grp-${gIdx}`).forEach(el => {
+              el.checked = checked;
+              el.indeterminate = false;
+            });
+            const container = document.getElementById('er-perms') || document;
+            syncTreeIndeterminate(container);
           }
           window.toggleGroupPerms = toggleGroupPerms;
 
@@ -316,7 +385,10 @@
             const keys = ROLE_PRESETS[presetKey] || [];
             document.querySelectorAll('.perm-chk').forEach(el => {
               el.checked = keys.includes(el.value);
+              el.indeterminate = false;
             });
+            const container = document.getElementById('er-perms') || document;
+            syncTreeIndeterminate(container);
             toast(`Preset ${presetKey.toUpperCase()} diterapkan`, 'info');
           }
           window.applyRolePreset = applyRolePreset;
@@ -439,6 +511,7 @@
               permsEl.innerHTML = `<div style="font-size:12px;color:var(--text3);padding:8px 0">Role ini memiliki akses penuh ke semua fitur — permissions tidak dapat diubah.</div>`;
             } else {
               permsEl.innerHTML = renderPermissionMatrix(perms);
+              setTimeout(() => syncTreeIndeterminate(permsEl), 10);
             }
             oModal('mo-edit-role');
           }
@@ -449,6 +522,7 @@
             document.getElementById('er-nama').value = '';
             document.getElementById('er-nama').disabled = false;
             document.getElementById('er-perms').innerHTML = renderPermissionMatrix([]);
+            setTimeout(() => syncTreeIndeterminate(document.getElementById('er-perms')), 10);
             oModal('mo-edit-role');
           }
 
