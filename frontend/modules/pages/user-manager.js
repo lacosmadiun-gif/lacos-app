@@ -209,8 +209,24 @@
             ]
           };
 
+          function isPermActiveInList(permKey, activePerms = []) {
+            if (!activePerms || !Array.isArray(activePerms)) return false;
+            if (activePerms.includes('all')) return true;
+            if (activePerms.includes(permKey)) return true;
+
+            const legacyParent = typeof CHILD_IMPLIES_PARENT !== 'undefined' ? CHILD_IMPLIES_PARENT[permKey] : null;
+            if (legacyParent && activePerms.includes(legacyParent)) return true;
+
+            if (permKey.includes(':')) {
+              const prefix = permKey.split(':')[0];
+              if (activePerms.includes(prefix)) return true;
+            }
+
+            return false;
+          }
+
           function renderPermissionMatrixNode(item, activePerms, gIdx, level = 0) {
-            const isChecked = activePerms.includes(item.key) || activePerms.includes('all');
+            const isChecked = isPermActiveInList(item.key, activePerms);
             const hasChildren = Array.isArray(item.children) && item.children.length > 0;
 
             const chevBtn = hasChildren
@@ -438,10 +454,31 @@
             const el = document.getElementById('roles-list');
             if (!el) return;
             if (!ROLES.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada role.</div>'; return; }
+            const legacyLabels = {
+              dashboard: 'Dashboard',
+              penjualan: 'Penjualan',
+              timeline: 'Timeline',
+              timeline_cs_actions: 'Aksi CS',
+              timeline_design_actions: 'Aksi Desain',
+              timeline_production_actions: 'Aksi Produksi',
+              tasks: 'Checklist & Deadline',
+              pelanggan: 'Pelanggan',
+              keuangan: 'Keuangan',
+              pengadaan: 'Pengadaan',
+              database: 'Bahan Baku',
+              supplier: 'Supplier',
+              produk: 'Produk',
+              calc: 'Calculator',
+              katalog: 'Katalog Publik',
+              absensi: 'Absensi',
+              settings: 'Pengaturan Toko',
+              user_manager: 'User Manager',
+              marketing: 'Marketing'
+            };
             el.innerHTML = ROLES.map((r) => {
               const perms = Array.isArray(r.permissions) ? r.permissions : [];
               const isAll = perms.includes('all');
-              const permLabels = isAll ? ['Semua akses'] : perms.map((p) => ALL_PERMISSIONS.find((x) => x.key === p)?.label || p);
+              const permLabels = isAll ? ['Semua akses'] : perms.map((p) => ALL_PERMISSIONS.find((x) => x.key === p)?.label || legacyLabels[p] || p);
               return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <div style="display:flex;align-items:center;gap:8px">
