@@ -8,11 +8,24 @@
               items: [
                 { key: 'penjualan:view', label: 'Lihat Daftar Order' },
                 { key: 'penjualan:create', label: 'Buat Order Baru' },
-                { key: 'penjualan:edit', label: 'Edit Order & Ukuran' },
-                { key: 'penjualan:delete', label: 'Batalkan / Hapus Order' },
-                { key: 'penjualan:discount', label: 'Beri Diskon Khusus' },
+                {
+                  key: 'penjualan:edit',
+                  label: 'Edit Order & Ukuran',
+                  children: [
+                    { key: 'penjualan:discount', label: 'Beri Diskon Khusus' },
+                    { key: 'penjualan:price_override', label: 'Override Harga Satuan Katalog' },
+                  ]
+                },
+                {
+                  key: 'penjualan:delete',
+                  label: 'Batalkan / Hapus Order',
+                  children: [
+                    { key: 'penjualan:void', label: 'Void / Hapus Order Ber-DP & Lunas' },
+                  ]
+                },
                 { key: 'penjualan:payments', label: 'Input Pembayaran & DP' },
                 { key: 'penjualan:documents', label: 'Cetak SPK / Invoice / Nota' },
+                { key: 'penjualan:export', label: 'Export Rekap Penjualan' },
               ]
             },
             {
@@ -21,62 +34,137 @@
               items: [
                 { key: 'timeline:view', label: 'Lihat Linimasa & Kanban' },
                 { key: 'timeline:cs_actions', label: 'Aksi Status CS' },
-                { key: 'timeline:design_actions', label: 'Aksi & Berkas Desain' },
+                {
+                  key: 'timeline:design_actions',
+                  label: 'Aksi & Berkas Desain',
+                  children: [
+                    { key: 'timeline:upload_proof', label: 'Unggah File Proofing Desain' },
+                    { key: 'timeline:approve_design', label: 'Beri Persetujuan Desain (Approved)' },
+                  ]
+                },
                 { key: 'timeline:production_actions', label: 'Aksi & Berkas Produksi' },
                 { key: 'timeline:checklist_edit', label: 'Edit Checklist & Deadline' },
+                { key: 'timeline:reopen', label: 'Buka Kembali Order (Re-open)' },
               ]
             },
             {
               cat: 'Bahan Baku & Inventory',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
               items: [
-                { key: 'database:view', label: 'Lihat Stok Bahan Baku' },
-                { key: 'database:see_hpp', label: 'Lihat HPP & Harga Beli (Sensitif)' },
+                {
+                  key: 'database:view',
+                  label: 'Lihat Stok Bahan Baku',
+                  children: [
+                    { key: 'database:see_hpp', label: 'Lihat HPP & Harga Beli (Sensitif)' },
+                  ]
+                },
                 { key: 'database:create', label: 'Tambah Bahan Baru' },
                 { key: 'database:edit', label: 'Edit Harga & Stok Min' },
-                { key: 'database:stock_adjust', label: 'Penyesuaian Stok Opname' },
-                { key: 'supplier:view', label: 'Lihat Supplier' },
-                { key: 'supplier:manage', label: 'Kelola Supplier' },
+                {
+                  key: 'database:stock_adjust',
+                  label: 'Penyesuaian Stok Opname',
+                  children: [
+                    { key: 'database:stock_in', label: 'Input Stok Masuk / Restok' },
+                    { key: 'database:stock_out', label: 'Input Stok Keluar / Afval' },
+                  ]
+                },
+                {
+                  key: 'supplier:view',
+                  label: 'Lihat Supplier',
+                  children: [
+                    { key: 'supplier:manage', label: 'Kelola & Edit Data Supplier' },
+                  ]
+                },
               ]
             },
             {
               cat: 'Kalkulator & Produk',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>`,
               items: [
-                { key: 'calc:view', label: 'Gunakan Kalkulator HPP' },
-                { key: 'calc:see_hpp', label: 'Lihat Rincian HPP Breakdown' },
-                { key: 'calc:save_product', label: 'Simpan Ke Produk Master' },
-                { key: 'calc:save_template', label: 'Simpan Ke Template' },
-                { key: 'produk:view', label: 'Lihat Produk Master' },
-                { key: 'produk:create', label: 'Tambah Produk' },
-                { key: 'produk:edit', label: 'Edit Produk & Resep' },
-                { key: 'produk:delete', label: 'Hapus Produk' },
+                {
+                  key: 'calc:view',
+                  label: 'Gunakan Kalkulator HPP',
+                  children: [
+                    { key: 'calc:see_hpp', label: 'Lihat Rincian HPP Breakdown' },
+                    { key: 'calc:save_product', label: 'Simpan Ke Produk Master' },
+                    { key: 'calc:save_template', label: 'Simpan Ke Template' },
+                  ]
+                },
+                {
+                  key: 'produk:view',
+                  label: 'Lihat Produk Master',
+                  children: [
+                    { key: 'produk:create', label: 'Tambah Produk Master' },
+                    { key: 'produk:edit', label: 'Edit Produk & Resep' },
+                    { key: 'produk:delete', label: 'Hapus Produk Master' },
+                  ]
+                },
               ]
             },
             {
               cat: 'Keuangan & Akuntansi',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
               items: [
-                { key: 'keuangan:view', label: 'Lihat Ringkasan Keuangan' },
-                { key: 'keuangan:transactions_view', label: 'Lihat Mutasi Kas & Bank' },
-                { key: 'keuangan:transactions_create', label: 'Input Transaksi Kas' },
-                { key: 'keuangan:journal_manage', label: 'Kelola Jurnal & COA' },
-                { key: 'keuangan:period_closing', label: 'Tutup Periode Akuntansi' },
-                { key: 'pengadaan:view', label: 'Lihat Purchasing PO' },
-                { key: 'pengadaan:create', label: 'Buat Order Pembelian (PO)' },
-                { key: 'pengadaan:approve', label: 'Setujui PO Pengadaan' },
-                { key: 'payables:view', label: 'Lihat Hutang Usaha' },
-                { key: 'payables:pay', label: 'Input Pelunasan Hutang' },
+                {
+                  key: 'keuangan:view',
+                  label: 'Lihat Ringkasan Keuangan',
+                  children: [
+                    {
+                      key: 'keuangan:transactions_view',
+                      label: 'Lihat Mutasi Kas & Bank',
+                      children: [
+                        { key: 'keuangan:cash_in', label: 'Input Kas Masuk' },
+                        { key: 'keuangan:cash_out', label: 'Input Kas Keluar' },
+                      ]
+                    },
+                    {
+                      key: 'keuangan:journal_manage',
+                      label: 'Kelola Jurnal & COA',
+                      children: [
+                        { key: 'keuangan:journal_post', label: 'Posting / Kunci Jurnal' },
+                        { key: 'keuangan:journal_edit', label: 'Edit Jurnal Terkunci (Audit)' },
+                      ]
+                    },
+                    { key: 'keuangan:period_closing', label: 'Tutup Periode Akuntansi' },
+                  ]
+                },
+                {
+                  key: 'pengadaan:view',
+                  label: 'Lihat Purchasing PO',
+                  children: [
+                    { key: 'pengadaan:create', label: 'Buat Order Pembelian (PO)' },
+                    { key: 'pengadaan:approve', label: 'Setujui PO Pengadaan' },
+                  ]
+                },
+                {
+                  key: 'payables:view',
+                  label: 'Lihat Hutang Usaha',
+                  children: [
+                    { key: 'payables:pay', label: 'Input Pelunasan Hutang' },
+                  ]
+                },
               ]
             },
             {
               cat: 'Pelanggan & SDM',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
               items: [
-                { key: 'pelanggan:view', label: 'Lihat Pelanggan' },
-                { key: 'pelanggan:manage', label: 'Kelola Pelanggan' },
-                { key: 'absensi:view', label: 'Lihat Absensi Diri' },
-                { key: 'absensi:manage_all', label: 'Kelola Absensi Karyawan' },
+                {
+                  key: 'pelanggan:view',
+                  label: 'Lihat Pelanggan',
+                  children: [
+                    { key: 'pelanggan:manage', label: 'Kelola Data Pelanggan' },
+                    { key: 'pelanggan:export', label: 'Export Database Kontak Pelanggan' },
+                  ]
+                },
+                {
+                  key: 'absensi:view',
+                  label: 'Lihat Absensi Diri',
+                  children: [
+                    { key: 'absensi:manage_all', label: 'Kelola Absensi Karyawan' },
+                    { key: 'absensi:view_payroll', label: 'Lihat Rekap Gaji & Insentif' },
+                  ]
+                },
               ]
             },
             {
@@ -89,16 +177,25 @@
             }
           ];
 
-          const ALL_PERMISSIONS = PERMISSION_GROUPS.flatMap(g => g.items);
+          // Helper recursive extractor for all permissions
+          function extractAllPermKeys(items) {
+            let res = [];
+            items.forEach(it => {
+              res.push(it);
+              if (Array.isArray(it.children)) res = res.concat(extractAllPermKeys(it.children));
+            });
+            return res;
+          }
+          const ALL_PERMISSIONS = PERMISSION_GROUPS.flatMap(g => extractAllPermKeys(g.items));
 
           const ROLE_PRESETS = {
             cs: [
-              'dashboard', 'penjualan:view', 'penjualan:create', 'penjualan:edit', 'penjualan:payments', 'penjualan:documents',
+              'dashboard', 'penjualan:view', 'penjualan:create', 'penjualan:edit', 'penjualan:discount', 'penjualan:payments', 'penjualan:documents',
               'timeline:view', 'timeline:cs_actions', 'timeline:checklist_edit', 'pelanggan:view', 'pelanggan:manage',
               'produk:view', 'calc:view', 'absensi:view'
             ],
             design: [
-              'dashboard', 'timeline:view', 'timeline:design_actions', 'timeline:checklist_edit',
+              'dashboard', 'timeline:view', 'timeline:design_actions', 'timeline:upload_proof', 'timeline:approve_design', 'timeline:checklist_edit',
               'produk:view', 'calc:view', 'absensi:view'
             ],
             production: [
@@ -106,14 +203,37 @@
               'database:view', 'supplier:view', 'pengadaan:view', 'absensi:view'
             ],
             finance: [
-              'dashboard', 'keuangan:view', 'keuangan:transactions_view', 'keuangan:transactions_create',
-              'keuangan:journal_manage', 'keuangan:period_closing', 'payables:view', 'payables:pay',
-              'pengadaan:view', 'pengadaan:approve', 'database:see_hpp', 'calc:see_hpp', 'absensi:view'
+              'dashboard', 'keuangan:view', 'keuangan:transactions_view', 'keuangan:transactions_create', 'keuangan:cash_in', 'keuangan:cash_out',
+              'keuangan:journal_manage', 'keuangan:journal_post', 'keuangan:period_closing', 'payables:view', 'payables:pay',
+              'pengadaan:view', 'pengadaan:create', 'pengadaan:approve', 'database:view', 'database:see_hpp', 'calc:view', 'calc:see_hpp', 'absensi:view'
             ]
           };
 
+          function renderPermissionMatrixNode(item, activePerms, gIdx, level = 0) {
+            const isChecked = activePerms.includes(item.key) || activePerms.includes('all');
+            const hasChildren = Array.isArray(item.children) && item.children.length > 0;
+
+            const childrenHtml = hasChildren
+              ? `<div class="perm-tree-children" style="margin-left:14px;padding-left:10px;border-left:2px solid var(--border);display:flex;flex-direction:column;gap:3px;margin-top:3px;margin-bottom:4px">
+                  ${item.children.map(child => renderPermissionMatrixNode(child, activePerms, gIdx, level + 1)).join('')}
+                 </div>`
+              : '';
+
+            return `
+              <div class="perm-tree-node" data-key="${item.key}">
+                <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:var(--r-sm);color:var(--text);transition:background .12s" onmouseover="this.style.background='var(--card)'" onmouseout="this.style.background='transparent'">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                    <input type="checkbox" class="perm-chk perm-grp-${gIdx}" data-key="${item.key}" value="${item.key}" ${isChecked ? 'checked' : ''} onchange="onPermCheckToggle(this, ${gIdx})" style="width:14px;height:14px;accent-color:var(--accent);flex-shrink:0">
+                    <span style="font-weight:${level === 0 ? '600' : '400'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.label)}</span>
+                  </div>
+                  <code style="font-size:10px;color:var(--text3);font-family:var(--mono);background:var(--card);padding:1px 5px;border-radius:3px;flex-shrink:0">${esc(item.key)}</code>
+                </label>
+                ${childrenHtml}
+              </div>
+            `;
+          }
+
           function renderPermissionMatrix(activePerms = []) {
-            const isChecked = (k) => activePerms.includes(k) || activePerms.includes('all');
             const presetsHtml = `
               <div style="margin-bottom:14px;padding:10px 14px;background:var(--bg2);border-radius:var(--r-sm);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
                 <span class="lbl" style="margin:0;font-size:11px">MUAT PRESET STANDAR:</span>
@@ -139,16 +259,9 @@
             `;
 
             const groupsHtml = PERMISSION_GROUPS.map((g, gIdx) => {
-              const allInGroup = g.items.every(it => activePerms.includes(it.key));
-              const itemsHtml = g.items.map(it => `
-                <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;cursor:pointer;padding:5px 8px;border-radius:var(--r-sm);color:var(--text);transition:background .12s" onmouseover="this.style.background='var(--card)'" onmouseout="this.style.background='transparent'">
-                  <div style="display:flex;align-items:center;gap:8px;min-width:0">
-                    <input type="checkbox" class="perm-chk perm-grp-${gIdx}" value="${it.key}" ${isChecked(it.key) ? 'checked' : ''} style="width:14px;height:14px;accent-color:var(--accent);flex-shrink:0">
-                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.label)}</span>
-                  </div>
-                  <code style="font-size:10px;color:var(--text3);font-family:var(--mono);background:var(--card);padding:1px 5px;border-radius:3px;flex-shrink:0">${esc(it.key)}</code>
-                </label>
-              `).join('');
+              const allKeys = extractAllPermKeys(g.items).map(x => x.key);
+              const allInGroup = allKeys.every(k => activePerms.includes(k) || activePerms.includes('all'));
+              const itemsTreeHtml = g.items.map(it => renderPermissionMatrixNode(it, activePerms, gIdx, 0)).join('');
 
               return `
                 <div style="background:var(--bg2);border-radius:var(--r-sm);padding:12px 14px;margin-bottom:12px;border:1px solid var(--border)">
@@ -162,8 +275,8 @@
                       <span style="font-weight:600">Pilih Semua</span>
                     </label>
                   </div>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:4px 12px">
-                    ${itemsHtml}
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));gap:8px 16px;align-items:start">
+                    ${itemsTreeHtml}
                   </div>
                 </div>
               `;
@@ -171,6 +284,28 @@
 
             return presetsHtml + groupsHtml;
           }
+
+          function onPermCheckToggle(chkEl, gIdx) {
+            const isChecked = chkEl.checked;
+            const nodeEl = chkEl.closest('.perm-tree-node');
+            if (!nodeEl) return;
+
+            // 1. Cascade down to all child checkboxes underneath
+            nodeEl.querySelectorAll('.perm-tree-children input[type="checkbox"]').forEach(c => {
+              c.checked = isChecked;
+            });
+
+            // 2. Cascade up to all parent checkboxes if checked
+            if (isChecked) {
+              let parentNode = nodeEl.parentElement?.closest('.perm-tree-node');
+              while (parentNode) {
+                const parentChk = parentNode.querySelector(':scope > label input[type="checkbox"]');
+                if (parentChk) parentChk.checked = true;
+                parentNode = parentNode.parentElement?.closest('.perm-tree-node');
+              }
+            }
+          }
+          window.onPermCheckToggle = onPermCheckToggle;
 
           function toggleGroupPerms(gIdx, checked) {
             document.querySelectorAll(`.perm-grp-${gIdx}`).forEach(el => el.checked = checked);
