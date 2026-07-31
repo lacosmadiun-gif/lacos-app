@@ -6,14 +6,27 @@
               cat: 'Penjualan & Kasir',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>`,
               items: [
-                { key: 'penjualan:view', label: 'Lihat Daftar Order' },
-                { key: 'penjualan:create', label: 'Buat Order Baru' },
+                {
+                  key: 'penjualan:view',
+                  label: 'Lihat Daftar Order',
+                  children: [
+                    { key: 'penjualan:see_financial_summary', label: 'Lihat Total Omzet & Sisa Piutang Order' },
+                  ]
+                },
+                {
+                  key: 'penjualan:create',
+                  label: 'Buat Order Baru',
+                  children: [
+                    { key: 'penjualan:set_custom_deadline', label: 'Set Deadline Darurat / Ekspres' },
+                  ]
+                },
                 {
                   key: 'penjualan:edit',
                   label: 'Edit Order & Ukuran',
                   children: [
                     { key: 'penjualan:discount', label: 'Beri Diskon Khusus' },
                     { key: 'penjualan:price_override', label: 'Override Harga Satuan Katalog' },
+                    { key: 'penjualan:change_cs', label: 'Ubah CS Penanggung Jawab Order' },
                   ]
                 },
                 {
@@ -23,9 +36,21 @@
                     { key: 'penjualan:void', label: 'Void / Hapus Order Ber-DP & Lunas' },
                   ]
                 },
-                { key: 'penjualan:payments', label: 'Input Pembayaran & DP' },
-                { key: 'penjualan:documents', label: 'Cetak SPK / Invoice / Nota' },
-                { key: 'penjualan:export', label: 'Export Rekap Penjualan' },
+                {
+                  key: 'penjualan:payments',
+                  label: 'Input Pembayaran & DP',
+                  children: [
+                    { key: 'penjualan:refund', label: 'Input Refund / Pengembalian Uang Pelanggan' },
+                  ]
+                },
+                {
+                  key: 'penjualan:documents',
+                  label: 'Cetak SPK / Invoice / Nota',
+                  children: [
+                    { key: 'penjualan:print_sph', label: 'Cetak SPH / Penawaran Harga' },
+                  ]
+                },
+                { key: 'penjualan:export', label: 'Export Rekap Penjualan (Excel/CSV)' },
               ]
             },
             {
@@ -40,9 +65,16 @@
                   children: [
                     { key: 'timeline:upload_proof', label: 'Unggah File Proofing Desain' },
                     { key: 'timeline:approve_design', label: 'Beri Persetujuan Desain (Approved)' },
+                    { key: 'timeline:revision_request', label: 'Minta Revisi Desain' },
                   ]
                 },
-                { key: 'timeline:production_actions', label: 'Aksi & Berkas Produksi' },
+                {
+                  key: 'timeline:production_actions',
+                  label: 'Aksi & Berkas Produksi',
+                  children: [
+                    { key: 'timeline:material_audit', label: 'Audit Pemakaian Material Produksi' },
+                  ]
+                },
                 { key: 'timeline:checklist_edit', label: 'Edit Checklist & Deadline' },
                 { key: 'timeline:reopen', label: 'Buka Kembali Order (Re-open)' },
               ]
@@ -59,7 +91,13 @@
                   ]
                 },
                 { key: 'database:create', label: 'Tambah Bahan Baru' },
-                { key: 'database:edit', label: 'Edit Harga & Stok Min' },
+                {
+                  key: 'database:edit',
+                  label: 'Edit Data Bahan & Stok Min',
+                  children: [
+                    { key: 'database:edit_price', label: 'Edit Harga Jual / Satuan Turunan' },
+                  ]
+                },
                 {
                   key: 'database:stock_adjust',
                   label: 'Penyesuaian Stok Opname',
@@ -72,7 +110,13 @@
                   key: 'supplier:view',
                   label: 'Lihat Supplier',
                   children: [
-                    { key: 'supplier:manage', label: 'Kelola & Edit Data Supplier' },
+                    {
+                      key: 'supplier:manage',
+                      label: 'Kelola & Edit Data Supplier',
+                      children: [
+                        { key: 'supplier:prices', label: 'Kelola Daftar Harga Beli Supplier' },
+                      ]
+                    },
                   ]
                 },
               ]
@@ -86,8 +130,9 @@
                   label: 'Gunakan Kalkulator HPP',
                   children: [
                     { key: 'calc:see_hpp', label: 'Lihat Rincian HPP Breakdown' },
+                    { key: 'calc:edit_margin', label: 'Ubah Target Margin Kalkulator' },
                     { key: 'calc:save_product', label: 'Simpan Ke Produk Master' },
-                    { key: 'calc:save_template', label: 'Simpan Ke Template' },
+                    { key: 'calc:save_template', label: 'Simpan Ke Template Resep' },
                   ]
                 },
                 {
@@ -109,6 +154,8 @@
                   key: 'keuangan:view',
                   label: 'Lihat Ringkasan Keuangan',
                   children: [
+                    { key: 'keuangan:see_laba', label: 'Lihat Laba Bersih & Margin' },
+                    { key: 'keuangan:see_cashflow', label: 'Lihat Arus Kas & Saldo Bank' },
                     {
                       key: 'keuangan:transactions_view',
                       label: 'Lihat Mutasi Kas & Bank',
@@ -155,13 +202,20 @@
                   children: [
                     { key: 'pelanggan:manage', label: 'Kelola Data Pelanggan' },
                     { key: 'pelanggan:export', label: 'Export Database Kontak Pelanggan' },
+                    { key: 'pelanggan:piutang_aging', label: 'Lihat Piutang Aging Per Pelanggan' },
                   ]
                 },
                 {
                   key: 'absensi:view',
                   label: 'Lihat Absensi Diri',
                   children: [
-                    { key: 'absensi:manage_all', label: 'Kelola Absensi Karyawan' },
+                    {
+                      key: 'absensi:manage_all',
+                      label: 'Kelola Absensi Karyawan',
+                      children: [
+                        { key: 'absensi:edit_clock', label: 'Edit Jam Masuk / Pulang Karyawan' },
+                      ]
+                    },
                     { key: 'absensi:view_payroll', label: 'Lihat Rekap Gaji & Insentif' },
                   ]
                 },
@@ -171,8 +225,20 @@
               cat: 'Pengaturan System',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
               items: [
-                { key: 'user_manager:manage', label: 'Kelola User & Permission' },
-                { key: 'settings:manage', label: 'Kelola Pengaturan Toko' },
+                {
+                  key: 'user_manager:manage',
+                  label: 'Kelola User',
+                  children: [
+                    { key: 'user_manager:roles', label: 'Kelola Master Role & Permissions' },
+                  ]
+                },
+                {
+                  key: 'settings:manage',
+                  label: 'Kelola Pengaturan Toko',
+                  children: [
+                    { key: 'settings:print_format', label: 'Kelola Format Nota & Printer' },
+                  ]
+                },
               ]
             }
           ];
