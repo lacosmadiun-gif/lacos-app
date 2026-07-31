@@ -319,12 +319,19 @@
             if (activePerms.includes('all')) return true;
             if (activePerms.includes(permKey)) return true;
 
-            const legacyParent = typeof CHILD_IMPLIES_PARENT !== 'undefined' ? CHILD_IMPLIES_PARENT[permKey] : null;
-            if (legacyParent && activePerms.includes(legacyParent)) return true;
-
-            if (permKey.includes(':')) {
-              const prefix = permKey.split(':')[0];
-              if (activePerms.includes(prefix)) return true;
+            let curr = permKey;
+            while (curr) {
+              const parent = typeof CHILD_IMPLIES_PARENT !== 'undefined' ? CHILD_IMPLIES_PARENT[curr] : null;
+              if (parent) {
+                if (activePerms.includes(parent)) return true;
+                curr = parent;
+              } else {
+                if (curr.includes(':')) {
+                  const prefix = curr.split(':')[0];
+                  if (activePerms.includes(prefix)) return true;
+                }
+                break;
+              }
             }
 
             return false;

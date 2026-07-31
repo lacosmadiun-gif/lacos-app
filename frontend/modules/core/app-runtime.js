@@ -105,9 +105,21 @@
               if (hasChild) return true;
             }
 
-            // Reverse check: if perm is granular 'penjualan:view', check if user has legacy parent 'penjualan'
-            const parent = CHILD_IMPLIES_PARENT[perm];
-            if (parent && _userPermissions.includes(parent)) return true;
+            // Recursive reverse check: if perm is granular (e.g. 'portfolio:manage'), walk up parent chain until match found
+            let curr = perm;
+            while (curr) {
+              const parent = CHILD_IMPLIES_PARENT[curr];
+              if (parent) {
+                if (_userPermissions.includes(parent)) return true;
+                curr = parent;
+              } else {
+                if (curr.includes(':')) {
+                  const prefix = curr.split(':')[0];
+                  if (_userPermissions.includes(prefix)) return true;
+                }
+                break;
+              }
+            }
 
             return false;
           }
