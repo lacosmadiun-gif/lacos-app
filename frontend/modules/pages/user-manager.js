@@ -115,38 +115,42 @@
           function renderPermissionMatrix(activePerms = []) {
             const isChecked = (k) => activePerms.includes(k) || activePerms.includes('all');
             const presetsHtml = `
-              <div style="margin-bottom:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <span style="font-size:11px;font-weight:700;color:var(--text3);margin-right:4px">Muat Preset:</span>
-                <button type="button" class="btn btn-ghost btn-xs" onclick="applyRolePreset('cs')">CS / Kasir</button>
-                <button type="button" class="btn btn-ghost btn-xs" onclick="applyRolePreset('design')">Desainer</button>
-                <button type="button" class="btn btn-ghost btn-xs" onclick="applyRolePreset('production')">Produksi</button>
-                <button type="button" class="btn btn-ghost btn-xs" onclick="applyRolePreset('finance')">Keuangan</button>
+              <div style="margin-bottom:14px;padding:10px 12px;background:var(--card2);border-radius:var(--r-sm);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+                <span style="font-size:11.5px;font-weight:700;color:var(--text2)">Muat Preset Standar:</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-ghost btn-xs" style="border:1px solid var(--border);background:var(--card)" onclick="applyRolePreset('cs')">🛒 CS / Kasir</button>
+                  <button type="button" class="btn btn-ghost btn-xs" style="border:1px solid var(--border);background:var(--card)" onclick="applyRolePreset('design')">🎨 Desainer</button>
+                  <button type="button" class="btn btn-ghost btn-xs" style="border:1px solid var(--border);background:var(--card)" onclick="applyRolePreset('production')">🔨 Produksi</button>
+                  <button type="button" class="btn btn-ghost btn-xs" style="border:1px solid var(--border);background:var(--card)" onclick="applyRolePreset('finance')">💰 Keuangan</button>
+                </div>
               </div>
             `;
 
             const groupsHtml = PERMISSION_GROUPS.map((g, gIdx) => {
               const allInGroup = g.items.every(it => activePerms.includes(it.key));
               const itemsHtml = g.items.map(it => `
-                <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:3px 0;color:var(--text)">
-                  <input type="checkbox" class="perm-chk perm-grp-${gIdx}" value="${it.key}" ${isChecked(it.key) ? 'checked' : ''} style="width:14px;height:14px;accent-color:var(--accent)">
-                  <span>${esc(it.label)}</span>
-                  <code style="font-size:10px;color:var(--text3);margin-left:auto;font-family:var(--mono)">${esc(it.key)}</code>
+                <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:4px;color:var(--text);transition:background .12s" onmouseover="this.style.background='var(--card)'" onmouseout="this.style.background='transparent'">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                    <input type="checkbox" class="perm-chk perm-grp-${gIdx}" value="${it.key}" ${isChecked(it.key) ? 'checked' : ''} style="width:14px;height:14px;accent-color:var(--accent);flex-shrink:0">
+                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(it.label)}</span>
+                  </div>
+                  <code style="font-size:10px;color:var(--text3);font-family:var(--mono);background:var(--card);padding:1px 5px;border-radius:3px;flex-shrink:0">${esc(it.key)}</code>
                 </label>
               `).join('');
 
               return `
-                <div style="background:var(--card2);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:10px;border:1px solid var(--border)">
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">
-                    <div style="font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px">
+                <div style="background:var(--bg2);border-radius:var(--r-sm);padding:12px 14px;margin-bottom:12px;border:1px solid var(--border)">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+                    <div style="font-size:12px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:6px">
                       <span>${g.icon}</span>
                       <span>${esc(g.cat)}</span>
                     </div>
-                    <label style="font-size:11px;color:var(--text3);cursor:pointer;display:flex;align-items:center;gap:4px">
+                    <label style="font-size:11px;color:var(--text3);cursor:pointer;display:flex;align-items:center;gap:5px">
                       <input type="checkbox" onchange="toggleGroupPerms(${gIdx}, this.checked)" ${allInGroup ? 'checked' : ''} style="width:13px;height:13px">
-                      <span>Pilih Semua</span>
+                      <span style="font-weight:600">Pilih Semua</span>
                     </label>
                   </div>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:4px 12px">
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:6px 16px">
                     ${itemsHtml}
                   </div>
                 </div>

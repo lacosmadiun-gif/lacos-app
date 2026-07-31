@@ -1493,17 +1493,17 @@
 
         <!-- Modal: Edit Role / Permissions -->
         <div class="overlay" id="mo-edit-role">
-          <div class="modal" style="max-width:480px">
+          <div class="modal" style="max-width:720px;width:95%">
             <div class="mhd">
               <span class="mtitle" id="er-title">Edit Role</span><button class="btn-icon"
                 onclick="cModal('mo-edit-role')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
-            <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
+            <div class="mbd" style="display:flex;flex-direction:column;gap:14px;max-height:72vh;overflow-y:auto">
               <div><label class="lbl">Nama Role</label><input class="inp" id="er-nama" placeholder="Nama role"></div>
               <div>
-                <label class="lbl" style="margin-bottom:8px;display:block">Permissions</label>
-                <div id="er-perms" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px"></div>
+                <label class="lbl" style="margin-bottom:8px;display:block">Hak Akses & Permission Matrix</label>
+                <div id="er-perms"></div>
               </div>
             </div>
             <div class="mft">
