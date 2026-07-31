@@ -1,27 +1,174 @@
           // ── USER MANAGER ──
           let USERS = [], ROLES = [], _editUserId = null, _editRoleId = null;
 
-          const ALL_PERMISSIONS = [
-            { key: 'dashboard', label: 'Dashboard' },
-            { key: 'penjualan', label: 'Penjualan' },
-            { key: 'timeline', label: 'Timeline (lihat)' },
-            { key: 'timeline_cs_actions', label: 'Timeline — Aksi CS' },
-            { key: 'timeline_design_actions', label: 'Timeline — Aksi Design' },
-            { key: 'timeline_production_actions', label: 'Timeline — Aksi Produksi' },
-            { key: 'tasks', label: 'Checklist & Deadline Order' },
-            { key: 'pelanggan', label: 'Pelanggan' },
-            { key: 'keuangan', label: 'Keuangan' },
-            { key: 'pengadaan', label: 'Pengadaan' },
-            { key: 'database', label: 'Bahan Baku' },
-            { key: 'supplier', label: 'Supplier' },
-            { key: 'produk', label: 'Produk' },
-            { key: 'calc', label: 'Calculator' },
-            { key: 'katalog', label: 'Katalog Publik' },
-            { key: 'absensi', label: 'Absensi' },
-            { key: 'settings', label: 'Settings' },
-            { key: 'marketing', label: 'Marketing (Leads, Portfolio, Blog, Media)' },
-            { key: 'user_manager', label: 'User Manager' },
+          const PERMISSION_GROUPS = [
+            {
+              cat: 'Penjualan & Kasir',
+              icon: '🛒',
+              items: [
+                { key: 'penjualan:view', label: 'Lihat Daftar Order' },
+                { key: 'penjualan:create', label: 'Buat Order Baru' },
+                { key: 'penjualan:edit', label: 'Edit Order & Ukuran' },
+                { key: 'penjualan:delete', label: 'Batalkan / Hapus Order' },
+                { key: 'penjualan:discount', label: 'Beri Diskon Khusus' },
+                { key: 'penjualan:payments', label: 'Input Pembayaran & DP' },
+                { key: 'penjualan:documents', label: 'Cetak SPK / Invoice / Nota' },
+              ]
+            },
+            {
+              cat: 'Timeline & Work Order',
+              icon: '🎨',
+              items: [
+                { key: 'timeline:view', label: 'Lihat Linimasa & Kanban' },
+                { key: 'timeline:cs_actions', label: 'Aksi Status CS' },
+                { key: 'timeline:design_actions', label: 'Aksi & Berkas Desain' },
+                { key: 'timeline:production_actions', label: 'Aksi & Berkas Produksi' },
+                { key: 'timeline:checklist_edit', label: 'Edit Checklist & Deadline' },
+              ]
+            },
+            {
+              cat: 'Bahan Baku & Inventory',
+              icon: '📦',
+              items: [
+                { key: 'database:view', label: 'Lihat Stok Bahan Baku' },
+                { key: 'database:see_hpp', label: 'Lihat HPP & Harga Beli (Sensitif)' },
+                { key: 'database:create', label: 'Tambah Bahan Baru' },
+                { key: 'database:edit', label: 'Edit Harga & Stok Min' },
+                { key: 'database:stock_adjust', label: 'Penyesuaian Stok Opname' },
+                { key: 'supplier:view', label: 'Lihat Supplier' },
+                { key: 'supplier:manage', label: 'Kelola Supplier' },
+              ]
+            },
+            {
+              cat: 'Kalkulator & Produk',
+              icon: '🧮',
+              items: [
+                { key: 'calc:view', label: 'Gunakan Kalkulator HPP' },
+                { key: 'calc:see_hpp', label: 'Lihat Rincian HPP Breakdown' },
+                { key: 'calc:save_product', label: 'Simpan Ke Produk Master' },
+                { key: 'calc:save_template', label: 'Simpan Ke Template' },
+                { key: 'produk:view', label: 'Lihat Produk Master' },
+                { key: 'produk:create', label: 'Tambah Produk' },
+                { key: 'produk:edit', label: 'Edit Produk & Resep' },
+                { key: 'produk:delete', label: 'Hapus Produk' },
+              ]
+            },
+            {
+              cat: 'Keuangan & Akuntansi',
+              icon: '💰',
+              items: [
+                { key: 'keuangan:view', label: 'Lihat Ringkasan Keuangan' },
+                { key: 'keuangan:transactions_view', label: 'Lihat Mutasi Kas & Bank' },
+                { key: 'keuangan:transactions_create', label: 'Input Transaksi Kas' },
+                { key: 'keuangan:journal_manage', label: 'Kelola Jurnal & COA' },
+                { key: 'keuangan:period_closing', label: 'Tutup Periode Akuntansi' },
+                { key: 'pengadaan:view', label: 'Lihat Purchasing PO' },
+                { key: 'pengadaan:create', label: 'Buat Order Pembelian (PO)' },
+                { key: 'pengadaan:approve', label: 'Setujui PO Pengadaan' },
+                { key: 'payables:view', label: 'Lihat Hutang Usaha' },
+                { key: 'payables:pay', label: 'Input Pelunasan Hutang' },
+              ]
+            },
+            {
+              cat: 'Pelanggan & SDM',
+              icon: '👥',
+              items: [
+                { key: 'pelanggan:view', label: 'Lihat Pelanggan' },
+                { key: 'pelanggan:manage', label: 'Kelola Pelanggan' },
+                { key: 'absensi:view', label: 'Lihat Absensi Diri' },
+                { key: 'absensi:manage_all', label: 'Kelola Absensi Karyawan' },
+              ]
+            },
+            {
+              cat: 'Pengaturan System',
+              icon: '⚙️',
+              items: [
+                { key: 'user_manager:manage', label: 'Kelola User & Permission' },
+                { key: 'settings:manage', label: 'Kelola Pengaturan Toko' },
+              ]
+            }
           ];
+
+          const ALL_PERMISSIONS = PERMISSION_GROUPS.flatMap(g => g.items);
+
+          const ROLE_PRESETS = {
+            cs: [
+              'dashboard', 'penjualan:view', 'penjualan:create', 'penjualan:edit', 'penjualan:payments', 'penjualan:documents',
+              'timeline:view', 'timeline:cs_actions', 'timeline:checklist_edit', 'pelanggan:view', 'pelanggan:manage',
+              'produk:view', 'calc:view', 'absensi:view'
+            ],
+            design: [
+              'dashboard', 'timeline:view', 'timeline:design_actions', 'timeline:checklist_edit',
+              'produk:view', 'calc:view', 'absensi:view'
+            ],
+            production: [
+              'dashboard', 'timeline:view', 'timeline:production_actions', 'timeline:checklist_edit',
+              'database:view', 'supplier:view', 'pengadaan:view', 'absensi:view'
+            ],
+            finance: [
+              'dashboard', 'keuangan:view', 'keuangan:transactions_view', 'keuangan:transactions_create',
+              'keuangan:journal_manage', 'keuangan:period_closing', 'payables:view', 'payables:pay',
+              'pengadaan:view', 'pengadaan:approve', 'database:see_hpp', 'calc:see_hpp', 'absensi:view'
+            ]
+          };
+
+          function renderPermissionMatrix(activePerms = []) {
+            const isChecked = (k) => activePerms.includes(k) || activePerms.includes('all');
+            const presetsHtml = `
+              <div style="margin-bottom:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span style="font-size:11px;font-weight:700;color:var(--text3);margin-right:4px">Muat Preset:</span>
+                <button type="button" class="btn btn-ghost btn-xs" onclick="applyRolePreset('cs')">CS / Kasir</button>
+                <button type="button" class="btn btn-ghost btn-xs" onclick="applyRolePreset('design')">Desainer</button>
+                <button type="button" class="btn btn-ghost btn-xs" onclick="applyRolePreset('production')">Produksi</button>
+                <button type="button" class="btn btn-ghost btn-xs" onclick="applyRolePreset('finance')">Keuangan</button>
+              </div>
+            `;
+
+            const groupsHtml = PERMISSION_GROUPS.map((g, gIdx) => {
+              const allInGroup = g.items.every(it => activePerms.includes(it.key));
+              const itemsHtml = g.items.map(it => `
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:3px 0;color:var(--text)">
+                  <input type="checkbox" class="perm-chk perm-grp-${gIdx}" value="${it.key}" ${isChecked(it.key) ? 'checked' : ''} style="width:14px;height:14px;accent-color:var(--accent)">
+                  <span>${esc(it.label)}</span>
+                  <code style="font-size:10px;color:var(--text3);margin-left:auto;font-family:var(--mono)">${esc(it.key)}</code>
+                </label>
+              `).join('');
+
+              return `
+                <div style="background:var(--card2);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:10px;border:1px solid var(--border)">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)">
+                    <div style="font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px">
+                      <span>${g.icon}</span>
+                      <span>${esc(g.cat)}</span>
+                    </div>
+                    <label style="font-size:11px;color:var(--text3);cursor:pointer;display:flex;align-items:center;gap:4px">
+                      <input type="checkbox" onchange="toggleGroupPerms(${gIdx}, this.checked)" ${allInGroup ? 'checked' : ''} style="width:13px;height:13px">
+                      <span>Pilih Semua</span>
+                    </label>
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:4px 12px">
+                    ${itemsHtml}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            return presetsHtml + groupsHtml;
+          }
+
+          function toggleGroupPerms(gIdx, checked) {
+            document.querySelectorAll(`.perm-grp-${gIdx}`).forEach(el => el.checked = checked);
+          }
+          window.toggleGroupPerms = toggleGroupPerms;
+
+          function applyRolePreset(presetKey) {
+            const keys = ROLE_PRESETS[presetKey] || [];
+            document.querySelectorAll('.perm-chk').forEach(el => {
+              el.checked = keys.includes(el.value);
+            });
+            toast(`Preset ${presetKey.toUpperCase()} diterapkan`, 'info');
+          }
+          window.applyRolePreset = applyRolePreset;
 
           async function loadUsers() {
             try {
@@ -136,16 +283,11 @@
             const perms = Array.isArray(r.permissions) ? r.permissions : [];
             const isAll = perms.includes('all');
             const permsEl = document.getElementById('er-perms');
-            const isAdminRole = isAll; // hanya role dengan ["all"] yang permissions-nya dikunci
+            const isAdminRole = isAll;
             if (isAdminRole) {
-              // Admin: permissions dikunci karena pakai ["all"]
               permsEl.innerHTML = `<div style="font-size:12px;color:var(--text3);padding:8px 0">Role ini memiliki akses penuh ke semua fitur — permissions tidak dapat diubah.</div>`;
             } else {
-              permsEl.innerHTML = ALL_PERMISSIONS.map((p) => `
-                <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;padding:4px 0">
-                  <input type="checkbox" value="${p.key}" ${perms.includes(p.key) ? 'checked' : ''} style="width:14px;height:14px">
-                  ${esc(p.label)}
-                </label>`).join('');
+              permsEl.innerHTML = renderPermissionMatrix(perms);
             }
             oModal('mo-edit-role');
           }
@@ -155,11 +297,7 @@
             document.getElementById('er-title').textContent = 'Tambah Role';
             document.getElementById('er-nama').value = '';
             document.getElementById('er-nama').disabled = false;
-            document.getElementById('er-perms').innerHTML = ALL_PERMISSIONS.map((p) => `
-              <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;padding:4px 0">
-                <input type="checkbox" value="${p.key}" style="width:14px;height:14px">
-                ${esc(p.label)}
-              </label>`).join('');
+            document.getElementById('er-perms').innerHTML = renderPermissionMatrix([]);
             oModal('mo-edit-role');
           }
 

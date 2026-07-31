@@ -1,7 +1,85 @@
           // ── PERMISSION HELPERS ──
+          // Mapping child/granular permission to parent modules for backward compatibility
+          const CHILD_IMPLIES_PARENT = {
+            'penjualan:view': 'penjualan',
+            'penjualan:create': 'penjualan',
+            'penjualan:edit': 'penjualan',
+            'penjualan:delete': 'penjualan',
+            'penjualan:discount': 'penjualan',
+            'penjualan:payments': 'penjualan',
+            'penjualan:documents': 'penjualan',
+            'timeline:view': 'timeline',
+            'timeline:cs_actions': 'timeline_cs_actions',
+            'timeline:design_actions': 'timeline_design_actions',
+            'timeline:production_actions': 'timeline_production_actions',
+            'timeline:checklist_edit': 'tasks',
+            'database:view': 'database',
+            'database:see_hpp': 'database',
+            'database:create': 'database',
+            'database:edit': 'database',
+            'database:stock_adjust': 'database',
+            'supplier:view': 'supplier',
+            'supplier:manage': 'supplier',
+            'calc:view': 'calc',
+            'calc:see_hpp': 'calc',
+            'calc:save_product': 'calc',
+            'calc:save_template': 'calc',
+            'produk:view': 'produk',
+            'produk:create': 'produk',
+            'produk:edit': 'produk',
+            'produk:delete': 'produk',
+            'keuangan:view': 'keuangan',
+            'keuangan:transactions_view': 'keuangan',
+            'keuangan:transactions_create': 'keuangan',
+            'keuangan:journal_manage': 'keuangan',
+            'keuangan:period_closing': 'keuangan',
+            'pengadaan:view': 'pengadaan',
+            'pengadaan:create': 'pengadaan',
+            'pengadaan:approve': 'pengadaan',
+            'payables:view': 'keuangan',
+            'payables:pay': 'keuangan',
+            'pelanggan:view': 'pelanggan',
+            'pelanggan:manage': 'pelanggan',
+            'absensi:view': 'absensi',
+            'absensi:manage_all': 'absensi',
+            'user_manager:manage': 'user_manager',
+            'settings:manage': 'settings',
+          };
+
           function hasPermission(perm) {
-            return _userPermissions.includes('all') || _userPermissions.includes(perm);
+            if (!_userPermissions || !Array.isArray(_userPermissions)) return false;
+            if (_userPermissions.includes('all')) return true;
+            if (_userPermissions.includes(perm)) return true;
+
+            // Direct check: if perm is a parent module (e.g. 'penjualan'), check if user has any child 'penjualan:*'
+            if (!perm.includes(':')) {
+              const hasChild = _userPermissions.some(p => p.startsWith(perm + ':') || CHILD_IMPLIES_PARENT[p] === perm);
+              if (hasChild) return true;
+            }
+
+            // Reverse check: if perm is granular 'penjualan:view', check if user has legacy parent 'penjualan'
+            const parent = CHILD_IMPLIES_PARENT[perm];
+            if (parent && _userPermissions.includes(parent)) return true;
+
+            return false;
           }
+
+          function can(perm) {
+            return hasPermission(perm);
+          }
+          window.can = can;
+
+          function applyPermissions(scope = document) {
+            if (!scope || typeof scope.querySelectorAll !== 'function') return;
+            scope.querySelectorAll('[data-perm]').forEach(el => {
+              const p = el.dataset.perm;
+              if (p) {
+                el.style.display = can(p) ? '' : 'none';
+              }
+            });
+          }
+          window.applyPermissions = applyPermissions;
+
           function isAdmin() { return _userPermissions.includes('all'); }
 
           // Default permissions fallback (untuk token lama)

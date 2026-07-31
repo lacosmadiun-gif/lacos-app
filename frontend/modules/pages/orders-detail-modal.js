@@ -277,7 +277,7 @@
             const st = ORD_ST[o.status] || ORD_ST.draft;
             const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
             document.getElementById('mo-ord')?.classList.toggle('timeline-card-mode', isTimelineSnapshot);
-            const isCS = hasPermission('keuangan');
+            const isCS = can('penjualan:view') || can('keuangan:view');
             const showFinanceValues = isCS && !isTimelineSnapshot;
             document.getElementById('mo-ord-num').textContent = o.nomor_order;
             const finBtn = document.getElementById('mo-ord-finance-btn');

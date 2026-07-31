@@ -223,7 +223,10 @@
                     ${konvHtml ? `<div>${konvHtml}</div>` : ''}
                   </td></tr>`
                 : '';
-              const hargaCell = m.sh != null
+              const canSeeHpp = can('database:see_hpp');
+              const hargaCell = !canSeeHpp
+                ? `<td class="tdr"><span style="color:var(--text3)">***</span></td>`
+                : m.sh != null
                 ? `<td class="tdr"><span style="font-weight:700">${idrN(m.sh)}</span></td>`
                 : `<td class="tdr">${m.h ? idrN(m.h) : '<span style="color:var(--warning);font-weight:700">?</span>'}</td>`;
 

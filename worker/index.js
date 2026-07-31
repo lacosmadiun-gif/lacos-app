@@ -636,10 +636,68 @@ function resolveDefaultPermissions(role) {
   return map[role] || map['cs'];
 }
 
+const CHILD_IMPLIES_PARENT = {
+  'penjualan:view': 'penjualan',
+  'penjualan:create': 'penjualan',
+  'penjualan:edit': 'penjualan',
+  'penjualan:delete': 'penjualan',
+  'penjualan:discount': 'penjualan',
+  'penjualan:payments': 'penjualan',
+  'penjualan:documents': 'penjualan',
+  'timeline:view': 'timeline',
+  'timeline:cs_actions': 'timeline_cs_actions',
+  'timeline:design_actions': 'timeline_design_actions',
+  'timeline:production_actions': 'timeline_production_actions',
+  'timeline:checklist_edit': 'tasks',
+  'database:view': 'database',
+  'database:see_hpp': 'database',
+  'database:create': 'database',
+  'database:edit': 'database',
+  'database:stock_adjust': 'database',
+  'supplier:view': 'supplier',
+  'supplier:manage': 'supplier',
+  'calc:view': 'calc',
+  'calc:see_hpp': 'calc',
+  'calc:save_product': 'calc',
+  'calc:save_template': 'calc',
+  'produk:view': 'produk',
+  'produk:create': 'produk',
+  'produk:edit': 'produk',
+  'produk:delete': 'produk',
+  'keuangan:view': 'keuangan',
+  'keuangan:transactions_view': 'keuangan',
+  'keuangan:transactions_create': 'keuangan',
+  'keuangan:journal_manage': 'keuangan',
+  'keuangan:period_closing': 'keuangan',
+  'pengadaan:view': 'pengadaan',
+  'pengadaan:create': 'pengadaan',
+  'pengadaan:approve': 'pengadaan',
+  'payables:view': 'keuangan',
+  'payables:pay': 'keuangan',
+  'pelanggan:view': 'pelanggan',
+  'pelanggan:manage': 'pelanggan',
+  'absensi:view': 'absensi',
+  'absensi:manage_all': 'absensi',
+  'user_manager:manage': 'user_manager',
+  'settings:manage': 'settings',
+};
+
 /** Cek apakah payload punya permission tertentu */
 function hasPermission(payload, perm) {
   const perms = payload?.permissions || resolveDefaultPermissions(payload?.role || 'cs');
-  return perms.includes('all') || perms.includes(perm);
+  if (!perms || !Array.isArray(perms)) return false;
+  if (perms.includes('all')) return true;
+  if (perms.includes(perm)) return true;
+
+  if (!perm.includes(':')) {
+    const hasChild = perms.some(p => p.startsWith(perm + ':') || CHILD_IMPLIES_PARENT[p] === perm);
+    if (hasChild) return true;
+  }
+
+  const parent = CHILD_IMPLIES_PARENT[perm];
+  if (parent && perms.includes(parent)) return true;
+
+  return false;
 }
 
 /** Middleware: hanya admin (has 'all') */
