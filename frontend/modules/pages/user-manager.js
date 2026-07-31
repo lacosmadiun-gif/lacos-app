@@ -494,23 +494,34 @@
           function rUsersList() {
             const el = document.getElementById('users-list');
             if (!el) return;
-            if (!USERS.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada user.</div>'; return; }
+            if (!USERS.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:12px 0;text-align:center">Belum ada user terdaftar.</div>'; return; }
             el.innerHTML = USERS.map((u) => {
               const roleName = u.roles?.nama || u.role || '—';
-              const isMe = u.id === _userPermissions._userId;
+              const isMe = u.id === _userPermissions?._userId;
+              const isActive = u.active !== false;
               return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
                 <div style="width:34px;height:34px;border-radius:50%;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">
                   ${(u.nama || u.email || '?').slice(0, 2).toUpperCase()}
                 </div>
                 <div style="flex:1;min-width:0">
-                  <div style="font-size:13px;font-weight:600">${esc(u.nama || '—')}</div>
-                  <div style="font-size:11px;color:var(--text3)">${esc(u.email || '—')} · <span style="color:var(--accent2)">${esc(roleName)}</span></div>
+                  <div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px">
+                    <span>${esc(u.nama || '—')}</span>
+                    ${isMe ? '<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:var(--accent-dim);color:var(--accent);font-weight:700">YOU</span>' : ''}
+                  </div>
+                  <div style="font-size:11px;color:var(--text3);margin-top:2px;display:flex;align-items:center;gap:6px">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.email || '—')}</span>
+                    <span style="color:var(--border2)">•</span>
+                    <span style="color:var(--accent2);font-weight:500">${esc(roleName)}</span>
+                  </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-                  <span style="font-size:10px;padding:2px 8px;border-radius:10px;background:${u.active !== false ? 'rgba(52,211,153,.15)' : 'rgba(239,68,68,.1)'};color:${u.active !== false ? 'var(--success-bright)' : '#ef4444'};font-weight:600">
-                    ${u.active !== false ? 'Aktif' : 'Nonaktif'}
+                  <span class="badge ${isActive ? 'badge-success' : 'badge-neutral'}" style="font-size:10px;padding:2px 8px">
+                    ${isActive ? 'Aktif' : 'Nonaktif'}
                   </span>
-                  <button class="btn btn-ghost btn-sm" onclick="openEditUser('${u.id}')">Edit</button>
+                  <button class="btn btn-ghost btn-xs" onclick="openEditUser('${u.id}')" style="display:inline-flex;align-items:center;gap:4px">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                    Edit
+                  </button>
                 </div>
               </div>`;
             }).join('');
@@ -519,7 +530,7 @@
           function rRolesList() {
             const el = document.getElementById('roles-list');
             if (!el) return;
-            if (!ROLES.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada role.</div>'; return; }
+            if (!ROLES.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:12px 0;text-align:center">Belum ada role.</div>'; return; }
             const legacyLabels = {
               dashboard: 'Dashboard',
               penjualan: 'Penjualan',
@@ -546,15 +557,19 @@
               const isAll = perms.includes('all');
               const permLabels = isAll ? ['Semua akses'] : perms.map((p) => ALL_PERMISSIONS.find((x) => x.key === p)?.label || legacyLabels[p] || p);
               return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
                   <div style="display:flex;align-items:center;gap:8px">
-                    <span style="font-size:13px;font-weight:600">${esc(r.nama)}</span>
-                    ${r.is_system ? '<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:var(--card2);color:var(--text3);font-weight:700">SYSTEM</span>' : ''}
+                    <span style="font-size:13px;font-weight:600;color:var(--text)">${esc(r.nama)}</span>
+                    ${r.is_system ? '<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:var(--bg3);color:var(--text3);border:1px solid var(--border);font-weight:700">SYSTEM</span>' : ''}
+                    <span style="font-size:10px;padding:1px 7px;border-radius:10px;background:var(--accent-dim);color:var(--accent);font-weight:600">${isAll ? 'ALL' : perms.length + ' Izin'}</span>
                   </div>
-                  <button class="btn btn-ghost btn-sm" onclick="openEditRole('${r.id}')">Edit</button>
+                  <button class="btn btn-ghost btn-xs" onclick="openEditRole('${r.id}')" style="display:inline-flex;align-items:center;gap:4px">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                    Edit
+                  </button>
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:4px">
-                  ${permLabels.map((l) => `<span style="font-size:10px;padding:2px 7px;border-radius:4px;background:var(--card2);color:var(--text2)">${esc(l)}</span>`).join('')}
+                <div style="display:flex;flex-wrap:wrap;gap:5px">
+                  ${permLabels.map((l) => `<span style="font-size:10px;padding:2px 7px;border-radius:var(--r-sm);background:var(--bg2);border:1px solid var(--border);color:var(--text2)">${esc(l)}</span>`).join('')}
                 </div>
               </div>`;
             }).join('');

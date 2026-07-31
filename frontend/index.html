@@ -1427,7 +1427,7 @@
           <div class="ph stagger">
             <div>
               <div class="ptitle">User Manager</div>
-              <div class="psub">Kelola akses & role pengguna</div>
+              <div class="psub">Kelola pengguna, hak akses role, dan matrix permission ERP</div>
             </div>
             <button class="btn btn-acc btn-sm" onclick="openAddUserModal()">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
@@ -1435,28 +1435,36 @@
             </button>
           </div>
 
-          <!-- Users list -->
-          <div class="card stagger" style="margin-bottom:16px">
-            <div class="ch" style="margin-bottom:14px">
-              <div class="ctitle" style="font-size:13px">Pengguna</div>
-              <button class="btn btn-ghost btn-sm" onclick="loadUsers()">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                Refresh
-              </button>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(340px, 1fr));gap:16px;align-items:start">
+            <!-- Users list card -->
+            <div class="card stagger">
+              <div class="ch" style="margin-bottom:14px">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <span class="ctitle" style="font-size:13px">Daftar Pengguna System</span>
+                </div>
+                <button class="btn btn-ghost btn-xs" onclick="loadUsers()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  Refresh
+                </button>
+              </div>
+              <div id="users-list"></div>
             </div>
-            <div id="users-list"></div>
-          </div>
 
-          <!-- Roles list -->
-          <div class="card stagger">
-            <div class="ch" style="margin-bottom:14px">
-              <div class="ctitle" style="font-size:13px">Role & Permission</div>
-              <button class="btn btn-acc btn-sm" onclick="openAddRoleModal()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                Tambah Role
-              </button>
+            <!-- Roles list card -->
+            <div class="card stagger">
+              <div class="ch" style="margin-bottom:14px">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span class="ctitle" style="font-size:13px">Master Role &amp; Permissions</span>
+                </div>
+                <button class="btn btn-acc btn-xs" onclick="openAddRoleModal()">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                  Tambah Role
+                </button>
+              </div>
+              <div id="roles-list"></div>
             </div>
-            <div id="roles-list"></div>
           </div>
         </div>
 
@@ -1464,12 +1472,18 @@
         <div class="overlay" id="mo-edit-user">
           <div class="modal" style="max-width:420px">
             <div class="mhd">
-              <span class="mtitle">Edit User</span><button class="btn-icon" onclick="cModal('mo-edit-user')"><svg
-                  width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <span class="mtitle">Edit User</span>
+              <button class="btn-icon" onclick="cModal('mo-edit-user')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
             </div>
-            <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
-              <div><label class="lbl">Nama</label><input class="inp" id="eu-nama" placeholder="Nama lengkap"></div>
-              <div><label class="lbl">Role</label>
+            <div class="mbd" style="display:flex;flex-direction:column;gap:14px">
+              <div class="fld">
+                <label class="lbl">Nama Lengkap</label>
+                <input class="inp" id="eu-nama" placeholder="Nama lengkap user">
+              </div>
+              <div class="fld">
+                <label class="lbl">Role Pengguna</label>
                 <div class="csel">
                   <input type="hidden" id="eu-role-id" value="">
                   <div class="csel-trigger" onclick="csToggle(this)">
@@ -1479,9 +1493,11 @@
                   <div class="csel-dd"></div>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:10px">
-                <input type="checkbox" id="eu-active" style="width:16px;height:16px">
-                <label for="eu-active" style="font-size:13px;cursor:pointer">Akun aktif</label>
+              <div class="fld" style="margin:0">
+                <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;user-select:none">
+                  <input type="checkbox" id="eu-active" style="width:16px;height:16px;accent-color:var(--accent)">
+                  <span style="font-weight:500">Status Akun Aktif</span>
+                </label>
               </div>
             </div>
             <div class="mft">
@@ -1495,14 +1511,18 @@
         <div class="overlay" id="mo-edit-role">
           <div class="modal" style="width:740px;max-width:95vw">
             <div class="mhd">
-              <span class="mtitle" id="er-title">Edit Role</span><button class="btn-icon"
-                onclick="cModal('mo-edit-role')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <span class="mtitle" id="er-title">Edit Role</span>
+              <button class="btn-icon" onclick="cModal('mo-edit-role')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:16px;max-height:75vh;overflow-y:auto">
-              <div class="fld" style="margin:0"><label class="lbl">Nama Role</label><input class="inp" id="er-nama" placeholder="Nama role"></div>
-              <div>
-                <label class="lbl" style="margin-bottom:8px;display:block">Hak Akses &amp; Permission Matrix</label>
+              <div class="fld" style="margin:0">
+                <label class="lbl">Nama Role</label>
+                <input class="inp" id="er-nama" placeholder="Nama role (misal: Supervisor Operasional)">
+              </div>
+              <div class="fld" style="margin:0">
+                <label class="lbl" style="margin-bottom:8px">Hak Akses &amp; Permission Matrix</label>
                 <div id="er-perms"></div>
               </div>
             </div>
