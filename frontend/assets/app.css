@@ -217,6 +217,34 @@
     .bg-warning-dim { background: var(--warning-dim); color: var(--warning); }
     .bg-danger-dim  { background: var(--danger-dim);  color: var(--danger); }
 
+    /* ── Global Custom Scrollbar Design System ── */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border2) transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text3);
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
     body {
       background: var(--bg);
       color: var(--text);
