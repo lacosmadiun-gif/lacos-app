@@ -70,11 +70,14 @@
             const cont = document.getElementById('calc-cfg-admin-body');
             cont.innerHTML = `
               <div class="mode-toggle" style="margin-bottom:12px;flex-wrap:wrap;height:auto">
-                ${CALC_CFG_TYPES.map((t) => `<button class="mode-btn${t.key === activeType.key ? ' on' : ''}" style="padding:7px 4px" onclick="calcCfgSetTab('${t.key}')">${esc(t.shortLabel)}</button>`).join('')}
+                ${CALC_CFG_TYPES.map((t) => `<button class="mode-btn${t.key === activeType.key ? ' on' : ''}" style="padding:6px 12px" onclick="calcCfgSetTab('${t.key}')">${esc(t.shortLabel)}</button>`).join('')}
               </div>
-              <div class="csub" style="margin-bottom:10px">${esc(activeType.sub)}</div>
+              <div style="font-size:12px;color:var(--text3);margin-bottom:12px">${esc(activeType.sub)}</div>
               <div id="calc-cfg-list-active"></div>
-              <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="calcCfgAddNew('${activeType.key}')">+ Tambah Jenis</button>
+              <button class="btn btn-ghost btn-sm" style="margin-top:12px;display:inline-flex;align-items:center;gap:6px" onclick="calcCfgAddNew('${activeType.key}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Tambah Jenis ${esc(activeType.shortLabel)}
+              </button>
             `;
             rCalcCfgList(activeType.key);
           }
@@ -85,11 +88,11 @@
             const rows = CALC_CONFIGS[type] || [];
             const metaFields = CALC_CFG_META_FIELDS[type] || [];
             const cols = _calcCfgGridCols(type);
-            const headHtml = `<div style="display:grid;grid-template-columns:${cols};gap:8px;padding:8px 10px;background:var(--card2);color:var(--text3);font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
-              <span>Nama</span><span>Harga</span>${metaFields.map((f) => `<span>${esc(f.label)}</span>`).join('')}<span style="text-align:center">Aktif</span><span></span>
+            const headHtml = `<div style="display:grid;grid-template-columns:${cols};gap:8px;padding:8px 12px;background:var(--bg2);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--border)">
+              <span>Nama Jenis</span><span>Harga / Rate</span>${metaFields.map((f) => `<span>${esc(f.label)}</span>`).join('')}<span style="text-align:center">Aktif</span><span></span>
             </div>`;
             if (!rows.length) {
-              el.innerHTML = `<div style="border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden">${headHtml}<div class="mini-empty" style="padding:16px">Belum ada data.</div></div>`;
+              el.innerHTML = `<div style="border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden">${headHtml}<div class="mini-empty" style="padding:20px;text-align:center;color:var(--text3);font-size:12px">Belum ada konfigurasi untuk tipe ini.</div></div>`;
               return;
             }
             const rowsHtml = rows.map((r) => {
@@ -99,24 +102,24 @@
                   const opts = ['<option value="">— tidak ditautkan —</option>']
                     .concat((PRODUCTS || []).map((p) =>
                       `<option value="${p.id}"${String(val) === String(p.id) ? ' selected' : ''}>${esc(p.nama)}</option>`));
-                  return `<select class="inp" style="font-size:12px;padding:6px 8px" id="cfgm-${r.id}-${f.key}">${opts.join('')}</select>`;
+                  return `<select class="inp" style="font-size:12px;padding:5px 8px" id="cfgm-${r.id}-${f.key}">${opts.join('')}</select>`;
                 }
                 if (f.type === 'percent') {
                   const pctVal = val == null || val === '' ? '' : Math.round(Number(val) * 100 * 100) / 100;
-                  return `<input type="number" step="${f.step || '1'}" class="inp" style="font-size:12px;padding:6px 8px" id="cfgm-${r.id}-${f.key}" value="${pctVal}">`;
+                  return `<input type="number" step="${f.step || '1'}" class="inp" style="font-size:12px;padding:5px 8px" id="cfgm-${r.id}-${f.key}" value="${pctVal}">`;
                 }
-                return `<input type="number" step="${f.step || 'any'}" class="inp" style="font-size:12px;padding:6px 8px" id="cfgm-${r.id}-${f.key}" value="${val ?? ''}">`;
+                return `<input type="number" step="${f.step || 'any'}" class="inp" style="font-size:12px;padding:5px 8px" id="cfgm-${r.id}-${f.key}" value="${val ?? ''}">`;
               }).join('');
-              return `<div style="display:grid;grid-template-columns:${cols};gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--border)">
-                <input class="inp" style="font-size:12px;padding:6px 8px" id="cfgn-${r.id}" value="${esc(r.nama)}">
-                <input type="number" class="inp" style="font-size:12px;padding:6px 8px" id="cfgh-${r.id}" value="${r.harga}">
+              return `<div style="display:grid;grid-template-columns:${cols};gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--border)">
+                <input class="inp" style="font-size:12px;padding:5px 8px" id="cfgn-${r.id}" value="${esc(r.nama)}">
+                <input type="number" class="inp" style="font-size:12px;padding:5px 8px" id="cfgh-${r.id}" value="${r.harga}">
                 ${metaInputs}
-                <label style="display:flex;justify-content:center"><input type="checkbox" id="cfga-${r.id}" ${r.aktif !== false ? 'checked' : ''}></label>
-                <div style="display:flex;gap:2px;justify-content:flex-end">
-                  <button class="btn-icon" onclick="calcCfgSave('${type}','${r.id}')" title="Simpan">
+                <label style="display:flex;justify-content:center;cursor:pointer"><input type="checkbox" id="cfga-${r.id}" ${r.aktif !== false ? 'checked' : ''}></label>
+                <div style="display:flex;gap:4px;justify-content:flex-end">
+                  <button class="btn-icon" onclick="calcCfgSave('${type}','${r.id}')" title="Simpan Perubahan">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
                   </button>
-                  <button class="btn-icon" style="color:var(--accent2)" onclick="calcCfgDelete('${type}','${r.id}')" title="Hapus">
+                  <button class="btn-icon" style="color:var(--danger-soft)" onclick="calcCfgDelete('${type}','${r.id}')" title="Hapus Konfigurasi">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                   </button>
                 </div>
