@@ -144,6 +144,13 @@
                     { key: 'produk:delete', label: 'Hapus Produk Master' },
                   ]
                 },
+                {
+                  key: 'katalog:view',
+                  label: 'Kelola Katalog Publik (Web Showcase)',
+                  children: [
+                    { key: 'katalog:edit_price', label: 'Atur Display Harga Katalog' },
+                  ]
+                },
               ]
             },
             {

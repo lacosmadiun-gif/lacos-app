@@ -682,6 +682,8 @@ const CHILD_IMPLIES_PARENT = {
   'produk:create': 'produk:view',
   'produk:edit': 'produk:view',
   'produk:delete': 'produk:view',
+  'katalog:view': 'katalog',
+  'katalog:edit_price': 'katalog:view',
   'keuangan:view': 'keuangan',
   'keuangan:see_laba': 'keuangan:view',
   'keuangan:see_cashflow': 'keuangan:view',
