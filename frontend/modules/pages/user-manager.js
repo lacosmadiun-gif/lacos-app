@@ -222,29 +222,36 @@
               ]
             },
             {
-              cat: 'Digital Marketing & Leads',
+              cat: 'Digital Marketing & CMS',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>`,
               items: [
                 {
                   key: 'marketing:view',
-                  label: 'Lihat Dashboard Marketing & Ads',
+                  label: 'Lihat Dashboard Marketing & Leads',
                   children: [
                     { key: 'marketing:see_budget', label: 'Lihat Budget & Spend Iklan (ROAS)' },
+                    { key: 'marketing:leads_manage', label: 'Kelola Leads & Prospek Masuk' },
                   ]
                 },
                 {
-                  key: 'marketing:leads_manage',
-                  label: 'Kelola Leads & Prospek Masuk',
+                  key: 'portfolio:view',
+                  label: 'Kelola Portofolio Karya (Landing Page)',
                   children: [
-                    { key: 'marketing:leads_assign', label: 'Assign Lead ke CS / Sales' },
-                    { key: 'marketing:leads_export', label: 'Export Database Prospect / Leads' },
+                    { key: 'portfolio:manage', label: 'Tambah/Edit/Hapus Portofolio' },
                   ]
                 },
                 {
-                  key: 'marketing:campaign_manage',
-                  label: 'Kelola Campaign Iklan & Promo',
+                  key: 'blog:view',
+                  label: 'Kelola Blog & Artikel SEO',
                   children: [
-                    { key: 'marketing:vouchers', label: 'Kelola Voucher & Kode Diskon' },
+                    { key: 'blog:manage', label: 'Tulis & Publish Artikel Blog' },
+                  ]
+                },
+                {
+                  key: 'media:view',
+                  label: 'Kelola Media Library (Galeri Gambar)',
+                  children: [
+                    { key: 'media:upload', label: 'Unggah Gambar / Aset Media Baru' },
                   ]
                 },
               ]
@@ -302,7 +309,7 @@
               'pengadaan:view', 'pengadaan:create', 'pengadaan:approve', 'database:view', 'database:see_hpp', 'calc:view', 'calc:see_hpp', 'absensi:view'
             ],
             marketing: [
-              'dashboard', 'marketing:view', 'marketing:see_budget', 'marketing:leads_manage', 'marketing:leads_assign', 'marketing:leads_export', 'marketing:campaign_manage', 'marketing:vouchers',
+              'dashboard', 'marketing:view', 'marketing:see_budget', 'marketing:leads_manage', 'portfolio:view', 'portfolio:manage', 'blog:view', 'blog:manage', 'media:view', 'media:upload',
               'produk:view', 'calc:view', 'absensi:view'
             ]
           };

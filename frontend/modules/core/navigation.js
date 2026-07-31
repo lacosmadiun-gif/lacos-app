@@ -33,12 +33,12 @@
             { perm: 'calc',        page: 'calc' },
             { perm: 'katalog',     page: 'katalog' },
             { perm: 'marketing',   page: 'leads' },
+            { perm: 'marketing',   page: 'media' },
+            { perm: 'marketing',   page: 'blog' },
+            { perm: 'marketing',   page: 'portfolio' },
             { perm: 'absensi',     page: 'absensi' },
             { perm: 'settings',    page: 'settings' },
             { perm: 'user_manager',page: 'user-manager' },
-            { perm: 'media',       page: 'media' },
-            { perm: 'blog',        page: 'blog' },
-            { perm: 'portfolio',   page: 'portfolio' },
             { perm: 'template',    page: 'template' },
           ];
 

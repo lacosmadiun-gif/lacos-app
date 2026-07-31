@@ -81,6 +81,17 @@
             'marketing:leads_export': 'marketing:leads_manage',
             'marketing:campaign_manage': 'marketing:view',
             'marketing:vouchers': 'marketing:campaign_manage',
+            'portfolio': 'marketing',
+            'portfolio:view': 'marketing',
+            'portfolio:manage': 'portfolio:view',
+            'blog': 'marketing',
+            'blog:view': 'marketing',
+            'blog:manage': 'blog:view',
+            'media': 'marketing',
+            'media:view': 'marketing',
+            'media:upload': 'media:view',
+            'leads': 'marketing',
+            'leads:view': 'marketing',
           };
 
           function hasPermission(perm) {
