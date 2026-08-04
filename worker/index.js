@@ -397,7 +397,7 @@ const handleAdmsPush = createAdmsPushHandler({ sbFetch });
 
 const { handleMediaUpload, handleMediaDelete, handleMediaList } = createMediaHandler({ ok, err });
 const { handlePortfolio }     = createPortfolioHandler({ sbFetch, ok, err });
-const { handleArticles }      = createArticlesHandler({ sbFetch, ok, err });
+const { handleArticles, publishScheduledArticles } = createArticlesHandler({ sbFetch, ok, err });
 const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
 const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err, respond, insertTimeline });
 
@@ -3034,5 +3034,11 @@ ATURAN:
     if (routed) return routed;
 
     return err('Not found', 404, origin);
+  },
+
+  // Cron trigger (lihat [triggers] crons di wrangler.toml) — auto-publish
+  // artikel yang jadwalnya (scheduled_at) sudah lewat.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(publishScheduledArticles(env));
   },
 };
