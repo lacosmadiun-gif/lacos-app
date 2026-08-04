@@ -111,7 +111,13 @@ git clone https://github.com/lacosmadiun-gif/lacos-app.git
 
 ```powershell
 # 1. Worker (wajib npm install dulu jika baru clone)
-cd worker ; npm install ; wrangler deploy
+#    Pakai `npm run deploy`, BUKAN `wrangler deploy` langsung — ada branch guard
+#    (worker/scripts/guard-deploy.js) yang block deploy kalau branch aktif bukan
+#    "main". `wrangler deploy` publish langsung ke production terlepas dari branch
+#    git (tidak seperti CF Pages yang branch-aware), jadi guard ini satu-satunya
+#    pencegah worker ke-deploy tidak sengaja dari branch dev/feature.
+cd worker ; npm install ; npm run deploy
+#    Emergency override (jarang perlu, misal hotfix branch): ALLOW_NON_MAIN_DEPLOY=1 npm run deploy
 
 # 2. Frontend — VERIFY CF Pages config DULU sebelum push
 #    (Jangan asumsi auto-deploy — config pernah bermasalah)
@@ -149,9 +155,10 @@ git add SEMUA_CHANGES && git commit && git push  # sync state kembali ke GitHub
 
 ### Worker Deployment
 
-- Manual via `wrangler deploy` dari folder `worker/`
+- Manual via `npm run deploy` (bukan `wrangler deploy` langsung) dari folder `worker/`
+- `wrangler deploy` TIDAK branch-aware — publish langsung ke production terlepas dari branch git aktif. `npm run deploy` menjalankan `predeploy` guard (`worker/scripts/guard-deploy.js`) lebih dulu, block kalau branch bukan `main`. Override: `ALLOW_NON_MAIN_DEPLOY=1 npm run deploy`
 - CI/CD belum ada (TODO: setup automatic deploy on git push)
-- Dry-run: `wrangler deploy --dry-run` untuk verify sebelum actual deploy
+- Dry-run (aman dari branch manapun, tidak kena guard): `wrangler deploy --dry-run` untuk verify sebelum actual deploy
 
 ### Emergency Manual Deploy (Terakhir Resort)
 
