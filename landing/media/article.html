@@ -55,6 +55,37 @@
     .article-share-btn:hover { border-color: var(--red); color: var(--red); }
     .article-back { display: inline-flex; align-items: center; gap: 8px; color: var(--gray-muted); font-size: 14px; text-decoration: none; margin-bottom: 32px; transition: color .15s; }
     .article-back:hover { color: var(--white); }
+
+    /* AI SUMMARIZE ROW */
+    .article-ai-share { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 32px; padding: 12px 16px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: rgba(255,255,255,.02); }
+    .article-ai-share span { font-size: 13px; color: var(--gray-muted); }
+    .article-ai-share a { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: var(--gray-muted); transition: all .15s; }
+    .article-ai-share a:hover { color: var(--red); background: rgba(192,36,40,.12); }
+    .article-ai-share svg { width: 16px; height: 16px; }
+
+    /* TABLE OF CONTENTS */
+    .article-toc { border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 20px 22px; margin-bottom: 36px; background: rgba(255,255,255,.02); }
+    .article-toc-header { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+    .article-toc-header h5 { font-size: 14px; font-weight: 700; letter-spacing: .3px; color: var(--white); text-transform: uppercase; margin: 0; }
+    .article-toc-header svg { width: 16px; height: 16px; color: var(--gray-muted); transition: transform .2s; flex-shrink: 0; }
+    .article-toc.is-collapsed .article-toc-header svg { transform: rotate(-90deg); }
+    .article-toc-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+    .article-toc.is-collapsed .article-toc-list { display: none; }
+    .article-toc-list a { font-size: 14px; color: var(--gray-muted); text-decoration: none; line-height: 1.4; transition: color .15s; display: block; }
+    .article-toc-list a:hover { color: var(--white); }
+    .article-toc-list a.is-active { color: var(--red); font-weight: 600; }
+    .article-body h2 { scroll-margin-top: 90px; }
+
+    /* RELATED ARTICLES */
+    .article-related { margin-top: 56px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,.08); }
+    .article-related h3 { font-size: 22px; font-weight: 700; color: var(--white); margin-bottom: 20px; }
+    .article-related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+    .article-related-card { display: block; text-decoration: none; color: inherit; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; overflow: hidden; transition: border-color .15s, transform .15s; }
+    .article-related-card:hover { border-color: var(--red); transform: translateY(-3px); }
+    .article-related-card img { width: 100%; height: 130px; object-fit: cover; display: block; background: rgba(255,255,255,.05); }
+    .article-related-card-body { padding: 14px 16px; }
+    .article-related-card-cat { font-size: 11px; font-weight: 700; color: var(--red); text-transform: uppercase; letter-spacing: .4px; }
+    .article-related-card h4 { font-size: 15px; font-weight: 600; color: var(--white); margin: 6px 0 0; line-height: 1.4; }
     .article-skeleton { animation: pulse 1.5s ease-in-out infinite; }
     @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:.8} }
     .skel-block { background: rgba(255,255,255,.08); border-radius: 8px; }
@@ -149,14 +180,28 @@
       return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
     }
 
+    // Ubah teks heading jadi slug id (buat anchor Daftar Isi), dedupe kalau ada duplikat.
+    function slugify(s, usedSlugs) {
+      let base = String(s || '').toLowerCase()
+        .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
+      if (!base) base = 'bagian';
+      let slug = base, n = 2;
+      while (usedSlugs.has(slug)) { slug = `${base}-${n}`; n++; }
+      usedSlugs.add(slug);
+      return slug;
+    }
+
     // Simple markdown-to-HTML (paragraphs, headings, lists, bold, italic).
     // Konten artikel = markdown MURNI → escape teks dulu sebelum transform,
     // supaya raw HTML (mis. <script>) jadi teks inert, bukan tag.
-    function mdToHtml(md) {
+    // headingsOut (opsional): array yang diisi {id, text} untuk tiap H2 — dipakai Daftar Isi.
+    function mdToHtml(md, headingsOut) {
       if (!md) return '';
       const lines = md.split('\n');
       const out = [];
       let inList = false;
+      const usedSlugs = new Set();
       for (const line of lines) {
         const t = line.trim();
         if (!t) {
@@ -168,8 +213,18 @@
           .replace(/\*(.+?)\*/g, '<em>$1</em>')
           .replace(/\[(.+?)\]\((.+?)\)/g, (m, text, href) => `<a href="${safeHref(href)}" rel="noopener">${text}</a>`);
         if (/^### /.test(t))      { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h3>${p.slice(4)}</h3>`); }
-        else if (/^## /.test(t)) { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h2>${p.slice(3)}</h2>`); }
-        else if (/^# /.test(t))  { if (inList) { out.push('</ul>'); inList=false; } out.push(`<h2>${p.slice(2)}</h2>`); }
+        else if (/^## /.test(t) || /^# /.test(t)) {
+          if (inList) { out.push('</ul>'); inList=false; }
+          const headingText = p.slice(/^## /.test(t) ? 3 : 2);
+          const rawText = t.replace(/^#+\s*/, '');
+          if (headingsOut) {
+            const id = slugify(rawText, usedSlugs);
+            headingsOut.push({ id, text: rawText });
+            out.push(`<h2 id="${id}">${headingText}</h2>`);
+          } else {
+            out.push(`<h2>${headingText}</h2>`);
+          }
+        }
         else if (/^[-*] /.test(t)) { if (!inList) { out.push('<ul>'); inList=true; } out.push(`<li>${p.slice(2)}</li>`); }
         else                      { if (inList) { out.push('</ul>'); inList=false; } out.push(`<p>${p}</p>`); }
       }
@@ -204,6 +259,35 @@
       const readMin = Math.max(1, Math.round(words / 200));
       const articleUrl = 'https://lacosindonesia.com/media/' + encodeURIComponent(slug);
       const waText = encodeURIComponent('Baca artikel ini: ' + a.judul + ' — ' + articleUrl);
+      const summarizePrompt = encodeURIComponent('Ringkas poin-poin penting dari artikel ini: ' + articleUrl);
+
+      const headings = [];
+      const bodyHtml = mdToHtml(a.konten || '', headings);
+
+      const tocHtml = headings.length >= 2 ? `
+        <nav class="article-toc" id="articleToc" aria-label="Daftar Isi">
+          <div class="article-toc-header" onclick="document.getElementById('articleToc').classList.toggle('is-collapsed')">
+            <h5>Daftar Isi</h5>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <ul class="article-toc-list">
+            ${headings.map(h => `<li><a href="#${h.id}" data-toc-target="${h.id}">${esc(h.text)}</a></li>`).join('')}
+          </ul>
+        </nav>` : '';
+
+      const aiShareHtml = `
+        <div class="article-ai-share">
+          <span>Ringkas dengan AI:</span>
+          <a href="https://chat.openai.com/?q=${summarizePrompt}" target="_blank" rel="noopener" title="Ringkas dengan ChatGPT">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22.28 9.82a5.99 5.99 0 0 0-.52-4.91 6.05 6.05 0 0 0-6.51-2.9A6 6 0 0 0 4.98 4.18a5.99 5.99 0 0 0-4 2.9 6.05 6.05 0 0 0 .74 7.09 5.99 5.99 0 0 0 .51 4.91 6.05 6.05 0 0 0 6.52 2.9A6 6 0 0 0 13.26 24a6.06 6.06 0 0 0 5.77-4.21 5.99 5.99 0 0 0 4-2.9 6.06 6.06 0 0 0-.75-7.07zM13.26 22.44a4.48 4.48 0 0 1-2.88-1.04l.14-.08 4.79-2.77a.78.78 0 0 0 .39-.68v-6.76l2.02 1.17a.07.07 0 0 1 .04.06v5.59a4.5 4.5 0 0 1-4.5 4.51zM3.53 18.36a4.47 4.47 0 0 1-.53-3.01l.14.08 4.79 2.77a.78.78 0 0 0 .78 0l5.85-3.38v2.33a.08.08 0 0 1-.03.07l-4.84 2.79a4.51 4.51 0 0 1-6.16-1.65zM2.28 7.85a4.49 4.49 0 0 1 2.34-1.97v5.69a.77.77 0 0 0 .39.67l5.85 3.38-2.02 1.17a.08.08 0 0 1-.07 0l-4.84-2.79a4.51 4.51 0 0 1-1.65-6.15zm16.62 3.86-5.85-3.39 2.02-1.16a.08.08 0 0 1 .07 0l4.84 2.79a4.5 4.5 0 0 1-.68 8.12v-5.69a.79.79 0 0 0-.4-.67zm2-3.02-.14-.09-4.79-2.76a.78.78 0 0 0-.78 0l-5.85 3.38V6.89a.07.07 0 0 1 .03-.06l4.84-2.79a4.5 4.5 0 0 1 6.69 4.65zM8.54 12.87l-2.02-1.17a.08.08 0 0 1-.04-.06V6.05a4.5 4.5 0 0 1 7.38-3.46l-.14.08-4.79 2.77a.78.78 0 0 0-.39.68zm1.1-2.37 2.61-1.5 2.6 1.5v3.01l-2.6 1.5-2.61-1.5z"/></svg>
+          </a>
+          <a href="https://claude.ai/new?q=${summarizePrompt}" target="_blank" rel="noopener" title="Ringkas dengan Claude">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 15.3 9 12.7 9.1 12.4 9 12.2h-.3L7.5 12.1 5.2 12 3.2 11.9l-1.9-.1L.8 11.6.4 11.1l0-.3.4-.3.5.05L2.9 10.6l2.9.2 2.1.1 3.1.3h.5l.07-.2-.07-.1-.05-.05L9.1 8.9 6.8 7.3 5.6 6.4 5 5.9 4.7 5.2 4.8 4.5l.5-.35.7.05.18.05.7.55L8.5 6.2l3 2.4 1.3 1.15.16.15.06-.05v-.06L12.4 8.9 11.1 6.5 9.7 4l-.6-1.05-.16-.6.2-.85.7-.4.85.06.35.35 1.4 1.05L14.15 5.1l1.9 3.85.28.6.15.75v.25l.05.02h.06v-.1l.1-1.35.2-1.6.18-2.1.06-.6.3-.7.6-.4.5.2.35.55-.05.3-.2 1.3-.4 2.1-.26 1.35h.15l.17-.17.7-.94 1.2-1.5 .53-.6.6-.65.4-.3h.75l.55.8-.25.85-.78.98-.65.85-.93 1.25-.58.99.05.08.15-.01 2.3-.5 1.24-.22 1.48-.25.67.31.07.32-.26.65-1.58.39-1.85.37-2.76.65-.03.02.03.04 1.11.1.47.03h1.15l2.15.16.56.37.34.46-.06.35-.86.44-1.16-.28-2.7-.64-.93-.23h-.13v.08l.78.76 1.43 1.29 1.79 1.66.09.4-.23.32-.24-.03-1.58-1.19-.61-.54-1.38-1.16h-.09v.12l.32.47 1.68 2.52.09.78-.12.25-.44.16-.48-.09-1-1.4-1.03-1.58-.83-1.42-.1.06-.5 5.3-.23.27-.53.2-.44-.34-.23-.53.23-1.07.28-1.39.23-1.1.2-1.37.13-.45-.01-.03-.13.02-1.3 1.79-1.99 2.68-1.57 1.68-.38.15-.65-.34.06-.6.36-.53 2.15-2.74 1.3-1.7.83-.98v-.01l-.01-.02h-.02l-2.4 1.56-3.68 2.55-.88.11-.38-.36.05-.58.18-.19 1.5-1.03-.01-.02z"/></svg>
+          </a>
+          <a href="https://www.google.com/search?udm=50&amp;aep=11&amp;q=${summarizePrompt}" target="_blank" rel="noopener" title="Ringkas dengan Google AI">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.99.66-2.25 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path d="M5.84 14.09A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.43.34-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.77.42 3.45 1.18 4.93l3.66-2.84z"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1a11 11 0 0 0-9.82 6.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          </a>
+        </div>`;
 
       // Update head meta
       document.title = a.judul + ' — LACOS Advertising Madiun';
@@ -253,7 +337,9 @@
         </div>
         <h1 class="article-title">${esc(a.judul)}</h1>
         ${a.ringkasan ? `<p class="article-lead">${esc(a.ringkasan)}</p>` : ''}
-        <div class="article-body">${mdToHtml(a.konten || '')}</div>
+        ${aiShareHtml}
+        ${tocHtml}
+        <div class="article-body">${bodyHtml}</div>
         <div class="article-share">
           <span>Bagikan:</span>
           <button class="article-share-btn" onclick="copyArticleLink()">
@@ -264,12 +350,68 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
             WhatsApp
           </a>
-        </div>`;
+        </div>
+        <div id="article-related"></div>`;
 
       document.getElementById('article-skeleton').style.display = 'none';
       const content = document.getElementById('article-content');
       content.innerHTML = html;
       content.style.display = '';
+
+      if (headings.length >= 2) initTocScrollSpy();
+      loadRelatedArticles(a.kategori, slug);
+    }
+
+    // Highlight link Daftar Isi yang sesuai section lagi kebaca (scroll spy).
+    function initTocScrollSpy() {
+      const links = document.querySelectorAll('.article-toc-list a');
+      if (!links.length) return;
+      const map = new Map();
+      links.forEach(a => { const el = document.getElementById(a.dataset.tocTarget); if (el) map.set(el, a); });
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const link = map.get(entry.target);
+          if (!link) return;
+          if (entry.isIntersecting) {
+            links.forEach(l => l.classList.remove('is-active'));
+            link.classList.add('is-active');
+          }
+        });
+      }, { rootMargin: '-90px 0px -70% 0px' });
+      map.forEach((_, el) => observer.observe(el));
+    }
+
+    // Ambil artikel terkait (kategori sama, exclude artikel ini) — fallback ke artikel terbaru lain kalau kategori kosong/gak ada match.
+    async function loadRelatedArticles(kategori, currentSlug) {
+      const container = document.getElementById('article-related');
+      if (!container) return;
+      try {
+        const res = await fetch(API + '/public/articles');
+        if (!res.ok) return;
+        const all = await res.json();
+        const others = (all || []).filter(x => x.slug !== currentSlug);
+        let related = kategori ? others.filter(x => x.kategori === kategori) : [];
+        if (related.length < 3) {
+          const rest = others.filter(x => !related.includes(x));
+          related = related.concat(rest.slice(0, 3 - related.length));
+        }
+        related = related.slice(0, 3);
+        if (!related.length) return;
+        container.innerHTML = `
+          <div class="article-related">
+            <h3>Artikel Terkait</h3>
+            <div class="article-related-grid">
+              ${related.map(r => `
+                <a class="article-related-card" href="/media/${encodeURIComponent(r.slug)}">
+                  ${r.foto_cover ? `<img src="${esc(r.foto_cover)}" alt="${esc(r.judul)}" loading="lazy" decoding="async">` : ''}
+                  <div class="article-related-card-body">
+                    ${r.kategori ? `<span class="article-related-card-cat">${esc(r.kategori)}</span>` : ''}
+                    <h4>${esc(r.judul)}</h4>
+                  </div>
+                </a>`).join('')}
+            </div>
+          </div>`;
+      } catch (e) { /* related articles gagal load — bukan blocker, biarkan halaman tetap tampil */ }
     }
 
     function showNotFound() {
