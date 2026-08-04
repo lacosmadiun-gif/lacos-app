@@ -1,3 +1,5 @@
+          let _ppnRate = 12; // default PPN rate
+
           function lCfg() {
             document.getElementById('s-mg').value = cfg.mg;
             document.getElementById('s-pb').value = cfg.pb;
@@ -13,6 +15,41 @@
             document.getElementById('import-status').innerHTML = '';
             rDD();
             loadCalcConfigs(true).then(rCalcCfgAdmin);
+            loadPpnRate();
+          }
+
+          async function loadPpnRate() {
+            try {
+              const res = await api('GET', '/finance/settings/ppn');
+              if (res && res.ppn_rate) {
+                _ppnRate = res.ppn_rate;
+                updatePpnButtons();
+              }
+            } catch (e) {
+              console.warn('[settings] loadPpnRate error:', e.message);
+            }
+          }
+
+          function updatePpnButtons() {
+            const btn11 = document.getElementById('ppn-11-btn');
+            const btn12 = document.getElementById('ppn-12-btn');
+            if (!btn11 || !btn12) return;
+            btn11.classList.toggle('on', _ppnRate === 11);
+            btn12.classList.toggle('on', _ppnRate !== 11);
+          }
+
+          async function setPpnRate(rate) {
+            try {
+              const res = await api('PUT', '/finance/settings/ppn', { ppn_rate: rate });
+              if (res && res.ppn_rate) {
+                _ppnRate = res.ppn_rate;
+                updatePpnButtons();
+                if (window.invalidatePpnRateCache) window.invalidatePpnRateCache();
+                toast(`PPN diubah menjadi ${rate}%`);
+              }
+            } catch (e) {
+              toast('Gagal mengubah PPN rate: ' + e.message, 'error');
+            }
           }
 
           // ── KONFIGURASI KALKULATOR (Admin only) — Channel Letter / Neonbox / Box ──

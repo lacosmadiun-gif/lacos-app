@@ -54,15 +54,18 @@
               .map(s => '·  ' + s)
               .join('\n');
           }
-          function buildOrderPdfData(docType = 'invoice') {
+          let _docPpnRate = 0.12; // cached PPN rate
+
+          async function buildOrderPdfData(docType = 'invoice') {
             if (!_oj) return null;
+            if (window.getGlobalPpnRate) _docPpnRate = await window.getGlobalPpnRate();
             const sub = _ojItems.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
             const discFlat = Number(_oj.diskon_flat) || 0;
             const discPct  = Number(_oj.diskon) || 0;
             const discNom  = discFlat > 0 ? Math.min(discFlat, sub) : Math.round(sub * discPct / 100);
             const dppPdf = sub - discNom;
             const ppnPdf = !!_oj.tax_ppn, pphPdf = !!_oj.tax_pph;
-            const ppnAmtPdf = ppnPdf ? Math.round(dppPdf * 0.11) : 0;
+            const ppnAmtPdf = ppnPdf ? Math.round(dppPdf * _docPpnRate) : 0;
             const pphAmtPdf = pphPdf ? Math.round(dppPdf * 0.02) : 0;
             const total = dppPdf + ppnAmtPdf - pphAmtPdf;
             const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
@@ -123,7 +126,7 @@
               summaryRows.push({ label: 'Sub Total', value: _orderDocMoney(sub) });
               if (discNom > 0) summaryRows.push({ label: discFlat > 0 ? 'Diskon' : ('Diskon (' + discPct + '%)'), value: '- ' + _orderDocMoney(discNom) });
               if (ppnPdf || pphPdf) summaryRows.push({ label: 'DPP', value: _orderDocMoney(dppPdf) });
-              if (ppnPdf) summaryRows.push({ label: 'PPN 11%', value: '+ ' + _orderDocMoney(ppnAmtPdf) });
+              if (ppnPdf) summaryRows.push({ label: 'PPN ' + (_docPpnRate * 100) + '%', value: '+ ' + _orderDocMoney(ppnAmtPdf) });
               if (pphPdf) summaryRows.push({ label: 'PPh 23 (2%)', value: '- ' + _orderDocMoney(pphAmtPdf) });
             }
             summaryRows.push({ label: 'TOTAL', value: _orderDocMoney(total) });
@@ -188,13 +191,13 @@
           }
           async function printNota() {
             if (!_oj) return;
-            const data = buildOrderPdfData('invoice');
+            const data = await buildOrderPdfData('invoice');
             await generatePdf('invoice', data, 'Nota-' + _oj.nomor_order + '.pdf', _printNotaLegacy);
           }
 
-          function printNotaDotMatrixHTML() {
+          async function printNotaDotMatrixHTML() {
             if (!_oj) return;
-            const data = buildOrderPdfData('invoice');
+            const data = await buildOrderPdfData('invoice');
             if (!data) return;
 
             const win = window.open('', '_blank', 'width=980,height=650');
@@ -394,13 +397,13 @@
           function printSPH() {
             openSPHReview();
           }
-          function openSPHReview() {
+          async function openSPHReview() {
             if (!_oj) return;
             if (!_ojItems.length) {
               toast('Tambahkan item dulu sebelum membuat SPH', 'error');
               return;
             }
-            const data = buildOrderPdfData('sph');
+            const data = await buildOrderPdfData('sph');
             const last = _sphLatestData();
             if (last) {
               ['perihal', 'project_name', 'recipient_title', 'recipient_role', 'recipient_place', 'catatan'].forEach(k => {
@@ -497,8 +500,8 @@
             cModal('mo-sph-review');
             setTimeout(() => document.getElementById('mo-sph-review')?.remove(), 120);
           }
-          function collectSPHReviewData() {
-            const data = JSON.parse(JSON.stringify(_sphDraftData || buildOrderPdfData('sph') || {}));
+          async function collectSPHReviewData() {
+            const data = JSON.parse(JSON.stringify(_sphDraftData || (await buildOrderPdfData('sph')) || {}));
             data.perihal = document.getElementById('sph-perihal')?.value.trim() || 'Penawaran Harga';
             data.project_name = document.getElementById('sph-project')?.value.trim() || data.items?.[0]?.nama_item || data.items?.[0]?.nama || '';
             data.recipient_title = document.getElementById('sph-recipient-title')?.value.trim() || 'Yth. Bapak/Ibu';
@@ -531,7 +534,7 @@
             const btn = document.getElementById('sph-save-btn');
             if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
             try {
-              const saved = await saveSPHDocument(collectSPHReviewData());
+              const saved = await saveSPHDocument(await collectSPHReviewData());
               if (saved) closeSPHReview();
             } finally {
               if (btn) { btn.disabled = false; btn.textContent = 'Simpan & Cetak SPH'; }
@@ -567,7 +570,7 @@
           async function openSPKReview() {
             if (!_oj) return;
             if (!_ojItems.length) { toast('Tambahkan item dulu sebelum membuat SPK', 'error'); return; }
-            const base = buildOrderPdfData('spk');
+            const base = await buildOrderPdfData('spk');
             const deadline = _oj.deadline
               ? new Date(_oj.deadline + 'T00:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
               : 'Belum ditetapkan';
@@ -794,7 +797,7 @@
             const discPct  = Number(_oj.diskon) || 0;
             const discNom  = discFlat > 0 ? Math.min(discFlat, sub) : Math.round(sub * discPct / 100);
             const dpp  = sub - discNom;
-            const ppn  = _oj.tax_ppn ? Math.round(dpp * 0.11) : 0;
+            const ppn  = _oj.tax_ppn ? Math.round(dpp * _docPpnRate) : 0;
             const pph  = _oj.tax_pph ? Math.round(dpp * 0.02) : 0;
             const total = dpp + ppn - pph;
             const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
@@ -948,7 +951,7 @@
             if (discNom > 0) sumRows.push(['Diskon' + (discPct > 0 ? ' (' + discPct + '%)' : ''), '- ' + money(discNom)]);
             if (_oj.tax_ppn || _oj.tax_pph) sumRows.push(['DPP', money(dpp)]);
             if (paid > 0) sumRows.push(['DP', money(paid)]);
-            if (ppn > 0) sumRows.push(['PPN (11%)', '+ ' + money(ppn)]);
+            if (ppn > 0) sumRows.push(['PPN (' + (_docPpnRate * 100) + '%)', '+ ' + money(ppn)]);
             if (pph > 0) sumRows.push(['PPh 23 (2%)', '- ' + money(pph)]);
 
             const rowH = 6;

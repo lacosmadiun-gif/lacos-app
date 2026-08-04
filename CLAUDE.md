@@ -72,9 +72,11 @@ Current schema allows: design_prod, file_prod, retail, direct
 
 ### Tax Columns (PKP Processing)
 
-- `tax_ppn` (boolean, default false) — when true, auto-journal 11% PPN Keluaran (2-1003) at order done
+- `tax_ppn` (boolean, default false) — when true, auto-journal PPN Keluaran (2-1003) at order done, rate from `settings.ppn_rate` (toggle 11%/12%, default 12)
 - `tax_pph` (boolean, default false) — when true, auto-journal 2% PPh 23 (1-1400) at order done
 - Journals fire via `ctx.waitUntil()` in `orders-core-handler.js:599-623` when order status → done
+
+**PPN Rate Toggle:** `settings.ppn_rate` (INTEGER, default 12) controls the sales PPN percentage app-wide. Admin toggles it in Pengaturan (Settings page) via `GET/PUT /finance/settings/ppn`. Backend reads it through `getPpnRate()` in `worker/modules/tax-settings-helper.js`; frontend reads it through `window.getGlobalPpnRate()` in `frontend/modules/core/app-runtime.js` (60s cache, invalidated on toggle).
 
 See: `worker/modules/orders-core-handler.js:600-602, 599-623`
 

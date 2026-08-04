@@ -1343,6 +1343,31 @@ export function createFinanceHandler({
       );
     }
 
+    // ── GET|PUT /finance/settings/ppn — PPN rate toggle (11% or 12%) ──────────
+    if (sub0 === 'settings' && sub1 === 'ppn') {
+      if (method === 'GET') {
+        const { data, error } = await sbFetch(env, '/settings?id=eq.1&select=ppn_rate');
+        if (error || !Array.isArray(data) || data.length === 0) {
+          return ok({ ppn_rate: 12 }, origin);
+        }
+        return ok({ ppn_rate: data[0].ppn_rate || 12 }, origin);
+      }
+      if (method === 'PUT') {
+        type PBody = { ppn_rate: number };
+        const body = await request.json() as PBody;
+        if (![11, 12].includes(body.ppn_rate)) {
+          return err('PPN rate harus 11 atau 12', 400, origin);
+        }
+        const { ok: saved } = await sbFetch(env, '/settings?id=eq.1', {
+          method: 'PATCH',
+          body: JSON.stringify({ ppn_rate: body.ppn_rate }),
+        });
+        if (!saved) return err('Gagal update setting PPN', 500, origin);
+        return ok({ ppn_rate: body.ppn_rate, message: `PPN rate diubah menjadi ${body.ppn_rate}%` }, origin);
+      }
+      return err('Method tidak diizinkan', 405, origin);
+    }
+
     return err('Endpoint tidak ditemukan', 404, origin);
   };
 }
