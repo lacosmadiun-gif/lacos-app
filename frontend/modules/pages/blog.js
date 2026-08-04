@@ -91,15 +91,30 @@
             return `<span class="bl-badge bl-badge--draft">Draft</span>`;
           }
 
-          // datetime-local <input> pakai jam lokal browser tanpa offset timezone —
-          // Date() menginterpretasikan string itu sebagai waktu lokal, jadi aman
-          // langsung dikonversi ke/dari ISO (UTC) buat disimpan ke server.
-          function _isoToLocalInputValue(iso) {
-            if (!iso) return '';
+          // Jadwal dipecah jadi dua kontrol: tanggal (datepicker app, YYYY-MM-DD)
+          // dan jam (HH:MM). Keduanya jam lokal browser tanpa offset timezone —
+          // Date('YYYY-MM-DDTHH:MM') menginterpretasikannya sebagai waktu lokal,
+          // jadi aman dikonversi ke/dari ISO (UTC) buat disimpan ke server.
+          const JAM_TAYANG_DEFAULT = '09:00';
+
+          function _isoToSchedParts(iso) {
+            if (!iso) return { date: '', time: JAM_TAYANG_DEFAULT };
             const d = new Date(iso);
-            if (isNaN(d)) return '';
+            if (isNaN(d)) return { date: '', time: JAM_TAYANG_DEFAULT };
             const pad = n => String(n).padStart(2, '0');
-            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            return {
+              date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+              time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+            };
+          }
+
+          // Gabung kembali jadi ISO. Kosong kalau tanggal belum dipilih.
+          function _schedToIso() {
+            const date = dpVal('article-sched-date');
+            if (!date) return null;
+            const time = document.getElementById('article-sched-time')?.value || JAM_TAYANG_DEFAULT;
+            const d = new Date(`${date}T${time}`);
+            return isNaN(d) ? null : d.toISOString();
           }
 
           function rBlogStats() {
@@ -400,7 +415,10 @@
             _setArticleCover(a?.foto_cover || '');
 
             setArticleStatus(a ? _articleStatus(a) : 'draft');
-            document.getElementById('article-scheduled-at').value = _isoToLocalInputValue(a?.scheduled_at);
+            _initSchedPicker();
+            const sched = _isoToSchedParts(a?.scheduled_at);
+            dpSetVal('article-sched-date', sched.date);
+            document.getElementById('article-sched-time').value = sched.time;
             rScheduleHint();
 
             const metaTitle = fullMeta.meta_title ?? a?.meta_title ?? '';
@@ -459,13 +477,21 @@
             rScheduleHint();
           }
 
+          // dpInit sekali saja: memanggilnya ulang mereset sel ke null, jadi nilai
+          // yang sudah dipasang lewat dpSetVal akan hilang.
+          let _schedPickerSiap = false;
+          function _initSchedPicker() {
+            if (_schedPickerSiap) return;
+            dpInit('article-sched-date', { ph: 'Pilih tanggal', onChange: () => rScheduleHint() });
+            _schedPickerSiap = true;
+          }
+
           function rScheduleHint() {
             const el = document.getElementById('article-schedule-hint');
             if (!el) return;
-            const v = document.getElementById('article-scheduled-at')?.value;
-            if (!v) { el.textContent = 'Dicek tiap 5 menit.'; el.style.color = ''; return; }
-            const iso = new Date(v).toISOString();
-            const lewat = new Date(v).getTime() <= Date.now();
+            const iso = _schedToIso();
+            if (!iso) { el.textContent = 'Pilih tanggal tayang. Dicek tiap 5 menit.'; el.style.color = ''; return; }
+            const lewat = new Date(iso).getTime() <= Date.now();
             el.textContent = lewat
               ? 'Waktu sudah lewat — artikel akan tayang pada pengecekan berikutnya.'
               : `Dicek tiap 5 menit. Tayang ${_jarakWaktu(iso)}.`;
@@ -661,10 +687,10 @@
               document.getElementById('article-meta-desc').focus();
               return;
             }
-            const scheduledInput = document.getElementById('article-scheduled-at').value;
-            if (_articleStatusVal === 'scheduled' && !scheduledInput) {
-              toast('Pilih waktu tayang dulu, atau ubah status ke Draft', true);
-              document.getElementById('article-scheduled-at').focus();
+            const scheduledIso = _schedToIso();
+            if (_articleStatusVal === 'scheduled' && !scheduledIso) {
+              toast('Pilih tanggal tayang dulu, atau ubah status ke Draft', true);
+              dpToggle('article-sched-date');
               return;
             }
             const payload = {
@@ -678,8 +704,7 @@
               meta_description: metaDesc,
               published: isPublishing,
               setPublishedAt: isPublishing && !prevPublished,
-              scheduled_at: (_articleStatusVal === 'scheduled' && scheduledInput)
-                ? new Date(scheduledInput).toISOString() : null,
+              scheduled_at: _articleStatusVal === 'scheduled' ? scheduledIso : null,
             };
             document.getElementById('mo-article-btn').disabled = true;
             _setArticleSaveStatus('Menyimpan...', 'var(--text3)');

@@ -2435,9 +2435,26 @@
                       <button data-st="published" onclick="setArticleStatus('published')">Terbit</button>
                     </div>
                     <div class="bla-field" id="article-schedule-wrap" style="display:none">
-                      <label class="bla-flbl" for="article-scheduled-at">Tayang otomatis pada</label>
-                      <input type="datetime-local" class="inp" id="article-scheduled-at" style="width:100%"
-                        oninput="rScheduleHint()" />
+                      <label class="bla-flbl">Tayang otomatis pada</label>
+                      <div class="bla-sched-row">
+                        <!-- Datepicker milik app (.dp-wrap + dpToggle), bukan
+                             input date bawaan browser -->
+                        <div class="dp-wrap" id="article-sched-date-wrap">
+                          <div class="dp-trigger" id="article-sched-date-trigger"
+                            onclick="dpToggle('article-sched-date')">
+                            <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                              stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                              stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                            <span class="dp-val ph" id="article-sched-date-label">Pilih tanggal</span>
+                          </div>
+                          <input type="hidden" id="article-sched-date" />
+                        </div>
+                        <label class="bla-time" title="Jam tayang">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                          <input type="time" id="article-sched-time" value="09:00" oninput="rScheduleHint()" />
+                        </label>
+                      </div>
                       <div class="bla-hint" id="article-schedule-hint">Dicek tiap 5 menit.</div>
                     </div>
                   </div>
