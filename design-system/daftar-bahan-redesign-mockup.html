@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daftar Bahan — Redesign Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Token disalin dari frontend/assets/app.css (dark=:root, light=body.light) */
+:root{
+  --bg:#0e0e12; --bg2:#13131a; --card:#17171f; --card2:#20202e;
+  --border:rgba(255,255,255,.09); --border2:rgba(255,255,255,.13);
+  --accent:#e8293a; --accent2:#ff5566; --accent-dim:rgba(232,41,58,.13);
+  --text:#f0f0f5; --text2:#8b8b9e; --text3:#6b6b82;
+  --success:#22c55e; --success-dim:rgba(34,197,94,.13); --success-bright:#34d399;
+  --info:#4fa3e0; --info-dim:rgba(79,163,224,.13); --warning:#fb923c; --warning-dim:rgba(251,146,60,.15);
+  --amber:#f5b544; --amber-dim:rgba(245,181,68,.14);
+  --steel:#7aa7d9; --steel-dim:rgba(122,167,217,.14);
+  --slate:#9aa4b8; --slate-dim:rgba(154,164,184,.14);
+  --font:'Plus Jakarta Sans',sans-serif; --mono:'JetBrains Mono',monospace;
+  --r:12px; --r2:18px; --r-sm:8px;
+}
+body.light{
+  --bg:#f2f2f7; --bg2:#e8e8ef; --card:#ffffff; --card2:#f0f0f8;
+  --border:rgba(0,0,0,.07); --border2:rgba(0,0,0,.12);
+  --text:#1a1a2e; --text2:#5a5a78; --text3:#9898b2;
+  --success:#16a34a; --success-dim:rgba(22,163,74,.11); --success-bright:#16a34a;
+  --amber:#c98a10; --amber-dim:rgba(201,138,16,.12);
+  --steel:#3b7bc4; --steel-dim:rgba(59,123,196,.10);
+  --slate:#64748b; --slate-dim:rgba(100,116,139,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--bg2);color:var(--text);line-height:1.45;-webkit-font-smoothing:antialiased;padding:0 0 70px}
+h1,h2,h3,h4{margin:0}
+code,.mono{font-family:var(--mono)}
+.num{font-family:var(--mono)}
+
+.page-head{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--border);padding:16px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.page-head .brand{font-weight:800;font-size:16px;letter-spacing:-.2px}
+.page-head .brand .dot{color:var(--accent)}
+.page-head .sub{color:var(--text2);font-size:12.5px;flex:1;min-width:200px}
+.theme-btn{font-family:var(--font);cursor:pointer;border:1px solid var(--border2);background:var(--card);color:var(--text);padding:8px 14px;border-radius:99px;font-size:12.5px;font-weight:600}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.section{margin-top:34px}
+.section-kicker{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.section-title{font-size:21px;font-weight:800;letter-spacing:-.4px}
+.section-desc{color:var(--text2);font-size:13.5px;margin-top:8px;max-width:820px}
+.note{margin-top:14px;border-left:3px solid var(--accent);background:var(--accent-dim);padding:11px 14px;border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:12.5px}
+.note b{font-weight:700}
+.tag{font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 9px;border-radius:6px;text-transform:uppercase;display:inline-block}
+.tag.before{background:var(--card2);color:var(--text2);border:1px solid var(--border)}
+.tag.after{background:var(--success-dim);color:var(--success-bright)}
+
+/* ===== Panel host (meniru card kalkulator) ===== */
+.host{background:var(--bg);border:1px solid var(--border);border-radius:var(--r2);padding:18px 20px;margin-top:16px;box-shadow:0 16px 40px rgba(0,0,0,.22)}
+.host-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.host-head .ctitle{font-size:15px;font-weight:800}
+.host-head .csub{font-size:11.5px;color:var(--text2);margin-top:2px}
+.btn-add{background:var(--accent);color:#fff;border:none;border-radius:99px;padding:8px 15px;font-size:12px;font-weight:700;font-family:var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+
+/* category chip */
+.catchip{font-size:9.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 8px;border-radius:6px}
+.cat-triplek{background:var(--amber-dim);color:var(--amber)}
+.cat-logam{background:var(--steel-dim);color:var(--steel)}
+.cat-besi{background:var(--slate-dim);color:var(--slate)}
+
+/* ============ BEFORE (current) ============ */
+.b-head{display:grid;grid-template-columns:minmax(0,2.1fr) 130px 1.4fr 1fr 26px;gap:10px;padding:0 4px 8px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text3)}
+.b-head .r{text-align:right}
+.b-row{display:grid;grid-template-columns:minmax(0,2.1fr) 130px 1.4fr 1fr 26px;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--border)}
+.b-mat .name{font-size:13px;font-weight:600}
+.b-mat .name.ph{color:var(--text3);font-weight:500}
+.b-mat .sub{font-size:10.5px;color:var(--text3);margin-top:3px}
+.b-trigger{border:1px solid var(--border2);background:var(--card2);border-radius:var(--r-sm);padding:9px 11px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.b-seg{display:inline-flex;background:var(--card2);border:1px solid var(--border2);border-radius:var(--r-sm);overflow:hidden}
+.b-seg button{border:none;background:none;color:var(--text3);font-size:11px;font-weight:600;padding:7px 10px;font-family:var(--font);cursor:pointer}
+.b-seg button.on{background:var(--accent-dim);color:var(--accent)}
+.b-qty{display:flex;gap:6px}
+.b-inp{flex:1;min-width:0;border:1px solid var(--border2);background:var(--card2);border-radius:var(--r-sm);padding:8px 10px;color:var(--text);font-family:var(--mono);font-size:12px}
+.b-sat{border:1px solid var(--border2);background:var(--card2);border-radius:var(--r-sm);padding:8px 10px;font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.b-hpp{text-align:right}
+.b-hpp .v{font-size:14px;font-weight:800;font-family:var(--mono)}
+.b-hpp .s{font-size:10px;color:var(--text3);margin-top:2px}
+.b-x{color:var(--accent2);border:none;background:none;cursor:pointer;font-size:15px;line-height:1}
+
+/* ============ AFTER A — refined row ============ */
+.a-list{display:flex;flex-direction:column;gap:9px}
+.a-row{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:minmax(0,2fr) auto minmax(0,1.1fr);gap:16px;align-items:center}
+/* material */
+.a-mat .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.a-mat .name{font-size:13.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.a-mat .name.ph{color:var(--text3);font-weight:500}
+.a-mat .name .chev{color:var(--text3)}
+.a-mat .meta{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:11px;color:var(--text3)}
+.a-mat .meta .mi{display:inline-flex;align-items:center;gap:4px}
+.a-mat .meta .price{color:var(--text2);font-family:var(--mono);font-weight:500}
+/* controls cluster */
+.a-ctrl{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-sm);padding:5px}
+.a-seg{display:inline-flex;background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.a-seg button{border:none;background:none;color:var(--text3);font-size:10.5px;font-weight:700;padding:6px 10px;font-family:var(--font);cursor:pointer}
+.a-seg button.on{background:var(--accent);color:#fff}
+.a-seg button.dis{opacity:.4;cursor:not-allowed}
+.a-stepper{display:flex;align-items:center;border:1px solid var(--border);border-radius:6px;background:var(--card);overflow:hidden}
+.a-stepper button{border:none;background:none;color:var(--text2);width:26px;height:30px;font-size:14px;cursor:pointer;font-family:var(--font)}
+.a-stepper input{width:46px;border:none;background:none;color:var(--text);text-align:center;font-family:var(--mono);font-size:13px;font-weight:600}
+.a-satsel{border:1px solid var(--border);border-radius:6px;background:var(--card);padding:0 8px;height:32px;font-size:11px;color:var(--text2);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+/* Toggle mode ringkas — 1 tombol ikon, ganti segmented Manual|Auto */
+.a-modetog{width:32px;height:32px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text3);display:grid;place-items:center;cursor:pointer;flex-shrink:0}
+.a-modetog svg{width:15px;height:15px}
+.a-modetog.auto{background:var(--accent);border-color:transparent;color:#fff}
+.a-modetog.off{opacity:.3;cursor:not-allowed}
+/* demo state chips */
+.tog-demo{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.tog-demo .cell{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 15px}
+.tog-demo .cell .lbl{font-size:12px}
+.tog-demo .cell .lbl b{display:block;font-weight:700;margin-bottom:1px}
+.tog-demo .cell .lbl span{color:var(--text3);font-size:11px}
+.mini-qty{display:flex;align-items:center;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.mini-qty button{border:none;background:var(--bg2);color:var(--text2);width:24px;height:28px;font-size:13px;cursor:pointer}
+.mini-qty input{width:40px;border:none;background:none;color:var(--text);text-align:center;font-family:var(--mono);font-size:12px;font-weight:600}
+.mini-qty.lock input{color:var(--text3)}
+.mini-qty.lock{background:var(--card2)}
+/* hpp result */
+.a-hpp{text-align:right;position:relative;padding-right:26px}
+.a-hpp .v{font-size:16px;font-weight:800;font-family:var(--mono);letter-spacing:-.3px}
+.a-hpp .v.empty{color:var(--text3)}
+.a-hpp .s{font-size:10px;color:var(--text3);margin-top:3px}
+.a-hpp .s b{color:var(--text2);font-family:var(--mono);font-weight:600}
+.a-x{position:absolute;top:-2px;right:0;width:22px;height:22px;border-radius:6px;border:none;background:none;color:var(--text3);cursor:pointer;font-size:14px;display:grid;place-items:center}
+.a-x:hover{background:var(--accent-dim);color:var(--accent)}
+.a-add{margin-top:11px;width:100%;border:1.5px dashed var(--border2);background:none;color:var(--text2);border-radius:var(--r);padding:11px;font-size:12.5px;font-weight:700;font-family:var(--font);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.a-add:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ============ AFTER B — compact stack (mobile-first) ============ */
+.c-list{display:flex;flex-direction:column;gap:9px;max-width:440px}
+.c-row{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 13px}
+.c-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.c-top .name{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+.c-top .hpp{text-align:right;flex-shrink:0}
+.c-top .hpp .v{font-size:15px;font-weight:800;font-family:var(--mono)}
+.c-top .hpp .s{font-size:9.5px;color:var(--text3);margin-top:1px}
+.c-meta{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-size:10.5px;color:var(--text3)}
+.c-meta .price{font-family:var(--mono);color:var(--text2)}
+.c-ctrl{display:flex;align-items:center;gap:8px}
+.c-seg{display:inline-flex;background:var(--bg2);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.c-seg button{border:none;background:none;color:var(--text3);font-size:10.5px;font-weight:700;padding:6px 11px;font-family:var(--font);cursor:pointer}
+.c-seg button.on{background:var(--accent);color:#fff}
+.c-stepper{display:flex;align-items:center;border:1px solid var(--border);border-radius:6px;overflow:hidden;flex:1}
+.c-stepper button{border:none;background:var(--bg2);color:var(--text2);width:30px;height:32px;font-size:15px;cursor:pointer}
+.c-stepper input{flex:1;min-width:0;border:none;background:none;color:var(--text);text-align:center;font-family:var(--mono);font-size:13px;font-weight:600}
+.c-satsel{border:1px solid var(--border);border-radius:6px;background:var(--bg2);padding:0 10px;height:34px;font-size:11px;color:var(--text2);display:inline-flex;align-items:center;gap:5px}
+
+.specgrid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:18px}
+@media(min-width:760px){.specgrid{grid-template-columns:repeat(3,1fr)}}
+.spec{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px}
+.spec .n{font-size:11px;font-weight:800;color:var(--accent);text-transform:uppercase}
+.spec h4{font-size:13.5px;margin:6px 0 6px}
+.spec p{font-size:12px;color:var(--text2);margin:0}
+footer{max-width:1180px;margin:36px auto 0;padding:20px 22px;border-top:1px solid var(--border);color:var(--text3);font-size:11.5px}
+svg{display:block}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <div class="brand">Lacos<span class="dot">.</span> — Redesign Daftar Bahan</div>
+  <div class="sub">Redesign baris bahan di Calculator (tab Umum). Field & data sama persis dengan versi produksi; token warna dari <code>app.css</code>.</div>
+  <button class="theme-btn" id="themeBtn">◐ Light / Dark</button>
+</div>
+
+<div class="wrap">
+
+  <!-- BEFORE -->
+  <div class="section" style="margin-top:24px">
+    <div class="section-kicker">Sekarang</div>
+    <div class="section-title">Tampilan saat ini <span class="tag before" style="vertical-align:middle;margin-left:6px">Before</span></div>
+    <div class="section-desc">5 zona berjajar penuh selebar layar (bahan · mode · qty+satuan · HPP · hapus). Banyak ruang kosong di tengah, meta bahan (kategori/harga/supplier) numpuk jadi satu baris teks abu kecil, dan HPP jauh terpisah dari bahannya.</div>
+    <div class="host">
+      <div class="host-head">
+        <div><div class="ctitle">Daftar Bahan</div><div class="csub">Pilih bahan, mode qty, satuan pakai, dan cek HPP per baris.</div></div>
+        <button class="btn-add">+ Tambah Bahan</button>
+      </div>
+      <div class="b-head"><span>Bahan</span><span>Mode Qty</span><span>Qty dan Satuan</span><span class="r">HPP</span><span></span></div>
+      <div class="b-row">
+        <div class="b-mat"><div class="name">Blockmild 2 Muka 18mm</div><div class="sub">Triplek | 350.000/lbr</div></div>
+        <div class="b-seg"><button class="on">Manual</button><button>Auto</button></div>
+        <div class="b-qty"><div class="b-inp">1</div><div class="b-sat">lbr ▾</div></div>
+        <div class="b-hpp"><div class="v">350.000</div><div class="s">Modal 350.000 | 1 lbr</div></div>
+        <button class="b-x">✕</button>
+      </div>
+      <div class="b-row">
+        <div class="b-mat"><div class="name">BEARING PILLOW BLOCK UCP 205-16 | 1 inch</div><div class="sub">Aksesoris | 145.000/pcs | LOGAM</div></div>
+        <div class="b-seg"><button class="on">Manual</button><button>Auto</button></div>
+        <div class="b-qty"><div class="b-inp">1</div><div class="b-sat">pcs ▾</div></div>
+        <div class="b-hpp"><div class="v">145.000</div><div class="s">Modal 145.000 | 1 pcs</div></div>
+        <button class="b-x">✕</button>
+      </div>
+      <div class="b-row">
+        <div class="b-mat"><div class="name ph">Pilih Bahan</div><div class="sub">Pilih bahan dari database</div></div>
+        <div class="b-seg"><button class="on">Manual</button><button>Auto</button></div>
+        <div class="b-qty"><div class="b-inp" style="color:var(--text3)">0</div><div class="b-sat">- ▾</div></div>
+        <div class="b-hpp"><div class="v" style="color:var(--text3)">–</div><div class="s">Belum dihitung</div></div>
+        <button class="b-x">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AFTER A -->
+  <div class="section">
+    <div class="section-kicker">Opsi A</div>
+    <div class="section-title">Kartu baris + kontrol dikelompokkan <span class="tag after" style="vertical-align:middle;margin-left:6px">After</span></div>
+    <div class="section-desc">Tiap bahan jadi kartu bersih. Kategori ditandai chip kecil (Triplek/Logam/Besi); meta jadi chip + ikon yang scannable. Mode+Qty+Satuan disatukan dalam satu cluster inset. HPP jadi "hasil" yang menonjol di kanan + breakdown modal. Tombol hapus halus (muncul saat hover).</div>
+    <div class="host">
+      <div class="host-head">
+        <div><div class="ctitle">Daftar Bahan</div><div class="csub">Pilih bahan, atur qty, cek HPP per baris.</div></div>
+        <button class="btn-add"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Tambah Bahan</button>
+      </div>
+      <div class="a-list">
+        <!-- row 1 -->
+        <div class="a-row acc-triplek">
+          <div class="a-mat">
+            <div class="top">
+              <span class="name">Blockmild 2 Muka 18mm <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="catchip cat-triplek">Triplek</span>
+            </div>
+            <div class="meta">
+              <span class="mi price">Rp 350.000/lbr</span>
+              <span class="mi"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>—</span>
+            </div>
+          </div>
+          <div class="a-ctrl">
+            <button class="a-modetog" title="Mode Manual — klik untuk Auto (qty ikut luas produk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+            <div class="a-stepper"><button>−</button><input value="1"><button>+</button></div>
+            <div class="a-satsel">lbr <svg width="9" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5"/></svg></div>
+          </div>
+          <div class="a-hpp">
+            <div class="v">350.000</div>
+            <div class="s">Modal <b>350.000</b> · 1 lbr</div>
+            <button class="a-x">✕</button>
+          </div>
+        </div>
+        <!-- row 2 -->
+        <div class="a-row acc-logam">
+          <div class="a-mat">
+            <div class="top">
+              <span class="name">BEARING PILLOW BLOCK UCP 205-16 <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="catchip cat-logam">Logam</span>
+            </div>
+            <div class="meta">
+              <span class="mi price">Rp 145.000/pcs</span>
+              <span class="mi"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>LOGAM</span>
+            </div>
+          </div>
+          <div class="a-ctrl">
+            <button class="a-modetog" title="Mode Manual — klik untuk Auto (qty ikut luas produk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+            <div class="a-stepper"><button>−</button><input value="1"><button>+</button></div>
+            <div class="a-satsel">pcs <svg width="9" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5"/></svg></div>
+          </div>
+          <div class="a-hpp">
+            <div class="v">145.000</div>
+            <div class="s">Modal <b>145.000</b> · 1 pcs</div>
+            <button class="a-x">✕</button>
+          </div>
+        </div>
+        <!-- row 3 -->
+        <div class="a-row acc-besi">
+          <div class="a-mat">
+            <div class="top">
+              <span class="name">Hollow Galvanis 25 x 25 x 1.6 <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="catchip cat-besi">Besi</span>
+            </div>
+            <div class="meta">
+              <span class="mi price">Rp 83.700/btg</span>
+              <span class="mi"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>BUM Depo</span>
+            </div>
+          </div>
+          <div class="a-ctrl">
+            <button class="a-modetog" title="Mode Manual — klik untuk Auto (qty ikut luas produk)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+            <div class="a-stepper"><button>−</button><input value="1"><button>+</button></div>
+            <div class="a-satsel">btg <svg width="9" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5"/></svg></div>
+          </div>
+          <div class="a-hpp">
+            <div class="v">83.700</div>
+            <div class="s">Modal <b>83.700</b> · 1 btg</div>
+            <button class="a-x">✕</button>
+          </div>
+        </div>
+        <!-- empty row -->
+        <div class="a-row acc-empty">
+          <div class="a-mat">
+            <div class="top"><span class="name ph">Pilih Bahan <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg></span></div>
+            <div class="meta"><span class="mi">Pilih bahan dari database</span></div>
+          </div>
+          <div class="a-ctrl">
+            <button class="a-modetog off" title="Pilih bahan dulu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+            <div class="a-stepper"><button>−</button><input value="0" style="color:var(--text3)"><button>+</button></div>
+            <div class="a-satsel">– <svg width="9" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5"/></svg></div>
+          </div>
+          <div class="a-hpp">
+            <div class="v empty">–</div>
+            <div class="s">Belum dihitung</div>
+            <button class="a-x">✕</button>
+          </div>
+        </div>
+      </div>
+      <button class="a-add"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Tambah Bahan</button>
+    </div>
+    <div class="note"><b>Kenapa lebih baik:</b> chip kategori + meta terstruktur menggantikan teks abu satu baris; kontrol (mode/qty/satuan) jadi satu cluster jelas; stepper +/− lebih cepat dari ketik manual di HP; HPP menonjol sebagai hasil.</div>
+  </div>
+
+  <!-- TOGGLE RINGKAS -->
+  <div class="section">
+    <div class="section-kicker">Fokus</div>
+    <div class="section-title">Toggle Manual/Auto → 1 tombol ikon</div>
+    <div class="section-desc">Segmented "Manual | Auto" makan ~130px dan berulang tiap baris → makin banyak bahan makin noise. Diganti <b>1 tombol ikon ~32px</b>: tap untuk ganti mode. Pensil = Manual (ketik sendiri), rantai = Auto (qty otomatis ikut luas produk, input terkunci).</div>
+    <div class="tog-demo">
+      <div class="cell">
+        <button class="a-modetog" title="Manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+        <div class="mini-qty"><button>−</button><input value="3"><button>+</button></div>
+        <div class="lbl"><b>Manual</b><span>ketik qty sendiri</span></div>
+      </div>
+      <div class="cell">
+        <button class="a-modetog auto" title="Auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/></svg></button>
+        <div class="mini-qty lock"><button>−</button><input value="1.92" readonly><button>+</button></div>
+        <div class="lbl"><b>Auto</b><span>qty ikut luas, terkunci</span></div>
+      </div>
+      <div class="cell">
+        <button class="a-modetog off" title="Nonaktif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+        <div class="mini-qty"><button>−</button><input value="0"><button>+</button></div>
+        <div class="lbl"><b>Disembunyikan</b><span>saat produk non-area (Auto mustahil)</span></div>
+      </div>
+    </div>
+    <div class="note"><b>Bonus anti-noise:</b> mode Auto cuma relevan kalau produk pakai dimensi luas (m²). Kalau tidak, toggle <b>di-disable/sembunyikan otomatis</b> — jadi buat kalkulasi non-area, deretan bahan sama sekali tanpa toggle. Default tetap Manual, jadi tombolnya cuma "muncul" saat memang berguna.</div>
+  </div>
+
+  <!-- AFTER B -->
+  <div class="section">
+    <div class="section-kicker">Opsi B</div>
+    <div class="section-title">Kartu vertikal — hemat lebar, mobile-first <span class="tag after" style="vertical-align:middle;margin-left:6px">After</span></div>
+    <div class="section-desc">Untuk layar sempit / HP: bahan + HPP di baris atas, meta di tengah, kontrol di bawah full-width. Sama datanya, tapi tak butuh 5 kolom horizontal — jadi tetap rapi di kalkulator versi mobile.</div>
+    <div class="host">
+      <div class="host-head"><div><div class="ctitle">Daftar Bahan</div></div><button class="btn-add">+ Bahan</button></div>
+      <div class="c-list">
+        <div class="c-row acc-triplek">
+          <div class="c-top">
+            <div class="name">Blockmild 2 Muka 18mm <span class="catchip cat-triplek">Triplek</span></div>
+            <div class="hpp"><div class="v">350.000</div><div class="s">Modal 350rb</div></div>
+          </div>
+          <div class="c-meta"><span class="price">Rp 350.000/lbr</span><span>·</span><span>—</span></div>
+          <div class="c-ctrl">
+            <div class="c-seg"><button class="on">Manual</button><button>Auto</button></div>
+            <div class="c-stepper"><button>−</button><input value="1"><button>+</button></div>
+            <div class="c-satsel">lbr ▾</div>
+          </div>
+        </div>
+        <div class="c-row acc-besi">
+          <div class="c-top">
+            <div class="name">Hollow Galvanis 25×25×1.6 <span class="catchip cat-besi">Besi</span></div>
+            <div class="hpp"><div class="v">83.700</div><div class="s">Modal 83,7rb</div></div>
+          </div>
+          <div class="c-meta"><span class="price">Rp 83.700/btg</span><span>·</span><span>BUM Depo</span></div>
+          <div class="c-ctrl">
+            <div class="c-seg"><button class="on">Manual</button><button>Auto</button></div>
+            <div class="c-stepper"><button>−</button><input value="1"><button>+</button></div>
+            <div class="c-satsel">btg ▾</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="note"><b>Catatan:</b> Opsi B ini praktis sama dengan pola card-list mobile yang sudah dipakai di modul lain — jadi konsisten. Idealnya: <b>Opsi A di desktop</b>, otomatis jadi <b>Opsi B di HP (&lt;768px)</b> via media query.</div>
+  </div>
+
+  <!-- RINGKAS -->
+  <div class="section">
+    <div class="section-kicker">Ringkasan perubahan</div>
+    <div class="section-title">Apa yang berubah</div>
+    <div class="specgrid">
+      <div class="spec"><div class="n">01</div><h4>Chip kategori</h4><p>Label kecil (Triplek/Logam/Besi) buat scan cepat — tanpa garis aksen samping.</p></div>
+      <div class="spec"><div class="n">02</div><h4>Kontrol dikelompokkan</h4><p>Mode (1 ikon toggle) + Qty (stepper +/−) + Satuan jadi satu cluster, bukan island terpisah.</p></div>
+      <div class="spec"><div class="n">03</div><h4>HPP sbg hasil</h4><p>Angka HPP ditonjolkan di kanan + breakdown modal per baris.</p></div>
+      <div class="spec"><div class="n">04</div><h4>Meta terstruktur</h4><p>Harga/satuan & supplier pakai ikon + mono, bukan teks abu satu baris "A | B | C".</p></div>
+      <div class="spec"><div class="n">05</div><h4>Stepper qty</h4><p>Tombol +/− untuk ubah qty cepat (khususnya di HP), tetap bisa ketik manual.</p></div>
+      <div class="spec"><div class="n">06</div><h4>Responsif</h4><p>Opsi A (desktop) → Opsi B (kartu vertikal) di layar sempit, tanpa overflow.</p></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Mockup statis — <code>design-system/daftar-bahan-redesign-mockup.html</code>. Ilustrasi redesign; field & token asli dari kalkulator produksi. Bukan implementasi.</footer>
+
+<script>document.getElementById('themeBtn').addEventListener('click',()=>document.body.classList.toggle('light'));</script>
+</body>
+</html>
