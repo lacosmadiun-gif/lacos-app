@@ -2449,11 +2449,16 @@
                           </div>
                           <input type="hidden" id="article-sched-date" />
                         </div>
-                        <label class="bla-time" title="Jam tayang">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                          <input type="time" id="article-sched-time" value="09:00" oninput="rScheduleHint()" />
-                        </label>
+                        <!-- Time picker dial milik app (.ord-time-*), sama seperti
+                             jam deadline di modal order -->
+                        <div class="ord-time-wrap" id="article-sched-time-wrap">
+                          <svg class="ord-time-ico" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                          <button type="button" class="ord-time-trigger" id="article-sched-time-trigger"
+                            onclick="articleTimeToggle(event)"><span id="article-sched-time-label">09:00</span></button>
+                          <input type="hidden" id="article-sched-time" value="09:00" />
+                        </div>
                       </div>
                       <div class="bla-hint" id="article-schedule-hint">Dicek tiap 5 menit.</div>
                     </div>

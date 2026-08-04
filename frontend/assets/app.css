@@ -3356,19 +3356,9 @@
           .bla-sched-row .dp-wrap { flex: 1 1 130px; display: block; }
           .bla-sched-row .dp-trigger { width: 100%; }
 
-          /* Field jam disamakan dengan .dp-trigger supaya sebaris tidak terlihat
-             dari komponen berbeda. Indikator jam bawaan sengaja DIPERTAHANKAN
-             (cuma diwarnai) — menyembunyikannya memaksa user mengetik manual. */
-          .bla-time { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-7); padding: 0 11px; height: 36px; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--r-sm); font-family: var(--font); font-size: var(--fs-12-5); color: var(--text); transition: border-color var(--dur-150), box-shadow var(--dur-150); cursor: pointer; }
-          .bla-time:hover { border-color: rgba(255, 255, 255, .22); }
-          .bla-time:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232, 41, 58, .1); }
-          .bla-time > svg { color: var(--text3); flex-shrink: 0; transition: color var(--dur-150); }
-          .bla-time:focus-within > svg { color: var(--accent); }
-          .bla-time input { all: unset; font-family: var(--font); font-size: var(--fs-12-5); color: var(--text); font-variant-numeric: tabular-nums; cursor: pointer; }
-          .bla-time input::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .45; cursor: pointer; }
-          .bla-time input::-webkit-calendar-picker-indicator:hover { opacity: .8; }
-          body.light .bla-time:hover { border-color: rgba(0, 0, 0, .2); }
-          body.light .bla-time input::-webkit-calendar-picker-indicator { filter: none; opacity: .5; }
+          /* Jam pakai time picker dial app (.ord-time-*) — komponen yang sama
+             dengan jam deadline order, jadi tidak ada kontrol bawaan browser. */
+          .bla-sched-row .ord-time-wrap { flex: 0 0 108px; }
 
           .bla-field { margin-top: var(--space-10); }
           .bla-flbl { font-size: var(--fs-11); color: var(--text3); margin-bottom: var(--space-5); display: block; }

@@ -418,7 +418,7 @@
             _initSchedPicker();
             const sched = _isoToSchedParts(a?.scheduled_at);
             dpSetVal('article-sched-date', sched.date);
-            document.getElementById('article-sched-time').value = sched.time;
+            _setSchedTime(sched.time);
             rScheduleHint();
 
             const metaTitle = fullMeta.meta_title ?? a?.meta_title ?? '';
@@ -484,6 +484,28 @@
             if (_schedPickerSiap) return;
             dpInit('article-sched-date', { ph: 'Pilih tanggal', onChange: () => rScheduleHint() });
             _schedPickerSiap = true;
+          }
+
+          // Target untuk time picker dial bersama (.ord-time-*) — komponen yang
+          // sama dipakai jam deadline di modal order.
+          const ARTICLE_TIME_TARGET = {
+            triggerId: 'article-sched-time-trigger',
+            inputId: 'article-sched-time',
+            labelId: 'article-sched-time-label',
+            current: () => document.getElementById('article-sched-time')?.value || JAM_TAYANG_DEFAULT,
+            onCommit: () => rScheduleHint(),
+          };
+
+          function articleTimeToggle(ev) {
+            timeDialToggle(ev, ARTICLE_TIME_TARGET);
+          }
+
+          function _setSchedTime(hhmm) {
+            const val = hhmm || JAM_TAYANG_DEFAULT;
+            const inp = document.getElementById('article-sched-time');
+            const lbl = document.getElementById('article-sched-time-label');
+            if (inp) inp.value = val;
+            if (lbl) lbl.textContent = val;
           }
 
           function rScheduleHint() {

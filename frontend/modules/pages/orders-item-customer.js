@@ -183,6 +183,19 @@
           let _ordTimePointerId = null;
           let _ordTimeDragDial = null;
 
+          // Time picker dial ini awalnya terpaku ke deadline order. Sekarang
+          // dipakai juga oleh jadwal tayang artikel, jadi id trigger/label/input
+          // dan aksi simpannya dipindah ke objek target. Target order didefinisikan
+          // di bawah supaya perilaku pemanggil lama persis sama.
+          const TIME_DIAL_TARGET_ORDER = {
+            triggerId: 'ord-deadline-time-trigger',
+            inputId: 'ord-deadline-time-inp',
+            labelId: 'ord-deadline-time-label',
+            current: () => document.getElementById('ord-deadline-time-inp')?.value || _oj?.deadline_time || '',
+            onCommit: (val) => saveOrdDeadlineTime(val),
+          };
+          let _ordTimeTarget = TIME_DIAL_TARGET_ORDER;
+
           function _ordTimeNorm(val) {
             const m = String(val || '').match(/^([01]?\d|2[0-3]):([0-5]\d)/);
             if (!m) return '';
@@ -278,16 +291,25 @@
               </div>`;
           }
 
+          // Dipakai modal order (deadline). Pemanggil lain kirim target sendiri
+          // lewat timeDialToggle().
           function ordTimeToggle(event) {
+            timeDialToggle(event, TIME_DIAL_TARGET_ORDER);
+          }
+
+          function timeDialToggle(event, target) {
             event?.stopPropagation?.();
-            const btn = document.getElementById('ord-deadline-time-trigger');
+            const tgt = target || _ordTimeTarget;
+            const btn = document.getElementById(tgt.triggerId);
             if (!btn || btn.disabled) return;
             const pop = _ordTimeEnsurePortal();
-            if (pop.classList.contains('on')) {
-              ordTimeClose();
+            if (pop.classList.contains('on') && _ordTimeTarget === tgt) {
+              timeDialClose();
               return;
             }
-            const current = _ordTimeNorm(document.getElementById('ord-deadline-time-inp')?.value || _oj?.deadline_time || '');
+            timeDialClose();
+            _ordTimeTarget = tgt;
+            const current = _ordTimeNorm(tgt.current?.() || '');
             if (current) {
               const [h, m] = current.split(':').map(Number);
               const roundedMinute = Math.min(55, Math.round(m / 5) * 5);
@@ -309,10 +331,13 @@
             pop.style.top = Math.max(8, top) + 'px';
           }
 
-          function ordTimeClose() {
+          function timeDialClose() {
             if (_ordTimePortal) _ordTimePortal.classList.remove('on');
-            document.getElementById('ord-deadline-time-trigger')?.classList.remove('open');
+            document.getElementById(_ordTimeTarget.triggerId)?.classList.remove('open');
           }
+
+          // Nama lama dipertahankan — masih dipanggil dari modal order.
+          function ordTimeClose() { timeDialClose(); }
 
           function _ordTimeSetMode(mode) {
             _ordTimeMode = mode === 'minute' ? 'minute' : 'hour';
@@ -401,15 +426,16 @@
 
           function _ordTimeCommitMinute() {
             const picked = _ordTimeLabel();
-            const hidden = document.getElementById('ord-deadline-time-inp');
-            const label = document.getElementById('ord-deadline-time-label');
-            const trigger = document.getElementById('ord-deadline-time-trigger');
+            const tgt = _ordTimeTarget;
+            const hidden = document.getElementById(tgt.inputId);
+            const label = document.getElementById(tgt.labelId);
+            const trigger = document.getElementById(tgt.triggerId);
             if (hidden) hidden.value = picked;
             if (label) label.textContent = picked;
             trigger?.classList.remove('ph');
             setTimeout(async () => {
-              ordTimeClose();
-              await saveOrdDeadlineTime(picked);
+              timeDialClose();
+              await tgt.onCommit?.(picked);
             }, 120);
           }
 
@@ -433,7 +459,7 @@
               if (_ordTimePortal?.classList.contains('on')
                 && !event.target.closest('#ord-time-pop')
                 && !event.target.closest('.ord-time-wrap')) {
-                ordTimeClose();
+                timeDialClose();
               }
             }, true);
             document.addEventListener('pointermove', _ordTimePointerMove, true);
