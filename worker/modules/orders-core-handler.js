@@ -1,6 +1,7 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { sendPushToMany } from './web-push.js';
+import { getPpnRate } from './tax-settings-helper.js';
 
 const STATUS_ACTIONS = {
   'draft→negotiation': 'Order masuk tahap negosiasi',
@@ -718,11 +719,13 @@ export function createOrdersCoreHandler({
           const taxPphDone = !!(updated?.tax_pph);
           if ((taxPpnDone || taxPphDone) && dppDone > 0) {
             if (taxPpnDone) {
-              const ppnAmt = Math.round(dppDone * 0.11);
+              const ppnRate = await getPpnRate(sbFetch, env);
+              const ppnAmt = Math.round(dppDone * ppnRate);
+              const ppnPct = Math.round(ppnRate * 100);
               const { data: exPpn } = await sbFetch(env, `/journal_entries?source_type=eq.order_ppn&source_id=eq.${id}&select=id&limit=1`);
               if ((!Array.isArray(exPpn) || exPpn.length === 0) && ppnAmt > 0) {
                 await createJournalEntry(sbFetch, env, {
-                  tanggal: todayDone, memo: `PPN 11% — ${nomorDone}`, source_type: 'order_ppn', source_id: id,
+                  tanggal: todayDone, memo: `PPN ${ppnPct}% — ${nomorDone}`, source_type: 'order_ppn', source_id: id,
                   lines: [{ coa_kode: revenueCoa, debit: ppnAmt, kredit: 0 }, { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
                 }).catch(e => console.warn('[journal] order_ppn gagal:', e.message));
               }

@@ -953,6 +953,33 @@
           });
           // ─────────────────────────────────────────────────────────────────────
 
+          let _ppnRateCache = null;
+          let _ppnRateCacheTime = 0;
+          async function getGlobalPpnRate() {
+            const now = Date.now();
+            if (_ppnRateCache !== null && (now - _ppnRateCacheTime) < 60000) {
+              return _ppnRateCache / 100;
+            }
+            try {
+              const res = await api('GET', '/finance/settings/ppn');
+              if (res && res.ppn_rate) {
+                _ppnRateCache = res.ppn_rate;
+                _ppnRateCacheTime = now;
+                return res.ppn_rate / 100;
+              }
+            } catch (e) {
+              console.warn('[app-runtime] getPpnRate error:', e.message);
+            }
+            return 0.12; // Default fallback
+          }
+          window.getGlobalPpnRate = getGlobalPpnRate;
+
+          function invalidatePpnRateCache() {
+            _ppnRateCache = null;
+            _ppnRateCacheTime = 0;
+          }
+          window.invalidatePpnRateCache = invalidatePpnRateCache;
+
           function showLogin() {
             clearTimeout(refreshTimer);
             clearBearerAuth();

@@ -17,7 +17,7 @@ Regulasi DJP sekarang wajib lapor via **Coretax** (sistem baru DJP 2025).
 
 ## Konteks Pajak Lacos (CV UMKM)
 
-- **PPN (11%)**: kena kalau Lacos PKP atau transaksi dengan instansi yang minta faktur pajak
+- **PPN (11% atau 12%, toggle di Pengaturan)**: kena kalau Lacos PKP atau transaksi dengan instansi yang minta faktur pajak. Rate disimpan di `settings.ppn_rate`, bisa di-switch admin lewat toggle di halaman Settings (`GET/PUT /finance/settings/ppn`) — implementasi sudah jalan (2026-08-04), terpisah dari Taxation Module besar di bawah yang masih desain.
 - **PPh 23 (2%)**: dipotong oleh instansi saat bayar ke Lacos untuk jasa
 - **SPT Tahunan Badan**: laporan tahunan CV ke DJP
 - **Coretax**: platform baru DJP untuk e-Faktur, upload XML/Excel, validasi NPWP/NIK

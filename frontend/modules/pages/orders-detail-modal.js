@@ -272,7 +272,7 @@
               });
             });
           }
-          function renderOrdModal() {
+          async function renderOrdModal() {
             const o = _oj;
             const st = ORD_ST[o.status] || ORD_ST.draft;
             const isTimelineSnapshot = _ordSnapshot && _ordModalSource === 'timeline';
@@ -317,7 +317,8 @@
             const dpp = sub - discNom;
             const taxPpn = !!(o.tax_ppn);
             const taxPph = !!(o.tax_pph);
-            const ppnAmount = taxPpn ? Math.round(dpp * 0.11) : 0;
+            const ppnRate = await (window.getGlobalPpnRate ? window.getGlobalPpnRate() : Promise.resolve(0.12));
+            const ppnAmount = taxPpn ? Math.round(dpp * ppnRate) : 0;
             const pphAmount = taxPph ? Math.round(dpp * 0.02) : 0;
             const total = dpp + ppnAmount - pphAmount;
             const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
@@ -492,8 +493,8 @@
             const showTaxSection = _ordTaxMode && (!lockOrdEdits || hasTax);
             const _taxPill = (field, label, active) => `<button onclick="saveOrdTax('${field}',${!active})" style="background:${active ? 'var(--info)' : 'var(--card2)'};border:1px solid ${active ? 'var(--info)' : 'var(--border2)'};color:${active ? '#fff' : 'var(--text2)'};border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;line-height:1.4">${label}</button>`;
             const taxRowsHtml = !showTaxSection ? '' : !lockOrdEdits
-              ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span>${_taxPill('tax_ppn', 'PPN 11%', taxPpn)}</span><span style="color:var(--info)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span>${_taxPill('tax_pph', 'PPh 23 2%', taxPph)}</span><span style="color:var(--danger-soft)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
-              : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN 11%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
+              ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span>${_taxPill('tax_ppn', 'PPN ' + (ppnRate*100) + '%', taxPpn)}</span><span style="color:var(--info)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span>${_taxPill('tax_pph', 'PPh 23 2%', taxPph)}</span><span style="color:var(--danger-soft)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
+              : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN ${ppnRate*100}%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
               ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
