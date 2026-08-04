@@ -265,7 +265,7 @@
       const bodyHtml = mdToHtml(a.konten || '', headings);
 
       const tocHtml = headings.length >= 2 ? `
-        <nav class="article-toc" id="articleToc" aria-label="Daftar Isi">
+        <div class="article-toc" id="articleToc" role="navigation" aria-label="Daftar Isi">
           <div class="article-toc-header" onclick="document.getElementById('articleToc').classList.toggle('is-collapsed')">
             <h5>Daftar Isi</h5>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
@@ -273,7 +273,7 @@
           <ul class="article-toc-list">
             ${headings.map(h => `<li><a href="#${h.id}" data-toc-target="${h.id}">${esc(h.text)}</a></li>`).join('')}
           </ul>
-        </nav>` : '';
+        </div>` : '';
 
       const aiShareHtml = `
         <div class="article-ai-share">
