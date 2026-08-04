@@ -2438,8 +2438,13 @@
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px">
-                  <input type="checkbox" id="article-published" style="width:16px;height:16px" />
+                  <input type="checkbox" id="article-published" style="width:16px;height:16px" onchange="onArticlePublishedToggle()" />
                   <label for="article-published" style="font-size:13px">Published (tampil di landing page)</label>
+                </div>
+                <div id="article-schedule-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <label class="lbl" for="article-scheduled-at" style="margin:0;white-space:nowrap">Jadwalkan tayang</label>
+                  <input type="datetime-local" class="inp" id="article-scheduled-at" style="max-width:220px" />
+                  <span style="font-size:11px;color:var(--text3)">(opsional — auto-publish begitu waktunya tiba, dicek tiap 5 menit)</span>
                 </div>
                 <!-- SEO Fields (collapsible) -->
                 <div>

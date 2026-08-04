@@ -15,7 +15,7 @@ export function createArticlesHandler({ sbFetch, ok, err }) {
     const method = request.method;
 
     if (method === 'GET' && !id) {
-      const { ok: o, data } = await sbFetch(env, '/articles?order=created_at.desc&select=id,judul,slug,ringkasan,foto_cover,kategori,published,published_at,created_at,meta_title,meta_description');
+      const { ok: o, data } = await sbFetch(env, '/articles?order=created_at.desc&select=id,judul,slug,ringkasan,foto_cover,kategori,published,published_at,scheduled_at,created_at,meta_title,meta_description');
       if (!o) return err('Gagal ambil artikel', 500, origin);
       return ok(data, origin);
     }
@@ -31,6 +31,7 @@ export function createArticlesHandler({ sbFetch, ok, err }) {
       if (!body.judul) return err('Judul wajib ada', 400, origin);
       const baseSlug = toSlug(body.judul);
       const slug = body.slug || `${baseSlug}-${Date.now()}`;
+      const isPublishing = body.published ?? false;
       const payload = {
         judul:            body.judul,
         slug,
@@ -40,8 +41,11 @@ export function createArticlesHandler({ sbFetch, ok, err }) {
         kategori:         body.kategori         || null,
         meta_title:       body.meta_title       || null,
         meta_description: body.meta_description || null,
-        published:        body.published        ?? false,
-        published_at:     body.published ? new Date().toISOString() : null,
+        published:        isPublishing,
+        published_at:     isPublishing ? new Date().toISOString() : null,
+        // scheduled_at cuma relevan kalau artikel belum di-publish langsung —
+        // publish manual/immediate selalu menang, batalkan jadwal yang nunggu.
+        scheduled_at:     isPublishing ? null : (body.scheduled_at || null),
       };
       const r = await sbFetch(env, '/articles', {
         method: 'POST',
@@ -66,6 +70,11 @@ export function createArticlesHandler({ sbFetch, ok, err }) {
       if (body.published  !== undefined) {
         payload.published = body.published;
         if (body.published && body.setPublishedAt) payload.published_at = new Date().toISOString();
+        // Publish manual/immediate selalu menang atas jadwal yang masih nunggu.
+        if (body.published) payload.scheduled_at = null;
+      }
+      if (body.scheduled_at !== undefined && !payload.hasOwnProperty('scheduled_at')) {
+        payload.scheduled_at = body.scheduled_at || null;
       }
       const r = await sbFetch(env, `/articles?id=eq.${id}`, {
         method: 'PATCH',
@@ -85,5 +94,29 @@ export function createArticlesHandler({ sbFetch, ok, err }) {
     return err('Method tidak diizinkan', 405, origin);
   }
 
-  return { handleArticles };
+  // Dipanggil dari cron trigger (lihat scheduled() di index.js) — cari artikel
+  // yang belum published tapi scheduled_at-nya sudah lewat, lalu publish.
+  // published_at di-set ke scheduled_at (bukan waktu cron jalan) supaya
+  // tanggal tayang yang tampil sesuai niat admin, bukan jadwal cron.
+  async function publishScheduledArticles(env) {
+    const nowIso = new Date().toISOString();
+    const { ok: o, data } = await sbFetch(
+      env,
+      `/articles?published=eq.false&scheduled_at=not.is.null&scheduled_at=lte.${encodeURIComponent(nowIso)}&select=id,scheduled_at`
+    );
+    if (!o || !data?.length) return { published: 0 };
+
+    let count = 0;
+    for (const row of data) {
+      const r = await sbFetch(env, `/articles?id=eq.${row.id}`, {
+        method: 'PATCH',
+        headers: { 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ published: true, published_at: row.scheduled_at }),
+      });
+      if (r.ok) count++;
+    }
+    return { published: count };
+  }
+
+  return { handleArticles, publishScheduledArticles };
 }

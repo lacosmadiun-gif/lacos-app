@@ -46,6 +46,36 @@
             `;
           }
 
+          function _articleStatusBadge(a) {
+            if (a.published) return `<span class="bl-badge bl-badge--pub">Published</span>`;
+            if (a.scheduled_at) {
+              const d = new Date(a.scheduled_at);
+              const label = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ' ' +
+                d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+              return `<span class="bl-badge bl-badge--scheduled">Terjadwal ${label}</span>`;
+            }
+            return `<span class="bl-badge bl-badge--draft">Draft</span>`;
+          }
+
+          // datetime-local <input> pakai jam lokal browser tanpa offset timezone —
+          // Date() menginterpretasikan string itu sebagai waktu lokal, jadi aman
+          // langsung dikonversi ke/dari ISO (UTC) buat disimpan ke server.
+          function _isoToLocalInputValue(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d)) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+          }
+
+          function onArticlePublishedToggle() {
+            const published = document.getElementById('article-published').checked;
+            const wrap = document.getElementById('article-schedule-wrap');
+            const input = document.getElementById('article-scheduled-at');
+            if (wrap) wrap.style.display = published ? 'none' : 'flex';
+            if (published && input) input.value = '';
+          }
+
           function rBlogList() {
             const q = _blogQ.toLowerCase();
             const list = ARTICLES.filter(a => {
@@ -64,7 +94,7 @@
                 <div class="bl-body">
                   <div class="bl-title">${a.judul}</div>
                   <div class="bl-meta">
-                    <span class="bl-badge ${a.published ? 'bl-badge--pub' : 'bl-badge--draft'}">${a.published ? 'Published' : 'Draft'}</span>
+                    ${_articleStatusBadge(a)}
                     ${a.kategori ? `<span>${a.kategori}</span>` : ''}
                     ${a.published_at ? `<span>${new Date(a.published_at).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</span>` : ''}
                   </div>
@@ -167,6 +197,8 @@
             document.getElementById('article-foto').value = (useDraft ? draft.foto_cover : a?.foto_cover) || '';
             document.getElementById('article-konten').value = (useDraft ? draft.konten : konten) || '';
             document.getElementById('article-published').checked = a?.published ?? false;
+            document.getElementById('article-scheduled-at').value = _isoToLocalInputValue(a?.scheduled_at);
+            onArticlePublishedToggle();
             const metaTitle = fullMeta.meta_title ?? a?.meta_title ?? '';
             const metaDesc  = fullMeta.meta_description ?? a?.meta_description ?? '';
             document.getElementById('article-meta-title').value = metaTitle;
@@ -338,6 +370,7 @@
               document.getElementById('article-meta-desc').focus();
               return;
             }
+            const scheduledInput = document.getElementById('article-scheduled-at').value;
             const payload = {
               judul,
               slug: slugInput ? _toSlug(slugInput) : undefined,
@@ -349,6 +382,7 @@
               meta_description: metaDesc,
               published: isPublishing,
               setPublishedAt: isPublishing && !prevPublished,
+              scheduled_at: (!isPublishing && scheduledInput) ? new Date(scheduledInput).toISOString() : null,
             };
             document.getElementById('mo-article-btn').disabled = true;
             document.getElementById('mo-article-status').textContent = 'Menyimpan...';
