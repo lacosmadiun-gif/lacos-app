@@ -8,7 +8,12 @@
 const WORKER_API = 'https://db-app-worker.lacosmadiun.workers.dev';
 const BASE       = 'https://lacosindonesia.com';
 
-const BOT_RE = /googlebot|google-inspectiontool|google-extended|bingbot|yandexbot|duckduckbot|slurp|baiduspider|facebookexternalhit|twitterbot|rogerbot|linkedinbot|embedly|quora.link.preview|showyoubot|outbrain|pinterest|slackbot|vkshare|w3c_validator|whatsapp|telegrambot|applebot|msnbot|ia_archiver/i;
+// Catatan: GPTBot, Google-Extended, ClaudeBot, dll (training scraper) SENGAJA
+// tidak dimasukkan sini — mereka sudah diblokir total lewat robots.txt.
+// Yang ditambahkan di bawah ini khusus AI live-fetch/search agent (dipanggil
+// saat user nanya AI assistant buat baca/ringkas halaman ini secara langsung)
+// — beda dari training crawler, dan justru perlu dikasih HTML lengkap.
+const BOT_RE = /googlebot|google-inspectiontool|google-extended|bingbot|yandexbot|duckduckbot|slurp|baiduspider|facebookexternalhit|twitterbot|rogerbot|linkedinbot|embedly|quora.link.preview|showyoubot|outbrain|pinterest|slackbot|vkshare|w3c_validator|whatsapp|telegrambot|applebot|msnbot|ia_archiver|chatgpt-user|oai-searchbot|perplexitybot|perplexity-user|claude-user|claude-searchbot/i;
 
 function isBot(ua) { return BOT_RE.test(ua || ''); }
 
