@@ -1051,6 +1051,38 @@
       border-radius: 4px;
     }
 
+    /* Sebagian halaman (katalog, template, portfolio, blog, media) berada DI LUAR
+       wrapper .content — langsung anak <main>. Karena .main punya overflow:hidden
+       dan tidak berpadding, halaman-halaman itu tampil mepet tepi dan isinya
+       terpotong tanpa bisa di-scroll. Samakan perilakunya dengan .content di sini.
+       Selektor sengaja `.main > .page`: halaman di dalam .content tidak ikut
+       kena, jadi paddingnya tidak dobel. */
+    .main > .page.on {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    /* Saat halaman aktif ada di luar .content, wrapper .content tidak memuat
+       halaman apa pun — tapi flex:1-nya masih ikut merebut tinggi, bikin halaman
+       aktif cuma dapat sebagian layar. Ciutkan kalau tidak berisi halaman aktif.
+       (:has() sudah dipakai di tempat lain pada file ini, aman.) */
+    .main > .content:not(:has(> .page.on)) {
+      flex: 0 0 auto;
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .main > .page::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .main > .page::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 4px;
+    }
+
     .page {
       display: none;
     }
@@ -5757,6 +5789,7 @@
 
   /* Ruang untuk bottom nav supaya konten tidak tertutup */
   .content { padding: 14px 12px calc(76px + env(safe-area-inset-bottom)); }
+  .main > .page.on { padding: 14px 12px calc(76px + env(safe-area-inset-bottom)); }
 
   .bottom-nav {
     display: flex;
