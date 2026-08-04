@@ -2,6 +2,10 @@
   "name": "db-app-worker",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "predeploy": "node scripts/guard-deploy.js",
+    "deploy": "wrangler deploy"
+  },
   "dependencies": {
     "opentype.js": "^1.3.4"
   }
