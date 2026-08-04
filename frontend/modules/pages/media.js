@@ -351,16 +351,13 @@
             toast('Foto ditambahkan');
           }
 
-          // ── Article Library Side Panel ──
+          // ── Article Library ──
+          // Overlay terpisah yang menumpuk di atas modal artikel (oModal menaikkan
+          // z-index tiap kali dibuka), bukan panel bersebelahan — modal artikel
+          // sekarang 1080px, tidak muat berdampingan.
           async function toggleArticleLibrary() {
             const panel = document.getElementById('mo-article-library');
-            const btn = document.getElementById('btn-article-library');
-            const isOpen = panel.style.display !== 'none';
-            if (isOpen) {
-              panel.style.display = 'none';
-              btn.classList.remove('btn-primary');
-              return;
-            }
+            if (panel.classList.contains('on')) { cModal('mo-article-library'); return; }
             if (!_mediaFiles.length) {
               try {
                 const data = await api('GET', '/media/list');
@@ -368,11 +365,7 @@
               } catch (e) { }
             }
             rArticleLibraryGrid();
-            panel.classList.remove('lib-enter');
-            void panel.offsetWidth;
-            panel.style.display = 'flex';
-            panel.classList.add('lib-enter');
-            btn.classList.add('btn-primary');
+            oModal('mo-article-library');
           }
 
           function rArticleLibraryGrid() {
@@ -391,8 +384,8 @@
           }
 
           function artLibPick(url) {
-            document.getElementById('article-foto').value = url;
-            toggleArticleLibrary();
+            _setArticleCover(url);
+            cModal('mo-article-library');
             toast('Foto cover dipilih');
           }
 

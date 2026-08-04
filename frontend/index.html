@@ -1959,18 +1959,26 @@
             <button class="btn btn-acc" onclick="openArticleModal()">+ Tulis Artikel</button>
           </div>
 
-          <!-- Stats strip -->
-          <div class="bl-stats stagger" id="blog-stats"></div>
+          <!-- Statistik = filter status (dirender di rBlogStats) -->
+          <div class="bl-statseg stagger" id="blog-stats"></div>
 
-          <!-- Filter + search -->
+          <!-- Filter kategori + urutan + cari -->
           <div class="bl-filter-bar stagger">
-            <button class="bl-fchip on" onclick="filterBlog('')" data-cat="">Semua</button>
-            <button class="bl-fchip" onclick="filterBlog('Tips & Trik')" data-cat="Tips &amp; Trik">Tips &amp; Trik</button>
-            <button class="bl-fchip" onclick="filterBlog('Inspirasi')" data-cat="Inspirasi">Inspirasi</button>
-            <button class="bl-fchip" onclick="filterBlog('News')" data-cat="News">News</button>
-            <button class="bl-fchip" onclick="filterBlog('Behind the Scenes')" data-cat="Behind the Scenes">Behind the Scenes</button>
+            <div id="blog-cats" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"></div>
             <div style="flex:1"></div>
-            <input type="text" class="inp" id="blog-search" placeholder="Cari judul..." style="width:200px;height:30px;font-size:12px" oninput="filterBlog(_blogFilter,this.value)" />
+            <div class="csel" style="width:150px">
+              <input type="hidden" id="blog-sort" value="terbaru">
+              <div class="csel-trigger" onclick="csToggle(this)">
+                <span class="csel-val">Terbaru</span>
+                <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="csel-dd">
+                <div class="csel-item active" data-val="terbaru" onclick="csPick(this)">Terbaru</div>
+                <div class="csel-item" data-val="diubah" onclick="csPick(this)">Terakhir diubah</div>
+                <div class="csel-item" data-val="judul" onclick="csPick(this)">Judul A–Z</div>
+              </div>
+            </div>
+            <input type="text" class="inp" id="blog-search" placeholder="Cari judul atau isi..." style="width:200px;height:34px;font-size:12px" oninput="filterBlog(undefined,this.value)" />
           </div>
 
           <div id="blog-list" class="stagger" style="display:flex;flex-direction:column;gap:8px">
@@ -2331,180 +2339,230 @@
 
         <!-- MODAL ARTIKEL -->
         <div class="overlay" id="mo-article">
-          <div style="display:flex;gap:12px;align-items:flex-start;max-height:92vh">
-            <div class="modal" id="mo-article-form" style="width:720px;flex-shrink:0;max-height:92vh;overflow-y:auto">
-              <div class="mhd">
-                <span class="mtitle" id="mo-article-title">Tulis Artikel</span>
-                <div style="display:flex;gap:8px;align-items:center">
-                  <span id="mo-article-status" style="font-size:11px;color:var(--text3)"></span>
-                  <button class="btn-icon" onclick="_stopAutosave();cModal('mo-article')"><svg width="16" height="16"
-                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-                </div>
-              </div>
-              <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
-                <input type="hidden" id="article-edit-id" />
-                <div style="display:flex;gap:12px;flex-wrap:wrap">
-                  <div style="flex:2;min-width:200px"><label class="lbl">Judul *</label><input class="inp"
-                      id="article-judul" placeholder="Judul artikel" oninput="autoFillSlug()" /></div>
-                  <div style="flex:1;min-width:160px"><label class="lbl">Kategori</label>
-                    <div class="csel">
-                      <input type="hidden" id="article-kategori" value="">
-                      <div class="csel-trigger" onclick="csToggle(this)">
-                        <span class="csel-val ph">-- Pilih --</span>
-                        <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                      </div>
-                      <div class="csel-dd">
-                        <div class="csel-item active" data-val="" onclick="csPick(this)">-- Pilih --</div>
-                        <div class="csel-item" data-val="Tips &amp; Trik" onclick="csPick(this)">Tips &amp; Trik</div>
-                        <div class="csel-item" data-val="Inspirasi" onclick="csPick(this)">Inspirasi</div>
-                        <div class="csel-item" data-val="News" onclick="csPick(this)">News</div>
-                        <div class="csel-item" data-val="Behind the Scenes" onclick="csPick(this)">Behind the Scenes</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <label class="lbl" style="display:flex;align-items:center;gap:6px;justify-content:space-between">
-                    <span>Slug URL</span>
-                    <span id="slug-auto-badge" style="font-size:10px;color:var(--text3);font-weight:400">auto</span>
-                  </label>
-                  <div
-                    style="display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius: var(--r-sm);padding:0 10px">
-                    <span style="font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0">/media/</span>
-                    <input id="article-slug" placeholder="slug-artikel"
-                      style="border:none;background:transparent;outline:none;width:100%;font-size:13px;padding:8px 0;color:var(--text)"
-                      oninput="_slugEdited=true;document.getElementById('slug-auto-badge').textContent='manual'" />
-                  </div>
-                </div>
-                <div>
-                  <label class="lbl" style="margin-bottom:6px;display:flex;align-items:center;justify-content:space-between">
-                    <span>Ringkasan</span>
-                    <button class="btn btn-ghost btn-sm" id="btn-ai-generate-ringkasan" onclick="generateRingkasanAI()"
-                      style="display:flex;align-items:center;gap:5px">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
-                      Generate AI
-                    </button>
-                  </label>
-                  <textarea class="inp" id="article-ringkasan" rows="2"
-                    placeholder="Deskripsi singkat (tampil di card landing page)"></textarea>
-                </div>
-                <div>
-                  <label class="lbl">Foto Cover</label>
-                  <div style="display:flex;gap:8px;align-items:center">
-                    <input class="inp" id="article-foto" placeholder="URL foto cover" style="flex:1" />
-                    <label class="btn btn-ghost btn-sm" style="cursor:pointer;white-space:nowrap">
-                      Upload
-                      <input type="file" id="article-foto-file" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none"
-                        onchange="uploadArticleImg()" />
-                    </label>
-                    <button class="btn btn-ghost btn-sm" id="btn-article-library" onclick="toggleArticleLibrary()"
-                      style="white-space:nowrap">Library</button>
-                  </div>
-                </div>
-                <div>
-                  <label class="lbl"
-                    style="margin-bottom:6px;display:flex;align-items:center;justify-content:space-between">
-                    <span>Konten (Markdown)</span>
-                    <div style="display:flex;align-items:center;gap:8px">
-                      <span style="font-size:11px;color:var(--text3)">Preview otomatis</span>
-                      <button class="btn btn-ghost btn-sm" id="btn-ai-generate" onclick="generateArticleAI()"
-                        style="display:flex;align-items:center;gap:5px">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="2"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
-                        Generate AI
-                      </button>
-                    </div>
-                  </label>
-                  <!-- Toolbar -->
-                  <div style="display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap">
-                    <button class="btn btn-ghost btn-sm" onclick="mdTool('bold')" title="Bold"><b>B</b></button>
-                    <button class="btn btn-ghost btn-sm" onclick="mdTool('italic')" title="Italic"><i>I</i></button>
-                    <button class="btn btn-ghost btn-sm" onclick="mdTool('h2')" title="Heading 2">H2</button>
-                    <button class="btn btn-ghost btn-sm" onclick="mdTool('h3')" title="Heading 3">H3</button>
-                    <button class="btn btn-ghost btn-sm" onclick="mdTool('link')" title="Link">🔗</button>
-                    <button class="btn btn-ghost btn-sm" onclick="mdTool('ul')" title="Bullet List">• List</button>
-                    <button class="btn btn-ghost btn-sm" onclick="mdTool('hr')" title="Divider">—</button>
-                  </div>
-                  <!-- Editor 2-panel -->
-                  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
-                    <textarea class="inp" id="article-konten" rows="14"
-                      placeholder="# Judul&#10;&#10;Tulis konten di sini..."
-                      style="font-family: var(--mono);font-size:12px;resize:vertical"
-                      oninput="renderMdPreview()"></textarea>
-                    <div id="article-preview"
-                      style="padding:10px;background:var(--bg);border:1px solid var(--border);border-radius: var(--r-sm);overflow-y:auto;font-size:13px;line-height:1.6;max-height:280px"
-                      class="md-preview"></div>
-                  </div>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px">
-                  <input type="checkbox" id="article-published" style="width:16px;height:16px" onchange="onArticlePublishedToggle()" />
-                  <label for="article-published" style="font-size:13px">Published (tampil di landing page)</label>
-                </div>
-                <div id="article-schedule-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <label class="lbl" for="article-scheduled-at" style="margin:0;white-space:nowrap">Jadwalkan tayang</label>
-                  <input type="datetime-local" class="inp" id="article-scheduled-at" style="max-width:220px" />
-                  <span style="font-size:11px;color:var(--text3)">(opsional — auto-publish begitu waktunya tiba, dicek tiap 5 menit)</span>
-                </div>
-                <!-- SEO Fields (collapsible) -->
-                <div>
-                  <div
-                    onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'flex':'none';this.querySelector('.seo-chevron').style.transform=this.nextElementSibling.style.display==='none'?'rotate(0deg)':'rotate(180deg)'"
-                    style="display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;padding:8px 0;border-top:1px solid var(--border)">
-                    <svg class="seo-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                      stroke="currentColor" stroke-width="2.5" style="transition:.2s;flex-shrink:0"><path d="m6 9 6 6 6-6"/></svg>
-                    <span style="font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.04em">SEO / META
-                      TAGS</span>
-                    <span style="font-size:11px;color:var(--text3);margin-left:4px">(opsional — untuk Google
-                      indexing)</span>
-                  </div>
-                  <div style="display:none;flex-direction:column;gap:10px;padding-bottom:4px">
-                    <div>
-                      <label class="lbl">Meta Title <span style="color:var(--text3);font-weight:400">(maks 60
-                          karakter)</span></label>
-                      <input class="inp" id="article-meta-title"
-                        placeholder="Judul untuk Google — default pakai judul artikel" maxlength="60"
-                        oninput="updateSeoCounter(this,'seo-title-count',60);_seoWarn(this,'seo-title-warn')" />
-                      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
-                        <span id="seo-title-warn" style="font-size:11px;color:#e53e3e;display:none">⚠ Jangan isi dengan daftar keyword — pakai kalimat judul yang natural</span>
-                        <span style="font-size:11px;color:var(--text3);margin-left:auto"><span id="seo-title-count">0</span>/60</span>
-                      </div>
-                    </div>
-                    <div>
-                      <label class="lbl">Meta Description <span style="color:var(--text3);font-weight:400">(maks 160
-                          karakter)</span></label>
-                      <textarea class="inp" id="article-meta-desc" rows="2"
-                        placeholder="Deskripsi singkat untuk Google — default pakai ringkasan" maxlength="160"
-                        oninput="updateSeoCounter(this,'seo-desc-count',160);_seoWarn(this,'seo-desc-warn')"></textarea>
-                      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
-                        <span id="seo-desc-warn" style="font-size:11px;color:#e53e3e;display:none">⚠ Jangan isi dengan daftar keyword — tulis kalimat deskripsi yang natural</span>
-                        <span style="font-size:11px;color:var(--text3);margin-left:auto"><span id="seo-desc-count">0</span>/160</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="mft">
-                <button class="btn btn-ghost" onclick="_stopAutosave();cModal('mo-article')">Batal</button>
-                <button class="btn btn-acc" id="mo-article-btn" onclick="saveArticle()">Simpan</button>
+          <div class="modal bla-modal" id="mo-article-form">
+            <div class="mhd" style="padding:13px 18px">
+              <span class="mtitle" id="mo-article-title">Tulis Artikel</span>
+              <div style="display:flex;gap:8px;align-items:center">
+                <span class="bla-save" id="mo-article-status" style="display:none"></span>
+                <button class="btn btn-ghost btn-sm" onclick="openArticlePreview()"
+                  style="display:flex;align-items:center;gap:5px">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  Pratinjau
+                </button>
+                <button class="btn-icon" onclick="closeArticleModal()"><svg width="16" height="16"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
             </div>
 
-            <!-- Article Library side panel -->
-            <div id="mo-article-library"
-              style="display:none;flex-direction:column;background:var(--card);border-radius:14px;width:480px;flex-shrink:0;overflow:hidden;max-height:92vh">
-              <div
-                style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)">
-                <span style="font-weight:600;font-size:14px">Media Library</span>
-                <button class="btn-icon" onclick="toggleArticleLibrary()"><svg width="16" height="16"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            <div class="bla-cols">
+              <!-- ── Kolom kiri: menulis ── -->
+              <div class="bla-main">
+                <input type="hidden" id="article-edit-id" />
+
+                <!-- Pemulihan draft lokal (menggantikan confirm() browser) -->
+                <div class="bla-draft-banner" id="article-draft-banner">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  <span style="flex:1" id="article-draft-msg"></span>
+                  <button class="btn btn-sm" onclick="applyArticleDraft()">Pakai draft</button>
+                  <button class="btn btn-ghost btn-sm" style="border-color:transparent"
+                    onclick="discardArticleDraft()">Buang</button>
+                </div>
+
+                <div>
+                  <input class="bla-title-inp" id="article-judul" placeholder="Judul artikel"
+                    oninput="autoFillSlug()" />
+                  <div class="bla-slugline">
+                    <span>lacosindonesia.com/media/</span>
+                    <input id="article-slug" placeholder="slug-artikel"
+                      oninput="_slugEdited=true;document.getElementById('slug-auto-badge').textContent='manual';rSerpPreview()" />
+                    <span class="bla-slug-tag" id="slug-auto-badge">auto</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="bla-tabs">
+                    <button class="bla-tab" data-mode="write" onclick="setEditorMode('write')">Tulis</button>
+                    <button class="bla-tab" data-mode="preview" onclick="setEditorMode('preview')">Pratinjau</button>
+                    <button class="bla-tab on" data-mode="split" onclick="setEditorMode('split')">Terbelah</button>
+                    <div style="flex:1"></div>
+                    <button class="btn btn-ghost btn-sm" id="btn-ai-generate" onclick="generateArticleAI()"
+                      style="display:flex;align-items:center;gap:5px;margin-bottom:4px">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+                      Tulis dengan AI
+                    </button>
+                  </div>
+
+                  <div class="bla-mdbar">
+                    <button class="bla-mdbtn" onclick="mdTool('bold')" title="Tebal"><b>B</b></button>
+                    <button class="bla-mdbtn" onclick="mdTool('italic')" title="Miring"><i>I</i></button>
+                    <span class="bla-mdsep"></span>
+                    <button class="bla-mdbtn" onclick="mdTool('h2')" title="Judul 2">H2</button>
+                    <button class="bla-mdbtn" onclick="mdTool('h3')" title="Judul 3">H3</button>
+                    <span class="bla-mdsep"></span>
+                    <button class="bla-mdbtn" onclick="mdTool('link')" title="Tautan"><svg width="14" height="14"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
+                    <button class="bla-mdbtn" onclick="mdTool('ul')" title="Daftar berpoin"><svg width="14"
+                        height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></button>
+                    <button class="bla-mdbtn" onclick="mdTool('quote')" title="Kutipan"><svg width="14" height="14"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 17h3l2-4V7H5v6h3Zm9 0h3l2-4V7h-6v6h3Z"/></svg></button>
+                    <button class="bla-mdbtn" onclick="mdTool('img')" title="Sisipkan gambar"><svg width="14"
+                        height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg></button>
+                    <button class="bla-mdbtn" onclick="mdTool('hr')" title="Garis pemisah">&mdash;</button>
+                  </div>
+
+                  <div class="bla-editor mode-split" id="article-editor">
+                    <textarea class="inp" id="article-konten"
+                      placeholder="# Judul&#10;&#10;Tulis konten di sini..." oninput="renderMdPreview()"></textarea>
+                    <div id="article-preview" class="md-preview"></div>
+                  </div>
+
+                  <div class="bla-edfoot" id="article-edstats" style="margin-top:8px"></div>
+                </div>
               </div>
-              <div style="padding:10px;overflow-y:auto;flex:1">
-                <div id="article-library-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
-                <div id="article-library-empty"
-                  style="display:none;font-size:12px;color:var(--text3);padding:20px;text-align:center">Belum ada file
-                  di library</div>
+
+              <!-- ── Kolom kanan: pengaturan ── -->
+              <div class="bla-side">
+
+                <div class="bla-sec open">
+                  <div class="bla-sec-hd">Publikasi</div>
+                  <div class="bla-sec-body">
+                    <div class="bla-seg" id="article-status-seg">
+                      <button data-st="draft" onclick="setArticleStatus('draft')">Draft</button>
+                      <button data-st="scheduled" class="warn" onclick="setArticleStatus('scheduled')">Terjadwal</button>
+                      <button data-st="published" onclick="setArticleStatus('published')">Terbit</button>
+                    </div>
+                    <div class="bla-field" id="article-schedule-wrap" style="display:none">
+                      <label class="bla-flbl" for="article-scheduled-at">Tayang otomatis pada</label>
+                      <input type="datetime-local" class="inp" id="article-scheduled-at" style="width:100%"
+                        oninput="rScheduleHint()" />
+                      <div class="bla-hint" id="article-schedule-hint">Dicek tiap 5 menit.</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="bla-sec open">
+                  <div class="bla-sec-hd">Kategori</div>
+                  <div class="bla-sec-body">
+                    <input type="hidden" id="article-kategori" value="">
+                    <div class="bla-seg bla-seg--wrap" id="article-kat-seg">
+                      <button data-kat="Tips &amp; Trik" onclick="setArticleKategori('Tips &amp; Trik')">Tips &amp; Trik</button>
+                      <button data-kat="Inspirasi" onclick="setArticleKategori('Inspirasi')">Inspirasi</button>
+                      <button data-kat="News" onclick="setArticleKategori('News')">News</button>
+                      <button data-kat="Behind the Scenes" onclick="setArticleKategori('Behind the Scenes')">BTS</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="bla-sec open">
+                  <div class="bla-sec-hd">Foto cover</div>
+                  <div class="bla-sec-body">
+                    <div class="bla-cover-drop">
+                      <div class="bla-cover-thumb" id="article-cover-thumb">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L9 18"/></svg>
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:0">
+                        <label class="btn btn-ghost btn-sm" style="cursor:pointer;justify-content:center">
+                          Unggah
+                          <input type="file" id="article-foto-file"
+                            accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none"
+                            onchange="uploadArticleImg()" />
+                        </label>
+                        <button class="btn btn-ghost btn-sm" id="btn-article-library"
+                          onclick="toggleArticleLibrary()" style="justify-content:center">Dari Library</button>
+                        <button class="btn btn-ghost btn-sm" id="btn-article-cover-clear"
+                          onclick="clearArticleCover()"
+                          style="justify-content:center;border-color:transparent;color:var(--text3);display:none">Hapus cover</button>
+                      </div>
+                    </div>
+                    <input type="hidden" id="article-foto" />
+                  </div>
+                </div>
+
+                <div class="bla-sec open">
+                  <div class="bla-sec-hd">
+                    <span>Ringkasan</span>
+                    <button class="bla-mdbtn" id="btn-ai-generate-ringkasan" onclick="generateRingkasanAI()"
+                      title="Tulis dengan AI" style="height:20px;min-width:20px">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+                    </button>
+                  </div>
+                  <div class="bla-sec-body">
+                    <textarea class="inp" id="article-ringkasan" rows="3" style="font-size:12px;width:100%"
+                      placeholder="Deskripsi singkat (tampil di card landing page)"
+                      oninput="rSerpPreview()"></textarea>
+                  </div>
+                </div>
+
+                <div class="bla-sec" id="article-seo-sec">
+                  <div class="bla-sec-hd clickable" onclick="toggleSeoPanel()">
+                    <span>SEO <span style="text-transform:none;letter-spacing:0">&mdash; untuk Google</span></span>
+                    <svg class="bla-chev" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+                  </div>
+                  <div class="bla-sec-body">
+                    <div class="bla-field" style="margin-top:0">
+                      <label class="bla-flbl" for="article-meta-title">Meta title
+                        <span class="bla-cnt" id="seo-title-count">0/60</span></label>
+                      <input class="inp" id="article-meta-title" style="font-size:12px;width:100%" maxlength="60"
+                        placeholder="Default pakai judul artikel"
+                        oninput="onSeoInput()" />
+                      <div class="bla-meter"><i id="seo-title-meter"></i></div>
+                      <div class="bla-seo-warn" id="seo-title-warn">Jangan isi dengan daftar keyword &mdash; pakai
+                        kalimat judul yang natural.</div>
+                    </div>
+                    <div class="bla-field">
+                      <label class="bla-flbl" for="article-meta-desc">Meta description
+                        <span class="bla-cnt" id="seo-desc-count">0/160</span></label>
+                      <textarea class="inp" id="article-meta-desc" rows="3" style="font-size:12px;width:100%"
+                        maxlength="160" placeholder="Default pakai ringkasan"
+                        oninput="onSeoInput()"></textarea>
+                      <div class="bla-meter"><i id="seo-desc-meter"></i></div>
+                      <div class="bla-seo-warn" id="seo-desc-warn">Jangan isi dengan daftar keyword &mdash; tulis
+                        kalimat deskripsi yang natural.</div>
+                    </div>
+
+                    <div class="bla-serp">
+                      <div class="bla-serp-lbl">Tampilan di Google</div>
+                      <div class="bla-serp-url" id="serp-url">lacosindonesia.com &rsaquo; media</div>
+                      <div class="bla-serp-title" id="serp-title">Judul artikel</div>
+                      <div class="bla-serp-desc" id="serp-desc">Deskripsi akan muncul di sini.</div>
+                    </div>
+                  </div>
+                </div>
+
               </div>
+            </div>
+
+            <div class="mft" style="padding:12px 18px">
+              <button class="btn btn-ghost" id="mo-article-del"
+                style="border-color:transparent;color:var(--danger-soft);display:none"
+                onclick="deleteArticleFromModal()">Hapus artikel</button>
+              <div style="flex:1"></div>
+              <button class="btn btn-ghost" onclick="closeArticleModal()">Batal</button>
+              <button class="btn btn-acc" id="mo-article-btn" onclick="saveArticle()">Simpan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MEDIA LIBRARY ARTIKEL — overlay terpisah, tumpuk di atas modal artikel -->
+        <div class="overlay" id="mo-article-library">
+          <div class="modal" style="width:620px;display:flex;flex-direction:column;max-height:82vh">
+            <div class="mhd" style="padding:14px 18px">
+              <span class="mtitle">Media Library</span>
+              <button class="btn-icon" onclick="cModal('mo-article-library')"><svg width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div style="padding:12px;overflow-y:auto;flex:1;min-height:0">
+              <div id="article-library-grid"
+                style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div>
+              <div id="article-library-empty"
+                style="display:none;font-size:12px;color:var(--text3);padding:24px;text-align:center">Belum ada file
+                di library</div>
             </div>
           </div>
         </div>
