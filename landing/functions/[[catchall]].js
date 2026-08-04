@@ -67,6 +67,7 @@ function normalizedPath(pathname) {
 
 const LAYANAN_SLUGS = new Set([
   'neon-box', 'huruf-timbul', 'banner-spanduk', 'stiker-cutting', 'akrilik',
+  'plakat-vandel', 'laser-cutting', 'papan-nama',
 ]);
 
 function isLayananRoute(path) {
@@ -179,6 +180,9 @@ async function serveSitemap() {
     { loc: BASE + '/layanan/banner-spanduk',  changefreq: 'monthly', priority: '0.8' },
     { loc: BASE + '/layanan/stiker-cutting',  changefreq: 'monthly', priority: '0.8' },
     { loc: BASE + '/layanan/akrilik',         changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/plakat-vandel',   changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/laser-cutting',   changefreq: 'monthly', priority: '0.8' },
+    { loc: BASE + '/layanan/papan-nama',      changefreq: 'monthly', priority: '0.8' },
   ];
 
   let articles = [];
