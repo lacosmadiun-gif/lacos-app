@@ -696,6 +696,15 @@ export async function onRequest({ request, env }) {
     return Response.redirect(`${BASE}/estimasi${url.search}`, 301);
   }
 
+  // Path lama era sebelum rebuild multipage (masih ke-crawl/404 di GSC) —
+  // arahkan ke pengganti yang relevan, bukan biarkan 404.
+  if (path === '/public/estimate') {
+    return Response.redirect(`${BASE}/estimasi`, 301);
+  }
+  if (path === '/public/newsletter') {
+    return Response.redirect(`${BASE}/`, 301);
+  }
+
   if (isKnownBadUnitPath(path)) {
     return Response.redirect(`${BASE}/`, 301);
   }
