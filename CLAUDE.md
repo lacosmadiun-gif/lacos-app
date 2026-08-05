@@ -193,6 +193,29 @@ Deploy berhasil selama ada:
 
 Jangan investigate atau retry hanya karena pesan ini.
 
+## CSS: `assets/app.css` adalah HASIL BUILD — jangan diedit
+
+Sumbernya `frontend/styles/`. Edit di sana, lalu:
+
+```bash
+cd frontend && npm install   # sekali per clone
+npm run css                  # styles/ -> assets/app.css
+```
+
+**Hasil build di-commit.** Cloudflare Pages menyajikan `frontend/` apa adanya
+tanpa build command, dan config Pages di project ini pernah bermasalah — jadi
+pipeline deploy sengaja TIDAK diubah. Konsekuensinya: `npm run css` wajib
+dijalankan sebelum commit kalau `styles/` berubah.
+
+Breakpoint punya nama di `styles/_media.css` (`@custom-media`), diterjemahkan
+saat build. Media query CSS tidak bisa membaca custom property, jadi ini
+satu-satunya cara memberi nama tanpa build. **Menamai ≠ menyatukan** — nilai px
+sengaja masih persis sama seperti sebelumnya; menyatukan skala adalah langkah
+tersendiri yang wajib diverifikasi dengan harness di bawah.
+
+Build ini sengaja tanpa minifier/autoprefixer: keduanya membuat diff
+`assets/app.css` mustahil ditinjau.
+
 ## Regresi CSS — WAJIB sebelum & sesudah menyentuh app.css
 
 `frontend/tools/css-regression.html` mengukur computed style dari

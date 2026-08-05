@@ -26,8 +26,24 @@
   })();
 </script>
 <noscript><link rel="stylesheet" href="../assets/app.css"></noscript>
+<!-- Mematikan transisi & animasi. Ini fixture pengukuran, bukan demo:
+     tanpa ini, memasang kelas tema memicu transisi warna dan pengukuran
+     bisa menangkap nilai di TENGAH transisi. Pernah terjadi — 18 selisih
+     palsu berupa warna antara gelap dan terang. -->
+<style id="stabilkan-pengukuran">
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+</style>
 </head>
 <body>
+<script>
+  // Tema dipasang SEGERA, bukan di DOMContentLoaded. Memasangnya belakangan
+  // membuat elemen sempat memakai nilai tema gelap lalu berpindah — dan
+  // pengukuran bisa menangkap keadaan peralihan itu.
+  if (window.__TEMA_TERANG) document.body.classList.add('light');
+</script>
 <!--
   FIXTURE REGRESI CSS
   ===================
@@ -46,10 +62,7 @@
 <script>
   const SCENE = new URLSearchParams(location.search).get('scene') || 'shell';
   document.documentElement.dataset.scene = SCENE;
-  // Tema mengikuti param supaya light/dark keduanya bisa diuji.
-  if (new URLSearchParams(location.search).get('theme') === 'light') {
-    document.addEventListener('DOMContentLoaded', () => document.body.classList.add('light'));
-  }
+  window.__TEMA_TERANG = new URLSearchParams(location.search).get('theme') === 'light';
 </script>
 
 <!-- ══ SHELL — dipakai semua scene, meniru struktur index.html ══ -->

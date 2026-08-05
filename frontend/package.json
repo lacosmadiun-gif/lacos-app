@@ -1,0 +1,17 @@
+{
+  "name": "lacos-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Build CSS untuk Lacos WebApp. assets/app.css adalah HASIL BUILD dari styles/ dan di-commit ke repo — Cloudflare Pages menyajikan frontend/ apa adanya tanpa build command.",
+  "scripts": {
+    "css": "postcss styles/app.css -o assets/app.css --no-map",
+    "css:watch": "postcss styles/app.css -o assets/app.css --no-map --watch",
+    "check": "node tools/css-debt.js"
+  },
+  "devDependencies": {
+    "postcss": "^8.4.47",
+    "postcss-cli": "^11.0.0",
+    "postcss-custom-media": "^11.0.5",
+    "postcss-import": "^16.1.0"
+  }
+}

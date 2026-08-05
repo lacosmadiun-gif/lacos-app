@@ -39,9 +39,19 @@ function jsModules(dir, acc = []) {
 const read = f => fs.readFileSync(f, 'utf8');
 const count = (s, re) => (s.match(re) || []).length;
 
+/** Buang komentar CSS sebelum menghitung. Tanpa ini, kata "@media" atau
+ *  "!important" yang kebetulan ditulis di dalam komentar ikut terhitung —
+ *  pernah terjadi dan memicu kegagalan palsu. */
+const tanpaKomentar = css => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
 function ukur() {
   const indexHtml = read(path.join(ROOT, 'index.html'));
-  const appCss = read(path.join(ROOT, 'assets', 'app.css'));
+  // Diukur dari HASIL BUILD, bukan styles/. Di sumber, breakpoint ditulis
+  // sebagai @custom-media (@media (--sampai-hp)) sehingga lebar px-nya tak
+  // terlihat — menghitung dari sana akan melaporkan penurunan palsu.
+  // assets/app.css juga yang benar-benar dikirim ke browser.
+  // Konsekuensinya: jalankan `npm run css` sebelum memeriksa.
+  const appCss = tanpaKomentar(read(path.join(ROOT, 'assets', 'app.css')));
   const modul = jsModules(path.join(ROOT, 'modules'));
   const jsSrc = modul.map(read).join('\n');
 

@@ -1,3 +1,42 @@
+/* SUMBER app.css — file INI yang diedit, bukan assets/app.css.
+   assets/app.css adalah hasil build dan akan tertimpa.
+
+     cd frontend && npm run css
+
+   Lihat styles/_media.css untuk kosakata breakpoint. */
+
+/* ══════════════════════════════════════════════════════════════
+   KOSAKATA BREAKPOINT
+   ══════════════════════════════════════════════════════════════
+
+   Media query CSS tidak bisa membaca custom property (`var(--x)` tidak sah
+   di dalam `@media`). @custom-media diterjemahkan saat build oleh
+   postcss-custom-media, jadi ini satu-satunya cara memberi nama breakpoint
+   tanpa menulis ulang angkanya di banyak tempat.
+
+   PENTING — nilai di bawah ini SENGAJA persis sama dengan yang sudah dipakai
+   produksi. Menamai breakpoint TIDAK sama dengan menyatukannya: mengubah
+   `900px` jadi `768px` akan mengubah perilaku di lebar antara keduanya.
+   Penyatuan skala adalah langkah tersendiri, dan wajib diverifikasi dengan
+   tools/css-regression.html.
+
+   Hanya breakpoint yang dipakai ULANG yang diberi nama. Yang sekali pakai
+   (1120, 1100, 820, 620) dibiarkan literal — memberi nama pada nilai sekali
+   pakai cuma menambah lapisan tanpa memperjelas apa pun.
+   ────────────────────────────────────────────────────────────── */
+
+/* Tier utama — dipakai 2x. Blok mobile terbesar app.css.
+   767.98 bukan 768 supaya tidak tumpang tindih dengan --dari-tablet. */
+
+/* Tablet sempit — dipakai 1x tapi berpasangan dengan --dari-tablet,
+   jadi dinamai supaya hubungannya terbaca. */
+
+/* Dipakai 3x — ambang tempat layout 2 kolom modal order dilipat. */
+
+/* Dipakai 2x — ambang toolbar/filter halaman daftar. */
+
+/* Dipakai 2x — ambang kontrol sempit (deadline, tab kalkulator). */
+
     /**
  * Auth menggunakan httpOnly cookie.
  * JavaScript di halaman ini TIDAK BISA membaca token sama sekali.
