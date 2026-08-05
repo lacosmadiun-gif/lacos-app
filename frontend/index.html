@@ -215,10 +215,6 @@
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
               Template Dokumen
             </button>
-            <button class="tb-dd-item" onclick="closeTbDropdowns();window.open('/trello-archive.html','_blank')">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
-              Trello Archive
-            </button>
             <div class="tb-dd-sep"></div>
             <button class="tb-dd-item" onclick="toggleTheme()">
               <svg id="theme-icon-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="display:none"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
@@ -504,6 +500,10 @@
                   <button data-p="month" onclick="setTlPeriod('month')">Bulan</button>
                 </div>
               </div>
+              <button class="btn btn-ghost btn-sm" onclick="window.open('/trello-archive.html','_blank')" title="Trello Archive" style="display:flex;align-items:center;gap:6px">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+                Arsip
+              </button>
               <button class="btn btn-ghost btn-sm" id="tl-refresh-btn" onclick="refreshTimelineNowGuarded()" title="Refresh">↻</button>
             </div>
           </div>
