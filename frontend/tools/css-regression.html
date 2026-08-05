@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Regresi CSS — Lacos</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e0e12; --card:#17171f; --card2:#20202e; --border:rgba(255,255,255,.09);
+    --border2:rgba(255,255,255,.14); --accent:#e8293a; --text:#f0f0f5; --text2:#8b8b9e; --text3:#6b6b82;
+    --ok:#22c55e; --warn:#fb923c; --bad:#f87171;
+    --sans:'Plus Jakarta Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px}
+  header{padding:18px 22px;border-bottom:1px solid var(--border);background:var(--card)}
+  h1{margin:0 0 4px;font-size:17px;font-weight:800;letter-spacing:-.02em}
+  .sub{font-size:12px;color:var(--text3);max-width:80ch;line-height:1.5}
+  .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 22px;border-bottom:1px solid var(--border)}
+  button{font-family:inherit;font-size:12px;font-weight:600;padding:7px 13px;border-radius:8px;
+    border:1px solid var(--border);background:var(--card2);color:var(--text2);cursor:pointer}
+  button:hover{border-color:var(--border2);color:var(--text)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  label{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:5px}
+  input[type=text]{font-family:var(--mono);font-size:11px;background:#0b0b0f;border:1px solid var(--border);
+    color:var(--text);border-radius:6px;padding:6px 8px;width:280px}
+  main{padding:18px 22px 60px}
+  .status{font-family:var(--mono);font-size:11px;color:var(--text3);margin-left:auto}
+  .summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .chip{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;min-width:110px}
+  .chip .l{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+  .chip .v{font-size:19px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);
+    position:sticky;top:0;background:var(--bg)}
+  td.k{font-family:var(--mono);color:var(--text2);white-space:nowrap}
+  td.was{color:var(--text3);font-family:var(--mono)}
+  td.now{color:var(--warn);font-family:var(--mono)}
+  .tag{font-family:var(--mono);font-size:9.5px;padding:2px 6px;border-radius:4px;background:var(--card2);color:var(--text3)}
+  .none{padding:26px;text-align:center;color:var(--text3);border:1px dashed var(--border2);border-radius:10px}
+  .ok{color:var(--ok)} .bad{color:var(--bad)}
+  #frames{position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden}
+  details{margin-top:14px}
+  summary{cursor:pointer;font-size:11.5px;color:var(--text3)}
+  pre{background:#0b0b0f;border:1px solid var(--border);border-radius:8px;padding:12px;overflow:auto;
+    font-family:var(--mono);font-size:10.5px;color:var(--text2);line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <h1>Regresi CSS</h1>
+  <div class="sub">
+    Mengukur computed style dari <code>tools/fixture.html</code> pada beberapa lebar viewport (lewat iframe,
+    supaya media query benar-benar dievaluasi), lalu membandingkannya dengan baseline.
+    Alur pakai: <b>Ambil baseline</b> sebelum mengubah CSS → ubah CSS → <b>Bandingkan</b>.
+    Baseline disimpan di localStorage browser ini saja — artefak lokal, bukan untuk di-commit
+    (ukurannya beberapa MB). Unduh/Muat hanya untuk memindahkannya antar browser atau mesin.
+  </div>
+</header>
+
+<div class="bar">
+  <button id="btn-base" class="primary">Ambil baseline</button>
+  <button id="btn-cmp">Bandingkan</button>
+  <button id="btn-dl">Unduh baseline</button>
+  <button id="btn-up">Muat baseline</button>
+  <input type="file" id="file" accept="application/json" style="display:none">
+  <label><input type="checkbox" id="light" checked> uji tema terang juga</label>
+  <label>toleransi px <input type="text" id="tol" value="0.5" style="width:52px"></label>
+  <span class="status" id="status">siap</span>
+</div>
+
+<div class="bar" style="border-bottom:1px solid var(--border)">
+  <label style="width:100%">lebar diuji
+    <input type="text" id="widths" value="375, 430, 560, 600, 767, 769, 800, 820, 900, 1024, 1120, 1440">
+  </label>
+</div>
+
+<main>
+  <div class="summary" id="summary"></div>
+  <div id="out"><div class="none">Belum ada perbandingan.</div></div>
+  <details>
+    <summary>Cakupan — scene &amp; properti yang diukur</summary>
+    <pre id="cov"></pre>
+  </details>
+</main>
+
+<div id="frames"></div>
+
+<script>
+// ── Konfigurasi ──────────────────────────────────────────────
+// Scene mengikuti ?scene= di fixture.html.
+const SCENES = ['shell', 'penjualan', 'blog', 'order-modal', 'modal-biasa'];
+
+// Properti yang benar-benar menentukan layout/tampilan. Sengaja TIDAK memakai
+// seluruh computed style: ratusan properti bikin diff penuh derau dan lambat.
+const PROPS = [
+  'display','position','visibility','opacity',
+  'width','height','max-width','min-width','max-height',
+  'padding-top','padding-right','padding-bottom','padding-left',
+  'margin-top','margin-right','margin-bottom','margin-left',
+  'overflow-x','overflow-y',
+  'flex-direction','flex-wrap','flex-grow','flex-shrink','flex-basis','align-items','justify-content',
+  'gap','row-gap','column-gap',
+  'grid-template-columns','grid-template-rows',
+  'font-size','font-weight','line-height','text-overflow','white-space','text-align',
+  'color','background-color',
+  'border-top-width','border-right-width','border-bottom-width','border-left-width','border-radius',
+  'top','right','bottom','left','z-index','transform'
+];
+
+const KEY = 'lacos-css-baseline-v1';
+const $ = s => document.querySelector(s);
+const widths = () => $('#widths').value.split(',').map(s => parseInt(s.trim(), 10)).filter(Boolean);
+const themes = () => $('#light').checked ? ['dark', 'light'] : ['dark'];
+
+$('#cov').textContent =
+  'scene   : ' + SCENES.join(', ') +
+  '\nproperti: ' + PROPS.length + ' (' + PROPS.slice(0, 8).join(', ') + ', …)' +
+  '\ncatatan : elemen diukur lewat atribut data-probe di fixture.html';
+
+// ── Pengukuran ───────────────────────────────────────────────
+function measureDoc(doc) {
+  const out = {};
+  doc.querySelectorAll('[data-probe]').forEach(el => {
+    const name = el.dataset.probe;
+    const cs = doc.defaultView.getComputedStyle(el);
+    const rec = {};
+    for (const p of PROPS) rec[p] = cs.getPropertyValue(p);
+    // Dibulatkan 2 desimal supaya derau subpiksel tidak muncul sebagai selisih.
+    // (Tidak berpengaruh ke ukuran baseline — muatannya didominasi string
+    // properti CSS, bukan angka geometri.)
+    const r = el.getBoundingClientRect();
+    const b = n => Math.round(n * 100) / 100;
+    rec['@w'] = b(r.width); rec['@h'] = b(r.height); rec['@x'] = b(r.left); rec['@y'] = b(r.top);
+    out[name] = rec;
+  });
+  return out;
+}
+
+function loadFrame(scene, theme, width) {
+  return new Promise(resolve => {
+    const f = document.createElement('iframe');
+    f.style.cssText = `width:${width}px;height:900px;border:0`;
+    // cache-bust DUA lapis: iframe-nya sendiri dan app.css di dalamnya.
+    // Tanpa cssbust, browser menyajikan app.css dari cache dan harness akan
+    // melaporkan "tidak ada selisih" padahal CSS-nya sudah berubah.
+    f.src = `./fixture.html?scene=${scene}&theme=${theme}&_=${RUN_ID}&cssbust=${RUN_ID}`;
+    let done = false;
+    const finish = (err) => {
+      if (done) return; done = true;
+      let data;
+      if (err) {
+        data = { __error: err };
+      } else {
+        try {
+          const d = f.contentDocument;
+          // Menolak hasil dari halaman yang belum ber-style. Kalau ini dilewat,
+          // pengukuran menghasilkan nilai default browser dan diff jadi penuh
+          // selisih palsu yang tak ada hubungannya dengan perubahan CSS.
+          data = d.documentElement.dataset.fixtureCss === '1'
+            ? measureDoc(d)
+            : { __error: 'app.css belum diterapkan saat diukur' };
+        } catch (e) { data = { __error: String(e) }; }
+      }
+      f.remove();
+      resolve(data);
+    };
+    f.onload = () => {
+      const d = f.contentDocument;
+      const ready = () => d.documentElement.dataset.fixtureReady === '1';
+      if (ready()) return setTimeout(() => finish(), 30);
+      let tries = 0;
+      const t = setInterval(() => {
+        if (ready()) { clearInterval(t); setTimeout(() => finish(), 30); }
+        else if (++tries > 400) { clearInterval(t); finish('fixture tidak siap dalam 10 detik'); }
+      }, 25);
+    };
+    $('#frames').appendChild(f);
+  });
+}
+
+// Satu token per sesi pengukuran — dipakai membust iframe DAN app.css.
+let RUN_ID = 0;
+
+async function collect() {
+  RUN_ID = Date.now();
+  const snap = {};
+  const W = widths(), T = themes();
+  const total = SCENES.length * W.length * T.length;
+  let n = 0;
+  for (const scene of SCENES) {
+    for (const theme of T) {
+      for (const w of W) {
+        $('#status').textContent = `mengukur ${++n}/${total} — ${scene} ${theme} ${w}px`;
+        snap[`${scene}|${theme}|${w}`] = await loadFrame(scene, theme, w);
+      }
+    }
+  }
+  $('#status').textContent = `selesai — ${total} kombinasi`;
+  return snap;
+}
+
+// ── Perbandingan ─────────────────────────────────────────────
+function diff(base, cur, tol) {
+  const rows = [];
+  const ctxAll = new Set([...Object.keys(base), ...Object.keys(cur)]);
+  for (const ctx of ctxAll) {
+    const b = base[ctx], c = cur[ctx];
+    if (!b) { rows.push({ ctx, probe: '—', prop: 'KONTEKS BARU', was: '', now: '' }); continue; }
+    if (!c) { rows.push({ ctx, probe: '—', prop: 'KONTEKS HILANG', was: '', now: '' }); continue; }
+    // Pengukuran gagal — jangan diperlakukan sebagai selisih properti, karena
+    // seluruh probe akan tampak berubah dan menutupi regresi yang sebenarnya.
+    if (b.__error || c.__error) {
+      rows.push({ ctx, probe: '—', prop: 'PENGUKURAN GAGAL', was: b.__error || '', now: c.__error || '' });
+      continue;
+    }
+    const probes = new Set([...Object.keys(b), ...Object.keys(c)]);
+    for (const probe of probes) {
+      const pb = b[probe], pc = c[probe];
+      if (!pb) { rows.push({ ctx, probe, prop: 'PROBE BARU', was: '', now: '' }); continue; }
+      if (!pc) { rows.push({ ctx, probe, prop: 'PROBE HILANG', was: '', now: '' }); continue; }
+      for (const prop of new Set([...Object.keys(pb), ...Object.keys(pc)])) {
+        const x = pb[prop], y = pc[prop];
+        if (x === y) continue;
+        // Geometri (@w/@h/@x/@y) pakai toleransi supaya subpiksel tidak jadi derau
+        if (prop.startsWith('@') && Math.abs((+x || 0) - (+y || 0)) <= tol) continue;
+        rows.push({ ctx, probe, prop, was: String(x), now: String(y) });
+      }
+    }
+  }
+  return rows;
+}
+
+function render(rows, meta) {
+  const s = $('#summary');
+  const bad = rows.length;
+  s.innerHTML = `
+    <div class="chip"><div class="l">Selisih</div><div class="v ${bad ? 'bad' : 'ok'}">${bad}</div></div>
+    <div class="chip"><div class="l">Kombinasi</div><div class="v">${meta.combos}</div></div>
+    <div class="chip"><div class="l">Probe</div><div class="v">${meta.probes}</div></div>
+    <div class="chip"><div class="l">Properti</div><div class="v">${PROPS.length + 4}</div></div>`;
+  if (!bad) {
+    $('#out').innerHTML = `<div class="none ok">Tidak ada selisih. CSS berperilaku identik dengan baseline.</div>`;
+    return;
+  }
+  const byCtx = {};
+  rows.forEach(r => (byCtx[r.ctx] ||= []).push(r));
+  $('#out').innerHTML = Object.entries(byCtx).map(([ctx, rs]) => `
+    <h3 style="font-size:12.5px;margin:18px 0 6px"><span class="tag">${ctx}</span> <span style="color:var(--text3)">${rs.length} selisih</span></h3>
+    <table><thead><tr><th>probe</th><th>properti</th><th>baseline</th><th>sekarang</th></tr></thead>
+    <tbody>${rs.map(r => `<tr><td class="k">${r.probe}</td><td class="k">${r.prop}</td>
+      <td class="was">${r.was}</td><td class="now">${r.now}</td></tr>`).join('')}</tbody></table>`).join('');
+}
+
+function countProbes(snap) {
+  const first = Object.values(snap)[0] || {};
+  return Object.keys(first).length;
+}
+
+// ── Aksi ─────────────────────────────────────────────────────
+$('#btn-base').onclick = async () => {
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  const snap = await collect();
+  const gagal = Object.entries(snap).filter(([, v]) => v.__error);
+  if (gagal.length) {
+    // Baseline yang memuat pengukuran gagal lebih berbahaya daripada tidak ada
+    // baseline: perbandingan berikutnya akan tampak "bersih" secara keliru.
+    $('#out').innerHTML = `<div class="none bad">Baseline TIDAK disimpan — ${gagal.length} kombinasi gagal diukur.<br>
+      ${gagal.slice(0, 5).map(([k, v]) => `<code>${k}</code>: ${v.__error}`).join('<br>')}</div>`;
+    document.querySelectorAll('button').forEach(b => b.disabled = false);
+    return;
+  }
+  localStorage.setItem(KEY, JSON.stringify({ at: new Date().toISOString(), snap }));
+  $('#out').innerHTML = `<div class="none ok">Baseline tersimpan — ${Object.keys(snap).length} kombinasi, ${countProbes(snap)} probe.</div>`;
+  $('#summary').innerHTML = '';
+  document.querySelectorAll('button').forEach(b => b.disabled = false);
+};
+
+$('#btn-cmp').onclick = async () => {
+  const raw = localStorage.getItem(KEY);
+  if (!raw) { alert('Belum ada baseline. Klik "Ambil baseline" dulu.'); return; }
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
+  const { snap: base } = JSON.parse(raw);
+  const cur = await collect();
+  const rows = diff(base, cur, parseFloat($('#tol').value) || 0);
+  render(rows, { combos: Object.keys(cur).length, probes: countProbes(cur) });
+  document.querySelectorAll('button').forEach(b => b.disabled = false);
+};
+
+$('#btn-dl').onclick = () => {
+  const raw = localStorage.getItem(KEY);
+  if (!raw) { alert('Belum ada baseline.'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+  a.download = 'css-baseline.json';
+  a.click();
+};
+
+$('#btn-up').onclick = () => $('#file').click();
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { localStorage.setItem(KEY, r.result); $('#status').textContent = 'baseline dimuat dari file'; };
+  r.readAsText(f);
+};
+
+const saved = localStorage.getItem(KEY);
+if (saved) { try { $('#status').textContent = 'baseline ada — ' + new Date(JSON.parse(saved).at).toLocaleString('id-ID'); } catch {} }
+</script>
+</body>
+</html>

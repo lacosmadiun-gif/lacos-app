@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>CSS Fixture — Lacos</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Stylesheet PRODUKSI — fixture ini sengaja tidak punya CSS sendiri sama sekali,
+     supaya yang diukur benar-benar perilaku app.css.
+
+     Link ditulis lewat document.write, BUKAN tag statis yang href-nya ditukar
+     belakangan. Dua alasan:
+     1. Cache — tanpa token ?_= browser menyajikan app.css lama, dan harness
+        melaporkan "tidak ada selisih" padahal CSS sudah berubah.
+     2. Race — menukar href saat runtime membuat halaman sempat TANPA style;
+        kalau harness mengukur di jeda itu, hasilnya nilai default browser
+        (font-size 16px, warna hitam) dan muncul ratusan selisih palsu.
+     document.write saat parsing membuat stylesheet ini render-blocking biasa,
+     jadi tidak pernah ada jendela tanpa style. -->
+<script>
+  (function () {
+    var b = new URLSearchParams(location.search).get('cssbust');
+    var href = '../assets/app.css' + (b ? '?_=' + encodeURIComponent(b) : '');
+    document.write('<link rel="stylesheet" id="prod-css" href="' + href + '">');
+  })();
+</script>
+<noscript><link rel="stylesheet" href="../assets/app.css"></noscript>
+</head>
+<body>
+<!--
+  FIXTURE REGRESI CSS
+  ===================
+  Halaman ini merender markup nyata (kelas produksi, bukan tiruan) supaya
+  tools/css-regression.html bisa mengukur computed style di berbagai lebar
+  viewport lewat iframe.
+
+  Aturan main:
+  - JANGAN menambahkan CSS di file ini. Kalau butuh style, berarti markupnya
+    belum mencerminkan produksi.
+  - Elemen yang mau diukur diberi data-probe="nama-unik".
+  - Scene dipilih lewat ?scene=... ; lihat SCENES di bawah.
+
+  Menambah cakupan: tambahkan markup + data-probe, lalu perbarui baseline.
+-->
+<script>
+  const SCENE = new URLSearchParams(location.search).get('scene') || 'shell';
+  document.documentElement.dataset.scene = SCENE;
+  // Tema mengikuti param supaya light/dark keduanya bisa diuji.
+  if (new URLSearchParams(location.search).get('theme') === 'light') {
+    document.addEventListener('DOMContentLoaded', () => document.body.classList.add('light'));
+  }
+</script>
+
+<!-- ══ SHELL — dipakai semua scene, meniru struktur index.html ══ -->
+<div class="shell" id="app">
+  <aside class="sidebar" id="sidebar" data-probe="sidebar">
+    <div class="ni on" data-probe="nav-item"><span>Dashboard</span></div>
+    <div class="ni"><span>Penjualan</span></div>
+  </aside>
+
+  <main class="main" data-probe="main">
+    <div class="topbar" data-probe="topbar">
+      <div class="tb-brand" style="display:none" data-probe="tb-brand">
+        <div class="tb-brand-logo"></div>
+        <span class="tb-brand-name">Lacos<span>App</span></span>
+      </div>
+      <span class="tb-page-name">Dashboard</span>
+      <div style="flex:1"></div>
+      <div class="tb-search" data-probe="tb-search"><span>Cari…</span></div>
+      <div class="tb-right" data-probe="tb-right"><button class="tb-icon-btn">≡</button></div>
+    </div>
+
+    <div class="content" data-probe="content">
+      <div class="page on" id="scene-page" data-probe="page-in-content"></div>
+    </div>
+
+    <!-- Halaman DI LUAR .content (katalog/portfolio/blog/media) -->
+    <div class="page" id="scene-page-outside" data-probe="page-outside-content"></div>
+
+    <nav class="bottom-nav" data-probe="bottom-nav">
+      <div class="ni bnav-item" data-probe="bnav-item"><span class="bnav-label" data-probe="bnav-label">Dashboard</span></div>
+      <div class="ni bnav-item"><span class="bnav-label">Timeline</span></div>
+    </nav>
+    <div class="more-menu" data-probe="more-menu">
+      <div class="more-menu-drag"></div>
+      <div class="more-menu-title">Modul</div>
+      <div class="more-menu-grid" data-probe="more-menu-grid">
+        <div class="more-item"><div class="more-item-icon"></div>Keuangan</div>
+        <div class="more-item"><div class="more-item-icon"></div>Produk</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ SCENE: order-modal — #mo-ord mode sheet + timeline-card ══ -->
+<div class="overlay is-sheet timeline-card-mode" id="mo-ord" data-scene="order-modal" style="z-index:20001">
+  <div class="modal od-modal-split" data-probe="od-modal-split">
+    <div class="mhd" data-probe="mhd">
+      <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0">
+        <span class="mtitle" id="mo-ord-num" data-probe="mo-ord-num">INV-2026-0841</span>
+        <span id="mo-ord-badge" style="font-size:10px;padding:2px 10px;border-radius:20px">Produksi</span>
+      </div>
+      <button class="btn-icon">✕</button>
+    </div>
+
+    <div class="od-hero show" data-probe="od-hero">
+      <div class="od-stage-row" data-probe="od-stage-row">
+        <div class="od-stage-node stg-done"><span class="od-stage-dot">✓</span><span class="od-stage-label" data-probe="od-stage-label">Konfirmasi</span></div>
+        <span class="od-stage-line fill"></span>
+        <div class="od-stage-node stg-act"><span class="od-stage-dot">3</span><span class="od-stage-label">Produksi</span></div>
+        <span class="od-stage-line"></span>
+        <div class="od-stage-node"><span class="od-stage-dot">4</span><span class="od-stage-label">Selesai</span></div>
+      </div>
+    </div>
+
+    <div class="od-split" data-probe="od-split">
+      <div class="od-split-main" data-probe="od-split-main">
+
+        <div class="od-snapshot-head" data-probe="od-snapshot-head">
+          <div class="od-snapshot-eyebrow"><span>Kartu timeline</span><span>2 Agu 2026</span></div>
+          <div class="od-snapshot-top" data-probe="od-snapshot-top">
+            <div style="min-width:0">
+              <div class="od-snapshot-name" data-probe="od-snapshot-name">CV Anugerah Jaya</div>
+              <div class="od-snapshot-sub">INV-2026-0841</div>
+            </div>
+            <div class="od-snapshot-badges" data-probe="od-snapshot-badges">
+              <span class="od-snapshot-pill">In Production</span>
+              <span class="od-snapshot-pill warn">Revisi 2x</span>
+            </div>
+          </div>
+          <div class="od-snapshot-grid" data-probe="od-snapshot-grid">
+            <div class="od-snapshot-info" data-probe="od-snapshot-info"><div class="od-snapshot-label">Telepon</div><div class="od-snapshot-val">0813-5544-2210</div></div>
+            <div class="od-snapshot-info"><div class="od-snapshot-label">Deadline</div><div class="od-snapshot-val">12 Agu 2026</div></div>
+            <div class="od-snapshot-info"><div class="od-snapshot-label">Dibuat</div><div class="od-snapshot-val">2 Agu 2026</div></div>
+          </div>
+        </div>
+
+        <!-- od-info-group: target beberapa aturan mobile ber-!important -->
+        <div class="od-info-group" data-probe="od-info-group">
+          <div style="display:flex;align-items:center;gap:8px" data-probe="od-info-group-row1">
+            <div class="od-seg" data-probe="od-seg">
+              <button data-probe="od-seg-btn">Produk</button><button>Material</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" data-probe="od-info-group-row2">
+            <div class="od-rail-kpi"><div class="od-kpi-label">Total</div><div class="od-kpi-val">Rp 12.400.000</div></div>
+            <div class="od-rail-kpi"><div class="od-kpi-label">Sisa</div><div class="od-kpi-val">Rp 4.000.000</div></div>
+          </div>
+          <div class="od-deadline-controls" style="display:grid" data-probe="od-deadline-controls">
+            <div class="dp-wrap" data-probe="dp-wrap">
+              <div class="dp-trigger" data-probe="dp-trigger">
+                <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24"></svg>
+                <span class="dp-val" data-probe="dp-val">12 Agustus 2026</span>
+              </div>
+            </div>
+            <div class="ord-time-wrap" data-probe="ord-time-wrap">
+              <svg class="ord-time-ico" width="14" height="14" viewBox="0 0 24 24"></svg>
+              <button class="ord-time-trigger" data-probe="ord-time-trigger"><span id="ord-deadline-time-label" data-probe="ord-time-label">09:00</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="od-section od-card-section" data-probe="od-card-section">
+          <div class="od-section-title">Checklist</div>
+          <div class="od-check-list"><div class="od-check-row" data-probe="od-check-row"><input type="checkbox"><span class="od-check-title">Potong akrilik</span></div></div>
+        </div>
+
+        <div class="ord-att-row" data-probe="ord-att-row">
+          <span style="cursor:grab">⠿</span>
+          <div style="width:40px;height:40px;border-radius:var(--r-sm);background:var(--bg)"></div>
+          <div style="min-width:0;flex:1" data-probe="ord-att-meta">
+            <div style="font-size:11px;font-weight:600">desain-final-v3.pdf</div>
+            <div style="font-size:10px;color:var(--text3)">Rizal · 02 Agu 14.22</div>
+          </div>
+          <button class="btn-icon">↓</button>
+          <div style="display:flex;gap:4px"><button class="btn-icon">✎</button><button class="btn-icon">🗑</button></div>
+        </div>
+
+        <div class="att-drop" data-probe="att-drop"><span class="att-drop-lbl">Klik, seret, atau paste</span></div>
+      </div>
+
+      <div class="od-split-rail" data-probe="od-split-rail">
+        <div class="od-rail-card od-trello-side-card" data-probe="od-rail-card">
+          <div class="od-section-title">Status</div>
+          <div class="od-rail-kpis" data-probe="od-rail-kpis">
+            <div class="od-rail-kpi" data-probe="od-rail-kpi"><div class="od-kpi-label">Tahap</div><div class="od-kpi-val">In Production</div></div>
+            <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val">12 Agu</div></div>
+          </div>
+        </div>
+        <div class="od-rail-footer od-rail-card" data-probe="od-rail-footer">
+          <div class="od-rail-btns" data-probe="od-rail-btns">
+            <button class="btn btn-ghost btn-sm">SPH</button>
+            <button class="btn btn-ghost btn-sm">SPK</button>
+            <button class="btn btn-ghost btn-sm">Nota</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCENE: modal-biasa — dialog kecil terpusat (bukan sheet) ══ -->
+<div class="overlay" id="mo-kecil" data-scene="modal-biasa" style="z-index:20001">
+  <div class="modal" style="width:420px" data-probe="modal-420">
+    <div class="mhd"><span class="mtitle">Konfirmasi</span></div>
+    <div class="mbd" data-probe="modal-body">
+      <label class="lbl">Nama</label>
+      <input class="inp" value="Contoh" data-probe="inp">
+    </div>
+    <div class="mft" data-probe="mft">
+      <button class="btn btn-ghost" data-probe="btn-ghost">Batal</button>
+      <button class="btn btn-acc" data-probe="btn-acc">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCENE: blog — modal artikel 2 kolom + baris daftar ══ -->
+<div class="overlay" id="mo-article" data-scene="blog" style="z-index:20001">
+  <div class="modal bla-modal" data-probe="bla-modal">
+    <div class="mhd" style="padding:13px 18px"><span class="mtitle">Edit Artikel</span></div>
+    <div class="bla-cols" data-probe="bla-cols">
+      <div class="bla-main" data-probe="bla-main">
+        <input class="bla-title-inp" value="Judul artikel contoh" data-probe="bla-title-inp">
+        <div class="bla-tabs" data-probe="bla-tabs"><button class="bla-tab on">Tulis</button><button class="bla-tab">Pratinjau</button></div>
+        <div class="bla-editor mode-split" data-probe="bla-editor">
+          <textarea class="inp" id="article-konten"></textarea>
+          <div id="article-preview" class="md-preview"></div>
+        </div>
+      </div>
+      <div class="bla-side" data-probe="bla-side">
+        <div class="bla-sec open">
+          <div class="bla-sec-hd">Publikasi</div>
+          <div class="bla-sec-body">
+            <div class="bla-seg" data-probe="bla-seg"><button>Draft</button><button class="on warn">Terjadwal</button><button>Terbit</button></div>
+            <div class="bla-field">
+              <div class="bla-sched-row" data-probe="bla-sched-row">
+                <div class="dp-wrap"><div class="dp-trigger" data-probe="bla-dp-trigger"><span class="dp-val">12 Agustus 2026</span></div></div>
+                <div class="ord-time-wrap"><button class="ord-time-trigger" data-probe="bla-time-trigger"><span>09:00</span></button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mft" style="padding:12px 18px"><button class="btn btn-acc">Simpan</button></div>
+  </div>
+</div>
+
+<script>
+  // Isi halaman sesuai scene. Konten daftar/kartu ditaruh di .page supaya
+  // aturan .content / .main > .page.on ikut terukur.
+  const pageIn = document.getElementById('scene-page');
+  const pageOut = document.getElementById('scene-page-outside');
+
+  const BLOG_LIST = `
+    <div class="ph"><div><div class="ptitle">Blog &amp; Artikel</div><div class="psub">Kelola konten</div></div>
+      <button class="btn btn-acc">+ Tulis</button></div>
+    <div class="bl-statseg" data-probe="bl-statseg">
+      <button class="on"><span class="bl-seg-lbl">Semua</span><span class="bl-seg-val">24</span></button>
+      <button><span class="bl-seg-lbl">Draft</span><span class="bl-seg-val">5</span></button>
+    </div>
+    <div class="bl-filter-bar" data-probe="bl-filter-bar">
+      <button class="bl-fchip on">Semua<span class="bl-fchip-n">24</span></button>
+      <button class="bl-fchip">News<span class="bl-fchip-n">5</span></button>
+    </div>
+    <div class="bl-row is-published" data-probe="bl-row">
+      <div class="bl-cover bl-cover--none">no cover</div>
+      <div class="bl-body">
+        <div class="bl-title" data-probe="bl-title">Panduan Ukuran Signage untuk Ruko 2 Lantai</div>
+        <div class="bl-meta"><span class="bl-badge bl-badge--pub">Published</span><span class="bl-sep">·</span><span>News</span></div>
+        <div class="bl-sum" data-probe="bl-sum">Salah ukur papan nama bikin tulisan tidak terbaca dari seberang jalan. Rumus sederhana untuk menghitung tinggi huruf berdasarkan jarak pandang.</div>
+      </div>
+      <div class="bl-actions"><button class="bl-sw on"></button><button class="bl-icon-btn">✎</button></div>
+    </div>`;
+
+  const DASH = `
+    <div class="ph"><div><div class="ptitle">Dashboard</div><div class="psub">Ringkasan</div></div></div>
+    <div id="dash-blocks" data-probe="dash-blocks">
+      <div class="dash-block" data-block="kpi-omzet" data-probe="dash-block-kpi">
+        <div class="kpi-val" data-probe="kpi-val">Rp 124.000.000</div>
+      </div>
+      <div class="dash-block" data-block="health-stok"><div class="kpi-val">8 item</div></div>
+    </div>
+    <div class="card has-mcards" data-probe="card-has-mcards">
+      <div class="mcard-list" data-probe="mcard-list"><div class="mcard">Kartu</div></div>
+      <div class="tw" data-probe="tw"><table><thead><tr><th>Nama</th><th>Qty</th></tr></thead>
+        <tbody><tr><td>Akrilik 3mm</td><td>12</td></tr></tbody></table></div>
+    </div>
+    <div id="dt-summary-grid" data-probe="dt-summary-grid"><div>A</div><div>B</div></div>
+    <div class="master-summary" data-probe="master-summary"><div class="master-stat">120</div></div>
+    <div class="master-detail-grid" data-probe="master-detail-grid"><div>kiri</div><div>kanan</div></div>`;
+
+  const PENJUALAN = `
+    <div class="ph" data-probe="penjualan-ph"><div><div class="ptitle">Penjualan</div></div>
+      <div data-probe="penjualan-ph-actions"><button class="btn btn-acc">+ Order</button></div></div>
+    <div class="ord-summary" data-probe="ord-summary"><div class="od-summary-strip" data-probe="od-summary-strip"><span>Total 24</span></div></div>
+    <div class="ord-filter-bar" data-probe="ord-filter-bar"><input class="inp" id="ord-srch" data-probe="ord-srch" placeholder="Cari"></div>
+    <div class="peng-filter-bar" data-probe="peng-filter-bar"><button class="btn btn-sm">Filter</button></div>
+    <div class="calc-tab-btn" data-probe="calc-tab-btn"><span data-probe="calc-tab-label">Channel Letter</span></div>`;
+
+  if (SCENE === 'blog') { pageOut.classList.add('on'); pageOut.innerHTML = BLOG_LIST; }
+  else if (SCENE === 'penjualan') { pageIn.innerHTML = PENJUALAN; }
+  else { pageIn.innerHTML = DASH; }
+
+  // Tampilkan hanya overlay milik scene aktif
+  document.querySelectorAll('.overlay[data-scene]').forEach(o => {
+    o.classList.toggle('on', o.dataset.scene === SCENE);
+  });
+
+  // Bukti bahwa app.css benar-benar terpakai. Harness menolak hasil pengukuran
+  // kalau nilai ini false — lebih baik gagal berisik daripada melaporkan
+  // ratusan selisih palsu dari halaman yang belum ber-style.
+  function cssTerpakai() {
+    // --bg hanya ada kalau app.css sudah diterapkan.
+    return !!getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  }
+
+  // Beri tahu harness kalau CSS + font sudah settle — mencegah pengukuran flaky.
+  // JANGAN pakai requestAnimationFrame di sini: iframe harness diposisikan
+  // di luar layar dan tidak meng-compositing, jadi callback rAF tidak pernah
+  // dipanggil dan flag ini tak akan pernah terset.
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    // setTimeout 0 cukup untuk menunggu layout selesai, dan selalu berjalan.
+    setTimeout(() => {
+      document.documentElement.dataset.fixtureCss = cssTerpakai() ? '1' : '0';
+      document.documentElement.dataset.fixtureReady = '1';
+      try { parent.postMessage({ type: 'fixture-ready', scene: SCENE }, '*'); } catch (e) {}
+    }, 0);
+  });
+</script>
+</body>
+</html>

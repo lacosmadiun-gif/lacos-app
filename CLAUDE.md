@@ -193,6 +193,31 @@ Deploy berhasil selama ada:
 
 Jangan investigate atau retry hanya karena pesan ini.
 
+## Regresi CSS — WAJIB sebelum & sesudah menyentuh app.css
+
+`frontend/tools/css-regression.html` mengukur computed style dari
+`frontend/tools/fixture.html` di 5 scene × 2 tema × 12 lebar viewport (lewat
+iframe, supaya media query benar-benar dievaluasi), lalu membandingkannya
+dengan baseline.
+
+```
+Ambil baseline  →  ubah app.css  →  Bandingkan  →  selisih harus 0
+```
+
+Kalau perubahannya memang disengaja mengubah tampilan, ambil baseline baru
+setelah hasilnya diperiksa. Baseline disimpan di localStorage — artefak lokal,
+jangan di-commit (beberapa MB).
+
+**Kenapa ini ada:** analisis statis CSS di repo ini tidak bisa dipercaya.
+`index.html` punya 663 inline `style=` dan template JS punya ~2.500 lagi;
+inline style mengalahkan aturan CSS apa pun tanpa `!important`, berapa pun
+spesifisitasnya. Pernah terjadi: analisis statis menyimpulkan 80 `!important`
+aman dihapus, harness ini menemukan 54 regresi nyata.
+
+**Menambah cakupan:** tambahkan markup ber-`data-probe="nama"` di
+`fixture.html`. Jangan menulis CSS di fixture — kalau butuh, berarti markupnya
+belum mencerminkan produksi.
+
 ## URLs
 | | URL |
 |---|---|
