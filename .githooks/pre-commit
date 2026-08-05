@@ -1,0 +1,26 @@
+#!/bin/sh
+# Ratchet utang CSS — mencegah inline style & !important bertambah.
+#
+# TIDAK aktif secara default. Aktifkan sekali per clone:
+#   git config core.hooksPath .githooks
+# Nonaktifkan lagi:
+#   git config --unset core.hooksPath
+#
+# Lewati sekali kalau memang perlu:
+#   SKIP_CSS_DEBT=1 git commit ...
+
+if [ -n "$SKIP_CSS_DEBT" ]; then
+  exit 0
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node tidak ditemukan, ratchet utang CSS dilewati."
+  exit 0
+fi
+
+node frontend/tools/css-debt.js || {
+  echo ""
+  echo "Commit dibatalkan oleh ratchet utang CSS."
+  echo "Lewati sekali dengan: SKIP_CSS_DEBT=1 git commit ..."
+  exit 1
+}

@@ -218,6 +218,36 @@ aman dihapus, harness ini menemukan 54 regresi nyata.
 `fixture.html`. Jangan menulis CSS di fixture — kalau butuh, berarti markupnya
 belum mencerminkan produksi.
 
+## Ratchet utang CSS
+
+```bash
+node frontend/tools/css-debt.js            # periksa — exit 1 kalau utang naik
+node frontend/tools/css-debt.js --update   # kencangkan anggaran setelah utang turun
+```
+
+Anggaran ada di `frontend/tools/css-debt-budget.json`. **Angkanya hanya boleh
+turun.** Baseline 2026-08-05:
+
+| metrik | jumlah |
+|---|---|
+| inline `style=` di `index.html` | 663 |
+| inline `style=` di `modules/**.js` | 2502 |
+| `!important` di `app.css` | 96 |
+| kondisi lebar unik di `@media` | 10 |
+| blok `@media` | 15 |
+
+Migrasi ~3.000 inline style bukan pekerjaan sekali jalan; yang realistis adalah
+menahan angkanya lalu menurunkannya sambil merapikan modul satu per satu.
+Aturannya: **pakai kelas di `app.css`, bukan atribut `style=`.**
+
+Penegakan otomatis lewat git hook (opt-in, sekali per clone):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Lewati sekali kalau perlu: `SKIP_CSS_DEBT=1 git commit ...`
+
 ## URLs
 | | URL |
 |---|---|

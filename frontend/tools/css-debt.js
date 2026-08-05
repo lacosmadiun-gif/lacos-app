@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+/**
+ * RATCHET UTANG CSS
+ * =================
+ * Menghitung metrik utang styling dan membandingkannya dengan anggaran di
+ * css-debt-budget.json. Keluar dengan kode 1 kalau ada metrik yang NAIK.
+ *
+ *   node frontend/tools/css-debt.js            # periksa
+ *   node frontend/tools/css-debt.js --update   # tulis angka sekarang jadi anggaran baru
+ *
+ * Kenapa ada: migrasi ~3.000 inline style bukan pekerjaan sekali jalan. Yang
+ * realistis adalah memastikan angkanya tidak bertambah, lalu menurunkannya
+ * sambil merapikan modul satu per satu. Tanpa ini, tiap modul baru menambah
+ * utang lebih cepat daripada yang dilunasi.
+ *
+ * Angka di sini SENGAJA kasar (regex, bukan parser). Nilainya ada pada trennya,
+ * bukan ketepatan absolutnya — yang penting cara hitungnya konsisten.
+ * Tanpa dependensi: frontend belum punya package.json.
+ */
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');            // frontend/
+const BUDGET = path.join(__dirname, 'css-debt-budget.json');
+
+/** Kumpulkan file .js di modules/ (tools/ sengaja TIDAK dihitung — itu perkakas,
+ *  bukan kode produk, dan fixture memang berisi markup contoh). */
+function jsModules(dir, acc = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) jsModules(p, acc);
+    else if (e.name.endsWith('.js')) acc.push(p);
+  }
+  return acc;
+}
+
+const read = f => fs.readFileSync(f, 'utf8');
+const count = (s, re) => (s.match(re) || []).length;
+
+function ukur() {
+  const indexHtml = read(path.join(ROOT, 'index.html'));
+  const appCss = read(path.join(ROOT, 'assets', 'app.css'));
+  const modul = jsModules(path.join(ROOT, 'modules'));
+  const jsSrc = modul.map(read).join('\n');
+
+  // Breakpoint = kondisi lebar yang berbeda di @media, bukan jumlah bloknya.
+  // Menggabungkan blok tidak menurunkan angka ini; menyatukan skala-nya iya.
+  const kondisi = appCss.match(/@media[^{]+/g) || [];
+  const lebar = new Set();
+  for (const k of kondisi) {
+    for (const m of k.matchAll(/(min|max)-width:\s*([\d.]+)px/g)) lebar.add(m[1] + ':' + m[2]);
+  }
+
+  return {
+    'inline-style-html': count(indexHtml, /style="/g),
+    'inline-style-js': count(jsSrc, /style="/g),
+    'important-css': count(appCss, /!important/g),
+    'breakpoint-unik': lebar.size,
+    'media-query-blok': kondisi.length,
+  };
+}
+
+const LABEL = {
+  'inline-style-html': 'inline style di index.html',
+  'inline-style-js': 'inline style di modules/**.js',
+  'important-css': '!important di app.css',
+  'breakpoint-unik': 'kondisi lebar unik di @media',
+  'media-query-blok': 'blok @media',
+};
+
+const sekarang = ukur();
+
+if (process.argv.includes('--update')) {
+  fs.writeFileSync(BUDGET, JSON.stringify({
+    catatan: 'Anggaran utang CSS. Angka hanya boleh TURUN. Perbarui dengan: node frontend/tools/css-debt.js --update',
+    diperbarui: new Date().toISOString().slice(0, 10),
+    anggaran: sekarang,
+  }, null, 2) + '\n');
+  console.log('Anggaran diperbarui:');
+  for (const k of Object.keys(sekarang)) console.log(`  ${LABEL[k].padEnd(34)} ${sekarang[k]}`);
+  process.exit(0);
+}
+
+if (!fs.existsSync(BUDGET)) {
+  console.error('css-debt-budget.json belum ada. Jalankan dengan --update untuk membuatnya.');
+  process.exit(1);
+}
+
+const { anggaran } = JSON.parse(read(BUDGET));
+const naik = [], turun = [];
+
+for (const k of Object.keys(sekarang)) {
+  const batas = anggaran[k];
+  if (batas === undefined) { naik.push([k, '(baru)', sekarang[k]]); continue; }
+  if (sekarang[k] > batas) naik.push([k, batas, sekarang[k]]);
+  else if (sekarang[k] < batas) turun.push([k, batas, sekarang[k]]);
+}
+
+console.log('Utang CSS:');
+for (const k of Object.keys(sekarang)) {
+  const batas = anggaran[k];
+  const tanda = sekarang[k] > batas ? 'NAIK' : sekarang[k] < batas ? 'turun' : 'tetap';
+  console.log(`  ${LABEL[k].padEnd(34)} ${String(sekarang[k]).padStart(5)}  (anggaran ${batas}, ${tanda})`);
+}
+
+if (turun.length) {
+  console.log('\nAda metrik yang turun — kencangkan anggarannya:');
+  console.log('  node frontend/tools/css-debt.js --update');
+}
+
+if (naik.length) {
+  console.error('\nGAGAL — utang CSS bertambah:');
+  for (const [k, batas, kini] of naik) console.error(`  ${LABEL[k] || k}: ${batas} -> ${kini}`);
+  console.error('\nPakai kelas di app.css, bukan atribut style=. Kalau penambahan ini memang');
+  console.error('disengaja dan tak terhindarkan, perbarui anggaran secara eksplisit.');
+  process.exit(1);
+}
+
+console.log('\nOK — utang CSS tidak bertambah.');
