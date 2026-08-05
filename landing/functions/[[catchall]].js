@@ -418,6 +418,47 @@ async function renderArticle(slug) {
   return html;
 }
 
+// Suntik 4 kartu artikel terbaru ke section "Media & Updates" di homepage
+// (id="home-media-featured" / "home-media-sidebar") — section ini normalnya
+// diisi client-JS (renderMediaHome() di index.html), jadi bot yang gak
+// nunggu render JS gak pernah lihat link ke artikel dari homepage sama
+// sekali. Homepage itu halaman paling sering di-crawl, jadi link artikel
+// baru di sini bantu dia lebih cepat "ditemukan" Google dibanding cuma
+// numpang lewat /media.
+async function injectHomeMediaCards(html) {
+  try {
+    const res = await fetch(`${WORKER_API}/public/articles`);
+    if (!res.ok) return html;
+    const items = await res.json();
+    if (!Array.isArray(items) || !items.length) return html;
+
+    const f = items[0];
+    const featuredHtml = `<a class="media-feat-card" href="${BASE}/media/${esc(f.slug)}">
+      ${f.foto_cover ? `<img src="${esc(f.foto_cover)}" alt="${esc(f.judul)}" loading="lazy" decoding="async">` : ''}
+      <div class="media-feat-info">
+        <span class="media-cat">${esc(f.kategori || 'News')}</span>
+        <h3>${esc(f.judul)}</h3>
+        <p>${esc(f.ringkasan || '')}</p>
+      </div>
+    </a>`;
+
+    const sidebarHtml = items.slice(1, 4).map(a => `
+      <a class="side-news-item" href="${BASE}/media/${esc(a.slug)}">
+        ${a.foto_cover ? `<img src="${esc(a.foto_cover)}" alt="${esc(a.judul)}" loading="lazy" decoding="async">` : ''}
+        <div class="side-news-info">
+          <h4>${esc(a.judul)}</h4>
+          <span>${esc(a.kategori || 'Artikel')}</span>
+        </div>
+      </a>`).join('');
+
+    return html
+      .replace('<div id="home-media-featured"></div>', `<div id="home-media-featured">${featuredHtml}</div>`)
+      .replace('<div class="side-news" id="home-media-sidebar"></div>', `<div class="side-news" id="home-media-sidebar">${sidebarHtml}</div>`);
+  } catch (e) {
+    return html;
+  }
+}
+
 // ── PRE-RENDER: MEDIA LISTING ────────────────────────────────────────────────
 async function renderMedia() {
   const res = await fetch(`${WORKER_API}/public/articles`);
@@ -734,6 +775,29 @@ export async function onRequest({ request, env }) {
   const ua = request.headers.get('User-Agent') || '';
   if (isBot(ua)) {
     try {
+      // Homepage: suntik link artikel terbaru (lihat injectHomeMediaCards)
+      // biar bot dapat link ke artikel langsung dari halaman paling sering
+      // di-crawl, tanpa perlu nunggu render JS.
+      if (path === '/') {
+        const homeRequest = new Request(new URL('/index.html', request.url).toString(), {
+          headers: request.headers,
+          method: request.method,
+        });
+        const homeRes = await env.ASSETS.fetch(homeRequest);
+        let html = await homeRes.text();
+        html = await injectHomeMediaCards(html);
+        html = applySpaMeta(html, '/');
+        return new Response(html, {
+          status: homeRes.status,
+          headers: {
+            'Content-Type': 'text/html;charset=utf-8',
+            'X-Prerendered': 'home',
+            'X-Robots-Tag': 'index, follow',
+            'Cache-Control': 'public,max-age=1800,stale-while-revalidate=3600',
+          },
+        });
+      }
+
       // Artikel: /media/:slug
       const articleMatch = path.match(/^\/media\/([^/]+)$/);
       if (articleMatch) {
