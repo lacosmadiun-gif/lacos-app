@@ -96,8 +96,53 @@ export function createMediaHandler({ ok, err }) {
       uploaded: o.uploaded,
       ocr_text: o.customMetadata?.ocr || '',
     }));
+
+    // Sort files by uploaded date descending (terbaru paling atas)
+    files.sort((a, b) => new Date(b.uploaded || 0) - new Date(a.uploaded || 0));
+
     return ok({ files, truncated: listed.truncated, cursor: listed.cursor || null }, origin);
   }
 
-  return { handleMediaUpload, handleMediaDelete, handleMediaList };
+  async function handleMediaReindexOcr(request, env, origin, ctx) {
+    if (!env.MEDIA_BUCKET || !env.AI) return err('MEDIA_BUCKET atau Workers AI tidak tersedia', 500, origin);
+    const listed = await env.MEDIA_BUCKET.list({ limit: 100, include: ['customMetadata'] });
+    const targets = listed.objects.filter(o => {
+      const ext = o.key.split('.').pop().toLowerCase();
+      return ['jpg', 'jpeg', 'png', 'webp'].includes(ext) && !o.customMetadata?.ocr;
+    });
+
+    const runReindex = async () => {
+      let indexedCount = 0;
+      for (const o of targets) {
+        try {
+          const obj = await env.MEDIA_BUCKET.get(o.key);
+          if (!obj) continue;
+          const buffer = await obj.arrayBuffer();
+          const aiRes = await env.AI.run('@cf/baidu/duocr', { image: Array.from(new Uint8Array(buffer)) });
+          const lines = Array.isArray(aiRes?.lines) ? aiRes.lines.map(l => l.text) : (aiRes?.text ? [aiRes.text] : []);
+          const ocrText = lines.join(' ').trim();
+          if (ocrText) {
+            await env.MEDIA_BUCKET.put(o.key, buffer, {
+              httpMetadata: o.httpMetadata,
+              customMetadata: { ...(o.customMetadata || {}), ocr: ocrText.slice(0, 1024) },
+            });
+            indexedCount++;
+          }
+        } catch (e) {
+          console.error('OCR reindex error:', o.key, e);
+        }
+      }
+      return indexedCount;
+    };
+
+    if (ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(runReindex());
+      return ok({ message: `Proses OCR media lama (${targets.length} gambar) berjalan di background`, total: targets.length }, origin);
+    } else {
+      const indexed = await runReindex();
+      return ok({ total: targets.length, indexed }, origin);
+    }
+  }
+
+  return { handleMediaUpload, handleMediaDelete, handleMediaList, handleMediaReindexOcr };
 }

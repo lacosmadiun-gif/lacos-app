@@ -395,7 +395,7 @@ const handleAttendance = createAttendanceHandler({
 
 const handleAdmsPush = createAdmsPushHandler({ sbFetch });
 
-const { handleMediaUpload, handleMediaDelete, handleMediaList } = createMediaHandler({ ok, err });
+const { handleMediaUpload, handleMediaDelete, handleMediaList, handleMediaReindexOcr } = createMediaHandler({ ok, err });
 const { handlePortfolio }     = createPortfolioHandler({ sbFetch, ok, err });
 const { handleArticles, publishScheduledArticles } = createArticlesHandler({ sbFetch, ok, err });
 const { handlePdfTemplates }  = createPdfTemplatesHandler({ sbFetch, ok, err });
@@ -2760,6 +2760,11 @@ ${portfolioUrls}
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
       return handleMediaList(request, env, origin);
+    }
+    if (path === '/media/reindex-ocr' && request.method === 'POST') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      return handleMediaReindexOcr(request, env, origin, ctx);
     }
 
     // ── BRAND LOGOS (protected) ──────────────────────────────────────────────

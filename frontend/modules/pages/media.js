@@ -103,7 +103,7 @@
               rMediaScrubber([]);
               return;
             }
-            // Build groups
+            // Build groups (Sorted newest month first)
             const groups = [], groupMap = {};
             for (const f of filtered) {
               const d = f.uploaded ? new Date(f.uploaded) : null;
@@ -115,6 +115,7 @@
               }
               groupMap[ym].files.push(f);
             }
+            groups.sort((a, b) => b.ym.localeCompare(a.ym));
             let html = '';
             for (const g of groups) {
               html += `<div class="media-date-header" id="media-group-${g.ym}" data-media-group="${g.ym}">${g.label} <span style="font-weight:400;color:var(--text3)">(${g.files.length})</span></div>`;
@@ -123,6 +124,17 @@
             grid.innerHTML = html;
             rMediaScrubber(groups);
             setTimeout(_mediaUpdateScrubberLine, 80);
+          }
+
+          async function reindexMediaOcr() {
+            try {
+              toast('Memulai proses ekstraksi OCR gambar lama...');
+              const data = await api('POST', '/media/reindex-ocr');
+              toast(data.message || 'Proses OCR media lama berjalan di background');
+              setTimeout(loadMedia, 3000);
+            } catch (e) {
+              toast('Gagal reindex OCR: ' + (e.message || 'Error'), 'error');
+            }
           }
 
           function setMediaQ(val) {
