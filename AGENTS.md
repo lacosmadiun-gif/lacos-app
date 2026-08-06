@@ -36,7 +36,15 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Desktop webapp Pages project `database-app-csk` is also connected to GitHub auto deploy from `main`.
 - Landing SEO/article route fixes were pushed and verified on 2026-06-02.
 - Worker deploy remains manual via Wrangler; all other layers auto-deploy from `main`.
-- Mobile project was scrapped 2026-07-23; repo is desktop webapp only now.
+- The separate **native mobile app** project was scrapped 2026-07-23. That is
+  the only thing that was scrapped. This repo is one **responsive** web app —
+  it is NOT desktop-only. The phone layout is first-class: sheet-style modals,
+  `.mcard` list views, and a large `@media (--sampai-hp)` block all exist for
+  it, and `frontend/styles/` is being converted to mobile-first. Read
+  "Frontend CSS" below before touching any CSS.
+  (This line used to read "repo is desktop webapp only now", which is read
+  first by every agent and steered at least one into shipping 41 `!important`
+  worth of desktop-first mobile overrides. Do not shorten it back.)
 - Supabase active migrations in `supabase/migrations/` are production-history aligned; local-only legacy migrations live in `supabase/local-only-migrations/`.
 - Production RLS hardening is already applied for backend-owned public tables; browser Supabase roles should not be reopened unless a direct browser Supabase client requirement is proven.
 - Production DB cleanup has removed duplicate task/deadline indexes, fixed `update_updated_at_column` function search path, fixed finance RLS initplan policies, and removed permissive backend-owned table policies from linked advisor. Linked advisor currently only reports `auth_leaked_password_protection`, which is a Supabase Auth dashboard setting.
@@ -122,6 +130,41 @@ git diff --cached --stat
 - No emoji in UI labels, badges, buttons, sidebar, placeholders, or warnings.
 - Use flat SVG icons with `currentColor`.
 - Do not add decorative UI work unrelated to the task.
+
+## Frontend CSS
+
+**`frontend/assets/app.css` is a BUILD ARTIFACT.** Edit `frontend/styles/`,
+then `cd frontend && npm run css`. Editing `assets/app.css` directly works
+until the next build silently overwrites it. CI fails the build if the two
+are out of sync.
+
+**Write mobile-first.** Base rule = narrowest state, enhance upward with
+`min-width` (`@media (--dari-tablet)`, `@media (--dari-desktop)`). Do NOT
+write a desktop base and override it in a `max-width` block.
+
+That is not a style preference — it is the direct cause of nearly every
+`!important` in this file. A `max-width` override has to beat the base rule,
+and the reflex is to reach for `!important` even when plain cascade order
+already wins. Measured: of 41 `!important` added this way in two commits,
+**38 were beating nothing at all**.
+
+Before committing CSS:
+
+```bash
+cd frontend && npm run css
+node frontend/tools/css-debt.js          # ratchet — angka hanya boleh turun
+```
+
+Enable the hook once per clone so this runs automatically:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Visual changes must be checked with `frontend/tools/css-regression.html`
+(take a baseline before, compare after). Full detail, including the utility
+layer and the table/inline codemods: `frontend/styles/README.md` and the CSS
+sections of `CLAUDE.md`.
 
 ## Local Dev Quick Facts
 

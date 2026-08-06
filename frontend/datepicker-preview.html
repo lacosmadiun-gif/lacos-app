@@ -266,6 +266,42 @@
     <div class="demo-out" id="dpr-out">from: — | to: —</div>
   </div>
 
+  <!-- ── Dropdown Time Picker Demo Block ── -->
+  <div class="demo-block">
+    <div class="demo-lbl">3. Time Picker (Model Dropdown Single)</div>
+    <div class="tp-wrap" id="tp1">
+      <div class="tp-trigger" id="tp1-trigger" onclick="_tpToggle('tp1')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tp-ico"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span class="tp-val ph" id="tp1-label">Pilih jam</span>
+        <button class="tp-clear-btn" onclick="_tpClearInline(event,'tp1')" tabindex="-1">✕</button>
+      </div>
+    </div>
+    <div class="demo-out" id="tp1-out">sel: —</div>
+  </div>
+
+  <!-- ── Time Range Picker Demo Block ── -->
+  <div class="demo-block">
+    <div class="demo-lbl">4. Time Range Picker (Jam Masuk & Pulang)</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="tp-wrap" id="tpr-from">
+        <div class="tp-trigger" id="tpr-from-trigger" onclick="_tpToggle('tpr-from')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tp-ico"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="tp-val ph" id="tpr-from-label">Jam Masuk</span>
+          <button class="tp-clear-btn" onclick="_tpClearInline(event,'tpr-from')" tabindex="-1">✕</button>
+        </div>
+      </div>
+      <span class="dp-range-sep">—</span>
+      <div class="tp-wrap" id="tpr-to">
+        <div class="tp-trigger" id="tpr-to-trigger" onclick="_tpToggle('tpr-to')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tp-ico"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="tp-val ph" id="tpr-to-label">Jam Pulang</span>
+          <button class="tp-clear-btn" onclick="_tpClearInline(event,'tpr-to')" tabindex="-1">✕</button>
+        </div>
+      </div>
+    </div>
+    <div class="demo-out" id="tpr-out">from: — | to: —</div>
+  </div>
+
 </div>
 
 <script>
@@ -511,12 +547,263 @@ function applyPreset(i) {
 }
 
 /* ── Close on outside click ── */
-document.addEventListener('click', e=>{ if(!e.target.closest('.dp-wrap')) dpCloseAll(); });
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.dp-wrap')) dpCloseAll();
+  if(!e.target.closest('.tp-wrap') && !e.target.closest('#tp-pop')) _tpClose();
+});
 
-/* ── Bootstrap ── */
+/* ── Bootstrap DatePicker ── */
 dpInit('dp1');
 dpInit('dpr-from', {isRange:true});
 dpInit('dpr-to',   {isRange:true});
+
+/* ── TimePicker Model Dropdown Core ── */
+const _TP = {};
+
+function tpInit(id, opts = {}) {
+  _TP[id] = {
+    hr: opts.defaultHr || '08',
+    min: opts.defaultMin || '00',
+    sel: opts.defaultVal || null,
+    ph: opts.ph || 'Pilih jam',
+    step: opts.step || 5,
+    presets: opts.presets || ['08:00', '12:00', '13:00', '17:00'],
+    onChange: opts.onChange || null
+  };
+  _tpSyncLabel(id, _TP[id].sel);
+}
+
+function _tpGetPop() {
+  let pop = document.getElementById('tp-pop');
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.id = 'tp-pop';
+    pop.className = 'tp-pop';
+    pop.innerHTML = `
+      <div class="tp-hdr">
+        <span class="tp-title">Pilih Waktu</span>
+        <span class="tp-val-preview" id="tp-preview">08:00</span>
+      </div>
+      <div class="tp-presets" id="tp-presets"></div>
+      <div class="tp-body">
+        <div class="tp-col">
+          <div class="tp-col-lbl">Jam</div>
+          <div class="tp-col-list" id="tp-hrs"></div>
+        </div>
+        <div class="tp-colon">:</div>
+        <div class="tp-col">
+          <div class="tp-col-lbl">Menit</div>
+          <div class="tp-col-list" id="tp-mins"></div>
+        </div>
+      </div>
+      <div class="tp-foot">
+        <button class="btn btn-g btn-sm" onclick="_tpPickNow()" style="padding:4px 8px;font-size:11px;background:var(--card2);border:1px solid var(--border);color:var(--text2);border-radius:6px;cursor:pointer">Sekarang</button>
+        <div class="tp-foot-r" style="display:flex;gap:6px">
+          <button class="btn btn-g btn-sm" onclick="_tpClose()" style="padding:4px 10px;font-size:11px;background:var(--card2);border:1px solid var(--border);color:var(--text2);border-radius:6px;cursor:pointer">Batal</button>
+          <button class="btn btn-p btn-sm" onclick="_tpConfirm()" style="padding:4px 12px;font-size:11px;background:var(--acc);border:none;color:#fff;font-weight:700;border-radius:6px;cursor:pointer">Pilih</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(pop);
+  }
+  return pop;
+}
+
+let _tpActiveId = null;
+
+function _tpToggle(id) {
+  if (_tpActiveId === id) { _tpClose(); } else { _tpOpen(id); }
+}
+
+function _tpOpen(id) {
+  _tpClose();
+  dpCloseAll();
+  _tpActiveId = id;
+  const s = _TP[id];
+  if (!s) return;
+
+  const trigger = document.getElementById(id + '-trigger') || document.getElementById(id);
+  if (!trigger) return;
+  trigger.classList.add('open');
+
+  const pop = _tpGetPop();
+
+  const presetsEl = document.getElementById('tp-presets');
+  if (s.presets && s.presets.length) {
+    presetsEl.style.display = 'flex';
+    presetsEl.innerHTML = s.presets.map(p => `<button class="tp-preset-chip" onclick="_tpApplyPreset('${p}')">${p}</button>`).join('');
+  } else {
+    presetsEl.style.display = 'none';
+  }
+
+  let curH = s.hr || '08';
+  let curM = s.min || '00';
+  if (s.sel && s.sel.includes(':')) {
+    const [h, m] = s.sel.split(':');
+    curH = String(h).padStart(2, '0');
+    curM = String(m).padStart(2, '0');
+  }
+
+  const hrsEl = document.getElementById('tp-hrs');
+  let hHtml = '';
+  for (let i = 0; i < 24; i++) {
+    const val = String(i).padStart(2, '0');
+    const selClass = val === curH ? ' sel' : '';
+    hHtml += `<div class="tp-item${selClass}" data-h="${val}" onclick="_tpSelectH('${val}')">${val}</div>`;
+  }
+  hrsEl.innerHTML = hHtml;
+
+  const minsEl = document.getElementById('tp-mins');
+  let mHtml = '';
+  const step = s.step || 5;
+  for (let i = 0; i < 60; i += step) {
+    const val = String(i).padStart(2, '0');
+    const selClass = val === curM ? ' sel' : '';
+    mHtml += `<div class="tp-item${selClass}" data-m="${val}" onclick="_tpSelectM('${val}')">${val}</div>`;
+  }
+  minsEl.innerHTML = mHtml;
+
+  _tpUpdatePreview(curH, curM);
+
+  const rect = trigger.getBoundingClientRect();
+  pop.style.top = (rect.bottom + 6) + 'px';
+  pop.style.left = rect.left + 'px';
+  pop.classList.add('tp-open', 'open');
+
+  // Auto scroll to selected items
+  setTimeout(() => {
+    const hSel = hrsEl.querySelector('.tp-item.sel');
+    if (hSel) hrsEl.scrollTop = hSel.offsetTop - hrsEl.offsetTop - 40;
+    const mSel = minsEl.querySelector('.tp-item.sel');
+    if (mSel) minsEl.scrollTop = mSel.offsetTop - minsEl.offsetTop - 40;
+  }, 10);
+}
+
+function _tpSelectH(h) {
+  if (!_tpActiveId) return;
+  _TP[_tpActiveId].hr = h;
+  document.querySelectorAll('#tp-hrs .tp-item').forEach(el => {
+    el.classList.toggle('sel', el.getAttribute('data-h') === h);
+  });
+  _tpUpdatePreview(h, _TP[_tpActiveId].min || '00');
+}
+
+function _tpSelectM(m) {
+  if (!_tpActiveId) return;
+  _TP[_tpActiveId].min = m;
+  document.querySelectorAll('#tp-mins .tp-item').forEach(el => {
+    el.classList.toggle('sel', el.getAttribute('data-m') === m);
+  });
+  _tpUpdatePreview(_TP[_tpActiveId].hr || '08', m);
+}
+
+function _tpUpdatePreview(h, m) {
+  const prev = document.getElementById('tp-preview');
+  if (prev) prev.textContent = `${h}:${m}`;
+}
+
+function _tpApplyPreset(timeStr) {
+  if (!_tpActiveId || !timeStr) return;
+  const [h, m] = timeStr.split(':');
+  _TP[_tpActiveId].hr = String(h).padStart(2, '0');
+  _TP[_tpActiveId].min = String(m).padStart(2, '0');
+  _tpSelectH(String(h).padStart(2, '0'));
+  _tpSelectM(String(m).padStart(2, '0'));
+}
+
+function _tpPickNow() {
+  const d = new Date();
+  const h = String(d.getHours()).padStart(2, '0');
+  const m = String(Math.floor(d.getMinutes() / 5) * 5).padStart(2, '0');
+  _tpApplyPreset(`${h}:${m}`);
+}
+
+function _tpConfirm() {
+  if (!_tpActiveId) return;
+  const id = _tpActiveId;
+  const s = _TP[id];
+  const val = `${s.hr || '08'}:${s.min || '00'}`;
+  s.sel = val;
+
+  const hidden = document.getElementById(id);
+  if (hidden && hidden.tagName === 'INPUT') hidden.value = val;
+
+  _tpSyncLabel(id, val);
+  if (s.onChange) s.onChange(val);
+  _tpClose();
+}
+
+function _tpClose() {
+  if (_tpActiveId) {
+    const tr = document.getElementById(_tpActiveId + '-trigger') || document.getElementById(_tpActiveId);
+    if (tr) tr.classList.remove('open');
+    _tpActiveId = null;
+  }
+  const pop = document.getElementById('tp-pop');
+  if (pop) pop.classList.remove('tp-open', 'open');
+}
+
+function _tpSyncLabel(id, timeStr) {
+  const tr = document.getElementById(id + '-trigger') || document.getElementById(id);
+  const lbl = document.getElementById(id + '-label');
+  if (!tr) return;
+
+  if (timeStr) {
+    tr.classList.add('has-val');
+    if (lbl) {
+      lbl.textContent = timeStr;
+      lbl.classList.remove('ph');
+    }
+  } else {
+    tr.classList.remove('has-val');
+    if (lbl) {
+      lbl.textContent = (_TP[id] || {}).ph || 'Pilih jam';
+      lbl.classList.add('ph');
+    }
+  }
+}
+
+function tpClear(id) {
+  if (_TP[id]) {
+    _TP[id].sel = null;
+    const hidden = document.getElementById(id);
+    if (hidden && hidden.tagName === 'INPUT') hidden.value = '';
+    _tpSyncLabel(id, null);
+    if (_TP[id].onChange) _TP[id].onChange(null);
+  }
+}
+
+function _tpClearInline(e, id) {
+  e.stopPropagation();
+  tpClear(id);
+}
+
+/* ── Bootstrap TimePicker ── */
+tpInit('tp1', {
+  ph: 'Pilih jam',
+  onChange: v => {
+    const out = document.getElementById('tp1-out');
+    if (out) out.textContent = 'sel: ' + (v || '—');
+  }
+});
+
+const _TPR = { from: null, to: null };
+function updateTprOut() {
+  const out = document.getElementById('tpr-out');
+  if (out) out.textContent = `from: ${_TPR.from || '—'} | to: ${_TPR.to || '—'}`;
+}
+
+tpInit('tpr-from', {
+  ph: 'Jam Masuk',
+  presets: ['07:30', '08:00', '08:30', '09:00'],
+  onChange: v => { _TPR.from = v; updateTprOut(); }
+});
+
+tpInit('tpr-to', {
+  ph: 'Jam Pulang',
+  presets: ['16:00', '16:30', '17:00', '17:30', '18:00'],
+  onChange: v => { _TPR.to = v; updateTprOut(); }
+});
 </script>
 </body>
 </html>

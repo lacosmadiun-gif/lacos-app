@@ -74,6 +74,42 @@ function inlineStatis(src) {
  *  pernah terjadi dan memicu kegagalan palsu. */
 const tanpaKomentar = css => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
+/** Hitung !important yang berada di dalam blok @media ber-`max-width`.
+ *
+ *  Ini metrik yang paling langsung menunjuk polanya, bukan cuma akibatnya.
+ *  Menulis desktop-first berarti menimpa aturan dasar di dalam blok
+ *  `max-width`, dan di situlah refleks menambahkan !important muncul — sering
+ *  kali tanpa ada yang perlu dikalahkan, karena blok @media berada di akhir
+ *  file dan urutan cascade sudah menyelesaikannya.
+ *
+ *  Diukur dengan melacak kedalaman kurung, bukan regex per baris: blok @media
+ *  bisa bersarang dan satu baris bisa memuat beberapa kurung. Versi kasar
+ *  yang cuma melihat baris memberi angka yang salah — sudah dicoba. */
+function importantDiMaxWidth(css) {
+  let n = 0;
+  const tumpukan = [];          // true = blok @media ini punya max-width
+  let i = 0;
+  while (i < css.length) {
+    const c = css[i];
+    if (c === '@' && css.startsWith('@media', i)) {
+      const buka = css.indexOf('{', i);
+      if (buka === -1) break;
+      tumpukan.push({ media: true, maxWidth: /max-width/.test(css.slice(i, buka)) });
+      i = buka + 1;
+      continue;
+    }
+    if (c === '{') { tumpukan.push({ media: false, maxWidth: false }); i++; continue; }
+    if (c === '}') { tumpukan.pop(); i++; continue; }
+    if (c === '!' && css.startsWith('!important', i)) {
+      if (tumpukan.some(t => t.media && t.maxWidth)) n++;
+      i += 10;
+      continue;
+    }
+    i++;
+  }
+  return n;
+}
+
 function ukur() {
   const indexHtml = read(path.join(ROOT, 'index.html'));
   // Diukur dari HASIL BUILD, bukan styles/. Di sumber, breakpoint ditulis
@@ -109,6 +145,10 @@ function ukur() {
     'inline-style-html': inlineStatis(indexHtml),
     'inline-style-js': inlineStatis(jsSrc),
     'important-css': count(appCss, /!important/g),
+    // Sub-himpunan 'important-css' yang paling menunjuk sebabnya. Sengaja
+    // dihitung terpisah supaya pesan gagalnya bisa spesifik: bukan "angka
+    // naik", tapi "kamu menimpa di blok max-width".
+    'important-di-max-width': importantDiMaxWidth(appCss),
     'breakpoint-ambang': ambang.size,
     // Bukan utang CSS — pagar arah sebaliknya. Template PDF harus berdiri
     // sendiri, jadi var() di sana justru yang tidak boleh bertambah.
@@ -120,6 +160,7 @@ const LABEL = {
   'inline-style-html': 'inline style di index.html',
   'inline-style-js': 'inline style di modules/**.js',
   'important-css': '!important di app.css',
+  'important-di-max-width': '  — di antaranya, di blok max-width',
   'breakpoint-ambang': 'ambang breakpoint (min/max digabung)',
   'var-di-template-pdf': 'var() di template PDF',
 };
@@ -164,11 +205,58 @@ if (turun.length) {
   console.log('  node frontend/tools/css-debt.js --update');
 }
 
+/** Pesan gagal adalah SATU-SATUNYA dokumentasi yang terbaca tepat saat
+ *  kesalahannya dibuat. Karena itu ia menjelaskan cara memperbaiki, bukan
+ *  cuma melaporkan angka — CLAUDE.md sudah memuat aturan mobile-first jauh
+ *  sebelum 41 !important itu masuk, dan itu tidak menolong siapa pun. */
+const SARAN = {
+  'important-di-max-width': [
+    'Ini pola desktop-first: aturan dasarnya berbentuk desktop, lalu ditimpa di',
+    'blok max-width. Sebelum menambah !important, PERIKSA dulu apakah perlu —',
+    'blok @media ada di AKHIR app.css, jadi pada spesifisitas yang sama urutan',
+    'cascade sudah memenangkannya tanpa !important. Terukur: dari 41 !important',
+    'yang pernah masuk lewat pola ini, 38 tidak mengalahkan apa pun.',
+    '',
+    'Yang benar: tulis keadaan HP sebagai aturan DASAR, lalu tingkatkan ke atas',
+    'dengan @media (--dari-tablet) / (--dari-desktop).',
+    '',
+    'Kalau !important benar-benar perlu, biasanya lawannya atribut style= di',
+    'markup — dan yang harus dihapus atributnya, bukan ditambah !important.',
+  ],
+  'important-css': [
+    'Lihat catatan important-di-max-width di atas kalau tambahannya ada di blok',
+    'max-width. Kalau di luar itu: lawannya hampir selalu atribut style= inline.',
+  ],
+  'inline-style-html': ['Pakai kelas di styles/, bukan atribut style=.'],
+  'inline-style-js': [
+    'Pakai kelas di styles/, bukan atribut style=. Untuk pola berulang ada',
+    'lapisan utility: node frontend/tools/inline-to-utility.js --tulis <file>',
+  ],
+  'var-di-template-pdf': [
+    'Template PDF harus berdiri sendiri: dirender html2canvas, disimpan di DB,',
+    'dan dipratinjau di iframe blob yang TIDAK memuat app.css. var() tidak',
+    'resolve di sana. Tulis nilainya literal.',
+  ],
+  'breakpoint-ambang': [
+    'Pakai ambang yang sudah ada di styles/_media.css. Kalau memang butuh yang',
+    'baru, pasangkan min/max dengan epsilon >= 0.02px.',
+  ],
+};
+
 if (naik.length) {
   console.error('\nGAGAL — utang CSS bertambah:');
-  for (const [k, batas, kini] of naik) console.error(`  ${LABEL[k] || k}: ${batas} -> ${kini}`);
-  console.error('\nPakai kelas di app.css, bukan atribut style=. Kalau penambahan ini memang');
-  console.error('disengaja dan tak terhindarkan, perbarui anggaran secara eksplisit.');
+  for (const [k, batas, kini] of naik) console.error(`  ${(LABEL[k] || k).trim()}: ${batas} -> ${kini}`);
+  const terlihat = new Set();
+  for (const [k] of naik) {
+    for (const baris of (SARAN[k] || [])) {
+      if (baris && terlihat.has(baris)) continue;
+      terlihat.add(baris);
+      console.error(baris ? '  ' + baris : '');
+    }
+    console.error('');
+  }
+  console.error('Kalau penambahan ini memang disengaja dan tak terhindarkan, perbarui');
+  console.error('anggaran secara eksplisit: node frontend/tools/css-debt.js --update');
   process.exit(1);
 }
 
