@@ -2453,7 +2453,11 @@
     .tp-colon{font-family:var(--mono);font-size:18px;font-weight:800;color:var(--text3);margin-top:14px;user-select:none}
     .tp-item{padding:6px 0;text-align:center;font-family:var(--mono);font-size:var(--fs-12-5);border-radius:6px;cursor:pointer;color:var(--text2);transition:background var(--dur-100),color var(--dur-100);user-select:none}
     .tp-item:hover{background:var(--card2);color:var(--text)}
-    .tp-item.sel{background:var(--accent)!important;color:#fff!important;font-weight:700}
+    /* Tanpa !important: satu-satunya lawannya .tp-item:hover, spesifisitasnya
+       sama (0,2,0) dan .sel ditulis SESUDAHNYA, jadi cascade sudah
+       memenangkannya. Dibaca dari stylesheet yang benar-benar dimuat browser
+       (indeks 594 vs 595), bukan dari sumbernya. */
+    .tp-item.sel{background:var(--accent);color:#fff;font-weight:700}
     .tp-foot{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border)}
     .tp-foot-r{display:flex;gap:6px}
 
