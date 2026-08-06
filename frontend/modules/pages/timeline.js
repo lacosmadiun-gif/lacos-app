@@ -26,10 +26,13 @@
           };
 
           function _tlHandleBroadcast(ev) {
-            refreshTimelineNowGuarded();
+            refreshTimelineNowGuarded(true);
             refreshNotifications().catch(() => {});
             const { status, nomor_order, changed_by, order_id, change } = ev?.payload || {};
             _tlRefreshOpenOrdModal(order_id, changed_by);
+            if (typeof window.refreshOrdersPageLive === 'function') {
+              window.refreshOrdersPageLive().catch(() => {});
+            }
             // Jangan notif user yang melakukan perubahan itu sendiri
             if (changed_by && changed_by === _currentUserId) return;
             // Edit field (deskripsi/customer/deadline) tanpa ganti status → tanpa toast
@@ -126,7 +129,7 @@
             rTimeline();
           }
 
-          async function refreshTimelineNow() {
+          async function refreshTimelineNow(silent = false) {
             const btn = document.getElementById('tl-refresh-btn');
             if (btn) {
               btn.disabled = true;
@@ -135,9 +138,9 @@
             try {
               await loadTimelineOrders();
               rTimeline();
-              toast('Timeline diperbarui');
+              if (!silent) toast('Timeline diperbarui');
             } catch {
-              toast('Gagal refresh timeline', 'error');
+              if (!silent) toast('Gagal refresh timeline', 'error');
             } finally {
               if (btn) {
                 btn.disabled = false;
@@ -146,14 +149,14 @@
             }
           }
 
-          async function refreshTimelineNowGuarded() {
+          async function refreshTimelineNowGuarded(silent = false) {
             if (_tlRefreshInFlight) return;
             const now = Date.now();
             if (now - _tlRefreshLastAt < 800) return;
             _tlRefreshLastAt = now;
             _tlRefreshInFlight = true;
             try {
-              await refreshTimelineNow();
+              await refreshTimelineNow(silent);
             } finally {
               _tlRefreshInFlight = false;
             }

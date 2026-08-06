@@ -452,3 +452,23 @@
             XLSX.writeFile(wb, `orders_${today}.xlsx`);
             toast('Export Excel halaman ini berhasil');
           }
+
+          let _ordRefreshInFlight = false;
+          async function refreshOrdersPageLive() {
+            if (_ordRefreshInFlight) return;
+            _ordRefreshInFlight = true;
+            try {
+              const data = await api('GET', '/orders?tab=all&page=1&limit=2000&counts=0&sort=created_at&dir=desc');
+              if (Array.isArray(data) || Array.isArray(data?.data)) {
+                ORDERS = setState('ORDERS', Array.isArray(data) ? data : (data?.data || []));
+                const activePageId = document.querySelector('.page.on')?.id;
+                if (activePageId === 'page-penjualan') {
+                  renderOrdersList();
+                }
+              }
+            } catch (_) {
+            } finally {
+              _ordRefreshInFlight = false;
+            }
+          }
+          window.refreshOrdersPageLive = refreshOrdersPageLive;
