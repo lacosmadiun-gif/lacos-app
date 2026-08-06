@@ -45,14 +45,27 @@
             const media = isVid
               ? `<video src="${f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'"></video>`
               : `<img src="${f.url}" loading="lazy" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />`;
-            const vidBadge = isVid ? `<div style="position:absolute;top:5px;left:5px;background:rgba(0,0,0,.65);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;color:#fff;letter-spacing:.05em">VIDEO</div>` : '';
+            const vidBadge = isVid ? `<span class="tag tg-purple" style="position:absolute;top:6px;left:6px;z-index:2;font-size:9px;padding:2px 6px">VIDEO</span>` : '';
             const clickFn = isPicker ? `_mediaPick('${f.url}')` : `openMediaPreview(${idx})`;
+            const filename = f.key.split('/').pop();
+            const actions = isPicker ? '' : `
+              <div class="media-thumb-actions" onclick="event.stopPropagation()">
+                <button class="media-thumb-act-btn" onclick="copyMediaUrl('${f.url}')" title="Copy URL">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                </button>
+                <button class="media-thumb-act-btn" onclick="openMediaPreview(${idx})" title="Preview">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="media-thumb-act-btn act-del" onclick="deleteMedia('${f.key}','${f.url}')" title="Hapus">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              </div>`;
             return `<div class="media-thumb" onclick="${clickFn}">
               ${media}${vidBadge}
               <div class="media-thumb-overlay">
-                <div class="media-thumb-name">${f.key.split('/').pop()}</div>
-                <div style="font-size:10px;color:#ccc">${fmtBytes(f.size)}</div>
-                ${isPicker ? '' : `<div style="font-size:10px;color:#aaa;margin-top:2px">Klik untuk preview</div>`}
+                <div class="media-thumb-name">${filename}</div>
+                <div style="font-size:10px;color:var(--text3);margin-top:2px">${fmtBytes(f.size)}</div>
+                ${actions}
               </div>
             </div>`;
           }
@@ -60,7 +73,7 @@
           function rMediaGrid(targetEl, onPickFn) {
             const grid = targetEl || document.getElementById('media-grid');
             if (!_mediaFiles.length) {
-              grid.innerHTML = '<div style="font-size:12px;color:var(--text3)">Belum ada file</div>';
+              grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:40px 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div class="empty-txt">Belum ada file di library media</div></div>';
               if (!targetEl) rMediaScrubber([]);
               return;
             }
@@ -74,7 +87,7 @@
             const indexed = _mediaFiles.map((f, gi) => ({ ...f, gi }));
             const filtered = q ? indexed.filter(f => f.key.split('/').pop().toLowerCase().includes(q)) : indexed;
             if (!filtered.length) {
-              grid.innerHTML = '<div style="font-size:12px;color:var(--text3)">Tidak ada file yang cocok</div>';
+              grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:40px 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div class="empty-txt">Tidak ada file yang cocok dengan pencarian</div></div>';
               rMediaScrubber([]);
               return;
             }
