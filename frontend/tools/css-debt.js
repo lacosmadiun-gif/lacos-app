@@ -39,6 +39,36 @@ function jsModules(dir, acc = []) {
 const read = f => fs.readFileSync(f, 'utf8');
 const count = (s, re) => (s.match(re) || []).length;
 
+/** HANYA pdf-template-defaults.js. Isinya HTML yang dirender html2canvas lalu jadi gambar
+ *  di dalam PDF, DAN disimpan di database sebagai template yang bisa diedit
+ *  user, DAN dipratinjau di iframe blob (yang tidak memuat app.css sama
+ *  sekali). Di ketiga jalur itu style inline adalah jawaban yang BENAR —
+ *  dokumen harus berdiri sendiri dan tampilannya tidak boleh ikut berubah
+ *  saat tema aplikasi diganti.
+ *
+ *  Menghitungnya sebagai utang bukan cuma salah, tapi berbahaya: tekanan
+ *  angka ini yang membuat `var(--r-sm)` / `var(--shadow-lg)` sempat masuk ke
+ *  template — token yang tidak resolve di pratinjau iframe. Metrik
+ *  'var-di-template-pdf' di bawah menjaga arah sebaliknya.
+ *
+ *  Sengaja SATU file, bukan pola `pdf-*`. pdf-visual-designer / -manager /
+ *  -render-engine adalah layar aplikasi biasa (modal, toolbar, daftar
+ *  template) — inline style di sana utang seperti yang lain. Yang
+ *  dikecualikan cuma ISI dokumennya. */
+const adalahTemplatePdf = f => path.basename(f) === 'pdf-template-defaults.js';
+
+/** Style inline yang nilainya dihitung saat runtime (`left:${x}px`,
+ *  `background:${warna}`) TIDAK bisa jadi kelas — datanya beda per elemen.
+ *  Itu bukan utang, itu memang cara kerjanya. Menghitungnya cuma membuat
+ *  ratchet memblokir fitur baru yang sah. */
+const adalahDinamis = v => v.includes('${');
+
+function inlineStatis(src) {
+  let n = 0;
+  for (const m of src.matchAll(/style="([^"]*)"/g)) if (!adalahDinamis(m[1])) n++;
+  return n;
+}
+
 /** Buang komentar CSS sebelum menghitung. Tanpa ini, kata "@media" atau
  *  "!important" yang kebetulan ditulis di dalam komentar ikut terhitung —
  *  pernah terjadi dan memicu kegagalan palsu. */
@@ -53,7 +83,8 @@ function ukur() {
   // Konsekuensinya: jalankan `npm run css` sebelum memeriksa.
   const appCss = tanpaKomentar(read(path.join(ROOT, 'assets', 'app.css')));
   const modul = jsModules(path.join(ROOT, 'modules'));
-  const jsSrc = modul.map(read).join('\n');
+  const jsSrc = modul.filter(f => !adalahTemplatePdf(f)).map(read).join('\n');
+  const pdfSrc = modul.filter(adalahTemplatePdf).map(read).join('\n');
 
   // Yang dibatasi adalah jumlah AMBANG dalam skala, bukan jumlah kondisi.
   // `max-width: 900px` dan `min-width: 900.01px` adalah satu ambang yang sama
@@ -75,10 +106,13 @@ function ukur() {
   // arah yang kita tuju, jadi menghitungnya sebagai utang malah menghukum
   // perbaikan.
   return {
-    'inline-style-html': count(indexHtml, /style="/g),
-    'inline-style-js': count(jsSrc, /style="/g),
+    'inline-style-html': inlineStatis(indexHtml),
+    'inline-style-js': inlineStatis(jsSrc),
     'important-css': count(appCss, /!important/g),
     'breakpoint-ambang': ambang.size,
+    // Bukan utang CSS — pagar arah sebaliknya. Template PDF harus berdiri
+    // sendiri, jadi var() di sana justru yang tidak boleh bertambah.
+    'var-di-template-pdf': count(pdfSrc, /var\(--/g),
   };
 }
 
@@ -87,6 +121,7 @@ const LABEL = {
   'inline-style-js': 'inline style di modules/**.js',
   'important-css': '!important di app.css',
   'breakpoint-ambang': 'ambang breakpoint (min/max digabung)',
+  'var-di-template-pdf': 'var() di template PDF',
 };
 
 const sekarang = ukur();

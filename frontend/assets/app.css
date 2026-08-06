@@ -1,9 +1,18 @@
-/* SUMBER app.css — file INI yang diedit, bukan assets/app.css.
+/* SUMBER CSS — file di folder INI yang diedit, bukan assets/app.css.
    assets/app.css adalah hasil build dan akan tertimpa.
 
      cd frontend && npm run css
 
-   Lihat styles/_media.css untuk kosakata breakpoint. */
+   File ini sengaja cuma daftar isi. URUTANNYA BERMAKNA:
+
+     _media      kosakata breakpoint (@custom-media, tak menghasilkan CSS)
+     _core       seluruh CSS aplikasi
+     _utilities  utility berawalan .u-, HARUS terakhir supaya menang
+                 melawan aturan komponen di _core
+
+   Pemecahan _core per komponen belum dilakukan: memindahkan aturan mengubah
+   urutan cascade, jadi wajib bertahap + diverifikasi harness tiap langkah.
+   Lihat styles/README.md. */
 
 /* ══════════════════════════════════════════════════════════════
    KOSAKATA BREAKPOINT
@@ -47,8 +56,7 @@
 /* Dipakai 2x — ambang toolbar/filter halaman daftar. */
 
 /* Dipakai 2x — ambang kontrol sempit (deadline, tab kalkulator). */
-
-    /**
+/**
  * Auth menggunakan httpOnly cookie.
  * JavaScript di halaman ini TIDAK BISA membaca token sama sekali.
  * Cookie di-set dan di-clear oleh Cloudflare Worker.
@@ -6332,3 +6340,123 @@
   /* Produk — toggle grid/list disembunyikan (di HP dipaksa grid/kartu) */
   .prod-view-toggle { display: none; }
 }
+/* ══════════════════════════════════════════════════════════════
+   LAPISAN UTILITY
+   ══════════════════════════════════════════════════════════════
+
+   Tujuannya SATU: memberi tempat tujuan bagi atribut `style=` yang berulang,
+   supaya menghapusnya jadi pekerjaan mekanis dan bisa diverifikasi harness —
+   bukan keputusan desain satu per satu.
+
+   ── Aturan yang bikin lapisan ini aman ──────────────────────────
+
+   1. SATU UTILITY = SATU NILAI PERSIS, tanpa penyeragaman.
+      `.u-t11` adalah `font-size: 11px`, titik. Bukan "kecil" yang suatu saat
+      jadi 12px. Sama seperti breakpoint di _media.css: MENAMAI BUKAN
+      MENYATUKAN. Penyeragaman skala tipografi adalah langkah tersendiri yang
+      mengubah tampilan dan wajib diverifikasi terpisah. Kalau utility di sini
+      boleh "dirapikan" nilainya, migrasi 2.300 atribut berubah dari mekanis
+      jadi berisiko, dan harness kehilangan gunanya.
+
+   2. HANYA yang benar-benar berulang. Tiap utility di bawah muncul >=30 kali
+      sebagai atribut inline. Utility yang dipakai 3 kali adalah `style=`
+      dengan nama panjang — tidak menambah apa pun.
+
+   3. Berawalan `u-`. Verbose, tapi: nol risiko tabrakan dengan ~6.200 baris
+      selektor yang sudah ada, dan saat review langsung kelihatan mana yang
+      utility mana yang komponen.
+
+   ── Kenapa file ini di-import PALING AKHIR ──────────────────────
+
+   Utility harus mengalahkan aturan komponen (`.card .title { font-size:14px }`)
+   supaya jadi pengganti setara `style=`. Karena semua di sini satu kelas
+   (spesifisitas 0,1,0), urutan cascade-lah penentunya. Utility TETAP kalah
+   dari `style=` inline dan dari `!important` yang sudah ada — itu memang
+   benar: selama migrasi, elemen yang belum dipindah harus tetap menang.
+
+   ── Yang SENGAJA TIDAK disediakan ───────────────────────────────
+
+   • display:none (117 inline). JS mengatur `.style.display` 264 kali, dan
+     idiom reset `el.style.display = ''` dipakai di kode ini. Kalau elemennya
+     memakai kelas `.u-hidden`, reset itu akan MENYEMBUNYIKAN, bukan
+     menampilkan. Visibilitas adalah state, bukan gaya — tempatnya di logika,
+     bukan di sini.
+
+   • padding (`10px 14px` 56x, `12px 14px` 44x). Hampir semuanya sel tabel.
+     `.u-p10-14` cuma menyalin angka; yang benar adalah komponen tabel, dan
+     itu langkah tersendiri.
+
+   • Apa pun yang nilainya dihitung (`left:${x}px`, `background:${warna}`).
+     216 atribut inline bersifat dinamis dan memang HARUS inline — data per
+     elemen tidak bisa jadi kelas. Itu bukan utang.
+   ────────────────────────────────────────────────────────────── */
+
+/* ── Tipografi ── */
+.u-t9  { font-size: 9px; }
+.u-t10 { font-size: 10px; }
+.u-t11 { font-size: 11px; }
+.u-t12 { font-size: 12px; }
+.u-t13 { font-size: 13px; }
+
+.u-fw600 { font-weight: 600; }
+.u-fw700 { font-weight: 700; }
+
+.u-upper  { text-transform: uppercase; }
+.u-ls5    { letter-spacing: .5px; }
+.u-nowrap { white-space: nowrap; }
+
+/* Dipakai sebagai trio yang tak terpisahkan (label bar Gantt, nama file
+   lampiran, judul kartu sempit). Digabung karena satu-satunya kombinasi yang
+   benar-benar bekerja — memisahnya cuma memaksa tulis tiga kelas berbarengan. */
+.u-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Warna teks ── */
+.u-text2   { color: var(--text2); }
+.u-text3   { color: var(--text3); }
+.u-accent  { color: var(--accent); }
+.u-accent2 { color: var(--accent2); }
+.u-danger  { color: var(--danger); }
+
+/* ── Perataan teks ── */
+.u-tl { text-align: left; }
+.u-tc { text-align: center; }
+.u-tr { text-align: right; }
+
+/* ── Layout ── */
+.u-flex { display: flex; }
+.u-grid { display: grid; }
+.u-col  { flex-direction: column; }
+.u-wrap { flex-wrap: wrap; }
+
+.u-ac  { align-items: center; }
+.u-jsb { justify-content: space-between; }
+.u-jc  { justify-content: center; }
+
+.u-g4  { gap: var(--space-4); }
+.u-g6  { gap: var(--space-6); }
+.u-g8  { gap: var(--space-8); }
+.u-g10 { gap: var(--space-10); }
+.u-g12 { gap: var(--space-12); }
+
+.u-f1      { flex: 1; }
+.u-shrink0 { flex-shrink: 0; }
+/* Pasangan wajib .u-f1 di dalam flex: tanpa ini, anak flex tak mau menyusut
+   di bawah lebar kontennya dan malah mendorong container jadi overflow. */
+.u-min0 { min-width: 0; }
+
+/* ── Kotak ── */
+.u-w100    { width: 100%; }
+.u-border  { box-sizing: border-box; }
+.u-ovh     { overflow: hidden; }
+.u-pointer { cursor: pointer; }
+
+/* ── Margin bawah ── */
+.u-m0   { margin: 0; }
+.u-mb6  { margin-bottom: var(--space-6); }
+.u-mb8  { margin-bottom: var(--space-8); }
+.u-mb10 { margin-bottom: var(--space-10); }
+.u-mb12 { margin-bottom: var(--space-12); }

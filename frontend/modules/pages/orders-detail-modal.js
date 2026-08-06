@@ -393,21 +393,21 @@
             const dangerActionHtml = canShowDangerAction && CAN_CANCEL.includes(o.status)
               ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-                    <div style="min-width:0">
+                    <div class="u-min0">
                       <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
                       <div style="font-size:11px;color:var(--text2);line-height:1.45">Batalkan hanya jika order memang tidak lanjut. Sistem akan menolak jika stok produksi sudah dipotong.</div>
                     </div>
-                    <button class="btn btn-danger btn-sm" style="flex-shrink:0" onclick="cancelOrder()">Batalkan</button>
+                    <button class="btn btn-danger btn-sm u-shrink0" onclick="cancelOrder()">Batalkan</button>
                   </div>
                 </div>`
               : canShowDangerAction && (o.status === 'done' || o.status === 'cancelled')
                 ? `<div style="border:1px solid rgba(232,41,58,.24);background:rgba(232,41,58,.07);border-radius: var(--r-sm);padding:10px 12px;margin-top:4px">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-                      <div style="min-width:0">
+                      <div class="u-min0">
                         <div class="od-section-title" style="margin:0 0 3px;color:var(--accent2)">Area Risiko</div>
                         <div style="font-size:11px;color:var(--text2);line-height:1.45">Hapus order hanya untuk koreksi data. Sistem akan menolak jika stok produksi sudah dipotong.</div>
                       </div>
-                      <button class="btn btn-danger btn-sm" style="flex-shrink:0" onclick="delOrder()">Hapus</button>
+                      <button class="btn btn-danger btn-sm u-shrink0" onclick="delOrder()">Hapus</button>
                     </div>
                   </div>`
                 : '';
@@ -445,7 +445,7 @@
                     <span style="font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
                     <button class="btn-icon" style="flex-shrink:0;width:18px;height:18px;color:var(--text3);font-size:15px;line-height:1" onclick="cancelEditOrdItem()" title="Batal">×</button>
                   </span>
-                  ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span style="font-size:11px;color:var(--text3);text-align:center">—</span><span style="font-size:11px;color:var(--text3);text-align:center">—</span>`) : ''}
+                  ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span class="u-t11 u-text3 u-tc">—</span><span class="u-t11 u-text3 u-tc">—</span>`) : ''}
                   <input type="number" id="ei-qty-${it.id}" value="${itDim ? (it.jumlah || 1) : it.qty}" min="0.01" step="any" class="inp" style="padding:3px 4px;font-size:12px;text-align:center;width:100%;box-sizing:border-box">
                   <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || (it.tipe === 'material' ? (M.find(m => String(m.id) === String(it.ref_id))?.u || 'pcs') : 'pcs')))}</span>
                   ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="1" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
@@ -470,11 +470,11 @@
                 : '';
               return `<div class="od-item-row" style="grid-template-columns:${grid}">
                 <span style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
-                ${_hasDim ? `<span style="text-align:center;font-size:11px">${itDim ? it.panjang : '—'}</span><span style="text-align:center;font-size:11px">${itDim ? it.lebar : '—'}</span>` : ''}
-                <span style="text-align:center">${qtyVal}</span>
-                <span style="text-align:center;font-size:10px;color:var(--text3)">${esc(unitVal)}</span>
-                ${showFinanceValues ? `<span style="text-align:right;font-weight:600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
-                ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3)">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
+                ${_hasDim ? `<span class="u-tc u-t11">${itDim ? it.panjang : '—'}</span><span class="u-tc u-t11">${itDim ? it.lebar : '—'}</span>` : ''}
+                <span class="u-tc">${qtyVal}</span>
+                <span class="u-tc u-t10 u-text3">${esc(unitVal)}</span>
+                ${showFinanceValues ? `<span class="u-tr u-fw600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
+                ${showFinanceValues && _showFinanceInfo ? `<span class="u-tr u-t11 u-text3">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
                 <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdItems ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
               </div>`;
             }).join('');
@@ -484,7 +484,7 @@
               return `<div class="od-pay-row">
                 <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${tipeLabel}</span>
                 <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
-                <span style="font-size:10px;color:var(--text3)">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
+                <span class="u-t10 u-text3">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
                 <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${canManagePayment ? 'block' : 'none'}">${xS}</button>
               </div>`;
             }).join('');
@@ -493,20 +493,20 @@
             const showTaxSection = _ordTaxMode && (!lockOrdEdits || hasTax);
             const _taxPill = (field, label, active) => `<button onclick="saveOrdTax('${field}',${!active})" style="background:${active ? 'var(--info)' : 'var(--card2)'};border:1px solid ${active ? 'var(--info)' : 'var(--border2)'};color:${active ? '#fff' : 'var(--text2)'};border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;line-height:1.4">${label}</button>`;
             const taxRowsHtml = !showTaxSection ? '' : !lockOrdEdits
-              ? `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span>${_taxPill('tax_ppn', 'PPN ' + (ppnRate*100) + '%', taxPpn)}</span><span style="color:var(--info)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span>${_taxPill('tax_pph', 'PPh 23 2%', taxPph)}</span><span style="color:var(--danger-soft)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
-              : `<div class="od-sum-row" style="color:var(--text3)"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span style="color:var(--text2)">PPN ${ppnRate*100}%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span style="color:var(--text2)">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
+              ? `<div class="od-sum-row u-text3"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span>${_taxPill('tax_ppn', 'PPN ' + (ppnRate*100) + '%', taxPpn)}</span><span style="color:var(--info)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span>${_taxPill('tax_pph', 'PPh 23 2%', taxPph)}</span><span style="color:var(--danger-soft)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
+              : `<div class="od-sum-row u-text3"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span class="u-text2">PPN ${ppnRate*100}%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span class="u-text2">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span style="color:var(--text2)">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
-              <div class="od-sum-row" style="margin-top:8px"><span style="color:var(--text3)">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
-              <div class="od-sum-row"><span style="font-weight:600">Sisa</span><span style="font-weight:700;color:${sisaColor}">${sisaLabel}</span></div>`;
+              <div class="od-sum-row" style="margin-top:8px"><span class="u-text3">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
+              <div class="od-sum-row"><span class="u-fw600">Sisa</span><span style="font-weight:700;color:${sisaColor}">${sisaLabel}</span></div>`;
             const finInfoHtml = showFinanceValues && _showFinanceInfo && totalHpp > 0 ? `
               <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">
-                <div class="od-sum-row"><span style="color:var(--text3);font-size:11px">Total HPP</span><span style="font-size:12px;color:var(--text3)">${idr(totalHpp)}</span></div>
+                <div class="od-sum-row"><span class="u-text3 u-t11">Total HPP</span><span class="u-t12 u-text3">${idr(totalHpp)}</span></div>
                 <div class="od-sum-row"><span style="font-size:12px;font-weight:700;color:var(--success-bright)">Estimasi Profit</span><span style="font-size:13px;font-weight:700;color:var(--success-bright)">${idr(total - totalHpp)}</span></div>
-                <div class="od-sum-row"><span style="font-size:10px;color:var(--text3)">Margin</span><span style="font-size:11px;color:var(--success-bright)">${sub > 0 ? Math.round((1 - totalHpp / sub) * 100) : 0}%</span></div>
+                <div class="od-sum-row"><span class="u-t10 u-text3">Margin</span><span style="font-size:11px;color:var(--success-bright)">${sub > 0 ? Math.round((1 - totalHpp / sub) * 100) : 0}%</span></div>
               </div>` : '';
             // ── Payment form (shared) ──
             const _payTipeHtml = !hasDPPayment
@@ -522,7 +522,7 @@
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
                 ${_payTipeHtml}
                 <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
-                  <input class="inp spn" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" style="flex:1;box-sizing:border-box" oninput="this.value=fmtNomInput(this.value)">
+                  <input class="inp spn u-f1 u-border" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" oninput="this.value=fmtNomInput(this.value)">
                   <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap">Isi Sisa</button>
                   <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
                 </div>
@@ -583,9 +583,9 @@
               return `<div style="padding:5px 0;border-bottom:1px solid var(--border)">
                 <div style="display:flex;align-items:center;gap:8px;min-width:0">
                   <span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0"></span>
-                  <span style="font-size:11px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.action||'Update')}</span>
+                  <span class="u-ellipsis u-t11 u-fw600 u-f1 u-min0">${esc(t.action||'Update')}</span>
                   <span style="font-size:10px;color:var(--text3);padding:1px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_from))}</span>
-                  <span style="font-size:10px;color:var(--text3);flex-shrink:0">→</span>
+                  <span class="u-t10 u-text3 u-shrink0">→</span>
                   <span style="font-size:10px;color:${isRevisi?'var(--warning)':'var(--success-bright)'};padding:1px 6px;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_to))}</span>
                 </div>
                 <div style="margin-left:15px;font-size:10px;color:var(--text3);margin-top:2px">${esc(t.user_nama||'—')} · ${esc(at)}${t.catatan?` · <span style="color:var(--warning)">${esc(t.catatan)}</span>`:''}</div>
@@ -613,8 +613,8 @@
             const docActionsHtml = canCreateDocs ? `
               <div class="od-rail-card" style="padding:10px;display:grid;gap:8px">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                  <div class="od-section-title" style="margin:0">Dokumen</div>
-                  <div style="font-size:10px;color:var(--text3);white-space:nowrap">${sphDocHintHtml}</div>
+                  <div class="od-section-title u-m0">Dokumen</div>
+                  <div class="u-t10 u-text3 u-nowrap">${sphDocHintHtml}</div>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
                   <button id="mo-ord-sph-btn" class="btn btn-outline" onclick="printSPH()" style="${docBtnStyle}">${printSvg}<span>SPH</span></button>
@@ -650,7 +650,7 @@
                   <span>${esc(createdTxt)}</span>
                 </div>
                 <div class="od-snapshot-top">
-                  <div style="min-width:0">
+                  <div class="u-min0">
                     <div class="od-snapshot-name">${esc(o.customer_nama || 'Walk-in')}</div>
                     <div class="od-snapshot-sub">${esc(o.nomor_order || '')}</div>
                   </div>
@@ -678,10 +678,10 @@
               <div class="od-section">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <div style="display:flex;align-items:center;gap:6px">
-                    <span class="od-section-title" style="margin:0">Pelanggan</span>
+                    <span class="od-section-title u-m0">Pelanggan</span>
                     ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : ''}
                   </div>
-                  <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
+                  <span class="u-t10 u-text3">${createdTxt}</span>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px">
                   <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px">
@@ -691,11 +691,11 @@
                         onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                       <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-popover);max-height:180px;overflow-y:auto"></div>
                     </div>
-                    <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
-                      onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                    <input class="inp u-w100 u-border" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
+                      onblur="saveOrdTelp(this.value)" ${lockOrdEdits ? 'disabled' : ''}>
                   </div>
-                  <input class="inp" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
-                    onblur="saveOrdEmail(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                  <input class="inp u-w100 u-border" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
+                    onblur="saveOrdEmail(this.value)" ${lockOrdEdits ? 'disabled' : ''}>
                   <div class="od-deadline-field">
                     <label class="lbl">Tentukan Deadline</label>
                     <div class="od-deadline-controls">
@@ -714,7 +714,7 @@
             const infoGroupHtml = isTimelineSnapshot ? `${orderTypeSectionHtml}${customerSectionHtml}` : `
               <div class="od-info-group">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
-                  <div class="od-seg" style="flex:1">
+                  <div class="od-seg u-f1">
                     <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<small>Full timeline</small></button>
                     <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
                   </div>
@@ -734,14 +734,14 @@
                       onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                     <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-popover);max-height:180px;overflow-y:auto"></div>
                   </div>
-                  <input class="inp" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
-                    onblur="saveOrdTelp(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
-                  <input class="inp" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
-                    onblur="saveOrdEmail(this.value)" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
+                  <input class="inp u-w100 u-border" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
+                    onblur="saveOrdTelp(this.value)" ${lockOrdEdits ? 'disabled' : ''}>
+                  <input class="inp u-w100 u-border" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
+                    onblur="saveOrdEmail(this.value)" ${lockOrdEdits ? 'disabled' : ''}>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
                   ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : '<span></span>'}
-                  <span style="font-size:10px;color:var(--text3)">${createdTxt}</span>
+                  <span class="u-t10 u-text3">${createdTxt}</span>
                 </div>
               </div>`;
             // ══ BUILD LEFT SIDE (main) ══
@@ -756,8 +756,8 @@
             const checklistMainHtml = !isDraft ? `
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:${_taskCount > 0 ? '6px' : '8px'}">
-                  <div class="od-section-title" style="margin:0">Checklist</div>
-                  ${_taskCount > 0 ? `<span style="font-size:11px;font-weight:700;color:var(--text3)">${_doneCount}/${_taskCount}</span>` : ''}
+                  <div class="od-section-title u-m0">Checklist</div>
+                  ${_taskCount > 0 ? `<span class="u-t11 u-fw700 u-text3">${_doneCount}/${_taskCount}</span>` : ''}
                 </div>
                 ${_taskCount > 0 ? `<div class="od-paybar-slim" style="margin-bottom:8px"><div class="od-paybar-slim-fill" style="width:${Math.round(_doneCount / _taskCount * 100)}%"></div></div>` : ''}
                 <div class="od-check-list">${checklistItemsHtml}</div>
@@ -766,7 +766,7 @@
             const timelineActivityHtml = isTimelineSnapshot ? `
               <div class="od-section od-card-section od-card-activity">
                 <div class="od-card-section-head">
-                  <div class="od-section-title" style="margin:0">Aktivitas</div>
+                  <div class="od-section-title u-m0">Aktivitas</div>
                   <span>${_ojTimeline.length} aktivitas</span>
                 </div>
                 ${riwayatHtml}
@@ -776,7 +776,7 @@
               ${infoGroupHtml}
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                  <span class="od-section-title" style="margin:0">Item (${_ojItems.length})</span>
+                  <span class="od-section-title u-m0">Item (${_ojItems.length})</span>
                   ${!lockOrdItems ? `<div class="od-seg mini">
                     <button id="oi-tp-produk" class="${_oiTipe==='produk'?'on':''}" onclick="setOiTipe('produk')">Produk</button>
                     <button id="oi-tp-material" class="${_oiTipe==='material'?'on':''}" onclick="setOiTipe('material')">Material</button>
@@ -785,7 +785,7 @@
                 ${!lockOrdItems ? `<div>
                   <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
                     <div style="flex:1;min-width:0;position:relative">
-                      <input class="inp" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off" style="width:100%;box-sizing:border-box">
+                      <input class="inp u-w100 u-border" id="oi-search" placeholder="Pilih produk..." oninput="oiSearch(this.value)" onfocus="oiSearch(this.value)" onblur="setTimeout(oiHideList,150)" autocomplete="off">
                       <div id="oi-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-popover);max-height:200px;overflow-y:auto"></div>
                     </div>
                     <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
@@ -795,20 +795,20 @@
                   <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
                     <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
                     <select id="oi-satuan" class="inp" style="font-size:12px;padding:5px 8px;flex:1;cursor:pointer" onchange="oiSatuanChange(this)"></select>
-                    <span id="oi-harga-per-sat" style="font-size:10px;color:var(--text3);white-space:nowrap"></span>
+                    <span class="u-t10 u-text3 u-nowrap" id="oi-harga-per-sat"></span>
                   </div>
                   <div id="oi-dimension-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
                     <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">P × L:</span>
-                    <input type="number" id="oi-dim-p" class="inp spn" placeholder="Panjang" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
-                    <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
-                    <input type="number" id="oi-dim-l" class="inp spn" placeholder="Lebar" min="0" step="any" style="flex:1;box-sizing:border-box" oninput="oiCalcDim()">
-                    <span style="font-size:13px;color:var(--text3);flex-shrink:0">×</span>
+                    <input type="number" id="oi-dim-p" class="inp spn u-f1 u-border" placeholder="Panjang" min="0" step="any" oninput="oiCalcDim()">
+                    <span class="u-t13 u-text3 u-shrink0">×</span>
+                    <input type="number" id="oi-dim-l" class="inp spn u-f1 u-border" placeholder="Lebar" min="0" step="any" oninput="oiCalcDim()">
+                    <span class="u-t13 u-text3 u-shrink0">×</span>
                     <input type="number" id="oi-dim-n" class="inp spn" placeholder="Jml" min="1" step="1" value="1" style="width:44px;flex-shrink:0;box-sizing:border-box" oninput="oiCalcDim()">
                     <span id="oi-dim-result" style="font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;min-width:60px"></span>
                   </div>
                 </div>` : ''}
                 ${_ojItems.length
-                  ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span style="text-align:center">P</span><span style="text-align:center">L</span>' : ''}<span style="text-align:center">Qty</span><span style="text-align:center">Unit</span>${showFinanceValues ? '<span style="text-align:right">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span style="text-align:right">HPP</span>' : ''}<span></span></div>${itemRows}`
+                  ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span class="u-tc">P</span><span class="u-tc">L</span>' : ''}<span class="u-tc">Qty</span><span class="u-tc">Unit</span>${showFinanceValues ? '<span class="u-tr">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span class="u-tr">HPP</span>' : ''}<span></span></div>${itemRows}`
                   : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdItems ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
               </div>
               ${checklistMainHtml}
@@ -857,7 +857,7 @@
                 </div>
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                    <span class="od-section-title" style="margin:0">Label</span>
+                    <span class="od-section-title u-m0">Label</span>
                     <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
                   </div>
                   <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
@@ -871,7 +871,7 @@
                 </div>
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                    <span class="od-section-title" style="margin:0">Label</span>
+                    <span class="od-section-title u-m0">Label</span>
                     <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
                   </div>
                   <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
@@ -879,7 +879,7 @@
                 ${showFinanceValues ? `<div>
                   <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
                   <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
-                    <span style="font-size:11px;color:var(--text3)">Pembayaran</span>
+                    <span class="u-t11 u-text3">Pembayaran</span>
                     <span style="font-size:11px;font-weight:700;color:var(--success)">${pct}% · ${idr(paid)}</span>
                   </div>
                   <div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>
@@ -950,14 +950,14 @@
                 : diff > 0 ? `+${fq(diff)} sisa` : `${fq(Math.abs(diff))} kurang`;
               if (isReadOnly) {
                 return `<tr>
-                  <td>${esc(item.material_nama)} <span style="color:var(--text3)">${item.satuan || ''}</span></td>
+                  <td>${esc(item.material_nama)} <span class="u-text3">${item.satuan || ''}</span></td>
                   <td class="tdr">${fq(item.estimated_qty)}</td>
                   <td class="tdr">${fq(item.actual_qty)}</td>
                   <td class="tdr" style="${diffStyle}">${diffLabel}</td>
                 </tr>`;
               }
               return `<tr>
-                <td>${esc(item.material_nama)} <span style="color:var(--text3)">${item.satuan || ''}</span></td>
+                <td>${esc(item.material_nama)} <span class="u-text3">${item.satuan || ''}</span></td>
                 <td class="tdr">${fq(item.estimated_qty)}</td>
                 <td class="tdr"><input type="number" step="any" value="${item.actual_qty}"
                   style="width:72px;text-align:right;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px"
@@ -975,7 +975,7 @@
               ${auditedInfo}
               ${items.length ? `
               <div class="tw">
-                <table style="font-size:11px">
+                <table class="u-t11">
                   <thead><tr>
                     <th>Material</th>
                     <th class="tdr">Estimasi</th>

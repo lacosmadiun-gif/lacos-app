@@ -12,8 +12,18 @@ npm run css:watch
 
 | file | isi |
 |---|---|
+| `app.css` | daftar isi — cuma tiga `@import`, urutannya bermakna |
 | `_media.css` | kosakata breakpoint (`@custom-media`), diterjemahkan saat build |
-| `app.css` | seluruh CSS aplikasi |
+| `_core.css` | seluruh CSS aplikasi |
+| `_utilities.css` | utility berawalan `.u-`, **wajib di-import terakhir** |
+
+`_utilities.css` harus terakhir supaya utility (spesifisitas 0,1,0) menang atas
+aturan komponen di `_core.css` yang spesifisitasnya sama — kalau tidak, ia tak
+bisa jadi pengganti `style=`.
+
+> `@import` cuma sah di AWAL file CSS. Menambahkannya di akhir `app.css`
+> membuat postcss-import **membuangnya diam-diam** (cuma warning, build tetap
+> sukses, utility tak ikut). Karena itu `app.css` dijadikan manifest.
 
 Hasil build **di-commit**: Cloudflare Pages menyajikan `frontend/` apa adanya
 tanpa build command, jadi pipeline deploy tidak berubah. Jalankan `npm run css`
@@ -53,6 +63,46 @@ jadi memindahkannya akan mengubah perilaku, bukan menata ulang.
 Konversi seperti ini **wajib** diverifikasi: ambil baseline di
 `tools/css-regression.html` sebelum mengubah, bandingkan sesudah, selisih
 harus 0.
+
+## Memindahkan `style=` inline ke utility
+
+```bash
+node tools/inline-to-utility.js modules/pages/nama.js            # pratinjau
+node tools/inline-to-utility.js --tulis modules/pages/nama.js    # terapkan
+```
+
+Kodemod hanya menghapus atribut `style=` yang SETIAP deklarasinya punya
+padanan persis di `_utilities.css`, lalu menempelkan kelasnya. Yang cocok
+sebagian dibiarkan utuh.
+
+**Per file, bukan sekali sapu.** Kodemod menjamin deklarasinya identik, bukan
+hasil akhirnya. Style inline mengalahkan segalanya; kelas utility bisa
+dikalahkan aturan `#id ...` atau `!important` yang sudah ada. Jadi setelah
+menjalankannya:
+
+1. Baca diff-nya.
+2. Cari aturan di `_core.css` yang spesifisitasnya di atas 0,1,0 dan menyentuh
+   elemen yang berubah — perhatikan selektor `#mo-... span`, `.x > y:nth-child()`,
+   dan apa pun ber-`!important`.
+3. Verifikasi. Fixture harness cuma memuat markup statis, jadi untuk markup
+   yang dirender JS, buktikan langsung di browser: bandingkan computed style
+   elemen versi lama (inline) dan versi baru (kelas).
+
+Angkanya sekarang: 43 utility menyerap **538 dari 2.383** atribut statis
+(23%). Sisanya butuh komponen, bukan utility — terbesar adalah sel tabel
+(473 atribut `td`/`th`/`tr` di luar template PDF).
+
+### Yang bukan utang, dan sengaja tidak dihitung
+
+- **`pdf-template-defaults.js`** (566 atribut). Isinya dokumen, bukan UI:
+  dirender html2canvas jadi gambar, disimpan di DB sebagai template yang bisa
+  diedit user, dan dipratinjau di iframe blob yang tidak memuat `app.css`.
+  Di ketiga jalur itu inline adalah jawaban yang benar, dan tampilan dokumen
+  tidak boleh ikut berubah saat tema aplikasi diganti. Ratchet malah menjaga
+  arah sebaliknya lewat metrik `var-di-template-pdf` — token seperti
+  `var(--r-sm)` sempat masuk ke sana dan tidak resolve di pratinjau iframe.
+- **Style dinamis** (216 atribut, mengandung `${`). `left:${x}px`,
+  `background:${warna}` — datanya beda per elemen, tidak bisa jadi kelas.
 
 ## Rencana pemecahan file
 

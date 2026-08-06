@@ -202,6 +202,10 @@ cd frontend && npm install   # sekali per clone
 npm run css                  # styles/ -> assets/app.css
 ```
 
+`styles/app.css` cuma daftar isi. Urutan import-nya bermakna: `_media` (kosakata
+breakpoint) → `_core` (seluruh CSS aplikasi) → `_utilities` (kelas `.u-`, **harus
+terakhir** supaya menang atas aturan komponen di `_core`).
+
 **Hasil build di-commit.** Cloudflare Pages menyajikan `frontend/` apa adanya
 tanpa build command, dan config Pages di project ini pernah bermasalah — jadi
 pipeline deploy sengaja TIDAK diubah. Konsekuensinya: `npm run css` wajib
@@ -225,6 +229,20 @@ Detail & contoh: `frontend/styles/README.md`.
 > (mis. `max-width: 900px` ↔ `min-width: 900.02px`). Browser mengevaluasi media
 > query dalam satuan 1/64px, jadi `900.01px` dibulatkan kembali jadi `900px` dan
 > kedua aturan cocok bersamaan.
+
+**Pakai kelas `.u-*` untuk pola `style=` yang berulang**, jangan menulis
+atribut `style=` baru. Kodemod memindahkannya per file:
+
+```bash
+node frontend/tools/inline-to-utility.js --tulis frontend/modules/pages/nama.js
+```
+
+Satu utility = satu nilai PERSIS (`.u-t11` selamanya `font-size: 11px`).
+Sama seperti breakpoint: **menamai ≠ menyatukan**. Begitu nilai utility
+"dirapikan", migrasi berhenti jadi mekanis dan jaminan nol-selisihnya hilang
+untuk semua file. Kodemod menjamin deklarasinya identik, BUKAN hasil akhirnya —
+kelas bisa dikalahkan `#id ...` atau `!important` yang sudah ada, jadi tiap file
+tetap harus diverifikasi. Prosedur lengkap: `frontend/styles/README.md`.
 
 ## Regresi CSS — WAJIB sebelum & sesudah menyentuh app.css
 
@@ -251,6 +269,10 @@ aman dihapus, harness ini menemukan 54 regresi nyata.
 `fixture.html`. Jangan menulis CSS di fixture — kalau butuh, berarti markupnya
 belum mencerminkan produksi.
 
+**Batasnya:** fixture cuma markup statis. Markup yang dirender JS (baris item
+order, tabel laporan, kartu timeline) TIDAK tercakup — untuk itu buktikan
+langsung di browser, bandingkan computed style versi lama vs baru.
+
 ## Ratchet utang CSS
 
 ```bash
@@ -259,19 +281,31 @@ node frontend/tools/css-debt.js --update   # kencangkan anggaran setelah utang t
 ```
 
 Anggaran ada di `frontend/tools/css-debt-budget.json`. **Angkanya hanya boleh
-turun.** Baseline 2026-08-05:
+turun.** Per 2026-08-06:
 
 | metrik | jumlah |
 |---|---|
-| inline `style=` di `index.html` | 663 |
-| inline `style=` di `modules/**.js` | 2502 |
+| inline `style=` statis di `index.html` | 663 |
+| inline `style=` statis di `modules/**.js` | 1661 |
 | `!important` di `app.css` | 96 |
-| kondisi lebar unik di `@media` | 10 |
-| blok `@media` | 15 |
+| ambang breakpoint (min/max digabung) | 9 |
+| `var()` di template PDF | 9 |
 
-Migrasi ~3.000 inline style bukan pekerjaan sekali jalan; yang realistis adalah
+Migrasi ~2.300 inline style bukan pekerjaan sekali jalan; yang realistis adalah
 menahan angkanya lalu menurunkannya sambil merapikan modul satu per satu.
 Aturannya: **pakai kelas di `app.css`, bukan atribut `style=`.**
+
+**Metrik ini sudah dua kali didefinisikan ulang** — keduanya karena angkanya
+menghukum arah yang benar, bukan karena angkanya tidak enak dilihat:
+
+- *ambang breakpoint* menggantikan "kondisi lebar unik" + "blok `@media`".
+  Menulis mobile-first wajib menambah pasangan `min-width`, jadi `max-width:900`
+  dan `min-width:900.02` kini dihitung sebagai **satu** ambang. Diverifikasi
+  dengan definisi baru pada kode lama: 9 sebelum, 9 sesudah.
+- *statis* + pengecualian `pdf-template-defaults.js` (2502 → 1720). Style yang
+  nilainya dihitung (`left:${x}px`) tidak bisa jadi kelas, dan template PDF
+  memang harus berdiri sendiri. **Ini redefinisi, bukan penurunan utang** —
+  penurunan nyatanya cuma 1720 → 1661 dari migrasi `orders-detail-modal.js`.
 
 Penegakan otomatis lewat git hook (opt-in, sekali per clone):
 
