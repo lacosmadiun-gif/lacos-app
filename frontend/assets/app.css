@@ -3722,6 +3722,12 @@
             gap: var(--space-10);
             margin-bottom: var(--space-14);
           }
+          /* CATATAN: chip ini sempat dikecilkan untuk HP karena dikira
+             angkanya luber di 2 kolom. Ternyata tidak — nilai uang di sini
+             lewat idrK() yang menyingkat jadi "Rp 184,5 jt", bukan rupiah
+             penuh. Terukur di 375px: 91px tersedia, "Rp 184,5 jt" butuh 91px.
+             Muat. Yang luber cuma data karangan di fixture. Dibiarkan
+             apa adanya. */
           .ord-sum-chip {
             display: flex;
             align-items: center;
@@ -4108,6 +4114,26 @@
             .ord-filter-bar #ord-srch { width: 100% !important; }
             .peng-filter-bar { align-items: stretch; }
             .peng-filter-bar #peng-srch { width: 100% !important; }
+
+            /* `width: 100%` di atas dulu tidak menghasilkan apa-apa yang
+               benar: input dibungkus <div style="position:relative"> (wadah
+               ikon kaca pembesar) yang lebarnya menyusut mengikuti flex,
+               sementara input tetap menghitung 100% dari lebar sebelum
+               menyusut. Terukur: wadah 161px, input 321px — kotak cari
+               menimpa dropdown urutan di sebelahnya.
+
+               `flex: 1 1 auto; min-width: 0` pada WADAHNYA sudah cukup: lebar
+               wadah jadi ditentukan flex, bukan konten, jadi `width: 100%`
+               pada input punya nilai yang benar untuk dihitung. Sengaja BUKAN
+               `flex-basis: 100%` — itu memaksa kotak cari makan satu baris
+               sendiri dan menambah tinggi bar (terukur 78px -> 140px di
+               tablet) padahal masalahnya cuma lebar yang salah hitung.
+
+               Dipilih lewat :has() supaya tidak perlu menambah kelas di
+               index.html. */
+            .ord-filter-bar > div:has(> #ord-srch),
+            .peng-filter-bar > div:has(> #peng-srch),
+            .prod-filter-bar > div:has(> #prod-srch) { flex: 1 1 auto; min-width: 0; }
             .prod-summary { grid-template-columns: repeat(2, minmax(0,1fr)); }
             .prod-filter-bar { align-items: stretch; }
             .prod-filter-bar #prod-srch { width: 100% !important; }
@@ -4142,35 +4168,49 @@
              overflow-x punya arti berbeda di desktop (dengan overflow-y auto,
              `visible` dihitung jadi `auto`), jadi memindahkannya akan mengubah
              perilaku desktop, bukan cuma menata ulang. */
+          /* SATU area gulir di HP. Sebelumnya ada TIGA yang bersarang —
+             .od-split, .od-split-main, dan .od-split-rail semuanya
+             overflow-y:auto, dengan rail dibatasi 45vh. Akibatnya isi modal
+             terbagi jadi dua jendela gulir bertumpuk: menggeser layar
+             menggerakkan panel yang mana tergantung di mana jari mendarat,
+             dan tombol dokumen di dasar rail cuma bisa dicapai lewat gulir
+             kedua yang tak kelihatan. Di HP yang benar cuma satu: .od-split.
+             Dua kolom yang masing-masing bergulir baru masuk akal kalau
+             keduanya memang tampil bersebelahan — jadi itu urusan desktop. */
           .od-split {
             display: grid;
             grid-template-columns: 1fr;
             flex: 1;
             min-height: 0;
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
           }
-          .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
+          .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
           .od-split-rail {
             padding: var(--space-14) var(--space-16);
             display: flex;
             flex-direction: column;
             gap: var(--space-10);
+            min-width: 0;
             background: var(--card);
             border-top: 1px solid var(--border);
-            max-height: 45vh;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: var(--border2) transparent;
           }
 
-          /* Dari desktop ke atas: dua kolom, dan panel kanan jadi kolom
-             bersebelahan — garis pindah dari atas ke kiri, batas tinggi lepas. */
+          /* Dari desktop ke atas: dua kolom bersebelahan, masing-masing
+             bergulir sendiri, dan .od-split berhenti jadi area gulir. Garis
+             panel pindah dari atas ke kiri. */
           @media (min-width: 900.02px) {
-            .od-split { grid-template-columns: 1.45fr 1fr; }
+            .od-split { grid-template-columns: 1.45fr 1fr; overflow: hidden; }
+            .od-split-main,
+            .od-split-rail {
+              overflow-y: auto;
+              scrollbar-width: thin;
+              scrollbar-color: var(--border2) transparent;
+            }
             .od-split-rail {
               border-top: none;
               border-left: 1px solid var(--border);
-              max-height: none;
             }
           }
           .od-rail-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
@@ -4284,7 +4324,8 @@
             gap: var(--space-12);
             padding: 16px;
             background: var(--bg2);
-            max-height: none;
+            /* `max-height: none` yang dulu di sini sudah tidak perlu: batas
+               45vh pada rail hilang bersama pemisahan area gulir. */
           }
           @media (min-width: 900.02px) {
             #mo-ord.timeline-card-mode .od-split {
@@ -6141,22 +6182,14 @@
     z-index: 5;
   }
 
-  /* Order split — cegah overflow horizontal di HP.
-     Satu kolom & garis atas TIDAK diulang di sini: itu sudah keadaan dasar
-     sejak .od-split ditulis mobile-first. Yang tersisa murni penjaga overflow,
-     yang memang cuma berlaku di HP. */
-  .od-split {
-    overflow-y: auto;
-    overflow-x: hidden !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    -webkit-overflow-scrolling: touch;
-  }
-  .od-split-main, .od-split-rail {
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    overflow-x: hidden !important;
-  }
+  /* Blok penjaga .od-split yang dulu di sini SUDAH TIDAK ADA — lima
+     !important (overflow-x, max-width, box-sizing) yang semuanya cuma
+     dipakai untuk mengalahkan keadaan dasar yang saat itu berbentuk
+     desktop. Setelah dasarnya jadi bentuk HP, tidak ada lagi yang perlu
+     dikalahkan: overflow-x:hidden dan gulir tunggal pindah ke aturan dasar,
+     box-sizing sudah dijamin `*` global, dan max-width:100% tak diperlukan
+     karena kolom grid sudah min-width:0.
+     Inilah bentuk konkret dari "desktop-first melahirkan !important". */
 
   /* Responsive Attachment Row pada Mobile — cegah overflow tombol lampiran */
   .ord-att-row {

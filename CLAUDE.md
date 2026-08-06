@@ -265,9 +265,20 @@ inline style mengalahkan aturan CSS apa pun tanpa `!important`, berapa pun
 spesifisitasnya. Pernah terjadi: analisis statis menyimpulkan 80 `!important`
 aman dihapus, harness ini menemukan 54 regresi nyata.
 
+> **Muat ulang halaman harness setelah `npm run css`.** Token anti-cache-nya
+> dibuat sekali saat halaman dimuat, bukan tiap kali tombol Bandingkan
+> ditekan — kalau tidak di-reload, ia membandingkan CSS lama dan hasilnya
+> terlihat "tidak berubah" padahal sumbernya sudah benar.
+
 **Menambah cakupan:** tambahkan markup ber-`data-probe="nama"` di
 `fixture.html`. Jangan menulis CSS di fixture — kalau butuh, berarti markupnya
 belum mencerminkan produksi.
+
+**DATANYA juga harus mencerminkan produksi**, bukan cuma markup-nya. Fixture
+sempat menulis "Rp 184.500.000" di chip ringkasan penjualan, padahal produksi
+merender `idrK()` yang menyingkat jadi "Rp 184,5 jt". Angka karangan itu luber
+di 375px, dan hampir memicu "perbaikan" mengecilkan chip untuk masalah yang
+tidak ada. Salin format dari fungsi yang merendernya.
 
 **Batasnya:** fixture cuma markup statis. Markup yang dirender JS (baris item
 order, tabel laporan, kartu timeline) TIDAK tercakup — untuk itu buktikan

@@ -310,7 +310,127 @@
     <div class="ord-summary" data-probe="ord-summary"><div class="od-summary-strip" data-probe="od-summary-strip"><span>Total 24</span></div></div>
     <div class="ord-filter-bar" data-probe="ord-filter-bar"><input class="inp" id="ord-srch" data-probe="ord-srch" placeholder="Cari"></div>
     <div class="peng-filter-bar" data-probe="peng-filter-bar"><button class="btn btn-sm">Filter</button></div>
-    <div class="calc-tab-btn" data-probe="calc-tab-btn"><span data-probe="calc-tab-label">Channel Letter</span></div>`;
+    <div class="calc-tab-btn" data-probe="calc-tab-btn"><span data-probe="calc-tab-label">Channel Letter</span></div>
+
+    <!-- ── Halaman Penjualan sungguhan ──────────────────────────────────
+         Probe di atas sengaja DIBIARKAN apa adanya supaya baseline lama
+         tetap sebanding. Blok ini menyalin markup produksi dari
+         index.html #page-penjualan + orders-list.js, dengan nama probe
+         berawalan "pj-". -->
+    <div class="ph" data-probe="pj-ph">
+      <div>
+        <div class="ptitle">Penjualan</div>
+        <div class="psub">Kelola order &amp; transaksi</div>
+      </div>
+      <div style="display:flex;gap:8px" data-probe="pj-ph-actions">
+        <button class="btn btn-ghost">Export Excel</button>
+        <button class="btn btn-acc">+ Buat Order</button>
+      </div>
+    </div>
+
+    <div class="ord-summary" data-probe="pj-summary">
+      <!-- Label & format nilai PERSIS seperti rOrdSummary() di orders-list.js:
+           angka lewat toLocaleString, uang lewat idrK() yang menyingkat jadi
+           "jt"/"M". Jangan diganti jadi rupiah penuh — itu bukan yang dirender
+           produksi, dan fixture yang mengarang data bikin kita "memperbaiki"
+           masalah yang tidak ada. -->
+      <div class="ord-sum-chip" data-probe="pj-sum-chip">
+        <div class="ord-sum-icon" style="background:var(--info-dim)">◆</div>
+        <div style="min-width:0">
+          <div class="ord-sum-label" data-probe="pj-sum-label">Total Hasil</div>
+          <div class="ord-sum-val" data-probe="pj-sum-val">1.284</div>
+        </div>
+      </div>
+      <div class="ord-sum-chip">
+        <div class="ord-sum-icon" style="background:var(--warning-dim)">◆</div>
+        <div style="min-width:0"><div class="ord-sum-label">Sedang Berjalan</div><div class="ord-sum-val">37</div></div>
+      </div>
+      <div class="ord-sum-chip">
+        <div class="ord-sum-icon" style="background:var(--danger-dim)">◆</div>
+        <div style="min-width:0"><div class="ord-sum-label">Piutang Halaman</div><div class="ord-sum-val" data-probe="pj-sum-val-uang">Rp 184,5 jt</div></div>
+      </div>
+      <div class="ord-sum-chip">
+        <div class="ord-sum-icon" style="background:var(--success-dim)">◆</div>
+        <div style="min-width:0"><div class="ord-sum-label">Selesai</div><div class="ord-sum-val">912</div></div>
+      </div>
+    </div>
+
+    <div class="ord-filter-bar" data-probe="pj-filter-bar">
+      <span class="ord-filter-label" data-probe="pj-filter-label">Periode</span>
+      <div class="ord-filter-group" data-probe="pj-filter-group">
+        <button class="ord-fchip on" data-probe="pj-fchip">Bulan Ini</button>
+        <button class="ord-fchip">Bulan Lalu</button>
+        <button class="ord-fchip">30 Hari</button>
+        <button class="ord-fchip">Semua</button>
+      </div>
+      <div class="ord-filter-sep" data-probe="pj-filter-sep"></div>
+      <span class="ord-filter-label">Tipe</span>
+      <div class="ord-filter-group">
+        <button class="ord-fchip on">Semua</button>
+        <button class="ord-fchip">Produksi</button>
+        <button class="ord-fchip">Direct</button>
+      </div>
+      <div style="flex:1;min-width:12px"></div>
+      <div style="position:relative" data-probe="pj-srch-wrap">
+        <input class="inp" id="ord-srch" data-probe="pj-srch" placeholder="Cari nomor, pelanggan..."
+          style="font-size:11px;padding:6px 10px 6px 30px;width:190px">
+      </div>
+      <select class="inp" id="ord-sort" data-probe="pj-sort" style="font-size:11px;padding:6px 10px;width:auto">
+        <option>Terbaru</option>
+      </select>
+    </div>
+
+    <div class="card" data-probe="pj-card">
+      <div id="ord-tabs" data-probe="pj-tabs" style="display:flex;border-bottom:1px solid var(--border);padding:0 6px;overflow-x:auto">
+        <button class="ord-tab on" data-probe="pj-tab">Aktif <span class="ord-tab-count">12</span></button>
+        <button class="ord-tab">Draft <span class="ord-tab-count">3</span></button>
+        <button class="ord-tab">Negosiasi <span class="ord-tab-count">2</span></button>
+        <button class="ord-tab">Dikonfirmasi <span class="ord-tab-count">4</span></button>
+        <button class="ord-tab">Design <span class="ord-tab-count">1</span></button>
+        <button class="ord-tab">Produksi <span class="ord-tab-count">5</span></button>
+        <button class="ord-tab">Finalisasi</button>
+        <button class="ord-tab">Selesai</button>
+        <button class="ord-tab">Dibatalkan</button>
+        <button class="ord-tab">Semua</button>
+      </div>
+      <div id="ord-row-count" data-probe="pj-row-count" style="padding:9px 16px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <span>Menampilkan 1&ndash;10 dari 24</span><span></span>
+      </div>
+      <div id="ord-list" class="has-mcards" data-probe="pj-list">
+        <div class="tw" data-probe="pj-tw"><table><thead><tr>
+          <th style="width:34px">#</th><th>Nomor Order</th><th>Pelanggan</th><th>Status</th>
+          <th>Pembayaran</th><th>Tanggal</th><th class="u-tr">Total</th><th style="width:28px"></th></tr></thead>
+          <tbody><tr style="cursor:pointer">
+            <td class="u-text3 u-t11">1</td>
+            <td style="font-weight:700;color:var(--accent);white-space:nowrap">INV-2026-0841</td>
+            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">CV Anugerah Jaya</td>
+            <td style="white-space:nowrap"><span class="badge">In Production</span></td>
+            <td><span class="badge">Sebagian</span></td>
+            <td class="u-text3 u-t11" style="white-space:nowrap">02 Agu 2026</td>
+            <td class="u-tr" style="font-weight:600;white-space:nowrap">Rp 12.400.000</td>
+            <td class="u-tc"><button class="btn-icon" style="width:24px;height:24px;opacity:.6">⧉</button></td>
+          </tr></tbody></table></div>
+        <div class="mcard-list" data-probe="pj-mcard-list">
+          <div class="mcard" data-probe="pj-mcard" style="--mcard-accent:var(--st-blue)">
+            <div class="mcard-row1" data-probe="pj-mcard-row1">
+              <div class="mcard-cust" data-probe="pj-mcard-cust">CV Anugerah Jaya<span class="mcard-ono" data-probe="pj-mcard-ono">INV-2026-0841</span></div>
+              <span class="badge" data-probe="pj-mcard-badge">In Production</span>
+            </div>
+            <div class="mcard-kv" data-probe="pj-mcard-kv"><span class="k">Tipe</span><span class="v">Produksi</span></div>
+            <div class="mcard-kv"><span class="k">Deadline</span><span class="v">12 Agu 2026</span></div>
+            <div class="mcard-kv"><span class="k">Bayar</span><span class="v"><span class="badge">Sebagian</span></span></div>
+            <div class="mcard-foot" data-probe="pj-mcard-foot">
+              <div class="mcard-total" data-probe="pj-mcard-total">Rp 12.400.000<small>Total order</small></div>
+              <span class="mcard-chev">&rsaquo;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="ord-pagination" data-probe="pj-pagination" style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--border)">
+        <span style="font-size:11px;color:var(--text3)">Halaman 1 dari 3</span>
+        <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm">Sebelumnya</button><button class="btn btn-ghost btn-sm">Berikutnya</button></div>
+      </div>
+    </div>`;
 
   if (SCENE === 'blog') { pageOut.classList.add('on'); pageOut.innerHTML = BLOG_LIST; }
   else if (SCENE === 'penjualan') { pageIn.innerHTML = PENJUALAN; }
