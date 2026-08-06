@@ -358,49 +358,9 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 
 /* ─ Keyboard shortcut badge ─ */
 .kbd{display:inline-block;background:var(--s3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);margin:0 2px}
-/* ─ Terminal loading overlay ─ */
-@keyframes t-blink{0%,48%{opacity:1}49%,100%{opacity:0}}
-@keyframes t-scan{0%{transform:translateY(-90px)}100%{transform:translateY(110vh)}}
-@keyframes t-flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.84}95%{opacity:1}97%{opacity:.92}}
-#termOverlay{position:fixed;inset:0;z-index:9999;background:#0b0d0c;overflow:hidden;transition:opacity .5s ease}
-#termOverlay.t-out{opacity:0;pointer-events:none}
-.t-fi{position:absolute;inset:0;font-family:'JetBrains Mono',monospace;animation:t-flicker 7s linear infinite}
-.t-scanlines{position:absolute;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,.18) 3px,rgba(0,0,0,0) 4px)}
-.t-beam{position:absolute;left:0;right:0;height:90px;z-index:2;pointer-events:none;background:linear-gradient(rgba(232,41,58,0),rgba(232,41,58,.055),rgba(232,41,58,0));animation:t-scan 5.5s linear infinite}
-.t-vignette{position:absolute;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 220px rgba(0,0,0,.72)}
-.t-ct{position:relative;z-index:1;height:100%;display:flex;align-items:center;justify-content:center;padding:32px}
-.t-body{width:100%;max-width:720px;font-size:15px;line-height:1.78;text-shadow:0 0 8px rgba(232,41,58,.35);color:#ff3b52}
-.t-muted{color:rgba(255,80,95,.55)}
-.t-hr{height:1px;background:rgba(232,41,58,.22);margin:14px 0}
-.t-prow{display:flex;justify-content:space-between;font-weight:700;letter-spacing:.04em}
-.t-bar{margin:12px 0 6px;letter-spacing:.04em;white-space:pre}
-.tl-d{white-space:pre;color:rgba(232,41,58,.42);letter-spacing:.02em;padding:1px 0}
-.tl-a{white-space:pre;color:#ff3b52;text-shadow:0 0 12px rgba(232,41,58,.6);letter-spacing:.02em;padding:1px 0}
-.t-caret{display:inline-block;width:10px;height:18px;background:#ff3b52;vertical-align:-3px;animation:t-blink 1s steps(1) infinite}
 </style>
 </head>
 <body>
-
-<!-- Terminal Loading Overlay -->
-<div id="termOverlay">
-<div class="t-fi">
-  <div class="t-scanlines"></div>
-  <div class="t-beam"></div>
-  <div class="t-vignette"></div>
-  <div class="t-ct">
-    <div class="t-body">
-      <div class="t-muted">ARCHIVE://trello/cards &middot; mounting read-only volume</div>
-      <div class="t-hr"></div>
-      <div class="t-prow"><span>INDEXING CARDS</span><span id="tCount">[ 0000 kartu ]</span></div>
-      <div class="t-bar" id="tBar">[····································]  00%</div>
-      <div class="t-hr"></div>
-      <div class="t-muted" style="margin-bottom:2px">scanning records:</div>
-      <div id="tLogs"></div>
-      <div style="margin-top:8px">&gt;&nbsp;<span class="t-caret"></span></div>
-    </div>
-  </div>
-</div>
-</div>
 
 <!-- SVG Sprite -->
 <svg style="display:none">
