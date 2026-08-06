@@ -482,7 +482,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
   </div>
 
   <!-- Filters -->
-  <div class="box" id="fbox" style="display:none">
+  <div class="box collapsed" id="fbox" style="display:none">
     <div class="sbar">
       <div class="sw">
         <svg width="15" height="15"><use href="#ic-search"/></svg>
@@ -805,10 +805,18 @@ async function load(){
   g('logBox').innerHTML='';
   cards=[];boards=[];
   setS('go','Menghubungi Worker...');
-  g('statsRow').style.display='none';
-  g('fbox').style.display='none';
+  
+  // Directly reveal main menu UI & collapse fbox by default
+  g('authBox').style.display='none';
+  g('statsRow').style.display='grid';
+  g('fbox').style.display='block';
+  g('fbox').classList.add('collapsed');
   g('res').innerHTML='';
-  const _TO=g('termOverlay');_TO.classList.remove('t-out');
+
+  // Dismiss full-screen loading overlay immediately so user enters main menu right away
+  const _TO=g('termOverlay');
+  if(_TO) _TO.classList.add('t-out');
+
   const _TC="ABCDEFGHIJKLMNPQRSTUVWXYZ0123456789@#%&*/=+—";
   let _tLogs=[],_tActive=null,_tScrR=0,_tTgt=0,_tDisp=0;
   let _lpCur=0,_lpTimer=null;
@@ -877,19 +885,18 @@ async function load(){
             coverUrl,coverColor,coverBright,hasCover});
 
         });
+        // Live stream updates to stats & UI board by board!
+        g('stN').textContent=cards.length;
+        g('siN').textContent=cards.filter(c=>c.hasCover||c.imageAttachments.length>0).length;
+        g('saN').textContent=cards.filter(c=>c.attachments.length>0).length;
+        doFilter(); // Stream cards live into main menu as they arrive
+
         addLog(`${b.name}: ${cs.length} cards`,'ok');
         snapLP(_bEnd,`${b.name}: ${cs.length} kartu`);
         _tLogs.push(`${b.name}: ${cs.length} kartu`);_tTgt+=cs.length;_tActive=null;
       }catch(e){addLog(`${b.name}: failed – ${e.message}`,'err');_tLogs.push(`${b.name}: ERROR`);_tActive=null;}
     }
 
-
-    g('stN').textContent=cards.length;
-    g('siN').textContent=cards.filter(c=>c.hasCover||c.imageAttachments.length>0).length;
-    g('saN').textContent=cards.filter(c=>c.attachments.length>0).length;
-    g('statsRow').style.display='grid';
-    g('fbox').style.display='block';
-    g('authBox').style.display='none';
 
     const msg=lang==='id'?`${cards.length} kartu arsip dimuat dari ${bl.length} board.`:`${cards.length} archived cards from ${bl.length} boards.`;
     snapLP(100,`${cards.length} kartu dari ${bl.length} board`);
