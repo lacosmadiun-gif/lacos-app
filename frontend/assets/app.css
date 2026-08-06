@@ -344,7 +344,7 @@
       display: none;
     }
 
-    .loader-logo {
+    .loader-spinner {
       width: 48px;
       height: 48px;
       background: var(--accent-grad);
@@ -353,7 +353,15 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 0 24px var(--accent-glow);
-      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .spin-icon {
+      animation: spinIcon 0.75s linear infinite;
+    }
+
+    @keyframes spinIcon {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
 
     @keyframes slideInRight {
