@@ -6487,6 +6487,45 @@
     font-size: var(--fs-10-5) !important;
     padding: 0 7px !important;
   }
+
+  /* ── NOTIFIKASI & TOAST (MOBILE VIEW POLISH) ── */
+  /* Toast Popup di HP: Posisi presisi di bawah notch/status bar, full-width responsif */
+  .toast-wrap {
+    top: calc(12px + env(safe-area-inset-top)) !important;
+    width: calc(100vw - 20px) !important;
+    max-width: 420px !important;
+  }
+  .toast-item {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px 14px !important;
+    font-size: var(--fs-12) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  /* Dropdown Panel Notifikasi Topbar di HP: Floating Card presisi di bawah topbar */
+  .tb-dd-notif {
+    position: fixed !important;
+    top: calc(52px + env(safe-area-inset-top)) !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    border-radius: var(--r2) !important;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6) !important;
+    z-index: var(--z-dropdown) !important;
+  }
+  .tb-notif-head {
+    padding: 11px 14px !important;
+  }
+  #tb-notif-list {
+    max-height: calc(75vh - 100px) !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tb-notif-item {
+    padding: 10px 12px !important;
+  }
 }
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
