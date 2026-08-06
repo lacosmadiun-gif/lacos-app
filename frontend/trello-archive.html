@@ -813,11 +813,14 @@ async function load(){
       _tActive=b.name;_tScrR=0;
       setS('go',(lang==='id'?'Memuat dari: ':'Loading: ')+b.name);
       try{
-        const cs=await workerGet(`/trello/boards/${b.id}/closed-cards`);
-        const CHUNK_SIZE = 50;
-        for (let j = 0; j < cs.length; j += CHUNK_SIZE) {
-          const chunk = cs.slice(j, j + CHUNK_SIZE);
-          chunk.forEach(c => {
+        let beforeCardId = null;
+        let boardTotalCards = 0;
+        while(true){
+          const url = `/trello/boards/${b.id}/closed-cards?limit=100` + (beforeCardId ? `&before=${encodeURIComponent(beforeCardId)}` : '');
+          const cs = await workerGet(url);
+          if(!cs || !cs.length) break;
+
+          cs.forEach(c => {
             const atts=(c.attachments||[]).map(a=>({...a}));
             const imgs=atts.filter(a=>isImg(a.name)||(a.mimeType||'').startsWith('image/'));
             const coverColor = c.cover&&c.cover.color ? c.cover.color : null;
@@ -848,17 +851,20 @@ async function load(){
               coverUrl,coverColor,coverBright,hasCover});
           });
 
-          // Render live to UI & update counters per 50 cards
+          boardTotalCards += cs.length;
           g('stN').textContent = cards.length;
           g('siN').textContent = cards.filter(c=>c.hasCover||c.imageAttachments.length>0).length;
           g('saN').textContent = cards.filter(c=>c.attachments.length>0).length;
           doFilter();
+
+          if(cs.length < 100) break;
+          beforeCardId = cs[cs.length - 1].id;
           await new Promise(r => setTimeout(r, 16));
         }
 
-        addLog(`${b.name}: ${cs.length} cards`,'ok');
-        snapLP(_bEnd,`${b.name}: ${cs.length} kartu`);
-        _tLogs.push(`${b.name}: ${cs.length} kartu`);_tTgt+=cs.length;_tActive=null;
+        addLog(`${b.name}: ${boardTotalCards} cards`,'ok');
+        snapLP(_bEnd,`${b.name}: ${boardTotalCards} kartu`);
+        _tLogs.push(`${b.name}: ${boardTotalCards} kartu`);_tTgt+=boardTotalCards;_tActive=null;
       }catch(e){addLog(`${b.name}: failed – ${e.message}`,'err');_tLogs.push(`${b.name}: ERROR`);_tActive=null;}
     }
 

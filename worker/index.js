@@ -2429,8 +2429,12 @@ async function handleTrello(request, env, origin, subpath) {
   const boardCardsMatch = subpath.match(/^boards\/([^/]+)\/closed-cards$/);
   if (boardCardsMatch) {
     const boardId = boardCardsMatch[1];
+    const reqUrl = new URL(request.url);
+    const limit = reqUrl.searchParams.get('limit') || '1000';
+    const before = reqUrl.searchParams.get('before');
+    const beforeQuery = before ? `&before=${encodeURIComponent(before)}` : '';
     const res = await fetch(
-      `https://api.trello.com/1/boards/${boardId}/cards/closed?${auth}` +
+      `https://api.trello.com/1/boards/${boardId}/cards/closed?${auth}&limit=${limit}${beforeQuery}` +
       `&fields=id,name,desc,url,dateLastActivity,labels,badges,cover` +
       `&attachments=true&attachment_fields=id,name,url,bytes,mimeType,previews`,
     );
