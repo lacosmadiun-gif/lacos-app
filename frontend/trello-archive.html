@@ -90,11 +90,12 @@ body.light #hdr{background:rgba(242,242,247,.96);}
 .dl-a:hover{background:rgba(16,185,129,.2);color:var(--green)}
 
 /* ─ Stats ─ */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
-.stat{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:14px}
-.stat-i{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.stat-n{font-family:'JetBrains Mono',monospace;font-size:1.55rem;font-weight:600;line-height:1}
-.stat-l{font-size:11px;color:var(--muted);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,.2);transition:transform .18s,border-color .18s}
+.stat:hover{border-color:var(--border2);transform:translateY(-1px)}
+.stat-i{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stat-n{font-family:'JetBrains Mono',monospace;font-size:1.45rem;font-weight:700;line-height:1.1;letter-spacing:-.5px}
+.stat-l{font-size:11px;font-weight:600;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
 
 /* ─ Search ─ */
 .sbar{display:flex;gap:10px;margin-bottom:14px}
@@ -290,9 +291,11 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
   #rTxt{display:none!important}
 
   .auth-grid{grid-template-columns:1fr}
-  .stats{grid-template-columns:1fr 1fr;gap:8px!important}
-  .stat{padding:12px 12px!important}
-  .stat-n{font-size:1.3rem!important}
+  .stats{grid-template-columns:repeat(3,1fr)!important;gap:6px!important}
+  .stat{padding:10px 6px!important;flex-direction:column!important;text-align:center!important;align-items:center!important;gap:6px!important}
+  .stat-i{width:32px!important;height:32px!important;border-radius:8px!important}
+  .stat-n{font-size:1.1rem!important}
+  .stat-l{font-size:9px!important;margin-top:2px!important}
   .frow{gap:6px!important}
   .ov{padding:8px}
   .modal{min-height:calc(100vh - 16px);max-height:calc(100vh - 16px)}
@@ -425,19 +428,7 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
       <div class="logo-sub" id="lsub">Manajer Arsip Kartu</div>
     </div>
   </div>
-  <div class="hdr-r">
-    <button class="btn btn-g btn-sm" id="logBtn" style="display:none" onclick="toggleLog()">
-      <svg width="13" height="13"><use href="#ic-act"/></svg>
-      <span id="logBtnTxt">Log</span>
-    </button>
-    <div class="conn-pill" id="cpill">
-      <div class="conn-dot"></div>
-      <span id="cname" style="font-size:12px;color:var(--green);font-weight:500;padding-right:10px;transition:all .25s;max-width:180px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></span>
-    </div>
-    <a href="/" class="btn btn-g btn-sm" title="Kembali ke Webapp">
-      <svg width="13" height="13"><use href="#ic-ext"/></svg> Webapp
-    </a>
-  </div>
+  <div class="hdr-r"></div>
 </div>
 
 <div id="wrap">
@@ -469,15 +460,15 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
   <div class="stats" id="statsRow" style="display:none">
     <div class="stat">
       <div class="stat-i" style="background:var(--accent-dim)"><svg width="18" height="18" style="color:var(--accent)"><use href="#ic-archive"/></svg></div>
-      <div><div class="stat-n" style="color:var(--accent)" id="stN">0</div><div class="stat-l" id="stL">Total Kartu</div></div>
+      <div><div class="stat-n" style="color:var(--accent)" id="stN">...</div><div class="stat-l" id="stL">Total Kartu</div></div>
     </div>
     <div class="stat">
       <div class="stat-i" style="background:rgba(167,139,250,.12)"><svg width="18" height="18" style="color:var(--purple)"><use href="#ic-img"/></svg></div>
-      <div><div class="stat-n" style="color:var(--purple)" id="siN">0</div><div class="stat-l" id="siL">Dengan Gambar</div></div>
+      <div><div class="stat-n" style="color:var(--purple)" id="siN">...</div><div class="stat-l" id="siL">Dengan Gambar</div></div>
     </div>
     <div class="stat">
       <div class="stat-i" style="background:rgba(245,158,11,.12)"><svg width="18" height="18" style="color:var(--yellow)"><use href="#ic-clip"/></svg></div>
-      <div><div class="stat-n" style="color:var(--yellow)" id="saN">0</div><div class="stat-l" id="saL">Dengan Lampiran</div></div>
+      <div><div class="stat-n" style="color:var(--yellow)" id="saN">...</div><div class="stat-l" id="saL">Dengan Lampiran</div></div>
     </div>
   </div>
 
