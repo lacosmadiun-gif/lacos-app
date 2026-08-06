@@ -756,6 +756,59 @@ function applyLang(){
   if(cards.length) doFilter();
 }
 
+// ── IndexedDB Cache Storage Helper ─────────────────────────────────────────
+const IDB_NAME = 'lacos_trello_archive';
+const IDB_STORE = 'cards';
+const IDB_VERSION = 1;
+
+function openArchiveDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = e => reject(e.target.error);
+  });
+}
+
+async function getCacheCards() {
+  try {
+    const db = await openArchiveDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+async function saveCacheCards(cardList) {
+  if (!cardList || !cardList.length) return;
+  try {
+    const db = await openArchiveDB();
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    const store = tx.objectStore(IDB_STORE);
+    cardList.forEach(c => store.put(c));
+  } catch (e) {
+    console.warn('Cache save warning:', e);
+  }
+}
+
+async function clearCacheCards() {
+  try {
+    const db = await openArchiveDB();
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).clear();
+  } catch (e) {}
+}
 
 // ── Load ──────────────────────────────────────────────────────────────────
 async function load(){
@@ -763,7 +816,7 @@ async function load(){
   g('loadBtn').disabled=true;
   g('loadTxt').innerHTML=`<span class="spin"><span class="sp"></span><span class="sp"></span><span class="sp"></span></span> ${T('ldg')}`;
   g('logBox').innerHTML='';
-  cards=[];boards=[];
+  boards=[];
   setS('go','Menghubungi Worker...');
   
   // Directly reveal main menu UI & collapse fbox by default
@@ -771,14 +824,26 @@ async function load(){
   g('statsRow').style.display='grid';
   g('fbox').style.display='block';
   g('fbox').classList.add('collapsed');
-  g('res').innerHTML='';
 
-  // Bouncing dots loading animation for stat numbers
-  const _dots = '<span class="dots-bounce"><span></span><span></span><span></span></span>';
-  g('stN').innerHTML = _dots;
-  g('siN').innerHTML = _dots;
-  g('saN').innerHTML = _dots;
-  doFilter();
+  // STEP 1: Instant load from IndexedDB cache (0.01s!)
+  const cached = await getCacheCards();
+  if (cached && cached.length > 0) {
+    cards = cached;
+    g('stN').textContent = cards.length;
+    g('siN').textContent = cards.filter(c => c.hasCover || (c.imageAttachments && c.imageAttachments.length > 0)).length;
+    g('saN').textContent = cards.filter(c => c.attachments && c.attachments.length > 0).length;
+    doFilter();
+    setS('ok', `${cards.length} kartu dimuat instan dari cache lokal.`);
+    toast(`⚡ ${cards.length} kartu dimuat instan dari cache lokal`, 'ok');
+  } else {
+    cards = [];
+    g('res').innerHTML = '';
+    const _dots = '<span class="dots-bounce"><span></span><span></span><span></span></span>';
+    g('stN').innerHTML = _dots;
+    g('siN').innerHTML = _dots;
+    g('saN').innerHTML = _dots;
+    doFilter();
+  }
 
   // Dismiss full-screen loading overlay immediately so user enters main menu right away
   const _TO=g('termOverlay');
@@ -820,6 +885,7 @@ async function load(){
           const cs = await workerGet(url);
           if(!cs || !cs.length) break;
 
+          const parsedBatch = [];
           cs.forEach(c => {
             const atts=(c.attachments||[]).map(a=>({...a}));
             const imgs=atts.filter(a=>isImg(a.name)||(a.mimeType||'').startsWith('image/'));
@@ -846,10 +912,19 @@ async function load(){
               }
             }
             const hasCover = coverColor || imgs.length > 0 || !!coverUrl;
-            cards.push({...c,board:b.name,boardId:b.id,boardUrl:b.url,
+            const cardObj = {...c,board:b.name,boardId:b.id,boardUrl:b.url,
               attachments:atts,imageAttachments:imgs,
-              coverUrl,coverColor,coverBright,hasCover});
+              coverUrl,coverColor,coverBright,hasCover};
+            
+            // Upsert into cards array (prevent duplicates if loaded from cache)
+            const idx = cards.findIndex(x => x.id === c.id);
+            if (idx >= 0) cards[idx] = cardObj;
+            else cards.push(cardObj);
+            parsedBatch.push(cardObj);
           });
+
+          // Save batch to IndexedDB cache
+          saveCacheCards(parsedBatch);
 
           boardTotalCards += cs.length;
           g('stN').textContent = cards.length;
