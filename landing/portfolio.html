@@ -89,7 +89,7 @@
   <!-- ORDER MODAL -->
   <div class="modal" id="orderModal">
     <div class="modal-content">
-      <div class="modal-close" onclick="closeModal()">Ã—</div>
+      <div class="modal-close" onclick="closeModal()">×</div>
       <h2 id="modal-title" style="font-size:34px;color:var(--white);margin-bottom:8px;">Mulai Project</h2>
       <p id="modal-subtitle" style="color:var(--gray-muted);margin-bottom:28px;font-size:14px;">Isi brief di bawah, tim kami akan segera merespon via WhatsApp.</p>
       <div class="form-group"><label style="font-size:14px;letter-spacing:0;font-family:var(--font-main);color:var(--gray-muted);">Nama / Instansi</label><input type="text" id="orderName" placeholder="Contoh: Budi — PT Sejahtera"></div>
@@ -113,7 +113,7 @@
 
   <!-- LIGHTBOX -->
   <div class="modal" id="lightbox">
-    <div class="modal-close" onclick="closeLightbox()" style="right:30px;top:30px;font-size:46px;color:#fff;z-index:10002;">Ã—</div>
+    <div class="modal-close" onclick="closeLightbox()" style="right:30px;top:30px;font-size:46px;color:#fff;z-index:10002;">×</div>
     <button class="lb-nav hidden" id="lb-prev" onclick="lbNav(-1)">&#8249;</button>
     <img id="lightbox-img" src="" style="max-width:90%;max-height:85vh;border-radius:6px;z-index:10001;position:relative;">
     <video id="lightbox-vid" src="" autoplay loop muted playsinline style="display:none;max-width:92%;max-height:88vh;border-radius:6px;z-index:10001;position:relative;background:#000;"></video>
@@ -241,8 +241,8 @@
         : '';
       const media = cover
         ? (isVidUrl(cover)
-          ? `<video src="${cover}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s;"></video>`
-          : `<img src="${cover}" alt="${p.judul}" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s;">`)
+          ? `<video src="${cover}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5"></video>`
+          : `<img src="${cover}" alt="${p.judul}" loading="lazy" decoding="async">`)
         : '';
       const isHighlighted = _pfActiveBrand && (p.highlighted_brands || []).includes(_pfActiveBrand);
       return `<div class="portfolio-card${isHighlighted ? ' pf-highlighted' : ''}" onclick="openPfGallery('${p.id}')">
