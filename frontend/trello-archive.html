@@ -726,7 +726,7 @@ const L = {
 };
 
 let lang='id', cards=[], boards=[], fI=false, fA=false, curCard=null, _toastT, _acts=null;
-const g = id => document.getElementById(id);
+const g = id => document.getElementById(id) || { style: {}, classList: { add(){}, remove(){}, toggle(){} }, innerHTML: '', textContent: '', value: '', disabled: false };
 const T = k => L[lang][k]||k;
 const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const LC = {green:'#22c55e',yellow:'#eab308',orange:'#f97316',red:'#ef4444',purple:'#a855f7',blue:'#3b82f6',sky:'#0ea5e9',lime:'#84cc16',pink:'#ec4899',black:'#475569'};
