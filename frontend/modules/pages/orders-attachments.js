@@ -24,10 +24,10 @@
               const downloadControl = attUrl
                 ? `<button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${attIdx})" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>`
                 : '';
-              return `<div class="ord-att-row" data-att-idx="${attIdx}" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)">
+              return `<div class="ord-att-row" data-att-idx="${attIdx}">
                 <span style="cursor:grab;color:var(--text3);font-size:14px;flex-shrink:0;user-select:none;line-height:1;touch-action:none" title="Drag untuk ubah urutan" onpointerdown="attDragHandleDown(event,${attIdx})">⠿</span>
                 ${thumbHtml}
-                <div style="min-width:0;flex:1">
+                <div class="ord-att-meta">
                   <div style="display:flex;align-items:center;gap:4px">
                     <span style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</span>
                     ${isCover ? `<span style="font-size:9px;font-weight:700;color:var(--blue);background:var(--blue)18;border-radius:3px;padding:1px 5px;flex-shrink:0;white-space:nowrap">Cover</span>` : ''}

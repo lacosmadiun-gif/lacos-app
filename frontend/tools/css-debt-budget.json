@@ -3,9 +3,9 @@
   "diperbarui": "2026-08-06",
   "anggaran": {
     "inline-style-html": 663,
-    "inline-style-js": 1449,
-    "important-css": 90,
-    "important-di-max-width": 60,
+    "inline-style-js": 1443,
+    "important-css": 58,
+    "important-di-max-width": 28,
     "breakpoint-ambang": 9,
     "var-di-template-pdf": 9
   }

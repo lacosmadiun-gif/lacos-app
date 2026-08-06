@@ -719,7 +719,7 @@
                   <div class="od-deadline-field">
                     <label class="lbl">Tentukan Deadline</label>
                     <div class="od-deadline-controls">
-                      <div class="dp-wrap" id="ord-deadline-inp-wrap" style="display:block"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')" style="width:100%;${lockOrdEdits?'opacity:.5;pointer-events:none':''}"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih tanggal'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
+                      <div class="dp-wrap" id="ord-deadline-inp-wrap"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')"${lockOrdEdits ? ' style="opacity:.5;pointer-events:none"' : ''}><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih tanggal'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
                       <div class="ord-time-wrap" id="ord-deadline-time-wrap">
                         <svg class="ord-time-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
                         <button type="button" class="ord-time-trigger${deadlineTime ? '' : ' ph'}" id="ord-deadline-time-trigger" onclick="ordTimeToggle(event)" ${lockOrdEdits ? 'disabled' : ''}>
@@ -733,13 +733,13 @@
               </div>`;
             const infoGroupHtml = isTimelineSnapshot ? `${orderTypeSectionHtml}${customerSectionHtml}` : `
               <div class="od-info-group">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+                <div class="od-info-top">
                   <div class="od-seg u-f1">
                     <button class="${curType === 'design_prod' ? 'on' : ''}" onclick="saveOrdType('design_prod')" ${ordTypeDisabled}>Produksi<small>Full timeline</small></button>
                     <button class="${curType === 'direct' ? 'on' : ''}" onclick="saveOrdType('direct')" ${ordTypeDisabled}>Direct<small>Langsung selesai</small></button>
                   </div>
-                  <div class="od-deadline-controls" style="flex-shrink:0;width:260px">
-                    <div class="dp-wrap" id="ord-deadline-inp-wrap" style="display:block"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')" style="width:100%;${lockOrdEdits?'opacity:.5;pointer-events:none':''}"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih tanggal'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
+                  <div class="od-deadline-controls od-info-deadline">
+                    <div class="dp-wrap" id="ord-deadline-inp-wrap"><div class="dp-trigger" id="ord-deadline-inp-trigger" onclick="dpToggle('ord-deadline-inp')"${lockOrdEdits ? ' style="opacity:.5;pointer-events:none"' : ''}><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val${o.deadline?'':' ph'}" id="ord-deadline-inp-label">${o.deadline?_dpFmtDisp(o.deadline):'Pilih tanggal'}</span></div><input type="hidden" id="ord-deadline-inp" value="${esc(o.deadline||'')}"></div>
                     <div class="ord-time-wrap" id="ord-deadline-time-wrap">
                       <svg class="ord-time-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
                       <button type="button" class="ord-time-trigger${deadlineTime ? '' : ' ph'}" id="ord-deadline-time-trigger" onclick="ordTimeToggle(event)" ${lockOrdEdits ? 'disabled' : ''}><span id="ord-deadline-time-label">${esc(deadlineTime || 'Pilih jam')}</span></button>
@@ -747,7 +747,7 @@
                     </div>
                   </div>
                 </div>
-                <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-bottom:6px">
+                <div class="od-info-fields">
                   <div style="position:relative">
                     <input class="inp" id="ord-cust-inp" value="${esc(o.customer_nama || '')}" placeholder="Nama pelanggan..."
                       oninput="ordCustSearch(this.value)" onfocus="ordCustSearch(this.value)"
@@ -759,7 +759,7 @@
                   <input class="inp u-w100 u-border" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
                     onblur="saveOrdEmail(this.value)" ${lockOrdEdits ? 'disabled' : ''}>
                 </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <div class="od-info-foot">
                   ${o.revision_count > 0 ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--warning-dim);color:var(--warning)">Revisi ${o.revision_count}×</span>` : '<span></span>'}
                   <span class="u-t10 u-text3">${createdTxt}</span>
                 </div>

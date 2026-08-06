@@ -4634,6 +4634,80 @@
             min-width: 0;
           }
 
+          /* ── Isi .od-info-group, ditulis mobile-first ──────────────────
+             Ketiga baris ini dulu <div style="..."> tanpa kelas, dan blok
+             HP-nya menimpanya lewat `.od-info-group > div:first-child` +
+             20 !important — satu-satunya cara mengalahkan atribut style.
+             Setelah deklarasinya pindah ke sini, tidak ada lagi yang perlu
+             dikalahkan: penataan HP jadi keadaan DASAR, dan desktop yang
+             ditambahkan lewat min-width. */
+          .od-info-top {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--space-8);
+            margin-bottom: var(--space-8);
+          }
+          /* .od-seg sudah grid dengan grid-auto-columns:1fr — tombolnya
+             otomatis sama lebar dan mengisi penuh saat induknya stretch,
+             jadi width/display/flex yang dulu dipaksakan di sini tidak
+             pernah mengubah apa pun. Yang benar-benar beda di HP cuma
+             padding tombolnya. */
+          .od-info-top .od-seg button {
+            padding: var(--space-6) var(--space-4);
+          }
+          .od-info-fields {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-6);
+            margin-bottom: var(--space-6);
+          }
+          .od-info-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-10);
+          }
+
+          @media (min-width: 768px) {
+            .od-info-top {
+              flex-direction: row;
+              align-items: center;
+              justify-content: space-between;
+              gap: var(--space-10);
+            }
+            .od-info-top .od-seg button {
+              padding: var(--space-8) var(--space-10);
+            }
+            .od-info-fields {
+              grid-template-columns: 1.4fr 1fr 1fr;
+              gap: var(--space-8);
+            }
+            /* Di HP ia melebar penuh mengikuti kolom; lebar tetap 260px
+               hanya masuk akal saat sebaris dengan pemilih tipe order. */
+            .od-info-deadline {
+              flex-shrink: 0;
+              width: 260px;
+            }
+          }
+
+          /* ── Baris lampiran order ──────────────────────────────────────
+             Deklarasi ini dulu berupa atribut style di template lampiran,
+             dan itulah alasan blok HP-nya butuh 8 !important. */
+          .ord-att-row {
+            display: flex;
+            align-items: center;
+            gap: var(--space-8);
+            padding: var(--space-6) var(--space-8);
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            background: var(--card2);
+          }
+          .ord-att-meta {
+            min-width: 0;
+            flex: 1;
+          }
+
           .od-section-title {
             font-size: var(--fs-10-5);
             font-weight: 700;
@@ -4649,11 +4723,37 @@
             gap: var(--space-5);
           }
 
+          /* Mobile-first: dua kolom proporsional di HP, kolom jam tetap
+             118px mulai tablet.
+
+             Blok @media (--sampai-560) yang dulu memaksa satu kolom di sini
+             SUDAH MATI sejak lama tanpa ada yang sadar: blok HP di bawah
+             menimpanya dengan `grid-template-columns: ... !important`, dan
+             karena !important, lebar 560 ke bawah tetap dua kolom. Aturan
+             yang tidak pernah berlaku itu dihapus, bukan dipindahkan —
+             yang dijalankan browser selama ini adalah dua kolom. */
           .od-deadline-controls {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 118px;
+            grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
             gap: var(--space-6);
             align-items: center;
+          }
+          /* .dp-wrap defaultnya inline-block dan dulu dipaksa jadi block
+             lewat atribut style di template. Di dalam sel grid ia harus
+             mengisi penuh. */
+          .od-deadline-controls .dp-wrap {
+            display: block;
+            width: 100%;
+            min-width: 0;
+          }
+          .od-deadline-controls .dp-trigger {
+            width: 100%;
+          }
+
+          @media (min-width: 768px) {
+            .od-deadline-controls {
+              grid-template-columns: minmax(0, 1fr) 118px;
+            }
           }
 
           .ord-time-wrap {
@@ -4705,12 +4805,6 @@
           .ord-time-trigger:disabled {
             cursor: default;
             opacity: .5;
-          }
-
-          @media (max-width: 560px) {
-            .od-deadline-controls {
-              grid-template-columns: 1fr;
-            }
           }
 
           .od-summary-strip {
@@ -6336,61 +6430,42 @@
     padding-bottom: 152px;
   }
 
-  /* Responsive Attachment Row pada Mobile — cegah overflow tombol lampiran */
+  /* Baris lampiran: biarkan membungkus supaya tombol tidak luber.
+     Sisa blok lamanya (max-width:100%, box-sizing) sudah dihapus —
+     box-sizing:border-box dijamin `*` global di baris 190, dan max-width
+     tak berarti pada anak flex yang tidak punya lebar tetap. */
   .ord-att-row {
-    flex-wrap: wrap !important;
-    row-gap: 6px !important;
-    column-gap: 8px !important;
-    padding: 8px 10px !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
+    flex-wrap: wrap;
+    row-gap: var(--space-6);
+    padding: var(--space-8) var(--space-10);
   }
-  .ord-att-row > div:nth-child(3) {
-    flex: 1 1 110px !important;
-    min-width: 0 !important;
+  /* Dulu ditulis `.ord-att-row > div:nth-child(3)`. Itu BENAR hari ini —
+     thumbHtml selalu dirender (gambar atau ikon tipe file), jadi anak
+     ketiga selalu blok nama file — tapi benarnya kebetulan: menyisipkan
+     satu elemen saja di depan akan memindahkan aturan ini ke elemen lain
+     tanpa gejala yang jelas. Kelasnya sekarang eksplisit.
+     Diverifikasi: 0 selisih geometri pada varian dengan thumbnail. */
+  .ord-att-meta {
+    flex: 1 1 110px;
   }
 
-  /* Order detail header info group (Tipe, Tanggal, Jam, Pelanggan, Telp, Email) di mobile */
-  .od-info-group > div:first-child {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 8px !important;
-  }
-  .od-info-group .od-seg {
-    width: 100% !important;
-    display: flex !important;
-  }
-  .od-info-group .od-seg button {
-    flex: 1 !important;
-    padding: 6px 4px !important;
-  }
-  .od-info-group .od-deadline-controls,
-  .od-deadline-controls {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) !important;
-    gap: 6px !important;
-  }
   .dp-wrap, .ord-time-wrap {
-    min-width: 0 !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
+    min-width: 0;
+    width: 100%;
   }
+  /* Aturan-aturan berikut ditulis SETELAH aturan dasarnya di file ini.
+     Pada spesifisitas yang sama (.dp-trigger vs .dp-trigger), yang belakangan
+     menang tanpa perlu !important — itulah sebabnya keenam belas !important
+     di blok ini bisa hilang tanpa mengubah satu piksel pun. */
   .dp-trigger, .ord-time-trigger {
-    width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 0 8px 0 30px !important;
+    width: 100%;
+    padding: 0 8px 0 30px;
   }
   .dp-val, #ord-deadline-time-label {
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    font-size: 11.5px !important;
-  }
-  .od-info-group > div:nth-child(2) {
-    grid-template-columns: 1fr !important;
-    gap: 6px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11.5px;
   }
 
   /* Penjualan filter bar mobile */
