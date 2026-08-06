@@ -163,7 +163,7 @@ body.scrolled-down #cname{max-width:0!important;opacity:0;padding:0!important;ma
 body.scrolled-down .conn-pill{}
 
 
-.fbox-sticky{position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(14,14,18,.85);border-bottom:1px solid var(--border);border-radius:0 0 14px 14px;transition:box-shadow .2s}
+.fbox-sticky{position:sticky;top:calc(55px + env(safe-area-inset-top, 0px));z-index:40;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(14,14,18,.92);border-bottom:1px solid var(--border);border-radius:0 0 14px 14px;transition:box-shadow .2s}
 body.light .fbox-sticky{background:rgba(242,242,247,.85);}
 .fbox-sticky.scrolled{box-shadow:0 4px 24px rgba(0,0,0,.4)}
 
