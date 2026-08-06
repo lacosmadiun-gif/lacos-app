@@ -44,6 +44,8 @@
             }).join('');
           }
 
+          let _attDragRaf = null;
+
           function attDragHandleDown(ev, idx) {
             ev.preventDefault();
             if (_attDrag) return;
@@ -53,21 +55,31 @@
             const srcEl = itemEls[idx];
             if (!srcEl) return;
 
+            const targetHandle = ev.target;
+            const pointerId = ev.pointerId;
+            if (targetHandle && typeof targetHandle.setPointerCapture === 'function') {
+              try { targetHandle.setPointerCapture(pointerId); } catch (_) {}
+            }
+
             const cachedRects = itemEls.map(el => el.getBoundingClientRect());
             const rect = cachedRects[idx];
-            const offsetY = ev.clientY - rect.top;
-            const offsetX = ev.clientX - rect.left;
+            const startX = ev.clientX;
+            const startY = ev.clientY;
 
             const clone = srcEl.cloneNode(true);
-            clone.style.cssText = srcEl.style.cssText + `;position:fixed;top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;z-index:var(--z-top);pointer-events:none;transform:scale(1.04) rotate(1.2deg);box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:.97;transition:transform .12s ease,box-shadow .12s ease`;
+            clone.style.cssText = srcEl.style.cssText + `;position:fixed;top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;z-index:var(--z-top);pointer-events:none;transform:translate3d(0,0,0) scale(1.04) rotate(1.2deg);will-change:transform;box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:.97;transition:none`;
             document.body.appendChild(clone);
 
             srcEl.classList.add('att-placeholder');
             itemEls.forEach((el, i) => { if (i !== idx) el.style.transition = 'transform .18s cubic-bezier(.4,0,.2,1)'; });
 
-            _attDrag = { idx, toIdx: idx, clone, srcEl, listEl, itemEls, cachedRects, offsetY, offsetX };
+            _attDrag = {
+              idx, toIdx: idx, clone, srcEl, listEl, itemEls, cachedRects,
+              startX, startY, rect, pointerId, targetHandle,
+              latestX: startX, latestY: startY, rafPending: false
+            };
 
-            if (navigator.vibrate) navigator.vibrate(28);
+            if (navigator.vibrate) navigator.vibrate(24);
             document.addEventListener('pointermove', _attPtrMove, { passive: false });
             document.addEventListener('pointerup', _attPtrUp, { once: true });
             document.addEventListener('pointercancel', _attPtrUp, { once: true });
@@ -76,12 +88,27 @@
           function _attPtrMove(ev) {
             if (!_attDrag) return;
             ev.preventDefault();
-            const { clone, itemEls, idx, cachedRects, offsetY, offsetX } = _attDrag;
+            _attDrag.latestX = ev.clientX;
+            _attDrag.latestY = ev.clientY;
 
-            clone.style.top = (ev.clientY - offsetY) + 'px';
-            clone.style.left = (ev.clientX - offsetX) + 'px';
+            if (!_attDrag.rafPending) {
+              _attDrag.rafPending = true;
+              _attDragRaf = requestAnimationFrame(_attRenderFrame);
+            }
+          }
 
-            const cloneMidY = ev.clientY - offsetY + cachedRects[idx].height / 2;
+          function _attRenderFrame() {
+            if (!_attDrag) return;
+            _attDrag.rafPending = false;
+            const { clone, itemEls, idx, cachedRects, startX, startY, rect, latestX, latestY } = _attDrag;
+
+            const dx = latestX - startX;
+            const dy = latestY - startY;
+
+            // GPU Hardware Composition Layer
+            clone.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.04) rotate(1.2deg)`;
+
+            const cloneMidY = rect.top + dy + rect.height / 2;
             let newToIdx = 0, bestDist = Infinity;
             for (let i = 0; i < itemEls.length; i++) {
               const r = cachedRects[i];
@@ -91,31 +118,39 @@
             if (newToIdx === _attDrag.toIdx) return;
             _attDrag.toIdx = newToIdx;
 
-            const shiftH = cachedRects[idx].height + 5;
+            const shiftH = rect.height + 5;
             itemEls.forEach((el, i) => {
               if (i === idx) return;
               let shift = 0;
               if (idx < newToIdx && i > idx && i <= newToIdx) shift = -shiftH;
               else if (idx > newToIdx && i >= newToIdx && i < idx) shift = shiftH;
-              el.style.transform = shift ? `translateY(${shift}px)` : '';
+              el.style.transform = shift ? `translate3d(0, ${shift}px, 0)` : '';
             });
           }
 
-          async function _attPtrUp() {
+          async function _attPtrUp(ev) {
             if (!_attDrag) return;
             document.removeEventListener('pointermove', _attPtrMove);
+            if (_attDragRaf) cancelAnimationFrame(_attDragRaf);
 
-            const { clone, srcEl, itemEls, idx, toIdx, cachedRects } = _attDrag;
+            const { clone, srcEl, itemEls, idx, toIdx, cachedRects, targetHandle, pointerId, latestX, latestY, startX, startY, rect } = _attDrag;
             _attDrag = null;
 
+            if (targetHandle && typeof targetHandle.releasePointerCapture === 'function') {
+              try { targetHandle.releasePointerCapture(pointerId); } catch (_) {}
+            }
+
             const targetRect = cachedRects[toIdx];
-            clone.style.transition = 'top .14s ease,left .14s ease,transform .14s ease,opacity .1s ease';
-            clone.style.top = targetRect.top + 'px';
-            clone.style.left = targetRect.left + 'px';
-            clone.style.transform = 'scale(1) rotate(0deg)';
+            const finalDx = latestX - startX;
+            const finalDy = latestY - startY;
+            const targetDx = targetRect.left - rect.left;
+            const targetDy = targetRect.top - rect.top;
+
+            clone.style.transition = 'transform .16s ease, opacity .12s ease';
+            clone.style.transform = `translate3d(${targetDx}px, ${targetDy}px, 0) scale(1) rotate(0deg)`;
             clone.style.opacity = '0';
 
-            await new Promise(r => setTimeout(r, 150));
+            await new Promise(r => setTimeout(r, 160));
             clone.remove();
 
             srcEl.classList.remove('att-placeholder');
