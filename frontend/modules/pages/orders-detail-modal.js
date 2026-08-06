@@ -83,6 +83,11 @@
             _updOrdTotal();
             _updOrdPaid();
             _ordTaxMode = !!((_oj?.tax_ppn) || (_oj?.tax_pph));
+            try {
+              await renderOrdModal();
+            } catch (err) {
+              console.error('[openOrd] error rendering modal:', err);
+            }
             oModal('mo-ord');
             try {
               if (document.activeElement && typeof document.activeElement.blur === 'function') {
