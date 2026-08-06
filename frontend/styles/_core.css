@@ -1268,6 +1268,18 @@
       color: var(--text2);
     }
 
+    /* Tactile Micro-interaction Feedback pada saat Tombol di-Klik/di-Tap (:active) */
+    button:active:not(:disabled),
+    .btn:active:not(:disabled),
+    .btn-icon:active:not(:disabled),
+    .btn-acc:active:not(:disabled),
+    .btn-ghost:active:not(:disabled),
+    .btn-danger:active:not(:disabled) {
+      transform: scale(0.96);
+      filter: brightness(0.92);
+      transition: transform var(--dur-100) ease, filter var(--dur-100) ease;
+    }
+
     .g5 {
       display: grid;
       grid-template-columns: repeat(5, minmax(0,1fr));
