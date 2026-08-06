@@ -249,6 +249,22 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button,
+    a,
+    input,
+    select,
+    textarea {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus,
+    button:active,
+    a:focus,
+    a:active {
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* ── Design System — Typography Scale ── */
