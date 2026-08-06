@@ -1189,7 +1189,7 @@
               return;
             }
             setHealthCard('d-hutang-card', { label:'Hutang Belum Lunas', badge:'—', value:'—', sub:'memuat...', color:'var(--danger-soft)', onclick:"go('pengadaan')" });
-            setHealthCard('d-piutang-card', { label:'Piutang Outstanding', badge:'—', value:'—', sub:'belum lunas dari order aktif', color:'var(--warning)', onclick:"go('penjualan')" });
+            setHealthCard('d-piutang-card', { label:'Piutang Outstanding', badge:'—', value:'—', sub:'belum lunas dari seluruh order', color:'var(--warning)', onclick:"go('penjualan')" });
             setHealthCard('d-overdue-card', { label:'Deadline Terlewat', badge:'—', value:'—', sub:'order melewati tenggat', color:'var(--danger-soft)', onclick:"go('timeline')" });
             // Piutang dari data order lokal (o._total & o._paid set saat loadOrders)
             let piutangTotal = 0, piutangCount = 0;
