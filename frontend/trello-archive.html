@@ -800,6 +800,7 @@ function applyLang(){
 
 // ── Load ──────────────────────────────────────────────────────────────────
 async function load(){
+  _archiveLoading = true;
   g('loadBtn').disabled=true;
   g('loadTxt').innerHTML=`<span class="spin"><span class="sp"></span><span class="sp"></span><span class="sp"></span></span> ${T('ldg')}`;
   g('logBox').innerHTML='';
@@ -902,9 +903,11 @@ async function load(){
     snapLP(100,`${cards.length} kartu dari ${bl.length} board`);
     setS('ok',msg);toast(msg,'ok');
     addLog(`Done. Total: ${cards.length}`,'ok');
+    _archiveLoading = false;
     doFilter();
     clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_tActive=null;_lpCur=100;_tDisp=_tTgt;_tDraw();setTimeout(()=>_TO.classList.add('t-out'),80);
   }catch(e){
+    _archiveLoading = false;
     clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_TO.classList.add('t-out');
     setS('err',(lang==='id'?'Gagal: ':'Failed: ')+e.message);
     toast(e.message,'err');
@@ -1080,6 +1083,19 @@ function renderCards(items, q=''){
   const area = g('res');
   area.className = curView === 'list' ? 'list-view' : '';
   if(!items.length){
+    if(_archiveLoading){
+      area.innerHTML = `
+        <div style="padding:16px 14px;text-align:center;color:var(--text2);font-size:12.5px;background:var(--s1);border:1px solid var(--border);border-radius:12px;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:10px">
+          <span class="spin"><span class="sp"></span><span class="sp"></span><span class="sp"></span></span>
+          <span><b>Mengindeks arsip Trello...</b> Kartu akan otomatis muncul secara bertahap.</span>
+        </div>
+        <div class="grid" style="opacity:0.6">
+          <div class="ac" style="height:110px;background:var(--s2)"></div>
+          <div class="ac" style="height:110px;background:var(--s2)"></div>
+        </div>
+      `;
+      return;
+    }
     area.innerHTML = `<div class="empty"><div class="ei"><svg width="22" height="22" style="color:var(--muted)"><use href="#ic-search"/></svg></div><h3>${T('nor')}</h3><p>${T('nord')}</p></div>`;
     return;
   }
@@ -1103,7 +1119,19 @@ function appendCards(items, q=''){
 function renderTimeline(items, q=''){
   const area = g('res');
   area.className = '';
-  if(!items.length){ area.innerHTML=`<div class="empty"><div class="ei"><svg width="22" height="22" style="color:var(--muted)"><use href="#ic-search"/></svg></div><h3>${T('nor')}</h3><p>${T('nord')}</p></div>`; return; }
+  if(!items.length){
+    if(_archiveLoading){
+      area.innerHTML = `
+        <div style="padding:16px 14px;text-align:center;color:var(--text2);font-size:12.5px;background:var(--s1);border:1px solid var(--border);border-radius:12px;margin-bottom:16px;display:flex;align-items:center;justify-content:center;gap:10px">
+          <span class="spin"><span class="sp"></span><span class="sp"></span><span class="sp"></span></span>
+          <span><b>Mengindeks arsip Trello...</b> Kartu akan otomatis muncul secara bertahap.</span>
+        </div>
+      `;
+      return;
+    }
+    area.innerHTML=`<div class="empty"><div class="ei"><svg width="22" height="22" style="color:var(--muted)"><use href="#ic-search"/></svg></div><h3>${T('nor')}</h3><p>${T('nord')}</p></div>`;
+    return;
+  }
   // Group by year-month
   const groups = {};
   items.forEach((c,i) => {
