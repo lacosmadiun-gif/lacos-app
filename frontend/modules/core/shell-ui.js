@@ -150,23 +150,44 @@
           }
 
           // ── THEME ──
+          function _isThemeLight() {
+            const saved = localStorage.getItem('theme');
+            if (saved) return saved === 'light';
+            return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+          }
+
+          function _updateThemeUI(light) {
+            const sun = document.getElementById('theme-icon-sun');
+            const moon = document.getElementById('theme-icon-moon');
+            if (sun) sun.style.display = light ? 'none' : 'block';
+            if (moon) moon.style.display = light ? 'block' : 'none';
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', light ? '#ffffff' : '#0e0e12');
+          }
+
           function toggleTheme() {
             const light = document.body.classList.toggle('light');
             localStorage.setItem('theme', light ? 'light' : 'dark');
-            document.getElementById('theme-icon-sun').style.display = light
-              ? 'none'
-              : 'block';
-            document.getElementById('theme-icon-moon').style.display = light
-              ? 'block'
-              : 'none';
+            _updateThemeUI(light);
           }
+
           function initTheme() {
-            const light = localStorage.getItem('theme') === 'light';
-            document.getElementById('theme-icon-sun').style.display = light
-              ? 'none'
-              : 'block';
-            document.getElementById('theme-icon-moon').style.display = light
-              ? 'block'
-              : 'none';
+            const light = _isThemeLight();
+            if (light) document.body.classList.add('light');
+            else document.body.classList.remove('light');
+            _updateThemeUI(light);
+
+            if (window.matchMedia) {
+              const mq = window.matchMedia('(prefers-color-scheme: light)');
+              const sysHandler = (e) => {
+                if (!localStorage.getItem('theme')) {
+                  const sysLight = e.matches;
+                  document.body.classList.toggle('light', sysLight);
+                  _updateThemeUI(sysLight);
+                }
+              };
+              if (mq.addEventListener) mq.addEventListener('change', sysHandler);
+              else if (mq.addListener) mq.addListener(sysHandler);
+            }
           }
 

@@ -27,8 +27,11 @@
 
 <body>
   <script>
-    if (localStorage.getItem('theme') === 'light')
-      document.body.classList.add('light');
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var isLight = saved === 'light' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+      if (isLight) document.body.classList.add('light');
+    })();
   </script>
 
   <div id="app-loader">
