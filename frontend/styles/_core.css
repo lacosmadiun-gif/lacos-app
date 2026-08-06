@@ -4243,7 +4243,9 @@
             z-index: 3;
             box-shadow: 0 -8px 14px -10px rgba(0, 0, 0, .28);
           }
-          .od-rail-btns { display: flex; gap: var(--space-6); align-items: center; flex-wrap: wrap; }
+          /* .od-rail-btns dihapus — tidak ada satu pun markup yang memakainya
+             (dicek repo-wide di js/html/ts). Tombol dokumen dirender dengan
+             grid inline di orders-detail-modal.js, bukan kelas ini. */
           @media (--sampai-tablet) {
             .od-modal-split { width: 96vw !important; }
             /* .od-split & .od-split-rail tidak perlu diatur ulang di sini —
@@ -6168,6 +6170,77 @@
      box-sizing sudah dijamin `*` global, dan max-width:100% tak diperlukan
      karena kolom grid sudah min-width:0.
      Inilah bentuk konkret dari "desktop-first melahirkan !important". */
+
+  /* ── Filter bar penjualan/pengeluaran/produk: rapatkan di HP ───────
+     Di 375px bar ini setinggi 125px — empat baris chrome sebelum daftar
+     ordernya kelihatan. Satu baris di antaranya murni sia-sia: label
+     "Periode" (48px) + grup chip-nya (279px) butuh 333px sedangkan yang
+     tersedia 323px, meleset 10px, jadi labelnya terlempar sendirian ke
+     baris atas. Chip yang sedikit lebih rapat membuat label dan grupnya
+     kembali sebaris.
+
+     Labelnya SENGAJA tidak disembunyikan meski itu cara termurah: kedua
+     grup sama-sama punya chip "Semua", jadi tanpa "Periode"/"Tipe" dua
+     chip itu tak bisa dibedakan. */
+  .ord-filter-bar,
+  .peng-filter-bar,
+  .prod-filter-bar {
+    gap: var(--space-5);
+    padding: var(--space-8) var(--space-10);
+  }
+  .ord-fchip,
+  .peng-fchip,
+  .prod-fchip { padding: var(--space-4) var(--space-8); }
+  .ord-filter-sep { margin: 0 var(--space-2); }
+
+  /* ── Kartu timeline di HP: ringkasan naik, aksi turun ──────────────
+     Di desktop panel kanan wajar berada di kanan. Ditumpuk di HP, urutan
+     sumbernya jadi salah: begitu modal dibuka yang terlihat lebih dulu
+     justru rincian, sementara status dan tombol lanjut-tahap terkubur di
+     paling bawah — harus menggulir seluruh isi kartu untuk mencapainya.
+
+     Jadi di HP panelnya dipecah menurut peran, bukan dipindah utuh:
+     kartu status naik ke atas (itu yang ingin dilihat begitu kartu
+     dibuka), sedangkan tombol aksinya dipaku ke dasar layar.
+
+     Kenapa seluruh .od-rail-footer aman dipaku: di mode timeline
+     `canCreateDocs` selalu false (isTimelineSnapshot), jadi kartu Dokumen
+     tidak ikut dirender. Isinya cuma hint + tombol aksi utama/sekunder —
+     cukup pendek untuk jadi bilah bawah. Di mode order biasa footer ini
+     berisi kartu Dokumen juga, dan karena itu SENGAJA tidak ikut dipaku. */
+  #mo-ord.timeline-card-mode .od-split-rail { order: -1; }
+
+  #mo-ord.timeline-card-mode .od-rail-footer:not(:empty) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    margin: 0;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--card);
+    /* env() menambah 0px di browser tanpa notch, jadi aman tanpa cabang. */
+    padding: var(--space-10) var(--space-16) calc(var(--space-10) + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 20px -12px rgba(0, 0, 0, .55);
+  }
+
+  /* Ruang supaya baris terakhir isi kartu tidak tertutup bilah aksi.
+     Dipasang lewat :has() agar tidak menyisakan ruang kosong saat order
+     memang tidak punya aksi apa pun (footer dirender sebagai div kosong).
+
+     152px = kasus TERPANJANG, bukan kasus yang terukur sekarang: hint dua
+     baris + tombol aksi utama (btn-lg) + tombol sekunder + padding + area
+     aman iPhone. Terukur hari ini 105px dengan hint satu baris; angka
+     104px yang sempat dipakai cuma menyisakan 7px dan akan tertutup
+     begitu hint-nya membungkus. Kelebihan ruang di sini muncul sebagai
+     bagian kosong di ujung gulir — tidak terlihat dan tidak berbahaya;
+     kekurangan ruang menutupi tombol terakhir. Salahnya sengaja diarahkan
+     ke sisi yang aman. */
+  #mo-ord.timeline-card-mode .od-split:has(.od-rail-footer:not(:empty)) .od-split-main {
+    padding-bottom: 152px;
+  }
 
   /* Responsive Attachment Row pada Mobile — cegah overflow tombol lampiran */
   .ord-att-row {

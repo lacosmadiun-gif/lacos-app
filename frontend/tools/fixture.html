@@ -201,12 +201,15 @@
             <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val">12 Agu</div></div>
           </div>
         </div>
+        <!-- Isi footer PERSIS seperti mode timeline: `canCreateDocs` selalu
+             false saat isTimelineSnapshot, jadi kartu Dokumen (SPH/SPK/Nota)
+             TIDAK dirender di sini — yang ada cuma hint + tombol aksi. Ini
+             kasus terpanjangnya (hint + aksi utama + aksi sekunder), yang
+             dipakai untuk menentukan ruang bawah .od-split-main. -->
         <div class="od-rail-footer od-rail-card" data-probe="od-rail-footer">
-          <div class="od-rail-btns" data-probe="od-rail-btns">
-            <button class="btn btn-ghost btn-sm">SPH</button>
-            <button class="btn btn-ghost btn-sm">SPK</button>
-            <button class="btn btn-ghost btn-sm">Nota</button>
-          </div>
+          <div id="mo-ord-hint" data-probe="od-rail-hint" style="font-size:10px;color:var(--warning)">Menunggu approval desain dari pelanggan</div>
+          <button id="mo-ord-act" class="btn btn-acc btn-lg btn-block" data-probe="od-rail-act">Tandai Produksi Selesai</button>
+          <button id="mo-ord-act2" class="btn btn-ghost btn-block" data-probe="od-rail-act2" style="color:var(--accent2)">Minta Revisi</button>
         </div>
       </div>
     </div>

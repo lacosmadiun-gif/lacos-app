@@ -298,7 +298,7 @@ turun.** Per 2026-08-06:
 |---|---|
 | inline `style=` statis di `index.html` | 663 |
 | inline `style=` statis di `modules/**.js` | 1449 |
-| `!important` di `app.css` | 96 |
+| `!important` di `app.css` | 90 |
 | ambang breakpoint (min/max digabung) | 9 |
 | `var()` di template PDF | 9 |
 
