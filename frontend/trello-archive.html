@@ -166,6 +166,10 @@ body.scrolled-down .conn-pill{}
 .fbox-sticky{position:sticky;top:calc(55px + env(safe-area-inset-top, 0px));z-index:40;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);background:rgba(14,14,18,.92);border-bottom:1px solid var(--border);border-radius:0 0 14px 14px;transition:box-shadow .2s}
 body.light .fbox-sticky{background:rgba(242,242,247,.85);}
 .fbox-sticky.scrolled{box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.box.collapsed{padding-bottom:12px!important;margin-bottom:12px!important}
+.box.collapsed .sbar{margin-bottom:0!important}
+.box.collapsed .frow{display:none!important}
+.box.collapsed #fbox-chev-icon{transform:rotate(180deg)!important}
 
 /* ─ Archive card ─ */
 .ac{background:var(--s1);border:1px solid var(--border);border-radius:13px;overflow:hidden;cursor:pointer;transition:all .2s}
@@ -479,6 +483,9 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
       <button class="btn btn-g btn-sm" onclick="load()" title="Refresh"><svg width="14" height="14"><use href="#ic-refresh"/></svg></button>
       <button class="btn btn-r btn-sm" onclick="resetF()">
         <svg width="14" height="14"><use href="#ic-x"/></svg><span id="rTxt">Reset</span>
+      </button>
+      <button class="btn btn-g btn-sm" id="fbox-collapse-btn" onclick="toggleFboxCollapse()" title="Sembunyikan / Tampilkan Filter" style="display:flex;align-items:center;justify-content:center;padding:6px 10px;">
+        <svg id="fbox-chev-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="transition:transform .2s"><path d="M18 15l-6-6-6 6"/></svg>
       </button>
     </div>
     <div class="frow">
@@ -1362,6 +1369,11 @@ window.addEventListener('scroll', function(){
     document.body.classList.remove('scrolled-down');
   }
 }, {passive:true});
+
+function toggleFboxCollapse() {
+  var fb = g('fbox');
+  if (fb) fb.classList.toggle('collapsed');
+}
 
 // ── Keyboard shortcuts ───────────────────────────────────────────────────
 document.addEventListener('keydown', e => {
