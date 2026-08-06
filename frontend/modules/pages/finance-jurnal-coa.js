@@ -55,30 +55,30 @@
               ).join('');
               const delBtn = je.source_type==='manual' ? '<div style="padding:6px 14px 8px"><button class="btn" style="font-size:11px;padding:3px 10px;color:var(--danger);border-color:var(--danger)" onclick="event.stopPropagation();deleteJournal(\''+je.id+'\')">Hapus Jurnal</button></div>' : '';
               return '<tr onclick="toggleJeRow(\''+rowId+'\')" style="cursor:pointer;border-bottom:1px solid var(--border)" onmouseenter="this.style.background=\'var(--card2)\'" onmouseleave="this.style.background=\'\'">'+
-                '<td style="padding:9px 14px;font-size:12px;color:var(--text2);white-space:nowrap">'+(je.tanggal||'-')+'</td>'+
-                '<td style="padding:9px 14px;font-size:12px;font-weight:600;font-family:monospace">'+(je.nomor||'-')+'</td>'+
-                '<td style="padding:9px 14px;font-size:12px">'+(je.memo||'-')+'</td>'+
+                '<td style="padding:9px 14px;color:var(--text2);white-space:nowrap">'+(je.tanggal||'-')+'</td>'+
+                '<td style="padding:9px 14px;font-weight:600;font-family:monospace">'+(je.nomor||'-')+'</td>'+
+                '<td style="padding:9px 14px">'+(je.memo||'-')+'</td>'+
                 '<td style="padding:9px 14px">'+badge(je.source_type)+'</td>'+
-                '<td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700">'+finRp(totalD)+'</td>'+
+                '<td style="padding:9px 14px;text-align:right;font-weight:700">'+finRp(totalD)+'</td>'+
                 '<td style="padding:9px 14px;text-align:center;color:var(--text3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></td>'+
                 '</tr>'+
                 '<tr id="'+rowId+'" style="display:none"><td colspan="6" style="padding:0">'+
-                '<table style="width:100%;border-collapse:collapse">'+
+                '<table>'+
                 '<thead><tr style="border-bottom:1px solid var(--border)">'+
-                '<th style="padding:4px 30px;font-size:10px;color:var(--text3);text-align:left">Kode</th>'+
-                '<th style="padding:4px 14px;font-size:10px;color:var(--text3);text-align:left">Nama Akun</th>'+
-                '<th style="padding:4px 14px;font-size:10px;color:var(--text3);text-align:left">Ket.</th>'+
-                '<th></th><th style="padding:4px 14px;font-size:10px;color:var(--text3);text-align:right">Debit</th>'+
-                '<th style="padding:4px 14px;font-size:10px;color:var(--text3);text-align:right">Kredit</th>'+
+                '<th style="padding:4px 30px">Kode</th>'+
+                '<th style="padding:4px 14px">Nama Akun</th>'+
+                '<th style="padding:4px 14px">Ket.</th>'+
+                '<th></th><th style="padding:4px 14px;text-align:right">Debit</th>'+
+                '<th style="padding:4px 14px;text-align:right">Kredit</th>'+
                 '</tr></thead><tbody>'+lhInner+'</tbody></table>'+delBtn+'</td></tr>';
             }).join('');
-            return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:520px">'+
+            return '<div style="overflow-x:auto"><table style="min-width:520px">'+
               '<thead><tr style="border-bottom:2px solid var(--border)">'+
-              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Tanggal</th>'+
-              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Nomor</th>'+
-              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Memo</th>'+
-              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Tipe</th>'+
-              '<th style="padding:8px 14px;text-align:right;font-size:11px;color:var(--text3)">Total Debit</th>'+
+              '<th style="padding:8px 14px;font-size:11px">Tanggal</th>'+
+              '<th style="padding:8px 14px;font-size:11px">Nomor</th>'+
+              '<th style="padding:8px 14px;font-size:11px">Memo</th>'+
+              '<th style="padding:8px 14px;font-size:11px">Tipe</th>'+
+              '<th style="padding:8px 14px;text-align:right;font-size:11px">Total Debit</th>'+
               '<th style="padding:8px 14px;width:30px"></th>'+
               '</tr></thead><tbody>'+rows+'</tbody></table></div>';
           }
@@ -128,7 +128,7 @@
               const pl  = 12 + dep * 14;
               items += `<div class="csel-item" data-val="${c.id}" style="padding-left:${pl}px" onclick="csPick(this)">${c.kode} – ${c.nama}</div>`;
             }
-            return `<div class="csel" style="width:100%"><input type="hidden" id="${id}" class="jm-coa-val" value=""><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val ph">— Pilih Akun —</span>${chev}</div><div class="csel-dd">${searchBar}${items}</div></div>`;
+            return `<div class="csel u-w100"><input type="hidden" id="${id}" class="jm-coa-val" value=""><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val ph">— Pilih Akun —</span>${chev}</div><div class="csel-dd">${searchBar}${items}</div></div>`;
           }
 
           function jmCoaSearch(inp) {
@@ -153,8 +153,8 @@
             const tr = document.createElement('tr');
             tr.innerHTML =
               '<td style="padding:4px 6px">'+_buildJmCoaDropdown(id)+'</td>'+
-              '<td style="padding:4px 6px"><input type="number" class="inp jm-debit" style="font-size:12px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-kredit\').value=\'\';updateJmTotals()"></td>'+
-              '<td style="padding:4px 6px"><input type="number" class="inp jm-kredit" style="font-size:12px;text-align:right" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-debit\').value=\'\';updateJmTotals()"></td>'+
+              '<td style="padding:4px 6px"><input type="number" class="inp jm-debit u-t12 u-tr" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-kredit\').value=\'\';updateJmTotals()"></td>'+
+              '<td style="padding:4px 6px"><input type="number" class="inp jm-kredit u-t12 u-tr" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-debit\').value=\'\';updateJmTotals()"></td>'+
               '<td style="padding:4px 2px"><button onclick="this.closest(\'tr\').remove();updateJmTotals()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:2px 4px">&times;</button></td>';
             document.getElementById('jm-lines').appendChild(tr);
             CSEL_ONCHANGE[id] = () => updateJmTotals();
@@ -220,22 +220,22 @@
               const pad = 14 + dep * 18;
               const hdr = c.is_header ? 'font-weight:700;background:var(--bg2);border-top:1px solid var(--border)' : 'color:var(--text2)';
               const del = c.is_system
-                ? '<span style="font-size:10px;color:var(--text3)">Sistem</span>'
+                ? '<span class="u-t10 u-text3">Sistem</span>'
                 : '<button onclick="deleteCoa(\''+c.id+'\',\''+c.nama.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:2px 6px">&times;</button>';
               return '<tr style="border-bottom:1px solid var(--border)">'+
-                '<td style="padding:7px 14px;font-size:12px;font-family:monospace;padding-left:'+pad+'px;'+hdr+'">'+c.kode+'</td>'+
-                '<td style="padding:7px 14px;font-size:12px;padding-left:'+pad+'px;'+hdr+'">'+c.nama+'</td>'+
+                '<td style="padding:7px 14px;font-family:monospace;padding-left:'+pad+'px;'+hdr+'">'+c.kode+'</td>'+
+                '<td style="padding:7px 14px;padding-left:'+pad+'px;'+hdr+'">'+c.nama+'</td>'+
                 '<td style="padding:7px 14px">'+(c.is_header?'':badge(c.tipe))+'</td>'+
                 '<td style="padding:7px 14px;font-size:11px;color:var(--text3)">'+(c.is_header?'':(c.normal_balance==='debit'?'D':'K'))+'</td>'+
                 '<td style="padding:7px 6px;text-align:right">'+del+'</td>'+
                 '</tr>';
             }).join('');
-            return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:400px">'+
+            return '<div style="overflow-x:auto"><table style="min-width:400px">'+
               '<thead><tr style="border-bottom:2px solid var(--border)">'+
-              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Kode</th>'+
-              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Nama Akun</th>'+
-              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Tipe</th>'+
-              '<th style="padding:8px 14px;text-align:left;font-size:11px;color:var(--text3)">Normal</th>'+
+              '<th style="padding:8px 14px;font-size:11px">Kode</th>'+
+              '<th style="padding:8px 14px;font-size:11px">Nama Akun</th>'+
+              '<th style="padding:8px 14px;font-size:11px">Tipe</th>'+
+              '<th style="padding:8px 14px;font-size:11px">Normal</th>'+
               '<th style="padding:8px 14px;width:60px"></th>'+
               '</tr></thead><tbody>'+rows+'</tbody></table></div>';
           }

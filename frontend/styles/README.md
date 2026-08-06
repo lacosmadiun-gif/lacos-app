@@ -88,9 +88,50 @@ menjalankannya:
    yang dirender JS, buktikan langsung di browser: bandingkan computed style
    elemen versi lama (inline) dan versi baru (kelas).
 
+## Tabel: base-nya sudah ada, inline-nya kebanyakan cuma mengulang
+
+`_core.css` punya komponen tabel sejak lama — selektor elemen telanjang
+`table`, `thead th`, `tbody td`. Sebagian besar style inline di tabel ternyata
+cuma **menulis ulang** nilai yang sudah dijamin base itu.
+
+```bash
+node tools/table-inline-prune.js modules/pages/nama.js            # pratinjau
+node tools/table-inline-prune.js --tulis modules/pages/nama.js    # terapkan
+```
+
+**Nilai yang sama ≠ boleh dibuang.** Style inline juga memblokir aturan state,
+jadi ia tetap melakukan sesuatu meski nilainya kembar dengan base:
+
+| aturan | akibat kalau inline dibuang |
+|---|---|
+| `tbody tr:last-child td { border-bottom: none }` | baris terakhir kehilangan garis |
+| `tbody tr:hover td { background; color }` | warna hover jadi berlaku |
+| `thead th.sortable:hover`, `.sort-asc/.sort-desc` | warna sortir jadi berlaku |
+
+Yang pertama sudah dibuktikan di browser: `border-bottom:1px` inline
+menghasilkan 1px pada baris terakhir, tanpanya 0px. Karena itu `color`,
+`background`, dan `border-bottom` pada `td` **tidak pernah** dipangkas.
+`color` pada `th` cuma ditahan di file yang benar-benar punya tabel sortir.
+
+Ancestry: `tbody td` selalu kena karena parser HTML menyisipkan `<tbody>`
+sendiri, jadi baris yang dibangun terpisah tetap aman. `thead th` tidak punya
+jaminan itu — `th` yang seksinya tak terlihat dilewati, bukan ditebak.
+
+### Varian header: cuma ada satu, dan itu memang cuma satu
+
+`.tbl-hd-lg` (`padding: 12px 14px; font-size: 12px`) dipakai 5 tabel laporan.
+Tidak ada `-md`/`-sm` pendampingnya, dan itu disengaja: dari 18 tabel yang
+menimpa padding header, **cuma nilai itu yang berulang**. Sisanya
+(`7px 10px`, `6px 8px`, `8px 12px`, …) masing-masing dipakai satu tabel, dan
+7 tabel bahkan tidak konsisten dengan dirinya sendiri (`finance-general-ledger`
+punya td 10/14, 9/14, dan 12/14 sekaligus).
+
+Jadi **tidak ada skala densitas tabel yang tinggal diangkat.** Yang ada adalah
+angka yang menyimpang satu per satu. Menyeragamkannya akan mengubah tampilan —
+itu keputusan desain tersendiri, bukan penataan.
+
 Angkanya sekarang: 43 utility menyerap **538 dari 2.383** atribut statis
-(23%). Sisanya butuh komponen, bukan utility — terbesar adalah sel tabel
-(473 atribut `td`/`th`/`tr` di luar template PDF).
+(23%); pemangkasan tabel membuang **332 deklarasi** yang mengulang base.
 
 ### Yang bukan utang, dan sengaja tidak dihitung
 

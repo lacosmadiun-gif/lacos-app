@@ -31,16 +31,16 @@
           }
 
           function taskDueCell(t) {
-            if (!t.due_at) return '<span style="color:var(--text3);font-size:12px">—</span>';
+            if (!t.due_at) return '<span class="u-text3 u-t12">—</span>';
             const due  = new Date(t.due_at);
             const now  = new Date();
             const diff = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
             const fmt  = due.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
-            if (t.status === 'done') return `<span style="font-size:12px;color:var(--text3)">${fmt}</span>`;
+            if (t.status === 'done') return `<span class="u-t12 u-text3">${fmt}</span>`;
             if (diff < 0)  return `<span style="font-size:12px;color:var(--danger-soft);font-weight:600">${fmt} (${Math.abs(diff)}h terlambat)</span>`;
             if (diff === 0) return `<span style="font-size:12px;color:#f97316;font-weight:600">${fmt} (Hari ini)</span>`;
             if (diff <= 3)  return `<span style="font-size:12px;color:#fbbf24;font-weight:600">${fmt} (${diff}h lagi)</span>`;
-            return `<span style="font-size:12px;color:var(--text2)">${fmt}</span>`;
+            return `<span class="u-t12 u-text2">${fmt}</span>`;
           }
 
           function setTaskFilter(f) {
@@ -99,22 +99,22 @@
               <tbody>${list.map(t => `
                 <tr>
                   <td>
-                    <div style="font-size:13px;font-weight:600">${esc(t.title)}</div>
+                    <div class="u-t13 u-fw600">${esc(t.title)}</div>
                     ${t.description ? `<div style="font-size:11px;color:var(--text3);margin-top:2px">${esc(t.description.slice(0,70))}${t.description.length > 70 ? '…' : ''}</div>` : ''}
                     ${t.status === 'blocked' && t.blocked_reason ? `<div style="font-size:11px;color:var(--danger-soft);margin-top:3px">Blocked: ${esc(t.blocked_reason)}</div>` : ''}
                   </td>
-                  <td style="font-size:12px">
+                  <td>
                     ${t.entity_data
-                      ? `<div style="font-weight:600">${esc(t.entity_data.nomor_order || '')}</div>
-                         <div style="color:var(--text3)">${esc(t.entity_data.customer_nama || '')}</div>`
-                      : `<span style="color:var(--text3)">${esc(t.entity_type)}</span>`}
+                      ? `<div class="u-fw600">${esc(t.entity_data.nomor_order || '')}</div>
+                         <div class="u-text3">${esc(t.entity_data.customer_nama || '')}</div>`
+                      : `<span class="u-text3">${esc(t.entity_type)}</span>`}
                   </td>
                   <td>
                     ${t.assigned_user
-                      ? `<span style="font-size:12px">${esc(t.assigned_user.nama)}</span>`
+                      ? `<span class="u-t12">${esc(t.assigned_user.nama)}</span>`
                       : t.assigned_role
                         ? `<span style="font-size:11px;padding:2px 7px;border-radius:4px;background:var(--bg2);color:var(--text2)">${esc(t.assigned_role)}</span>`
-                        : '<span style="color:var(--text3);font-size:12px">—</span>'}
+                        : '<span class="u-text3 u-t12">—</span>'}
                   </td>
                   <td>${taskPriorityBadge(t.priority)}</td>
                   <td>${taskStatusBadge(t.status, t.blocked_reason)}</td>
@@ -128,7 +128,7 @@
                       ${t.status === 'blocked'
                         ? `<button class="btn btn-sm btn-ghost" onclick="unblockTask('${t.id}')">Unblock</button>` : ''}
                       <button class="btn btn-sm btn-ghost" onclick="openEditTask('${t.id}')">Edit</button>
-                      <button class="btn btn-sm btn-ghost" style="color:var(--danger)" onclick="deleteTaskConfirm('${t.id}','${esc(t.title)}')">Hapus</button>
+                      <button class="btn btn-sm btn-ghost u-danger" onclick="deleteTaskConfirm('${t.id}','${esc(t.title)}')">Hapus</button>
                     </div>
                   </td>
                 </tr>`).join('')}
@@ -258,7 +258,7 @@
               <div onclick="selectTaskOrder('${o.id}','${esc(o.nomor_order)}','${esc(o.customer_nama || '')}')"
                 style="padding:6px 10px;cursor:pointer;border-radius:6px;font-size:12px"
                 onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background=''">
-                <span style="font-weight:600">${esc(o.nomor_order)}</span>
+                <span class="u-fw600">${esc(o.nomor_order)}</span>
                 <span style="color:var(--text3);margin-left:6px">${esc(o.customer_nama || '')}</span>
               </div>`).join('');
           }

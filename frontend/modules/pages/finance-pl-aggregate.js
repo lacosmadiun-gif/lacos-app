@@ -57,18 +57,18 @@
 
             const html = `
               <div style="overflow-x:auto;padding:20px;">
-                <table style="border-collapse:collapse;width:100%;">
+                <table class="tbl-hd-lg">
                   <thead>
                     <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
-                      <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Periode</th>
-                      <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Pendapatan</th>
-                      <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">HPP</th>
-                      <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Laba Kotor</th>
-                      <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Beban Operasional</th>
-                      <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Laba Bersih</th>
-                      <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">YTD Pendapatan</th>
-                      <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">YTD Laba Kotor</th>
-                      <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">YTD Laba Bersih</th>
+                      <th>Periode</th>
+                      <th class="u-tr">Pendapatan</th>
+                      <th class="u-tr">HPP</th>
+                      <th class="u-tr">Laba Kotor</th>
+                      <th class="u-tr">Beban Operasional</th>
+                      <th class="u-tr">Laba Bersih</th>
+                      <th class="u-tr">YTD Pendapatan</th>
+                      <th class="u-tr">YTD Laba Kotor</th>
+                      <th class="u-tr">YTD Laba Bersih</th>
                     </tr>
                   </thead>
                   <tbody>

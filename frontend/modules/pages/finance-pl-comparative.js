@@ -115,7 +115,7 @@
               const diffColor = parseFloat(diff) > 0 ? 'var(--success-bright)' : (parseFloat(diff) < 0 ? 'var(--danger-soft)' : 'var(--text2)');
               return `
                 <tr style="border-bottom:1px solid var(--border);background:var(--card);">
-                  <td style="padding:10px 14px;font-weight:600;color:var(--text3);font-size:12px;">Margin Bersih</td>
+                  <td style="padding:10px 14px;font-weight:600;color:var(--text3)">Margin Bersih</td>
                   <td style="padding:10px 14px;text-align:right;color:var(--text2);">${v1}%</td>
                   <td style="padding:10px 14px;text-align:right;color:var(--text2);">${v2}%</td>
                   <td style="padding:10px 14px;text-align:right;color:${diffColor};font-weight:600;">${diff > 0 ? '+' : ''}${diff}pp</td>
@@ -149,14 +149,14 @@
                   </div>
                 </div>
                 <div style="overflow-x:auto;">
-                  <table style="border-collapse:collapse;width:100%;">
+                  <table class="tbl-hd-lg">
                     <thead>
                       <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
-                        <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Akun</th>
-                        <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">${label1}</th>
-                        <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">${label2}</th>
-                        <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Varians (Rp)</th>
-                        <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Varians (%)</th>
+                        <th>Akun</th>
+                        <th class="u-tr">${label1}</th>
+                        <th class="u-tr">${label2}</th>
+                        <th class="u-tr">Varians (Rp)</th>
+                        <th class="u-tr">Varians (%)</th>
                       </tr>
                     </thead>
                     <tbody>

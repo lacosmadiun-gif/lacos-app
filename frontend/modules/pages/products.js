@@ -38,8 +38,8 @@
                   : list.length + ' produk';
             if (!list.length) {
               cont.innerHTML = q
-                ? `<div class="empty"><p style="font-size:12px">Tidak ada produk yang cocok dengan "<b>${esc(q)}</b>".</p></div>`
-                : '<div class="empty"><p style="font-size:12px">Belum ada produk. Hitung di Calculator lalu klik "→ Produk".</p></div>';
+                ? `<div class="empty"><p class="u-t12">Tidak ada produk yang cocok dengan "<b>${esc(q)}</b>".</p></div>`
+                : '<div class="empty"><p class="u-t12">Belum ada produk. Hitung di Calculator lalu klik "→ Produk".</p></div>';
               return;
             }
             if (_prodView === 'list') {
@@ -50,7 +50,7 @@
         <th>Dimensi</th>
         <th class="tdr">HPP</th>
         <th class="tdr">Harga Jual</th>
-        <th style="text-align:center">Jml Bahan</th>
+        <th class="u-tc">Jml Bahan</th>
         <th>Tanggal</th>
         <th style="width:20px"></th>
       </tr></thead>
@@ -60,15 +60,15 @@
                     const tgl = new Date(p.updated_at || p.created_at).toLocaleDateString(
                       'id-ID',
                     );
-                    return `<tr style="cursor:pointer" onclick="openProdDetail('${p.id}')">
-          <td style="color:var(--text3)">${i + 1}</td>
+                    return `<tr class="u-pointer" onclick="openProdDetail('${p.id}')">
+          <td class="u-text3">${i + 1}</td>
           <td class="tdn">${esc(p.nama)}</td>
           <td style="color:var(--text3);font-size:11.5px">${dim}</td>
           <td class="tdr">${idrN(p.hpp)}</td>
-          <td class="tdr" style="color:var(--accent2)">${idrN(p.harga_jual)}</td>
-          <td style="text-align:center;color:var(--text2)">${(p.items || []).length}</td>
+          <td class="tdr u-accent2">${idrN(p.harga_jual)}</td>
+          <td class="u-tc u-text2">${(p.items || []).length}</td>
           <td style="color:var(--text3);font-size:11.5px">${tgl}</td>
-          <td><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3)"><path d="m9 18 6-6-6-6"/></svg></td>
+          <td><svg class="u-text3" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg></td>
         </tr>`;
                   })
                   .join('')}</tbody>
@@ -81,7 +81,7 @@
                   const tgl = new Date(
                     p.updated_at || p.created_at,
                   ).toLocaleDateString('id-ID');
-                  return `<div class="card" style="cursor:pointer" onclick="openProdDetail('${p.id}')">
+                  return `<div class="card u-pointer" onclick="openProdDetail('${p.id}')">
         <div style="font-size:13px;font-weight:700;line-height:1.4;margin-bottom:4px">${esc(p.nama)}</div>
         <div style="display:flex;gap:5px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
           ${p.kategori ? `<span style="font-size:9.5px;font-weight:600;color:var(--text3);background:var(--card2);padding:2px 7px;border-radius:10px">${esc(p.kategori)}</span>` : ''}
@@ -187,8 +187,8 @@
             }
             if (!list.length) {
               cont.innerHTML = q || _prodKat
-                ? '<div class="empty"><p style="font-size:12px">Tidak ada produk yang cocok.</p></div>'
-                : '<div class="empty"><p style="font-size:12px">Belum ada produk. Hitung di Calculator lalu klik "Simpan Produk".</p></div>';
+                ? '<div class="empty"><p class="u-t12">Tidak ada produk yang cocok.</p></div>'
+                : '<div class="empty"><p class="u-t12">Belum ada produk. Hitung di Calculator lalu klik "Simpan Produk".</p></div>';
               return;
             }
             // Di HP tabel list overflow horizontal → paksa grid (kartu) yang sudah
@@ -210,15 +210,15 @@
         <th>Dimensi</th>
         <th class="tdr">HPP</th>
         <th class="tdr">Harga Jual</th>
-        <th style="text-align:center">Margin</th>
-        <th style="text-align:center">Status</th>
+        <th class="u-tc">Margin</th>
+        <th class="u-tc">Status</th>
         <th style="width:20px"></th>
       </tr></thead>
       <tbody>${list.map((p, i) => {
         const margin = _prodMargin(p);
         const mpill = margin !== null
           ? `<span class="prod-margin-pill ${_prodMarginClass(margin)}">${margin.toFixed(0)}%</span>`
-          : '<span style="color:var(--text3)">-</span>';
+          : '<span class="u-text3">-</span>';
         const jasaBadgeList = p.is_service
           ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--blue)' : 'var(--green)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>`
           : '';
@@ -226,18 +226,18 @@
           jasaBadgeList,
           p.shop_enabled ? '<span class="prod-badge prod-badge-shop">Shop</span>' : '',
           p.public_enabled ? '<span class="prod-badge prod-badge-sim">Simulator</span>' : '',
-        ].filter(Boolean).join(' ') || '<span style="color:var(--text3)">-</span>';
-        return `<tr style="cursor:pointer" onclick="openProdDetail('${p.id}')">
-          <td style="font-size:10px;color:var(--text3);text-align:center">${i + 1}</td>
+        ].filter(Boolean).join(' ') || '<span class="u-text3">-</span>';
+        return `<tr class="u-pointer" onclick="openProdDetail('${p.id}')">
+          <td class="u-t10 u-text3 u-tc">${i + 1}</td>
           <td class="tdn">${esc(p.nama)}</td>
           <td style="font-size:11px;color:var(--text3);font-family:monospace">${p.kode_produk ? esc(p.kode_produk) : '-'}</td>
-          <td>${p.kategori ? `<span class="prod-badge prod-badge-kat">${esc(p.kategori)}</span>` : '<span style="color:var(--text3)">-</span>'}</td>
+          <td>${p.kategori ? `<span class="prod-badge prod-badge-kat">${esc(p.kategori)}</span>` : '<span class="u-text3">-</span>'}</td>
           <td style="color:var(--text3);font-size:11.5px">${_prodDim(p)}</td>
           <td class="tdr">${idrN(p.hpp)}</td>
-          <td class="tdr" style="color:var(--accent2);font-weight:600">${idrN(p.harga_jual)}</td>
-          <td style="text-align:center">${mpill}</td>
-          <td style="text-align:center">${badges}</td>
-          <td><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--text3)"><path d="m9 18 6-6-6-6"/></svg></td>
+          <td class="tdr u-accent2 u-fw600">${idrN(p.harga_jual)}</td>
+          <td class="u-tc">${mpill}</td>
+          <td class="u-tc">${badges}</td>
+          <td><svg class="u-text3" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg></td>
         </tr>`;
       }).join('')}</tbody>
     </table></div></div>`;
@@ -257,7 +257,7 @@
         </div>
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
           ${katBadge}${jasaBadge}${shopBadge}${simBadge}
-          <span style="font-size:10px;color:var(--text3)">${_prodDim(p)} / ${(p.items || []).filter(r => r.nama).length} bahan</span>
+          <span class="u-t10 u-text3">${_prodDim(p)} / ${(p.items || []).filter(r => r.nama).length} bahan</span>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px">
           <div class="prod-price-chip">
@@ -266,11 +266,11 @@
           </div>
           <div class="prod-price-chip">
             <div class="prod-price-label">Harga Jual</div>
-            <div class="prod-price-val" style="color:var(--accent2)">${idr(p.harga_jual)}</div>
+            <div class="prod-price-val u-accent2">${idr(p.harga_jual)}</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
-          <span style="font-size:10px;color:var(--text3);flex-shrink:0">Margin</span>
+          <span class="u-t10 u-text3 u-shrink0">Margin</span>
           <div class="prod-margin-bar-wrap"><div class="prod-margin-bar" style="width:${mbarpct.toFixed(0)}%;background:${mcolor}"></div></div>
           <span style="font-size:11px;font-weight:700;color:${mcolor};flex-shrink:0;min-width:34px;text-align:right">${margin !== null ? margin.toFixed(0) + '%' : '-'}</span>
         </div>
@@ -682,8 +682,8 @@
 
               const summaryHtml = `<div style="padding:12px 16px;background:var(--bg2);border-radius:4px;margin-bottom:12px;font-size:12px">
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-                  <div><span style="color:var(--text3)">Total Masuk:</span> <span style="color:var(--success);font-weight:600">${totalMasuk.toFixed(2)} ${baseUnit}</span></div>
-                  <div><span style="color:var(--text3)">Total Keluar:</span> <span style="color:var(--accent2);font-weight:600">${totalKeluar.toFixed(2)} ${baseUnit}</span></div>
+                  <div><span class="u-text3">Total Masuk:</span> <span style="color:var(--success);font-weight:600">${totalMasuk.toFixed(2)} ${baseUnit}</span></div>
+                  <div><span class="u-text3">Total Keluar:</span> <span class="u-accent2 u-fw600">${totalKeluar.toFixed(2)} ${baseUnit}</span></div>
                 </div>
               </div>`;
 
@@ -701,7 +701,7 @@
                   if (stokSebelum != null && stokSetelah != null) {
                     const sbFmt = stokSebelum.toFixed(2);
                     const seFmt = stokSetelah.toFixed(2);
-                    stokDisplay = `<span style="color:var(--text3)">${sbFmt}</span> <span style="font-size:10px;color:var(--text2)">→</span> <span style="font-weight:600">${seFmt}</span> ${baseUnit}`;
+                    stokDisplay = `<span class="u-text3">${sbFmt}</span> <span class="u-t10 u-text2">→</span> <span class="u-fw600">${seFmt}</span> ${baseUnit}`;
                   } else if (stokSetelah != null) {
                     const seFmt = stokSetelah.toFixed(2);
                     stokDisplay = `${seFmt} ${baseUnit}`;
@@ -714,10 +714,10 @@
                   }
 
                   return `<tr>
-                    <td style="white-space:nowrap;color:var(--text3);font-size:11px">${tgl}</td>
+                    <td class="u-nowrap u-text3 u-t11">${tgl}</td>
                     <td><span class="badge" style="background:${badgeColor}20;color:${badgeColor};font-weight:600">${tipeLabel[r.tipe] || r.tipe}</span></td>
-                    <td class="tdr" style="font-size:11px;color:var(--text2)">${stokDisplay}</td>
-                    <td style="font-size:12px">${ketHTML}</td>
+                    <td class="tdr u-t11 u-text2">${stokDisplay}</td>
+                    <td>${ketHTML}</td>
                   </tr>`;
                 }).join('')}</tbody></table></div>`;
 
@@ -760,7 +760,7 @@
                     return `<tr>
           <td style="font-size:11.5px;color:var(--text2)">${tgl}</td>
           <td class="tdr">${h.harga_lama != null ? idr(h.harga_lama) : '—'}</td>
-          <td class="tdr" style="font-weight:700">${idr(h.harga_baru)}</td>
+          <td class="tdr u-fw700">${idr(h.harga_baru)}</td>
           <td class="tdr" style="color:${diffColor};font-weight:600">${diff >= 0 ? '+' : ''}${idrN(diff)}</td>
         </tr>`;
                   })
@@ -1035,7 +1035,7 @@
       </div>
     </div>
     <button onclick="toggleProdBahan()" id="btn-prod-bahan" style="width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--card2);border:1px solid var(--border);border-radius: var(--r-sm);padding:10px 12px;cursor:pointer;margin-bottom:6px">
-      <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Bahan (${bahancnt})</span>
+      <span class="u-t11 u-fw700 u-text2 u-upper u-ls5">Bahan (${bahancnt})</span>
       <svg id="chevron-prod-bahan" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform .2s;transform:rotate(0deg)"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <div id="prod-bahan-collapse" style="display:none">
@@ -1077,9 +1077,9 @@
                 ? `Rp ${Number(v.harga_per_pcs || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}/pcs · min. ${v.min_order || 1} pcs`
                 : `Rp ${Number(v.harga_per_m2 || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}/m²`;
               return `<div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--border);border-bottom:${i < variants.length - 1 ? '0' : ''};border-radius:${i === 0 ? '8px 8px 0 0' : i === variants.length - 1 ? '0 0 8px 8px' : '0'}">
-                <div style="flex:1">
-                  <div style="font-size:13px;font-weight:600">${esc(v.nama)}</div>
-                  <div style="font-size:11px;color:var(--text3)">${hargaLabel}${v.active ? '' : ' · <span style="color:var(--danger)">nonaktif</span>'}</div>
+                <div class="u-f1">
+                  <div class="u-t13 u-fw600">${esc(v.nama)}</div>
+                  <div class="u-t11 u-text3">${hargaLabel}${v.active ? '' : ' · <span class="u-danger">nonaktif</span>'}</div>
                 </div>
                 <button class="btn btn-sm btn-ghost" onclick="openEditVariant('${v.id}','${p.id}')">Edit</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteVariant('${v.id}','${p.id}')">×</button>
@@ -1087,7 +1087,7 @@
             }).join('') : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius: var(--r-sm)">Belum ada varian — tambah agar muncul di simulator</div>`;
             return `<div style="margin-top:10px">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-                <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Varian (${variants.length})</span>
+                <span class="u-t11 u-fw700 u-text2 u-upper u-ls5">Varian (${variants.length})</span>
                 <button class="btn btn-sm btn-acc" onclick="openAddVariant('${p.id}')">+ Tambah</button>
               </div>
               ${rows}
@@ -1098,16 +1098,16 @@
             const list = FINISHING_OPTIONS[p.id] || [];
             const rows = list.length ? list.map((f, i) => `
               <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--border);border-bottom:${i < list.length - 1 ? '0' : ''};border-radius:${i === 0 ? '8px 8px 0 0' : i === list.length - 1 ? '0 0 8px 8px' : '0'}">
-                <div style="flex:1">
-                  <div style="font-size:13px;font-weight:600">${esc(f.nama)}</div>
-                  <div style="font-size:11px;color:var(--text3)">+Rp ${Number(f.harga_per_m2).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}/m²${f.active ? '' : ' · <span style="color:var(--danger)">nonaktif</span>'}</div>
+                <div class="u-f1">
+                  <div class="u-t13 u-fw600">${esc(f.nama)}</div>
+                  <div class="u-t11 u-text3">+Rp ${Number(f.harga_per_m2).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}/m²${f.active ? '' : ' · <span class="u-danger">nonaktif</span>'}</div>
                 </div>
                 <button class="btn btn-sm btn-ghost" onclick="openEditFinishing('${f.id}','${p.id}')">Edit</button>
                 <button class="btn btn-sm btn-danger" onclick="deleteFinishing('${f.id}','${p.id}')">×</button>
               </div>`).join('') : `<div style="font-size:12px;color:var(--text3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius: var(--r-sm)">Belum ada finishing</div>`;
             return `<div style="margin-top:10px">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-                <span style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Finishing (${list.length})</span>
+                <span class="u-t11 u-fw700 u-text2 u-upper u-ls5">Finishing (${list.length})</span>
                 <button class="btn btn-sm btn-acc" onclick="openAddFinishing('${p.id}')">+ Tambah</button>
               </div>
               ${rows}
@@ -1136,10 +1136,10 @@
       <label>Foto Produk</label>
       <div id="prod-foto-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px"></div>
       <div style="display:flex;gap:8px">
-        <button type="button" class="btn btn-ghost btn-sm" onclick="toggleProdFotoPanel('upload')" id="btn-prod-upload" style="flex:1">
+        <button type="button" class="btn btn-ghost btn-sm u-f1" onclick="toggleProdFotoPanel('upload')" id="btn-prod-upload">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Upload
         </button>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="toggleProdFotoPanel('library')" id="btn-prod-library" style="flex:1">
+        <button type="button" class="btn btn-ghost btn-sm u-f1" onclick="toggleProdFotoPanel('library')" id="btn-prod-library">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:4px"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Library
         </button>
       </div>
@@ -1166,15 +1166,15 @@
       <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px">
         <div>
           <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">HPP (otomatis)</div>
-          <div style="font-size:13px;font-weight:700" id="prod-edit-hpp-display" data-hpp="${p.hpp || 0}">${idr(p.hpp)}</div>
+          <div class="u-t13 u-fw700" id="prod-edit-hpp-display" data-hpp="${p.hpp || 0}">${idr(p.hpp)}</div>
         </div>
         <div>
           <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Margin</div>
-          <div style="font-size:13px;font-weight:700;color:var(--accent2)" id="prod-edit-margin-display">${p.harga_jual > p.hpp ? ((p.harga_jual - p.hpp) / p.harga_jual * 100).toFixed(1) + '%' : '—'}</div>
+          <div class="u-t13 u-fw700 u-accent2" id="prod-edit-margin-display">${p.harga_jual > p.hpp ? ((p.harga_jual - p.hpp) / p.harga_jual * 100).toFixed(1) + '%' : '—'}</div>
         </div>
       </div>
       <div>
-        <label style="font-size:11px;color:var(--text2);font-weight:600">Harga Jual <span style="font-weight:400;color:var(--text3)">(min. di atas HPP)</span></label>
+        <label class="u-t11 u-text2 u-fw600">Harga Jual <span style="font-weight:400;color:var(--text3)">(min. di atas HPP)</span></label>
         <input class="inp" id="prod-edit-hj" type="text" inputmode="numeric" value="${Math.round(p.harga_jual || 0)}" oninput="onEditHjInput(this.value)" style="margin-top:4px" placeholder="0">
         <div style="font-size:11px;color:var(--text3);margin-top:3px" id="prod-edit-hj-fmt">${idr(Math.round(p.harga_jual || 0))}</div>
         <div style="font-size:11px;color:var(--accent2);margin-top:2px;display:none" id="prod-edit-hj-warn">Harga jual harus lebih dari HPP</div>
@@ -1232,7 +1232,7 @@
       </div>
       <input type="number" class="inp" style="font-size:12px;padding:5px 8px" value="${r.qty || ''}" placeholder="0" min="0" step="any" oninput="onEditRowQty(${r.id},this.value)">
       <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '—')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['—']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onEditRowSat(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
-      <button class="btn-icon" style="color:var(--accent2)" onclick="removeEditRow(${r.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <button class="btn-icon u-accent2" onclick="removeEditRow(${r.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>`;
               })
               .join('');

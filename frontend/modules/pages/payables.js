@@ -44,19 +44,19 @@
               const tgl = h.created_at ? new Date(h.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
               const po = PURCHASES.find(p => p.id === h.purchase_id);
               const poCell = po
-                ? `<span style="font-size:11px;font-weight:700;color:var(--accent);cursor:pointer" onclick="event.stopPropagation();openPODetail('${po.id}')">${esc(po.nomor_purchase || '—')}</span>`
-                : `<span style="font-size:11px;color:var(--text3)">—</span>`;
+                ? `<span class="u-t11 u-fw700 u-accent u-pointer" onclick="event.stopPropagation();openPODetail('${po.id}')">${esc(po.nomor_purchase || '—')}</span>`
+                : `<span class="u-t11 u-text3">—</span>`;
               const bayarBtn = h.status !== 'paid'
                 ? `<button class="btn btn-acc" style="font-size:11px;padding:3px 10px" onclick="event.stopPropagation();openBayar('${h.id}','${esc(sup)}',${h.remaining_amount || 0})">Bayar</button>`
-                : `<span style="font-size:11px;color:var(--text3)">—</span>`;
+                : `<span class="u-t11 u-text3">—</span>`;
               // Fix #6: row clickable untuk detail view
-              return `<tr onclick="openHutangDetail('${h.id}')" style="cursor:pointer">
-          <td style="font-weight:600">${esc(sup)}</td>
+              return `<tr class="u-pointer" onclick="openHutangDetail('${h.id}')">
+          <td class="u-fw600">${esc(sup)}</td>
           <td>${poCell}</td>
-          <td style="font-size:12px;color:var(--text3);white-space:nowrap">${tgl}</td>
-          <td class="tdr" style="font-size:12px">${total}</td>
-          <td class="tdr" style="font-size:12px;color:var(--text2)">${paid}</td>
-          <td class="tdr" style="font-size:12px;font-weight:600">${sisa}</td>
+          <td class="u-text3 u-nowrap">${tgl}</td>
+          <td class="tdr">${total}</td>
+          <td class="tdr u-text2">${paid}</td>
+          <td class="tdr u-fw600">${sisa}</td>
           <td><span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
           <td>${bayarBtn}</td>
         </tr>`;
@@ -98,7 +98,7 @@
               if (outstandingTotal > 0) {
                 alertEl.style.display = 'block';
                 alertEl.innerHTML = `<div class="peng-alert-bar">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                  <svg class="u-shrink0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                   <span><strong>${activeCount} hutang aktif</strong> - total outstanding Rp ${outstandingTotal.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</span>
                 </div>`;
               } else {
@@ -113,7 +113,7 @@
                 ? `<span style="color:var(--warning);font-weight:700">Rp ${totalOutstanding.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})} outstanding</span>`
                 : list.length
                   ? `<span style="color:var(--success-bright);font-weight:600">Semua lunas</span>`
-                  : `<span style="color:var(--text2);font-weight:600">${pengMonthLabel(monthVal)}</span>`;
+                  : `<span class="u-text2 u-fw600">${pengMonthLabel(monthVal)}</span>`;
               rcEl.innerHTML = `<span>${list.length} hutang</span>${info}`;
             }
 
@@ -139,18 +139,18 @@
               const barFill = pct >= 100 ? 'var(--success-bright)' : 'var(--warning)';
               const po = PURCHASES.find(p => p.id === h.purchase_id);
               const poCell = po
-                ? `<span style="font-size:11px;font-weight:700;color:var(--accent);cursor:pointer" onclick="event.stopPropagation();openPODetail('${po.id}')">${esc(po.nomor_purchase || '-')}</span>`
-                : `<span style="font-size:11px;color:var(--text3)">-</span>`;
+                ? `<span class="u-t11 u-fw700 u-accent u-pointer" onclick="event.stopPropagation();openPODetail('${po.id}')">${esc(po.nomor_purchase || '-')}</span>`
+                : `<span class="u-t11 u-text3">-</span>`;
               const supArg = esc(JSON.stringify(sup));
               const bayarBtn = h.status !== 'paid'
                 ? `<button class="btn btn-acc" style="font-size:11px;padding:4px 12px;background:var(--success-dim);border:1px solid rgba(34,197,94,.25);color:var(--success-bright)" onclick="event.stopPropagation();openBayar('${h.id}',${supArg},${sisa})">Bayar</button>`
                 : '';
               return `<tr onclick="openHutangDetail('${h.id}')" style="cursor:pointer;${h.status === 'paid' ? 'opacity:.55;' : ''}">
-          <td style="font-size:10px;color:var(--text3);text-align:center">${i + 1}</td>
-          <td style="font-weight:600">${esc(sup)}</td>
+          <td class="u-t10 u-text3 u-tc">${i + 1}</td>
+          <td class="u-fw600">${esc(sup)}</td>
           <td>${poCell}</td>
-          <td class="tdr" style="font-size:12px">Rp ${total.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
-          <td class="tdr" style="font-size:12px;color:var(--text2)">Rp ${paid.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
+          <td class="tdr">Rp ${total.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
+          <td class="tdr u-text2">Rp ${paid.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
           <td class="tdr" style="font-size:12px;font-weight:700;color:${sisa > 0 ? 'var(--warning)' : 'var(--text3)'}">Rp ${sisa.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
           <td>
             <div class="peng-pay-wrap">
@@ -159,7 +159,7 @@
             </div>
           </td>
           <td><span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
-          <td style="text-align:center">${bayarBtn}</td>
+          <td class="u-tc">${bayarBtn}</td>
         </tr>`;
             }).join('')}</tbody></table></div>`;
             rPengSummary();
@@ -210,17 +210,17 @@
               const sup = hutang.suppliers?.nama || '—';
               const po = PURCHASES.find(p => p.id === hutang.purchase_id);
               const poLink = po
-                ? `<span style="font-size:12px;font-weight:700;color:var(--accent);cursor:pointer" onclick="cModal('mo-hutang-detail');openPODetail('${po.id}')">${esc(po.nomor_purchase || '—')}</span>`
-                : '<span style="font-size:12px;color:var(--text3)">—</span>';
+                ? `<span class="u-t12 u-fw700 u-accent u-pointer" onclick="cModal('mo-hutang-detail');openPODetail('${po.id}')">${esc(po.nomor_purchase || '—')}</span>`
+                : '<span class="u-t12 u-text3">—</span>';
               const tglBuat = hutang.created_at ? new Date(hutang.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
               const paymentsHtml = Array.isArray(hutang.payments) && hutang.payments.length
                 ? `<div class="tw"><table><thead><tr><th>Tanggal</th><th class="tdr">Nominal</th><th>Catatan</th></tr></thead><tbody>${
                     hutang.payments.map(p => {
                       const tgl = p.paid_date ? new Date(p.paid_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
                       return `<tr>
-                        <td style="font-size:12px;white-space:nowrap">${tgl}</td>
-                        <td class="tdr" style="font-size:12px;font-weight:600">Rp ${Number(p.amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
-                        <td style="font-size:12px;color:var(--text3)">${esc(p.catatan || '—')}</td>
+                        <td class="u-nowrap">${tgl}</td>
+                        <td class="tdr u-fw600">Rp ${Number(p.amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
+                        <td class="u-text3">${esc(p.catatan || '—')}</td>
                       </tr>`;
                     }).join('')
                   }</tbody></table></div>`
@@ -228,9 +228,9 @@
               document.getElementById('mo-hutang-detail-title').textContent = `Hutang — ${sup}`;
               document.getElementById('mo-hutang-detail-body').innerHTML = `
                 <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">
-                  <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Supplier</div><div style="font-size:13px;font-weight:700">${esc(sup)}</div></div>
+                  <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Supplier</div><div class="u-t13 u-fw700">${esc(sup)}</div></div>
                   <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">No. PO</div>${poLink}</div>
-                  <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Tanggal</div><div style="font-size:12px">${tglBuat}</div></div>
+                  <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Tanggal</div><div class="u-t12">${tglBuat}</div></div>
                   <div style="flex:1;min-width:110px"><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-bottom:3px">Status</div><span style="font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
                 </div>
                 <div style="display:flex;gap:10px;margin-bottom:20px">

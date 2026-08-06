@@ -11,7 +11,7 @@
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
                 <div>
                   <label class="lbl">Tanggal</label>
-                  <div class="dp-wrap" id="jm-tanggal-wrap" style="display:block"><div class="dp-trigger" id="jm-tanggal-trigger" onclick="dpToggle('jm-tanggal')" style="width:100%"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="jm-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="jm-tanggal"></div>
+                  <div class="dp-wrap" id="jm-tanggal-wrap" style="display:block"><div class="dp-trigger u-w100" id="jm-tanggal-trigger" onclick="dpToggle('jm-tanggal')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="jm-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="jm-tanggal"></div>
                 </div>
                 <div>
                   <label class="lbl">Memo / Keterangan</label>
@@ -21,12 +21,12 @@
               <div>
                 <label class="lbl" style="margin-bottom:8px">Baris Jurnal</label>
                 <div style="overflow-x:auto">
-                  <table style="width:100%;border-collapse:collapse;min-width:460px">
+                  <table style="min-width:460px">
                     <thead>
                       <tr style="border-bottom:1px solid var(--border)">
-                        <th style="text-align:left;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600">Akun COA</th>
-                        <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600;width:130px">Debit</th>
-                        <th style="text-align:right;padding:6px 8px;font-size:11px;color:var(--text3);font-weight:600;width:130px">Kredit</th>
+                        <th style="padding:6px 8px;font-size:11px;font-weight:600">Akun COA</th>
+                        <th style="text-align:right;padding:6px 8px;font-size:11px;font-weight:600;width:130px">Debit</th>
+                        <th style="text-align:right;padding:6px 8px;font-size:11px;font-weight:600;width:130px">Kredit</th>
                         <th style="width:28px"></th>
                       </tr>
                     </thead>
@@ -36,8 +36,8 @@
                 <button onclick="addJmLine()" class="btn btn-ghost" style="font-size:11px;padding:5px 12px;margin-top:8px">+ Tambah Baris</button>
               </div>
               <div style="display:flex;align-items:center;gap:16px;padding:10px 12px;background:var(--bg2);border-radius:var(--r-sm);font-size:12px">
-                <span><span style="color:var(--text3)">Debit:</span> <span id="jm-total-debit" style="font-weight:700">Rp 0</span></span>
-                <span><span style="color:var(--text3)">Kredit:</span> <span id="jm-total-kredit" style="font-weight:700">Rp 0</span></span>
+                <span><span class="u-text3">Debit:</span> <span class="u-fw700" id="jm-total-debit">Rp 0</span></span>
+                <span><span class="u-text3">Kredit:</span> <span class="u-fw700" id="jm-total-kredit">Rp 0</span></span>
                 <span id="jm-balance-status" style="font-size:11px;margin-left:auto"></span>
               </div>
             </div>
@@ -82,7 +82,7 @@
                 <div id="coa-kode-hint" style="font-size:11px;color:var(--text3);margin-top:5px"></div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg2);border-radius:var(--r-sm)">
-                <span style="font-size:12px;color:var(--text3)">Normal Balance</span>
+                <span class="u-t12 u-text3">Normal Balance</span>
                 <span id="coa-nb-badge" style="font-size:12px;font-weight:700;padding:2px 10px;border-radius:10px;margin-left:auto"></span>
                 <input type="hidden" id="coa-normal-balance" value="debit">
               </div>

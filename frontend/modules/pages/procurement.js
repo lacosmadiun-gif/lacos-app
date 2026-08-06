@@ -54,14 +54,14 @@
               const tgl = new Date(p.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
               const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : '—';
               const poNomor = p.nomor_purchase || '—';
-              return `<tr onclick="openPODetail('${p.id}')" style="cursor:pointer">
-          <td style="font-weight:700;color:var(--accent);white-space:nowrap">${esc(poNomor)}</td>
-          <td style="font-weight:600">${esc(sup)}</td>
+              return `<tr class="u-pointer" onclick="openPODetail('${p.id}')">
+          <td class="u-fw700 u-accent u-nowrap">${esc(poNomor)}</td>
+          <td class="u-fw600">${esc(sup)}</td>
           <td><span class="badge">${p.tipe === 'cash' ? 'Cash' : 'Kredit'}</span></td>
-          <td class="tdr" style="font-size:12px">${total}</td>
+          <td class="tdr">${total}</td>
           <td><span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
-          <td style="font-size:12px;color:var(--text3);white-space:nowrap">${tgl}</td>
-          <td style="text-align:center">
+          <td class="u-text3 u-nowrap">${tgl}</td>
+          <td class="u-tc">
             <div style="display:flex;gap:4px;align-items:center;justify-content:flex-end">
             <button class="btn-icon" style="width:20px;height:20px;opacity:.6" onclick="event.stopPropagation();copyToClipboard('${poNomor}')" title="Copy nomor PO">${copyIcon}</button>
             <button class="dot-btn" style="width:24px;height:24px" onclick="event.stopPropagation();openPoCtx(event,'${p.id}')">⋯</button>
@@ -158,7 +158,7 @@
                 </div>
                 <div>
                   <div class="peng-sum-label">Nilai PO</div>
-                  <div class="peng-sum-val" style="font-size:12px">${idrK(nilaiPO)}</div>
+                  <div class="peng-sum-val u-t12">${idrK(nilaiPO)}</div>
                   <div class="peng-sum-sub">total pembelian</div>
                 </div>
               </div>`);
@@ -183,7 +183,7 @@
                 </div>
                 <div>
                   <div class="peng-sum-label">Total Lunas</div>
-                  <div class="peng-sum-val" style="font-size:12px">${idrK(hutangLunas)}</div>
+                  <div class="peng-sum-val u-t12">${idrK(hutangLunas)}</div>
                   <div class="peng-sum-sub">${hutangLunasRows.length} hutang</div>
                 </div>
               </div>`);
@@ -206,7 +206,7 @@
             const poCountEl = document.getElementById('peng-po-count');
             if (poCountEl) poCountEl.textContent = PURCHASES.length;
             const rcEl = document.getElementById('po-row-count');
-            if (rcEl) rcEl.innerHTML = `<span>${list.length} purchase order</span><span style="color:var(--text2);font-weight:600">${pengMonthLabel(monthVal)}</span>`;
+            if (rcEl) rcEl.innerHTML = `<span>${list.length} purchase order</span><span class="u-text2 u-fw600">${pengMonthLabel(monthVal)}</span>`;
 
             const body = document.getElementById('po-body');
             if (!body) return;
@@ -232,15 +232,15 @@
               const tipeBadge = p.tipe === 'cash'
                 ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
                 : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
-              return `<tr onclick="openPODetail('${p.id}')" style="cursor:pointer">
-          <td style="font-size:10px;color:var(--text3);text-align:center">${i + 1}</td>
-          <td style="font-weight:700;color:var(--accent);white-space:nowrap;font-size:11px">${esc(poNomor)}</td>
-          <td style="font-weight:600">${esc(sup)}</td>
+              return `<tr class="u-pointer" onclick="openPODetail('${p.id}')">
+          <td class="u-t10 u-text3 u-tc">${i + 1}</td>
+          <td class="u-fw700 u-accent u-nowrap u-t11">${esc(poNomor)}</td>
+          <td class="u-fw600">${esc(sup)}</td>
           <td>${tipeBadge}</td>
-          <td class="tdr" style="font-size:12px">${total}</td>
+          <td class="tdr">${total}</td>
           <td><span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
-          <td style="font-size:12px;color:var(--text3);white-space:nowrap">${tgl}</td>
-          <td style="text-align:center">
+          <td class="u-text3 u-nowrap">${tgl}</td>
+          <td class="u-tc">
             <div style="display:flex;gap:4px;align-items:center;justify-content:center">
               <button class="btn-icon" style="width:20px;height:20px;opacity:.6" onclick="event.stopPropagation();copyToClipboard(${poArg})" title="Copy nomor PO">${copyIcon}</button>
               <button class="dot-btn" style="width:24px;height:24px" onclick="event.stopPropagation();openPoCtx(event,'${p.id}')">${dotsIcon}</button>
@@ -404,9 +404,9 @@
                 const supLabel = supplierName || 'Tanpa Supplier';
                 const tableRows = items.map(n => `
                   <tr>
-                    <td>${esc(n.nama)} <span style="color:var(--text3)">${n.unit || ''}</span></td>
+                    <td>${esc(n.nama)} <span class="u-text3">${n.unit || ''}</span></td>
                     <td class="tdr">${fq(n.required_qty)}</td>
-                    <td class="tdr" style="color:var(--text3)">${fq(n.stok_qty)}</td>
+                    <td class="tdr u-text3">${fq(n.stok_qty)}</td>
                     <td class="tdr" style="font-weight:700;color:var(--orange)">${fq(n.shortfall_qty)}</td>
                     <td class="tdr">${n.harga_beli ? 'Rp ' + Number(n.harga_beli).toLocaleString('id-ID') : '—'}</td>
                   </tr>`).join('');
@@ -414,7 +414,7 @@
                   <div style="margin-bottom:12px">
                     <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px">${esc(supLabel)}</div>
                     <div class="tw" style="margin-bottom:6px">
-                      <table style="font-size:11px">
+                      <table class="u-t11">
                         <thead><tr>
                           <th>Material</th>
                           <th class="tdr">Butuh</th>
@@ -425,7 +425,7 @@
                         <tbody>${tableRows}</tbody>
                       </table>
                     </div>
-                    <button class="btn btn-acc" style="width:100%;font-size:12px" onclick="applyQbItems(${gi})">
+                    <button class="btn btn-acc u-w100 u-t12" onclick="applyQbItems(${gi})">
                       Terapkan ${items.length} item ke form PO
                     </button>
                   </div>`;
@@ -491,9 +491,9 @@
               previewEl.innerHTML = groups.map(([supplierName, items], gi) => {
                 const rows = items.map((n, ri) => `
                   <tr>
-                    <td>${esc(n.nama)} <span style="color:var(--text3)">${n.unit || ''}</span></td>
+                    <td>${esc(n.nama)} <span class="u-text3">${n.unit || ''}</span></td>
                     <td class="tdr" style="font-weight:700;color:${n.is_negative ? 'var(--err)' : 'var(--text3)'}">${fq(n.stok_qty)}</td>
-                    <td class="tdr" style="color:var(--text3)">${fq(n.stok_min)}</td>
+                    <td class="tdr u-text3">${fq(n.stok_min)}</td>
                     <td class="tdr"><input type="number" step="any" min="0" value="${n.shortfall_qty}" id="rk-${gi}-${ri}" style="width:72px;text-align:right;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px"></td>
                     <td class="tdr">${n.harga_beli ? 'Rp ' + Number(n.harga_beli).toLocaleString('id-ID') : '—'}</td>
                   </tr>`).join('');
@@ -501,7 +501,7 @@
                   <div style="margin-bottom:12px">
                     <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px">${esc(supplierName || 'Tanpa Supplier')}</div>
                     <div class="tw" style="margin-bottom:6px">
-                      <table style="font-size:11px">
+                      <table class="u-t11">
                         <thead><tr>
                           <th>Material</th>
                           <th class="tdr">Stok</th>
@@ -512,7 +512,7 @@
                         <tbody>${rows}</tbody>
                       </table>
                     </div>
-                    <button class="btn btn-acc" style="width:100%;font-size:12px" onclick="applyRestockItems(${gi})">
+                    <button class="btn btn-acc u-w100 u-t12" onclick="applyRestockItems(${gi})">
                       Terapkan ${items.length} item ke form PO
                     </button>
                   </div>`;
@@ -585,9 +585,9 @@
               setTimeout(() => { CSEL_ONCHANGE['po-mat-'+idx] = v => poPickMaterial(idx, v); }, 0);
               return `<div style="display:grid;grid-template-columns:1fr 80px 110px 32px;gap:6px;margin-bottom:6px;align-items:center">
           ${matCselHtml}
-          <input type="number" class="inp" style="font-size:12px" placeholder="Qty" min="0.001" step="any" value="${it.qty || ''}" onchange="_poItems[${idx}].qty=this.value" />
-          <input type="number" class="inp" style="font-size:12px" placeholder="Harga Beli" min="0" step="1" value="${it.unit_cost || ''}" onchange="_poItems[${idx}].unit_cost=this.value" />
-          <button class="btn-icon" style="color:var(--accent2)" onclick="removePoItem(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          <input type="number" class="inp u-t12" placeholder="Qty" min="0.001" step="any" value="${it.qty || ''}" onchange="_poItems[${idx}].qty=this.value" />
+          <input type="number" class="inp u-t12" placeholder="Harga Beli" min="0" step="1" value="${it.unit_cost || ''}" onchange="_poItems[${idx}].unit_cost=this.value" />
+          <button class="btn-icon u-accent2" onclick="removePoItem(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>`;
             }).join('');
             applyRpPrefixIn(document.getElementById('po-items-wrap'));
@@ -747,21 +747,21 @@
                 const riHtml = (r.goods_receipt_items || []).map(ri => `<div style="font-size:11px;color:var(--text2);margin-top:2px">• ${esc(ri.materials?.nama || '—')}: ${ri.qty_received} ${ri.materials?.u || ''}</div>`).join('');
                 const canVoidReceipt = r.status === 'confirmed' && po.status !== 'voided';
                 return `<div style="padding:8px;border:1px solid var(--border);border-radius: var(--r-sm);margin-bottom:6px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
-              <div style="flex:1;min-width:0">
-                <div style="font-size:12px;font-weight:600">${tgl}${r.catatan ? ' — ' + esc(r.catatan) : ''}${receiptStatusHtml}</div>
+              <div class="u-f1 u-min0">
+                <div class="u-t12 u-fw600">${tgl}${r.catatan ? ' — ' + esc(r.catatan) : ''}${receiptStatusHtml}</div>
                 ${riHtml}
                 ${r.status === 'voided' ? `<div style="font-size:11px;color:var(--accent2);margin-top:4px">Dibatalkan${grVoidedAt ? ` pada ${grVoidedAt}` : ''}${r.void_reason ? `. Alasan: ${esc(r.void_reason)}` : ''}</div>` : ''}
               </div>
               ${canVoidReceipt ? `<button class="btn btn-ghost btn-sm" style="font-size:11px;color:var(--accent2);flex-shrink:0;padding:3px 10px" onclick="voidGR('${id}','${r.id}')">Void</button>` : ''}
             </div>`;
-              }).join('') : '<div style="font-size:12px;color:var(--text3)">Belum ada penerimaan barang.</div>';
+              }).join('') : '<div class="u-t12 u-text3">Belum ada penerimaan barang.</div>';
               document.getElementById('mo-po-detail-body').innerHTML = `
           <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
-            <div style="font-size:13px;font-weight:700;color:var(--accent)">${esc(po.nomor_purchase || '—')}</div>
-            <div style="font-size:12px"><span style="color:var(--text3)">Supplier:</span> <strong>${esc(sup)}</strong></div>
-            <div style="font-size:12px"><span style="color:var(--text3)">Tipe:</span> ${po.tipe === 'cash' ? 'Cash' : 'Kredit'}</div>
-            <div style="font-size:12px"><span style="color:var(--text3)">Status:</span> <span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
-            <div style="font-size:12px"><span style="color:var(--text3)">Total:</span> Rp ${Number(po.total_amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</div>
+            <div class="u-t13 u-fw700 u-accent">${esc(po.nomor_purchase || '—')}</div>
+            <div class="u-t12"><span class="u-text3">Supplier:</span> <strong>${esc(sup)}</strong></div>
+            <div class="u-t12"><span class="u-text3">Tipe:</span> ${po.tipe === 'cash' ? 'Cash' : 'Kredit'}</div>
+            <div class="u-t12"><span class="u-text3">Status:</span> <span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
+            <div class="u-t12"><span class="u-text3">Total:</span> Rp ${Number(po.total_amount || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</div>
           </div>
           ${voidInfoHtml}
           <div style="font-weight:600;font-size:12px;margin-bottom:6px">Item Dipesan</div>
@@ -804,9 +804,9 @@
                 const isDone = remaining <= 0;
                 return `<div style="display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px${isDone ? ';opacity:0.5' : ''}">
             <input type="checkbox" class="gr-select" value="${idx}" style="width:18px;height:18px;cursor:pointer" ${isDone ? 'disabled' : ''} />
-            <div style="flex:1;min-width:0">
-              <div style="font-size:12px;font-weight:600">${esc(matNama)}</div>
-              <div style="font-size:11px;color:var(--text3)">Pesan: ${it.qty} ${unit}${alreadyReceived > 0 ? ` · Sudah terima: ${alreadyReceived}` : ''} · <strong>Sisa: ${remaining}</strong></div>
+            <div class="u-f1 u-min0">
+              <div class="u-t12 u-fw600">${esc(matNama)}</div>
+              <div class="u-t11 u-text3">Pesan: ${it.qty} ${unit}${alreadyReceived > 0 ? ` · Sudah terima: ${alreadyReceived}` : ''} · <strong>Sisa: ${remaining}</strong></div>
             </div>
             <div style="display:flex;align-items:center;gap:4px;white-space:nowrap">
               <input type="number" class="gr-qty inp" value="${remaining}" step="any" min="0" max="${remaining}" data-remaining="${remaining}" data-nama="${esc(matNama)}" style="width:60px;padding:4px 6px;font-size:12px" ${isDone ? 'disabled' : ''} />
@@ -820,7 +820,7 @@
           <button class="btn btn-sm btn-ghost" onclick="document.querySelectorAll('.gr-select').forEach(cb => cb.checked=false)" style="font-size:11px">Kosongkan</button>
         </div>`;
               document.getElementById('gr-items-wrap').innerHTML = selectButtons + itemsHtml;
-            } catch { document.getElementById('gr-items-wrap').innerHTML = '<div style="color:var(--accent2)">Gagal memuat item.</div>'; }
+            } catch { document.getElementById('gr-items-wrap').innerHTML = '<div class="u-accent2">Gagal memuat item.</div>'; }
           }
 
           async function saveGR() {

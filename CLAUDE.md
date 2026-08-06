@@ -286,7 +286,7 @@ turun.** Per 2026-08-06:
 | metrik | jumlah |
 |---|---|
 | inline `style=` statis di `index.html` | 663 |
-| inline `style=` statis di `modules/**.js` | 1661 |
+| inline `style=` statis di `modules/**.js` | 1449 |
 | `!important` di `app.css` | 96 |
 | ambang breakpoint (min/max digabung) | 9 |
 | `var()` di template PDF | 9 |
@@ -305,7 +305,20 @@ menghukum arah yang benar, bukan karena angkanya tidak enak dilihat:
 - *statis* + pengecualian `pdf-template-defaults.js` (2502 → 1720). Style yang
   nilainya dihitung (`left:${x}px`) tidak bisa jadi kelas, dan template PDF
   memang harus berdiri sendiri. **Ini redefinisi, bukan penurunan utang** —
-  penurunan nyatanya cuma 1720 → 1661 dari migrasi `orders-detail-modal.js`.
+  penurunan nyatanya 1720 → 1661 (`orders-detail-modal.js`) lalu → 1449
+  (pemangkasan tabel).
+
+**Tabel punya tool sendiri.** `_core.css` sudah punya base `table` / `thead th`
+/ `tbody td`; kebanyakan inline di tabel cuma mengulangnya:
+
+```bash
+node frontend/tools/table-inline-prune.js --tulis frontend/modules/pages/nama.js
+```
+
+Hati-hati: nilai yang sama dengan base **belum tentu boleh dibuang** — inline
+juga memblokir `tbody tr:last-child td` dan `tbody tr:hover td`. Tool ini sudah
+menahan properti yang terkena; jangan longgarkan tanpa membuktikannya di
+browser. Detail: `frontend/styles/README.md`.
 
 Penegakan otomatis lewat git hook (opt-in, sekali per clone):
 

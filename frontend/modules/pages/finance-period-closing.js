@@ -49,10 +49,10 @@
             const statusLabel = d?.status === 'critical' ? 'Kritis' : d?.status === 'warning' ? 'Peringatan' : 'Normal';
             const summaryHtml = d?.summary ? `
               <div style="margin-bottom:16px;padding:12px 14px;background:var(--card);border-radius:6px;display:flex;gap:20px;flex-wrap:wrap;align-items:center;">
-                <div><span style="color:var(--text3);font-size:12px;">Status:</span> <strong style="color:${statusColor};">${statusLabel}</strong></div>
-                <div><span style="color:var(--text3);font-size:12px;">Total Material:</span> <strong>${d.summary.total_materials}</strong></div>
-                <div><span style="color:var(--text3);font-size:12px;">Match Sempurna:</span> <strong style="color:var(--success-bright);">${d.summary.perfect_match}</strong></div>
-                <div><span style="color:var(--text3);font-size:12px;">Varians &gt;5%:</span> <strong style="color:var(--danger-soft);">${d.summary.variance_gt_5pct}</strong></div>
+                <div><span class="u-text3 u-t12">Status:</span> <strong style="color:${statusColor};">${statusLabel}</strong></div>
+                <div><span class="u-text3 u-t12">Total Material:</span> <strong>${d.summary.total_materials}</strong></div>
+                <div><span class="u-text3 u-t12">Match Sempurna:</span> <strong style="color:var(--success-bright);">${d.summary.perfect_match}</strong></div>
+                <div><span class="u-text3 u-t12">Varians &gt;5%:</span> <strong style="color:var(--danger-soft);">${d.summary.variance_gt_5pct}</strong></div>
               </div>` : '';
             const rows = FIN_INV_RECONCILIATION.map(row => {
               const opVal = row.operational_value || 0;
@@ -77,14 +77,14 @@
               <div style="padding:20px;">
                 ${summaryHtml}
                 <p style="font-size:11px;color:var(--text3);margin-bottom:12px;">Rekonsiliasi berbasis nilai (Rp). Nilai Operasional = stok_qty x harga_beli. Nilai Jurnal = saldo akumulatif akun 1-1300 per material.</p>
-                <table style="border-collapse:collapse;width:100%;">
+                <table class="tbl-hd-lg">
                   <thead><tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
-                    <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Material</th>
-                    <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Stok (Qty)</th>
-                    <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Nilai Operasional</th>
-                    <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Nilai Jurnal (1-1300)</th>
-                    <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Varians (Rp)</th>
-                    <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Varians %</th>
+                    <th>Material</th>
+                    <th class="u-tr">Stok (Qty)</th>
+                    <th class="u-tr">Nilai Operasional</th>
+                    <th class="u-tr">Nilai Jurnal (1-1300)</th>
+                    <th class="u-tr">Varians (Rp)</th>
+                    <th class="u-tr">Varians %</th>
                   </tr></thead>
                   <tbody>
                     ${rows}
@@ -135,12 +135,12 @@
                 <div>
                   <h3 style="font-size:13px;font-weight:700;margin-bottom:12px;text-transform:uppercase;color:var(--text3);">Periode Tertutup</h3>
                   ${FIN_CLOSED_PERIODS.length ? `
-                    <table style="border-collapse:collapse;width:100%;">
+                    <table class="tbl-hd-lg">
                       <thead>
                         <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
-                          <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Tanggal Akhir</th>
-                          <th style="padding:12px 14px;text-align:left;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Status</th>
-                          <th style="padding:12px 14px;text-align:right;color:var(--text3);font-size:12px;font-weight:700;text-transform:uppercase;">Aksi</th>
+                          <th>Tanggal Akhir</th>
+                          <th>Status</th>
+                          <th class="u-tr">Aksi</th>
                         </tr>
                       </thead>
                       <tbody>

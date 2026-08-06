@@ -67,8 +67,8 @@
                        >
                   <td style="padding:8px 14px;font-family:monospace;font-size:11px;color:var(--text3);font-weight:600;">${esc(row.coa_kode || '-')}</td>
                   <td style="padding:8px 14px;font-size:13px;">${esc(row.coa_nama || '-')}${badge}</td>
-                  <td style="padding:8px 14px;text-align:right;font-size:12px;">${debit  > 0 ? idr(debit)  : '-'}</td>
-                  <td style="padding:8px 14px;text-align:right;font-size:12px;">${kredit > 0 ? idr(kredit) : '-'}</td>
+                  <td style="padding:8px 14px;text-align:right">${debit  > 0 ? idr(debit)  : '-'}</td>
+                  <td style="padding:8px 14px;text-align:right">${kredit > 0 ? idr(kredit) : '-'}</td>
                   <td style="padding:8px 14px;text-align:right;font-size:12px;font-weight:700;color:${isWrongSide?'var(--danger-soft)':color};">${idr(Math.abs(saldo))}</td>
                 </tr>`;
               }).join('');
@@ -114,14 +114,14 @@
 
             cont.innerHTML = `
               <div style="padding:20px;">
-                <table style="width:100%;border-collapse:collapse;">
+                <table>
                   <thead>
                     <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
-                      <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;width:10%">Kode</th>
-                      <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Nama Akun</th>
-                      <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Debit</th>
-                      <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Kredit</th>
-                      <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Saldo</th>
+                      <th style="padding:10px 14px;font-size:11px;width:10%">Kode</th>
+                      <th style="padding:10px 14px;font-size:11px">Nama Akun</th>
+                      <th style="padding:10px 14px;text-align:right;font-size:11px">Debit</th>
+                      <th style="padding:10px 14px;text-align:right;font-size:11px">Kredit</th>
+                      <th style="padding:10px 14px;text-align:right;font-size:11px">Saldo</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -135,7 +135,7 @@
                   </tbody>
                 </table>
                 <div style="margin-top:16px;padding:12px 14px;background:var(--card);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-                  <span style="color:var(--text2);">Status Keseimbangan:</span>
+                  <span class="u-text2">Status Keseimbangan:</span>
                   ${balanceIndicator}
                 </div>
                 ${anomalyNote}

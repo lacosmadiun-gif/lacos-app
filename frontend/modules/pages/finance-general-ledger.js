@@ -47,7 +47,7 @@
                 <div onclick="toggleGlPicker()" id="gl-picker-trigger"
                      style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);cursor:pointer;font-size:13px;user-select:none;">
                   <span id="gl-picker-label">${label}</span>
-                  <span style="color:var(--text3);font-size:11px;">▾</span>
+                  <span class="u-text3 u-t11">▾</span>
                 </div>
                 <div id="gl-picker-drop"
                      style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-dropdown);background:var(--card);border:1px solid var(--border2);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);overflow:hidden;">
@@ -124,7 +124,7 @@
             const fmtSaldo = s => {
               const side = saldoSide(s);
               if (!side) return idr(0);
-              return `${idr(Math.abs(s))} <span style="font-size:10px;font-weight:700;color:var(--text3);">${side}</span>`;
+              return `${idr(Math.abs(s))} <span class="u-t10 u-fw700 u-text3">${side}</span>`;
             };
             const normalSide = isDebitNormal ? 'Dr' : 'Kr';
 
@@ -141,11 +141,11 @@
                 : `<span>${esc(line.nomor_je || '-')}</span>`;
               return `
                 <tr style="${bg}border-bottom:1px solid var(--border);">
-                  <td style="padding:9px 14px;font-size:12px;white-space:nowrap;">${esc(line.tanggal || '-')}</td>
+                  <td style="padding:9px 14px;white-space:nowrap">${esc(line.tanggal || '-')}</td>
                   <td style="padding:9px 14px;color:var(--text3);font-size:11px;font-family:monospace;">${jeCell}</td>
                   <td style="padding:9px 14px;font-size:13px;">${esc(line.keterangan || '-')}</td>
-                  <td style="padding:9px 14px;text-align:right;font-size:12px;">${debit  > 0 ? idr(debit)  : '-'}</td>
-                  <td style="padding:9px 14px;text-align:right;font-size:12px;">${kredit > 0 ? idr(kredit) : '-'}</td>
+                  <td style="padding:9px 14px;text-align:right">${debit  > 0 ? idr(debit)  : '-'}</td>
+                  <td style="padding:9px 14px;text-align:right">${kredit > 0 ? idr(kredit) : '-'}</td>
                   <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:600;color:${saldoColor(saldo)};">${fmtSaldo(saldo)}</td>
                 </tr>`;
             });
@@ -154,7 +154,7 @@
             const infoBar = coaNama ? `
               <div style="margin-top:16px;padding:10px 14px;background:var(--card);border-radius:6px;border-left:3px solid var(--accent);display:flex;align-items:center;gap:10px;">
                 <span style="font-family:monospace;font-size:11px;font-weight:700;color:var(--accent);">${esc(coaKode)}</span>
-                <span style="font-size:13px;font-weight:600;">${esc(coaNama)}</span>
+                <span class="u-t13 u-fw600">${esc(coaNama)}</span>
                 ${coaTipe ? `<span style="font-size:11px;color:var(--text3);margin-left:auto;">${coaTipe}</span>` : ''}
               </div>` : '';
 
@@ -179,28 +179,28 @@
                 ${infoBar}
                 ${abnormalNote}
                 <div style="overflow-x:auto;margin-top:12px;">
-                  <table style="border-collapse:collapse;width:100%;min-width:580px;">
+                  <table style="min-width:580px">
                     <thead>
                       <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
-                        <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Tanggal</th>
-                        <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">No. Jurnal</th>
-                        <th style="padding:10px 14px;text-align:left;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Keterangan</th>
-                        <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Debit</th>
-                        <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Kredit</th>
-                        <th style="padding:10px 14px;text-align:right;color:var(--text3);font-size:11px;font-weight:700;text-transform:uppercase;">Saldo</th>
+                        <th style="padding:10px 14px;font-size:11px">Tanggal</th>
+                        <th style="padding:10px 14px;font-size:11px">No. Jurnal</th>
+                        <th style="padding:10px 14px;font-size:11px">Keterangan</th>
+                        <th style="padding:10px 14px;text-align:right;font-size:11px">Debit</th>
+                        <th style="padding:10px 14px;text-align:right;font-size:11px">Kredit</th>
+                        <th style="padding:10px 14px;text-align:right;font-size:11px">Saldo</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr style="border-bottom:1px solid var(--border);background:var(--card);">
-                        <td colspan="5" style="padding:10px 14px;font-size:12px;color:var(--text3);">Saldo Awal</td>
+                        <td colspan="5" style="padding:10px 14px;color:var(--text3)">Saldo Awal</td>
                         <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldoColor(saldoAwal)};">${fmtSaldo(saldoAwal)}</td>
                       </tr>
                       ${rows.join('')}
                       <tr style="border-top:1px solid var(--border2);background:var(--card);">
                         <td colspan="2" style="padding:9px 14px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;">Total Mutasi</td>
                         <td style="padding:9px 14px;"></td>
-                        <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--success-bright);">${idr(totalDebit)}</td>
-                        <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:700;color:var(--danger-soft);">${idr(totalKredit)}</td>
+                        <td style="padding:9px 14px;text-align:right;font-weight:700;color:var(--success-bright)">${idr(totalDebit)}</td>
+                        <td style="padding:9px 14px;text-align:right;font-weight:700;color:var(--danger-soft)">${idr(totalKredit)}</td>
                         <td style="padding:9px 14px;"></td>
                       </tr>
                       <tr style="border-top:2px solid var(--border2);background:var(--card2);font-weight:700;">
@@ -238,7 +238,7 @@
             el.innerHTML = `
               <div class="modal" style="width:min(600px,96vw);max-height:88vh;display:flex;flex-direction:column;overflow:hidden;">
                 <div class="mhd" style="gap:10px;">
-                  <div style="min-width:0;flex:1;">
+                  <div class="u-min0 u-f1">
                     <div class="mtitle" id="gl-je-nomor" style="font-family:monospace;"></div>
                     <div id="gl-je-meta" style="font-size:11px;color:var(--text3);margin-top:2px;"></div>
                   </div>
@@ -266,23 +266,23 @@
               return `
                 <tr style="border-bottom:1px solid var(--border);">
                   <td style="padding:8px 10px;font-family:monospace;font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;">${esc(coa.kode || l.coa_id || '-')}</td>
-                  <td style="padding:8px 10px;font-size:12px;">${esc(coa.nama || '-')}</td>
-                  <td style="padding:8px 10px;font-size:12px;color:var(--text3);">${esc(l.keterangan || '')}</td>
-                  <td style="padding:8px 10px;text-align:right;font-size:12px;">${Number(l.debit)  > 0 ? idr(l.debit)  : ''}</td>
-                  <td style="padding:8px 10px;text-align:right;font-size:12px;">${Number(l.kredit) > 0 ? idr(l.kredit) : ''}</td>
+                  <td style="padding:8px 10px">${esc(coa.nama || '-')}</td>
+                  <td style="padding:8px 10px;color:var(--text3)">${esc(l.keterangan || '')}</td>
+                  <td style="padding:8px 10px;text-align:right">${Number(l.debit)  > 0 ? idr(l.debit)  : ''}</td>
+                  <td style="padding:8px 10px;text-align:right">${Number(l.kredit) > 0 ? idr(l.kredit) : ''}</td>
                 </tr>`;
             }).join('');
 
             document.getElementById('gl-je-body').innerHTML = `
               <div style="overflow-x:auto;">
-                <table style="border-collapse:collapse;width:100%;min-width:440px;">
+                <table style="min-width:440px">
                   <thead>
                     <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
-                      <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Kode</th>
-                      <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Akun</th>
-                      <th style="padding:7px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Keterangan</th>
-                      <th style="padding:7px 10px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Debit</th>
-                      <th style="padding:7px 10px;text-align:right;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);">Kredit</th>
+                      <th style="padding:7px 10px">Kode</th>
+                      <th style="padding:7px 10px">Akun</th>
+                      <th style="padding:7px 10px">Keterangan</th>
+                      <th style="padding:7px 10px;text-align:right">Debit</th>
+                      <th style="padding:7px 10px;text-align:right">Kredit</th>
                     </tr>
                   </thead>
                   <tbody>${bodyRows}</tbody>

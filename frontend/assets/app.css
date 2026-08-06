@@ -2078,6 +2078,19 @@
       color: var(--text);
     }
 
+    /* Header lebih lapang. Dipakai 5 tabel laporan keuangan (29 <th>).
+       BUKAN bagian dari suatu skala, dan sengaja tidak ada -md/-sm
+       pendampingnya: dari 18 tabel yang menimpa padding header, cuma nilai
+       INI yang benar-benar berulang. Sisanya masing-masing dipakai satu
+       tabel (7px 10px, 6px 8px, 8px 12px, ...) — menamainya cuma memindahkan
+       angka sekali-pakai ke tempat lain.
+       Menyeragamkan angka-angka itu jadi satu skala akan MENGUBAH tampilan,
+       jadi itu langkah tersendiri, bukan bagian dari penataan ini. */
+    .tbl-hd-lg thead th {
+      padding: 12px 14px;
+      font-size: var(--fs-12);
+    }
+
     .tdn {
       color: var(--text) !important;
       font-weight: 600;
