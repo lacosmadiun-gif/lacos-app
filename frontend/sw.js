@@ -8,8 +8,8 @@ self.addEventListener('push', function (event) {
   const title   = data.title || 'Lacos';
   const options = {
     body:      data.body || '',
-    icon:      '/icon-192.png',
-    badge:     '/icon-72.png',
+    icon:      data.icon || '/pwa-icon.svg',
+    badge:     data.badge || '/favicon.svg',
     tag:       data.tag || 'lacos',
     renotify:  true,
     data:      { url: data.url || '/' },
