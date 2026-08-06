@@ -82,6 +82,29 @@
       <div style="flex:1"></div>
       <div class="tb-search" data-probe="tb-search"><span>Cari…</span></div>
       <div class="tb-right" data-probe="tb-right"><button class="tb-icon-btn">≡</button></div>
+
+      <!-- Panel notifikasi: disalin dari index.html:272. Dibiarkan TAMPIL
+           (produksi menyetel display:none lalu JS membukanya) supaya bisa
+           diukur. Posisinya absolute/fixed, jadi tidak menggeser apa pun. -->
+      <div class="tb-dropdown tb-dd-notif" id="tb-dd-notif" data-probe="tb-dd-notif">
+        <div class="tb-notif-head" data-probe="tb-notif-head">
+          <span class="tb-notif-title">Notifikasi</span>
+          <button class="tb-notif-clear">Tandai dibaca</button>
+        </div>
+        <div id="tb-notif-list" data-probe="tb-notif-list">
+          <a class="tb-notif-item unread" data-probe="tb-notif-item">
+            <div class="tb-notif-dot"></div>
+            <div style="min-width:0"><div class="tb-notif-msg">Order INV-2026-0841 masuk produksi</div></div>
+          </a>
+          <a class="tb-notif-item"><div class="tb-notif-dot"></div>
+            <div style="min-width:0"><div class="tb-notif-msg">Pembayaran diterima</div></div></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast: markup dari toast() di app-runtime. Fixed, tidak menggeser layout. -->
+    <div class="toast-wrap" data-probe="toast-wrap">
+      <div class="toast-item success" data-probe="toast-item"><span>Order berhasil disimpan</span></div>
     </div>
 
     <div class="content" data-probe="content">
@@ -435,8 +458,66 @@
       </div>
     </div>`;
 
+  /* ── Halaman Timeline: papan kanban + tampilan kalender ──────────────
+     Markup & id disalin dari index.html (#kanban-board, #tl-calendar) dan
+     timeline.js (.kanban-col, .kcard, .tl-cal-*). Elemen ber-id itu penting:
+     gap/padding-nya dulu ditulis inline di index.html dan itulah yang dulu
+     memaksa !important di blok HP. `display` tetap inline karena setTlView()
+     memang menyetelnya lewat .style.display. */
+  const TIMELINE = `
+    <div class="ph" data-probe="tl-ph">
+      <div><div class="ptitle">Timeline</div><div class="psub">Papan produksi</div></div>
+      <div style="display:flex;gap:8px">
+        <div class="od-segctl" id="tl-view-seg" data-probe="tl-view-seg">
+          <button class="on" data-v="kanban">Kanban</button><button data-v="calendar">Kalender</button>
+        </div>
+      </div>
+    </div>
+    <div id="kanban-board" data-probe="tl-kanban-board" style="display:flex;overflow-x:auto;align-items:flex-start">
+      <div class="kanban-col" data-probe="tl-kanban-col">
+        <div class="kanban-col-hd" data-probe="tl-kanban-col-hd" style="background:#4fa3e00d;border-color:#4fa3e028">
+          <span class="kanban-col-dot" style="background:#4fa3e0"></span>
+          <span class="kanban-col-title" style="color:#4fa3e0">Produksi</span>
+        </div>
+        <div class="kanban-col-body" data-probe="tl-kanban-col-body">
+          <div class="kcard" data-probe="tl-kcard">
+            <div class="kcard-stripe" style="background:#4fa3e0"></div>
+            <div class="kcard-top"><span class="kcard-nomor" data-probe="tl-kcard-nomor">INV-2026-0841</span></div>
+            <div class="kcard-customer" data-probe="tl-kcard-customer">CV Anugerah Jaya</div>
+          </div>
+        </div>
+      </div>
+      <div class="kanban-col">
+        <div class="kanban-col-hd" style="background:#34d3990d;border-color:#34d39928">
+          <span class="kanban-col-dot" style="background:#34d399"></span>
+          <span class="kanban-col-title" style="color:#34d399">Selesai</span>
+        </div>
+        <div class="kanban-col-body"><div class="kcard"><div class="kcard-stripe" style="background:#34d399"></div>
+          <div class="kcard-top"><span class="kcard-nomor">INV-2026-0822</span></div>
+          <div class="kcard-customer">PT Sinar Abadi</div></div></div>
+      </div>
+    </div>
+    <div id="tl-calendar" data-probe="tl-calendar" style="display:block">
+      <div class="tl-cal" data-probe="tl-cal">
+        <div class="tl-cal-head">
+          <div class="tl-cal-label-col" data-probe="tl-cal-label-col">Order</div>
+          <div class="tl-cal-dates"><div class="tl-cal-day" style="width:44px;min-width:44px">
+            <div class="tl-cal-day-name">Sen</div><div class="tl-cal-day-num">4</div></div></div>
+        </div>
+        <div class="tl-cal-body">
+          <div class="tl-cal-row">
+            <div class="tl-cal-row-info" data-probe="tl-cal-row-info" style="cursor:pointer">
+              <div style="font-size:11px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">CV Anugerah Jaya</div>
+            </div>
+            <div class="tl-cal-row-track"><div class="tl-cal-bar" data-probe="tl-cal-bar" style="left:4px;width:120px;background:#4fa3e0">Produksi</div></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
   if (SCENE === 'blog') { pageOut.classList.add('on'); pageOut.innerHTML = BLOG_LIST; }
   else if (SCENE === 'penjualan') { pageIn.innerHTML = PENJUALAN; }
+  else if (SCENE === 'timeline') { pageIn.innerHTML = TIMELINE; document.body.classList.add('tl-kanban-mode'); }
   else { pageIn.innerHTML = DASH; }
 
   // Tampilkan hanya overlay milik scene aktif

@@ -1396,6 +1396,22 @@
     .kpi-badge { display: inline-flex; align-items: center; gap: var(--space-4); font-size: var(--fs-10); font-weight: 700; padding: 3px 9px; border-radius: 20px; margin-top: var(--space-8); }
     .mini-bar-wrap { margin-top: var(--space-12); }
     /* ── Kanban Timeline ── */
+
+    /* gap & padding papan/kalender dulu ditulis sebagai atribut style= di
+       index.html, dan ITU satu-satunya alasan blok HP di bawah butuh
+       !important — style inline mengalahkan aturan CSS mana pun tanpanya.
+       Dipindah ke sini dan ditulis mobile-first: nilai sempit sebagai
+       dasar, nilai lapang dari tablet ke atas.
+
+       `display` SENGAJA dibiarkan inline: setTlView() menyetelnya lewat
+       .style.display saat berganti tampilan, jadi itu state, bukan gaya. */
+    #kanban-board { gap: 10px; padding: 0 10px 16px; }
+    #tl-calendar  { padding: 0 10px 20px; }
+    @media (min-width: 768px) {
+      #kanban-board { gap: 14px; padding: 0 20px 32px; }
+      #tl-calendar  { padding: 0 20px 32px; }
+    }
+
     .kanban-col { flex: 0 0 304px; width: 304px; min-width: 304px; max-width: 304px; display: flex; flex-direction: column; background: rgba(255,255,255,.025); border: 1px solid var(--border); border-radius: var(--r2); padding: var(--space-10); gap: var(--space-8); }
     .kanban-col-body { display: flex; flex-direction: column; gap: var(--space-9); overflow-y: auto; padding-right: 2px; }
     .kanban-col-body > * { flex-shrink: 0; }
@@ -6516,10 +6532,10 @@
     padding: 6px 12px;
   }
 
-  /* Kanban Board on Mobile: Horizontal Snap-Scroll */
+  /* Kanban Board on Mobile: Horizontal Snap-Scroll.
+     gap & padding-nya sudah jadi aturan dasar di bagian Kanban Timeline —
+     yang tersisa di sini murni perilaku khas HP. */
   #kanban-board {
-    padding: 0 10px 16px !important;
-    gap: 10px !important;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scroll-padding-left: 10px;
@@ -6527,87 +6543,102 @@
 
   /* Kartu Kolom Kanban di HP: 86vw agar kolom berikutnya sedikit mengintip (peeking) */
   .kanban-col {
-    flex: 0 0 min(285px, 86vw) !important;
-    width: min(285px, 86vw) !important;
-    min-width: min(285px, 86vw) !important;
-    max-width: min(285px, 86vw) !important;
+    flex: 0 0 min(285px, 86vw);
+    width: min(285px, 86vw);
+    min-width: min(285px, 86vw);
+    max-width: min(285px, 86vw);
     scroll-snap-align: start;
-    padding: 10px !important;
-    border-radius: var(--r) !important;
+    padding: 10px;
+    border-radius: var(--r);
   }
 
   /* Tinggi List Kanban Kolom di Mobile */
   body.tl-kanban-mode .kanban-col-body {
-    max-height: calc(100vh - 210px - env(safe-area-inset-bottom)) !important;
+    max-height: calc(100vh - 210px - env(safe-area-inset-bottom));
   }
 
   /* Sentuhan Responsif Kartu Order Kanban */
   .kcard {
-    padding: 10px 12px 10px !important;
-    border-radius: 10px !important;
+    padding: 10px 12px 10px;
+    border-radius: 10px;
   }
   .kcard-customer {
-    font-size: var(--fs-13) !important;
+    font-size: var(--fs-13);
   }
   .kcard-nomor {
-    font-size: var(--fs-11) !important;
+    font-size: var(--fs-11);
   }
 
   /* Timeline Calendar View di Mobile */
-  #tl-calendar {
-    padding: 0 10px 20px !important;
-  }
   .tl-cal-label-col,
   .tl-cal-row-info {
-    width: 125px !important;
-    min-width: 125px !important;
-    padding: 8px 10px !important;
+    width: 125px;
+    min-width: 125px;
+    padding: 8px 10px;
   }
   .tl-cal-bar {
-    height: 26px !important;
-    font-size: var(--fs-10-5) !important;
-    padding: 0 7px !important;
+    height: 26px;
+    font-size: var(--fs-10-5);
+    padding: 0 7px;
   }
 
   /* ── NOTIFIKASI & TOAST (MOBILE VIEW POLISH) ── */
   /* Toast Popup di HP: Posisi presisi di bawah notch/status bar, full-width responsif */
   .toast-wrap {
-    top: calc(12px + env(safe-area-inset-top)) !important;
-    width: calc(100vw - 20px) !important;
-    max-width: 420px !important;
+    top: calc(12px + env(safe-area-inset-top));
+    width: calc(100vw - 20px);
+    max-width: 420px;
   }
   .toast-item {
-    width: 100% !important;
-    min-width: 0 !important;
-    padding: 10px 14px !important;
-    font-size: var(--fs-12) !important;
-    border-radius: 12px !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 14px;
+    font-size: var(--fs-12);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
 
   /* Dropdown Panel Notifikasi Topbar di HP: Floating Card presisi di bawah topbar */
   .tb-dd-notif {
-    position: fixed !important;
-    top: calc(52px + env(safe-area-inset-top)) !important;
-    left: 10px !important;
-    right: 10px !important;
-    width: auto !important;
-    max-width: none !important;
-    border-radius: var(--r2) !important;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6) !important;
-    z-index: var(--z-dropdown) !important;
+    position: fixed;
+    top: calc(52px + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+    border-radius: var(--r2);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+    z-index: var(--z-dropdown);
   }
   .tb-notif-head {
-    padding: 11px 14px !important;
+    padding: 11px 14px;
   }
   #tb-notif-list {
-    max-height: calc(75vh - 100px) !important;
+    max-height: calc(75vh - 100px);
     -webkit-overflow-scrolling: touch;
   }
   .tb-notif-item {
-    padding: 10px 12px !important;
+    padding: 10px 12px;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   Catatan tentang 41 !important yang pernah ada di blok HP di atas.
+
+   38 di antaranya tidak melawan APA PUN. Aturan dasarnya semua
+   berselektor satu kelas dan berada lebih awal di file ini, sementara
+   blok @media ini di paling akhir — pada spesifisitas yang sama, urutan
+   cascade sudah cukup. Kelihatannya perlu karena ditulis desktop-first:
+   saat menimpa nilai yang sudah ada, refleksnya menambahkan !important
+   padahal cascade sudah menyelesaikannya.
+
+   3 sisanya nyata: melawan atribut style= di index.html, bukan melawan
+   CSS. Itu diselesaikan dengan memindahkan gap/padding #kanban-board &
+   #tl-calendar ke aturan dasar mobile-first, bukan dengan menambah
+   !important. Contoh paling ringkas kenapa inline style diperlakukan
+   sebagai utang: tiga atribut memaksa tiga !important, dan tidak ada
+   jalan lain selama atributnya masih di sana.
+   ══════════════════════════════════════════════════════════════════ */
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
    ══════════════════════════════════════════════════════════════

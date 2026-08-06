@@ -519,8 +519,11 @@
               </button>
             </div>
           </div>
-          <div id="kanban-board" style="display:flex;gap:14px;padding:0 20px 32px;overflow-x:auto;align-items:flex-start"></div>
-          <div id="tl-calendar" style="display:none;padding:0 20px 32px"></div>
+          <!-- gap & padding pindah ke _core.css (bagian Kanban Timeline):
+               keduanya memaksa !important di blok HP. `display` tetap di sini
+               karena setTlView() menyetelnya lewat .style.display. -->
+          <div id="kanban-board" style="display:flex;overflow-x:auto;align-items:flex-start"></div>
+          <div id="tl-calendar" style="display:none"></div>
         </div>
 
         <!-- KEUANGAN -->
