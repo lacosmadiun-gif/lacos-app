@@ -3291,8 +3291,7 @@
           }
 
           .media-tab-content { padding-right: 48px; }
-          .media-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; position: relative; z-index: 10; flex-wrap: wrap; }
-          .media-search-sw { max-width: 240px; flex: 1; }
+          .media-search-wrap { max-width: 260px; }
           .media-upload-btn { cursor: pointer; }
           .media-grid-empty { grid-column: 1 / -1; padding: 40px 0; }
           .mtab-btn svg { margin-right: 6px; }
