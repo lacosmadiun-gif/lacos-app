@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Artikel — LACOS Advertising Madiun</title>
+  <title>Artikel â€” LACOS Advertising Madiun</title>
   <script async src="https://www.googletagmanager.com/gtag/js?id=GT-K58MM6M"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -160,7 +160,7 @@
         <div class="footer-col">
           <h5>Kontak</h5>
           <a href="https://wa.me/6281803390888" target="_blank" rel="noopener">WA: +62 818-0339-0888</a>
-          <a href="mailto:lacosmadiun@gmail.com">lacosmadiun@gmail.com</a>
+          <a href="mailto:admin@lacosindonesia.com">admin@lacosindonesia.com</a>
           <a href="https://maps.google.com/?q=LACOS+Advertising+Madiun" target="_blank" rel="noopener">Jl. Panti Karya No.11, Madiun</a>
         </div>
       </div>
@@ -174,7 +174,7 @@
   <script src="/assets/js/main.js"></script>
   <script>
 
-    // Hanya izinkan skema URL aman untuk href link — blokir javascript:, data:, dll.
+    // Hanya izinkan skema URL aman untuk href link â€” blokir javascript:, data:, dll.
     function safeHref(url) {
       const u = String(url || '').trim();
       return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
@@ -183,7 +183,7 @@
     // Ubah teks heading jadi slug id (buat anchor Daftar Isi), dedupe kalau ada duplikat.
     function slugify(s, usedSlugs) {
       let base = String(s || '').toLowerCase()
-        .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+        .normalize('NFKD').replace(/[Ì€-Í¯]/g, '')
         .replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
       if (!base) base = 'bagian';
       let slug = base, n = 2;
@@ -193,9 +193,9 @@
     }
 
     // Simple markdown-to-HTML (paragraphs, headings, lists, bold, italic).
-    // Konten artikel = markdown MURNI → escape teks dulu sebelum transform,
+    // Konten artikel = markdown MURNI â†’ escape teks dulu sebelum transform,
     // supaya raw HTML (mis. <script>) jadi teks inert, bukan tag.
-    // headingsOut (opsional): array yang diisi {id, text} untuk tiap H2 — dipakai Daftar Isi.
+    // headingsOut (opsional): array yang diisi {id, text} untuk tiap H2 â€” dipakai Daftar Isi.
     function mdToHtml(md, headingsOut) {
       if (!md) return '';
       const lines = md.split('\n');
@@ -258,7 +258,7 @@
       const words = ((a.konten || '') + ' ' + (a.ringkasan || '')).trim().split(/\s+/).filter(Boolean).length;
       const readMin = Math.max(1, Math.round(words / 200));
       const articleUrl = 'https://lacosindonesia.com/media/' + encodeURIComponent(slug);
-      const waText = encodeURIComponent('Baca artikel ini: ' + a.judul + ' — ' + articleUrl);
+      const waText = encodeURIComponent('Baca artikel ini: ' + a.judul + ' â€” ' + articleUrl);
       const summarizePrompt = encodeURIComponent('Ringkas poin-poin penting dari artikel ini: ' + articleUrl);
 
       const headings = [];
@@ -290,7 +290,7 @@
         </div>`;
 
       // Update head meta
-      document.title = a.judul + ' — LACOS Advertising Madiun';
+      document.title = a.judul + ' â€” LACOS Advertising Madiun';
       document.querySelector('meta[name="description"]')?.setAttribute('content', a.ringkasan || a.judul);
       document.querySelector('link[rel="canonical"]')?.setAttribute('href', articleUrl);
       document.querySelector('meta[property="og:url"]')?.setAttribute('content', articleUrl);
@@ -381,7 +381,7 @@
       map.forEach((_, el) => observer.observe(el));
     }
 
-    // Ambil artikel terkait (kategori sama, exclude artikel ini) — fallback ke artikel terbaru lain kalau kategori kosong/gak ada match.
+    // Ambil artikel terkait (kategori sama, exclude artikel ini) â€” fallback ke artikel terbaru lain kalau kategori kosong/gak ada match.
     async function loadRelatedArticles(kategori, currentSlug) {
       const container = document.getElementById('article-related');
       if (!container) return;
@@ -411,7 +411,7 @@
                 </a>`).join('')}
             </div>
           </div>`;
-      } catch (e) { /* related articles gagal load — bukan blocker, biarkan halaman tetap tampil */ }
+      } catch (e) { /* related articles gagal load â€” bukan blocker, biarkan halaman tetap tampil */ }
     }
 
     function showNotFound() {
