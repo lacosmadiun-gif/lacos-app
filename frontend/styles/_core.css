@@ -2422,44 +2422,28 @@
     .ord-time-dial-cell.inner{width:30px;height:30px;font-size:var(--fs-10-5);color:var(--text3)}
     .ord-time-dial-cell:hover{background:var(--card2);color:var(--text);transform:translate(-50%,-50%) scale(1.06)}
     .ord-time-dial-cell.on{background:var(--accent);color:#fff;transform:translate(-50%,-50%) scale(1.08)}
-    .ord-time-dial.dragging .ord-time-hand,.ord-time-dial.dragging .ord-time-dial-cell{transition:none}
     @keyframes ordTimeCellIn{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 
-    /* ── Dropdown Time Picker ── */
-    .tp-wrap{position:relative;display:inline-block}
-    .tp-trigger{display:flex;align-items:center;gap:var(--space-7);padding:0 11px;height:36px;min-width:120px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r-sm);cursor:pointer;font-family:var(--font);font-size:var(--fs-12-5);color:var(--text);transition:border-color var(--dur-150),box-shadow var(--dur-150);user-select:none;white-space:nowrap}
-    .tp-trigger:hover{border-color:rgba(255,255,255,.22)}
-    .tp-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,41,58,.1)}
-    .tp-ico{color:var(--text3);flex-shrink:0;transition:color var(--dur-150)}
-    .tp-trigger.open .tp-ico{color:var(--accent)}
-    .tp-val{flex:1;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;line-height:1;font-family:var(--mono)}
-    .tp-val.ph{color:var(--text3);font-family:var(--font)}
-    .tp-clear-btn{width:16px;height:16px;border-radius:50%;background:var(--card2);border:none;cursor:pointer;display:none;align-items:center;justify-content:center;color:var(--text3);font-size:11px;line-height:1;transition:background var(--dur-100),color var(--dur-100)}
-    .tp-clear-btn:hover{background:var(--accent-dim);color:var(--accent)}
-    .tp-trigger.has-val .tp-clear-btn{display:flex}
-    #tp-pop,.tp-pop{position:fixed;z-index:var(--z-top);display:none;width:268px;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);box-shadow:0 8px 32px rgba(0,0,0,.6);overflow:hidden;padding:var(--space-14)}
-    #tp-pop.tp-open,.tp-pop.open{display:block;animation:dpIn var(--dur-120) ease}
-    .tp-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-    .tp-title{font-size:var(--fs-11);font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3)}
-    .tp-val-preview{font-family:var(--mono);font-size:var(--fs-15);font-weight:800;color:var(--accent)}
-    .tp-presets{display:flex;gap:5px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-    .tp-presets::-webkit-scrollbar{display:none}
-    .tp-preset-chip{padding:4px 8px;border-radius:6px;background:var(--card2);border:1px solid var(--border);color:var(--text2);font-family:var(--mono);font-size:var(--fs-11);cursor:pointer;transition:all var(--dur-120);white-space:nowrap}
-    .tp-preset-chip:hover{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
-    .tp-body{display:flex;align-items:center;gap:6px;margin-bottom:12px}
-    .tp-col{flex:1;display:flex;flex-direction:column;gap:4px}
-    .tp-col-lbl{font-size:var(--fs-10);font-weight:700;text-transform:uppercase;color:var(--text3);text-align:center;letter-spacing:.5px}
-    .tp-col-list{height:136px;overflow-y:auto;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:3px;scrollbar-width:thin}
-    .tp-colon{font-family:var(--mono);font-size:18px;font-weight:800;color:var(--text3);margin-top:14px;user-select:none}
-    .tp-item{padding:6px 0;text-align:center;font-family:var(--mono);font-size:var(--fs-12-5);border-radius:6px;cursor:pointer;color:var(--text2);transition:background var(--dur-100),color var(--dur-100);user-select:none}
-    .tp-item:hover{background:var(--card2);color:var(--text)}
-    /* Tanpa !important: satu-satunya lawannya .tp-item:hover, spesifisitasnya
-       sama (0,2,0) dan .sel ditulis SESUDAHNYA, jadi cascade sudah
-       memenangkannya. Dibaca dari stylesheet yang benar-benar dimuat browser
-       (indeks 594 vs 595), bukan dari sumbernya. */
-    .tp-item.sel{background:var(--accent);color:#fff;font-weight:700}
-    .tp-foot{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border)}
-    .tp-foot-r{display:flex;gap:6px}
+    /* ─ Time Picker — Model Dropdown (.tp-dd-*) ─ */
+    .tp-dd-wrap{position:relative;display:inline-flex;align-items:center}
+    .tp-dd-trigger{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r-sm);color:var(--text);font-family:var(--mono);font-size:var(--fs-13);font-weight:700;cursor:pointer;user-select:none;transition:background var(--dur-160),border-color var(--dur-160),box-shadow var(--dur-160)}
+    .tp-dd-trigger:hover{background:var(--card2);border-color:rgba(255,255,255,.22)}
+    .tp-dd-trigger.open{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+    .tp-dd-ico,.tp-dd-chev{color:var(--text3);flex-shrink:0}
+    .tp-dd-chev{transition:transform var(--dur-160)}
+    .tp-dd-trigger.open .tp-dd-chev{transform:rotate(180deg)}
+    .tp-dd-pop{position:fixed;z-index:var(--z-top);display:none;width:220px;padding:10px;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);box-shadow:0 10px 36px rgba(0,0,0,.6);transform-origin:top left}
+    .tp-dd-pop.on{display:block;animation:ordTimePopIn .18s var(--ease-pop)}
+    .tp-dd-hd{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-size:var(--fs-10);font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:6px}
+    .tp-dd-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px;height:180px}
+    .tp-dd-col{overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px;scrollbar-width:thin}
+    .tp-dd-item{display:flex;align-items:center;justify-content:center;padding:6px 0;border-radius:6px;background:transparent;border:none;color:var(--text2);font-family:var(--mono);font-size:var(--fs-13);font-weight:600;cursor:pointer;transition:background var(--dur-140),color var(--dur-140)}
+    .tp-dd-item:hover{background:var(--card2);color:var(--text)}
+    .tp-dd-item.sel{background:var(--accent-dim);color:var(--accent);font-weight:800}
+    .tp-dd-ft{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+    .tp-dd-presets{display:flex;gap:4px}
+    .tp-dd-preset{padding:3px 6px;border-radius:4px;background:var(--bg2);border:1px solid var(--border);color:var(--text3);font-family:var(--mono);font-size:var(--fs-10);font-weight:600;cursor:pointer}
+    .tp-dd-preset:hover{background:var(--card2);color:var(--text)}
 
     .mhd {
       padding: 18px 20px;

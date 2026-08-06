@@ -759,6 +759,49 @@
             </div>
             <div class="sg-code"><b>.ord-time-trigger</b>(.open) → <b>.ord-time-pop</b> &gt; .ord-time-display-part(.on) + <b>.ord-time-dial</b> &gt; .ord-time-hand · .ord-time-dial-cell(.on) · drag = pilih</div>
           </div>
+          <div class="sg-block">
+            <div class="sg-block-hd"><h4>Time picker — model dropdown</h4><span class="sg-cls">.tp-dd-trigger · .tp-dd-pop · .tp-dd-cols</span><span class="sg-desc">model kolom gulung jam &amp; menit</span></div>
+            <div class="sg-demo" style="align-items:flex-start;gap:28px">
+              <div class="tp-dd-wrap" style="width:150px;flex-shrink:0">
+                <button class="tp-dd-trigger open" type="button">
+                  <svg class="tp-dd-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  <span>10:30</span>
+                  <svg class="tp-dd-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+              </div>
+              <div class="tp-dd-pop on" style="position:static;display:block;box-shadow:none;animation:none;width:220px">
+                <div class="tp-dd-hd"><span>Jam</span><span>Menit</span></div>
+                <div class="tp-dd-cols">
+                  <div class="tp-dd-col">
+                    <button class="tp-dd-item" type="button">08</button>
+                    <button class="tp-dd-item" type="button">09</button>
+                    <button class="tp-dd-item sel" type="button">10</button>
+                    <button class="tp-dd-item" type="button">11</button>
+                    <button class="tp-dd-item" type="button">12</button>
+                    <button class="tp-dd-item" type="button">13</button>
+                    <button class="tp-dd-item" type="button">14</button>
+                    <button class="tp-dd-item" type="button">15</button>
+                    <button class="tp-dd-item" type="button">16</button>
+                    <button class="tp-dd-item" type="button">17</button>
+                  </div>
+                  <div class="tp-dd-col">
+                    <button class="tp-dd-item" type="button">00</button>
+                    <button class="tp-dd-item" type="button">15</button>
+                    <button class="tp-dd-item sel" type="button">30</button>
+                    <button class="tp-dd-item" type="button">45</button>
+                  </div>
+                </div>
+                <div class="tp-dd-ft">
+                  <div class="tp-dd-presets">
+                    <button class="tp-dd-preset" type="button">08:00</button>
+                    <button class="tp-dd-preset" type="button">12:00</button>
+                    <button class="tp-dd-preset" type="button">17:00</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.tp-dd-trigger</b>(.open) → <b>.tp-dd-pop</b> &gt; .tp-dd-hd + <b>.tp-dd-cols</b> &gt; <b>.tp-dd-col</b> &gt; .tp-dd-item(.sel) + <b>.tp-dd-ft</b> &gt; .tp-dd-presets</div>
+          </div>
         </section>
 
         <!-- ═══════════ BADGE & TAG ═══════════ -->
