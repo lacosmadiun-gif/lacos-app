@@ -834,7 +834,7 @@ async function load(){
     g('saN').textContent = cards.filter(c => c.attachments && c.attachments.length > 0).length;
     doFilter();
     setS('ok', `${cards.length} kartu dimuat instan dari cache lokal.`);
-    toast(`⚡ ${cards.length} kartu dimuat instan dari cache lokal`, 'ok');
+    toast(`${cards.length} kartu dimuat instan dari cache lokal`, 'ok');
   } else {
     cards = [];
     g('res').innerHTML = '';
@@ -954,16 +954,11 @@ async function load(){
   }catch(e){
     _archiveLoading = false;
     clearInterval(_tIv);if(_lpTimer){clearInterval(_lpTimer);_lpTimer=null;}_TO.classList.add('t-out');
+    setS('err',(lang==='id'?'Gagal: ':'Failed: ')+e.message);
+    toast(e.message,'err');
     addLog('ERROR: '+e.message,'err');
-    if (cards && cards.length > 0) {
-      setS('ok', `${cards.length} kartu dimuat dari cache lokal.`);
-      toast(`Info: Mode cache lokal (${e.message})`, 'inf');
-    } else {
-      setS('err',(lang==='id'?'Gagal: ':'Failed: ')+e.message);
-      toast(e.message,'err');
-      g('res').innerHTML=`<div class="empty"><div class="ei"><svg width="28" height="28" style="color:var(--red)"><use href="#ic-x"/></svg></div><h3>${lang==='id'?'Gagal Memuat':'Load Failed'}</h3><p>${esc(e.message)}</p></div>`;
-      g('authBox').style.display='block';
-    }
+    g('res').innerHTML=`<div class="empty"><div class="ei"><svg width="28" height="28" style="color:var(--red)"><use href="#ic-x"/></svg></div><h3>${lang==='id'?'Gagal Memuat':'Load Failed'}</h3><p>${esc(e.message)}</p></div>`;
+    g('authBox').style.display='block';
   }
   g('loadBtn').disabled=false;
   g('loadTxt').textContent=T('lbtn');
@@ -1709,17 +1704,6 @@ dpInit('dpTo',   { ph: 'Sampai', onChange: () => doFilter() });
   try {
     const cached = await getCacheCards();
     if (cached && cached.length > 0) {
-      cards = cached;
-      g('authBox').style.display = 'none';
-      g('statsRow').style.display = 'grid';
-      g('fbox').style.display = 'block';
-      g('fbox').classList.add('collapsed');
-      g('stN').textContent = cards.length;
-      g('siN').textContent = cards.filter(c => c.hasCover || (c.imageAttachments && c.imageAttachments.length > 0)).length;
-      g('saN').textContent = cards.filter(c => c.attachments && c.attachments.length > 0).length;
-      doFilter();
-      setS('ok', `${cards.length} kartu dimuat instan dari cache lokal.`);
-      toast(`⚡ ${cards.length} kartu dimuat instan dari cache lokal`, 'ok');
       load();
     } else {
       g('authBox').style.display = 'block';
