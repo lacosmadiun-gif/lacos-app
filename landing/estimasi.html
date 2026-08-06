@@ -19,11 +19,11 @@
   <meta property="og:site_name" content="LACOS Advertising">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://lacosindonesia.com/estimasi">
-  <meta property="og:title" content="Estimasi Harga Signage Online â€” LACOS Madiun">
+  <meta property="og:title" content="Estimasi Harga Signage Online — LACOS Madiun">
   <meta property="og:description" content="Hitung estimasi harga neon box, huruf timbul, banner, dan akrilik secara instan. Pilih produk, masukkan ukuran, dapatkan estimasi harga dan brief PDF.">
   <meta property="og:image" content="https://lacosindonesia.com/favicon.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Estimasi Harga Signage Online â€” LACOS Madiun">
+  <meta name="twitter:title" content="Estimasi Harga Signage Online — LACOS Madiun">
   <meta name="twitter:description" content="Hitung estimasi harga neon box, huruf timbul, banner, dan akrilik secara instan dengan kalkulator online LACOS.">
   <meta name="twitter:image" content="https://lacosindonesia.com/favicon.png">
   <link rel="canonical" href="https://lacosindonesia.com/estimasi">
@@ -34,7 +34,7 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "@id": "https://lacosindonesia.com/estimasi",
-    "name": "Estimasi Harga Signage Online â€” LACOS Madiun",
+    "name": "Estimasi Harga Signage Online — LACOS Madiun",
     "url": "https://lacosindonesia.com/estimasi",
     "isPartOf": { "@id": "https://lacosindonesia.com/#website" },
     "breadcrumb": {
@@ -56,7 +56,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/main.css">
   <style>
-    /* Wizard shell â€” CSS khusus halaman ini (main.css immutable-cached, jangan disentuh) */
+    /* Wizard shell — CSS khusus halaman ini (main.css immutable-cached, jangan disentuh) */
     .wiz-container { max-width: 760px; margin: 0 auto; }
     .wiz-progress { display: flex; align-items: flex-start; margin: 0 auto 28px; max-width: 560px; }
     .wiz-dot { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; background: none; border: none; cursor: default; padding: 0; font-family: inherit; }
@@ -114,7 +114,7 @@
       <div class="modal-close" onclick="closeModal()">Ã—</div>
       <h2 id="modal-title" style="font-size:34px;color:var(--white);margin-bottom:8px;">Mulai Project</h2>
       <p id="modal-subtitle" style="color:var(--gray-muted);margin-bottom:28px;font-size:14px;">Isi brief di bawah, tim kami akan segera merespon via WhatsApp.</p>
-      <div class="form-group"><label style="font-size:14px;letter-spacing:0;font-family:var(--font-main);color:var(--gray-muted);">Nama / Instansi</label><input type="text" id="orderName" placeholder="Contoh: Budi â€” PT Sejahtera"></div>
+      <div class="form-group"><label style="font-size:14px;letter-spacing:0;font-family:var(--font-main);color:var(--gray-muted);">Nama / Instansi</label><input type="text" id="orderName" placeholder="Contoh: Budi — PT Sejahtera"></div>
       <div class="form-group"><label style="font-size:14px;letter-spacing:0;font-family:var(--font-main);color:var(--gray-muted);">Nomor WhatsApp</label><input type="number" id="orderWA" placeholder="Contoh: 08123456789"></div>
       <div class="form-group"><label style="font-size:14px;letter-spacing:0;font-family:var(--font-main);color:var(--gray-muted);">Brief Project</label><textarea id="orderBrief" rows="3" placeholder="Sebutkan jenis project (Misal: Signage Cafe)"></textarea></div>
       <button class="btn btn-red" id="btnSubmitOrder" style="width:100%;" onclick="submitOrder()">Kirim Permintaan</button>
@@ -133,7 +133,7 @@
     </div>
   </div>
 
-  <!-- PDF render container â€” template HTML injected here at generation time -->
+  <!-- PDF render container — template HTML injected here at generation time -->
   <div id="pdf-render-container" style="position:absolute;left:-9999px;top:0;width:800px;pointer-events:none;"></div>
 
   <!-- PAGE HEADER -->
@@ -242,7 +242,7 @@
             <!-- Legacy single finishing (hidden, backward compat) -->
             <select id="finishing" style="display:none;" onchange="calculate()"></select>
             <div id="wiz-no-options" style="display:none;color:var(--gray-muted);font-size:14px;padding:20px 0;">
-              Tidak ada opsi tambahan untuk produk ini â€” lanjut untuk melihat hasil estimasi.
+              Tidak ada opsi tambahan untuk produk ini — lanjut untuk melihat hasil estimasi.
             </div>
           </div>
 
@@ -252,23 +252,23 @@
             <div class="sim-result" id="sim-result">
               <h3>Estimasi Harga</h3>
               <div style="font-size:11px;color:#888;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;">Total Estimasi</div>
-              <div class="total-price" id="total" style="font-size:28px;">Rp â€”</div>
+              <div class="total-price" id="total" style="font-size:28px;">Rp —</div>
               <div id="sim-rate-hint" style="font-size:13px;color:var(--red);font-weight:600;margin-top:2px;display:none;"></div>
               <div id="sim-disclaimer" style="font-size:11px;color:#888;margin-top:4px;margin-bottom:14px;line-height:1.5;">
                 Berdasarkan harga standar material. Harga final dikonfirmasi setelah survey & konsultasi.
               </div>
               <div style="opacity:0.85;">
-                <div class="breakdown-row" id="bd-row-luas"><span>Luas Area</span><strong id="bd-luas">â€”</strong></div>
-                <div class="breakdown-row" id="bd-row-qty" style="display:none;"><span>Jumlah</span><strong id="bd-qty">â€”</strong></div>
-                <div class="breakdown-row" id="bd-row-tinggi" style="display:none;"><span>Tinggi Huruf</span><strong id="bd-tinggi">â€”</strong></div>
-                <div class="breakdown-row" id="bd-row-jumlah-huruf" style="display:none;"><span>Jumlah Huruf</span><strong id="bd-jumlah-huruf">â€”</strong></div>
-                <div class="breakdown-row" id="bd-row-neon-meter" style="display:none;"><span>Panjang LED</span><strong id="bd-neon-meter">â€”</strong></div>
-                <div class="breakdown-row" id="bd-row-backboard" style="display:none;"><span>Backboard</span><strong id="bd-backboard">â€”</strong></div>
-                <div class="breakdown-row"><span>Base Price</span><strong id="base">â€”</strong></div>
+                <div class="breakdown-row" id="bd-row-luas"><span>Luas Area</span><strong id="bd-luas">—</strong></div>
+                <div class="breakdown-row" id="bd-row-qty" style="display:none;"><span>Jumlah</span><strong id="bd-qty">—</strong></div>
+                <div class="breakdown-row" id="bd-row-tinggi" style="display:none;"><span>Tinggi Huruf</span><strong id="bd-tinggi">—</strong></div>
+                <div class="breakdown-row" id="bd-row-jumlah-huruf" style="display:none;"><span>Jumlah Huruf</span><strong id="bd-jumlah-huruf">—</strong></div>
+                <div class="breakdown-row" id="bd-row-neon-meter" style="display:none;"><span>Panjang LED</span><strong id="bd-neon-meter">—</strong></div>
+                <div class="breakdown-row" id="bd-row-backboard" style="display:none;"><span>Backboard</span><strong id="bd-backboard">—</strong></div>
+                <div class="breakdown-row"><span>Base Price</span><strong id="base">—</strong></div>
                 <div id="bd-finishing-list"></div>
                 <div id="bd-row-total" class="breakdown-row"
                   style="margin-top:14px;border-top:2px solid rgba(0,0,0,0.12);padding-top:14px;font-size:16px;font-weight:700;">
-                  <span>Total</span><strong id="bd-sub">â€”</strong>
+                  <span>Total</span><strong id="bd-sub">—</strong>
                 </div>
               </div>
               <div id="sim-error" style="color:var(--red);font-size:13px;margin-top:14px;display:none;"></div>
@@ -307,7 +307,7 @@
         </div>
         <div class="pro-item reveal reveal-d1">
           <h4>Produksi In-House</h4>
-          <p>Dikerjakan langsung di workshop LACOS, Madiun. Tidak ada subkon â€” kontrol kualitas penuh dari bahan baku hingga pemasangan.</p>
+          <p>Dikerjakan langsung di workshop LACOS, Madiun. Tidak ada subkon — kontrol kualitas penuh dari bahan baku hingga pemasangan.</p>
         </div>
         <div class="pro-item reveal reveal-d2">
           <h4>Garansi Material &amp; Pasang</h4>
@@ -358,7 +358,7 @@
   <script src="/assets/js/main.js"></script>
   <script>
     // =============================================================================
-    // NEON FONTS â€” on-demand CSS load
+    // NEON FONTS — on-demand CSS load
     // =============================================================================
     const _NEON_FONT_CSS = 'https://fonts.googleapis.com/css2?family=Sacramento&family=Great+Vibes&family=Pinyon+Script&family=Alex+Brush&family=Allura&family=Dancing+Script:wght@400&family=Raleway:wght@200&family=Josefin+Sans:wght@100&family=Montserrat:wght@200&family=Poppins:wght@100&family=Nunito:wght@200&family=Outfit:wght@200&display=swap';
     function loadNeonFonts() {
@@ -404,17 +404,17 @@
         if (q) dim = ' ' + q + 'pcs';
       } else if (model === 'letter') {
         const tx = _letterRows.filter(r => r.text).map(r => r.text).join(', ');
-        if (tx) dim = ' â€” "' + tx + '"';
+        if (tx) dim = ' — "' + tx + '"';
       } else if (model === 'neon') {
         const tx = document.getElementById('neon-text')?.value;
-        if (tx) dim = ' â€” "' + tx + '"';
+        if (tx) dim = ' — "' + tx + '"';
       }
       const total = document.getElementById('total')?.innerText || '';
-      return p.nama + dim + ' â€” Estimasi ' + total;
+      return p.nama + dim + ' — Estimasi ' + total;
     }
     async function downloadBriefAndOrder() {
       if (!selProd || !selVar) { showToast('Harap pilih produk dan varian terlebih dahulu.', 'warning'); return; }
-      if (document.getElementById('total').innerText === 'Rp â€”') {
+      if (document.getElementById('total').innerText === 'Rp —') {
         showToast('Masukkan dimensi terlebih dahulu untuk menghitung estimasi.', 'warning');
         return;
       }
@@ -432,7 +432,7 @@
     <div style="display:flex;justify-content:space-between;align-items:flex-start;">
       <div>
         <h1 style="color:#fff;font-size:46px;margin:0;line-height:1;font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;">Production<br>Blueprint</h1>
-        <p style="color:#aaa;font-size:14px;margin-top:12px;max-width:300px;line-height:1.5;">LACOS â€” Premium Manufacturing Platform. Presisi, Kualitas, dan Kreativitas Tanpa Batas.</p>
+        <p style="color:#aaa;font-size:14px;margin-top:12px;max-width:300px;line-height:1.5;">LACOS — Premium Manufacturing Platform. Presisi, Kualitas, dan Kreativitas Tanpa Batas.</p>
       </div>
       <div><img src="https://i.imgur.com/Rshbnt1.png" alt="LACOS Logo" style="height:40px;object-fit:contain;"></div>
     </div>
@@ -618,9 +618,9 @@
       const isNeon = model === 'neon', isLetter = model === 'letter', isPcs = model === 'pcs';
 
       const activeCard = document.querySelector('#template-grid .template-card.active');
-      const prodName = activeCard ? activeCard.querySelector('h4').innerText : 'â€”';
+      const prodName = activeCard ? activeCard.querySelector('h4').innerText : '—';
       const varSelect = document.getElementById('sim-variant');
-      const varText = varSelect.options[varSelect.selectedIndex]?.text || 'â€”';
+      const varText = varSelect.options[varSelect.selectedIndex]?.text || '—';
 
       const finParts = [];
       document.querySelectorAll('#sim-option-groups .option-card.active').forEach(card => {
@@ -636,14 +636,14 @@
 
       if (isNeon) {
         rows.push({ label: 'Mode', value: _neonMode === 'logo' ? 'Logo / Custom' : 'Teks' });
-        if (_neonMode === 'text') rows.push({ label: 'Teks', value: document.getElementById('neon-text')?.value || 'â€”' });
+        if (_neonMode === 'text') rows.push({ label: 'Teks', value: document.getElementById('neon-text')?.value || '—' });
         rows.push({ label: 'Dimensi', value: `${_neonLastW} cm \xd7 ${_neonLastH} cm` });
         rows.push({ label: 'Panjang LED', value: (_neonLastLedCm / 100).toFixed(2) + ' m' });
         rows.push({ label: 'Backboard', value: _neonBackboard === 'contour' ? 'Contour' : 'Kotak' });
         if (finText !== 'Tanpa Finishing') rows.push({ label: 'Finishing', value: finText });
       } else if (isLetter) {
         _letterRows.filter(r => r.text.trim()).forEach((r, i) => {
-          rows.push({ label: `Baris ${i + 1}`, value: `"${r.text.trim()}" â€” ${r.tinggi || '?'} cm` });
+          rows.push({ label: `Baris ${i + 1}`, value: `"${r.text.trim()}" — ${r.tinggi || '?'} cm` });
         });
         const totalHuruf = _letterRows.reduce((s, r) => s + r.text.replace(/[ ,\-:.]/g, '').length, 0);
         rows.push({ label: 'Jumlah Huruf', value: totalHuruf + ' huruf' });
@@ -683,7 +683,7 @@
     let catProd = [], selProd = null, selVar = null, selCat = null;
 
     // =============================================================================
-    // NEON BOX â€” font-path tracing calculator
+    // NEON BOX — font-path tracing calculator
     // =============================================================================
     // outlineDivisor: opentype path length / outlineDivisor â‰ˆ LED centerline
     // Script outline fonts: path traces outer+inner stroke â†’ /4 (empiris: 4.6m â†’ 2.3m)
@@ -863,13 +863,13 @@
               ondragleave="this.classList.remove('dragover')"
               ondrop="neonLogoDrop(event)">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <p id="neon-logo-drop-label"><span>Upload file</span> atau drag &amp; drop<br><span style="font-size:11px;opacity:.6;">PNG Â· SVG</span></p>
+              <p id="neon-logo-drop-label"><span>Upload file</span> atau drag &amp; drop<br><span style="font-size:11px;opacity:.6;">PNG · SVG</span></p>
             </div>
             <input type="file" id="neon-logo-input" accept=".png,.svg,image/png,image/svg+xml" style="display:none" onchange="neonLogoFileChange(event)">
 
             <div id="neon-logo-controls" style="display:none">
               <div id="neon-logo-est-badge" style="display:none;margin-bottom:8px;">
-                <span class="neon-est-badge">Estimasi â€” upload SVG untuk hasil akurat</span>
+                <span class="neon-est-badge">Estimasi — upload SVG untuk hasil akurat</span>
               </div>
               <div class="neon-logo-size">
                 <label>Lebar</label>
@@ -942,7 +942,7 @@
           const vb = svgEl?.getAttribute('viewBox')?.split(/\s+/).map(Number);
           const vbW = vb?.[2] || parseFloat(svgEl?.getAttribute('width')) || 100;
           const vbH = vb?.[3] || parseFloat(svgEl?.getAttribute('height')) || 100;
-          // Paksa width/height jika tidak ada â€” inline SVG tanpa ini collapse ke 0x0
+          // Paksa width/height jika tidak ada — inline SVG tanpa ini collapse ke 0x0
           if (svgEl && !svgEl.getAttribute('width'))  svgEl.setAttribute('width',  vbW);
           if (svgEl && !svgEl.getAttribute('height')) svgEl.setAttribute('height', vbH);
           const ar = vbW / vbH;
@@ -1128,7 +1128,7 @@
           borderRadius: '4px',
         });
       } else {
-        // Contour: SVG blob filter â€” per-element padded rects merged via blur+threshold
+        // Contour: SVG blob filter — per-element padded rects merged via blur+threshold
         const box = document.getElementById('neon-preview-box');
         const bw = box.clientWidth, bh = box.clientHeight;
         const sd = Math.max(padX, padY) * 0.55; // blur stdDeviation â‰ˆ half padding
@@ -1323,7 +1323,7 @@
           if (model === 'pcs')         priceStr = 'Mulai ' + rupiah(firstV.harga_per_pcs || 0) + '/pcs';
           else if (model === 'letter') priceStr = 'Mulai ' + rupiah(firstV.harga_per_m2 || 0) + '/cm';
           else if (model === 'neon')   priceStr = 'Mulai ' + rupiah(firstV.harga_per_pcs || 0) + '/cm';
-          else                         priceStr = 'Mulai ' + rupiah(firstV.harga_per_m2 || 0) + '/mÂ²';
+          else                         priceStr = 'Mulai ' + rupiah(firstV.harga_per_m2 || 0) + '/m²';
         }
         card.innerHTML = `
           ${p.foto_url ? `<img src="${p.foto_url}" alt="${p.nama}" loading="lazy">` : ''}
@@ -1343,7 +1343,7 @@
       if (bbRow) bbRow.style.display = 'none';
       ['total', 'bd-luas', 'bd-qty', 'bd-tinggi', 'bd-jumlah-huruf', 'base', 'finish', 'bd-sub'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.innerText = id === 'total' ? 'Rp â€”' : 'â€”';
+        if (el) el.innerText = id === 'total' ? 'Rp —' : '—';
       });
       document.getElementById('bd-finishing-list').innerHTML = '';
       document.getElementById('bd-row-total').style.display = 'none';
@@ -1371,7 +1371,7 @@
       if (model === 'neon') { hint.style.display = 'none'; return; }
       if (model === 'pcs') hint.textContent = rupiah(v.harga_per_pcs || 0) + ' / pcs';
       else if (model === 'letter') hint.textContent = rupiah(v.harga_per_m2 || 0) + ' / cm / huruf';
-      else hint.textContent = rupiah(v.harga_per_m2 || 0) + ' / mÂ²';
+      else hint.textContent = rupiah(v.harga_per_m2 || 0) + ' / m²';
       hint.style.display = '';
     }
 
@@ -1417,10 +1417,10 @@
       // Finishing: kosong untuk letter, normal untuk lainnya
       const prodFinishing = p?.finishing || [];
       const fSel = document.getElementById('finishing');
-      fSel.innerHTML = '<option value="">â€” Tanpa Finishing â€”</option>';
+      fSel.innerHTML = '<option value="">— Tanpa Finishing —</option>';
       prodFinishing.forEach(f => {
         const o = document.createElement('option'); o.value = f.id;
-        o.textContent = f.nama + ' (+' + rupiah(f.harga_per_m2) + '/mÂ²)';
+        o.textContent = f.nama + ' (+' + rupiah(f.harga_per_m2) + '/m²)';
         fSel.appendChild(o);
       });
       clearPreview();
@@ -1439,10 +1439,10 @@
       if (p && p.variants && p.variants.length) {
         p.variants.forEach(v => {
           const o = document.createElement('option'); o.value = v.id;
-          if (isPcs)         o.textContent = v.nama + ' â€” ' + rupiah(v.harga_per_pcs || 0) + '/pcs' + (v.min_order > 1 ? ` Â· min. ${v.min_order}` : '');
-          else if (isLetter) o.textContent = v.nama + ' â€” ' + rupiah(v.harga_per_m2 || 0) + '/cm';
-          else if (isNeon)   o.textContent = v.nama + ' â€” ' + rupiah(v.harga_per_pcs || 0) + '/cm strip';
-          else               o.textContent = v.nama + ' â€” ' + rupiah(v.harga_per_m2 || 0) + '/mÂ²';
+          if (isPcs)         o.textContent = v.nama + ' — ' + rupiah(v.harga_per_pcs || 0) + '/pcs' + (v.min_order > 1 ? ` · min. ${v.min_order}` : '');
+          else if (isLetter) o.textContent = v.nama + ' — ' + rupiah(v.harga_per_m2 || 0) + '/cm';
+          else if (isNeon)   o.textContent = v.nama + ' — ' + rupiah(v.harga_per_pcs || 0) + '/cm strip';
+          else               o.textContent = v.nama + ' — ' + rupiah(v.harga_per_m2 || 0) + '/m²';
           vSel.appendChild(o);
         });
         selVar = p.variants[0].id;
@@ -1466,7 +1466,7 @@
             let addTxt = '';
             if (isPcs)       addTxt = `<span class="opt-price">${rupiah(v.harga_per_pcs || 0)}/pcs</span>`;
             else if (isNeon) addTxt = `<span class="opt-price">${rupiah(v.harga_per_pcs || 0)}/cm</span>`;
-            else             addTxt = `<span class="opt-price">${rupiah(v.harga_per_m2 || 0)}/mÂ²</span>`;
+            else             addTxt = `<span class="opt-price">${rupiah(v.harga_per_m2 || 0)}/m²</span>`;
             btn.innerHTML = `<span class="opt-name">${v.nama}</span>${addTxt}`;
             btn.addEventListener('click', () => {
               document.getElementById('sim-variant').value = v.id;
@@ -1511,7 +1511,7 @@
             if (pricingModel === 'letter') letterAutoSelected = true;
           }
           if (isSwatches && opt.color_hex) {
-            card.title = opt.nama + (opt.harga_per_m2 > 0 ? ' (+' + rupiah(opt.harga_per_m2) + '/mÂ²)' : '') + (opt.price_flat > 0 ? ' (+' + rupiah(opt.price_flat) + ')' : '');
+            card.title = opt.nama + (opt.harga_per_m2 > 0 ? ' (+' + rupiah(opt.harga_per_m2) + '/m²)' : '') + (opt.price_flat > 0 ? ' (+' + rupiah(opt.price_flat) + ')' : '');
             card.dataset.colorHex = opt.color_hex;
             card.innerHTML = `<span class="swatch-dot" style="background:${opt.color_hex}"></span>`;
           } else {
@@ -1521,7 +1521,7 @@
                 addTxt = opt.harga_per_m2 > 0 ? `<span class="opt-price">${rupiah(opt.harga_per_m2)}/cm</span>` : '';
               } else {
                 if (opt.price_flat > 0) addTxt += `<span class="opt-price">+${rupiah(opt.price_flat)}</span>`;
-                if (opt.harga_per_m2 > 0) addTxt += `<span class="opt-price">+${rupiah(opt.harga_per_m2)}/mÂ²</span>`;
+                if (opt.harga_per_m2 > 0) addTxt += `<span class="opt-price">+${rupiah(opt.harga_per_m2)}/m²</span>`;
                 if (!addTxt) addTxt = '<span class="opt-price" style="color:#666">Termasuk</span>';
               }
             }
@@ -1615,7 +1615,7 @@
       if (typeof gtag !== 'undefined') gtag('event', 'qualify_lead', { method: 'wa_estimate' });
       const p = catProd.find(x => x.id === selProd);
       const v = p?.variants?.find(x => x.id === selVar);
-      const prodName = p?.nama || 'â€”';
+      const prodName = p?.nama || '—';
       const varName = v?.nama || '';
       const totalEl = document.getElementById('total').innerText;
       const model = _currentPricingModel();
@@ -1628,18 +1628,18 @@
       } else if (isLetter) {
         const totalHuruf = _letterRows.reduce((s, r) => s + r.text.replace(/[ ,\-:.]/g,'').length, 0);
         const lines = _letterRows.filter(r => r.text.trim()).map(r => `${r.text.trim()} (${parseFloat(r.tinggi)||0} cm)`).join(', ');
-        dimInfo = `${totalHuruf} huruf â€” ${lines}`;
+        dimInfo = `${totalHuruf} huruf — ${lines}`;
       } else if (isNeon) {
-        const nText = document.getElementById('neon-text')?.value || 'â€”';
+        const nText = document.getElementById('neon-text')?.value || '—';
         const nH    = document.getElementById('neon-height')?.value || '?';
         const nFont = NEON_FONTS.find(x => x.key === _neonFontKey)?.label || _neonFontKey;
         const meterEl = document.getElementById('bd-neon-meter');
-        dimInfo = `"${nText}" â€” tinggi ${nH} cm, font ${nFont}`;
-        if (meterEl && meterEl.textContent && meterEl.textContent !== 'â€”') extraInfo += `\nPanjang LED: ${meterEl.textContent.split(' ')[0]} m`;
+        dimInfo = `"${nText}" — tinggi ${nH} cm, font ${nFont}`;
+        if (meterEl && meterEl.textContent && meterEl.textContent !== '—') extraInfo += `\nPanjang LED: ${meterEl.textContent.split(' ')[0]} m`;
       } else {
         dimInfo = `${document.getElementById('width').value || '?'} Ã— ${document.getElementById('height').value || '?'} cm`;
         const luasEl = document.getElementById('bd-luas')?.innerText;
-        if (luasEl && luasEl !== 'â€”') extraInfo += `\nLuas: ${luasEl}`;
+        if (luasEl && luasEl !== '—') extraInfo += `\nLuas: ${luasEl}`;
       }
       const opts = [...document.querySelectorAll('#sim-option-groups .option-card.active')]
         .filter(c => c.dataset.isNone !== '1')
@@ -1825,18 +1825,18 @@
           const tinggiVal = result.breakdown?.tinggi;
           const tinggiRow = document.getElementById('bd-row-tinggi');
           if (tinggiVal != null && tinggiRow) {
-            document.getElementById('bd-tinggi').innerText = tinggiVal + ' cmÂ·huruf';
+            document.getElementById('bd-tinggi').innerText = tinggiVal + ' cm·huruf';
           } else if (tinggiRow) {
             tinggiRow.style.display = 'none';
           }
           document.getElementById('bd-jumlah-huruf').innerText = totalHuruf + ' huruf total';
         } else {
-          document.getElementById('bd-luas').innerText = Number(result.luas_m2).toFixed(2) + ' mÂ²';
+          document.getElementById('bd-luas').innerText = Number(result.luas_m2).toFixed(2) + ' m²';
           const finList = result.breakdown?.finishing_list || [];
           const finContainer = document.getElementById('bd-finishing-list');
           if (finContainer) {
             finContainer.innerHTML = finList.length
-              ? finList.map(f => `<div class="breakdown-row" data-fin-id="${f.id}"><span>${f.nama}</span><strong>${f.calculated_price > 0 ? 'â€”' : 'Termasuk'}</strong></div>`).join('')
+              ? finList.map(f => `<div class="breakdown-row" data-fin-id="${f.id}"><span>${f.nama}</span><strong>${f.calculated_price > 0 ? '—' : 'Termasuk'}</strong></div>`).join('')
               : '';
             finList.forEach((f, i) => {
               if (f.calculated_price <= 0) return;
