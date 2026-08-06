@@ -453,15 +453,73 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
 .pf-pill.active { border-color:#f0b429;background:rgba(240,180,41,.12);color:#f0b429; }
 .pf-pill img { width:18px;height:18px;object-fit:contain;border-radius:2px;flex-shrink:0; }
 
-.portfolio-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.portfolio-card { height: 350px; position: relative; overflow: hidden; cursor: pointer; border-radius: 8px; background: var(--bg-panel); }
-.portfolio-card img, .portfolio-card video { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 0.6s; }
-.portfolio-card:hover img, .portfolio-card:hover video { transform: scale(1.08); }
-.portfolio-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 60%); display: flex; flex-direction: column; justify-content: flex-end; padding: 28px; opacity: 0; transition: 0.3s; }
-.portfolio-card:hover .portfolio-overlay { opacity: 1; }
-.portfolio-tag { display: inline-block; padding: 3px 8px; background: var(--white); color: var(--bg-base); font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; border-radius: 2px; }
-.portfolio-overlay h3 { font-size: 22px; color: #fff; margin: 0; transform: translateY(10px); transition: 0.3s; text-transform: none; }
-.portfolio-card:hover .portfolio-overlay h3 { transform: translateY(0); }
+.portfolio-grid { 
+  column-count: 2; 
+  column-gap: 16px; 
+}
+@media (min-width: 768px) {
+  .portfolio-grid { column-count: 3; column-gap: 24px; }
+}
+.portfolio-card { 
+  position: relative; 
+  overflow: hidden; 
+  cursor: pointer; 
+  border-radius: 8px; 
+  background: var(--bg-panel); 
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+@media (min-width: 768px) {
+  .portfolio-card { margin-bottom: 24px; }
+}
+.portfolio-card img, .portfolio-card video { 
+  display: block;
+  width: 100%; 
+  height: auto; 
+  transition: transform 0.6s; 
+}
+@media (hover: hover) {
+  .portfolio-card:hover img, .portfolio-card:hover video { transform: scale(1.06); }
+}
+
+/* Mobile-first glassmorphism overlay */
+.portfolio-overlay { 
+  position: absolute; 
+  inset: 0; 
+  background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 40%, transparent 100%); 
+  display: flex; 
+  flex-direction: column; 
+  justify-content: flex-end; 
+  padding: 20px; 
+  opacity: 1; /* Always visible on mobile */
+  transition: 0.3s; 
+}
+@media (hover: hover) {
+  /* On desktop, hide by default and show on hover */
+  .portfolio-overlay { 
+    opacity: 0; 
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 60%); 
+  }
+  .portfolio-card:hover .portfolio-overlay { 
+    opacity: 1; 
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+}
+
+.portfolio-tag { display: inline-block; padding: 3px 8px; background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--white); font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; border-radius: 2px; align-self: flex-start; }
+.portfolio-overlay h3 { font-size: 18px; color: #fff; margin: 0; transition: 0.3s; text-transform: none; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+@media (hover: hover) {
+  .portfolio-overlay h3 { transform: translateY(10px); font-size: 22px; }
+  .portfolio-card:hover .portfolio-overlay h3 { transform: translateY(0); }
+}
+
+/* View Transitions API support for smooth filtering */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.4s;
+}
+
 
 /* ==========================================================================
    MEDIA PORTAL PAGE
@@ -590,7 +648,15 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
 .modal-close:hover { color: var(--red); }
 
 /* Lightbox */
-#lightbox { background: rgba(0,0,0,0.96); }
+#lightbox { 
+  background: rgba(0,0,0,0.85); 
+  backdrop-filter: blur(15px); 
+  -webkit-backdrop-filter: blur(15px);
+  transition: opacity 0.3s ease;
+}
+#lightbox-img, #lightbox-vid {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
 .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 32px; width: 52px; height: 52px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; z-index: 10001; }
 .lb-nav:hover { background: var(--red); }
 .lb-nav.hidden { display: none; }
@@ -716,7 +782,7 @@ footer {
    ========================================================================== */
 @media (max-width: 1024px) {
   .sim-wrapper, .media-portal, .media-highlight-grid, .article-layout { grid-template-columns: 1fr; }
-  .portfolio-grid { grid-template-columns: repeat(2, 1fr); }
+  /* portfolio-grid masonry logic moved to mobile-first base */
   .media-main-grid { grid-template-columns: 1fr; }
   .sim-result { position: relative; top: 0; }
   .media-sidebar { position: relative; top: 0; }
@@ -740,7 +806,7 @@ footer {
   .menu.active { left: 0; }
   .nav-link { font-size: 22px; }
 
-  .portfolio-grid { grid-template-columns: 1fr; }
+  /* portfolio-grid masonry logic moved to mobile-first base */
   .grid-2 { grid-template-columns: 1fr; }
   .template-grid { grid-template-columns: repeat(2, 1fr); }
   .form-panel, .sim-result { padding: 28px 18px; }

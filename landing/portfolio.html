@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -299,6 +299,14 @@
     }
 
     function setPfBrandFilter(slug) {
+      if (!document.startViewTransition) {
+        _updatePfState(slug);
+        return;
+      }
+      document.startViewTransition(() => _updatePfState(slug));
+    }
+
+    function _updatePfState(slug) {
       _pfActiveBrand = slug;
       renderPortfolioPage();
       renderPortfolioBrandPills();
