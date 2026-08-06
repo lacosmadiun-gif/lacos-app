@@ -6413,6 +6413,80 @@
 
   /* Produk — toggle grid/list disembunyikan (di HP dipaksa grid/kartu) */
   .prod-view-toggle { display: none; }
+
+  /* ── TIMELINE (MOBILE VIEW POLISH) ── */
+  /* Page header timeline: susun vertikal & view switcher span rapi di HP */
+  #page-timeline .ph {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-10);
+  }
+  #page-timeline .ph > div:last-child {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #page-timeline #tl-view-seg {
+    flex: 1;
+    display: flex;
+  }
+  #page-timeline #tl-view-seg button {
+    flex: 1;
+    text-align: center;
+    padding: 6px 12px;
+  }
+
+  /* Kanban Board on Mobile: Horizontal Snap-Scroll */
+  #kanban-board {
+    padding: 0 10px 16px !important;
+    gap: 10px !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-left: 10px;
+  }
+
+  /* Kartu Kolom Kanban di HP: 86vw agar kolom berikutnya sedikit mengintip (peeking) */
+  .kanban-col {
+    flex: 0 0 min(285px, 86vw) !important;
+    width: min(285px, 86vw) !important;
+    min-width: min(285px, 86vw) !important;
+    max-width: min(285px, 86vw) !important;
+    scroll-snap-align: start;
+    padding: 10px !important;
+    border-radius: var(--r) !important;
+  }
+
+  /* Tinggi List Kanban Kolom di Mobile */
+  body.tl-kanban-mode .kanban-col-body {
+    max-height: calc(100vh - 210px - env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Sentuhan Responsif Kartu Order Kanban */
+  .kcard {
+    padding: 10px 12px 10px !important;
+    border-radius: 10px !important;
+  }
+  .kcard-customer {
+    font-size: var(--fs-13) !important;
+  }
+  .kcard-nomor {
+    font-size: var(--fs-11) !important;
+  }
+
+  /* Timeline Calendar View di Mobile */
+  #tl-calendar {
+    padding: 0 10px 20px !important;
+  }
+  .tl-cal-label-col,
+  .tl-cal-row-info {
+    width: 125px !important;
+    min-width: 125px !important;
+    padding: 8px 10px !important;
+  }
+  .tl-cal-bar {
+    height: 26px !important;
+    font-size: var(--fs-10-5) !important;
+    padding: 0 7px !important;
+  }
 }
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
