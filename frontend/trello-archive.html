@@ -277,9 +277,23 @@ mark{background:var(--accent-dim);color:var(--text);border-radius:2px;padding:0 
 @keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 
 @media(max-width:640px){
+  #hdr{padding:10px 12px!important}
+  .logo-sub{display:none!important}
+  .logo-name{font-size:13.5px!important}
+  #wrap{padding:12px 10px!important}
+  .box{padding:12px 12px!important;border-radius:12px!important;margin-bottom:12px!important}
+  
+  /* Mobile Search & Action Bar */
+  .sbar{flex-wrap:wrap!important;gap:8px!important;margin-bottom:10px!important}
+  .sw{flex:1 1 100%!important;width:100%!important}
+  .vtoggle{flex:1!important;justify-content:space-around!important}
+  #rTxt{display:none!important}
+
   .auth-grid{grid-template-columns:1fr}
-  .stats{grid-template-columns:1fr 1fr}
-  .frow{gap:6px}
+  .stats{grid-template-columns:1fr 1fr;gap:8px!important}
+  .stat{padding:12px 12px!important}
+  .stat-n{font-size:1.3rem!important}
+  .frow{gap:6px!important}
   .ov{padding:8px}
   .modal{min-height:calc(100vh - 16px);max-height:calc(100vh - 16px)}
   .mtitle{font-size:22px}
