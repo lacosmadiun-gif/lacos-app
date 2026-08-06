@@ -83,8 +83,17 @@
             _updOrdTotal();
             _updOrdPaid();
             _ordTaxMode = !!((_oj?.tax_ppn) || (_oj?.tax_pph));
-            renderOrdModal();
             oModal('mo-ord');
+            try {
+              if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+              }
+              setTimeout(() => {
+                if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                  document.activeElement.blur();
+                }
+              }, 60);
+            } catch (_) {}
           }
           // ── Open order dari buku besar (snapshot/read-only) ──
           async function openOrdFromPembukuan(id) {
@@ -225,6 +234,12 @@
             }, true);
             const html = mdLiteToEditorHtml(catatanValue);
             if (html) _ordCatQuill.clipboard.dangerouslyPasteHTML(html);
+            // Defensif: Hilangkan auto-focus pada editor catatan & elemen aktif saat modal dibuka
+            // (mencegah keyboard virtual di HP/mobile meledak/muncul otomatis).
+            try {
+              if (_ordCatQuill && typeof _ordCatQuill.blur === 'function') _ordCatQuill.blur();
+              if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+            } catch (_) {}
             // Guard: baru anggap "blur" (dan simpan) kalau sebelumnya beneran pernah fokus dulu —
             // hindari save sia-sia kalau Quill nembak selection-change(null) pas baru di-mount.
             let hasFocused = false;
