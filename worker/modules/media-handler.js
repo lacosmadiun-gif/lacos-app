@@ -3,7 +3,7 @@ import { validateDeps } from './contracts.js';
 export function createMediaHandler({ ok, err }) {
   validateDeps('createMediaHandler', { ok, err }, ['ok', 'err']);
 
-  async function handleMediaUpload(request, env, origin) {
+  async function handleMediaUpload(request, env, origin, ctx) {
     if (!env.MEDIA_BUCKET) return err('R2 bucket tidak tersedia', 500, origin);
     const R2_PUBLIC_URL = (env.R2_PUBLIC_URL || '').replace(/\/$/, '');
     if (!R2_PUBLIC_URL) return err('R2_PUBLIC_URL belum di-set', 500, origin);
@@ -36,10 +36,31 @@ export function createMediaHandler({ ok, err }) {
     const hash = crypto.randomUUID().replace(/-/g, '').slice(0, 6);
     const key = `${folder}/${baseName}-${hash}.${ext}`;
     const buffer = await file.arrayBuffer();
+    const contentType = file.type || mimeMap[ext] || 'application/octet-stream';
 
     await env.MEDIA_BUCKET.put(key, buffer, {
-      httpMetadata: { contentType: file.type || mimeMap[ext] || 'application/octet-stream' },
+      httpMetadata: { contentType },
     });
+
+    // Background OCR extraction via Cloudflare Workers AI if AI binding is active
+    const ocrSupported = ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
+    if (env.AI && ocrSupported && ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil((async () => {
+        try {
+          const aiRes = await env.AI.run('@cf/baidu/duocr', { image: Array.from(new Uint8Array(buffer)) });
+          const lines = Array.isArray(aiRes?.lines) ? aiRes.lines.map(l => l.text) : (aiRes?.text ? [aiRes.text] : []);
+          const ocrText = lines.join(' ').trim();
+          if (ocrText) {
+            await env.MEDIA_BUCKET.put(key, buffer, {
+              httpMetadata: { contentType },
+              customMetadata: { ocr: ocrText.slice(0, 1024) },
+            });
+          }
+        } catch (e) {
+          console.error('Cloudflare Workers AI OCR background error:', e);
+        }
+      })());
+    }
 
     const url = `${R2_PUBLIC_URL}/${key}`;
     return ok({ url, key }, origin);
@@ -67,12 +88,13 @@ export function createMediaHandler({ ok, err }) {
     const url = new URL(request.url);
     const cursor = url.searchParams.get('cursor') || undefined;
     const prefix = url.searchParams.get('folder') || undefined;
-    const listed = await env.MEDIA_BUCKET.list({ limit: 100, cursor, prefix });
+    const listed = await env.MEDIA_BUCKET.list({ limit: 100, cursor, prefix, include: ['customMetadata'] });
     const files = listed.objects.map(o => ({
       key:      o.key,
       url:      `${R2_PUBLIC_URL}/${o.key}`,
       size:     o.size,
       uploaded: o.uploaded,
+      ocr_text: o.customMetadata?.ocr || '',
     }));
     return ok({ files, truncated: listed.truncated, cursor: listed.cursor || null }, origin);
   }

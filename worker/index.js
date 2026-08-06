@@ -2749,7 +2749,7 @@ ${portfolioUrls}
     if (path === '/media/upload' && request.method === 'POST') {
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
-      return handleMediaUpload(request, env, origin);
+      return handleMediaUpload(request, env, origin, ctx);
     }
     if (path === '/media/delete' && request.method === 'POST') {
       const u = await requireAuth(request, env);

@@ -3294,6 +3294,7 @@
           .media-search-wrap { max-width: 260px; }
           .media-upload-btn { cursor: pointer; }
           .media-grid-empty { grid-column: 1 / -1; padding: 40px 0; }
+          .media-thumb-tag { position: absolute; top: 6px; left: 6px; z-index: 2; font-size: 9px; padding: 2px 6px; }
           .mtab-btn svg { margin-right: 6px; }
 
           .media-date-header {

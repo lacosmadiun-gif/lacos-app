@@ -13,3 +13,6 @@ bucket_name = "lacos-media"
 
 [triggers]
 crons = ["*/5 * * * *"]
+
+[ai]
+binding = "AI"

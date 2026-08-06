@@ -45,7 +45,12 @@
             const media = isVid
               ? `<video src="${f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'"></video>`
               : `<img src="${f.url}" loading="lazy" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />`;
-            const vidBadge = isVid ? `<span class="tag tg-purple" style="position:absolute;top:6px;left:6px;z-index:2;font-size:9px;padding:2px 6px">VIDEO</span>` : '';
+            let badge = '';
+            if (isVid) {
+              badge = `<span class="tag tg-purple media-thumb-tag">VIDEO</span>`;
+            } else if (f._isOcrMatch) {
+              badge = `<span class="tag tg-green media-thumb-tag" title="Cocok dari teks gambar (OCR)">OCR MATCH</span>`;
+            }
             const clickFn = isPicker ? `_mediaPick('${f.url}')` : `openMediaPreview(${idx})`;
             const filename = f.key.split('/').pop();
             const actions = isPicker ? '' : `
@@ -61,7 +66,7 @@
                 </button>
               </div>`;
             return `<div class="media-thumb" onclick="${clickFn}">
-              ${media}${vidBadge}
+              ${media}${badge}
               <div class="media-thumb-overlay">
                 <div class="media-thumb-name">${filename}</div>
                 <div style="font-size:10px;color:var(--text3);margin-top:2px">${fmtBytes(f.size)}</div>
@@ -82,10 +87,17 @@
               grid.innerHTML = _mediaFiles.map((f, i) => _mediaThumbHtml(f, i, true)).join('');
               return;
             }
-            // Main grid: filter + group by month
+            // Main grid: filter + group by month (match name OR ocr_text)
             const q = _mediaQ;
             const indexed = _mediaFiles.map((f, gi) => ({ ...f, gi }));
-            const filtered = q ? indexed.filter(f => f.key.split('/').pop().toLowerCase().includes(q)) : indexed;
+            const filtered = q ? indexed.filter(f => {
+              const fn = f.key.split('/').pop().toLowerCase();
+              const ocr = (f.ocr_text || '').toLowerCase();
+              const fnMatch = fn.includes(q);
+              const ocrMatch = ocr.includes(q);
+              f._isOcrMatch = !fnMatch && ocrMatch;
+              return fnMatch || ocrMatch;
+            }) : indexed;
             if (!filtered.length) {
               grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:40px 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div class="empty-txt">Tidak ada file yang cocok dengan pencarian</div></div>';
               rMediaScrubber([]);
