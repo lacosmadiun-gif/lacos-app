@@ -814,49 +814,47 @@ async function load(){
       setS('go',(lang==='id'?'Memuat dari: ':'Loading: ')+b.name);
       try{
         const cs=await workerGet(`/trello/boards/${b.id}/closed-cards`);
-        cs.forEach(c=>{
-          const atts=(c.attachments||[]).map(a=>({...a}));
-          const imgs=atts.filter(a=>isImg(a.name)||(a.mimeType||'').startsWith('image/'));
-          // Cover: gunakan warna dari Trello API (tidak butuh load gambar)
-          const coverColor = c.cover&&c.cover.color ? c.cover.color : null;
-          const coverBright = c.cover&&c.cover.brightness ? c.cover.brightness : 'dark';
-          // Pilih coverUrl: utamakan S3 CDN preview (publik), fallback ke main download URL
-          // /previews/{id}/download/ adalah format web Trello — tidak didukung api.trello.com
-          let coverUrl = null;
-          if (imgs.length) {
-            for (const img of imgs) {
-              const prev = img.previews || [];
-              // Hanya pakai preview jika CDN publik (bukan trello.com — bukan API endpoint)
-              const s3thumb = prev.filter(p=>p.width>=200&&p.url&&!p.url.includes('trello.com/')).sort((a,b)=>a.width-b.width)[0];
-              if (s3thumb) { coverUrl = s3thumb.url; break; }
-              // Fallback ke main attachment URL — format /download/ bekerja dengan api.trello.com
-              if (img.url) { coverUrl = img.url; break; }
+        const CHUNK_SIZE = 50;
+        for (let j = 0; j < cs.length; j += CHUNK_SIZE) {
+          const chunk = cs.slice(j, j + CHUNK_SIZE);
+          chunk.forEach(c => {
+            const atts=(c.attachments||[]).map(a=>({...a}));
+            const imgs=atts.filter(a=>isImg(a.name)||(a.mimeType||'').startsWith('image/'));
+            const coverColor = c.cover&&c.cover.color ? c.cover.color : null;
+            const coverBright = c.cover&&c.cover.brightness ? c.cover.brightness : 'dark';
+            let coverUrl = null;
+            if (imgs.length) {
+              for (const img of imgs) {
+                const prev = img.previews || [];
+                const s3thumb = prev.filter(p=>p.width>=200&&p.url&&!p.url.includes('trello.com/')).sort((a,b)=>a.width-b.width)[0];
+                if (s3thumb) { coverUrl = s3thumb.url; break; }
+                if (img.url) { coverUrl = img.url; break; }
+              }
             }
-          }
-          // Fallback: cover.scaled — sama, utamakan CDN publik
-          if (!coverUrl && c.cover && c.cover.scaled && c.cover.scaled.length) {
-            const pub = [...c.cover.scaled].filter(s=>s.width>=200&&s.url&&!s.url.includes('trello.com/')).sort((a,b)=>a.width-b.width);
-            coverUrl = pub[0]?.url || null;
-          }
-          // Fallback: PDF previews — Trello generate thumbnail untuk PDF (S3 CDN)
-          if (!coverUrl) {
-            const pdfs = atts.filter(a=>a.mimeType==='application/pdf');
-            for (const pdf of pdfs) {
-              const s3thumb = (pdf.previews||[]).filter(p=>p.width>=200&&p.url&&!p.url.includes('trello.com/')).sort((a,b)=>a.width-b.width)[0];
-              if (s3thumb) { coverUrl = s3thumb.url; break; }
+            if (!coverUrl && c.cover && c.cover.scaled && c.cover.scaled.length) {
+              const pub = [...c.cover.scaled].filter(s=>s.width>=200&&s.url&&!s.url.includes('trello.com/')).sort((a,b)=>a.width-b.width);
+              coverUrl = pub[0]?.url || null;
             }
-          }
-          const hasCover = coverColor || imgs.length > 0 || !!coverUrl;
-          cards.push({...c,board:b.name,boardId:b.id,boardUrl:b.url,
-            attachments:atts,imageAttachments:imgs,
-            coverUrl,coverColor,coverBright,hasCover});
+            if (!coverUrl) {
+              const pdfs = atts.filter(a=>a.mimeType==='application/pdf');
+              for (const pdf of pdfs) {
+                const s3thumb = (pdf.previews||[]).filter(p=>p.width>=200&&p.url&&!p.url.includes('trello.com/')).sort((a,b)=>a.width-b.width)[0];
+                if (s3thumb) { coverUrl = s3thumb.url; break; }
+              }
+            }
+            const hasCover = coverColor || imgs.length > 0 || !!coverUrl;
+            cards.push({...c,board:b.name,boardId:b.id,boardUrl:b.url,
+              attachments:atts,imageAttachments:imgs,
+              coverUrl,coverColor,coverBright,hasCover});
+          });
 
-        });
-        // Live stream updates to stats & UI board by board!
-        g('stN').textContent=cards.length;
-        g('siN').textContent=cards.filter(c=>c.hasCover||c.imageAttachments.length>0).length;
-        g('saN').textContent=cards.filter(c=>c.attachments.length>0).length;
-        doFilter(); // Stream cards live into main menu as they arrive
+          // Render live to UI & update counters per 50 cards
+          g('stN').textContent = cards.length;
+          g('siN').textContent = cards.filter(c=>c.hasCover||c.imageAttachments.length>0).length;
+          g('saN').textContent = cards.filter(c=>c.attachments.length>0).length;
+          doFilter();
+          await new Promise(r => setTimeout(r, 16));
+        }
 
         addLog(`${b.name}: ${cs.length} cards`,'ok');
         snapLP(_bEnd,`${b.name}: ${cs.length} kartu`);
