@@ -1698,6 +1698,20 @@ function _dpMyNavY(dir) {
 // Init date pickers
 dpInit('dpFrom', { ph: 'Dari', onChange: () => doFilter() });
 dpInit('dpTo',   { ph: 'Sampai', onChange: () => doFilter() });
+
+// Auto-boot from IndexedDB cache on page load / Ctrl+R refresh
+(async function autoBootFromCache() {
+  try {
+    const cached = await getCacheCards();
+    if (cached && cached.length > 0) {
+      load();
+    } else {
+      g('authBox').style.display = 'block';
+    }
+  } catch (e) {
+    g('authBox').style.display = 'block';
+  }
+})();
 </script>
 </body>
 </html>
