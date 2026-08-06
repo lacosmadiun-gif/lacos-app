@@ -216,6 +216,16 @@ tersendiri yang wajib diverifikasi dengan harness di bawah.
 Build ini sengaja tanpa minifier/autoprefixer: keduanya membuat diff
 `assets/app.css` mustahil ditinjau.
 
+**Komponen baru / yang direfaktor ditulis mobile-first**: base = keadaan paling
+sempit, lalu ditingkatkan dengan `min-width`. Pola desktop-first (base desktop
+lalu ditimpa `max-width` berlapis) adalah sumber `!important` di file ini.
+Detail & contoh: `frontend/styles/README.md`.
+
+> Saat memasangkan `max-width` dengan `min-width`, epsilon-nya **minimal 0.02px**
+> (mis. `max-width: 900px` ↔ `min-width: 900.02px`). Browser mengevaluasi media
+> query dalam satuan 1/64px, jadi `900.01px` dibulatkan kembali jadi `900px` dan
+> kedua aturan cocok bersamaan.
+
 ## Regresi CSS — WAJIB sebelum & sesudah menyentuh app.css
 
 `frontend/tools/css-regression.html` mengukur computed style dari

@@ -30,6 +30,18 @@
 /* Dipakai 3x — ambang tempat layout 2 kolom modal order dilipat. */
 @custom-media --sampai-tablet (max-width: 900px);
 
+/* Pasangan min-width dari --sampai-tablet, untuk komponen yang ditulis
+   mobile-first. Bukan 900, karena `max-width: 900px` mencakup 900 itu sendiri
+   — lawannya harus mulai DI ATAS 900 supaya tidak ada lebar yang kena
+   dua-duanya.
+
+   Kenapa .02 dan bukan .01: browser mengevaluasi media query dalam satuan
+   1/64px (~0.0156). `900.01px` dibulatkan kembali menjadi 900px sehingga
+   tetap cocok di lebar 900 — pernah terjadi, dan menghasilkan 172 selisih
+   yang seluruhnya tepat di 900px. .02 aman karena di atas ambang pembulatan
+   itu, sekaligus tetap menangkap lebar pecahan seperti 900.5. */
+@custom-media --dari-desktop (min-width: 900.02px);
+
 /* Dipakai 2x — ambang toolbar/filter halaman daftar. */
 @custom-media --sampai-800 (max-width: 800px);
 

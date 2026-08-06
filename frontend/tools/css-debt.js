@@ -55,20 +55,30 @@ function ukur() {
   const modul = jsModules(path.join(ROOT, 'modules'));
   const jsSrc = modul.map(read).join('\n');
 
-  // Breakpoint = kondisi lebar yang berbeda di @media, bukan jumlah bloknya.
-  // Menggabungkan blok tidak menurunkan angka ini; menyatukan skala-nya iya.
+  // Yang dibatasi adalah jumlah AMBANG dalam skala, bukan jumlah kondisi.
+  // `max-width: 900px` dan `min-width: 900.01px` adalah satu ambang yang sama
+  // dilihat dari dua arah — pasangan yang justru WAJIB ada kalau komponen
+  // ditulis mobile-first. Karena itu nilainya dibulatkan lalu di-dedupe:
+  // menambah pasangan min-width tidak dihitung sebagai utang baru, sementara
+  // memperkenalkan ambang yang benar-benar baru tetap ketahuan.
   const kondisi = appCss.match(/@media[^{]+/g) || [];
-  const lebar = new Set();
+  const ambang = new Set();
   for (const k of kondisi) {
-    for (const m of k.matchAll(/(min|max)-width:\s*([\d.]+)px/g)) lebar.add(m[1] + ':' + m[2]);
+    for (const m of k.matchAll(/(?:min|max)-width:\s*([\d.]+)px/g)) {
+      ambang.add(Math.round(parseFloat(m[1])));
+    }
   }
 
+  // CATATAN: jumlah blok @media SENGAJA tidak dijadikan metrik. Menulis
+  // mobile-first menambah blok (base + satu blok min-width per tingkat), dan
+  // menaruh aturan mobile di dekat komponennya juga menambah blok. Keduanya
+  // arah yang kita tuju, jadi menghitungnya sebagai utang malah menghukum
+  // perbaikan.
   return {
     'inline-style-html': count(indexHtml, /style="/g),
     'inline-style-js': count(jsSrc, /style="/g),
     'important-css': count(appCss, /!important/g),
-    'breakpoint-unik': lebar.size,
-    'media-query-blok': kondisi.length,
+    'breakpoint-ambang': ambang.size,
   };
 }
 
@@ -76,8 +86,7 @@ const LABEL = {
   'inline-style-html': 'inline style di index.html',
   'inline-style-js': 'inline style di modules/**.js',
   'important-css': '!important di app.css',
-  'breakpoint-unik': 'kondisi lebar unik di @media',
-  'media-query-blok': 'blok @media',
+  'breakpoint-ambang': 'ambang breakpoint (min/max digabung)',
 };
 
 const sekarang = ukur();

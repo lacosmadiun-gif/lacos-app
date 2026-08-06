@@ -4068,9 +4068,49 @@
 
           /* ── Modal Order: Split Layout ── */
           .od-modal-split {width: 980px !important;max-height: 92vh;overflow: hidden !important;display: flex !important;flex-direction: column !important;}
-          .od-split { display: grid; grid-template-columns: 1.45fr 1fr; flex: 1; min-height: 0; overflow: hidden; }
+          /* ── Modal order: layout dua kolom ──────────────────────────────
+             MOBILE-FIRST: base = keadaan paling sempit (1 kolom, panel kanan
+             menumpuk di bawah dengan garis atas), lalu ditingkatkan ke atas.
+
+             Sebelumnya kebalikannya — base 2 kolom, lalu ditimpa di dua
+             breakpoint terpisah, sehingga mengubah satu hal berarti melacak
+             tiga tempat sekaligus dan mudah luput satu.
+
+             Aturan penjaga overflow untuk HP sengaja TIDAK dipindah ke sini:
+             overflow-x punya arti berbeda di desktop (dengan overflow-y auto,
+             `visible` dihitung jadi `auto`), jadi memindahkannya akan mengubah
+             perilaku desktop, bukan cuma menata ulang. */
+          .od-split {
+            display: grid;
+            grid-template-columns: 1fr;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+          }
           .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
-          .od-split-rail {padding: var(--space-14) var(--space-16);display: flex;flex-direction: column;gap: var(--space-10);background: var(--card);border-left: 1px solid var(--border);overflow-y: auto;scrollbar-width: thin;scrollbar-color: var(--border2) transparent;}
+          .od-split-rail {
+            padding: var(--space-14) var(--space-16);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-10);
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            max-height: 45vh;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border2) transparent;
+          }
+
+          /* Dari desktop ke atas: dua kolom, dan panel kanan jadi kolom
+             bersebelahan — garis pindah dari atas ke kiri, batas tinggi lepas. */
+          @media (--dari-desktop) {
+            .od-split { grid-template-columns: 1.45fr 1fr; }
+            .od-split-rail {
+              border-top: none;
+              border-left: 1px solid var(--border);
+              max-height: none;
+            }
+          }
           .od-rail-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
           .od-rail-kpi { padding: var(--space-9) var(--space-10); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); }
           .od-rail-kpi.tot { background: var(--accent-dim); border-color: rgba(232,41,58,.22); }
@@ -4126,8 +4166,9 @@
           .od-rail-btns { display: flex; gap: var(--space-6); align-items: center; flex-wrap: wrap; }
           @media (--sampai-tablet) {
             .od-modal-split { width: 96vw !important; }
-            .od-split { grid-template-columns: 1fr; }
-            .od-split-rail { border-left: none; border-top: 1px solid var(--border); max-height: 45vh; }
+            /* .od-split & .od-split-rail tidak perlu diatur ulang di sini —
+               1 kolom, garis atas, dan batas tinggi 45vh sudah jadi keadaan
+               dasar sejak ditulis mobile-first. */
             .od-snapshot-grid { grid-template-columns: 1fr; }
             .od-hero .od-stage-row { max-width: 100%; }
           }
@@ -4164,8 +4205,12 @@
           #mo-ord.timeline-card-mode .od-hero .od-stage-row {
             max-width: none;
           }
+          /* Varian timeline juga mobile-first: lebar kolom kanan hanya berlaku
+             dari desktop ke atas. Garis panel TIDAK diatur di sini supaya
+             mengikuti .od-split-rail (atas di HP, kiri di desktop) — kalau
+             ditulis di sini, spesifisitasnya menang di semua lebar dan harus
+             dibatalkan lagi di breakpoint. */
           #mo-ord.timeline-card-mode .od-split {
-            grid-template-columns: minmax(0, 1fr) 304px;
             background: var(--bg);
           }
           #mo-ord.timeline-card-mode .od-split-main {
@@ -4177,7 +4222,12 @@
             gap: var(--space-12);
             padding: 16px;
             background: var(--bg2);
-            border-left: 1px solid var(--border);
+            max-height: none;
+          }
+          @media (--dari-desktop) {
+            #mo-ord.timeline-card-mode .od-split {
+              grid-template-columns: minmax(0, 1fr) 304px;
+            }
           }
           #mo-ord.timeline-card-mode .od-section {
             margin-bottom: 0;
@@ -4293,14 +4343,7 @@
             margin-top: 0;
           }
           @media (--sampai-tablet) {
-            #mo-ord.timeline-card-mode .od-split {
-              grid-template-columns: 1fr;
-            }
-            #mo-ord.timeline-card-mode .od-split-rail {
-              max-height: none;
-              border-top: 1px solid var(--border);
-              border-left: none;
-            }
+            /* .od-split & .od-split-rail sudah benar dari keadaan dasar. */
             #mo-ord.timeline-card-mode .od-snapshot-badges {
               justify-content: flex-start;
               max-width: none;
@@ -6036,9 +6079,11 @@
     z-index: 5;
   }
 
-  /* Order split — 1 kolom di mobile & cegah overflow horizontal */
+  /* Order split — cegah overflow horizontal di HP.
+     Satu kolom & garis atas TIDAK diulang di sini: itu sudah keadaan dasar
+     sejak .od-split ditulis mobile-first. Yang tersisa murni penjaga overflow,
+     yang memang cuma berlaku di HP. */
   .od-split {
-    grid-template-columns: 1fr;
     overflow-y: auto;
     overflow-x: hidden !important;
     max-width: 100% !important;
@@ -6050,7 +6095,6 @@
     box-sizing: border-box !important;
     overflow-x: hidden !important;
   }
-  .od-split-rail { border-left: none; border-top: 1px solid var(--border); }
 
   /* Responsive Attachment Row pada Mobile — cegah overflow tombol lampiran */
   .ord-att-row {
