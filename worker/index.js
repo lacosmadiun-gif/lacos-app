@@ -571,11 +571,23 @@ async function handleRegister(request, env, origin) {
   if (!userId) return err('Gagal mendapatkan ID pengguna baru', 500, origin);
 
   // Buat record di app_users berstatus active: false (Pending Admin Verification)
-  const { ok: appOk } = await sbFetch(env, '/app_users', {
+  //
+  // `role` WAJIB diisi. Kolomnya masih TEXT NOT NULL tanpa default — sisa skema
+  // awal (20260505193103); CHECK-nya sudah dibuang 2026-06-02 tapi NOT NULL-nya
+  // tidak pernah. Mekanisme peran yang sebenarnya sekarang role_id -> roles
+  // .permissions, dan SEMUA pembacaan kolom lama ini sudah ber-fallback
+  // `|| 'cs'` (lihat baris 486, 622, 711, 873) — jadi 'cs' di sini konsisten
+  // dengan yang dianggap default di tempat lain, bukan pemberian hak akses:
+  // active:false membuat akunnya belum bisa dipakai sampai admin menyetujui.
+  //
+  // Tanpa baris ini INSERT-nya selalu gagal not-null violation, dan SETIAP
+  // pendaftaran mandiri berakhir 500. Terverifikasi di skema produksi.
+  const { ok: appOk, status: appStatus, data: appData } = await sbFetch(env, '/app_users', {
     method: 'POST',
     body: JSON.stringify({
       id: userId,
       nama: cleanNama,
+      role: 'cs',
       role_id: role_id || null,
       active: false, // Wajib disetujui Admin
       avatar_url: avatar_url || null
@@ -583,6 +595,23 @@ async function handleRegister(request, env, origin) {
   });
 
   if (!appOk) {
+    // Akun auth SUDAH terbuat di langkah sebelumnya. Kalau dibiarkan, emailnya
+    // terkunci permanen: daftar ulang ditolak 422 "email sudah terdaftar",
+    // sedangkan login juga gagal karena profilnya tidak ada. Persis inilah yang
+    // menjebak dua akun di produksi sebelum perbaikan ini — urutan 500 lalu
+    // 422 berulang di log. Jadi akun auth-nya dibatalkan supaya bisa dicoba
+    // lagi; gagalnya penghapusan sengaja tidak menutupi error aslinya.
+    await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
+      method: 'DELETE',
+      headers: { 'apikey': env.SUPABASE_KEY, 'Authorization': `Bearer ${env.SUPABASE_KEY}` }
+    }).catch(() => {});
+
+    // Alasannya SELALU dicatat. sbFetch sudah mengembalikan status + body sejak
+    // awal; handler ini yang membuangnya (`const { ok: appOk }`), sehingga
+    // kegagalan not-null di atas tampil sebagai 500 kosong tanpa petunjuk apa
+    // pun. Tetap tidak dikirim ke klien: endpoint ini tanpa autentikasi, dan
+    // pesan PostgREST membocorkan bentuk skema.
+    console.error('register: insert app_users gagal', appStatus, JSON.stringify(appData));
     return err('Gagal membuat profil pengguna', 500, origin);
   }
 
