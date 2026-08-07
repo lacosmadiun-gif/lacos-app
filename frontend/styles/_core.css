@@ -4683,6 +4683,19 @@
             }
           }
 
+          /* Petunjuk tekan-lama. Disembunyikan secara dasar karena di
+             desktop handle drag masih ada dan tekan-lama tidak dipasang;
+             blok 820px yang menampilkannya. */
+          .calc-reorder-hint {
+            display: none;
+            align-items: center;
+            gap: var(--space-6);
+            padding: var(--space-8) var(--space-2) 0;
+            color: var(--text3);
+            font-size: var(--fs-10-5);
+            line-height: 1.4;
+          }
+
           /* ── Baris lampiran order ──────────────────────────────────────
              Deklarasi ini dulu berupa atribut style di template lampiran,
              dan itulah alasan blok HP-nya butuh 8 !important. */
@@ -5791,28 +5804,36 @@
             .cir-ctrl { width: auto; }
             .cir-hpp { text-align: right; justify-self: end; }
 
-            /* ── Handle drag: dirancang untuk mouse ───────────────────────
-               Aslinya tersembunyi (opacity 0) lalu meluncur keluar dari
-               bawah field saat di-hover. Di lebar terlipat ia dibuat
-               permanen terlihat — tapi `top: 50%` warisan dari baris satu
-               garis ikut terbawa, dan pada baris bertumpuk "tengah" jatuh
-               tepat menimpa stepper qty. Itulah kotak merah yang menempel di
-               sisi kiri. Diselaraskan ke baris combo; animasi luncurnya
-               dimatikan karena di sini ia memang selalu tampak.
+            /* ── Handle drag dibuang di lebar terlipat ────────────────────
+               Ia dirancang untuk mouse: tersembunyi, lalu meluncur keluar
+               dari bawah field saat di-hover. Di sini ia dipaksa permanen
+               terlihat, memakan sisi kiri baris, dan — karena `top: 50%`
+               warisan dari baris satu-garis — jatuh tepat menimpa stepper
+               qty pada baris bertumpuk. Itulah kotak merah yang menempel di
+               kiri.
 
-               Aturan ini SEENGAJA di blok 820px, bukan di --sampai-hp:
-               keduanya berlaku sejak baris melipat, dan memisahkannya
-               membuat 767px lebih pendek daripada 768px. */
-            .cir-drag-handle {
-              opacity: 0.85;
-              left: -10px;
-              top: 10px;
-              transform: none;
-              transition: none;
+               Lebih dari itu, ia memang TIDAK PERNAH berfungsi di sentuh:
+               tanpa `touch-action: none` browser mengambil alih gerakan jari
+               sebagai gulir lalu menembakkan pointercancel, jadi drag-nya
+               selalu batal. Kontrol yang memakan tempat tanpa melakukan
+               apa-apa.
+
+               Penggantinya tekan-lama pada barisnya (calcRowPressStart di
+               calculator.js), pola bawaan daftar di iOS/Android — nol chrome
+               permanen, dan combo dapat lebar penuh kembali. */
+            .cir-drag-handle { display: none; }
+
+            /* Permukaan tekan-lama. Tanpa ini, menahan jari di atas teks
+               memicu seleksi teks / callout iOS alih-alih memulai drag.
+               Kolom masukan tidak terpengaruh: user-select tidak berlaku
+               pada isi <input>. */
+            .calc-item-row {
+              user-select: none;
+              -webkit-user-select: none;
+              -webkit-touch-callout: none;
             }
-            .cir-drag-handle:hover,
-            .cir-drag-handle.is-dragging { transform: none; }
-            .cir-drag-handle:active { transform: scale(1.05); }
+
+            .calc-reorder-hint { display: flex; }
           }
 
           /* ── Ukuran sasaran sentuh di HP ───────────────────────────────

@@ -816,7 +816,7 @@
                   ? `${priceStr ? `<span class="cir-price">${esc(priceStr)}</span>` : ''}${mat.s ? `<span class="cir-sup"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>${esc(mat.s)}</span>` : ''}` || '<span class="cir-meta-ph">—</span>'
                   : '<span class="cir-meta-ph">Pilih bahan dari database</span>';
                 const _dotsSvg = `<svg class="cir-drag-dots" width="8" height="12" viewBox="0 0 8 12" fill="none"><circle cx="2.5" cy="2.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="2.5" r="0.95" fill="#ffffff"/><circle cx="2.5" cy="6.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="6.5" r="0.95" fill="#ffffff"/><circle cx="2.5" cy="10.5" r="0.95" fill="#ffffff"/><circle cx="6.5" cy="10.5" r="0.95" fill="#ffffff"/></svg>`;
-                return `<div class="calc-item-row" data-row-id="${r.id}">
+                return `<div class="calc-item-row" data-row-id="${r.id}" onpointerdown="calcRowPressStart(event,${r.id})">
       <div class="cir-drag-handle" title="Drag untuk atur urutan bahan" onpointerdown="calcRowDragHandleDown(event,${r.id})">
         ${_dotsSvg}
       </div>
@@ -856,13 +856,18 @@
           function calcRowDragHandleDown(ev, rowId) {
             if (ev.button && ev.button !== 0) return;
             ev.preventDefault();
+            const rowEl = ev.target.closest('.calc-item-row');
+            if (!rowEl) return;
+            _calcMulaiDrag(rowEl, rowId, ev.clientX, ev.clientY);
+          }
+
+          // Dipisah dari calcRowDragHandleDown supaya dipakai dua pemicu: handle
+          // (mouse, desktop) dan tekan-lama (sentuh, layar terlipat).
+          function _calcMulaiDrag(rowEl, rowId, clientX, clientY) {
             if (_calcDragState) return;
 
             const srcIdx = calcRows.findIndex((r) => r.id === rowId);
             if (srcIdx < 0) return;
-
-            const rowEl = ev.target.closest('.calc-item-row');
-            if (!rowEl) return;
 
             const containerEl = rowEl.parentElement;
             if (!containerEl) return;
@@ -873,8 +878,8 @@
 
             const cachedRects = allRowEls.map((el) => el.getBoundingClientRect());
             const rect = cachedRects[elIdx];
-            const offsetY = ev.clientY - rect.top;
-            const offsetX = ev.clientX - rect.left;
+            const offsetY = clientY - rect.top;
+            const offsetX = clientX - rect.left;
 
             const clone = rowEl.cloneNode(true);
             clone.classList.add('is-dragging-clone');
@@ -923,6 +928,75 @@
             document.addEventListener('pointercancel', _calcPtrUp, { once: true });
           }
 
+          // ── TEKAN-LAMA UNTUK MENGUBAH URUTAN (layar terlipat) ──
+          //
+          // Handle drag merah dirancang untuk mouse: tersembunyi, lalu meluncur
+          // keluar saat di-hover. Di layar sentuh tidak ada hover, dan ia juga
+          // tidak pernah benar-benar berfungsi di sana karena tanpa
+          // `touch-action: none` browser mengambil alih gerakan jari sebagai
+          // gulir lalu menembakkan pointercancel. Jadi di lebar terlipat
+          // handle-nya disembunyikan (lihat _core.css) dan diganti tekan-lama,
+          // pola bawaan daftar di iOS/Android.
+          const _CALC_LIPAT = '(max-width: 820px)'; // sama persis dgn blok di _core.css
+          const _TEKAN_MS = 400;
+          const _GESER_BATAL = 10; // px; lebih dari ini berarti orangnya menggulir
+
+          let _calcTekan = null;
+
+          // preventDefault pada pointermove TIDAK membatalkan gulir sentuh —
+          // hanya touchmove non-pasif yang bisa. Dipasang saat drag benar-benar
+          // aktif, bukan sejak jari menyentuh, supaya gulir biasa tetap normal.
+          function _calcCegahGulir(ev) { ev.preventDefault(); }
+
+          function _calcLepasPantauTekan() {
+            document.removeEventListener('pointermove', _calcTekanGerak);
+            document.removeEventListener('pointerup', _calcTekanBatal);
+            document.removeEventListener('pointercancel', _calcTekanBatal);
+          }
+
+          function _calcTekanBatal() {
+            if (!_calcTekan) return;
+            clearTimeout(_calcTekan.timer);
+            _calcTekan = null;
+            _calcLepasPantauTekan();
+          }
+
+          function _calcTekanGerak(ev) {
+            if (!_calcTekan) return;
+            if (Math.abs(ev.clientX - _calcTekan.x) > _GESER_BATAL ||
+                Math.abs(ev.clientY - _calcTekan.y) > _GESER_BATAL) _calcTekanBatal();
+          }
+
+          function calcRowPressStart(ev, rowId) {
+            if (!window.matchMedia(_CALC_LIPAT).matches) return; // desktop tetap pakai handle
+            if (ev.button && ev.button !== 0) return;
+            if (_calcDragState || _calcTekan) return;
+            // Kontrol punya gesturnya sendiri — jangan dibajak.
+            if (ev.target.closest('input, button, select, textarea, a, label, .mc-trigger, .mc-dd, .csel, .csel-dd')) return;
+
+            const rowEl = ev.target.closest('.calc-item-row');
+            if (!rowEl) return;
+
+            _calcTekan = {
+              rowId,
+              rowEl,
+              x: ev.clientX,
+              y: ev.clientY,
+              timer: setTimeout(() => {
+                const t = _calcTekan;
+                if (!t) return;
+                _calcTekan = null;
+                _calcLepasPantauTekan();
+                document.addEventListener('touchmove', _calcCegahGulir, { passive: false });
+                _calcMulaiDrag(t.rowEl, t.rowId, t.x, t.y);
+              }, _TEKAN_MS),
+            };
+
+            document.addEventListener('pointermove', _calcTekanGerak);
+            document.addEventListener('pointerup', _calcTekanBatal);
+            document.addEventListener('pointercancel', _calcTekanBatal);
+          }
+
           function _calcPtrMove(ev) {
             if (!_calcDragState) return;
             ev.preventDefault();
@@ -958,6 +1032,7 @@
           }
 
           function _calcPtrUp() {
+            document.removeEventListener('touchmove', _calcCegahGulir);
             if (!_calcDragState) return;
             document.removeEventListener('pointermove', _calcPtrMove);
 
@@ -997,6 +1072,7 @@
           }
 
           window.calcRowDragHandleDown = calcRowDragHandleDown;
+          window.calcRowPressStart = calcRowPressStart;
 
           // Satu section komponen. g === null → bucket "Tanpa Komponen" (bahan yang belum
           // dimasukkan ke komponen manapun) — tidak bisa di-rename/hapus, tapi tetap
@@ -1038,10 +1114,18 @@
                 '<div class="empty"><p style="font-size:12px">Belum ada bahan. Klik "+ Tambah Bahan".</p></div>';
               return;
             }
+            // Tekan-lama tidak punya affordance yang terlihat — itu memang
+            // harganya. Satu baris petunjuk menutupi kekurangan itu, dan cuma
+            // relevan kalau ada sesuatu untuk diurutkan. CSS yang memutuskan
+            // apakah ia tampil (hanya di lebar terlipat).
+            const petunjuk = calcRows.length > 1
+              ? '<div class="calc-reorder-hint">Tahan sebentar pada baris untuk mengubah urutan.</div>'
+              : '';
+
             // Tanpa komponen → render datar persis seperti sebelumnya (mayoritas produk
             // sederhana tidak butuh chrome grup sama sekali).
             if (!calcGroups.length) {
-              cont.innerHTML = calcRows.map(_calcRowHtml).join('');
+              cont.innerHTML = calcRows.map(_calcRowHtml).join('') + petunjuk;
               return;
             }
             const out = [];
@@ -1049,7 +1133,7 @@
             if (lepas.length) out.push(_calcGroupSectionHtml(null, lepas));
             calcGroups.forEach((g) =>
               out.push(_calcGroupSectionHtml(g, calcRows.filter((r) => r.grupId === g.id))));
-            cont.innerHTML = out.join('');
+            cont.innerHTML = out.join('') + petunjuk;
           }
 
           function uCalc() {
