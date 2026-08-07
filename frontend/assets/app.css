@@ -4478,7 +4478,15 @@
              gejalanya cuma muncul saat dilipat.
              Wadah gulir memang seharusnya membiarkan anaknya setinggi isinya
              lalu menggulir, bukan memampatkannya. */
-          .od-split-main > * { flex-shrink: 0; }
+          .od-split-main > *,
+          .od-split-rail > * { flex-shrink: 0; }
+          /* Rail-nya ikut, meski hari ini belum bergejala. Ia lolos hanya
+             karena kebetulan: tidak satu pun kartu rail menyetel `overflow`,
+             jadi batas minimum otomatisnya masih sebesar isinya dan flex tidak
+             bisa memampatkannya. Terukur: kartu 34px tetap 34px walau kolomnya
+             meluap 1086px dalam 669px. Begitu ada yang menambahkan
+             `overflow: hidden` — hal biasa demi sudut membulat — kartu itu
+             akan runtuh diam-diam persis seperti .od-acc. */
           .od-split-rail {
             padding: var(--space-14) var(--space-16);
             display: flex;
