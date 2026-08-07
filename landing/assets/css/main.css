@@ -1,7 +1,16 @@
 /* ==========================================================================
    RESET & VARIABLES
    ========================================================================== */
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+/* Global tactile feedback */
+button, .btn, a, .portfolio-card, .media-card, .shop-card, .pf-pill {
+  transition-duration: 0.25s;
+}
+button:active, .btn:active, a:active, .portfolio-card:active, .media-card:active, .shop-card:active, .pf-pill:active {
+  transform: scale(0.96) !important;
+  transition-duration: 0.05s !important;
+}
 
 :root {
   --red: #c02428;
