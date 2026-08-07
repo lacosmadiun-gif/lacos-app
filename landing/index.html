@@ -255,7 +255,7 @@
   <!-- ORDER MODAL -->
   <div class="modal" id="orderModal">
     <div class="modal-content">
-      <div class="modal-close" onclick="closeModal()">Ã—</div>
+      <div class="modal-close" onclick="closeModal()">×</div>
       <h2 id="modal-title" style="font-size:34px;color:var(--white);margin-bottom:8px;">Mulai Project</h2>
       <p id="modal-subtitle" style="color:var(--gray-muted);margin-bottom:28px;font-size:14px;">Isi brief di bawah, tim kami akan segera merespon via WhatsApp.</p>
       <div class="form-group"><label
@@ -289,7 +289,7 @@
   <!-- LIGHTBOX -->
   <div class="modal" id="lightbox">
     <div class="modal-close" onclick="closeLightbox()"
-      style="right:30px;top:30px;font-size:46px;color:#fff;z-index:10002;">Ã—</div>
+      style="right:30px;top:30px;font-size:46px;color:#fff;z-index:10002;">×</div>
     <button class="lb-nav hidden" id="lb-prev" onclick="lbNav(-1)">&#8249;</button>
     <img id="lightbox-img" src=""
       style="max-width:90%;max-height:85vh;border-radius:6px;z-index:10001;position:relative;">
@@ -2471,7 +2471,7 @@
         });
         return (totalLen * scale) / 1; // divisor=1 untuk logo (monoline)
       } else {
-        // PNG: perimeter estimate Ã— complexity factor
+        // PNG: perimeter estimate × complexity factor
         return (w + h) * 2 * 1.3;
       }
     }
@@ -2707,7 +2707,7 @@
       const hpc = _getHargaPerCm();
       if (!count) return '';
       if (!t) return `${count} huruf`;
-      return `${count} huruf Ã— ${t} cm${hpc ? ' = ' + rupiah(count * t * hpc) : ''}`;
+      return `${count} huruf × ${t} cm${hpc ? ' = ' + rupiah(count * t * hpc) : ''}`;
     }
     function renderLetterRows() {
       const container = document.getElementById('letter-rows-container');
@@ -2722,7 +2722,7 @@
               oninput="onLetterRowInput(${i},'tinggi',this.value)"
               style="width:70px;padding:6px 10px;font-size:13px;">
             ${_letterRows.length > 1
-              ? `<button onclick="removeLetterRow(${i})" title="Hapus" style="background:transparent;border:none;color:var(--gray-muted);font-size:20px;line-height:1;cursor:pointer;padding:0 2px;flex-shrink:0;">Ã—</button>`
+              ? `<button onclick="removeLetterRow(${i})" title="Hapus" style="background:transparent;border:none;color:var(--gray-muted);font-size:20px;line-height:1;cursor:pointer;padding:0 2px;flex-shrink:0;">×</button>`
               : `<div style="width:24px;flex-shrink:0;"></div>`}
           </div>
           <div id="letter-row-info-${i}" style="font-size:12px;color:var(--gray-muted);margin-top:4px;min-height:16px;">${_letterRowInfo(row)}</div>
@@ -3392,7 +3392,7 @@
         designImg: imgDesignBase64,
         finishingType, mountingType,
       });
-      document.getElementById('cfg-label').textContent = `${wc} Ã— ${hc} cm`;
+      document.getElementById('cfg-label').textContent = `${wc} × ${hc} cm`;
     }
 
     function updateCfgOverlays() {
@@ -3434,7 +3434,7 @@
         dimInfo = `"${nText}" â€” tinggi ${nH} cm, font ${nFont}`;
         if (meterEl && meterEl.textContent && meterEl.textContent !== 'â€”') extraInfo += `\nPanjang LED: ${meterEl.textContent.split(' ')[0]} m`;
       } else {
-        dimInfo = `${document.getElementById('width').value || '?'} Ã— ${document.getElementById('height').value || '?'} cm`;
+        dimInfo = `${document.getElementById('width').value || '?'} × ${document.getElementById('height').value || '?'} cm`;
         const luasEl = document.getElementById('bd-luas')?.innerText;
         if (luasEl && luasEl !== 'â€”') extraInfo += `\nLuas: ${luasEl}`;
       }
@@ -3719,3 +3719,4 @@
 </body>
 
 </html>
+
