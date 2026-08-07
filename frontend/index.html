@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260807-mobile-user-profile-btn">
-  <script src="./modules/order-workflow.js?v=20260807-mobile-user-profile-btn"></script>
-  <script src="./modules/core/app-state.js?v=20260807-mobile-user-profile-btn"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260807-my-profile-edit-r2">
+  <script src="./modules/order-workflow.js?v=20260807-my-profile-edit-r2"></script>
+  <script src="./modules/core/app-state.js?v=20260807-my-profile-edit-r2"></script>
 </head>
 
 <body>
@@ -266,6 +266,10 @@
               <div class="tb-dd-email-text" id="tb-dd-email">—</div>
               <span class="tb-dd-rolebadge" id="tb-dd-rolebadge">—</span>
             </div>
+            <button class="tb-dd-item" onclick="closeTbDropdowns();openMyProfileModal()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              Profil Saya / Ganti Foto
+            </button>
             <button class="tb-dd-item" onclick="closeTbDropdowns();go('settings')">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
               Pengaturan
@@ -4058,8 +4062,43 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260807-mobile-user-profile-btn"></script>
-        <script src="./modules/module-loader.js?v=20260807-mobile-user-profile-btn"></script>
+        <!-- MODAL EDIT PROFIL SAYA (All Users) -->
+        <div class="overlay" id="mo-my-profile">
+          <div class="modal" style="max-width:420px;text-align:center;padding:24px 20px">
+            <div class="mhd" style="border-bottom:none;padding:0 0 14px 0;margin-bottom:0">
+              <span class="mtitle">Edit Profil Saya</span>
+              <button class="btn-icon" onclick="cModal('mo-my-profile')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            
+            <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin:12px 0 20px 0">
+              <div style="position:relative;width:88px;height:88px">
+                <div id="mp-avatar-prev" style="width:88px;height:88px;border-radius:50%;background:var(--card2);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:var(--accent);overflow:hidden;background-size:cover;background-position:center">
+                  ?
+                </div>
+                <label for="mp-avatar-file" style="position:absolute;bottom:0;right:0;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3)" title="Ubah Foto Profil">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </label>
+                <input type="file" id="mp-avatar-file" accept="image/*" style="display:none" onchange="previewMyProfileAvatar(this)" />
+              </div>
+              <span class="u-t11 u-text3">Klik ikon kamera untuk memilih foto profil baru dari perangkat Anda</span>
+            </div>
+
+            <div class="fld" style="text-align:left;margin-bottom:20px">
+              <label class="lbl">Nama Lengkap</label>
+              <input class="inp" id="mp-nama" placeholder="Nama lengkap Anda..." style="font-size:14px;padding:9px 12px">
+            </div>
+
+            <div class="mft" style="border-top:none;padding:0;gap:10px">
+              <button class="btn btn-ghost" onclick="cModal('mo-my-profile')">Batal</button>
+              <button class="btn btn-p" id="mp-save-btn" onclick="saveMyProfile()">Simpan Perubahan</button>
+            </div>
+          </div>
+        </div>
+
+        <script src="./modules/module-manifest.js?v=20260807-my-profile-edit-r2"></script>
+        <script src="./modules/module-loader.js?v=20260807-my-profile-edit-r2"></script>
 
 </body>
 

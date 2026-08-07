@@ -784,6 +784,84 @@
           }
           window.saveOnboardingProfile = saveOnboardingProfile;
 
+          let _mpFileSelected = null;
+
+          function openMyProfileModal() {
+            const modalEl = document.getElementById('mo-my-profile');
+            if (!modalEl) return;
+            document.getElementById('mp-nama').value = _userNama || '';
+            const prevEl = document.getElementById('mp-avatar-prev');
+            if (prevEl) {
+              if (typeof _userAvatarUrl !== 'undefined' && _userAvatarUrl && _userAvatarUrl.startsWith('http')) {
+                prevEl.textContent = '';
+                prevEl.style.backgroundImage = `url('${_userAvatarUrl}')`;
+                prevEl.style.backgroundSize = 'cover';
+                prevEl.style.backgroundPosition = 'center';
+              } else {
+                prevEl.style.backgroundImage = '';
+                prevEl.textContent = (_userNama || '?').slice(0, 2).toUpperCase();
+              }
+            }
+            _mpFileSelected = null;
+            oModal('mo-my-profile');
+          }
+          window.openMyProfileModal = openMyProfileModal;
+
+          function previewMyProfileAvatar(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            _mpFileSelected = file;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+              const prevEl = document.getElementById('mp-avatar-prev');
+              if (prevEl) {
+                prevEl.textContent = '';
+                prevEl.style.backgroundImage = `url('${e.target.result}')`;
+                prevEl.style.backgroundSize = 'cover';
+                prevEl.style.backgroundPosition = 'center';
+              }
+            };
+            reader.readAsDataURL(file);
+          }
+          window.previewMyProfileAvatar = previewMyProfileAvatar;
+
+          async function saveMyProfile() {
+            const nama = document.getElementById('mp-nama').value.trim();
+            if (!nama) { toast('Nama lengkap wajib diisi', 'error'); return; }
+            const btn = document.getElementById('mp-save-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Menyimpan...';
+            try {
+              let avatar_url = typeof _userAvatarUrl !== 'undefined' ? _userAvatarUrl : null;
+              if (_mpFileSelected) {
+                const formData = new FormData();
+                formData.append('file', _mpFileSelected);
+                formData.append('folder', 'avatars');
+                const uploadRes = await fetch(WORKER_URL + '/media/upload', {
+                  method: 'POST',
+                  headers: authHeaders({}, { fallback: true }),
+                  body: formData
+                });
+                if (uploadRes.ok) {
+                  const uploadData = await uploadRes.json();
+                  avatar_url = uploadData.url || avatar_url;
+                }
+              }
+
+              const res = await api('POST', '/users/profile', { nama, avatar_url });
+              _userNama = res.nama || nama;
+              if (res.avatar_url) _userAvatarUrl = res.avatar_url;
+              toast('Profil berhasil diperbarui!');
+              cModal('mo-my-profile');
+              renderTopNav();
+            } catch (e) {
+              toast('Gagal menyimpan profil: ' + (e.message || 'Error'), 'error');
+            }
+            btn.disabled = false;
+            btn.textContent = 'Simpan Perubahan';
+          }
+          window.saveMyProfile = saveMyProfile;
+
           function startLoginCountdown(seconds) {
             if (_loginCountdown) clearInterval(_loginCountdown);
             localStorage.setItem(RATELIMIT_EXPIRES_KEY, String(Date.now() + seconds * 1000));

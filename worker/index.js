@@ -483,8 +483,9 @@ async function handleLogin(request, env, origin) {
     return err('Akun Anda belum disetujui oleh Admin atau telah dinonaktifkan. Silakan hubungi Admin.', 403, origin);
   }
 
-  const role        = appUser.role || 'cs';
-  const nama        = appUser.nama || data.user.email;
+  const role         = appUser.role || 'cs';
+  const nama         = appUser.nama || data.user.email;
+  const avatar_url   = appUser.avatar_url || null;
   const is_onboarded = appUser.is_onboarded !== false;
   const permissions  = appUser.roles?.permissions || appUser.role_permissions || resolveDefaultPermissions(role);
 
