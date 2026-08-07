@@ -45,5 +45,11 @@
 /* Dipakai 2x — ambang toolbar/filter halaman daftar. */
 @custom-media --sampai-800 (max-width: 800px);
 
+
 /* Dipakai 2x — ambang kontrol sempit (deadline, tab kalkulator). */
 @custom-media --sampai-560 (max-width: 560px);
+
+/* Pasangan min-width dari --sampai-560, untuk komponen yang ditulis
+   mobile-first (baris nama bahan kalkulator). Epsilon .02 — alasannya
+   sama seperti --dari-desktop di atas. */
+@custom-media --dari-560 (min-width: 560.02px);
