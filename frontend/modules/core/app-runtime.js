@@ -638,6 +638,9 @@
               showApp();
               document.getElementById('app-loader').classList.add('hide');
               startRefreshTimer();
+              if (data.is_onboarded === false) {
+                setTimeout(() => openOnboardingSplash(data), 500);
+              }
             } catch (e) {
               errEl.textContent = e.message;
               errEl.classList.add('on');
@@ -657,10 +660,8 @@
                 const res = await fetch(WORKER_URL + '/auth/roles');
                 if (res.ok) {
                   const roles = await res.json();
-                  const roleSel = document.getElementById('r-role');
-                  if (roleSel && Array.isArray(roles)) {
-                    roleSel.innerHTML = '<option value="">Pilih Role Pekerjaan...</option>' +
-                      roles.map(r => `<option value="${r.id}">${esc(r.nama)}</option>`).join('');
+                  if (Array.isArray(roles) && typeof csSetOptions === 'function') {
+                    csSetOptions('r-role', roles.map(r => ({ val: r.id, label: r.nama })));
                   }
                 }
               } catch {}
@@ -674,8 +675,7 @@
             const nama = document.getElementById('r-nama').value.trim();
             const email = document.getElementById('r-email').value.trim();
             const pass = document.getElementById('r-pass').value;
-            const role_id = document.getElementById('r-role').value;
-            const avatar_url = document.getElementById('r-avatar').value.trim();
+            const role_id = (document.getElementById('r-role')?.value || '').trim();
             const errEl = document.getElementById('reg-err');
             const succEl = document.getElementById('reg-succ');
             const btn = document.getElementById('r-btn');
@@ -696,7 +696,7 @@
               const res = await fetch(WORKER_URL + '/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nama, email, password: pass, role_id, avatar_url }),
+                body: JSON.stringify({ nama, email, password: pass, role_id }),
               });
               const data = await res.json();
               if (!res.ok) throw new Error(data.error || 'Registrasi gagal');
@@ -706,7 +706,6 @@
               document.getElementById('r-nama').value = '';
               document.getElementById('r-email').value = '';
               document.getElementById('r-pass').value = '';
-              document.getElementById('r-avatar').value = '';
             } catch (e) {
               errEl.textContent = e.message;
               errEl.classList.add('on');
@@ -714,6 +713,76 @@
             btn.disabled = false;
             btn.textContent = 'Daftar Akun Baru';
           }
+
+          let _obFileSelected = null;
+
+          function openOnboardingSplash(userData) {
+            const modalEl = document.getElementById('mo-onboarding');
+            if (!modalEl) return;
+            document.getElementById('ob-nama').value = userData?.nama || _userNama || '';
+            const prevEl = document.getElementById('ob-avatar-prev');
+            if (prevEl) {
+              prevEl.style.backgroundImage = '';
+              prevEl.textContent = (userData?.nama || _userNama || '?').slice(0, 2).toUpperCase();
+            }
+            _obFileSelected = null;
+            oModal('mo-onboarding');
+          }
+          window.openOnboardingSplash = openOnboardingSplash;
+
+          function previewOnboardingAvatar(input) {
+            if (!input.files || !input.files[0]) return;
+            const file = input.files[0];
+            _obFileSelected = file;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+              const prevEl = document.getElementById('ob-avatar-prev');
+              if (prevEl) {
+                prevEl.textContent = '';
+                prevEl.style.backgroundImage = `url('${e.target.result}')`;
+                prevEl.style.backgroundSize = 'cover';
+                prevEl.style.backgroundPosition = 'center';
+              }
+            };
+            reader.readAsDataURL(file);
+          }
+          window.previewOnboardingAvatar = previewOnboardingAvatar;
+
+          async function saveOnboardingProfile() {
+            const nama = document.getElementById('ob-nama').value.trim();
+            if (!nama) { toast('Nama lengkap wajib diisi', 'error'); return; }
+            const btn = document.getElementById('ob-save-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Mengunggah & Menyimpan...';
+            try {
+              let avatar_url = null;
+              if (_obFileSelected) {
+                const formData = new FormData();
+                formData.append('file', _obFileSelected);
+                formData.append('folder', 'avatars');
+                const uploadRes = await fetch(WORKER_URL + '/media/upload', {
+                  method: 'POST',
+                  headers: authHeaders({}, { fallback: true }),
+                  body: formData
+                });
+                if (uploadRes.ok) {
+                  const uploadData = await uploadRes.json();
+                  avatar_url = uploadData.url || null;
+                }
+              }
+
+              const res = await api('POST', '/users/profile', { nama, avatar_url });
+              _userNama = res.nama || nama;
+              toast('Profil berhasil diperbarui! Selamat datang.');
+              cModal('mo-onboarding');
+              renderTopNav();
+            } catch (e) {
+              toast('Gagal menyimpan profil: ' + (e.message || 'Error'), 'error');
+            }
+            btn.disabled = false;
+            btn.textContent = 'Simpan & Lanjutkan ke Dashboard';
+          }
+          window.saveOnboardingProfile = saveOnboardingProfile;
 
           function startLoginCountdown(seconds) {
             if (_loginCountdown) clearInterval(_loginCountdown);

@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260807-register-avatar-flow">
-  <script src="./modules/order-workflow.js?v=20260807-register-avatar-flow"></script>
-  <script src="./modules/core/app-state.js?v=20260807-register-avatar-flow"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260807-onboarding-r2-avatar">
+  <script src="./modules/order-workflow.js?v=20260807-onboarding-r2-avatar"></script>
+  <script src="./modules/core/app-state.js?v=20260807-onboarding-r2-avatar"></script>
 </head>
 
 <body>
@@ -106,13 +106,14 @@
       </div>
       <div class="l-fld">
         <label>Role / Posisi Pekerjaan</label>
-        <select class="l-inp" id="r-role" style="background:var(--card);color:var(--text)">
-          <option value="">Pilih Role Pekerjaan...</option>
-        </select>
-      </div>
-      <div class="l-fld">
-        <label>Foto Profil / Avatar URL (Opsional)</label>
-        <input class="l-inp" type="url" id="r-avatar" placeholder="https://..." />
+        <div class="csel u-w100" id="csel-r-role">
+          <input type="hidden" id="r-role" value="">
+          <div class="csel-trigger" onclick="csToggle(this)" style="background:var(--card);color:var(--text);border:1px solid var(--border)">
+            <span class="csel-val ph">— Pilih Role Pekerjaan —</span>
+            <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="csel-dd" id="r-role-dd"></div>
+        </div>
       </div>
       <button class="l-btn" id="r-btn" onclick="doRegister()">Daftar Akun Baru</button>
       <div style="text-align:center;margin-top:16px">
@@ -4018,8 +4019,41 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260807-register-avatar-flow"></script>
-        <script src="./modules/module-loader.js?v=20260807-register-avatar-flow"></script>
+        <!-- MODAL ONBOARDING SPLASH (First-Time Approved User) -->
+        <div class="overlay" id="mo-onboarding">
+          <div class="modal" style="max-width:440px;text-align:center;padding:28px 24px">
+            <div style="width:54px;height:54px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div style="font-size:20px;font-weight:800;color:var(--text);margin-bottom:6px">Selamat Datang di Lacos ERP!</div>
+            <div style="font-size:13px;color:var(--text3);margin-bottom:20px">Akun Anda telah disetujui Admin. Selesaikan kelengkapan profil Anda di bawah ini:</div>
+            
+            <div style="display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:20px">
+              <div style="position:relative;width:96px;height:96px">
+                <div id="ob-avatar-prev" style="width:96px;height:96px;border-radius:50%;background:var(--card2);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:var(--accent);overflow:hidden">
+                  ?
+                </div>
+                <label for="ob-avatar-file" style="position:absolute;bottom:0;right:0;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.3)" title="Pilih Foto Profil">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </label>
+                <input type="file" id="ob-avatar-file" accept="image/*" style="display:none" onchange="previewOnboardingAvatar(this)" />
+              </div>
+              <span class="u-t11 u-text3">Klik ikon kamera untuk memilih foto dari HP/Device Anda</span>
+            </div>
+
+            <div class="fld" style="text-align:left;margin-bottom:20px">
+              <label class="lbl">Nama Lengkap Anda</label>
+              <input class="inp" id="ob-nama" placeholder="Nama lengkap Anda..." style="font-size:14px;padding:10px 14px">
+            </div>
+
+            <button class="btn btn-p" id="ob-save-btn" onclick="saveOnboardingProfile()" style="width:100%;padding:12px;font-size:14px;font-weight:700">
+              Simpan &amp; Lanjutkan ke Dashboard
+            </button>
+          </div>
+        </div>
+
+        <script src="./modules/module-manifest.js?v=20260807-onboarding-r2-avatar"></script>
+        <script src="./modules/module-loader.js?v=20260807-onboarding-r2-avatar"></script>
 
 </body>
 

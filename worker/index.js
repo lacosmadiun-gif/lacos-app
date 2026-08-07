@@ -485,16 +485,16 @@ async function handleLogin(request, env, origin) {
 
   const role        = appUser.role || 'cs';
   const nama        = appUser.nama || data.user.email;
-  const avatar_url  = appUser.avatar_url || null;
-  const permissions = appUser.roles?.permissions || appUser.role_permissions || resolveDefaultPermissions(role);
+  const is_onboarded = appUser.is_onboarded !== false;
+  const permissions  = appUser.roles?.permissions || appUser.role_permissions || resolveDefaultPermissions(role);
 
   // Buat access token (8 jam) + refresh token (7 hari)
   const [accessToken, refreshToken] = await Promise.all([
-    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, type: 'access' }, env.APP_SECRET, ACCESS_TOKEN_TTL),
-    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
+    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, is_onboarded, type: 'access' }, env.APP_SECRET, ACCESS_TOKEN_TTL),
+    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, is_onboarded, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
   ]);
 
-  const body = { ok: true, id: data.user.id, email: data.user.email, role, nama, permissions, avatar_url };
+  const body = { ok: true, id: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, is_onboarded };
   if (wantsBearerAuth(request)) {
     body.authMode = 'bearer';
     body.accessToken = accessToken;
@@ -691,13 +691,37 @@ async function handleLogout(request, env, origin) {
 async function handleMe(request, env, origin) {
   const payload = await requireAuth(request, env);
   if (!payload) return err('Unauthorized', 401, origin);
+  const { data: auData } = await sbFetch(env, `/app_users?id=eq.${payload.userId}&select=is_onboarded,avatar_url,nama,active`);
+  const au = Array.isArray(auData) ? auData[0] : null;
+  if (!au || au.active === false) return err('Akun tidak terdaftar atau dinonaktifkan', 403, origin);
   return ok({
-    userId:      payload.userId,
-    email:       payload.email,
-    role:        payload.role || 'cs',
-    nama:        payload.nama || payload.email,
-    permissions: payload.permissions || resolveDefaultPermissions(payload.role || 'cs'),
+    userId:       payload.userId,
+    email:        payload.email,
+    role:         payload.role || 'cs',
+    nama:         au.nama || payload.nama || payload.email,
+    avatar_url:   au.avatar_url || payload.avatar_url || null,
+    is_onboarded: au.is_onboarded !== false,
+    permissions:  payload.permissions || resolveDefaultPermissions(payload.role || 'cs'),
   }, origin);
+}
+
+// POST /users/profile — update profile nama & avatar_url, set is_onboarded = true
+async function handleProfileUpdate(request, env, origin, user) {
+  let nama, avatar_url;
+  try {
+    ({ nama, avatar_url } = await request.json());
+  } catch {
+    return err('Request tidak valid', 400, origin);
+  }
+  const patch = { is_onboarded: true };
+  if (nama && nama.trim()) patch.nama = nama.trim();
+  if (avatar_url) patch.avatar_url = avatar_url;
+  const { ok: o } = await sbFetch(env, `/app_users?id=eq.${user.userId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+  if (!o) return err('Gagal update profil', 500, origin);
+  return ok({ ok: true, is_onboarded: true, nama: patch.nama || user.nama, avatar_url: patch.avatar_url || null }, origin);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2862,6 +2886,11 @@ ${portfolioUrls}
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
       return handleMediaReindexOcr(request, env, origin, ctx);
+    }
+    if (path === '/users/profile' && request.method === 'POST') {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      return handleProfileUpdate(request, env, origin, u);
     }
 
     // ── BRAND LOGOS (protected) ──────────────────────────────────────────────
