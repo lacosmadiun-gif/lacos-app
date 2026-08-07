@@ -148,11 +148,13 @@
           async function tlColDrop(ev, colKey, el) {
             if (_draggedCardId) {
               ev.preventDefault();
+              ev.stopPropagation();
               tlCardDrop(ev, null, colKey, el);
             }
           }
 
           async function tlCardDrop(ev, targetOrderId, targetColKey, el) {
+            if (ev) ev.stopPropagation();
             el.classList.remove('kdrag');
             el.classList.remove('kcard-over');
 
