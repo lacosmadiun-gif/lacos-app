@@ -314,21 +314,70 @@
             if (ev?.target) ev.target.value = '';
           }
 
+          // ── Seret-lepas ke SELURUH badan modal ──
+          //
+          // Dulu sasarannya kotak putus-putus setinggi ~76px yang permanen
+          // memakan tempat padahal cuma relevan sedetik saat menyeret. Sekarang
+          // modalnya sendiri yang jadi sasaran, dan penandanya baru muncul saat
+          // ada berkas melayang di atasnya.
+          //
+          // Terikat di document, bukan di elemen modal: markup modal dirender
+          // ulang tiap renderOrdModal(), jadi handler yang menempel di sana akan
+          // hilang tanpa jejak setiap kali.
+          function _ordModalEl() {
+            const ov = document.getElementById('mo-ord');
+            return ov && ov.classList.contains('on') ? ov.querySelector('.modal') : null;
+          }
+          function _ordDropAktif(ev) {
+            // Hanya untuk seretan BERKAS. Tanpa uji ini, menyeret teks atau
+            // baris lampiran (reorder) ikut memunculkan penandanya.
+            const t = ev.dataTransfer?.types;
+            return !!_oj?.id && !!_ordModalEl() && !!t && Array.prototype.includes.call(t, 'Files');
+          }
+          if (!window.__ordDropBound) {
+            window.__ordDropBound = true;
+            document.addEventListener('dragover', (ev) => {
+              if (!_ordDropAktif(ev)) return;
+              ev.preventDefault();
+              _ordModalEl()?.classList.add('att-drop-over');
+            });
+            document.addEventListener('dragleave', (ev) => {
+              const m = _ordModalEl();
+              // relatedTarget = elemen yang dimasuki kursor. Kalau masih di
+              // dalam modal, ini cuma perpindahan antar anak, bukan keluar.
+              if (!m || (ev.relatedTarget && m.contains(ev.relatedTarget))) return;
+              m.classList.remove('att-drop-over');
+            });
+            document.addEventListener('drop', onOrdAttDrop);
+          }
+
           async function onOrdAttDrop(ev) {
+            const m = _ordModalEl();
+            if (m) m.classList.remove('att-drop-over');
+            if (!_ordDropAktif(ev)) return;
             ev.preventDefault();
-            const dz = document.getElementById('ord-att-drop');
-            if (dz) dz.classList.remove('over');
             const files = Array.from(ev.dataTransfer?.files || []);
-            if (!files.length || !_oj?.id) return;
+            if (!files.length) return;
             await _uploadOrdFiles(files);
           }
 
+          // Klik di ruang kosong badan akordeon = pilih berkas. Tanpa ini tidak
+          // ada jalur unggah sama sekali di layar sentuh — seret-lepas tidak
+          // ada di sana, dan paste juga tidak.
+          function onOrdAttBodyClick(ev) {
+            // Klik pada baris lampiran atau kontrolnya punya aksinya sendiri.
+            if (ev.target.closest('.ord-att-row, button, a, input, select, textarea')) return;
+            pickOrdAttachment();
+          }
+
           async function _uploadOrdFiles(files) {
-            const dz = document.getElementById('ord-att-drop');
+            // Progres ditulis ke judul akordeon, bukan ke kotak drop yang sudah
+            // tidak ada. Judulnya tetap terlihat walau kartunya dilipat.
+            const judul = document.getElementById('ord-att-title');
             let ok = 0, fail = 0;
             for (let i = 0; i < files.length; i++) {
               const f = files[i];
-              if (dz) dz.innerHTML = `<span class="att-drop-lbl">Mengupload ${i + 1} dari ${files.length}...</span><span class="att-drop-sub">${esc(f.name)}</span>`;
+              if (judul) judul.textContent = `Lampiran — mengunggah ${i + 1} dari ${files.length}`;
               try {
                 const fd = new FormData();
                 fd.append('file', f);
