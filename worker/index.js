@@ -475,7 +475,7 @@ async function handleLogin(request, env, origin) {
   await clearRateLimit(env, email);
 
   // Ambil role + nama + permissions dari app_users JOIN roles
-  const { data: appUserData } = await sbFetch(env, `/app_users?id=eq.${data.user.id}&select=*,roles(permissions)`);
+  const { data: appUserData } = await sbFetch(env, `/app_users?id=eq.${data.user.id}&select=*,roles(id,nama,permissions)`);
   const appUser = Array.isArray(appUserData) ? appUserData[0] : null;
 
   // Default-deny: harus ada record app_users yang aktif
@@ -483,7 +483,7 @@ async function handleLogin(request, env, origin) {
     return err('Akun Anda belum disetujui oleh Admin atau telah dinonaktifkan. Silakan hubungi Admin.', 403, origin);
   }
 
-  const role         = appUser.role || 'cs';
+  const role         = appUser.roles?.nama || appUser.role || 'cs';
   const nama         = appUser.nama || data.user.email;
   const avatar_url   = appUser.avatar_url || null;
   const is_onboarded = appUser.is_onboarded !== false;
@@ -582,12 +582,19 @@ async function handleRegister(request, env, origin) {
   //
   // Tanpa baris ini INSERT-nya selalu gagal not-null violation, dan SETIAP
   // pendaftaran mandiri berakhir 500. Terverifikasi di skema produksi.
+  let initialRole = 'cs';
+  if (role_id) {
+    const { data: rData } = await sbFetch(env, `/roles?id=eq.${role_id}&select=nama`);
+    const rObj = Array.isArray(rData) ? rData[0] : null;
+    if (rObj?.nama) initialRole = rObj.nama;
+  }
+
   const { ok: appOk, status: appStatus, data: appData } = await sbFetch(env, '/app_users', {
     method: 'POST',
     body: JSON.stringify({
       id: userId,
       nama: cleanNama,
-      role: 'cs',
+      role: initialRole,
       role_id: role_id || null,
       active: false, // Wajib disetujui Admin
       avatar_url: avatar_url || null
@@ -637,7 +644,7 @@ async function handleRefresh(request, env, origin) {
   }
 
   // Re-fetch app_users — biar perubahan active/role berlaku tanpa perlu re-login
-  const { data: auData } = await sbFetch(env, `/app_users?id=eq.${payload.userId}&select=active,role,nama,roles(permissions)`);
+  const { data: auData } = await sbFetch(env, `/app_users?id=eq.${payload.userId}&select=active,role,nama,roles(id,nama,permissions)`);
   const au = Array.isArray(auData) ? auData[0] : null;
   if (!au || au.active === false) {
     return respond({ error: 'Akun dinonaktifkan' }, 403, origin, {
@@ -648,7 +655,7 @@ async function handleRefresh(request, env, origin) {
     });
   }
 
-  const freshRole  = au.role || payload.role || 'cs';
+  const freshRole  = au.roles?.nama || au.role || payload.role || 'cs';
   const freshNama  = au.nama || payload.nama || payload.email;
   const freshPerms = au.roles?.permissions || resolveDefaultPermissions(freshRole);
 
@@ -2680,7 +2687,14 @@ async function handleAppUsers(request, env, origin, id, user) {
     }
     const patch = {};
     if (body.nama       !== undefined) patch.nama       = body.nama;
-    if (body.role_id    !== undefined) patch.role_id    = body.role_id;
+    if (body.role_id    !== undefined) {
+      patch.role_id = body.role_id;
+      if (body.role_id) {
+        const { data: rData } = await sbFetch(env, `/roles?id=eq.${body.role_id}&select=nama`);
+        const rObj = Array.isArray(rData) ? rData[0] : null;
+        if (rObj?.nama) patch.role = rObj.nama;
+      }
+    }
     if (body.active     !== undefined) patch.active     = body.active;
     if (body.avatar_url !== undefined) patch.avatar_url = body.avatar_url;
     const { ok: o, data } = await sbFetch(env, `/app_users?id=eq.${id}`, {

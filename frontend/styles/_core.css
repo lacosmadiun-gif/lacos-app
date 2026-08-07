@@ -4403,6 +4403,19 @@
             -webkit-overflow-scrolling: touch;
           }
           .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
+          /* Anak flex TIDAK boleh menyusut.
+             Mulai dari --dari-desktop kolom ini punya tinggi terbatas dengan
+             overflow-y:auto. Anak flex defaultnya `flex-shrink: 1`, jadi
+             begitu isinya meluap browser memampatkan mereka — dan yang paling
+             kecil kena paling parah. Terukur: <details class="od-acc"> yang
+             DITUTUP jadi setinggi 2px, bukan 40px; digabung `overflow:hidden`
+             pada .od-acc yang tidak [open], summary-nya ikut terpotong
+             sehingga kartu "Daftar Lampiran" terlihat lenyap sama sekali.
+             Yang dibuka aman karena isinya menahan tingginya — itu sebabnya
+             gejalanya cuma muncul saat dilipat.
+             Wadah gulir memang seharusnya membiarkan anaknya setinggi isinya
+             lalu menggulir, bukan memampatkannya. */
+          .od-split-main > * { flex-shrink: 0; }
           .od-split-rail {
             padding: var(--space-14) var(--space-16);
             display: flex;

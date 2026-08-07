@@ -154,7 +154,7 @@
             if (document.getElementById('tb-dd-fullname-m')) document.getElementById('tb-dd-fullname-m').textContent = _tbDisplay;
             if (document.getElementById('tb-dd-email')) document.getElementById('tb-dd-email').textContent = currentEmail || '';
             if (document.getElementById('tb-dd-email-m')) document.getElementById('tb-dd-email-m').textContent = currentEmail || '';
-            const _tbRoleLabel = { cs: 'Customer Service', admin: 'Admin', finance: 'Finance', owner_admin: 'Owner Admin', owner: 'Owner' }[_userRole] || _userRole || '—';
+            const _tbRoleLabel = { cs: 'Customer Service', admin: 'Admin', finance: 'Finance', owner_admin: 'Owner Admin', owner: 'Owner', design: 'Design', production: 'Produksi' }[_userRole] || _userRole || '—';
             if (document.getElementById('tb-role-label')) document.getElementById('tb-role-label').textContent = _tbRoleLabel;
             if (document.getElementById('tb-dd-rolebadge')) document.getElementById('tb-dd-rolebadge').textContent = _tbRoleLabel;
             if (document.getElementById('tb-dd-rolebadge-m')) document.getElementById('tb-dd-rolebadge-m').textContent = _tbRoleLabel;
