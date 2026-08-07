@@ -868,14 +868,14 @@
               </div>
               ${checklistMainHtml}
               ${catatanHtml}
-              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
-                <div class="od-section-title">Lampiran</div>
-                <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
-                ${canManageAttachment ? `<div id="ord-att-drop" class="att-drop" onclick="pickOrdAttachment()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrdAttDrop(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span class="att-drop-lbl">Klik, seret, atau paste (Ctrl+V) ke sini</span><span class="att-drop-sub">Semua format · gambar bisa langsung paste dari clipboard</span></div>` : ''}
-              </div>
+              <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
-                <summary><span>Daftar Lampiran (${_ojAttachments.length})</span></summary>
+                <summary>
+                  <span>Lampiran (${_ojAttachments.length})</span>
+                  ${canManageAttachment ? `<button type="button" class="od-acc-add" title="Tambah lampiran" onclick="event.preventDefault();event.stopPropagation();pickOrdAttachment()">+ Tambah</button>` : ''}
+                </summary>
                 <div class="od-acc-body">
+                  ${canManageAttachment ? `<div id="ord-att-drop" class="att-drop" onclick="pickOrdAttachment()" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="onOrdAttDrop(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span class="att-drop-lbl">Klik, seret, atau paste (Ctrl+V) ke sini</span><span class="att-drop-sub">Semua format · gambar bisa langsung paste dari clipboard</span></div>` : ''}
                   <div id="ord-att-list" style="display:grid;gap:5px">
                     ${_renderOrdAttList()}
                   </div>

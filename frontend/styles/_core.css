@@ -5060,6 +5060,32 @@
             display: none;
           }
 
+          /* Tombol unggah di dalam summary. Ada di sini supaya menambah
+             lampiran tetap bisa dilakukan saat kartunya DILIPAT — zona
+             seret-dan-lepas ikut tersembunyi bersama isinya, dan tanpa tombol
+             ini satu-satunya cara mengunggah jadi "buka dulu kartunya".
+             stopPropagation di onclick-nya wajib: tanpa itu kliknya diteruskan
+             ke <summary> dan malah melipat/membuka kartu. */
+          .od-acc-add {
+            flex-shrink: 0;
+            padding: 3px 9px;
+            border: 1px solid var(--border2);
+            border-radius: var(--r-sm);
+            background: var(--card2);
+            color: var(--text2);
+            font-family: var(--font);
+            font-size: var(--fs-10);
+            font-weight: 800;
+            letter-spacing: .4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: border-color var(--dur-150), color var(--dur-150);
+          }
+          .od-acc-add:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+          }
+
           .od-acc > summary::after {
             content: '+';
             flex: 0 0 12px;
@@ -6043,6 +6069,8 @@
               width: 32px;
               height: 32px;
             }
+            /* Sasaran sentuh: 3px+3px padding menghasilkan tinggi ~20px. */
+            .od-acc-add { min-height: 32px; padding: 0 12px; }
             /* Ruang untuk tombol hapus. Blok 820px menyediakan 28px, pas
                untuk tombol 24px yang dulu; setelah diperbesar jadi 32px
                tombolnya menindih combo selebar 10px. */
