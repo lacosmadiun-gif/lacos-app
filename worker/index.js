@@ -692,16 +692,26 @@ async function handleLogout(request, env, origin) {
 async function handleMe(request, env, origin) {
   const payload = await requireAuth(request, env);
   if (!payload) return err('Unauthorized', 401, origin);
-  const { data: auData } = await sbFetch(env, `/app_users?id=eq.${payload.userId}&select=is_onboarded,avatar_url,nama,active`);
-  const au = Array.isArray(auData) ? auData[0] : null;
-  if (!au || au.active === false) return err('Akun tidak terdaftar atau dinonaktifkan', 403, origin);
+
+  let au = null;
+  try {
+    const { ok: o, data: auData } = await sbFetch(env, `/app_users?id=eq.${payload.userId}&select=*`);
+    if (o && Array.isArray(auData) && auData.length > 0) {
+      au = auData[0];
+    }
+  } catch {}
+
+  if (au && au.active === false) {
+    return err('Akun dinonaktifkan. Hubungi admin.', 403, origin);
+  }
+
   return ok({
     userId:       payload.userId,
     email:        payload.email,
     role:         payload.role || 'cs',
-    nama:         au.nama || payload.nama || payload.email,
-    avatar_url:   au.avatar_url || payload.avatar_url || null,
-    is_onboarded: au.is_onboarded !== false,
+    nama:         au?.nama || payload.nama || payload.email,
+    avatar_url:   au?.avatar_url || payload.avatar_url || null,
+    is_onboarded: au ? (au.is_onboarded !== false) : true,
     permissions:  payload.permissions || resolveDefaultPermissions(payload.role || 'cs'),
   }, origin);
 }
