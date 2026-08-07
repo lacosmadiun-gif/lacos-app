@@ -31,6 +31,8 @@ function showToast(msg, type = 'info', duration = 3500) {
 function toggleMenu() {
   const menu = document.getElementById('navMenu');
   if (menu) menu.classList.toggle('active');
+  const hamburger = document.querySelector('.hamburger');
+  if (hamburger) hamburger.classList.toggle('active');
 }
 
 // Close menu on nav link click (mobile)
@@ -39,6 +41,8 @@ document.addEventListener('DOMContentLoaded', () => {
     link.addEventListener('click', () => {
       const menu = document.getElementById('navMenu');
       if (menu) menu.classList.remove('active');
+      const hamburger = document.querySelector('.hamburger');
+      if (hamburger) hamburger.classList.remove('active');
     });
   });
 });

@@ -161,7 +161,10 @@ nav.scrolled { background: rgba(7,7,7,0.97); -webkit-backdrop-filter: blur(12px)
 .nav-link:hover, .nav-link.active { color: var(--white); }
 
 .hamburger { display: none; cursor: pointer; flex-direction: column; gap: 6px; z-index: 10001; }
-.hamburger span { width: 30px; height: 2px; background: var(--white); transition: 0.3s; }
+.hamburger span { width: 30px; height: 2px; background: var(--white); transition: 0.3s; transform-origin: center; }
+.hamburger.active span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+.hamburger.active span:nth-child(2) { opacity: 0; }
+.hamburger.active span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 
 /* ==========================================================================
    SECTIONS & PAGE STRUCTURE
