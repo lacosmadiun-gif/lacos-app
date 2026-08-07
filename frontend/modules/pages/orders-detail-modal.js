@@ -607,13 +607,31 @@
               const badgeCls = isRevisi ? 'act-st-badge st-to is-revisi' : 'act-st-badge st-to';
               const noteCls = isRevisi ? 'act-note is-revisi' : 'act-note';
 
-              const flowHtml = (t.status_from || t.status_to) ? `
+              // Icon selector based on action
+              let actIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>';
+              if (actionTitle.toLowerCase().includes('upload') || actionTitle.toLowerCase().includes('lampiran')) {
+                actIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
+              } else if (actionTitle.toLowerCase().includes('ubah') || actionTitle.toLowerCase().includes('nama') || actionTitle.toLowerCase().includes('edit')) {
+                actIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+              } else if (actionTitle.toLowerCase().includes('konfirmasi') || actionTitle.toLowerCase().includes('selesai')) {
+                actIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>';
+              } else if (isRevisi) {
+                actIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
+              }
+
+              // ONLY show status flow IF status ACTUALLY changed (status_from !== status_to)
+              const statusChanged = t.status_from && t.status_to && t.status_from !== t.status_to;
+              const flowHtml = statusChanged ? `
                 <div class="act-flow">
-                  ${t.status_from ? `<span class="act-st-badge">${esc(stLabel(t.status_from))}</span><span style="font-size:10px;color:var(--text3)">→</span>` : ''}
+                  <span class="act-st-badge">${esc(stLabel(t.status_from))}</span>
+                  <span class="u-t10 u-text3">→</span>
                   <span class="${badgeCls}">${esc(stLabel(t.status_to))}</span>
                 </div>` : '';
 
-              const noteHtml = t.catatan ? `<div class="${noteCls}">${esc(t.catatan)}</div>` : '';
+              const noteHtml = t.catatan ? `<div class="${noteCls}">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>${esc(t.catatan)}</span>
+              </div>` : '';
 
               return `<div class="act-item">
                 <div class="${avCls}">${esc(initials)}</div>
@@ -622,12 +640,12 @@
                   <span class="act-time">${esc(at)}</span>
                 </div>
                 <div class="act-body">
-                  <span>${esc(actionTitle)}</span>
+                  <div class="act-title">${actIcon}<span>${esc(actionTitle)}</span></div>
                   ${flowHtml}
                   ${noteHtml}
                 </div>
               </div>`;
-            }).join('')}</div>` : `<div style="color:var(--text3);font-size:12px;padding:12px 0;text-align:center">Belum ada riwayat aktivitas</div>`;
+            }).join('')}</div>` : `<div style="color:var(--text3);font-size:12px;padding:16px 0;text-align:center">Belum ada riwayat aktivitas</div>`;
             // ── Rail footer buttons ──
             const hintHtml = actHint
               ? `<div id="mo-ord-hint" style="font-size:10px;color:var(--warning)">${actHint}</div>`

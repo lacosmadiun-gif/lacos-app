@@ -1124,6 +1124,153 @@
     .tb-notif-item.read .tb-notif-ic { background: var(--card2); color: var(--text3); }
     .tb-notif-empty { padding: 28px 14px; text-align: center; font-size: var(--fs-12); color: var(--text3); }
 
+    /* ── ACTIVITY TIMELINE FEED (Log Aktivitas Modal - Universal Desktop & Mobile) ── */
+    .act-timeline {
+      position: relative;
+      padding-left: 28px;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .act-timeline::before {
+      content: '';
+      position: absolute;
+      left: 11px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: var(--border);
+      border-radius: 1px;
+    }
+    .act-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      transition: border-color var(--dur-150);
+    }
+    .act-item:hover {
+      border-color: var(--accent-dim);
+    }
+    .act-av {
+      position: absolute;
+      left: -28px;
+      top: 10px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--card2), var(--card));
+      border: 2px solid var(--border2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--accent);
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 0 0 3px var(--bg);
+    }
+    .act-av.is-revisi {
+      border-color: var(--warning);
+      color: var(--warning);
+      background: color-mix(in srgb, var(--warning) 15%, var(--card));
+    }
+    .act-av.is-ok {
+      border-color: var(--success-bright);
+      color: var(--success-bright);
+      background: color-mix(in srgb, var(--success-bright) 15%, var(--card));
+    }
+    .act-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .act-user {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.1px;
+    }
+    .act-time {
+      font-size: 10.5px;
+      color: var(--text3);
+      font-weight: 500;
+    }
+    .act-body {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text2);
+    }
+    .act-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .act-title svg {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .act-flow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .act-st-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: var(--card2);
+      border: 1px solid var(--border2);
+      color: var(--text3);
+      white-space: nowrap;
+    }
+    .act-st-badge.st-to {
+      background: color-mix(in srgb, var(--success-bright) 12%, transparent);
+      border-color: color-mix(in srgb, var(--success-bright) 30%, transparent);
+      color: var(--success-bright);
+    }
+    .act-st-badge.st-to.is-revisi {
+      background: color-mix(in srgb, var(--warning) 12%, transparent);
+      border-color: color-mix(in srgb, var(--warning) 30%, transparent);
+      color: var(--warning);
+    }
+    .act-note {
+      margin-top: 4px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-family: var(--font-mono, monospace);
+      color: var(--text2);
+      line-height: 1.45;
+      word-break: break-all;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .act-note.is-revisi {
+      border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+      background: color-mix(in srgb, var(--warning) 8%, var(--card));
+      font-family: inherit;
+      color: var(--warning);
+    }
+
     .content {
       flex: 1;
       overflow-y: auto;
@@ -6656,123 +6803,6 @@
   .tb-right { gap: 2px; margin-left: 0; }
   .tb-user-mobile-wrap { display: flex; align-items: center; margin-left: 6px; }
   .tb-av-mobile { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-dim); color: var(--accent); font-size: 11px; font-weight: 700; border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; cursor: pointer; background-size: cover; background-position: center; flex-shrink: 0; padding: 0; }
-
-  /* ── ACTIVITY TIMELINE FEED (Log Aktivitas Modal) ── */
-  .act-timeline {
-    position: relative;
-    padding-left: 20px;
-    margin: 8px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .act-timeline::before {
-    content: '';
-    position: absolute;
-    left: 9px;
-    top: 6px;
-    bottom: 6px;
-    width: 2px;
-    background: var(--border2);
-    border-radius: 1px;
-  }
-  .act-item {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .act-av {
-    position: absolute;
-    left: -20px;
-    top: 0;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--card2);
-    border: 1.5px solid var(--border2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 9px;
-    font-weight: 700;
-    color: var(--accent);
-    background-size: cover;
-    background-position: center;
-    box-shadow: 0 0 0 2px var(--bg);
-  }
-  .act-av.is-revisi {
-    border-color: var(--warning);
-    color: var(--warning);
-  }
-  .act-av.is-ok {
-    border-color: var(--success);
-    color: var(--success);
-  }
-  .act-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    line-height: 1.3;
-  }
-  .act-user {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text);
-  }
-  .act-time {
-    font-size: 10px;
-    color: var(--text3);
-    white-space: nowrap;
-  }
-  .act-body {
-    font-size: 11px;
-    color: var(--text2);
-    line-height: 1.4;
-  }
-  .act-flow {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
-    margin-top: 2px;
-  }
-  .act-st-badge {
-    font-size: 9.5px;
-    font-weight: 600;
-    padding: 1px 7px;
-    border-radius: 10px;
-    background: var(--card2);
-    border: 1px solid var(--border2);
-    color: var(--text2);
-    white-space: nowrap;
-  }
-  .act-st-badge.st-to {
-    background: rgba(52, 211, 153, 0.12);
-    border-color: rgba(52, 211, 153, 0.3);
-    color: var(--success-bright);
-  }
-  .act-st-badge.st-to.is-revisi {
-    background: rgba(245, 158, 11, 0.12);
-    border-color: rgba(245, 158, 11, 0.3);
-    color: var(--warning);
-  }
-  .act-note {
-    margin-top: 4px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--accent) 8%, var(--card));
-    border-left: 2.5px solid var(--accent);
-    font-size: 11px;
-    color: var(--text2);
-    line-height: 1.45;
-    word-break: break-word;
-  }
-  .act-note.is-revisi {
-    border-left-color: var(--warning);
-    background: color-mix(in srgb, var(--warning) 8%, var(--card));
-  }
 
 
   /* Modal biasa (konfirmasi, form kecil) — tetap dialog terpusat, sekadar
