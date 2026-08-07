@@ -919,6 +919,14 @@
               offsetX,
             };
 
+            // Seleksi teks memutus gesernya. Kuncinya dipasang di <body>,
+            // bukan cuma di barisnya: begitu penunjuk keluar dari baris,
+            // browser mulai menyeleksi elemen selectable yang dilewatinya.
+            // Seleksi yang sempat dimulai sebelum ini dibuang juga.
+            document.body.classList.add('calc-dragging');
+            const _sel = window.getSelection && window.getSelection();
+            if (_sel && !_sel.isCollapsed) _sel.removeAllRanges();
+
             if (navigator.vibrate) {
               try { navigator.vibrate(25); } catch (_) {}
             }
@@ -959,6 +967,9 @@
             clearTimeout(_calcTekan.timer);
             _calcTekan = null;
             _calcLepasPantauTekan();
+            // Batal berarti gesernya tidak jadi — kunci seleksi dilepas lagi.
+            // _calcPtrUp tidak dipanggil di jalur ini.
+            if (!_calcDragState) document.body.classList.remove('calc-dragging');
           }
 
           function _calcTekanGerak(ev) {
@@ -976,6 +987,13 @@
 
             const rowEl = ev.target.closest('.calc-item-row');
             if (!rowEl) return;
+
+            // Dipasang SEJAK jari menempel, bukan menunggu 400ms. Di jendela
+            // tunggu itu jari sudah diam di atas teks, dan justru di situ
+            // iOS/Android memunculkan seleksi + kaca pembesar — tepat sebelum
+            // gesernya sempat aktif. Dilepas lagi di _calcTekanBatal kalau
+            // ternyata orangnya cuma menggulir atau mengetuk.
+            document.body.classList.add('calc-dragging');
 
             _calcTekan = {
               rowId,
@@ -1033,6 +1051,7 @@
 
           function _calcPtrUp() {
             document.removeEventListener('touchmove', _calcCegahGulir);
+            document.body.classList.remove('calc-dragging');
             if (!_calcDragState) return;
             document.removeEventListener('pointermove', _calcPtrMove);
 

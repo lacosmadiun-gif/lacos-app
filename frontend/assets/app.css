@@ -5333,6 +5333,28 @@
                         background-color 0.15s ease;
           }
 
+          /* ── Kunci seleksi SELAMA menggeser baris ──────────────────────
+             `user-select: none` pada .calc-item-row saja tidak cukup. Ia
+             mencegah seleksi DIMULAI di dalam baris, tapi begitu jari atau
+             kursor keluar dari baris dan melewati elemen lain yang masih
+             bisa diseleksi — baris tetangga, judul kartu, petunjuk di bawah
+             daftar — browser mulai menyeleksi di sana, dan seleksi itulah
+             yang memutus gesernya.
+
+             Karena itu kuncinya dipasang di <body> selama geser berlangsung,
+             lalu dilepas. Pola yang sama sudah dipakai drag dashboard
+             (body.dash-dragging, baris 1484) — masalah yang sama, sudah
+             diselesaikan begitu sekali di repo ini.
+
+             Berlaku untuk KEDUA pemicu: handle (mouse, desktop) dan
+             tekan-lama (sentuh) — dipasang di _calcMulaiDrag(), jalur yang
+             dipakai keduanya. */
+          body.calc-dragging {
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: grabbing;
+          }
+
           /* Hit area ::before meluas ke kiri agar pemicu hover aktif saat kursor mendekati ujung kiri */
           .cir-drag-handle::before {
             content: '';
