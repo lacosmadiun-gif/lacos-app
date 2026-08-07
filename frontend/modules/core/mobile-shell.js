@@ -151,4 +151,42 @@
     });
   })();
 
+  // ── --bnav-h: tinggi bottom-nav yang sebenarnya ──
+  //
+  // Apa pun yang dipaku di atas bottom-nav butuh angka ini. Menuliskannya
+  // sebagai konstanta (58px) akan meleset diam-diam: tingginya ditentukan isi
+  // + padding + env(safe-area-inset-bottom), jadi berbeda antara HP bernotch
+  // dan tidak, dan berubah kalau isinya diubah. Diukur dari elemennya sendiri
+  // supaya selalu benar.
+  (function () {
+    function ukur() {
+      const nav = document.getElementById('bottom-nav');
+      // JANGAN pakai offsetParent untuk uji tampak di sini: bottom-nav
+      // `position: fixed`, dan offsetParent SELALU null untuk elemen fixed.
+      // Pemeriksaan itu membuat hasilnya selalu 0.
+      const t = nav ? nav.getBoundingClientRect().height : 0;
+      // Saat nav tersembunyi (desktop) propertinya DIHAPUS, bukan diisi 0px.
+      // `var(--bnav-h, 58px)` hanya jatuh ke fallback kalau propertinya tidak
+      // ada — nilai 0px tetap dipakai, dan bilah harga akan menutupi nav.
+      if (t > 0) document.documentElement.style.setProperty('--bnav-h', Math.round(t) + 'px');
+      else document.documentElement.style.removeProperty('--bnav-h');
+    }
+    // ResizeObserver, bukan cuma DOMContentLoaded + resize. Saat halaman
+    // dimuat, #app masih display:none sampai autentikasi selesai — nav-nya
+    // setinggi 0 dan pengukuran saat itu menghasilkan angka yang salah,
+    // lalu tidak pernah diperbaiki karena tidak ada resize window sesudahnya.
+    // ResizeObserver menangkap perubahan 0 -> 58 itu.
+    if (window.ResizeObserver) {
+      const nav = document.getElementById('bottom-nav');
+      if (nav) new ResizeObserver(ukur).observe(nav);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ukur, { once: true });
+    } else {
+      ukur();
+    }
+    window.addEventListener('resize', ukur);
+    window.addEventListener('orientationchange', ukur);
+  })();
+
 })();

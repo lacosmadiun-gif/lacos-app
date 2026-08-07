@@ -31,6 +31,45 @@
             else if (tab === 'neonbox' && typeof rNbTab === 'function') { rNbTab(); uNbTab(); }
             else if (tab === 'box' && typeof rBoxTab === 'function') { rBoxTab(); uBoxTab(); rBoxPreview(); }
           }
+          // ── Bilah harga menempel (HP) ──
+          //
+          // Di HP kartu hero ada di urutan kelima, ~700px di bawah tempat bahan
+          // diedit — harganya tidak terlihat justru saat sedang diubah. Bilah
+          // ini mencerminkan label + harga hero ke dasar layar.
+          //
+          // Sengaja MENCERMINKAN, bukan jadi sumber kedua: keduanya diisi dari
+          // hero yang sudah ada, jadi tidak ada jalur hitung baru yang bisa
+          // menyimpang. Ada dua tempat yang menulis hero (updateCalcHero untuk
+          // tab non-umum, dan uCalc untuk tab Umum); keduanya memanggil ini.
+          function _calcSyncBilah() {
+            const lblEl = document.getElementById('csp-label');
+            const prcEl = document.getElementById('csp-price');
+            if (!lblEl && !prcEl) return;
+            const hLbl = document.getElementById('calc-hero-label');
+            const hPrc = document.getElementById('calc-hero-price');
+            // "Harga Jual - Margin #2 (40%)" → "Margin #2 (40%)"; bilahnya sempit
+            // dan kata "Harga Jual" sudah jelas dari konteksnya.
+            if (lblEl && hLbl) lblEl.textContent = (hLbl.textContent || '').replace(/^\s*Harga Jual\s*[-–—]\s*/, '');
+            if (prcEl && hPrc) prcEl.textContent = hPrc.textContent || '';
+          }
+
+          function calcLihatRincian() {
+            const hero = document.querySelector('#page-calc .calc-price-hero');
+            if (hero) hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+
+          function calcFoldToggle(btn) {
+            const kartu = btn && btn.closest('.calc-fold');
+            if (!kartu) return;
+            const buka = !kartu.classList.contains('open');
+            kartu.classList.toggle('open', buka);
+            btn.setAttribute('aria-expanded', String(buka));
+          }
+
+          function calcHintToggle(el) {
+            if (el) el.classList.toggle('open');
+          }
+
           // Dipanggil tab non-umum utk update hero/breakdown card yang di-share, tanpa
           // menduplikasi markup kartu hero per tab.
           function updateCalcHero({ label, price, meta, profit }) {
@@ -42,6 +81,7 @@
             if (heroPrice) heroPrice.textContent = idr(price || 0);
             if (heroArea) heroArea.textContent = meta || '';
             if (heroProfit) heroProfit.textContent = profit != null ? `Profit: ${idr(profit)}` : '';
+            _calcSyncBilah();
           }
           function updateCalcStats({ hpp, hppSub, breakdownHtml }) {
             const hppEl = document.getElementById('o-hpp-pcs');
@@ -1092,6 +1132,9 @@
 
           window.calcRowDragHandleDown = calcRowDragHandleDown;
           window.calcRowPressStart = calcRowPressStart;
+          window.calcLihatRincian = calcLihatRincian;
+          window.calcFoldToggle = calcFoldToggle;
+          window.calcHintToggle = calcHintToggle;
 
           // Satu section komponen. g === null → bucket "Tanpa Komponen" (bahan yang belum
           // dimasukkan ke komponen manapun) — tidak bisa di-rename/hapus, tapi tetap
@@ -1249,6 +1292,7 @@
                 : 'per pcs';
             }
             if (heroProfit) heroProfit.textContent = `Profit: ${idr(activePrice - totalProp)}`;
+            _calcSyncBilah();
             const hint = document.getElementById('calc-mode-hint-text');
             if (hint) {
               if (isAreaDim()) {

@@ -5889,6 +5889,158 @@
             }
           }
 
+          /* ══ MEMAMPATKAN KALKULATOR DI HP ══════════════════════════════
+             Terukur di 375×812 dengan DUA baris bahan saja: halamannya
+             setinggi 1280px — 1,6 layar. Enam kartu berjajar vertikal, dan
+             yang paling dibutuhkan (harga jual) ada di urutan kelima,
+             ~700px di bawah tempat bahan diedit.
+
+               hero harga (termasuk pemilih margin 150)   293
+               kartu Daftar Bahan (2 baris @116)          354
+               kartu HPP/stat                             165
+               kartu Satuan & Dimensi                     145
+               kartu Breakdown                             73
+               kartu Nama Produk                           61
+               header halaman + tab                        99
+
+             Empat langkah di bawah, semuanya tanpa menghapus fitur. */
+
+          /* ── 1. Bilah harga menempel ───────────────────────────────────
+             Bukan soal menghemat piksel — soal melihat harga berubah SAMBIL
+             mengedit bahan, tanpa menggulir 700px bolak-balik. Isinya
+             cerminan #calc-hero-label / #calc-hero-price, bukan sumber
+             kedua (lihat _calcSyncBilah di calculator.js). */
+          .calc-sticky-price { display: none; }
+
+          /* ── 2. Kartu rail bisa dilipat ───────────────────────────────
+             Kepala lipatnya hanya ada di HP; di desktop rail-nya muat
+             seluruhnya dan tidak ada yang perlu disembunyikan. */
+          .calc-fold-hd { display: none; }
+
+          @media (--sampai-hp) {
+            /* 1. Bilah harga */
+            .calc-sticky-price {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: var(--space-10);
+              position: fixed;
+              left: 0;
+              right: 0;
+              /* --bnav-h diukur dari elemen bottom-nav-nya sendiri di
+                 mobile-shell.js, jadi sudah termasuk area aman — tidak
+                 ditambahkan lagi di sini.
+
+                 Fallback-nya sengaja memakai rumus yang sama dengan padding
+                 nav (6px + isi 44px + 8px, plus area aman) dan BUKAN angka
+                 mati 58px: kalau skripnya telat atau tidak jalan, HP
+                 bernotch tetap benar. Jadi JS-nya penyempurna, bukan syarat. */
+              bottom: var(--bnav-h, calc(58px + env(safe-area-inset-bottom)));
+              z-index: calc(var(--z-topbar) + 1); /* di bawah bottom-nav (+2) */
+              padding: var(--space-8) var(--space-12);
+              background: var(--card);
+              border-top: 1px solid rgba(232, 41, 58, .45);
+              box-shadow: 0 -8px 20px -12px rgba(0, 0, 0, .55);
+            }
+            .csp-txt { display: flex; flex-direction: column; min-width: 0; }
+            .csp-label {
+              font-size: var(--fs-10);
+              font-weight: 800;
+              letter-spacing: .55px;
+              text-transform: uppercase;
+              color: var(--text2);
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .csp-price {
+              font-size: var(--fs-18);
+              font-weight: 800;
+              letter-spacing: -.4px;
+              color: var(--accent2);
+              font-variant-numeric: tabular-nums;
+            }
+            .csp-jump {
+              flex-shrink: 0;
+              min-height: 34px;
+              padding: 0 var(--space-12);
+              border: 1px solid var(--border2);
+              border-radius: var(--r-sm);
+              background: var(--card2);
+              color: var(--text2);
+              font-family: var(--font);
+              font-size: var(--fs-11-5);
+              font-weight: 700;
+              cursor: pointer;
+            }
+            /* Ruang supaya kartu terakhir tidak tertutup bilah.
+               Dipasang di .content, BUKAN di .page: .content-lah yang jadi
+               wadah gulir dan yang memegang jarak untuk bottom-nav
+               (padding 14px 12px 76px). Padding di .page tidak menambah
+               ruang gulir apa pun di bawah sana.
+               76px dasar itu = tinggi nav + jeda; di sini dihitung ulang
+               dari tinggi nav yang TERUKUR + tinggi bilah, supaya area aman
+               tidak terhitung dua kali. */
+            .content:has(> #page-calc.on) {
+              padding-bottom: calc(var(--bnav-h, calc(58px + env(safe-area-inset-bottom))) + 64px);
+            }
+
+            /* 2. Kartu rail terlipat secara default */
+            .calc-fold-hd {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: var(--space-8);
+              width: 100%;
+              min-height: 36px;
+              padding: 0;
+              border: none;
+              background: none;
+              color: var(--text);
+              font-family: var(--font);
+              font-size: var(--fs-12-5);
+              font-weight: 700;
+              cursor: pointer;
+            }
+            .calc-fold-caret {
+              flex-shrink: 0;
+              color: var(--text3);
+              transition: transform var(--dur-160);
+            }
+            .calc-fold.open .calc-fold-caret { transform: rotate(180deg); }
+            /* Saat terlipat isinya cuma satu baris kepala; padding kartu 15px
+               atas-bawah membuatnya setinggi 68px, hampir setengah kartu
+               aslinya. Dirapatkan supaya melipat benar-benar berarti. */
+            .calc-fold:not(.open) { padding: var(--space-8) 15px; }
+            /* Judul lama di dalam kartu jadi mubazir — kepala lipatnya sudah
+               menuliskan hal yang sama. */
+            .calc-fold .ctitle { display: none; }
+            .calc-fold:not(.open) > *:not(.calc-fold-hd) { display: none; }
+
+            /* 3. Teks penjelasan: ikonnya tetap, kalimatnya diketuk dulu.
+               Isinya berguna beberapa kali pertama lalu jadi beban tetap
+               setinggi 29px; jadi bukan dihapus, cuma dilipat. */
+            .calc-mode-hint { cursor: pointer; }
+            .calc-mode-hint > span { display: none; }
+            .calc-mode-hint.open > span { display: inline; }
+            .calc-mode-hint::after {
+              content: 'Bantuan mode qty';
+              color: var(--text3);
+              font-size: var(--fs-10-5);
+            }
+            .calc-mode-hint.open::after { content: none; }
+            /* Subjudul kartu murni dekoratif di layar selebar ini. */
+            .calc-material-card .csub,
+            .calc-fold .csub { display: none; }
+
+            /* 4. Baris bahan kosong lebih pendek. .cir-meta-ph muncul saat
+               barisnya belum punya info apa pun — entah bahan belum dipilih
+               ("Pilih bahan dari database", padahal combo di atasnya sudah
+               bertulis "Pilih Bahan") atau bahannya tanpa harga/supplier
+               ("—"). Dua-duanya baris tanpa isi. */
+            .cir-meta:has(.cir-meta-ph) { display: none; }
+          }
+
           /* ── Searchable Material Combobox ── */
           .mat-combo {
             min-width: 0;
