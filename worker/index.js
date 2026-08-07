@@ -724,13 +724,26 @@ async function handleProfileUpdate(request, env, origin, user) {
   } catch {
     return err('Request tidak valid', 400, origin);
   }
-  const patch = { is_onboarded: true };
+  const patch = {};
   if (nama && nama.trim()) patch.nama = nama.trim();
   if (avatar_url) patch.avatar_url = avatar_url;
-  const { ok: o } = await sbFetch(env, `/app_users?id=eq.${user.userId}`, {
+
+  // Coba update dengan is_onboarded = true lebih dulu
+  let patchFull = { ...patch, is_onboarded: true };
+  let { ok: o } = await sbFetch(env, `/app_users?id=eq.${user.userId}`, {
     method: 'PATCH',
-    body: JSON.stringify(patch),
+    body: JSON.stringify(patchFull),
   });
+
+  // Jika gagal (karena kolom is_onboarded belum ada di DB), fallback update nama & avatar saja
+  if (!o && Object.keys(patch).length > 0) {
+    const resFallback = await sbFetch(env, `/app_users?id=eq.${user.userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    o = resFallback.ok;
+  }
+
   if (!o) return err('Gagal update profil', 500, origin);
   return ok({ ok: true, is_onboarded: true, nama: patch.nama || user.nama, avatar_url: patch.avatar_url || null }, origin);
 }

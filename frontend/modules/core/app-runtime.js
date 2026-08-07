@@ -762,6 +762,7 @@
                 formData.append('folder', 'avatars');
                 const uploadRes = await fetch(WORKER_URL + '/media/upload', {
                   method: 'POST',
+                  credentials: 'include',
                   headers: authHeaders({}, { fallback: true }),
                   body: formData
                 });
@@ -839,6 +840,7 @@
                 formData.append('folder', 'avatars');
                 const uploadRes = await fetch(WORKER_URL + '/media/upload', {
                   method: 'POST',
+                  credentials: 'include',
                   headers: authHeaders({}, { fallback: true }),
                   body: formData
                 });
