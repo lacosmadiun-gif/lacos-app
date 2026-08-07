@@ -5773,11 +5773,46 @@
             .cir-name-row { padding-right: 28px; } /* ruang buat tombol hapus pojok */
             .cir-hpp { position: static; text-align: left; padding-right: 0; margin-left: 0; }
             .cir-x { top: 10px; right: 9px; } /* anchor ke kartu (row position:relative) */
+
+            /* ── HPP sebaris dengan kontrol qty ───────────────────────────
+               Lebar kluster kontrol dipatok 173px, jadi `justify-self:
+               stretch` di atas tidak berpengaruh dan sisa lebar baris
+               terbuang; HPP-nya sendiri turun ke baris tersendiri, rata
+               kiri, tepat di bawah ruang kosong itu. Terukur di 375px: 146px
+               kosong dan baris setinggi 155px. Digabung jadi satu baris —
+               kontrol di kiri, HPP di kanan — tingginya jadi 115px.
+
+               Kolom HPP `auto` sehingga melebar mengikuti angkanya dan
+               kluster kontrol yang mengalah. Diuji sampai "Rp 999.999.999"
+               dengan sub "125,75 m² × Rp 7.951.111": kolom tumbuh ke 120px,
+               kontrol menyusut ke 191px, tanpa terpotong maupun meluber. */
+            .calc-item-row { grid-template-columns: minmax(0, 1fr) auto; }
+            .cir-mat { grid-column: 1 / -1; }
+            .cir-ctrl { width: auto; }
+            .cir-hpp { text-align: right; justify-self: end; }
+
+            /* ── Handle drag: dirancang untuk mouse ───────────────────────
+               Aslinya tersembunyi (opacity 0) lalu meluncur keluar dari
+               bawah field saat di-hover. Di lebar terlipat ia dibuat
+               permanen terlihat — tapi `top: 50%` warisan dari baris satu
+               garis ikut terbawa, dan pada baris bertumpuk "tengah" jatuh
+               tepat menimpa stepper qty. Itulah kotak merah yang menempel di
+               sisi kiri. Diselaraskan ke baris combo; animasi luncurnya
+               dimatikan karena di sini ia memang selalu tampak.
+
+               Aturan ini SEENGAJA di blok 820px, bukan di --sampai-hp:
+               keduanya berlaku sejak baris melipat, dan memisahkannya
+               membuat 767px lebih pendek daripada 768px. */
             .cir-drag-handle {
               opacity: 0.85;
-              transform: translateY(-50%) translateX(0);
               left: -10px;
+              top: 10px;
+              transform: none;
+              transition: none;
             }
+            .cir-drag-handle:hover,
+            .cir-drag-handle.is-dragging { transform: none; }
+            .cir-drag-handle:active { transform: scale(1.05); }
           }
 
           /* ── Ukuran sasaran sentuh di HP ───────────────────────────────
@@ -5792,6 +5827,11 @@
               width: 32px;
               height: 32px;
             }
+            /* Ruang untuk tombol hapus. Blok 820px menyediakan 28px, pas
+               untuk tombol 24px yang dulu; setelah diperbesar jadi 32px
+               tombolnya menindih combo selebar 10px. */
+            .cir-name-row { padding-right: 38px; }
+
             .cir-stepper { height: 36px; }
             .cir-stepper button { width: 34px; }
             .cir-ctrl .cir-sat .csel-trigger { min-height: 36px; height: 36px; }
