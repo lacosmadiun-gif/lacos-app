@@ -857,13 +857,15 @@
           }
 
           function closeTbDropdowns() {
-            const ddUser = document.getElementById('tb-dd-user');
+            const ddUser  = document.getElementById('tb-dd-user');
             const ddNotif = document.getElementById('tb-dd-notif');
             const userBtn = document.getElementById('tb-user-btn');
+            const mobileBtn = document.getElementById('tb-user-btn-mobile');
             const notifBtn = document.getElementById('tb-notif-btn');
-            if (ddUser) ddUser.style.display = 'none';
+            if (ddUser) { ddUser.style.display = 'none'; ddUser.style.position = ''; ddUser.style.top = ''; ddUser.style.right = ''; ddUser.style.zIndex = ''; }
             if (ddNotif) ddNotif.style.display = 'none';
             if (userBtn) userBtn.classList.remove('open');
+            if (mobileBtn) mobileBtn.classList.remove('open');
             if (notifBtn) notifBtn.classList.remove('on');
           }
           function toggleTbUser() {
@@ -873,6 +875,21 @@
             closeTbDropdowns();
             if (!isOpen && dd) { dd.style.display = ''; btn.classList.add('open'); }
           }
+          function toggleTbUserMobile() {
+            const dd = document.getElementById('tb-dd-user');
+            const btn = document.getElementById('tb-user-btn-mobile');
+            const isOpen = dd && dd.style.display !== 'none';
+            closeTbDropdowns();
+            if (!isOpen && dd) {
+              dd.style.display = 'block';
+              dd.style.position = 'fixed';
+              dd.style.top = '56px';
+              dd.style.right = '12px';
+              dd.style.zIndex = '9999';
+              if (btn) btn.classList.add('open');
+            }
+          }
+          window.toggleTbUserMobile = toggleTbUserMobile;
           function toggleTbNotif() {
             const dd = document.getElementById('tb-dd-notif');
             const btn = document.getElementById('tb-notif-btn');

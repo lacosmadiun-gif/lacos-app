@@ -118,17 +118,48 @@
             showLogin();
           }
 
-          function showApp() {
-            document.getElementById('app').style.display = 'flex';
+          function renderTopNav() {
             const _tbDisplay = _userNama || currentEmail || 'User';
             const _tbInitials = _tbDisplay.slice(0, 2).toUpperCase();
-            document.getElementById('tb-av').textContent = _tbInitials;
-            document.getElementById('tb-name').textContent = _tbDisplay.split(' ')[0];
-            document.getElementById('tb-dd-fullname').textContent = _tbDisplay;
-            document.getElementById('tb-dd-email').textContent = currentEmail || '';
+            const desktopAv = document.getElementById('tb-av');
+            const mobileBtn = document.getElementById('tb-user-btn-mobile');
+            const mobileTxt = document.getElementById('tb-av-mobile-txt');
+            
+            if (typeof _userAvatarUrl !== 'undefined' && _userAvatarUrl && _userAvatarUrl.startsWith('http')) {
+              if (desktopAv) {
+                desktopAv.style.backgroundImage = `url('${_userAvatarUrl}')`;
+                desktopAv.style.backgroundSize = 'cover';
+                desktopAv.style.backgroundPosition = 'center';
+                desktopAv.textContent = '';
+              }
+              if (mobileBtn) {
+                mobileBtn.style.backgroundImage = `url('${_userAvatarUrl}')`;
+                mobileBtn.style.backgroundSize = 'cover';
+                mobileBtn.style.backgroundPosition = 'center';
+                if (mobileTxt) mobileTxt.textContent = '';
+              }
+            } else {
+              if (desktopAv) {
+                desktopAv.style.backgroundImage = '';
+                desktopAv.textContent = _tbInitials;
+              }
+              if (mobileBtn) {
+                mobileBtn.style.backgroundImage = '';
+                if (mobileTxt) mobileTxt.textContent = _tbInitials;
+              }
+            }
+            if (document.getElementById('tb-name')) document.getElementById('tb-name').textContent = _tbDisplay.split(' ')[0];
+            if (document.getElementById('tb-dd-fullname')) document.getElementById('tb-dd-fullname').textContent = _tbDisplay;
+            if (document.getElementById('tb-dd-email')) document.getElementById('tb-dd-email').textContent = currentEmail || '';
             const _tbRoleLabel = { cs: 'Customer Service', admin: 'Admin', finance: 'Finance', owner_admin: 'Owner Admin', owner: 'Owner' }[_userRole] || _userRole || '—';
-            document.getElementById('tb-role-label').textContent = _tbRoleLabel;
-            document.getElementById('tb-dd-rolebadge').textContent = _tbRoleLabel;
+            if (document.getElementById('tb-role-label')) document.getElementById('tb-role-label').textContent = _tbRoleLabel;
+            if (document.getElementById('tb-dd-rolebadge')) document.getElementById('tb-dd-rolebadge').textContent = _tbRoleLabel;
+          }
+          window.renderTopNav = renderTopNav;
+
+          function showApp() {
+            document.getElementById('app').style.display = 'flex';
+            renderTopNav();
             if (_userRole === 'admin' || _userRole === 'owner_admin' || _userRole === 'owner') {
               const el = document.getElementById('tb-dd-usermgr');
               if (el) el.style.display = '';

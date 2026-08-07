@@ -985,6 +985,7 @@
       background: var(--accent); border: 1.5px solid var(--bg2);
     }
     .tb-sep-v { width: 1px; height: 16px; background: var(--border2); margin: 0 5px; flex-shrink: 0; }
+    .tb-user-mobile-wrap { display: none; }
     .tb-user-btn {
       display: flex; align-items: center; gap: var(--space-7);
       padding: 3px 6px 3px 3px;
@@ -6590,6 +6591,8 @@
 
   /* tb-right selalu visible dan compact */
   .tb-right { gap: 2px; margin-left: 0; }
+  .tb-user-mobile-wrap { display: flex; align-items: center; margin-left: 6px; }
+  .tb-av-mobile { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-dim); color: var(--accent); font-size: 11px; font-weight: 700; border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; cursor: pointer; background-size: cover; background-position: center; flex-shrink: 0; padding: 0; }
 
 
   /* Modal biasa (konfirmasi, form kecil) — tetap dialog terpusat, sekadar
