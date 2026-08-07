@@ -6656,6 +6656,41 @@
   #ord-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .ph { flex-wrap: wrap; gap: 10px; }
 
+  /* ── Chrome tidak ikut terseleksi ──────────────────────────────────
+     Bukan aturan global, dan itu disengaja. `user-select: none` TIDAK
+     mengunci isi <input> — terukur: isi input tetap bisa dipilih penuh —
+     tapi ia mengunci mati semua teks BIASA. Selection pada teks di
+     dalamnya mengembalikan string kosong, bukan sekadar tak tersorot.
+
+     Di aplikasi ini teks biasa itu justru datanya: nomor telepon
+     pelanggan di .od-snapshot-val (orders-detail-modal.js:686), nama +
+     telepon di pratinjau SPH/SPK/Nota (order-documents.js:355), harga,
+     HPP, kode COA, email. Di HP satu-satunya cara menyalinnya adalah
+     tekan-lama lalu seleksi. Aturan global akan menghapus kemampuan itu
+     tanpa pengganti — mahal, untuk masalah yang tidak ada.
+
+     Yang tersisa cuma sorotan tak sengaja pada chrome. Kilatan biru saat
+     mengetuk sudah ditangani `-webkit-tap-highlight-color: transparent`
+     yang global di `* {}` (baris 194). Jadi yang didaftar di sini hanya
+     elemen yang isinya memang tidak pernah berguna disalin.
+
+     SENGAJA TIDAK DIDAFTAR:
+     - .sidebar     — sudah display:none di HP, mendaftarkannya menipu
+     - .ctitle      — sebagian memuat label dinamis (${esc(t.label)})
+     - button polos — terlalu lebar; .btn/.btn-icon sudah menutup yang
+                      bergaya, dan isi .btn yang dinamis semuanya SVG
+     Daftar ini boleh bertambah, tapi tiap tambahan harus elemen yang
+     isinya chrome MURNI. Kalau ragu, jangan didaftar. */
+  .btn, .btn-icon,
+  .bottom-nav,
+  .calc-tab-btn,
+  #ord-tabs,
+  .ord-fchip, .peng-fchip, .prod-fchip, .ord-filter-sep,
+  .lbl, .od-section-title, .calc-inline-lbl, .csub {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
   /* Card list */
   .mcard-list { display: block; padding: 10px 12px; }
   .has-mcards .tw { display: none; }
