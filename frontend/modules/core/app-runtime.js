@@ -646,6 +646,75 @@
             btn.innerHTML = 'Masuk';
           }
 
+          async function toggleRegisterMode(isRegister) {
+            const cardLogin = document.getElementById('login-card-login');
+            const cardReg = document.getElementById('login-card-register');
+            if (!cardLogin || !cardReg) return;
+            if (isRegister) {
+              cardLogin.style.display = 'none';
+              cardReg.style.display = 'block';
+              try {
+                const res = await fetch(WORKER_URL + '/auth/roles');
+                if (res.ok) {
+                  const roles = await res.json();
+                  const roleSel = document.getElementById('r-role');
+                  if (roleSel && Array.isArray(roles)) {
+                    roleSel.innerHTML = '<option value="">Pilih Role Pekerjaan...</option>' +
+                      roles.map(r => `<option value="${r.id}">${esc(r.nama)}</option>`).join('');
+                  }
+                }
+              } catch {}
+            } else {
+              cardReg.style.display = 'none';
+              cardLogin.style.display = 'block';
+            }
+          }
+
+          async function doRegister() {
+            const nama = document.getElementById('r-nama').value.trim();
+            const email = document.getElementById('r-email').value.trim();
+            const pass = document.getElementById('r-pass').value;
+            const role_id = document.getElementById('r-role').value;
+            const avatar_url = document.getElementById('r-avatar').value.trim();
+            const errEl = document.getElementById('reg-err');
+            const succEl = document.getElementById('reg-succ');
+            const btn = document.getElementById('r-btn');
+
+            errEl.classList.remove('on');
+            succEl.style.display = 'none';
+
+            if (!nama || !email || !pass) {
+              errEl.textContent = 'Nama, Email, dan Password wajib diisi';
+              errEl.classList.add('on');
+              return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Mendaftar...';
+
+            try {
+              const res = await fetch(WORKER_URL + '/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nama, email, password: pass, role_id, avatar_url }),
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.error || 'Registrasi gagal');
+
+              succEl.textContent = data.message || 'Pendaftaran berhasil! Akun Anda sedang dalam proses verifikasi Admin.';
+              succEl.style.display = 'block';
+              document.getElementById('r-nama').value = '';
+              document.getElementById('r-email').value = '';
+              document.getElementById('r-pass').value = '';
+              document.getElementById('r-avatar').value = '';
+            } catch (e) {
+              errEl.textContent = e.message;
+              errEl.classList.add('on');
+            }
+            btn.disabled = false;
+            btn.textContent = 'Daftar Akun Baru';
+          }
+
           function startLoginCountdown(seconds) {
             if (_loginCountdown) clearInterval(_loginCountdown);
             localStorage.setItem(RATELIMIT_EXPIRES_KEY, String(Date.now() + seconds * 1000));

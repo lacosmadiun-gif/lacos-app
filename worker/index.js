@@ -480,20 +480,21 @@ async function handleLogin(request, env, origin) {
 
   // Default-deny: harus ada record app_users yang aktif
   if (!appUser || appUser.active === false) {
-    return err('Akun tidak terdaftar atau telah dinonaktifkan. Hubungi admin.', 403, origin);
+    return err('Akun Anda belum disetujui oleh Admin atau telah dinonaktifkan. Silakan hubungi Admin.', 403, origin);
   }
 
   const role        = appUser.role || 'cs';
   const nama        = appUser.nama || data.user.email;
+  const avatar_url  = appUser.avatar_url || null;
   const permissions = appUser.roles?.permissions || appUser.role_permissions || resolveDefaultPermissions(role);
 
   // Buat access token (8 jam) + refresh token (7 hari)
   const [accessToken, refreshToken] = await Promise.all([
-    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, type: 'access' }, env.APP_SECRET, ACCESS_TOKEN_TTL),
-    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
+    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, type: 'access' }, env.APP_SECRET, ACCESS_TOKEN_TTL),
+    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
   ]);
 
-  const body = { ok: true, id: data.user.id, email: data.user.email, role, nama, permissions };
+  const body = { ok: true, id: data.user.id, email: data.user.email, role, nama, permissions, avatar_url };
   if (wantsBearerAuth(request)) {
     body.authMode = 'bearer';
     body.accessToken = accessToken;
@@ -511,6 +512,84 @@ async function handleLogin(request, env, origin) {
       ],
     }
   );
+}
+
+// POST /auth/register — pendaftaran mandiri (pending verifikasi admin)
+async function handleRegister(request, env, origin) {
+  let email, password, nama, role_id, avatar_url;
+  try {
+    ({ email, password, nama, role_id, avatar_url } = await request.json());
+  } catch {
+    return err('Request tidak valid', 400, origin);
+  }
+
+  if (!email || !password || !nama) {
+    return err('Email, password, dan nama wajib diisi', 400, origin);
+  }
+
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanNama  = nama.trim();
+
+  if (password.length < 6) {
+    return err('Password minimal 6 karakter', 400, origin);
+  }
+
+  // Rate limit check
+  const blocked = await checkRateLimit(env, cleanEmail);
+  if (blocked) {
+    return new Response(
+      JSON.stringify({ error: `Terlalu banyak percobaan registrasi. Coba lagi dalam 5 menit.`, retryAfter: 300 }),
+      { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '300', ...corsHeaders(origin) } }
+    );
+  }
+
+  // Buat akun di Supabase Auth (via Service Role API)
+  const authRes = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': env.SUPABASE_KEY,
+      'Authorization': `Bearer ${env.SUPABASE_KEY}`
+    },
+    body: JSON.stringify({
+      email: cleanEmail,
+      password: password,
+      email_confirm: true,
+      user_metadata: { nama: cleanNama }
+    })
+  });
+
+  if (!authRes.ok) {
+    const errBody = await authRes.json().catch(() => ({}));
+    const msg = errBody.msg || errBody.message || errBody.error_description || 'Gagal mendaftarkan akun';
+    return err(msg, authRes.status || 400, origin);
+  }
+
+  const newUser = await authRes.json();
+  const userId = newUser.id || newUser.user?.id;
+  if (!userId) return err('Gagal mendapatkan ID pengguna baru', 500, origin);
+
+  // Buat record di app_users berstatus active: false (Pending Admin Verification)
+  const { ok: appOk } = await sbFetch(env, '/app_users', {
+    method: 'POST',
+    body: JSON.stringify({
+      id: userId,
+      nama: cleanNama,
+      role_id: role_id || null,
+      active: false, // Wajib disetujui Admin
+      avatar_url: avatar_url || null
+    })
+  });
+
+  if (!appOk) {
+    return err('Gagal membuat profil pengguna', 500, origin);
+  }
+
+  return ok({
+    ok: true,
+    pending: true,
+    message: 'Pendaftaran berhasil! Akun Anda sedang dalam proses verifikasi oleh Admin.'
+  }, origin);
 }
 
 // POST /auth/refresh
@@ -2523,15 +2602,28 @@ async function handleAppUsers(request, env, origin, id, user) {
       }
     }
     const patch = {};
-    if (body.nama      !== undefined) patch.nama    = body.nama;
-    if (body.role_id   !== undefined) patch.role_id = body.role_id;
-    if (body.active    !== undefined) patch.active  = body.active;
+    if (body.nama       !== undefined) patch.nama       = body.nama;
+    if (body.role_id    !== undefined) patch.role_id    = body.role_id;
+    if (body.active     !== undefined) patch.active     = body.active;
+    if (body.avatar_url !== undefined) patch.avatar_url = body.avatar_url;
     const { ok: o, data } = await sbFetch(env, `/app_users?id=eq.${id}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
     });
     if (!o) return err('Gagal update user', 500, origin);
     return ok(Array.isArray(data) ? data[0] : data, origin);
+  }
+
+  if (method === 'DELETE' && id) {
+    if (id === user.userId) return err('Tidak bisa menghapus akun sendiri', 400, origin);
+    // Hapus user di Supabase Auth (service role)
+    await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${id}`, {
+      method: 'DELETE',
+      headers: { 'apikey': env.SUPABASE_KEY, 'Authorization': `Bearer ${env.SUPABASE_KEY}` },
+    });
+    // Hapus record dari app_users
+    await sbFetch(env, `/app_users?id=eq.${id}`, { method: 'DELETE' });
+    return ok({ deleted: true }, origin);
   }
 
   return err('Method tidak diizinkan', 405, origin);
@@ -2721,10 +2813,15 @@ ${portfolioUrls}
     if (path.startsWith('/iclock/')) return handleAdmsPush(request, env);
 
     // ── PUBLIC AUTH ROUTES ────────────────────────────────────────────────────
-    if (path === '/auth/login'   && request.method === 'POST') return handleLogin(request, env, origin);
-    if (path === '/auth/refresh' && request.method === 'POST') return handleRefresh(request, env, origin);
-    if (path === '/auth/logout'  && request.method === 'POST') return handleLogout(request, env, origin);
-    if (path === '/auth/me'      && request.method === 'GET')  return handleMe(request, env, origin);
+    if (path === '/auth/login'    && request.method === 'POST') return handleLogin(request, env, origin);
+    if (path === '/auth/register' && request.method === 'POST') return handleRegister(request, env, origin);
+    if (path === '/auth/roles'    && request.method === 'GET')  {
+      const { ok: o, data } = await sbFetch(env, '/roles?select=id,nama&order=created_at.asc');
+      return ok(o ? data : [], origin);
+    }
+    if (path === '/auth/refresh'  && request.method === 'POST') return handleRefresh(request, env, origin);
+    if (path === '/auth/logout'   && request.method === 'POST') return handleLogout(request, env, origin);
+    if (path === '/auth/me'       && request.method === 'GET')  return handleMe(request, env, origin);
 
     // Public — VAPID public key tidak perlu auth (dibutuhkan sebelum login untuk subscribe)
     if (path === '/push/vapid-public-key' && request.method === 'GET') {

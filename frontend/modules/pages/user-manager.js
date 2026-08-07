@@ -403,7 +403,7 @@
           function renderPermissionMatrix(activePerms = []) {
             const presetsHtml = `
               <div style="margin-bottom:14px;padding:10px 14px;background:var(--bg2);border-radius:var(--r-sm);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-                <span class="lbl" style="margin:0;font-size:11px">MUAT PRESET STANDAR:</span>
+                <span class="lbl u-m0 u-t11">MUAT PRESET STANDAR:</span>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
                   <button type="button" class="btn btn-ghost btn-xs" style="border:1px solid var(--border2);background:var(--card);display:inline-flex;align-items:center;gap:5px" onclick="applyRolePreset('cs')">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg>
@@ -441,12 +441,12 @@
                       <button type="button" onclick="toggleCategoryCollapse(${gIdx}, event)" style="background:transparent;border:none;padding:2px;cursor:pointer;color:var(--accent);display:inline-flex;align-items:center;border-radius:3px" title="Buka/Tutup Modul">
                         <svg id="perm-grp-chev-${gIdx}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform .15s ease"><path d="m6 9 6 6 6-6"/></svg>
                       </button>
-                      <span style="display:flex;align-items:center">${g.icon}</span>
+                      <span class="u-flex u-ac">${g.icon}</span>
                       <span>${esc(g.cat)}</span>
                     </div>
                     <label style="font-size:11px;color:var(--text3);cursor:pointer;display:flex;align-items:center;gap:5px">
                       <input type="checkbox" onchange="toggleGroupPerms(${gIdx}, this.checked)" ${allInGroup ? 'checked' : ''} style="width:13px;height:13px">
-                      <span style="font-weight:600">Pilih Semua</span>
+                      <span class="u-fw600">Pilih Semua</span>
                     </label>
                   </div>
                   <div class="perm-grp-body-${gIdx}" style="display:flex;flex-direction:column;gap:6px">
@@ -573,33 +573,49 @@
             } catch { toast('Gagal memuat roles', 'error'); }
           }
 
-          function rUsersList() {
+            function rUsersList() {
             const el = document.getElementById('users-list');
             if (!el) return;
-            if (!USERS.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:12px 0;text-align:center">Belum ada user terdaftar.</div>'; return; }
+            if (!USERS.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:12px 0;text-align:center">Belum ada user.</div>'; return; }
             el.innerHTML = USERS.map((u) => {
               const roleName = u.roles?.nama || u.role || '—';
               const isMe = u.id === _userPermissions?._userId;
               const isActive = u.active !== false;
+              const hasAvatar = u.avatar_url && u.avatar_url.startsWith('http');
+              const avatarHtml = hasAvatar
+                ? `<img src="${esc(u.avatar_url)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid var(--border2)" onerror="this.outerHTML='<div class=\\'user-avatar-initial\\'>${(u.nama || u.email || '?').slice(0, 2).toUpperCase()}</div>'" />`
+                : `<div style="width:34px;height:34px;border-radius:50%;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">
+                    ${(u.nama || u.email || '?').slice(0, 2).toUpperCase()}
+                  </div>`;
+              const statusBadge = isActive
+                ? `<span class="badge badge-success" style="font-size:10px;padding:2px 8px">Aktif</span>`
+                : `<span class="badge badge-neutral" style="font-size:10px;padding:2px 8px;background:var(--warning-soft);color:var(--warning)">Pending Verifikasi</span>`;
+              const approveBtn = !isActive
+                ? `<button class="btn btn-p btn-xs" onclick="approveUser('${u.id}')" style="display:inline-flex;align-items:center;gap:4px">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    Setujui
+                  </button>
+                  <button class="btn btn-danger btn-xs" onclick="rejectUser('${u.id}')" style="display:inline-flex;align-items:center;gap:4px">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    Tolak
+                  </button>`
+                : '';
               return `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
-                <div style="width:34px;height:34px;border-radius:50%;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">
-                  ${(u.nama || u.email || '?').slice(0, 2).toUpperCase()}
-                </div>
-                <div style="flex:1;min-width:0">
+                ${avatarHtml}
+                <div class="u-f1 u-min0">
                   <div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px">
                     <span>${esc(u.nama || '—')}</span>
                     ${isMe ? '<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:var(--accent-dim);color:var(--accent);font-weight:700">YOU</span>' : ''}
                   </div>
                   <div style="font-size:11px;color:var(--text3);margin-top:2px;display:flex;align-items:center;gap:6px">
-                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.email || '—')}</span>
+                    <span class="u-ellipsis">${esc(u.email || '—')}</span>
                     <span style="color:var(--border2)">•</span>
                     <span style="color:var(--accent2);font-weight:500">${esc(roleName)}</span>
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-                  <span class="badge ${isActive ? 'badge-success' : 'badge-neutral'}" style="font-size:10px;padding:2px 8px">
-                    ${isActive ? 'Aktif' : 'Nonaktif'}
-                  </span>
+                  ${statusBadge}
+                  ${approveBtn}
                   <button class="btn btn-ghost btn-xs" onclick="openEditUser('${u.id}')" style="display:inline-flex;align-items:center;gap:4px">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
                     Edit
@@ -607,6 +623,26 @@
                 </div>
               </div>`;
             }).join('');
+          }
+
+          async function approveUser(id) {
+            try {
+              toast('Menyetujui akun...');
+              await api('PUT', `/users/${id}`, { active: true });
+              toast('Akun berhasil disetujui & diaktifkan');
+              await loadUsers();
+            } catch (e) { toast('Gagal setujui akun: ' + e.message, 'error'); }
+          }
+
+          async function rejectUser(id) {
+            const u = USERS.find((x) => x.id === id);
+            showConfirm('Tolak pendaftaran akun?', `Pendaftaran ${u?.nama || 'user ini'} akan ditolak dan akun dihapus permanen.`, async () => {
+              try {
+                await api('DELETE', `/users/${id}`);
+                toast('Pendaftaran ditolak');
+                await loadUsers();
+              } catch (e) { toast('Gagal menolak akun: ' + e.message, 'error'); }
+            });
           }
 
           function rRolesList() {
@@ -632,6 +668,8 @@
             if (!u) return;
             _editUserId = id;
             document.getElementById('eu-nama').value = u.nama || '';
+            const avatarEl = document.getElementById('eu-avatar');
+            if (avatarEl) avatarEl.value = u.avatar_url || '';
             document.getElementById('eu-active').checked = u.active !== false;
             // Populate role dropdown
             csSetOptions('eu-role-id', ROLES.map(r => ({val:r.id, label:r.nama})), u.role_id || '');
@@ -640,13 +678,14 @@
 
           async function saveEditUser() {
             const nama = document.getElementById('eu-nama').value.trim();
+            const avatar_url = document.getElementById('eu-avatar')?.value.trim() || null;
             const role_id = csVal('eu-role-id');
             const active = document.getElementById('eu-active').checked;
             if (!nama) { toast('Nama wajib diisi', 'error'); return; }
             const btn = document.getElementById('eu-save-btn');
             btn.disabled = true; btn.textContent = 'Menyimpan...';
             try {
-              await api('PUT', `/users/${_editUserId}`, { nama, role_id, active });
+              await api('PUT', `/users/${_editUserId}`, { nama, role_id, active, avatar_url });
               await loadUsers();
               // Update topbar jika user yang diedit adalah diri sendiri
               if (_editUserId === _currentUserId) {
