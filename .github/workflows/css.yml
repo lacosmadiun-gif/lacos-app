@@ -68,3 +68,16 @@ jobs:
       - name: Ratchet utang CSS
         working-directory: frontend
         run: node tools/css-debt.js
+
+      # ── Penjaga 3: versi aset bootstrap seragam ──
+      #
+      # Cache-bust di sini bertingkat dua dan tingkat luarnya menggerbangi
+      # tingkat dalamnya: index.html memuat module-manifest.js dengan token
+      # TERSENDIRI, dan manifest itulah yang menentukan token semua modul
+      # lain. Menaikkan APP_MODULE_VERSION saja tidak sampai ke pengguna
+      # lama — sudah pernah terjadi, 2026-08-07.
+      #
+      # Alasannya ada di tools/asset-version.js.
+      - name: Versi aset bootstrap
+        working-directory: frontend
+        run: node tools/asset-version.js

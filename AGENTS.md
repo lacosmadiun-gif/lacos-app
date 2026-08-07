@@ -78,6 +78,24 @@ git push origin main
 
 Cloudflare Pages projects `database-app-csk` and `lacos-landing` auto deploy from `main`.
 
+**Changed anything under `frontend/modules/` or `frontend/styles/`? Bump the
+asset version:**
+
+```bash
+node frontend/tools/asset-version.js --set 20260807-short-summary
+```
+
+Cache-busting here is **two-tier, and the outer tier gates the inner one**:
+`index.html` loads `module-manifest.js` with its own hardcoded `?v=` token,
+and that manifest is what sets `APP_MODULE_VERSION` for every other module.
+Bumping `APP_MODULE_VERSION` alone does NOT reach returning users — their
+browser still has the old manifest, which tells it to load the old modules.
+This has already happened once (2026-08-07). CI fails if the tokens drift;
+the rationale is in `frontend/tools/asset-version.js`.
+
+Note: `sw.js` caches nothing (push notifications only, no `fetch` handler),
+so these URL tokens are the only thing controlling asset freshness.
+
 The `database-app-csk` Pages project should publish the desktop webapp from `frontend/`. Root `_redirects` is a fallback guard so repo-root publish drift does not make `/` return 404.
 
 Advanced webapp production promotion workflow:
