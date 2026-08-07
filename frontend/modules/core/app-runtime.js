@@ -630,6 +630,7 @@
               _currentUserId = data.id || data.userId || '';
               _userRole = data.role || 'cs';
               _userNama = data.nama || data.email;
+              _userAvatarUrl = data.avatar_url || null;
               _userPermissions = data.permissions || _DEFAULT_PERMISSIONS[_userRole] || ['dashboard'];
               document.getElementById('login-page').classList.remove('on');
               document.getElementById('loader-txt').textContent = 'Memuat data...';

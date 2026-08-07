@@ -14,6 +14,7 @@
           let _currentUserId = '';
           let _userRole = 'cs';
           let _userNama = '';
+          let _userAvatarUrl = null;
           let _userPermissions = [];   // array of permission strings, ['all'] untuk admin
           // Token refresh timer
           let refreshTimer = null;

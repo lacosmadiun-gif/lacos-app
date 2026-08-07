@@ -55,6 +55,7 @@
               _currentUserId = data.userId || data.id || '';
               _userNama = data.nama || data.email;
               _userRole = data.role || 'cs';
+              _userAvatarUrl = data.avatar_url || null;
               _userPermissions = data.permissions || _DEFAULT_PERMISSIONS[data.role || 'cs'] || ['dashboard'];
             }
 
