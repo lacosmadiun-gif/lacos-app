@@ -2,6 +2,8 @@
    LACOS — main.js
    Shared functions: nav, modal, lightbox, toast, reveal, utils
    ============================================================================= */
+// Hack iOS/Mobile: Force :active state to fire on touch devices
+document.addEventListener('touchstart', function() {}, {passive: true});
 
 const API = 'https://db-app-worker.lacosmadiun.workers.dev';
 
