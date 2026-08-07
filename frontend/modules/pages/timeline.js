@@ -138,12 +138,27 @@
             el.classList.remove('kcard-over');
           }
 
+          function tlColDragOver(ev, el, colKey) {
+            if (_draggedCardId) {
+              ev.preventDefault();
+              ev.dataTransfer.dropEffect = 'move';
+            }
+          }
+
+          async function tlColDrop(ev, colKey, el) {
+            if (_draggedCardId) {
+              ev.preventDefault();
+              tlCardDrop(ev, null, colKey, el);
+            }
+          }
+
           async function tlCardDrop(ev, targetOrderId, targetColKey, el) {
             el.classList.remove('kdrag');
             el.classList.remove('kcard-over');
 
             // 1. File Upload Drop
             if (ev.dataTransfer?.files?.length) {
+              if (!targetOrderId) return;
               ev.preventDefault();
               const files = Array.from(ev.dataTransfer.files);
               el.classList.add('kuploading');
@@ -163,30 +178,55 @@
               return;
             }
 
-            // 2. Card Reorder Drop (di dalam kolom yang sama)
-            if (_draggedCardId && _draggedCardId !== targetOrderId) {
+            // 2. Card Drag Drop (Reorder / Sequential Stage Move)
+            if (_draggedCardId) {
               ev.preventDefault();
-              const colKey = targetColKey || _draggedColKey;
-              const colDef = TL_COLS.find(c => c.key === colKey);
-              if (!colDef) return;
+              const order = TIMELINE_ORDERS.find(o => o.id === _draggedCardId);
+              if (!order) return;
 
-              let colItems = TIMELINE_ORDERS.filter(o => colDef.statuses.includes(o.status));
-              const customOrders = _getCustomOrders();
-              let currentOrder = (customOrders[colKey] || colItems.map(o => o.id)).slice();
+              const sourceColKey = _draggedColKey;
 
-              if (!currentOrder.includes(_draggedCardId)) currentOrder.push(_draggedCardId);
-              if (!currentOrder.includes(targetOrderId)) currentOrder.push(targetOrderId);
+              // CASE A: Cross-Column Drag (Drag ke kolom lain)
+              if (targetColKey && targetColKey !== sourceColKey) {
+                const _tlEffRole = (_userRole === 'admin') ? 'cs' : _userRole;
+                const _tlRoleKey = (_tlEffRole === 'cs' && order.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
+                const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[order.status];
 
-              const fromIdx = currentOrder.indexOf(_draggedCardId);
-              const toIdx = currentOrder.indexOf(targetOrderId);
+                const targetColDef = TL_COLS.find(c => c.key === targetColKey);
+                const isValidNextStage = nxt && targetColDef && targetColDef.statuses.includes(nxt.next);
 
-              if (fromIdx !== -1 && toIdx !== -1) {
-                currentOrder.splice(fromIdx, 1);
-                currentOrder.splice(toIdx, 0, _draggedCardId);
-                customOrders[colKey] = currentOrder;
-                _saveCustomOrders(customOrders);
-                toast('Urutan kartu diperbarui', 'info');
-                rTimeline();
+                if (isValidNextStage) {
+                  tlQuickAction(order.id, nxt.next);
+                } else {
+                  toast(`⚠️ Drag ke kolom lain hanya berlaku untuk tahap pekerjaan berikutnya secara berurutan`, 'warning');
+                }
+                return;
+              }
+
+              // CASE B: Same-Column Reorder (Drag di dalam kolom yang sama)
+              if (targetOrderId && _draggedCardId !== targetOrderId) {
+                const colKey = targetColKey || sourceColKey;
+                const colDef = TL_COLS.find(c => c.key === colKey);
+                if (!colDef) return;
+
+                let colItems = TIMELINE_ORDERS.filter(o => colDef.statuses.includes(o.status));
+                const customOrders = _getCustomOrders();
+                let currentOrder = (customOrders[colKey] || colItems.map(o => o.id)).slice();
+
+                if (!currentOrder.includes(_draggedCardId)) currentOrder.push(_draggedCardId);
+                if (!currentOrder.includes(targetOrderId)) currentOrder.push(targetOrderId);
+
+                const fromIdx = currentOrder.indexOf(_draggedCardId);
+                const toIdx = currentOrder.indexOf(targetOrderId);
+
+                if (fromIdx !== -1 && toIdx !== -1) {
+                  currentOrder.splice(fromIdx, 1);
+                  currentOrder.splice(toIdx, 0, _draggedCardId);
+                  customOrders[colKey] = currentOrder;
+                  _saveCustomOrders(customOrders);
+                  toast('Urutan kartu diperbarui', 'info');
+                  rTimeline();
+                }
               }
             }
           }
@@ -468,7 +508,7 @@
                   </div>
                   <span class="kanban-col-cnt" style="background:${col.color}20;color:${col.color}">${items.length}</span>
                 </div>
-                <div class="kanban-col-body">
+                <div class="kanban-col-body" ondragover="tlColDragOver(event,this,'${col.key}')" ondrop="tlColDrop(event,'${col.key}',this)">
                   ${items.map(o => _tlCardHtml(o, col, today)).join('') || `<div class="kanban-col-empty">Kosong</div>`}
                 </div>
                 <div class="kanban-col-ft"></div>
