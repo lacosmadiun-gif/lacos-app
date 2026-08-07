@@ -183,7 +183,7 @@
     // Ubah teks heading jadi slug id (buat anchor Daftar Isi), dedupe kalau ada duplikat.
     function slugify(s, usedSlugs) {
       let base = String(s || '').toLowerCase()
-        .normalize('NFKD').replace(/[Ì€-Í¯]/g, '')
+        .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
       if (!base) base = 'bagian';
       let slug = base, n = 2;
