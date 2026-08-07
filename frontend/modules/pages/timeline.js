@@ -99,34 +99,106 @@
 
           window.addEventListener('beforeunload', destroyTimelineRealtime);
 
-          // ── Drag & drop file langsung ke kartu kanban (ala Trello) ──
-          function tlCardDragOver(ev, el) {
-            if (!Array.from(ev.dataTransfer?.types || []).includes('Files')) return;
-            ev.preventDefault();
-            el.classList.add('kdrag');
+          // ── Drag & drop file & kartu (Reorder ala Trello) ──
+          let _draggedCardId = null;
+          let _draggedColKey = null;
+
+          function _getCustomOrders() {
+            try { return JSON.parse(localStorage.getItem('lacos_tl_card_order') || '{}'); } catch { return {}; }
           }
+          function _saveCustomOrders(orders) {
+            try { localStorage.setItem('lacos_tl_card_order', JSON.stringify(orders)); } catch {}
+          }
+
+          function tlCardDragStart(ev, orderId, colKey, el) {
+            _draggedCardId = orderId;
+            _draggedColKey = colKey;
+            ev.dataTransfer.setData('text/plain', orderId);
+            ev.dataTransfer.effectAllowed = 'move';
+            if (el) el.classList.add('dragging');
+          }
+
+          function tlCardDragOver(ev, el, colKey) {
+            const types = Array.from(ev.dataTransfer?.types || []);
+            if (types.includes('Files')) {
+              ev.preventDefault();
+              el.classList.add('kdrag');
+              return;
+            }
+            if (_draggedCardId) {
+              ev.preventDefault();
+              ev.dataTransfer.dropEffect = 'move';
+              document.querySelectorAll('.kcard-over').forEach(c => c !== el && c.classList.remove('kcard-over'));
+              el.classList.add('kcard-over');
+            }
+          }
+
           function tlCardDragLeave(ev, el) {
             el.classList.remove('kdrag');
+            el.classList.remove('kcard-over');
           }
-          async function tlCardDrop(ev, orderId, el) {
-            if (!ev.dataTransfer?.files?.length) return;
-            ev.preventDefault();
+
+          async function tlCardDrop(ev, targetOrderId, targetColKey, el) {
             el.classList.remove('kdrag');
-            const files = Array.from(ev.dataTransfer.files);
-            el.classList.add('kuploading');
-            let ok = 0, fail = 0;
-            for (const f of files) {
-              try {
-                const fd = new FormData();
-                fd.append('file', f);
-                await apiForm('POST', `/orders/${orderId}/attachments`, fd);
-                ok++;
-              } catch { fail++; }
+            el.classList.remove('kcard-over');
+
+            // 1. File Upload Drop
+            if (ev.dataTransfer?.files?.length) {
+              ev.preventDefault();
+              const files = Array.from(ev.dataTransfer.files);
+              el.classList.add('kuploading');
+              let ok = 0, fail = 0;
+              for (const f of files) {
+                try {
+                  const fd = new FormData();
+                  fd.append('file', f);
+                  await apiForm('POST', `/orders/${targetOrderId}/attachments`, fd);
+                  ok++;
+                } catch { fail++; }
+              }
+              el.classList.remove('kuploading');
+              toast(fail ? `${ok} lampiran diupload, ${fail} gagal` : `${ok} lampiran diupload ke kartu`);
+              await loadTimelineOrders();
+              rTimeline();
+              return;
             }
-            el.classList.remove('kuploading');
-            toast(fail ? `${ok} lampiran diupload, ${fail} gagal` : `${ok} lampiran diupload ke kartu`);
-            await loadTimelineOrders();
-            rTimeline();
+
+            // 2. Card Reorder Drop (di dalam kolom yang sama)
+            if (_draggedCardId && _draggedCardId !== targetOrderId) {
+              ev.preventDefault();
+              const colKey = targetColKey || _draggedColKey;
+              const colDef = TL_COLS.find(c => c.key === colKey);
+              if (!colDef) return;
+
+              let colItems = TIMELINE_ORDERS.filter(o => colDef.statuses.includes(o.status));
+              const customOrders = _getCustomOrders();
+              let currentOrder = (customOrders[colKey] || colItems.map(o => o.id)).slice();
+
+              if (!currentOrder.includes(_draggedCardId)) currentOrder.push(_draggedCardId);
+              if (!currentOrder.includes(targetOrderId)) currentOrder.push(targetOrderId);
+
+              const fromIdx = currentOrder.indexOf(_draggedCardId);
+              const toIdx = currentOrder.indexOf(targetOrderId);
+
+              if (fromIdx !== -1 && toIdx !== -1) {
+                currentOrder.splice(fromIdx, 1);
+                currentOrder.splice(toIdx, 0, _draggedCardId);
+                customOrders[colKey] = currentOrder;
+                _saveCustomOrders(customOrders);
+                toast('Urutan kartu diperbarui', 'info');
+                rTimeline();
+              }
+            }
+          }
+
+          function tlCardDragEnd(ev, el) {
+            _draggedCardId = null;
+            _draggedColKey = null;
+            document.querySelectorAll('.kcard').forEach(c => {
+              c.classList.remove('dragging');
+              c.classList.remove('kcard-over');
+              c.classList.remove('kdrag');
+            });
           }
 
           async function refreshTimelineNow(silent = false) {
@@ -263,7 +335,7 @@
               </div>`;
             }
 
-            return `<div class="kcard" data-oid="${o.id}" data-sig="${esc(_tlCardSig(o))}" onclick="openOrdFromTimeline('${o.id}')" ondragover="tlCardDragOver(event,this)" ondragleave="tlCardDragLeave(event,this)" ondrop="tlCardDrop(event,'${o.id}',this)">
+            return `<div class="kcard" data-oid="${o.id}" data-sig="${esc(_tlCardSig(o))}" draggable="true" onclick="openOrdFromTimeline('${o.id}')" ondragstart="tlCardDragStart(event,'${o.id}','${col.key}',this)" ondragover="tlCardDragOver(event,this,'${col.key}')" ondragleave="tlCardDragLeave(event,this)" ondrop="tlCardDrop(event,'${o.id}','${col.key}',this)" ondragend="tlCardDragEnd(event,this)">
               <div class="kcard-stripe" style="background:${col.color}"></div>
               <div class="kcard-top">
                 <span class="kcard-nomor">${esc(o.nomor_order)}</span>
@@ -275,7 +347,7 @@
               </div>
               ${thumbHtml}
               ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
-              <div class="kcard-footer">
+              <div class="kcard-footer" ondragstart="event.stopPropagation()">
                 ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
                 ${flagHtml}
               </div>
@@ -361,10 +433,19 @@
             // supaya dibangun penuh (bukan di-patch, yang tidak akan membuang node skeleton-nya).
             const isFirstRender = boardEl.children.length !== TL_COLS.length || !!boardEl.querySelector('.sk-kcard');
 
+            const customOrders = _getCustomOrders();
             const perCol = TL_COLS.map(col => {
+              const customSeq = customOrders[col.key] || [];
               const items = TIMELINE_ORDERS
                 .filter(o => col.statuses.includes(o.status))
                 .sort((a,b) => {
+                  if (customSeq.length) {
+                    const idxA = customSeq.indexOf(a.id);
+                    const idxB = customSeq.indexOf(b.id);
+                    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                    if (idxA !== -1) return -1;
+                    if (idxB !== -1) return 1;
+                  }
                   const ua = a.updated_at ? new Date(a.updated_at).getTime() : 0;
                   const ub = b.updated_at ? new Date(b.updated_at).getTime() : 0;
                   if (ua !== ub) return ub - ua;
