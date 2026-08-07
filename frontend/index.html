@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260807-avatar-url-refresh-fix">
-  <script src="./modules/order-workflow.js?v=20260807-avatar-url-refresh-fix"></script>
-  <script src="./modules/core/app-state.js?v=20260807-avatar-url-refresh-fix"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260807-mobile-searchbar-profile-fix">
+  <script src="./modules/order-workflow.js?v=20260807-mobile-searchbar-profile-fix"></script>
+  <script src="./modules/core/app-state.js?v=20260807-mobile-searchbar-profile-fix"></script>
 </head>
 
 <body>
@@ -338,6 +338,40 @@
             <button class="tb-av tb-av-mobile" id="tb-user-btn-mobile" onclick="toggleTbUserMobile()" title="Profil Saya">
               <span id="tb-av-mobile-txt">AK</span>
             </button>
+            <div class="tb-dropdown" id="tb-dd-user-mobile" style="display:none">
+              <div class="tb-dd-head">
+                <div class="tb-dd-fullname" id="tb-dd-fullname-m">—</div>
+                <div class="tb-dd-email-text" id="tb-dd-email-m">—</div>
+                <span class="tb-dd-rolebadge" id="tb-dd-rolebadge-m">—</span>
+              </div>
+              <button class="tb-dd-item" onclick="closeTbDropdowns();openMyProfileModal()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Profil Saya / Ganti Foto
+              </button>
+              <button class="tb-dd-item" onclick="closeTbDropdowns();go('settings')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+                Pengaturan
+              </button>
+              <button class="tb-dd-item" id="tb-dd-usermgr-m" data-perm="user_manager" onclick="closeTbDropdowns();go('user-manager')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>
+                Kelola User
+              </button>
+              <button class="tb-dd-item" data-perm="admin" onclick="closeTbDropdowns();go('template')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                Template Dokumen
+              </button>
+              <div class="tb-dd-sep"></div>
+              <button class="tb-dd-item" onclick="toggleTheme()">
+                <svg id="theme-icon-moon-m" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="display:none"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+                <svg id="theme-icon-sun-m" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                Ganti Tema
+              </button>
+              <div class="tb-dd-sep"></div>
+              <button class="tb-dd-item tb-dd-danger" onclick="doLogout()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
+                Keluar
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -4097,8 +4131,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260807-avatar-url-refresh-fix"></script>
-        <script src="./modules/module-loader.js?v=20260807-avatar-url-refresh-fix"></script>
+        <script src="./modules/module-manifest.js?v=20260807-mobile-searchbar-profile-fix"></script>
+        <script src="./modules/module-loader.js?v=20260807-mobile-searchbar-profile-fix"></script>
 
 </body>
 

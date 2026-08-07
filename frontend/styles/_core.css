@@ -6734,12 +6734,13 @@
   .tb-search svg { width: 14px; height: 14px; }
 
   /* Spacer tengah hilang di mobile */
-  .topbar > div[style*="flex:1"] { display: none; }
+  .topbar > .u-f1 { display: none; }
 
   /* tb-right selalu visible dan compact */
   .tb-right { gap: 2px; margin-left: 0; }
-  .tb-user-mobile-wrap { display: flex; align-items: center; margin-left: 6px; }
+  .tb-user-mobile-wrap { display: flex; align-items: center; margin-left: 6px; position: relative; }
   .tb-av-mobile { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-dim); color: var(--accent); font-size: 11px; font-weight: 700; border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; cursor: pointer; background-size: cover; background-position: center; flex-shrink: 0; padding: 0; }
+  #tb-dd-user-mobile { position: absolute; top: calc(100% + 8px); right: 0; width: 210px; z-index: 9999; }
 
 
   /* Modal biasa (konfirmasi, form kecil) — tetap dialog terpusat, sekadar
