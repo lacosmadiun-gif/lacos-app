@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -30,7 +30,7 @@
   <meta name="twitter:image" content="https://lacosindonesia.com/favicon.png">
   <link rel="canonical" id="canonical-tag" href="https://lacosindonesia.com/">
   <script>(function(){var p=location.pathname.replace(/\/$/,'');if(p&&p!=='/'){var c=document.getElementById('canonical-tag');if(c)c.href='https://lacosindonesia.com'+p;}})();</script>
-  <!-- Fallback client-side: deep link lama /?p=... → /estimasi (redirect utama di catchall 301) -->
+  <!-- Fallback client-side: deep link lama /?p=... â†’ /estimasi (redirect utama di catchall 301) -->
   <script>if(location.pathname==='/'&&new URLSearchParams(location.search).has('p'))location.replace('/estimasi'+location.search);</script>
   <link rel="sitemap" type="application/xml" href="https://lacosindonesia.com/sitemap.xml">
   <!-- LocalBusiness + WebSite JSON-LD -->
@@ -205,7 +205,7 @@
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="/assets/css/main.css?v=2">
+  <link rel="stylesheet" href="/assets/css/main.css?v=3">
 </head>
 
 <body>
@@ -255,12 +255,12 @@
   <!-- ORDER MODAL -->
   <div class="modal" id="orderModal">
     <div class="modal-content">
-      <div class="modal-close" onclick="closeModal()">×</div>
+      <div class="modal-close" onclick="closeModal()">Ã—</div>
       <h2 id="modal-title" style="font-size:34px;color:var(--white);margin-bottom:8px;">Mulai Project</h2>
       <p id="modal-subtitle" style="color:var(--gray-muted);margin-bottom:28px;font-size:14px;">Isi brief di bawah, tim kami akan segera merespon via WhatsApp.</p>
       <div class="form-group"><label
           style="font-size:14px;letter-spacing:0;font-family:var(--font-main);color:var(--gray-muted);">Nama /
-          Instansi</label><input type="text" id="orderName" placeholder="Contoh: Budi — PT Sejahtera"></div>
+          Instansi</label><input type="text" id="orderName" placeholder="Contoh: Budi â€” PT Sejahtera"></div>
       <div class="form-group"><label
           style="font-size:14px;letter-spacing:0;font-family:var(--font-main);color:var(--gray-muted);">Nomor
           WhatsApp</label><input type="number" id="orderWA" placeholder="Contoh: 08123456789"></div>
@@ -289,7 +289,7 @@
   <!-- LIGHTBOX -->
   <div class="modal" id="lightbox">
     <div class="modal-close" onclick="closeLightbox()"
-      style="right:30px;top:30px;font-size:46px;color:#fff;z-index:10002;">×</div>
+      style="right:30px;top:30px;font-size:46px;color:#fff;z-index:10002;">Ã—</div>
     <button class="lb-nav hidden" id="lb-prev" onclick="lbNav(-1)">&#8249;</button>
     <img id="lightbox-img" src=""
       style="max-width:90%;max-height:85vh;border-radius:6px;z-index:10001;position:relative;">
@@ -299,7 +299,7 @@
     <div id="lb-counter"></div>
   </div>
 
-  <!-- PDF render container — template HTML injected here at generation time -->
+  <!-- PDF render container â€” template HTML injected here at generation time -->
   <div id="pdf-render-container" style="position:absolute;left:-9999px;top:0;width:800px;pointer-events:none;"></div>
 
   <!-- =======================================================================
@@ -315,7 +315,7 @@
       <div class="hero-overlay"></div>
       <div class="container">
         <div class="hero-content">
-          <span class="hero-tag">Madiun — Nationwide Service</span>
+          <span class="hero-tag">Madiun â€” Nationwide Service</span>
           <h1>Branding Dimulai <br>dari yang <span class="text-red">Dilihat</span></h1>
           <p>Membantu bisnis tampil lebih profesional, mudah dikenali, dan dipercaya lewat solusi visual branding yang
             dirancang sesuai kebutuhan, mulai dari neon box, papan nama toko, hingga huruf timbul.</p>
@@ -338,7 +338,7 @@
         <div class="section-header reveal">
           <p class="section-tag">Layanan Kami</p>
           <h2>Apa yang <span class="outlined-text">Kami Kerjakan</span></h2>
-          <p class="section-sub">Dari neon box eksterior hingga stiker cutting presisi — semua dikerjakan in-house di Madiun dengan standar kualitas tinggi.</p>
+          <p class="section-sub">Dari neon box eksterior hingga stiker cutting presisi â€” semua dikerjakan in-house di Madiun dengan standar kualitas tinggi.</p>
         </div>
         <div class="layanan-grid">
           <a href="/layanan/neon-box" class="layanan-card reveal" style="text-decoration:none;color:inherit;display:block;">
@@ -424,7 +424,7 @@
               </svg>
             </div>
             <h3>Laser Cutting</h3>
-            <p>Potong presisi dan gravir logo, huruf, atau pola custom — termasuk jasa cutting bahan bawa sendiri.</p>
+            <p>Potong presisi dan gravir logo, huruf, atau pola custom â€” termasuk jasa cutting bahan bawa sendiri.</p>
           </a>
           <a href="/layanan/papan-nama" class="layanan-card reveal reveal-d2" style="text-decoration:none;color:inherit;display:block;">
             <div class="layanan-card-icon" style="color:var(--red)">
@@ -519,7 +519,7 @@
             </div>
             <button class="btn btn-mobile-calc"
               onclick="calculate().then(()=>{ document.getElementById('sim-result').scrollIntoView({behavior:'smooth',block:'start'}); })">
-              Lihat Estimasi Harga ↓
+              Lihat Estimasi Harga â†“
             </button>
           </div>
           <!-- Right column: configurator preview + result -->
@@ -529,27 +529,27 @@
               <div id="cfg-overlay-layers"></div>
               <span id="cfg-label"></span>
             </div>
-            <div id="cfg-disclaimer" style="display:none;">Preview estimasi — hasil akhir tergantung desain</div>
+            <div id="cfg-disclaimer" style="display:none;">Preview estimasi â€” hasil akhir tergantung desain</div>
             <div class="sim-result" id="sim-result">
               <h3>Estimasi Harga</h3>
               <div style="font-size:11px;color:#888;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;">Total Estimasi</div>
-              <div class="total-price" id="total" style="font-size:28px;">Rp —</div>
+              <div class="total-price" id="total" style="font-size:28px;">Rp â€”</div>
               <div id="sim-rate-hint" style="font-size:13px;color:var(--red);font-weight:600;margin-top:2px;display:none;"></div>
               <div id="sim-disclaimer" style="font-size:11px;color:#888;margin-top:4px;margin-bottom:14px;line-height:1.5;">
                 Berdasarkan harga standar material. Harga final dikonfirmasi setelah survey &amp; konsultasi.
               </div>
               <div style="opacity:0.85;">
-                <div class="breakdown-row" id="bd-row-luas"><span>Luas Area</span><strong id="bd-luas">—</strong></div>
-                <div class="breakdown-row" id="bd-row-qty" style="display:none;"><span>Jumlah</span><strong id="bd-qty">—</strong></div>
-                <div class="breakdown-row" id="bd-row-tinggi" style="display:none;"><span>Tinggi Huruf</span><strong id="bd-tinggi">—</strong></div>
-                <div class="breakdown-row" id="bd-row-jumlah-huruf" style="display:none;"><span>Jumlah Huruf</span><strong id="bd-jumlah-huruf">—</strong></div>
-                <div class="breakdown-row" id="bd-row-neon-meter" style="display:none;"><span>Panjang LED</span><strong id="bd-neon-meter">—</strong></div>
-                <div class="breakdown-row" id="bd-row-backboard" style="display:none;"><span>Backboard</span><strong id="bd-backboard">—</strong></div>
-                <div class="breakdown-row"><span>Base Price</span><strong id="base">—</strong></div>
+                <div class="breakdown-row" id="bd-row-luas"><span>Luas Area</span><strong id="bd-luas">â€”</strong></div>
+                <div class="breakdown-row" id="bd-row-qty" style="display:none;"><span>Jumlah</span><strong id="bd-qty">â€”</strong></div>
+                <div class="breakdown-row" id="bd-row-tinggi" style="display:none;"><span>Tinggi Huruf</span><strong id="bd-tinggi">â€”</strong></div>
+                <div class="breakdown-row" id="bd-row-jumlah-huruf" style="display:none;"><span>Jumlah Huruf</span><strong id="bd-jumlah-huruf">â€”</strong></div>
+                <div class="breakdown-row" id="bd-row-neon-meter" style="display:none;"><span>Panjang LED</span><strong id="bd-neon-meter">â€”</strong></div>
+                <div class="breakdown-row" id="bd-row-backboard" style="display:none;"><span>Backboard</span><strong id="bd-backboard">â€”</strong></div>
+                <div class="breakdown-row"><span>Base Price</span><strong id="base">â€”</strong></div>
                 <div id="bd-finishing-list"></div>
                 <div id="bd-row-total" class="breakdown-row"
                   style="margin-top:14px;border-top:2px solid rgba(0,0,0,0.12);padding-top:14px;font-size:16px;font-weight:700;">
-                  <span>Total</span><strong id="bd-sub">—</strong>
+                  <span>Total</span><strong id="bd-sub">â€”</strong>
                 </div>
               </div>
               <div id="sim-error" style="color:var(--red);font-size:13px;margin-top:14px;display:none;"></div>
@@ -615,41 +615,41 @@
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
           </svg>
           <span class="badge-score">5.0</span>
-          <span class="badge-stars">★★★★★</span>
-          <span>· Ulasan Google Business</span>
+          <span class="badge-stars">â˜…â˜…â˜…â˜…â˜…</span>
+          <span>Â· Ulasan Google Business</span>
         </div>
         <div class="reviews-scroll-wrap" id="rv-wrap">
           <!-- Col 1: Giovanni, Djamoe, Windu, Adhy -->
           <div class="reviews-col" id="rv-col-0">
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Pelayanan terbaek, recomend banget! Next ada project pasti balik ke sini lagi. Harga murah dibanding tempat lain, mas yang jaga baik parah 👍"</p><div class="review-author"><div class="review-avatar" style="background:#C02428;">G</div><div><div class="author-name">Giovanni Gunawan</div><div class="author-role">Project Client</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Hasil yang jelas tidak mengecewakan! Pengerjaan rapi, pas masang juga memperhatikan dari berbagai sisi. Neon box yang dulunya tidak sesuai harapan berhasil dirubah jadi sempurna 👍"</p><div class="review-author"><div class="review-avatar" style="background:#8E44AD;">D</div><div><div class="author-name">Djamoe Madiun</div><div class="author-role">Pemilik Usaha</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Pengerjaan rapi, bahan sesuai permintaan, harga mantab, pengiriman cepat dan respon ramah."</p><div class="review-author"><div class="review-avatar" style="background:#2980B9;">W</div><div><div class="author-name">Windu Hari Purnomo</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"The most complete and trusted in Madiun city. Salute the friendly service!"</p><div class="review-author"><div class="review-avatar" style="background:#1ABC9C;">A</div><div><div class="author-name">Adhy Susanto</div><div class="author-role">Pelanggan · Madiun</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Pelayanan terbaek, recomend banget! Next ada project pasti balik ke sini lagi. Harga murah dibanding tempat lain, mas yang jaga baik parah ðŸ‘"</p><div class="review-author"><div class="review-avatar" style="background:#C02428;">G</div><div><div class="author-name">Giovanni Gunawan</div><div class="author-role">Project Client</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Hasil yang jelas tidak mengecewakan! Pengerjaan rapi, pas masang juga memperhatikan dari berbagai sisi. Neon box yang dulunya tidak sesuai harapan berhasil dirubah jadi sempurna ðŸ‘"</p><div class="review-author"><div class="review-avatar" style="background:#8E44AD;">D</div><div><div class="author-name">Djamoe Madiun</div><div class="author-role">Pemilik Usaha</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Pengerjaan rapi, bahan sesuai permintaan, harga mantab, pengiriman cepat dan respon ramah."</p><div class="review-author"><div class="review-avatar" style="background:#2980B9;">W</div><div><div class="author-name">Windu Hari Purnomo</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"The most complete and trusted in Madiun city. Salute the friendly service!"</p><div class="review-author"><div class="review-avatar" style="background:#1ABC9C;">A</div><div><div class="author-name">Adhy Susanto</div><div class="author-role">Pelanggan Â· Madiun</div></div></div></div>
             <!-- duplicate for seamless loop -->
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Pelayanan terbaek, recomend banget! Next ada project pasti balik ke sini lagi. Harga murah dibanding tempat lain, mas yang jaga baik parah 👍"</p><div class="review-author"><div class="review-avatar" style="background:#C02428;">G</div><div><div class="author-name">Giovanni Gunawan</div><div class="author-role">Project Client</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Hasil yang jelas tidak mengecewakan! Pengerjaan rapi, pas masang juga memperhatikan dari berbagai sisi. Neon box yang dulunya tidak sesuai harapan berhasil dirubah jadi sempurna 👍"</p><div class="review-author"><div class="review-avatar" style="background:#8E44AD;">D</div><div><div class="author-name">Djamoe Madiun</div><div class="author-role">Pemilik Usaha</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Pengerjaan rapi, bahan sesuai permintaan, harga mantab, pengiriman cepat dan respon ramah."</p><div class="review-author"><div class="review-avatar" style="background:#2980B9;">W</div><div><div class="author-name">Windu Hari Purnomo</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"The most complete and trusted in Madiun city. Salute the friendly service!"</p><div class="review-author"><div class="review-avatar" style="background:#1ABC9C;">A</div><div><div class="author-name">Adhy Susanto</div><div class="author-role">Pelanggan · Madiun</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Pelayanan terbaek, recomend banget! Next ada project pasti balik ke sini lagi. Harga murah dibanding tempat lain, mas yang jaga baik parah ðŸ‘"</p><div class="review-author"><div class="review-avatar" style="background:#C02428;">G</div><div><div class="author-name">Giovanni Gunawan</div><div class="author-role">Project Client</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Hasil yang jelas tidak mengecewakan! Pengerjaan rapi, pas masang juga memperhatikan dari berbagai sisi. Neon box yang dulunya tidak sesuai harapan berhasil dirubah jadi sempurna ðŸ‘"</p><div class="review-author"><div class="review-avatar" style="background:#8E44AD;">D</div><div><div class="author-name">Djamoe Madiun</div><div class="author-role">Pemilik Usaha</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Pengerjaan rapi, bahan sesuai permintaan, harga mantab, pengiriman cepat dan respon ramah."</p><div class="review-author"><div class="review-avatar" style="background:#2980B9;">W</div><div><div class="author-name">Windu Hari Purnomo</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"The most complete and trusted in Madiun city. Salute the friendly service!"</p><div class="review-author"><div class="review-avatar" style="background:#1ABC9C;">A</div><div><div class="author-name">Adhy Susanto</div><div class="author-role">Pelanggan Â· Madiun</div></div></div></div>
           </div>
           <!-- Col 2: Andy, Dion, Kelvin -->
           <div class="reviews-col" id="rv-col-1">
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Friendly and cozy place to order."</p><div class="review-author"><div class="review-avatar" style="background:#4A90D9;">A</div><div><div class="author-name">Andy ASJ</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Pengerjaan sangat-sangat rapi. Dari sisi kualitas nggak diragukan lagi. Pekerjanya juga ramah-ramah. Recommended pokoknya!"</p><div class="review-author"><div class="review-avatar" style="background:#E67E22;">D</div><div><div class="author-name">Dion Mahardika</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Harga murah dan berkualitas. Rekomendasi tempat untuk membuat souvenir dan kado! 👍👍"</p><div class="review-author"><div class="review-avatar" style="background:#E74C3C;">K</div><div><div class="author-name">Kelvin Dwi</div><div class="author-role">Custom Gift</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Friendly and cozy place to order."</p><div class="review-author"><div class="review-avatar" style="background:#4A90D9;">A</div><div><div class="author-name">Andy ASJ</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Pengerjaan sangat-sangat rapi. Dari sisi kualitas nggak diragukan lagi. Pekerjanya juga ramah-ramah. Recommended pokoknya!"</p><div class="review-author"><div class="review-avatar" style="background:#E67E22;">D</div><div><div class="author-name">Dion Mahardika</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Harga murah dan berkualitas. Rekomendasi tempat untuk membuat souvenir dan kado! ðŸ‘ðŸ‘"</p><div class="review-author"><div class="review-avatar" style="background:#E74C3C;">K</div><div><div class="author-name">Kelvin Dwi</div><div class="author-role">Custom Gift</div></div></div></div>
             <!-- duplicate for seamless loop -->
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Friendly and cozy place to order."</p><div class="review-author"><div class="review-avatar" style="background:#4A90D9;">A</div><div><div class="author-name">Andy ASJ</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Pengerjaan sangat-sangat rapi. Dari sisi kualitas nggak diragukan lagi. Pekerjanya juga ramah-ramah. Recommended pokoknya!"</p><div class="review-author"><div class="review-avatar" style="background:#E67E22;">D</div><div><div class="author-name">Dion Mahardika</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Harga murah dan berkualitas. Rekomendasi tempat untuk membuat souvenir dan kado! 👍👍"</p><div class="review-author"><div class="review-avatar" style="background:#E74C3C;">K</div><div><div class="author-name">Kelvin Dwi</div><div class="author-role">Custom Gift</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Friendly and cozy place to order."</p><div class="review-author"><div class="review-avatar" style="background:#4A90D9;">A</div><div><div class="author-name">Andy ASJ</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Pengerjaan sangat-sangat rapi. Dari sisi kualitas nggak diragukan lagi. Pekerjanya juga ramah-ramah. Recommended pokoknya!"</p><div class="review-author"><div class="review-avatar" style="background:#E67E22;">D</div><div><div class="author-name">Dion Mahardika</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Harga murah dan berkualitas. Rekomendasi tempat untuk membuat souvenir dan kado! ðŸ‘ðŸ‘"</p><div class="review-author"><div class="review-avatar" style="background:#E74C3C;">K</div><div><div class="author-name">Kelvin Dwi</div><div class="author-role">Custom Gift</div></div></div></div>
           </div>
           <!-- Col 3: Yahya, Isfah, Septiana -->
           <div class="reviews-col" id="rv-col-2">
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Very satisfying services. Friendly staff."</p><div class="review-author"><div class="review-avatar" style="background:#27AE60;">Y</div><div><div class="author-name">Yahya Rais</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Pengerjaan nya sangat rapi dan pelayanan bagus sekali."</p><div class="review-author"><div class="review-avatar" style="background:#16A085;">I</div><div><div class="author-name">Isfah</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Jhoos.... pengerjaan cepat dan rapi!"</p><div class="review-author"><div class="review-avatar" style="background:#9B59B6;">S</div><div><div class="author-name">Septiana Rizky</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Very satisfying services. Friendly staff."</p><div class="review-author"><div class="review-avatar" style="background:#27AE60;">Y</div><div><div class="author-name">Yahya Rais</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Pengerjaan nya sangat rapi dan pelayanan bagus sekali."</p><div class="review-author"><div class="review-avatar" style="background:#16A085;">I</div><div><div class="author-name">Isfah</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Jhoos.... pengerjaan cepat dan rapi!"</p><div class="review-author"><div class="review-avatar" style="background:#9B59B6;">S</div><div><div class="author-name">Septiana Rizky</div><div class="author-role">Pelanggan</div></div></div></div>
             <!-- duplicate for seamless loop -->
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Very satisfying services. Friendly staff."</p><div class="review-author"><div class="review-avatar" style="background:#27AE60;">Y</div><div><div class="author-name">Yahya Rais</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Pengerjaan nya sangat rapi dan pelayanan bagus sekali."</p><div class="review-author"><div class="review-avatar" style="background:#16A085;">I</div><div><div class="author-name">Isfah</div><div class="author-role">Pelanggan</div></div></div></div>
-            <div class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Jhoos.... pengerjaan cepat dan rapi!"</p><div class="review-author"><div class="review-avatar" style="background:#9B59B6;">S</div><div><div class="author-name">Septiana Rizky</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Very satisfying services. Friendly staff."</p><div class="review-author"><div class="review-avatar" style="background:#27AE60;">Y</div><div><div class="author-name">Yahya Rais</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Pengerjaan nya sangat rapi dan pelayanan bagus sekali."</p><div class="review-author"><div class="review-avatar" style="background:#16A085;">I</div><div><div class="author-name">Isfah</div><div class="author-role">Pelanggan</div></div></div></div>
+            <div class="review-card"><div class="review-stars">â˜…â˜…â˜…â˜…â˜…</div><p class="review-text">"Jhoos.... pengerjaan cepat dan rapi!"</p><div class="review-author"><div class="review-avatar" style="background:#9B59B6;">S</div><div><div class="author-name">Septiana Rizky</div><div class="author-role">Pelanggan</div></div></div></div>
           </div>
         </div>
       </div>
@@ -735,7 +735,7 @@
 
     function toggleMenu() { menu.classList.toggle('active'); }
 
-    // Map page id ↔ URL path
+    // Map page id â†” URL path
     const PAGE_PATHS = {
       home: '/',
       portfolio: '/portfolio',
@@ -983,7 +983,7 @@
       }
     })();
 
-    // Baca URL saat pertama load — termasuk /media/slug langsung
+    // Baca URL saat pertama load â€” termasuk /media/slug langsung
     function initPageFromUrl() {
       const path = location.pathname.replace(/\/$/, '') || '/';
       const articleMatch = path.match(/^\/media\/(.+)$/);
@@ -1017,12 +1017,12 @@
     // =============================================================================
     function rupiah(num) { return 'Rp ' + Math.round(num).toLocaleString('id-ID'); }
 
-    // ── Toast ──────────────────────────────────────────────────────────────
+    // â”€â”€ Toast â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     function showToast(msg, type = 'info', duration = 3500) {
-      const icons = { success: '✓', error: '✕', info: 'ℹ', warning: '⚠' };
+      const icons = { success: 'âœ“', error: 'âœ•', info: 'â„¹', warning: 'âš ' };
       const el = document.createElement('div');
       el.className = `toast ${type}`;
-      el.innerHTML = `<span style="font-size:16px;flex-shrink:0">${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+      el.innerHTML = `<span style="font-size:16px;flex-shrink:0">${icons[type]||'â„¹'}</span><span>${msg}</span>`;
       const container = document.getElementById('toast-container');
       container.appendChild(el);
       setTimeout(() => {
@@ -1039,12 +1039,12 @@
       const btn = document.getElementById('btnSubmitOrder');
       if (context === 'brief') {
         title.textContent = 'Download Brief';
-        sub.textContent = 'Masukkan info kamu — brief estimasi akan otomatis terunduh setelah submit.';
+        sub.textContent = 'Masukkan info kamu â€” brief estimasi akan otomatis terunduh setelah submit.';
         btn.textContent = 'Submit & Download Brief';
       } else if (context === 'wa') {
         title.textContent = 'Hampir Selesai!';
         sub.textContent = 'Masukkan info kamu supaya tim kami bisa langsung follow up estimasi ini.';
-        btn.textContent = 'Lanjut ke WhatsApp →';
+        btn.textContent = 'Lanjut ke WhatsApp â†’';
       } else {
         title.textContent = 'Mulai Project';
         sub.textContent = 'Isi brief di bawah, tim kami akan segera merespon via WhatsApp.';
@@ -1135,7 +1135,7 @@
     });
 
     // =============================================================================
-    // SHOP — Load & Functionality
+    // SHOP â€” Load & Functionality
     // =============================================================================
     let shopData = [];
     let activeShopCat = 'Semua';
@@ -1412,7 +1412,7 @@
       const wrap = document.getElementById('portfolio-brand-pills');
       if (!wrap) return;
       // kumpulkan brand unik yang ada di pfData
-      const brandMap = new Map(); // slug → {nama, url}
+      const brandMap = new Map(); // slug â†’ {nama, url}
       pfData.forEach(p => {
         (p.brand_slugs || []).forEach(slug => {
           if (!brandMap.has(slug)) {
@@ -1443,7 +1443,7 @@
       if (slug) {
         history.replaceState({ page: 'portfolio', brand: slug }, '', '/portfolio?brand=' + encodeURIComponent(slug));
         _setMeta({
-          title: `Portfolio ${brandName} — Lacos Indonesia`,
+          title: `Portfolio ${brandName} â€” Lacos Indonesia`,
           desc: `Karya signage dan branding Lacos untuk ${brandName}. Produksi NEON BOX, signage, dan interior premium.`,
           url: 'https://lacosindonesia.com/portfolio?brand=' + encodeURIComponent(slug),
         });
@@ -1621,15 +1621,15 @@
       document.getElementById('article-title-display').textContent = a.judul;
       document.getElementById('article-cat-display').textContent = a.kategori || 'Artikel';
 
-      // Reading time akurat — hitung dari jumlah kata (200 wpm)
+      // Reading time akurat â€” hitung dari jumlah kata (200 wpm)
       const wordCount = ((a.konten || '') + ' ' + (a.ringkasan || '')).trim().split(/\s+/).filter(Boolean).length;
       const readMin = Math.max(1, Math.round(wordCount / 200));
       document.getElementById('article-date-display').textContent = a.published_at
-        ? new Date(a.published_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + ' • ' + readMin + ' Menit Baca'
+        ? new Date(a.published_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + ' â€¢ ' + readMin + ' Menit Baca'
         : readMin + ' Menit Baca';
 
       const _shareUrl = window.location.href;
-      const _shareTitle = a.judul + ' — LACOS Indonesia';
+      const _shareTitle = a.judul + ' â€” LACOS Indonesia';
       document.getElementById('btn-share-wa').onclick = () =>
         window.open(`https://wa.me/?text=${encodeURIComponent(_shareTitle + ' ' + _shareUrl)}`, '_blank');
       document.getElementById('fs-wa').href = `https://wa.me/?text=${encodeURIComponent(_shareTitle + ' ' + _shareUrl)}`;
@@ -1645,15 +1645,15 @@
           : `<img src="${escHtml(a.foto_cover)}" style="width:100%;max-height:420px;border-radius:0;margin-bottom:36px;object-fit:cover;" alt="${escHtml(a.judul)}">`;
       }
       if (a.ringkasan) html += `<p style="font-size:21px;margin-bottom:28px;color:var(--white);font-weight:500;">${escHtml(a.ringkasan)}</p>`;
-      // Konten selalu lewat markdownToHtml (escape-first + safe link) — bukan marked,
+      // Konten selalu lewat markdownToHtml (escape-first + safe link) â€” bukan marked,
       // yang tidak mensanitasi raw HTML. Konten artikel adalah markdown murni.
       if (a.konten) html += markdownToHtml(a.konten);
       // CTA di bawah artikel
       html += `<div style="margin-top:56px;padding:36px;background:linear-gradient(135deg,var(--red),#8b181a);border-radius:16px;text-align:center;">
         <p style="font-size:13px;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,0.7);margin-bottom:10px;">Masih ada pertanyaan soal ini?</p>
         <h3 style="font-size:26px;font-weight:700;color:#fff;margin-bottom:12px;line-height:1.3;text-transform:none;">Tanya Langsung ke Tim Produksi</h3>
-        <p style="color:rgba(255,255,255,0.85);margin-bottom:28px;font-size:15px;">Yang balas bukan CS template — orang yang tiap hari motong akrilik dan masang neon box di Madiun.</p>
-        <a href="https://wa.me/6281803390888?text=${encodeURIComponent('Halo LACOS, saya baru baca artikel "' + a.judul + '" — mau tanya lebih lanjut.')}"
+        <p style="color:rgba(255,255,255,0.85);margin-bottom:28px;font-size:15px;">Yang balas bukan CS template â€” orang yang tiap hari motong akrilik dan masang neon box di Madiun.</p>
+        <a href="https://wa.me/6281803390888?text=${encodeURIComponent('Halo LACOS, saya baru baca artikel "' + a.judul + '" â€” mau tanya lebih lanjut.')}"
            target="_blank" rel="noopener"
            style="display:inline-block;background:#fff;color:var(--red);font-weight:700;font-size:15px;padding:14px 32px;border-radius:50px;text-decoration:none;">
           Chat WhatsApp Sekarang
@@ -1661,7 +1661,7 @@
       </div>`;
       document.getElementById('article-body-display').innerHTML = html;
 
-      // Related articles — prioritaskan kategori sama
+      // Related articles â€” prioritaskan kategori sama
       const sidebar = document.getElementById('article-sidebar-popular');
       if (sidebar) {
         const sameKat = mediaData.filter(x => x.id !== a.id && x.kategori === a.kategori);
@@ -1682,12 +1682,12 @@
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
-    // Hanya izinkan skema URL aman untuk href link — blokir javascript:, data:, dll.
+    // Hanya izinkan skema URL aman untuk href link â€” blokir javascript:, data:, dll.
     function safeHref(url) {
       const u = String(url || '').trim();
       return /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
     }
-    // Markdown → HTML aman. Escape `<>&` DULU (baris 1: raw HTML jadi teks inert),
+    // Markdown â†’ HTML aman. Escape `<>&` DULU (baris 1: raw HTML jadi teks inert),
     // baru transform markdown. Link di-sanitize via safeHref. Konten artikel = markdown
     // murni, jadi ini setara dengan renderer server ([[catchall]].js) & media/article.html.
     function markdownToHtml(md) {
@@ -1727,7 +1727,7 @@
         });
         msg.style.display = 'block';
         if (res.ok) {
-          msg.style.color = '#fff'; msg.textContent = '✓ Berhasil! Kami akan kirim update terbaru ke email kamu.';
+          msg.style.color = '#fff'; msg.textContent = 'âœ“ Berhasil! Kami akan kirim update terbaru ke email kamu.';
           emailEl.value = '';
         } else {
           msg.style.color = '#ffcccc'; msg.textContent = 'Email tidak valid, coba lagi.';
@@ -1777,7 +1777,7 @@
       } catch { }
     }
 
-    // Re-check video source on resize (portrait ↔ landscape)
+    // Re-check video source on resize (portrait â†” landscape)
     let _heroResizeT;
     window.addEventListener('resize', () => {
       clearTimeout(_heroResizeT);
@@ -1863,7 +1863,7 @@
 
     async function downloadBriefAndOrder() {
       if (!selProd || !selVar) { showToast('Harap pilih produk dan varian di Simulator terlebih dahulu.', 'warning'); return; }
-      if (document.getElementById('total').innerText === 'Rp —') {
+      if (document.getElementById('total').innerText === 'Rp â€”') {
         showToast('Masukkan dimensi terlebih dahulu untuk menghitung estimasi.', 'warning');
         return;
       }
@@ -1872,14 +1872,14 @@
       openModal('brief');
     }
 
-    // ─── PDF TEMPLATE ENGINE ──────────────────────────────────────────────────
+    // â”€â”€â”€ PDF TEMPLATE ENGINE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const _PDF_DEFAULT_TEMPLATES = {
       brief: `<div style="background:#070707;color:#ffffff;width:800px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;padding-bottom:40px;">
   <div style="background:#121212;color:#fff;padding:40px 40px 80px 40px;border-bottom-left-radius:40px;border-bottom-right-radius:40px;position:relative;border-bottom:1px solid #333;">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;">
       <div>
         <h1 style="color:#fff;font-size:46px;margin:0;line-height:1;font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;">Production<br>Blueprint</h1>
-        <p style="color:#aaa;font-size:14px;margin-top:12px;max-width:300px;line-height:1.5;">LACOS — Premium Manufacturing Platform. Presisi, Kualitas, dan Kreativitas Tanpa Batas.</p>
+        <p style="color:#aaa;font-size:14px;margin-top:12px;max-width:300px;line-height:1.5;">LACOS â€” Premium Manufacturing Platform. Presisi, Kualitas, dan Kreativitas Tanpa Batas.</p>
       </div>
       <div><img src="https://i.imgur.com/Rshbnt1.png" alt="LACOS Logo" style="height:40px;object-fit:contain;"></div>
     </div>
@@ -2058,16 +2058,16 @@
       pdf.save(filename || `LACOS_${type}_${Date.now()}.pdf`);
       container.innerHTML = '';
     }
-    // ─── END PDF TEMPLATE ENGINE ──────────────────────────────────────────────
+    // â”€â”€â”€ END PDF TEMPLATE ENGINE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     async function _doDownloadBrief() {
       const model = _currentPricingModel();
       const isNeon = model === 'neon', isLetter = model === 'letter', isPcs = model === 'pcs';
 
       const activeCard = document.querySelector('#template-grid .template-card.active');
-      const prodName = activeCard ? activeCard.querySelector('h4').innerText : '—';
+      const prodName = activeCard ? activeCard.querySelector('h4').innerText : 'â€”';
       const varSelect = document.getElementById('sim-variant');
-      const varText = varSelect.options[varSelect.selectedIndex]?.text || '—';
+      const varText = varSelect.options[varSelect.selectedIndex]?.text || 'â€”';
 
       const finParts = [];
       document.querySelectorAll('#sim-option-groups .option-card.active').forEach(card => {
@@ -2083,14 +2083,14 @@
 
       if (isNeon) {
         rows.push({ label: 'Mode', value: _neonMode === 'logo' ? 'Logo / Custom' : 'Teks' });
-        if (_neonMode === 'text') rows.push({ label: 'Teks', value: document.getElementById('neon-text')?.value || '—' });
+        if (_neonMode === 'text') rows.push({ label: 'Teks', value: document.getElementById('neon-text')?.value || 'â€”' });
         rows.push({ label: 'Dimensi', value: `${_neonLastW} cm \xd7 ${_neonLastH} cm` });
         rows.push({ label: 'Panjang LED', value: (_neonLastLedCm / 100).toFixed(2) + ' m' });
         rows.push({ label: 'Backboard', value: _neonBackboard === 'contour' ? 'Contour' : 'Kotak' });
         if (finText !== 'Tanpa Finishing') rows.push({ label: 'Finishing', value: finText });
       } else if (isLetter) {
         _letterRows.filter(r => r.text.trim()).forEach((r, i) => {
-          rows.push({ label: `Baris ${i + 1}`, value: `"${r.text.trim()}" — ${r.tinggi || '?'} cm` });
+          rows.push({ label: `Baris ${i + 1}`, value: `"${r.text.trim()}" â€” ${r.tinggi || '?'} cm` });
         });
         const totalHuruf = _letterRows.reduce((s, r) => s + r.text.replace(/[ ,\-:.]/g, '').length, 0);
         rows.push({ label: 'Jumlah Huruf', value: totalHuruf + ' huruf' });
@@ -2129,12 +2129,12 @@
     let catProd = [], selProd = null, selVar = null, selCat = null;
 
     // =============================================================================
-    // NEON BOX — font-path tracing calculator
+    // NEON BOX â€” font-path tracing calculator
     // =============================================================================
-    // outlineDivisor: opentype path length / outlineDivisor ≈ LED centerline
-    // Script outline fonts: path traces outer+inner stroke → /4 (empiris: 4.6m → 2.3m)
-    // Sans thin outline fonts: stroke lebih sederhana → /2
-    // outlineDivisor: outline font traces kedua sisi stroke → /2 ≈ centerline LED
+    // outlineDivisor: opentype path length / outlineDivisor â‰ˆ LED centerline
+    // Script outline fonts: path traces outer+inner stroke â†’ /4 (empiris: 4.6m â†’ 2.3m)
+    // Sans thin outline fonts: stroke lebih sederhana â†’ /2
+    // outlineDivisor: outline font traces kedua sisi stroke â†’ /2 â‰ˆ centerline LED
     // Dikalibrasi empiris dari path tracing aktual (TTF glyph outline)
     const NEON_FONTS = [
       { key: 'Sacramento',    label: 'Sacramento',    type: 'script', weight: '400', sample: 'Sacramento',    lineHeight: 0.82 },
@@ -2279,7 +2279,7 @@
           </div>
           <div id="neon-text-section" style="display:${_neonMode==='text'?'block':'none'}">
             <label style="font-size:13px;margin-bottom:6px;display:block;">Teks NEON BOX <span style="font-size:11px;color:var(--gray-muted);font-weight:400">(Enter untuk baris ke-2)</span></label>
-            <textarea id="neon-text" placeholder="Ketik tulisan di sini…" rows="2" maxlength="120"
+            <textarea id="neon-text" placeholder="Ketik tulisan di siniâ€¦" rows="2" maxlength="120"
               oninput="updateNeonPreview();liveCalc();"
               onkeydown="if(event.key==='Enter'&&this.value.split('\n').length>=2)event.preventDefault();"
               style="font-size:15px;resize:none;line-height:1.5;"></textarea>
@@ -2309,19 +2309,19 @@
               ondragleave="this.classList.remove('dragover')"
               ondrop="neonLogoDrop(event)">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              <p id="neon-logo-drop-label"><span>Upload file</span> atau drag &amp; drop<br><span style="font-size:11px;opacity:.6;">PNG · SVG</span></p>
+              <p id="neon-logo-drop-label"><span>Upload file</span> atau drag &amp; drop<br><span style="font-size:11px;opacity:.6;">PNG Â· SVG</span></p>
             </div>
             <input type="file" id="neon-logo-input" accept=".png,.svg,image/png,image/svg+xml" style="display:none" onchange="neonLogoFileChange(event)">
 
             <div id="neon-logo-controls" style="display:none">
               <div id="neon-logo-est-badge" style="display:none;margin-bottom:8px;">
-                <span class="neon-est-badge">Estimasi — upload SVG untuk hasil akurat</span>
+                <span class="neon-est-badge">Estimasi â€” upload SVG untuk hasil akurat</span>
               </div>
               <div class="neon-logo-size">
                 <label>Lebar</label>
                 <input type="number" id="neon-logo-w" value="30" min="5" max="500" style="max-width:80px"
                   oninput="neonLogoSizeChange('w')"> cm
-                <span class="lock-icon">🔗</span>
+                <span class="lock-icon">ðŸ”—</span>
                 <label>Tinggi</label>
                 <input type="number" id="neon-logo-h" value="30" min="5" max="500" style="max-width:80px"
                   oninput="neonLogoSizeChange('h')"> cm
@@ -2388,7 +2388,7 @@
           const vb = svgEl?.getAttribute('viewBox')?.split(/\s+/).map(Number);
           const vbW = vb?.[2] || parseFloat(svgEl?.getAttribute('width')) || 100;
           const vbH = vb?.[3] || parseFloat(svgEl?.getAttribute('height')) || 100;
-          // Paksa width/height jika tidak ada — inline SVG tanpa ini collapse ke 0x0
+          // Paksa width/height jika tidak ada â€” inline SVG tanpa ini collapse ke 0x0
           if (svgEl && !svgEl.getAttribute('width'))  svgEl.setAttribute('width',  vbW);
           if (svgEl && !svgEl.getAttribute('height')) svgEl.setAttribute('height', vbH);
           const ar = vbW / vbH;
@@ -2471,7 +2471,7 @@
         });
         return (totalLen * scale) / 1; // divisor=1 untuk logo (monoline)
       } else {
-        // PNG: perimeter estimate × complexity factor
+        // PNG: perimeter estimate Ã— complexity factor
         return (w + h) * 2 * 1.3;
       }
     }
@@ -2574,10 +2574,10 @@
           borderRadius: '4px',
         });
       } else {
-        // Contour: SVG blob filter — per-element padded rects merged via blur+threshold
+        // Contour: SVG blob filter â€” per-element padded rects merged via blur+threshold
         const box = document.getElementById('neon-preview-box');
         const bw = box.clientWidth, bh = box.clientHeight;
-        const sd = Math.max(padX, padY) * 0.55; // blur stdDeviation ≈ half padding
+        const sd = Math.max(padX, padY) * 0.55; // blur stdDeviation â‰ˆ half padding
         const rectsHtml = bboxes.map(b => {
           const ew = b.right - b.left, eh = b.bottom - b.top;
           const epx = ew * 5 / wCm, epy = eh * 5 / hCm;
@@ -2707,7 +2707,7 @@
       const hpc = _getHargaPerCm();
       if (!count) return '';
       if (!t) return `${count} huruf`;
-      return `${count} huruf × ${t} cm${hpc ? ' = ' + rupiah(count * t * hpc) : ''}`;
+      return `${count} huruf Ã— ${t} cm${hpc ? ' = ' + rupiah(count * t * hpc) : ''}`;
     }
     function renderLetterRows() {
       const container = document.getElementById('letter-rows-container');
@@ -2722,7 +2722,7 @@
               oninput="onLetterRowInput(${i},'tinggi',this.value)"
               style="width:70px;padding:6px 10px;font-size:13px;">
             ${_letterRows.length > 1
-              ? `<button onclick="removeLetterRow(${i})" title="Hapus" style="background:transparent;border:none;color:var(--gray-muted);font-size:20px;line-height:1;cursor:pointer;padding:0 2px;flex-shrink:0;">×</button>`
+              ? `<button onclick="removeLetterRow(${i})" title="Hapus" style="background:transparent;border:none;color:var(--gray-muted);font-size:20px;line-height:1;cursor:pointer;padding:0 2px;flex-shrink:0;">Ã—</button>`
               : `<div style="width:24px;flex-shrink:0;"></div>`}
           </div>
           <div id="letter-row-info-${i}" style="font-size:12px;color:var(--gray-muted);margin-top:4px;min-height:16px;">${_letterRowInfo(row)}</div>
@@ -2786,7 +2786,7 @@
       if (bbRow) bbRow.style.display = 'none';
       ['total', 'bd-luas', 'bd-qty', 'bd-tinggi', 'bd-jumlah-huruf', 'base', 'finish', 'bd-sub'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.innerText = id === 'total' ? 'Rp —' : '—';
+        if (el) el.innerText = id === 'total' ? 'Rp â€”' : 'â€”';
       });
       document.getElementById('bd-finishing-list').innerHTML = '';
       document.getElementById('bd-row-total').style.display = 'none';
@@ -2814,7 +2814,7 @@
       if (model === 'neon') { hint.style.display = 'none'; return; }
       if (model === 'pcs') hint.textContent = rupiah(v.harga_per_pcs || 0) + ' / pcs';
       else if (model === 'letter') hint.textContent = rupiah(v.harga_per_m2 || 0) + ' / cm / huruf';
-      else hint.textContent = rupiah(v.harga_per_m2 || 0) + ' / m²';
+      else hint.textContent = rupiah(v.harga_per_m2 || 0) + ' / mÂ²';
       hint.style.display = '';
     }
 
@@ -2860,10 +2860,10 @@
       // Finishing: kosong untuk letter, normal untuk lainnya
       const prodFinishing = p?.finishing || [];
       const fSel = document.getElementById('finishing');
-      fSel.innerHTML = '<option value="">— Tanpa Finishing —</option>';
+      fSel.innerHTML = '<option value="">â€” Tanpa Finishing â€”</option>';
       prodFinishing.forEach(f => {
         const o = document.createElement('option'); o.value = f.id;
-        o.textContent = f.nama + ' (+' + rupiah(f.harga_per_m2) + '/m²)';
+        o.textContent = f.nama + ' (+' + rupiah(f.harga_per_m2) + '/mÂ²)';
         fSel.appendChild(o);
       });
       clearPreview();
@@ -2882,10 +2882,10 @@
       if (p && p.variants && p.variants.length) {
         p.variants.forEach(v => {
           const o = document.createElement('option'); o.value = v.id;
-          if (isPcs)         o.textContent = v.nama + ' — ' + rupiah(v.harga_per_pcs || 0) + '/pcs' + (v.min_order > 1 ? ` · min. ${v.min_order}` : '');
-          else if (isLetter) o.textContent = v.nama + ' — ' + rupiah(v.harga_per_m2 || 0) + '/cm';
-          else if (isNeon)   o.textContent = v.nama + ' — ' + rupiah(v.harga_per_pcs || 0) + '/cm strip';
-          else               o.textContent = v.nama + ' — ' + rupiah(v.harga_per_m2 || 0) + '/m²';
+          if (isPcs)         o.textContent = v.nama + ' â€” ' + rupiah(v.harga_per_pcs || 0) + '/pcs' + (v.min_order > 1 ? ` Â· min. ${v.min_order}` : '');
+          else if (isLetter) o.textContent = v.nama + ' â€” ' + rupiah(v.harga_per_m2 || 0) + '/cm';
+          else if (isNeon)   o.textContent = v.nama + ' â€” ' + rupiah(v.harga_per_pcs || 0) + '/cm strip';
+          else               o.textContent = v.nama + ' â€” ' + rupiah(v.harga_per_m2 || 0) + '/mÂ²';
           vSel.appendChild(o);
         });
         selVar = p.variants[0].id;
@@ -2898,7 +2898,7 @@
       } else { vField.style.display = 'none'; }
       _showRateHint();
     }
-    // ── Option Groups ─────────────────────────────────────────────────────────
+    // â”€â”€ Option Groups â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     function renderOptionGroups(groups, pricingModel) {
       const container = document.getElementById('sim-option-groups');
       container.innerHTML = '';
@@ -2930,7 +2930,7 @@
             if (pricingModel === 'letter') letterAutoSelected = true;
           }
           if (isSwatches && opt.color_hex) {
-            card.title = opt.nama + (opt.harga_per_m2 > 0 ? ' (+' + rupiah(opt.harga_per_m2) + '/m²)' : '') + (opt.price_flat > 0 ? ' (+' + rupiah(opt.price_flat) + ')' : '');
+            card.title = opt.nama + (opt.harga_per_m2 > 0 ? ' (+' + rupiah(opt.harga_per_m2) + '/mÂ²)' : '') + (opt.price_flat > 0 ? ' (+' + rupiah(opt.price_flat) + ')' : '');
             card.dataset.colorHex = opt.color_hex;
             card.innerHTML = `<span class="swatch-dot" style="background:${opt.color_hex}"></span>`;
           } else {
@@ -2940,7 +2940,7 @@
                 addTxt = opt.harga_per_m2 > 0 ? `<span class="opt-price">${rupiah(opt.harga_per_m2)}/cm</span>` : '';
               } else {
                 if (opt.price_flat > 0) addTxt += `<span class="opt-price">+${rupiah(opt.price_flat)}</span>`;
-                if (opt.harga_per_m2 > 0) addTxt += `<span class="opt-price">+${rupiah(opt.harga_per_m2)}/m²</span>`;
+                if (opt.harga_per_m2 > 0) addTxt += `<span class="opt-price">+${rupiah(opt.harga_per_m2)}/mÂ²</span>`;
                 if (!addTxt) addTxt = '<span class="opt-price" style="color:#666">Termasuk</span>';
               }
             }
@@ -3014,10 +3014,10 @@
       if (img) img.src = '';
     }
 
-    // ── Isometric Configurator ──────────────────────────────────────────────────
+    // â”€â”€ Isometric Configurator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     let _cfgAnchor = null;
 
-    // Darken hex color by ratio 0–1
+    // Darken hex color by ratio 0â€“1
     function _darken(hex, ratio) {
       let c = (hex || '#888888').replace('#','');
       if (c.length === 3) c = c.split('').map(x=>x+x).join('');
@@ -3033,7 +3033,7 @@
       return (parseInt(c.slice(0,2),16) + parseInt(c.slice(2,4),16) + parseInt(c.slice(4,6),16)) / 3 > 128;
     }
 
-    // ── Main isometric render ──────────────────────────────────────────────────
+    // â”€â”€ Main isometric render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // opts: { faceToken, returnMaterial, returnColor, twoSided,
     //         designImg, finishingType, mountingType }
     // faceToken: '__akrilik__' | '__backlite__' | '#rrggbb'
@@ -3054,7 +3054,7 @@
       const isoF = (x,y)   => ({ x: x*C30,       y: x*0.5-y });
       const iso  = (x,y,z) => ({ x: (x+z)*C30,   y: (x-z)*0.5-y });
 
-      // Pass 1 — scale from front face only
+      // Pass 1 â€” scale from front face only
       const fPts = [isoF(0,0), isoF(wCm,0), isoF(wCm,hCm), isoF(0,hCm)];
       const fMinX = Math.min(...fPts.map(p=>p.x)), fMaxX = Math.max(...fPts.map(p=>p.x));
       const fMinY = Math.min(...fPts.map(p=>p.y)), fMaxY = Math.max(...fPts.map(p=>p.y));
@@ -3062,11 +3062,11 @@
       const needHW  = mountingType && mountingType !== 'wall';
       const sfactor = needHW ? 0.68 : 0.78;
       const scaleF  = Math.min((VW-2*pad)/(fMaxX-fMinX), (VH-2*pad)/(fMaxY-fMinY)) * sfactor;
-      // Fixed pixel depth → D_cm
+      // Fixed pixel depth â†’ D_cm
       const zMag = Math.sqrt(C30*C30 + 0.25);
       const D_cm = TARGET_DEPTH_PX / (scaleF * zMag);
 
-      // Pass 2 — full bounding box with depth
+      // Pass 2 â€” full bounding box with depth
       const A=iso(0,0,0), B=iso(wCm,0,0), C=iso(wCm,hCm,0), Dv=iso(0,hCm,0);
       const F=iso(wCm,0,D_cm), G=iso(wCm,hCm,D_cm), H=iso(0,hCm,D_cm);
       const allPts = [A,B,C,Dv,F,G,H];
@@ -3094,7 +3094,7 @@
       const top     = `${ps(Dv)} ${ps(C)} ${ps(G)} ${ps(H)}`;
       const backRim = `${ps(H)} ${ps(G)} ${ps(F)}`;
 
-      // ── Front face gradient ──────────────────────────────────────────────────
+      // â”€â”€ Front face gradient â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       let faceDefs = '', frontFill = '', frontExtras = '';
       let strokeFront = '#aaaaaa';
 
@@ -3106,7 +3106,7 @@
           <stop offset="100%" stop-color="#d0d0d0"/>
         </linearGradient>`;
         frontFill = 'url(#cfgFG)';
-        // Specular highlight line along top edge (Dv → C)
+        // Specular highlight line along top edge (Dv â†’ C)
         frontExtras = `<line x1="${sDv.x.toFixed(1)}" y1="${sDv.y.toFixed(1)}" x2="${sC.x.toFixed(1)}" y2="${sC.y.toFixed(1)}" stroke="rgba(255,255,255,0.85)" stroke-width="2.5"/>`;
       } else if (faceToken === '__backlite__') {
         strokeFront = '#c0a860';
@@ -3125,7 +3125,7 @@
         frontFill = 'url(#cfgFG)';
       }
 
-      // ── Return / right face gradient ─────────────────────────────────────────
+      // â”€â”€ Return / right face gradient â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       let retDefs = '', rightFill = '';
       const rm = returnMaterial.toLowerCase();
       const strokeRet = _darken(returnColor, 0.38);
@@ -3194,7 +3194,7 @@
       else                                                     topColor = _darken(returnColor, 0.10);
       const rimAlpha = _isLight(returnColor) ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.12)';
 
-      // ── 2-Sisi back rim glow ─────────────────────────────────────────────────
+      // â”€â”€ 2-Sisi back rim glow â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       let twoSidedSvg = '';
       if (twoSided) {
         const glowCol = faceToken === '__backlite__' ? '#fff4c0' : '#ddeeff';
@@ -3203,7 +3203,7 @@
           <polyline points="${backRim}" fill="none" stroke="${glowCol}" stroke-width="3"  stroke-opacity="0.70" stroke-linecap="round"/>`;
       }
 
-      // ── Design image / CTA overlay ───────────────────────────────────────────
+      // â”€â”€ Design image / CTA overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       const W_img  = wCm * C30 * scale;
       const H_img  = hCm * scale;
       const shear  = (0.5 / C30).toFixed(4);
@@ -3231,13 +3231,13 @@
           <defs><clipPath id="cfgFC"><polygon points="${front}"/></clipPath></defs>
           <text x="${cx}" y="${(parseFloat(cy)-9).toFixed(1)}" text-anchor="middle"
             fill="rgba(128,128,128,0.45)" font-size="13" font-family="sans-serif"
-            clip-path="url(#cfgFC)">↑ Upload desain</text>
+            clip-path="url(#cfgFC)">â†‘ Upload desain</text>
           <text x="${cx}" y="${(parseFloat(cy)+11).toFixed(1)}" text-anchor="middle"
             fill="rgba(128,128,128,0.32)" font-size="10.5" font-family="sans-serif"
             clip-path="url(#cfgFC)">untuk preview mockup</text>`;
       }
 
-      // ── Mounting hardware ────────────────────────────────────────────────────
+      // â”€â”€ Mounting hardware â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       let mountBefore = '', mountAfter = '';
       const bc = { x:(sA.x+sB.x)/2, y:(sA.y+sB.y)/2 }; // bottom-center of front face
 
@@ -3307,7 +3307,7 @@
     }
 
     function updateCfgPreview() {
-      // [PREVIEW DISABLED] Isometric 3D preview — in development, re-enable when ready
+      // [PREVIEW DISABLED] Isometric 3D preview â€” in development, re-enable when ready
       const _previewDisabled = true;
       if (_previewDisabled) {
         const container = document.getElementById('cfg-preview');
@@ -3376,7 +3376,7 @@
           else if (nama.includes('sticker') || nama.includes('cutting') || nama.includes('stiker')) finishingType = 'sticker_cut';
         }
 
-        // Mounting type — group: "Penempatan" or similar
+        // Mounting type â€” group: "Penempatan" or similar
         if (grp.includes('penempatan') || grp.includes('mounting') || grp.includes('pasang') || grp.includes('pemasangan')) {
           if      (nama.includes('gantung'))                             mountingType = 'gantung';
           else if (nama.includes('bendera'))                             mountingType = 'bendera';
@@ -3392,7 +3392,7 @@
         designImg: imgDesignBase64,
         finishingType, mountingType,
       });
-      document.getElementById('cfg-label').textContent = `${wc} × ${hc} cm`;
+      document.getElementById('cfg-label').textContent = `${wc} Ã— ${hc} cm`;
     }
 
     function updateCfgOverlays() {
@@ -3412,7 +3412,7 @@
       if (typeof gtag !== 'undefined') gtag('event', 'qualify_lead', { method: 'wa_estimate' });
       const p = catProd.find(x => x.id === selProd);
       const v = p?.variants?.find(x => x.id === selVar);
-      const prodName = p?.nama || '—';
+      const prodName = p?.nama || 'â€”';
       const varName = v?.nama || '';
       const totalEl = document.getElementById('total').innerText;
       const model = _currentPricingModel();
@@ -3425,25 +3425,25 @@
       } else if (isLetter) {
         const totalHuruf = _letterRows.reduce((s, r) => s + r.text.replace(/[ ,\-:.]/g,'').length, 0);
         const lines = _letterRows.filter(r => r.text.trim()).map(r => `${r.text.trim()} (${parseFloat(r.tinggi)||0} cm)`).join(', ');
-        dimInfo = `${totalHuruf} huruf — ${lines}`;
+        dimInfo = `${totalHuruf} huruf â€” ${lines}`;
       } else if (isNeon) {
-        const nText = document.getElementById('neon-text')?.value || '—';
+        const nText = document.getElementById('neon-text')?.value || 'â€”';
         const nH    = document.getElementById('neon-height')?.value || '?';
         const nFont = NEON_FONTS.find(x => x.key === _neonFontKey)?.label || _neonFontKey;
         const meterEl = document.getElementById('bd-neon-meter');
-        dimInfo = `"${nText}" — tinggi ${nH} cm, font ${nFont}`;
-        if (meterEl && meterEl.textContent && meterEl.textContent !== '—') extraInfo += `\nPanjang LED: ${meterEl.textContent.split(' ')[0]} m`;
+        dimInfo = `"${nText}" â€” tinggi ${nH} cm, font ${nFont}`;
+        if (meterEl && meterEl.textContent && meterEl.textContent !== 'â€”') extraInfo += `\nPanjang LED: ${meterEl.textContent.split(' ')[0]} m`;
       } else {
-        dimInfo = `${document.getElementById('width').value || '?'} × ${document.getElementById('height').value || '?'} cm`;
+        dimInfo = `${document.getElementById('width').value || '?'} Ã— ${document.getElementById('height').value || '?'} cm`;
         const luasEl = document.getElementById('bd-luas')?.innerText;
-        if (luasEl && luasEl !== '—') extraInfo += `\nLuas: ${luasEl}`;
+        if (luasEl && luasEl !== 'â€”') extraInfo += `\nLuas: ${luasEl}`;
       }
       const opts = [...document.querySelectorAll('#sim-option-groups .option-card.active')]
         .filter(c => c.dataset.isNone !== '1')
         .map(c => c.querySelector('.opt-name')?.innerText || c.title || '')
         .filter(Boolean).join(', ');
       const deepLink = _buildDeepLink();
-      _pendingWaMsg = `Halo LACOS 👋\n\nSaya tertarik order:\n*${prodName}*${varName ? '\nJenis: ' + varName : ''}\nUkuran: ${dimInfo}${extraInfo}${opts ? '\nSpesifikasi: ' + opts : ''}\nEstimasi harga: *${totalEl}*\n\nCek detail estimasi saya: ${deepLink}\n\nMohon info lebih lanjut. Terima kasih!`;
+      _pendingWaMsg = `Halo LACOS ðŸ‘‹\n\nSaya tertarik order:\n*${prodName}*${varName ? '\nJenis: ' + varName : ''}\nUkuran: ${dimInfo}${extraInfo}${opts ? '\nSpesifikasi: ' + opts : ''}\nEstimasi harga: *${totalEl}*\n\nCek detail estimasi saya: ${deepLink}\n\nMohon info lebih lanjut. Terima kasih!`;
       openModal('wa');
     }
 
@@ -3647,18 +3647,18 @@
           const tinggiVal = result.breakdown?.tinggi;
           const tinggiRow = document.getElementById('bd-row-tinggi');
           if (tinggiVal != null && tinggiRow) {
-            document.getElementById('bd-tinggi').innerText = tinggiVal + ' cm·huruf';
+            document.getElementById('bd-tinggi').innerText = tinggiVal + ' cmÂ·huruf';
           } else if (tinggiRow) {
             tinggiRow.style.display = 'none';
           }
           document.getElementById('bd-jumlah-huruf').innerText = totalHuruf + ' huruf total';
         } else {
-          document.getElementById('bd-luas').innerText = Number(result.luas_m2).toFixed(2) + ' m²';
+          document.getElementById('bd-luas').innerText = Number(result.luas_m2).toFixed(2) + ' mÂ²';
           const finList = result.breakdown?.finishing_list || [];
           const finContainer = document.getElementById('bd-finishing-list');
           if (finContainer) {
             finContainer.innerHTML = finList.length
-              ? finList.map(f => `<div class="breakdown-row" data-fin-id="${f.id}"><span>${f.nama}</span><strong>${f.calculated_price > 0 ? '—' : 'Termasuk'}</strong></div>`).join('')
+              ? finList.map(f => `<div class="breakdown-row" data-fin-id="${f.id}"><span>${f.nama}</span><strong>${f.calculated_price > 0 ? 'â€”' : 'Termasuk'}</strong></div>`).join('')
               : '';
             finList.forEach((f, i) => {
               if (f.calculated_price <= 0) return;
@@ -3680,7 +3680,7 @@
     // (These function declarations appear after the originals, so they win.)
     // =============================================================================
 
-    // SPA stubs — goPage/goBack/openArticle/openProductDetail no longer navigate DOM
+    // SPA stubs â€” goPage/goBack/openArticle/openProductDetail no longer navigate DOM
     function goPage(id) {}
     function goBack() { history.back(); }
     function openArticle(slug) { location.href = '/media/' + encodeURIComponent(slug); }
