@@ -595,22 +595,39 @@
             const checklistFormHtml = canEditChecklist
               ? `<div class="od-check-add"><input class="inp" id="ck-new-input" placeholder="Tambah checklist..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div>`
               : '';
-            // ── Riwayat ──
-            const riwayatHtml = _ojTimeline.length ? _ojTimeline.map(t => {
+            // ── Riwayat / Activity Log Timeline ──
+            const riwayatHtml = _ojTimeline.length ? `<div class="act-timeline">${_ojTimeline.map(t => {
               const isRevisi = t.status_to === 'revision_requested';
-              const dot = isRevisi ? 'var(--warning)' : 'var(--success-bright)';
-              const at = new Date(t.created_at).toLocaleString('id-ID', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
-              return `<div style="padding:5px 0;border-bottom:1px solid var(--border)">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0">
-                  <span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0"></span>
-                  <span class="u-ellipsis u-t11 u-fw600 u-f1 u-min0">${esc(t.action||'Update')}</span>
-                  <span style="font-size:10px;color:var(--text3);padding:1px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_from))}</span>
-                  <span class="u-t10 u-text3 u-shrink0">→</span>
-                  <span style="font-size:10px;color:${isRevisi?'var(--warning)':'var(--success-bright)'};padding:1px 6px;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid var(--border);white-space:nowrap">${esc(stLabel(t.status_to))}</span>
+              const isLunas = t.status_to === 'lunas' || t.status_to === 'selesai';
+              const userNama = t.user_nama || 'System';
+              const initials = userNama.slice(0, 2).toUpperCase();
+              const at = new Date(t.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+              const actionTitle = t.action || (t.status_to ? 'Perubahan Status' : 'Aktivitas Order');
+              const avCls = isRevisi ? 'act-av is-revisi' : (isLunas ? 'act-av is-ok' : 'act-av');
+              const badgeCls = isRevisi ? 'act-st-badge st-to is-revisi' : 'act-st-badge st-to';
+              const noteCls = isRevisi ? 'act-note is-revisi' : 'act-note';
+
+              const flowHtml = (t.status_from || t.status_to) ? `
+                <div class="act-flow">
+                  ${t.status_from ? `<span class="act-st-badge">${esc(stLabel(t.status_from))}</span><span style="font-size:10px;color:var(--text3)">→</span>` : ''}
+                  <span class="${badgeCls}">${esc(stLabel(t.status_to))}</span>
+                </div>` : '';
+
+              const noteHtml = t.catatan ? `<div class="${noteCls}">${esc(t.catatan)}</div>` : '';
+
+              return `<div class="act-item">
+                <div class="${avCls}">${esc(initials)}</div>
+                <div class="act-head">
+                  <span class="act-user">${esc(userNama)}</span>
+                  <span class="act-time">${esc(at)}</span>
                 </div>
-                <div style="margin-left:15px;font-size:10px;color:var(--text3);margin-top:2px">${esc(t.user_nama||'—')} · ${esc(at)}${t.catatan?` · <span style="color:var(--warning)">${esc(t.catatan)}</span>`:''}</div>
+                <div class="act-body">
+                  <span>${esc(actionTitle)}</span>
+                  ${flowHtml}
+                  ${noteHtml}
+                </div>
               </div>`;
-            }).join('') : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada riwayat</div>`;
+            }).join('')}</div>` : `<div style="color:var(--text3);font-size:12px;padding:12px 0;text-align:center">Belum ada riwayat aktivitas</div>`;
             // ── Rail footer buttons ──
             const hintHtml = actHint
               ? `<div id="mo-ord-hint" style="font-size:10px;color:var(--warning)">${actHint}</div>`
