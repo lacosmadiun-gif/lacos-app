@@ -387,9 +387,10 @@
             let actLabel = '', actNext = '', actDisabled = false, actHint = '';
             let act2Label = '', act2Next = '', act2Kind = '';
             if (allowStatusAction) {
-              const _effRole = (_userRole === 'admin') ? 'cs' : _userRole;
+              const r = String(_userRole || '').toLowerCase();
+              const _effRole = (r === 'admin' || r === 'owner' || r === 'owner_admin' || r === 'customer service' || r === 'cs' || r === 'finance') ? 'cs' : r;
               const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
-              const roleMap = ORD_NEXT_MAP[_ordRoleKey] || {};
+              const roleMap = ORD_NEXT_MAP[_ordRoleKey] || ORD_NEXT_MAP[_effRole] || ORD_NEXT_MAP.cs || {};
               const nxt = roleMap[o.status];
               if (nxt) {
                 actLabel = nxt.label;

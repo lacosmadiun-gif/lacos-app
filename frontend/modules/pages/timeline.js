@@ -190,9 +190,10 @@
 
               // CASE A: Cross-Column Drag (Drag ke kolom lain)
               if (targetColKey && targetColKey !== sourceColKey) {
-                const _tlEffRole = (_userRole === 'admin') ? 'cs' : _userRole;
+                const r = String(_userRole || '').toLowerCase();
+                const _tlEffRole = (r === 'admin' || r === 'owner' || r === 'owner_admin' || r === 'customer service' || r === 'cs' || r === 'finance') ? 'cs' : r;
                 const _tlRoleKey = (_tlEffRole === 'cs' && order.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
-                const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[order.status];
+                const nxt = ((ORD_NEXT_MAP[_tlRoleKey] || ORD_NEXT_MAP[_tlEffRole] || ORD_NEXT_MAP.cs) || {})[order.status];
 
                 const targetColDef = TL_COLS.find(c => c.key === targetColKey);
                 const isValidNextStage = nxt && targetColDef && targetColDef.statuses.includes(nxt.next);
@@ -323,9 +324,10 @@
           }
 
           function _tlCardHtml(o, col, today) {
-            const _tlEffRole = (_userRole === 'admin') ? 'cs' : _userRole;
+            const r = String(_userRole || '').toLowerCase();
+            const _tlEffRole = (r === 'admin' || r === 'owner' || r === 'owner_admin' || r === 'customer service' || r === 'cs' || r === 'finance') ? 'cs' : r;
             const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
-            const nxt = (ORD_NEXT_MAP[_tlRoleKey] || {})[o.status];
+            const nxt = ((ORD_NEXT_MAP[_tlRoleKey] || ORD_NEXT_MAP[_tlEffRole] || ORD_NEXT_MAP.cs) || {})[o.status];
             const sm = ORD_ST[o.status] || ORD_ST.draft;
             const noteFlag = !!(o.has_catatan || (o.catatan && String(o.catatan).trim()));
             const taskCount = Number(o.task_count || o.tasks_count || 0);

@@ -164,7 +164,8 @@
           function showApp() {
             document.getElementById('app').style.display = 'flex';
             renderTopNav();
-            if (_userRole === 'admin' || _userRole === 'owner_admin' || _userRole === 'owner') {
+            const r = String(_userRole || '').toLowerCase();
+            if (r === 'admin' || r === 'owner_admin' || r === 'owner') {
               const el = document.getElementById('tb-dd-usermgr');
               if (el) el.style.display = '';
             }
