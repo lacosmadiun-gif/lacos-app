@@ -1612,7 +1612,7 @@
     .kcard[draggable="true"] { cursor: grab; user-select: none; }
     .kcard[draggable="true"]:active { cursor: grabbing; }
     .kcard:hover { border-color:var(--border2);transform:translateY(-1px);box-shadow:var(--shadow-md); }
-    .kcard.dragging { opacity:.4;border:2px dashed var(--accent);box-shadow:0 14px 32px rgba(0,0,0,.35);transform:scale(0.98); }
+    .kcard.dragging { display:none; }
     .kanban-col-body { transition:background 0.2s ease, box-shadow 0.2s ease; border-radius: var(--r); }
     .kanban-col-body.col-over { background:rgba(255,255,255,.025); box-shadow:inset 0 0 0 1.5px var(--accent-dim); }
     .kanban-placeholder { border:2px dashed var(--accent); border-radius:var(--r); background:var(--accent-dim); min-height:64px; margin-bottom:var(--space-9); transition:all 0.15s ease; pointer-events:none; }

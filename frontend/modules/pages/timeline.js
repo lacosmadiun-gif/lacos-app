@@ -134,7 +134,12 @@
             ev.dataTransfer.setData('text/plain', orderId);
             ev.dataTransfer.effectAllowed = 'move';
             if (el) {
-              el.classList.add('dragging');
+              const cardH = el.offsetHeight || 90;
+              const ph = _getPlaceholder(cardH);
+              el.parentNode.insertBefore(ph, el);
+              setTimeout(() => {
+                el.classList.add('dragging');
+              }, 0);
             }
           }
 
