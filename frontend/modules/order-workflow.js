@@ -57,6 +57,22 @@
       in_production: { label: 'Selesai Produksi', next: 'production_done' },
       installation_scheduled: { label: 'Pemasangan Selesai', next: 'installation_done' },
     },
+    admin: {
+      draft:                  { label: 'Konfirmasi Order',      next: 'confirmed' },
+      negotiation:            { label: 'Konfirmasi Order',      next: 'confirmed' },
+      confirmed:              { label: 'Mulai Desain',          next: 'design_in_progress' },
+      design_in_progress:     { label: 'Selesai Desain',        next: 'design_review' },
+      revision_requested:     { label: 'Mulai Revisi',          next: 'design_in_progress' },
+      design_review:          { label: 'Setujui Desain',        next: 'design_approved' },
+      design_approved:        { label: 'Kirim File ke Produksi',next: 'ready_for_production' },
+      ready_for_production:   { label: 'Mulai Produksi',        next: 'in_production' },
+      in_production:          { label: 'Selesai Produksi',      next: 'production_done' },
+      production_done:        { label: 'Mulai Finalisasi',      next: 'handover_pending' },
+      handover_pending:       { label: 'Diambil Customer',      next: 'picked_up' },
+      installation_scheduled: { label: 'Pemasangan Selesai',    next: 'installation_done' },
+      picked_up:              { label: 'Tutup Order',           next: 'done' },
+      installation_done:      { label: 'Tutup Order',           next: 'done' },
+    },
   };
 
   globalScope.stColor = stc; // dipakai timeline.js / orders-list.js untuk warna status token
