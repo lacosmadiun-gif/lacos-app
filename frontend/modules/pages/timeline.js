@@ -135,9 +135,6 @@
             ev.dataTransfer.effectAllowed = 'move';
             if (el) {
               el.classList.add('dragging');
-              const cardH = el.offsetHeight || 90;
-              const ph = _getPlaceholder(cardH);
-              el.parentNode.insertBefore(ph, el.nextSibling);
             }
           }
 
@@ -156,13 +153,21 @@
                 document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b !== colBody && b.classList.remove('col-over'));
                 colBody.classList.add('col-over');
               }
+              // Skip jika drag over kartu itu sendiri
+              if (el.dataset?.oid === _draggedCardId) {
+                return;
+              }
               const rect = el.getBoundingClientRect();
               const midY = rect.top + rect.height / 2;
               const ph = _getPlaceholder(el.offsetHeight || 90);
               if (ev.clientY > midY) {
-                el.parentNode.insertBefore(ph, el.nextSibling);
+                if (el.nextSibling !== ph) {
+                  el.parentNode.insertBefore(ph, el.nextSibling);
+                }
               } else {
-                el.parentNode.insertBefore(ph, el);
+                if (el.previousSibling !== ph) {
+                  el.parentNode.insertBefore(ph, el);
+                }
               }
             }
           }
@@ -177,9 +182,13 @@
               ev.dataTransfer.dropEffect = 'move';
               document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b !== el && b.classList.remove('col-over'));
               el.classList.add('col-over');
-              const ph = _getPlaceholder(90);
-              if (!el.contains(ph)) {
-                el.appendChild(ph);
+              // Jika kolom kosong (tidak ada kartu lain), taruh placeholder di dasar kolom
+              const otherCards = Array.from(el.querySelectorAll('.kcard')).filter(c => c.dataset?.oid !== _draggedCardId);
+              if (otherCards.length === 0) {
+                const ph = _getPlaceholder(90);
+                if (!el.contains(ph)) {
+                  el.appendChild(ph);
+                }
               }
             }
           }
@@ -398,7 +407,7 @@
               ? `<div class="kcard-flags">${flagItems.map(f => `<span class="kcard-flag ${f.done ? 'done' : ''}" title="${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${f.icon}</svg>${f.text ? `<span>${esc(f.text)}</span>` : ''}</span>`).join('')}</div>`
               : '';
             const thumbHtml = thumbUrl
-              ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" loading="lazy" onload="this.parentElement.classList.add('loaded')" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span>Gambar</span></div></div>`
+              ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" draggable="false" loading="lazy" onload="this.parentElement.classList.add('loaded')" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span>Gambar</span></div></div>`
               : '';
 
             // Progressive deadline bar
