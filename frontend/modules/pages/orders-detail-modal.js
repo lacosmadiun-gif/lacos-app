@@ -391,8 +391,8 @@
               const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || hasPermission('all'));
               const _effRole = isAdminLike ? 'admin' : ((r === 'cs' || r === 'customer service' || r === 'finance') ? 'cs' : r);
               const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
-              const roleMap = ORD_NEXT_MAP[_ordRoleKey] || ORD_NEXT_MAP[_effRole] || ORD_NEXT_MAP.admin || ORD_NEXT_MAP.cs || {};
-              const nxt = roleMap[o.status] || (isAdminLike ? (ORD_NEXT_MAP.admin || {})[o.status] : null);
+              const roleMap = ORD_NEXT_MAP[_ordRoleKey] || ORD_NEXT_MAP[_effRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
+              const nxt = roleMap[o.status];
               if (nxt) {
                 actLabel = nxt.label;
                 actNext = nxt.next;

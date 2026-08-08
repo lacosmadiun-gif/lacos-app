@@ -40,7 +40,7 @@ insert into auth.users (
 
 insert into public.roles (id, nama, permissions, is_system) values
   ('00000000-0000-0000-0000-000000000001', 'admin', '["all"]'::jsonb, true),
-  ('00000000-0000-0000-0000-000000000002', 'cs', '["dashboard","penjualan","timeline","pelanggan","keuangan","produk","calc","settings"]'::jsonb, true)
+  ('00000000-0000-0000-0000-000000000002', 'cs', '["dashboard","penjualan","timeline","timeline_cs_actions","pelanggan","produk","calc","katalog","tasks"]'::jsonb, true)
 on conflict (nama) do update set
   permissions = excluded.permissions,
   is_system = excluded.is_system;

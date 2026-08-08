@@ -304,7 +304,7 @@
           function resolveDefaultPermissionsClient(role) {
             const map = {
               admin:      ['all'],
-              cs:         ['dashboard','penjualan','timeline','timeline_cs_actions','pelanggan','keuangan','produk','calc','katalog','settings','absensi','tasks'],
+              cs:         ['dashboard','penjualan','timeline','timeline_cs_actions','pelanggan','produk','calc','katalog','tasks'],
               design:     ['dashboard','timeline','timeline_design_actions','produk','calc','tasks'],
               production: ['dashboard','timeline','timeline_production_actions','pengadaan','database','supplier','tasks'],
             };
