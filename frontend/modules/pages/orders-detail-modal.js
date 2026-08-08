@@ -603,6 +603,11 @@
               const isLunas = t.status_to === 'lunas' || t.status_to === 'selesai';
               const userNama = t.user_nama || 'System';
               const initials = userNama.slice(0, 2).toUpperCase();
+              const userAvatar = t.avatar_url || t.user_avatar || (typeof USERS !== 'undefined' && Array.isArray(USERS) ? USERS.find(u => (u.id && (u.id === t.user_id || u.id === t.created_by)) || (u.nama && u.nama.toLowerCase() === userNama.toLowerCase()))?.avatar_url : null);
+              const hasAvatar = userAvatar && String(userAvatar).startsWith('http');
+              const avHtml = hasAvatar
+                ? `<img src="${esc(userAvatar)}" class="${avCls}" onerror="this.outerHTML='<div class=\\'${avCls}\\'>${esc(initials)}</div>'" />`
+                : `<div class="${avCls}">${esc(initials)}</div>`;
               const at = new Date(t.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
               const actionTitle = t.action || (t.status_to ? 'Perubahan Status' : 'Aktivitas Order');
               const avCls = isRevisi ? 'act-av is-revisi' : (isLunas ? 'act-av is-ok' : 'act-av');
@@ -636,7 +641,7 @@
               </div>` : '';
 
               return `<div class="act-item">
-                <div class="${avCls}">${esc(initials)}</div>
+                ${avHtml}
                 <div class="act-head">
                   <span class="act-user">${esc(userNama)}</span>
                   <span class="act-time">${esc(at)}</span>

@@ -1112,6 +1112,7 @@
       color: var(--accent);
       background-size: cover;
       background-position: center;
+      object-fit: cover;
       box-shadow: 0 0 0 3px var(--bg);
     }
     .act-av.is-revisi {
