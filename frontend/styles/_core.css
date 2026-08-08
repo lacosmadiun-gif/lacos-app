@@ -1549,10 +1549,10 @@
     .kcard[draggable="true"] { cursor: grab; user-select: none; }
     .kcard[draggable="true"]:active { cursor: grabbing; }
     .kcard:hover { border-color:var(--border2);transform:translateY(-1px);box-shadow:var(--shadow-md); }
-    .kcard.dragging { opacity:.45;border:2px dashed var(--accent);box-shadow:var(--shadow-md); }
+    .kcard.dragging { opacity:.45;box-shadow:var(--shadow-md); }
     .kanban-col-body { transition:background 0.2s ease, box-shadow 0.2s ease; border-radius: var(--r); }
     .kanban-col-body.col-over { background:rgba(255,255,255,.025); box-shadow:inset 0 0 0 1.5px var(--accent-dim); }
-    .kanban-placeholder { border:2px dashed var(--accent); border-radius:var(--r); background:var(--accent-dim); min-height:64px; margin-bottom:var(--space-9); transition:all 0.15s ease; pointer-events:none; }
+    .kanban-placeholder { border:none; border-radius:var(--r); background:rgba(232,41,58,.16); min-height:64px; margin-bottom:var(--space-9); transition:all 0.15s ease; pointer-events:none; }
     .kcard.kdrag { border-color:var(--accent);border-style:dashed;background:var(--accent-dim);box-shadow:0 0 0 2px var(--accent-glow); }
     .kcard.kdrag * { pointer-events:none; }
     .kcard.kuploading { opacity:.6;pointer-events:none; }

@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260808-precise-kanban-drag-placeholder-positioning';
+  globalScope.APP_MODULE_VERSION = '20260808-red-overlay-kanban-placeholder';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
