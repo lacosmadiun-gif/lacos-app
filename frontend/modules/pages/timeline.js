@@ -133,14 +133,7 @@
             _draggedColKey = colKey;
             ev.dataTransfer.setData('text/plain', orderId);
             ev.dataTransfer.effectAllowed = 'move';
-            if (el) {
-              const cardH = el.offsetHeight || 90;
-              const ph = _getPlaceholder(cardH);
-              el.parentNode.insertBefore(ph, el);
-              setTimeout(() => {
-                el.classList.add('dragging');
-              }, 0);
-            }
+            if (el) el.classList.add('dragging');
           }
 
           function tlCardDragOver(ev, el, colKey) {
@@ -153,25 +146,67 @@
             if (_draggedCardId) {
               ev.preventDefault();
               ev.dataTransfer.dropEffect = 'move';
+
               const colBody = el.closest('.kanban-col-body');
               if (colBody) {
                 document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b !== colBody && b.classList.remove('col-over'));
                 colBody.classList.add('col-over');
               }
-              // Skip jika drag over kartu itu sendiri
+
+              // Drag over kartu itu sendiri -> hapus placeholder jika ada
               if (el.dataset?.oid === _draggedCardId) {
+                if (_tlPlaceholderEl && _tlPlaceholderEl.parentElement) _tlPlaceholderEl.remove();
                 return;
               }
+
+              const parent = el.parentNode;
+              if (!parent) return;
+
+              const cardsInCol = Array.from(parent.querySelectorAll(':scope > .kcard'));
+              const draggedEl = cardsInCol.find(c => c.dataset?.oid === _draggedCardId);
+
+              const sourceIdx = cardsInCol.indexOf(draggedEl);
+              const targetIdx = cardsInCol.indexOf(el);
+
               const rect = el.getBoundingClientRect();
               const midY = rect.top + rect.height / 2;
-              const ph = _getPlaceholder(el.offsetHeight || 90);
-              if (ev.clientY > midY) {
-                if (el.nextSibling !== ph) {
-                  el.parentNode.insertBefore(ph, el.nextSibling);
+              const isLower = ev.clientY > midY;
+              const cardH = el.offsetHeight || 90;
+              const ph = _getPlaceholder(cardH);
+
+              if (sourceIdx !== -1 && targetIdx !== -1 && _draggedColKey === colKey) {
+                // Drag di dalam kolom yang sama
+                if (targetIdx === sourceIdx + 1) {
+                  if (isLower) {
+                    if (el.nextSibling !== ph) parent.insertBefore(ph, el.nextSibling);
+                  } else {
+                    if (_tlPlaceholderEl && _tlPlaceholderEl.parentElement) _tlPlaceholderEl.remove();
+                  }
+                } else if (targetIdx === sourceIdx - 1) {
+                  if (!isLower) {
+                    if (el !== ph) parent.insertBefore(ph, el);
+                  } else {
+                    if (_tlPlaceholderEl && _tlPlaceholderEl.parentElement) _tlPlaceholderEl.remove();
+                  }
+                } else if (targetIdx > sourceIdx + 1) {
+                  if (isLower) {
+                    if (el.nextSibling !== ph) parent.insertBefore(ph, el.nextSibling);
+                  } else {
+                    if (el !== ph) parent.insertBefore(ph, el);
+                  }
+                } else if (targetIdx < sourceIdx - 1) {
+                  if (!isLower) {
+                    if (el !== ph) parent.insertBefore(ph, el);
+                  } else {
+                    if (el.nextSibling !== ph) parent.insertBefore(ph, el.nextSibling);
+                  }
                 }
               } else {
-                if (el.previousSibling !== ph) {
-                  el.parentNode.insertBefore(ph, el);
+                // Drag antar kolom lain
+                if (isLower) {
+                  if (el.nextSibling !== ph) parent.insertBefore(ph, el.nextSibling);
+                } else {
+                  if (el !== ph) parent.insertBefore(ph, el);
                 }
               }
             }
@@ -187,7 +222,7 @@
               ev.dataTransfer.dropEffect = 'move';
               document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b !== el && b.classList.remove('col-over'));
               el.classList.add('col-over');
-              // Jika kolom kosong (tidak ada kartu lain), taruh placeholder di dasar kolom
+
               const otherCards = Array.from(el.querySelectorAll('.kcard')).filter(c => c.dataset?.oid !== _draggedCardId);
               if (otherCards.length === 0) {
                 const ph = _getPlaceholder(90);
