@@ -102,6 +102,7 @@
           // ── Drag & drop file & kartu (Reorder ala Trello) ──
           let _draggedCardId = null;
           let _draggedColKey = null;
+          let _tlPlaceholderEl = null;
 
           function _getCustomOrders() {
             try { return JSON.parse(localStorage.getItem('lacos_tl_card_order') || '{}'); } catch { return {}; }
@@ -110,12 +111,34 @@
             try { localStorage.setItem('lacos_tl_card_order', JSON.stringify(orders)); } catch {}
           }
 
+          function _getPlaceholder(cardH) {
+            if (!_tlPlaceholderEl) {
+              _tlPlaceholderEl = document.createElement('div');
+              _tlPlaceholderEl.className = 'kanban-placeholder';
+            }
+            if (cardH) _tlPlaceholderEl.style.height = `${cardH}px`;
+            return _tlPlaceholderEl;
+          }
+
+          function _clearDragOverEffects() {
+            if (_tlPlaceholderEl && _tlPlaceholderEl.parentElement) {
+              _tlPlaceholderEl.remove();
+            }
+            document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b.classList.remove('col-over'));
+            document.querySelectorAll('.kcard.kcard-over').forEach(c => c.classList.remove('kcard-over'));
+          }
+
           function tlCardDragStart(ev, orderId, colKey, el) {
             _draggedCardId = orderId;
             _draggedColKey = colKey;
             ev.dataTransfer.setData('text/plain', orderId);
             ev.dataTransfer.effectAllowed = 'move';
-            if (el) el.classList.add('dragging');
+            if (el) {
+              el.classList.add('dragging');
+              const cardH = el.offsetHeight || 90;
+              const ph = _getPlaceholder(cardH);
+              el.parentNode.insertBefore(ph, el.nextSibling);
+            }
           }
 
           function tlCardDragOver(ev, el, colKey) {
@@ -128,20 +151,36 @@
             if (_draggedCardId) {
               ev.preventDefault();
               ev.dataTransfer.dropEffect = 'move';
-              document.querySelectorAll('.kcard-over').forEach(c => c !== el && c.classList.remove('kcard-over'));
-              el.classList.add('kcard-over');
+              const colBody = el.closest('.kanban-col-body');
+              if (colBody) {
+                document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b !== colBody && b.classList.remove('col-over'));
+                colBody.classList.add('col-over');
+              }
+              const rect = el.getBoundingClientRect();
+              const midY = rect.top + rect.height / 2;
+              const ph = _getPlaceholder(el.offsetHeight || 90);
+              if (ev.clientY > midY) {
+                el.parentNode.insertBefore(ph, el.nextSibling);
+              } else {
+                el.parentNode.insertBefore(ph, el);
+              }
             }
           }
 
           function tlCardDragLeave(ev, el) {
             el.classList.remove('kdrag');
-            el.classList.remove('kcard-over');
           }
 
           function tlColDragOver(ev, el, colKey) {
             if (_draggedCardId) {
               ev.preventDefault();
               ev.dataTransfer.dropEffect = 'move';
+              document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b !== el && b.classList.remove('col-over'));
+              el.classList.add('col-over');
+              const ph = _getPlaceholder(90);
+              if (!el.contains(ph)) {
+                el.appendChild(ph);
+              }
             }
           }
 
@@ -155,8 +194,9 @@
 
           async function tlCardDrop(ev, targetOrderId, targetColKey, el) {
             if (ev) ev.stopPropagation();
-            el.classList.remove('kdrag');
-            el.classList.remove('kcard-over');
+            const draggedId = _draggedCardId;
+            const sourceColKey = _draggedColKey;
+            _clearDragOverEffects();
 
             // 1. File Upload Drop
             if (ev.dataTransfer?.files?.length) {
@@ -181,12 +221,10 @@
             }
 
             // 2. Card Drag Drop (Reorder / Sequential Stage Move)
-            if (_draggedCardId) {
+            if (draggedId) {
               ev.preventDefault();
-              const order = TIMELINE_ORDERS.find(o => o.id === _draggedCardId);
+              const order = TIMELINE_ORDERS.find(o => o.id === draggedId);
               if (!order) return;
-
-              const sourceColKey = _draggedColKey;
 
               // CASE A: Cross-Column Drag (Drag ke kolom lain)
               if (targetColKey && targetColKey !== sourceColKey) {
@@ -208,7 +246,7 @@
               }
 
               // CASE B: Same-Column Reorder (Drag di dalam kolom yang sama)
-              if (targetOrderId && _draggedCardId !== targetOrderId) {
+              if (targetOrderId && draggedId !== targetOrderId) {
                 const colKey = targetColKey || sourceColKey;
                 const colDef = TL_COLS.find(c => c.key === colKey);
                 if (!colDef) return;
@@ -217,15 +255,15 @@
                 const customOrders = _getCustomOrders();
                 let currentOrder = (customOrders[colKey] || colItems.map(o => o.id)).slice();
 
-                if (!currentOrder.includes(_draggedCardId)) currentOrder.push(_draggedCardId);
+                if (!currentOrder.includes(draggedId)) currentOrder.push(draggedId);
                 if (!currentOrder.includes(targetOrderId)) currentOrder.push(targetOrderId);
 
-                const fromIdx = currentOrder.indexOf(_draggedCardId);
+                const fromIdx = currentOrder.indexOf(draggedId);
                 const toIdx = currentOrder.indexOf(targetOrderId);
 
                 if (fromIdx !== -1 && toIdx !== -1) {
                   currentOrder.splice(fromIdx, 1);
-                  currentOrder.splice(toIdx, 0, _draggedCardId);
+                  currentOrder.splice(toIdx, 0, draggedId);
                   customOrders[colKey] = currentOrder;
                   _saveCustomOrders(customOrders);
                   toast('Urutan kartu diperbarui', 'info');
@@ -238,6 +276,7 @@
           function tlCardDragEnd(ev, el) {
             _draggedCardId = null;
             _draggedColKey = null;
+            _clearDragOverEffects();
             document.querySelectorAll('.kcard').forEach(c => {
               c.classList.remove('dragging');
               c.classList.remove('kcard-over');

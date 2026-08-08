@@ -1545,12 +1545,14 @@
     .kanban-col-title { font-size:var(--fs-11);font-weight:700;text-transform:uppercase;letter-spacing:.6px; }
     .kanban-col-sub { font-size:var(--fs-10);color:var(--text3); }
     .kanban-col-cnt { font-size:var(--fs-11);font-weight:800;padding:2px 9px;border-radius:10px;min-width:24px;text-align:center; }
-    .kcard { background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px 11px;cursor:pointer;transition:all var(--dur-150);position:relative;overflow:hidden; }
+    .kcard { background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px 11px;cursor:pointer;transition:transform 0.15s cubic-bezier(0.2,0,0,1), border-color 0.15s ease, box-shadow 0.15s ease;position:relative;overflow:hidden; }
     .kcard[draggable="true"] { cursor: grab; user-select: none; }
     .kcard[draggable="true"]:active { cursor: grabbing; }
     .kcard:hover { border-color:var(--border2);transform:translateY(-1px);box-shadow:var(--shadow-md); }
-    .kcard.dragging { opacity:.45;border:2px dashed var(--accent);box-shadow:var(--shadow-md); }
-    .kcard.kcard-over { border-top:3px solid var(--accent);transform:translateY(2px); }
+    .kcard.dragging { opacity:.4;border:2px dashed var(--accent);box-shadow:0 14px 32px rgba(0,0,0,.35);transform:scale(0.98); }
+    .kanban-col-body { transition:background 0.2s ease, box-shadow 0.2s ease; border-radius: var(--r); }
+    .kanban-col-body.col-over { background:rgba(255,255,255,.025); box-shadow:inset 0 0 0 1.5px var(--accent-dim); }
+    .kanban-placeholder { border:2px dashed var(--accent); border-radius:var(--r); background:var(--accent-dim); min-height:64px; margin-bottom:var(--space-9); transition:all 0.15s ease; pointer-events:none; }
     .kcard.kdrag { border-color:var(--accent);border-style:dashed;background:var(--accent-dim);box-shadow:0 0 0 2px var(--accent-glow); }
     .kcard.kdrag * { pointer-events:none; }
     .kcard.kuploading { opacity:.6;pointer-events:none; }
