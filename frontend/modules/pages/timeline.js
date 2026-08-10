@@ -279,7 +279,7 @@
               if (targetColKey && targetColKey !== sourceColKey) {
                 const r = String(_userRole || '').toLowerCase();
                 const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || (typeof hasPermission === 'function' && hasPermission('all')));
-                const _tlEffRole = isAdminLike ? 'admin' : ((r === 'cs' || r === 'customer service' || r === 'finance') ? 'cs' : r);
+                const _tlEffRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(r, isAdminLike) : (isAdminLike ? 'admin' : r);
                 const _tlRoleKey = (_tlEffRole === 'cs' && order.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
                 const roleMap = ORD_NEXT_MAP[_tlRoleKey] || ORD_NEXT_MAP[_tlEffRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
                 const nxt = roleMap[order.status];
@@ -416,7 +416,7 @@
           function _tlCardHtml(o, col, today) {
             const r = String(_userRole || '').toLowerCase();
             const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || (typeof hasPermission === 'function' && hasPermission('all')));
-            const _tlEffRole = isAdminLike ? 'admin' : ((r === 'cs' || r === 'customer service' || r === 'finance') ? 'cs' : r);
+            const _tlEffRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(r, isAdminLike) : (isAdminLike ? 'admin' : r);
             const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
             const roleMap = ORD_NEXT_MAP[_tlRoleKey] || ORD_NEXT_MAP[_tlEffRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
             const nxt = roleMap[o.status];

@@ -75,11 +75,22 @@
     },
   };
 
+  const getEffectiveRole = (rawRole, isAdminLike = false) => {
+    if (isAdminLike) return 'admin';
+    const r = String(rawRole || '').toLowerCase();
+    if (r === 'admin' || r === 'owner' || r === 'owner_admin') return 'admin';
+    if (r.includes('cs') || r.includes('customer') || r.includes('finance')) return 'cs';
+    if (r.includes('design')) return 'design';
+    if (r.includes('prod')) return 'production';
+    return r;
+  };
+
   globalScope.stColor = stc; // dipakai timeline.js / orders-list.js untuk warna status token
   globalScope.AppWorkflow = {
     ...(globalScope.AppWorkflow || {}),
     ORDER_STATUS_META,
     ORDER_NEXT_MAP,
+    getEffectiveRole,
     stColor: stc,
   };
 })(window);

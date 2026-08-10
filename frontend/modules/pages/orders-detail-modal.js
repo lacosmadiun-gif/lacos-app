@@ -389,7 +389,7 @@
             if (allowStatusAction) {
               const r = String(_userRole || '').toLowerCase();
               const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || hasPermission('all'));
-              const _effRole = isAdminLike ? 'admin' : ((r === 'cs' || r === 'customer service' || r === 'finance') ? 'cs' : r);
+              const _effRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(r, isAdminLike) : (isAdminLike ? 'admin' : r);
               const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
               const roleMap = ORD_NEXT_MAP[_ordRoleKey] || ORD_NEXT_MAP[_effRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
               const nxt = roleMap[o.status];
