@@ -75,14 +75,11 @@
     },
   };
 
-  const getEffectiveRole = (rawRole, isAdminLike = false) => {
+  // `roleCategory` datang dari roles.kind (DB) via /auth/login|me|refresh — kategori
+  // fungsional yang stabil, terpisah dari nama role yang bebas diedit admin.
+  const getEffectiveRole = (roleCategory, isAdminLike = false) => {
     if (isAdminLike) return 'admin';
-    const r = String(rawRole || '').toLowerCase();
-    if (r === 'admin' || r === 'owner' || r === 'owner_admin') return 'admin';
-    if (r.includes('cs') || r.includes('customer') || r.includes('finance')) return 'cs';
-    if (r.includes('design')) return 'design';
-    if (r.includes('prod')) return 'production';
-    return r;
+    return roleCategory || null;
   };
 
   globalScope.stColor = stc; // dipakai timeline.js / orders-list.js untuk warna status token

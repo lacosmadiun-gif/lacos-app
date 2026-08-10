@@ -1655,6 +1655,16 @@
                 <input class="inp" id="er-nama" placeholder="Nama role (misal: Supervisor Operasional)">
               </div>
               <div class="fld u-m0">
+                <label class="lbl">Kategori Fungsional</label>
+                <select class="inp" id="er-kind">
+                  <option value="">Tidak ada (custom role, tanpa aksi Kanban)</option>
+                  <option value="admin">Admin</option>
+                  <option value="cs">Customer Service</option>
+                  <option value="design">Design</option>
+                  <option value="production">Production</option>
+                </select>
+              </div>
+              <div class="fld u-m0">
                 <label class="lbl" style="margin-bottom:8px">Hak Akses &amp; Permission Matrix</label>
                 <div id="er-perms"></div>
               </div>
@@ -4131,8 +4141,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260810-refactor-dynamic-role-mapping"></script>
-        <script src="./modules/module-loader.js?v=20260810-refactor-dynamic-role-mapping"></script>
+        <script src="./modules/module-manifest.js?v=20260810-role-kind-category"></script>
+        <script src="./modules/module-loader.js?v=20260810-role-kind-category"></script>
 
 </body>
 

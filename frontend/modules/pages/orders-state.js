@@ -13,6 +13,7 @@
           let currentEmail = '';
           let _currentUserId = '';
           let _userRole = 'cs';
+          let _userRoleCategory = null;
           let _userNama = '';
           let _userAvatarUrl = null;
           let _userPermissions = [];   // array of permission strings, ['all'] untuk admin

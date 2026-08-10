@@ -475,7 +475,7 @@ async function handleLogin(request, env, origin) {
   await clearRateLimit(env, email);
 
   // Ambil role + nama + permissions dari app_users JOIN roles
-  const { data: appUserData } = await sbFetch(env, `/app_users?id=eq.${data.user.id}&select=*,roles(id,nama,permissions)`);
+  const { data: appUserData } = await sbFetch(env, `/app_users?id=eq.${data.user.id}&select=*,roles(id,nama,permissions,kind)`);
   const appUser = Array.isArray(appUserData) ? appUserData[0] : null;
 
   // Default-deny: harus ada record app_users yang aktif
@@ -484,6 +484,7 @@ async function handleLogin(request, env, origin) {
   }
 
   const role         = appUser.roles?.nama || appUser.role || 'cs';
+  const roleCategory = appUser.roles?.kind || null;
   const nama         = appUser.nama || data.user.email;
   const avatar_url   = appUser.avatar_url || null;
   const is_onboarded = appUser.is_onboarded !== false;
@@ -491,11 +492,11 @@ async function handleLogin(request, env, origin) {
 
   // Buat access token (8 jam) + refresh token (7 hari)
   const [accessToken, refreshToken] = await Promise.all([
-    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, is_onboarded, type: 'access' }, env.APP_SECRET, ACCESS_TOKEN_TTL),
-    makeToken({ userId: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, is_onboarded, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
+    makeToken({ userId: data.user.id, email: data.user.email, role, roleCategory, nama, permissions, avatar_url, is_onboarded, type: 'access' }, env.APP_SECRET, ACCESS_TOKEN_TTL),
+    makeToken({ userId: data.user.id, email: data.user.email, role, roleCategory, nama, permissions, avatar_url, is_onboarded, type: 'refresh' }, env.APP_SECRET, REFRESH_TOKEN_TTL),
   ]);
 
-  const body = { ok: true, id: data.user.id, email: data.user.email, role, nama, permissions, avatar_url, is_onboarded };
+  const body = { ok: true, id: data.user.id, email: data.user.email, role, roleCategory, nama, permissions, avatar_url, is_onboarded };
   if (wantsBearerAuth(request)) {
     body.authMode = 'bearer';
     body.accessToken = accessToken;
@@ -644,7 +645,7 @@ async function handleRefresh(request, env, origin) {
   }
 
   // Re-fetch app_users — biar perubahan active/role berlaku tanpa perlu re-login
-  const { data: auData } = await sbFetch(env, `/app_users?id=eq.${payload.userId}&select=active,role,nama,roles(id,nama,permissions)`);
+  const { data: auData } = await sbFetch(env, `/app_users?id=eq.${payload.userId}&select=active,role,nama,roles(id,nama,permissions,kind)`);
   const au = Array.isArray(auData) ? auData[0] : null;
   if (!au || au.active === false) {
     return respond({ error: 'Akun dinonaktifkan' }, 403, origin, {
@@ -655,31 +656,34 @@ async function handleRefresh(request, env, origin) {
     });
   }
 
-  const freshRole  = au.roles?.nama || au.role || payload.role || 'cs';
-  const freshNama  = au.nama || payload.nama || payload.email;
-  const freshPerms = au.roles?.permissions || resolveDefaultPermissions(freshRole);
+  const freshRole         = au.roles?.nama || au.role || payload.role || 'cs';
+  const freshRoleCategory = au.roles?.kind || payload.roleCategory || null;
+  const freshNama         = au.nama || payload.nama || payload.email;
+  const freshPerms        = au.roles?.permissions || resolveDefaultPermissions(freshRole);
 
   // Buat access token baru dengan data fresh dari DB
   const newAccessToken = await makeToken(
     {
-      userId:      payload.userId,
-      email:       payload.email,
-      role:        freshRole,
-      nama:        freshNama,
-      permissions: freshPerms,
-      type:        'access',
+      userId:       payload.userId,
+      email:        payload.email,
+      role:         freshRole,
+      roleCategory: freshRoleCategory,
+      nama:         freshNama,
+      permissions:  freshPerms,
+      type:         'access',
     },
     env.APP_SECRET,
     ACCESS_TOKEN_TTL
   );
 
   const body = {
-    ok:          true,
-    email:       payload.email,
-    userId:      payload.userId,
-    role:        freshRole,
-    nama:        freshNama,
-    permissions: freshPerms,
+    ok:           true,
+    email:        payload.email,
+    userId:       payload.userId,
+    role:         freshRole,
+    roleCategory: freshRoleCategory,
+    nama:         freshNama,
+    permissions:  freshPerms,
   };
   if (wantsBearerAuth(request) || request.headers.get('X-Lacos-Refresh-Token')) {
     body.authMode = 'bearer';
@@ -745,6 +749,7 @@ async function handleMe(request, env, origin) {
     userId:       payload.userId,
     email:        payload.email,
     role:         payload.role || 'cs',
+    roleCategory: payload.roleCategory ?? null,
     nama:         au?.nama || payload.nama || payload.email,
     avatar_url:   au?.avatar_url || payload.avatar_url || null,
     is_onboarded: au ? (au.is_onboarded !== false) : true,
@@ -2733,24 +2738,30 @@ async function handleRoles(request, env, origin, id, user) {
     if (!o) return err('Gagal ambil roles', 500, origin);
     return ok(data, origin);
   }
+  const ROLE_KINDS = ['admin', 'cs', 'design', 'production'];
   if (method === 'POST') {
     const body = await request.json();
     if (!body.nama) return err('Nama role wajib diisi', 400, origin);
+    if (body.kind != null && !ROLE_KINDS.includes(body.kind)) return err('Kategori fungsional tidak valid', 400, origin);
     const { ok: o, data } = await sbFetch(env, '/roles', {
       method: 'POST',
-      body: JSON.stringify({ nama: body.nama, permissions: body.permissions || [], is_system: false }),
+      body: JSON.stringify({ nama: body.nama, permissions: body.permissions || [], kind: body.kind || null, is_system: false }),
     });
     if (!o) return err('Gagal buat role', 500, origin);
     return respond(Array.isArray(data) ? data[0] : data, 201, origin);
   }
   if (method === 'PUT' && id) {
     const body = await request.json();
-    // Cek is_system — tidak boleh ubah nama role system, tapi boleh ubah permissions
+    if (body.kind != null && !ROLE_KINDS.includes(body.kind)) return err('Kategori fungsional tidak valid', 400, origin);
+    // Cek is_system — tidak boleh ubah nama/kategori role system, tapi boleh ubah permissions
     const { data: existing } = await sbFetch(env, `/roles?id=eq.${id}`);
     const role = Array.isArray(existing) ? existing[0] : null;
     if (!role) return err('Role tidak ditemukan', 404, origin);
     const patch = { permissions: body.permissions };
-    if (!role.is_system && body.nama) patch.nama = body.nama;
+    if (!role.is_system) {
+      if (body.nama) patch.nama = body.nama;
+      if ('kind' in body) patch.kind = body.kind || null;
+    }
     const { ok: o, data } = await sbFetch(env, `/roles?id=eq.${id}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),

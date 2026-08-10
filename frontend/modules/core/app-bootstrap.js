@@ -55,6 +55,7 @@
               _currentUserId = data.userId || data.id || '';
               _userNama = data.nama || data.email;
               _userRole = data.role || 'cs';
+              _userRoleCategory = data.roleCategory || null;
               _userAvatarUrl = data.avatar_url || null;
               _userPermissions = data.permissions || _DEFAULT_PERMISSIONS[data.role || 'cs'] || ['dashboard'];
             }
@@ -264,6 +265,7 @@
 
           function devResetAdmin() {
             _userRole = 'admin';
+            _userRoleCategory = 'admin';
             _userPermissions = ['all'];
             _userNama = document.getElementById('tb-email').textContent; // nama asli
             applyRoleNav();
@@ -281,6 +283,7 @@
           function devSetRole(role) {
             const r = (ROLES || []).find(x => x.nama === role);
             _userRole = role;
+            _userRoleCategory = r?.kind || null;
             _userPermissions = Array.isArray(r?.permissions) ? r.permissions : resolveDefaultPermissionsClient(role);
             _userNama = `[DEV] ${role}`;
             applyRoleNav();

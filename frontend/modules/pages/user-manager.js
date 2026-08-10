@@ -712,6 +712,9 @@
             const namaEl = document.getElementById('er-nama');
             namaEl.value = r.nama;
             namaEl.disabled = !!r.is_system;
+            const kindEl = document.getElementById('er-kind');
+            kindEl.value = r.kind || '';
+            kindEl.disabled = !!r.is_system;
             const perms = Array.isArray(r.permissions) ? r.permissions : [];
             const isAll = perms.includes('all');
             const permsEl = document.getElementById('er-perms');
@@ -730,6 +733,8 @@
             document.getElementById('er-title').textContent = 'Tambah Role';
             document.getElementById('er-nama').value = '';
             document.getElementById('er-nama').disabled = false;
+            document.getElementById('er-kind').value = '';
+            document.getElementById('er-kind').disabled = false;
             document.getElementById('er-perms').innerHTML = renderPermissionMatrix([]);
             setTimeout(() => syncTreeIndeterminate(document.getElementById('er-perms')), 10);
             oModal('mo-edit-role');
@@ -737,6 +742,7 @@
 
           async function saveEditRole() {
             const nama = document.getElementById('er-nama').value.trim();
+            const kind = document.getElementById('er-kind').value || null;
             const r = ROLES.find((x) => x.id === _editRoleId);
             const currentPerms = Array.isArray(r?.permissions) ? r.permissions : [];
             // Kalau permissions saat ini ["all"], kunci — jangan bisa diubah via checklist
@@ -748,10 +754,10 @@
             btn.disabled = true; btn.textContent = 'Menyimpan...';
             try {
               if (_editRoleId) {
-                await api('PUT', `/roles/${_editRoleId}`, { nama, permissions: checked });
+                await api('PUT', `/roles/${_editRoleId}`, { nama, kind, permissions: checked });
                 toast('Role diperbarui');
               } else {
-                await api('POST', '/roles', { nama, permissions: checked });
+                await api('POST', '/roles', { nama, kind, permissions: checked });
                 toast('Role ditambahkan');
               }
               await loadRoles();

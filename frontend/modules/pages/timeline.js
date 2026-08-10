@@ -38,7 +38,7 @@
             // Edit field (deskripsi/customer/deadline) tanpa ganti status → tanpa toast
             if (change === 'fields') return;
             const notif = _TL_NOTIF[status];
-            if (notif && notif.roles.includes(_userRole)) {
+            if (notif && notif.roles.includes(_userRoleCategory)) {
               toast(notif.msg(nomor_order || 'order'), 'info');
             }
           }
@@ -279,7 +279,7 @@
               if (targetColKey && targetColKey !== sourceColKey) {
                 const r = String(_userRole || '').toLowerCase();
                 const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || (typeof hasPermission === 'function' && hasPermission('all')));
-                const _tlEffRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(r, isAdminLike) : (isAdminLike ? 'admin' : r);
+                const _tlEffRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(_userRoleCategory, isAdminLike) : (isAdminLike ? 'admin' : _userRoleCategory);
                 const _tlRoleKey = (_tlEffRole === 'cs' && order.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
                 const roleMap = ORD_NEXT_MAP[_tlRoleKey] || ORD_NEXT_MAP[_tlEffRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
                 const nxt = roleMap[order.status];
@@ -416,7 +416,7 @@
           function _tlCardHtml(o, col, today) {
             const r = String(_userRole || '').toLowerCase();
             const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || (typeof hasPermission === 'function' && hasPermission('all')));
-            const _tlEffRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(r, isAdminLike) : (isAdminLike ? 'admin' : r);
+            const _tlEffRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(_userRoleCategory, isAdminLike) : (isAdminLike ? 'admin' : _userRoleCategory);
             const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
             const roleMap = ORD_NEXT_MAP[_tlRoleKey] || ORD_NEXT_MAP[_tlEffRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
             const nxt = roleMap[o.status];

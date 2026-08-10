@@ -296,6 +296,7 @@
                   currentEmail     = meData.email;
                   _currentUserId   = meData.userId || meData.id || '';
                   _userRole        = meData.role   || 'cs';
+                  _userRoleCategory = meData.roleCategory || null;
                   _userNama        = meData.nama   || meData.email;
                   _userPermissions = meData.permissions || _DEFAULT_PERMISSIONS[_userRole] || ['dashboard'];
                 } catch { showLogin(); return; }

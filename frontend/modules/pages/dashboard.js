@@ -5,11 +5,10 @@
           const _dashPeriod = 'this_month';
 
           function getDashRole() {
-            const role = String(_userRole || '').toLowerCase();
             if (isAdmin()) return 'admin';
-            if (role.includes('design') || (hasPermission('timeline_design_actions') && !hasPermission('penjualan'))) return 'design';
-            if (role.includes('production') || role.includes('produksi') || (hasPermission('timeline_production_actions') && !hasPermission('penjualan'))) return 'production';
-            if (role === 'cs' || hasPermission('penjualan')) return 'cs';
+            if (_userRoleCategory === 'design' || (hasPermission('timeline_design_actions') && !hasPermission('penjualan'))) return 'design';
+            if (_userRoleCategory === 'production' || (hasPermission('timeline_production_actions') && !hasPermission('penjualan'))) return 'production';
+            if (_userRoleCategory === 'cs' || hasPermission('penjualan')) return 'cs';
             return 'ops';
           }
 

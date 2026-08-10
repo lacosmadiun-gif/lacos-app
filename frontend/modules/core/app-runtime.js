@@ -629,6 +629,7 @@
               currentEmail = data.email;
               _currentUserId = data.id || data.userId || '';
               _userRole = data.role || 'cs';
+              _userRoleCategory = data.roleCategory || null;
               _userNama = data.nama || data.email;
               _userAvatarUrl = data.avatar_url || null;
               _userPermissions = data.permissions || _DEFAULT_PERMISSIONS[_userRole] || ['dashboard'];
@@ -922,6 +923,7 @@
                     currentEmail      = data.email;
                     _currentUserId    = data.userId || '';
                     _userRole         = data.role   || 'cs';
+                    _userRoleCategory = data.roleCategory || null;
                     _userNama         = data.nama   || data.email;
                     _userPermissions  = data.permissions || _DEFAULT_PERMISSIONS[_userRole] || ['dashboard'];
                   }
@@ -1219,6 +1221,7 @@
             clearBearerAuth();
             currentEmail = '';
             _userRole = 'cs';
+            _userRoleCategory = null;
             _userNama = '';
             _userPermissions = [];
             document.getElementById('app').style.display = 'none';
