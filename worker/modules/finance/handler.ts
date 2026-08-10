@@ -142,15 +142,23 @@ async function fetchJournalLineSums(
   env: unknown,
   from: string | null,
   to: string,
+  excludeClosing = false,
 ): Promise<JournalLineSummaryRow[]> {
   const dateQ = from
     ? `tanggal=gte.${from}&tanggal=lte.${to}T23:59:59`
     : `tanggal=lte.${to}T23:59:59`;
+  // Closing entry ditanggali di hari terakhir periode yang ditutup, jadi ikut
+  // kejumlah dalam rentang yang sama yang dia tutup — dan karena isinya persis
+  // menol-kan saldo pendapatan/beban periode itu, P&L periode tertutup jadi
+  // kosong kalau closing entry tidak dikecualikan. Pemanggil non-P&L (trial
+  // balance, saldo kumulatif neraca) sengaja TIDAK exclude — closing entry
+  // tetap bagian sah dari buku besar untuk keperluan itu.
+  const closingQ = excludeClosing ? '&source_type=neq.closing' : '';
 
   // Embed journal_lines directly to avoid URL-length limit from large in.() lists
   const { data: jeData } = await sbFetch(
     env,
-    `/journal_entries?${dateQ}&select=id,journal_lines(coa_id,debit,kredit)&limit=5000`,
+    `/journal_entries?${dateQ}${closingQ}&select=id,journal_lines(coa_id,debit,kredit)&limit=5000`,
   );
   const jes = asArray<{ id: string; journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> }>(jeData);
   if (!jes.length) return [];
@@ -331,7 +339,7 @@ export function createFinanceHandler({
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const period = ensurePeriod(url);
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
-      const summaries = await fetchJournalLineSums(sbFetch, env, period.from, period.to);
+      const summaries = await fetchJournalLineSums(sbFetch, env, period.from, period.to, true);
       return ok(buildPLAggregateFromJournal(period, summaries), origin);
     }
 
@@ -363,7 +371,7 @@ export function createFinanceHandler({
       // Period P&L from 'from' to 'to' (for laba_periode)
       const [cumulative, plSummaries] = await Promise.all([
         fetchJournalLineSums(sbFetch, env, null, to),
-        fetchJournalLineSums(sbFetch, env, from, to),
+        fetchJournalLineSums(sbFetch, env, from, to, true),
       ]);
 
       const labaPeriode = plSummaries.reduce((s, l) => {
@@ -397,7 +405,7 @@ export function createFinanceHandler({
           const monthFrom = monthStart < period.from ? period.from : monthStart;
           const monthTo = monthEnd > period.to ? period.to : monthEnd;
 
-          const summaries = await fetchJournalLineSums(sbFetch, env, monthFrom, monthTo);
+          const summaries = await fetchJournalLineSums(sbFetch, env, monthFrom, monthTo, true);
           let revenue = 0, cogs = 0, opExp = 0;
 
           for (const s of summaries) {
@@ -1176,8 +1184,8 @@ export function createFinanceHandler({
       const range2 = monthRange(p2Str);
 
       const [sums1, sums2] = await Promise.all([
-        fetchJournalLineSums(sbFetch, env, range1.from, range1.to),
-        fetchJournalLineSums(sbFetch, env, range2.from, range2.to),
+        fetchJournalLineSums(sbFetch, env, range1.from, range1.to, true),
+        fetchJournalLineSums(sbFetch, env, range2.from, range2.to, true),
       ]);
 
       const pl1 = buildPLAggregateFromJournal(range1, sums1);
