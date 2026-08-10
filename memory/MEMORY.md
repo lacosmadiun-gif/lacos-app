@@ -2,12 +2,31 @@
 
 > Memory dipindah ke dalam repo (`memory/`) agar portabel di semua PC. Baca ini PERTAMA setiap sesi baru.
 
+> ## ⛔ Batas isi memory — baca sebelum menulis file baru di sini
+>
+> Repo ini berada di akun GitHub **perusahaan** (`lacosmadiun-gif`) dan akan diserahkan
+> ke perusahaan. Apa pun di folder ini **harus dianggap bisa dibaca owner dan siapa pun
+> yang memegang repo**, sekarang atau nanti. Riwayat git juga permanen — menghapus
+> tulisan di kemudian hari **tidak** menghapusnya dari histori commit.
+>
+> **JANGAN pernah menulis di sini:**
+> - Penilaian kinerja individu, atau apa pun yang menyebut nama karyawan dengan kelebihan/kekurangannya
+> - Gaji, NIK, alamat, data pribadi siapa pun
+> - Strategi atau angka negosiasi
+> - Rencana karier/pribadi (milik siapa pun)
+> - Tuduhan atas pekerjaan orang lain — tulis temuannya sebagai fakta dan keputusan
+>   analitis, bukan sebagai kesimpulan tentang niat orang
+>
+> **Yang boleh:** arsitektur, keputusan teknis, temuan sistem, angka agregat perusahaan,
+> peta peran (tanpa nama), rencana kerja. Materi sensitif → simpan di luar repo.
+
 ## Local Dev
 - [Local Dev Supabase + Worker](local_dev_supabase.md) — setup Docker Supabase lokal + worker/frontend localhost untuk debug tanpa menyentuh data live
 - [Local Dummy Seed Expected](local_dummy_expected.md) — angka patokan audit seed 3 bulan untuk regression lokal; verifikasi ulang pasca accrual engine
 
 ## Webapp Desktop — Modul Utama
 - [Transisi Manager & Reset Keuangan](project_manager_transition_finreset.md) — cutover 25 Agustus 2026, temuan trial balance, 2 bug jurnal/neraca yang sudah difix
+- [SDM & Kontrak Kerja](project_sdm_kontrak_kerja.md) — peta jabatan 7 orang, gap kepatuhan Disnaker/BPJS, status SOP, temuan corong SPH & rework dari ERP
 - [Jurnal & COA — Catatan Implementasi](project_journal_coa_notes.md) — gotcha createJournalEntry, source_type values, COA revenue Retail-only
 - [Modul Penjualan](project_penjualan.md) — fitur, batasan snapshot harga_satuan, fungsi lintas-modul
 - [Modul Timeline](project_timeline.md) — arsitektur, koneksi ke Penjualan, batasan shared state, TL4 pending

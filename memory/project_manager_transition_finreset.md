@@ -56,9 +56,12 @@ dari folder Downloads user, bukan bagian repo) — workbook per bulan dengan she
 - Sheet `LAPORAN LABA RUGI` dan `REKAP PER POS AKUN` **tidak dipakai** di ketiga file —
   masih placeholder template ("DESEMBER 2025", semua nilai 0). Data transaksi riil cuma
   hidup di sheet ledger mentah `CASHFLOW BCA`/`BRI`.
-- Ditemukan pola "buku tidak balance" yang sama seperti trial balance ERP: entri April
-  "+ BIAYA ADMIN BANK" Rp9.002.500 di baris terakhir bulan, item kosong — jelas angka
-  penambal (plug) supaya tally manual keluar seimbang, bukan biaya riil.
+- Entri April "+ BIAYA ADMIN BANK" Rp9.002.500 di baris terakhir bulan dengan kolom item
+  kosong, muncul tepat setelah entri "SUNTIKAN DANA" dan beberapa baris sebelum entri
+  "SELISIH BANK". Polanya konsisten dengan **penyesuaian penyeimbang akhir bulan**, bukan
+  biaya administrasi berulang — karena itu **dikeluarkan dari perhitungan biaya tetap**
+  supaya tidak menggelembungkan baseline. Perlu dikonfirmasi ke penyusun ledger sebelum
+  disimpulkan lebih jauh.
 - Akun BRI nyaris tidak dipakai — cuma 1 transaksi riil dalam 3 bulan (Rp25jt dari PT.
   Papan Mapan Karya untuk job "LEBAK BULUS I", dipasangkan dengan bayar subkon Rp10jt ke
   "Pak Junianto" lewat BCA bulan yang sama). Awalnya dikira contoh "project revenue"
