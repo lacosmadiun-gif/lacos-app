@@ -77,9 +77,21 @@
 
   // `roleCategory` datang dari roles.kind (DB) via /auth/login|me|refresh — kategori
   // fungsional yang stabil, terpisah dari nama role yang bebas diedit admin.
-  const getEffectiveRole = (roleCategory, isAdminLike = false) => {
+  const getEffectiveRole = (roleCategory, isAdminLike = false, userRole = '') => {
     if (isAdminLike) return 'admin';
-    return roleCategory || null;
+    if (roleCategory) return roleCategory;
+    const r = String(userRole || '').toLowerCase();
+    const hp = typeof globalScope.hasPermission === 'function' ? globalScope.hasPermission : null;
+    if (r.includes('production') || r.includes('produksi') || r.includes('prod') || (hp && hp('timeline_production_actions') && !hp('penjualan'))) {
+      return 'production';
+    }
+    if (r.includes('design') || r.includes('desain') || (hp && hp('timeline_design_actions') && !hp('penjualan'))) {
+      return 'design';
+    }
+    if (r === 'cs' || r === 'customer service' || r === 'finance' || r.includes('penjualan') || (hp && hp('penjualan'))) {
+      return 'cs';
+    }
+    return r || 'cs';
   };
 
   globalScope.stColor = stc; // dipakai timeline.js / orders-list.js untuk warna status token
