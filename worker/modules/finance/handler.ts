@@ -364,8 +364,26 @@ export function createFinanceHandler({
 
     if (sub0 === 'neraca') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
-      const to   = url.searchParams.get('to')   || new Date().toISOString().slice(0, 10);
-      const from = url.searchParams.get('from') || `${to.slice(0, 4)}-01-01`;
+      const to = url.searchParams.get('to') || new Date().toISOString().slice(0, 10);
+      let from = url.searchParams.get('from') || '';
+
+      // Default 'from' = sehari setelah periode terakhir yang ditutup, BUKAN awal tahun.
+      // Laba periode yang sudah ditutup sudah masuk ke Laba Ditahan lewat closing entry —
+      // kalau 'from' selalu 1 Januari, laba periode yang sudah ditutup itu ke-hitung ulang
+      // di labaPeriode (dobel hitung dengan Laba Ditahan) dan neraca jadi tidak balance.
+      if (!from) {
+        const { data: lastClosed } = await sbFetch(
+          env,
+          `/closed_periods?period_end=lte.${to}&select=period_end&order=period_end.desc&limit=1`,
+        );
+        if (Array.isArray(lastClosed) && lastClosed.length > 0) {
+          const d = new Date(`${(lastClosed[0] as { period_end: string }).period_end}T00:00:00Z`);
+          d.setUTCDate(d.getUTCDate() + 1);
+          from = d.toISOString().slice(0, 10);
+        } else {
+          from = `${to.slice(0, 4)}-01-01`;
+        }
+      }
 
       // Cumulative balances up to 'to' (for aset/liabilitas/ekuitas)
       // Period P&L from 'from' to 'to' (for laba_periode)
