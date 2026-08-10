@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260810-fix-production-role-fallback">
-  <script src="./modules/order-workflow.js?v=20260810-fix-production-role-fallback"></script>
-  <script src="./modules/core/app-state.js?v=20260810-fix-production-role-fallback"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260810-material-warna-akrilik">
+  <script src="./modules/order-workflow.js?v=20260810-material-warna-akrilik"></script>
+  <script src="./modules/core/app-state.js?v=20260810-material-warna-akrilik"></script>
 </head>
 
 <body>
@@ -1945,6 +1945,20 @@
               </div>
               <div id="satuan-grid" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
             </div>
+
+            <div class="card">
+              <div class="ch">
+                <div>
+                  <div class="ctitle">Warna Material</div>
+                  <div class="csub">Dipakai di form Tambah/Edit Material untuk jenis yang ditandai "Pakai Warna"</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="badge badge-neutral" id="warna-count">0 warna</span>
+                  <button class="btn btn-acc btn-sm" onclick="openAddWarna()">+ Tambah</button>
+                </div>
+              </div>
+              <div id="warna-grid" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
+            </div>
           </div>
         </div>
 
@@ -2869,6 +2883,12 @@
               "></div>
                 <input type="hidden" id="jenis-edit-icon" value="" />
               </div>
+              <div class="fld">
+                <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;user-select:none">
+                  <input type="checkbox" id="jenis-edit-pakai-warna" style="width:16px;height:16px;accent-color:var(--accent)">
+                  <span style="font-weight:500">Pakai Warna — form Tambah/Edit Material buat jenis ini munculkan dropdown Warna</span>
+                </label>
+              </div>
             </div>
             <div class="mft">
               <button class="btn btn-ghost" onclick="cModal('mo-jenis')">
@@ -2900,6 +2920,31 @@
                 Batal
               </button>
               <button class="btn btn-acc" onclick="saveSatuan()">Simpan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL ADD/EDIT WARNA -->
+        <div class="overlay" id="mo-warna">
+          <div class="modal" style="width: 380px">
+            <div class="mhd">
+              <span class="mtitle" id="mo-warna-title">Tambah Warna</span>
+              <button class="btn-icon" onclick="cModal('mo-warna')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="mbd">
+              <input type="hidden" id="warna-edit-idx" />
+              <div class="fld">
+                <label>Nama Warna *</label>
+                <input class="inp" id="warna-edit-val" placeholder="cth: Hitam" />
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-warna')">
+                Batal
+              </button>
+              <button class="btn btn-acc" onclick="saveWarna()">Simpan</button>
             </div>
           </div>
         </div>
@@ -3085,6 +3130,17 @@
                     </div>
                     <div class="csel-dd"></div>
                   </div>
+                </div>
+              </div>
+              <div class="fld" id="mw-row" style="display:none">
+                <label>Warna <span style="font-size:9px;color:var(--text3);font-weight:400">disarankan diisi</span></label>
+                <div class="csel">
+                  <input type="hidden" id="mw" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
                 </div>
               </div>
               <div style="display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 11px">
@@ -4141,8 +4197,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260810-fix-production-role-fallback"></script>
-        <script src="./modules/module-loader.js?v=20260810-fix-production-role-fallback"></script>
+        <script src="./modules/module-manifest.js?v=20260810-material-warna-akrilik"></script>
+        <script src="./modules/module-loader.js?v=20260810-material-warna-akrilik"></script>
 
 </body>
 

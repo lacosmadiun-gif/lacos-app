@@ -4,6 +4,9 @@
               {val:'', label:'— Pilih —'},
               ...jenisVals().map(j => ({val:j, label:j}))
             ], sel);
+            // Jenis tertentu (mis. Akrilik) punya varian warna — field Warna
+            // muncul/hilang & reset tiap kali jenisnya diganti dari dropdown ini.
+            CSEL_ONCHANGE['mj'] = (val) => _matSyncWarnaRow(val, '');
           }
           function popS(elOrId, sel) {
             const id = typeof elOrId === 'string' ? elOrId : elOrId.id;
@@ -11,6 +14,22 @@
               {val:'', label:'—'},
               ...satuanVals().map(s => ({val:s, label:s}))
             ], sel);
+          }
+          function popW(elOrId, sel) {
+            const id = typeof elOrId === 'string' ? elOrId : elOrId.id;
+            csSetOptions(id, [
+              {val:'', label:'— Pilih —'},
+              ...warnaVals().map(w => ({val:w, label:w}))
+            ], sel);
+          }
+          // Tampil/sembunyi field Warna sesuai flag pakai_warna di jenis yang dipilih.
+          function _matSyncWarnaRow(jenisVal, warnaSel) {
+            const row = document.getElementById('mw-row');
+            if (!row) return;
+            const jItem = DD_JENIS.find((x) => x.val === jenisVal);
+            const show = !!jItem?.pakaiWarna;
+            row.style.display = show ? '' : 'none';
+            if (show) popW(document.getElementById('mw'), warnaSel || '');
           }
 
           // ── Konversi Satuan — seksi collapsible (mv1/mu1/mhj1 selalu ada,
@@ -52,6 +71,7 @@
               (id) => (document.getElementById(id).value = ''),
             );
             popJ(document.getElementById('mj'), '');
+            _matSyncWarnaRow('', '');
             ['mu', 'mu1', 'mu2'].forEach((id) =>
               popS(document.getElementById(id), ''),
             );
@@ -77,6 +97,7 @@
             document.getElementById('mv1').value = m.v1 || '';
             document.getElementById('mv2').value = m.v2 || '';
             popJ(document.getElementById('mj'), m.j);
+            _matSyncWarnaRow(m.j, m.w || '');
             popS(document.getElementById('mu'), m.u);
             popS(document.getElementById('mu1'), m.u1 || '');
             popS(document.getElementById('mu2'), m.u2 || '');
@@ -95,6 +116,11 @@
             const n = document.getElementById('mn').value.trim(),
               j = csVal('mj'),
               u = csVal('mu');
+            const jItem = DD_JENIS.find((x) => x.val === j);
+            // Warna disarankan (bukan wajib) — row lama yang stoknya masih campuran
+            // warna (belum di-opname fisik) tetap harus bisa diedit tanpa dipaksa
+            // pilih warna dulu.
+            const w = jItem?.pakaiWarna ? csVal('mw') : '';
             if (!n || !j || !u) {
               document.getElementById('mo-ale').innerHTML =
                 '<div class="ale">Nama, Jenis, dan Unit wajib diisi.</div>';
@@ -105,6 +131,7 @@
             const d = {
               nama: n,
               jenis: j,
+              warna: w || null,
               harga_beli: parseFloat(document.getElementById('mh').value) || null,
               harga_jual: parseFloat(document.getElementById('mhj').value) || null,
               harga_jual_1: parseFloat(document.getElementById('mhj1').value) || null,
@@ -130,6 +157,7 @@
                   n: saved.nama,
                   s: prev.s, // supplier dikelola terpisah (material_suppliers) — jangan clobber
                   j: saved.jenis,
+                  w: saved.warna || null,
                   h: saved.harga_beli,
                   hj: saved.harga_jual || 0,
                   hj1: saved.harga_jual_1 || 0,
@@ -152,6 +180,7 @@
                   n: saved.nama,
                   s: null, // material baru belum punya supplier — ditambah via Kelola Harga Supplier
                   j: saved.jenis,
+                  w: saved.warna || null,
                   h: saved.harga_beli,
                   hj: saved.harga_jual || 0,
                   hj1: saved.harga_jual_1 || 0,

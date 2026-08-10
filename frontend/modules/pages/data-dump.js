@@ -72,6 +72,22 @@
     </div>`;
               },
             ).join('');
+
+            // Warna chips
+            document.getElementById('warna-count').textContent =
+              DD_WARNA.length + ' warna';
+            document.getElementById('warna-grid').innerHTML = DD_WARNA.map(
+              (item, i) => {
+                const cnt = M.filter((m) => m.w === item.val).length;
+                return `<div class="satuan-chip">
+      <span style="color:var(--text)">${esc(item.val)}</span>
+      ${cnt ? `<span style="font-size:10px;color:var(--text3)">${cnt}</span>` : ''}
+      <span class="chip-dot" onclick="openDDCtx(event,${i},'warna')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+      </span>
+    </div>`;
+              },
+            ).join('');
           }
 
           function openDDCtx(e, idx, type) {
@@ -97,6 +113,7 @@
             else if (ctxType === 'sup') opEditS(ctxIdx);
             else if (_ddCtxType === 'jenis') openEditJenis(_ddCtxIdx);
             else if (_ddCtxType === 'satuan') openEditSatuan(_ddCtxIdx);
+            else if (_ddCtxType === 'warna') openEditWarna(_ddCtxIdx);
             closeCtx();
           }
 
@@ -141,6 +158,10 @@
               const i = _ddCtxIdx;
               closeCtx();
               doDelSatuan(i);
+            } else if (_ddCtxType === 'warna') {
+              const i = _ddCtxIdx;
+              closeCtx();
+              doDelWarna(i);
             }
           }
 
@@ -149,6 +170,7 @@
             document.getElementById('jenis-edit-idx').value = '';
             document.getElementById('jenis-edit-val').value = '';
             document.getElementById('jenis-edit-icon').value = 'circle';
+            document.getElementById('jenis-edit-pakai-warna').checked = false;
             document.getElementById('mo-jenis-title').textContent =
               'Tambah Jenis Material';
             buildIconPicker('circle');
@@ -160,6 +182,7 @@
             document.getElementById('jenis-edit-val').value = item.val;
             const icon = item.icon || DD_ICON_DEFAULT[item.val] || 'circle';
             document.getElementById('jenis-edit-icon').value = icon;
+            document.getElementById('jenis-edit-pakai-warna').checked = !!item.pakaiWarna;
             document.getElementById('mo-jenis-title').textContent =
               'Edit Jenis Material';
             buildIconPicker(icon);
@@ -188,6 +211,7 @@
             const val = document.getElementById('jenis-edit-val').value.trim();
             const icon =
               document.getElementById('jenis-edit-icon').value || 'circle';
+            const pakaiWarna = document.getElementById('jenis-edit-pakai-warna').checked;
             const idxStr = document.getElementById('jenis-edit-idx').value;
             if (!val) {
               toast('Nama jenis wajib diisi', 'error');
@@ -205,8 +229,9 @@
                   tipe: 'jenis',
                   nilai: val,
                   icon,
+                  pakai_warna: pakaiWarna,
                 });
-                DD_JENIS.push({ id: item.id, val, icon });
+                DD_JENIS.push({ id: item.id, val, icon, pakaiWarna });
                 cModal('mo-jenis');
                 rDD();
                 buildPills();
@@ -217,8 +242,8 @@
               const i = parseInt(idxStr);
               const item = DD_JENIS[i];
               try {
-                await api('PUT', `/data-dump/${item.id}`, { nilai: val, icon });
-                DD_JENIS[i] = { ...item, val, icon };
+                await api('PUT', `/data-dump/${item.id}`, { nilai: val, icon, pakai_warna: pakaiWarna });
+                DD_JENIS[i] = { ...item, val, icon, pakaiWarna };
                 // update M array jenis name kalau berubah
                 if (item.val !== val)
                   M.forEach((m) => {
@@ -337,6 +362,87 @@
                   DD_SATUAN.splice(i, 1);
                   rDD();
                   toast('Satuan dihapus');
+                } catch { }
+              },
+            );
+          }
+
+          // ── WARNA CRUD ── (dipakai form Tambah/Edit Material saat jenis pakai_warna=true)
+          function openAddWarna() {
+            document.getElementById('warna-edit-idx').value = '';
+            document.getElementById('warna-edit-val').value = '';
+            document.getElementById('mo-warna-title').textContent = 'Tambah Warna';
+            oModal('mo-warna');
+          }
+          function openEditWarna(i) {
+            const item = DD_WARNA[i];
+            document.getElementById('warna-edit-idx').value = i;
+            document.getElementById('warna-edit-val').value = item.val;
+            document.getElementById('mo-warna-title').textContent = 'Edit Warna';
+            oModal('mo-warna');
+          }
+          async function saveWarna() {
+            const val = document.getElementById('warna-edit-val').value.trim();
+            const idxStr = document.getElementById('warna-edit-idx').value;
+            if (!val) {
+              toast('Nama warna wajib diisi', 'error');
+              return;
+            }
+
+            if (idxStr === '') {
+              if (warnaVals().includes(val)) {
+                toast('Warna sudah ada', 'error');
+                return;
+              }
+              try {
+                const item = await api('POST', '/data-dump', {
+                  tipe: 'warna',
+                  nilai: val,
+                });
+                DD_WARNA.push({ id: item.id, val });
+                cModal('mo-warna');
+                rDD();
+                toast('Warna ditambahkan');
+              } catch { }
+            } else {
+              const i = parseInt(idxStr);
+              const item = DD_WARNA[i];
+              const cnt = M.filter((m) => m.w === item.val).length;
+              if (cnt > 0) {
+                toast(
+                  `Tidak bisa edit — "${item.val}" dipakai ${cnt} material`,
+                  'error',
+                );
+                return;
+              }
+              try {
+                await api('PUT', `/data-dump/${item.id}`, { nilai: val });
+                DD_WARNA[i] = { ...item, val };
+                cModal('mo-warna');
+                rDD();
+                toast('Warna diupdate');
+              } catch { }
+            }
+          }
+          function doDelWarna(i) {
+            const item = DD_WARNA[i];
+            const cnt = M.filter((m) => m.w === item.val).length;
+            if (cnt > 0) {
+              toast(
+                `Tidak bisa hapus — "${item.val}" dipakai ${cnt} material`,
+                'error',
+              );
+              return;
+            }
+            showConfirm(
+              'Hapus Warna?',
+              `"${item.val}" akan dihapus permanen.`,
+              async () => {
+                try {
+                  await api('DELETE', `/data-dump/${item.id}`);
+                  DD_WARNA.splice(i, 1);
+                  rDD();
+                  toast('Warna dihapus');
                 } catch { }
               },
             );

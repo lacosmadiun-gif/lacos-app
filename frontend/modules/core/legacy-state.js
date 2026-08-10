@@ -4,6 +4,7 @@
             S = [],
             DD_JENIS = [],
             DD_SATUAN = [],
+            DD_WARNA = [],
             cfg = { mg: 20, pb: 1, m1: 30, m2: 40, m3: 50 },
             PRODUCTS = [];
           let CUSTOMERS = [],

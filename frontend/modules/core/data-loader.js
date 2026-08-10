@@ -23,6 +23,7 @@
               u2: r.unit_2,
               sq: r.stok_qty ?? 0,
               sm: r.stok_min ?? 0,
+              w: r.warna || null,
               sh: r.supplier_harga ?? null,                       // harga supplier default (aktual, ≠ harga_beli)
               sup: Array.isArray(r.suppliers) ? r.suppliers : [], // daftar semua supplier material ini
               created_at: r.created_at,
@@ -37,9 +38,12 @@
             }));
             DD_JENIS = (dd || [])
               .filter((r) => r.tipe === 'jenis')
-              .map((r) => ({ id: r.id, val: r.nilai, icon: r.icon || null }));
+              .map((r) => ({ id: r.id, val: r.nilai, icon: r.icon || null, pakaiWarna: !!r.pakai_warna }));
             DD_SATUAN = (dd || [])
               .filter((r) => r.tipe === 'satuan')
+              .map((r) => ({ id: r.id, val: r.nilai }));
+            DD_WARNA = (dd || [])
+              .filter((r) => r.tipe === 'warna')
               .map((r) => ({ id: r.id, val: r.nilai }));
             if (sets)
               cfg = {
@@ -81,5 +85,8 @@
           }
           function satuanVals() {
             return DD_SATUAN.map((x) => x.val);
+          }
+          function warnaVals() {
+            return DD_WARNA.map((x) => x.val);
           }
 

@@ -1013,6 +1013,7 @@
             S = [];
             DD_JENIS = [];
             DD_SATUAN = [];
+            DD_WARNA = [];
             toast('Berhasil keluar');
           }
 
