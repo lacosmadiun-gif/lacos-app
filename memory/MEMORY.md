@@ -7,6 +7,8 @@
 - [Local Dummy Seed Expected](local_dummy_expected.md) — angka patokan audit seed 3 bulan untuk regression lokal; verifikasi ulang pasca accrual engine
 
 ## Webapp Desktop — Modul Utama
+- [Transisi Manager & Reset Keuangan](project_manager_transition_finreset.md) — cutover 25 Agustus 2026, temuan trial balance, 2 bug jurnal/neraca yang sudah difix
+- [Jurnal & COA — Catatan Implementasi](project_journal_coa_notes.md) — gotcha createJournalEntry, source_type values, COA revenue Retail-only
 - [Modul Penjualan](project_penjualan.md) — fitur, batasan snapshot harga_satuan, fungsi lintas-modul
 - [Modul Timeline](project_timeline.md) — arsitektur, koneksi ke Penjualan, batasan shared state, TL4 pending
 - [Modul Bahan Baku](project_bahan_baku.md) — struktur array M, batasan stok_mutasi, BB10 pending (stok belum atomic)
