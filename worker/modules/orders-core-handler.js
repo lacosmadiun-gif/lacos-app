@@ -491,8 +491,12 @@ export function createOrdersCoreHandler({
       // 2. COGS:    Dr 5-1001 HPP / Cr 1-1300 Persediaan (dari order_items.hpp per-unit)
       // 3. Pajak:   PPN Keluaran & PPh 23 dipungut (jika order PKP)
       if (newStatus === 'done' && oldStatus !== 'done') {
-        const orderType = oldOrderType || updated?.order_type || 'direct';
-        const revenueCoa = ['design_prod', 'file_prod'].includes(orderType) ? '4-1002' : '4-1001';
+        // `order_type` (direct vs design_prod) adalah tag alur kerja operasional (perlu
+        // tahap design+produksi atau tidak) — BUKAN penanda segmen pendapatan. ERP ini
+        // khusus mengelola retail, jadi semua order (apapun order_type-nya) diakui sebagai
+        // Pendapatan Retail. 4-1002 Pendapatan Project sengaja tidak dipakai lagi di sini;
+        // akun itu tetap ada di COA hanya untuk histori jurnal lama (legacy, pra-reset).
+        const revenueCoa = '4-1001';
         const nomorDone = oldNomorOrder || updated?.nomor_order || id;
         const todayDone = new Date().toISOString().slice(0, 10);
 
