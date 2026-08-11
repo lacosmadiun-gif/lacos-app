@@ -176,6 +176,7 @@
               // _sphLatestData() (di-load di openSPHReview). Invoice tidak pakai catatan.
               catatan: '',
               operator: currentEmail || '',
+              created_by: (typeof _userNama !== 'undefined' && _userNama) ? _userNama : (_oj?.created_by_user?.nama || 'Admin'),
               payments: _ojPays.map(p => ({ tipe: p.tipe, nominal: _orderDocMoney(p.nominal) })),
               intro_lines: introLines,
               intro_text: introLines.join(' '),
@@ -406,7 +407,7 @@
             const data = await buildOrderPdfData('sph');
             const last = _sphLatestData();
             if (last) {
-              ['perihal', 'project_name', 'recipient_title', 'recipient_role', 'recipient_place', 'catatan'].forEach(k => {
+              ['perihal', 'project_name', 'recipient_title', 'recipient_role', 'recipient_place', 'catatan', 'created_by'].forEach(k => {
                 if (last[k]) data[k] = last[k];
               });
             }
@@ -476,6 +477,10 @@
                       <label>Jabatan / Perusahaan</label>
                       <input class="inp" id="sph-recipient-role" value="${esc(data.recipient_role || '')}" style="width:100%;box-sizing:border-box">
                     </div>
+                    <div class="fld" style="margin:0;grid-column:span 2">
+                      <label>Penanda Tangan (Hormat Kami)</label>
+                      <input class="inp" id="sph-created-by" value="${esc(data.created_by || (typeof _userNama !== 'undefined' ? _userNama : '') || '')}" placeholder="Nama penanda tangan" style="width:100%;box-sizing:border-box">
+                    </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:var(--surface);border-radius:6px;">
                     <input type="checkbox" id="sph-mode-alternatif" style="width:14px;height:14px;cursor:pointer;accent-color:var(--acc);flex-shrink:0;" ${last?.is_alternatif ? 'checked' : ''}>
@@ -507,6 +512,7 @@
             data.recipient_title = document.getElementById('sph-recipient-title')?.value.trim() || 'Yth. Bapak/Ibu';
             data.recipient_role = document.getElementById('sph-recipient-role')?.value.trim() || data.recipient_role || '';
             data.recipient_place = data.recipient_place || 'di-tempat';
+            data.created_by = document.getElementById('sph-created-by')?.value.trim() || data.created_by || (typeof _userNama !== 'undefined' ? _userNama : '') || '';
             data.catatan = document.getElementById('sph-catatan')?.value.trim() || '';
             data.items = (data.items || []).map((item, idx) => {
               const name = document.getElementById(`sph-item-name-${idx}`)?.value.trim() || item.nama_item || item.nama || item.deskripsi || '';
