@@ -957,7 +957,13 @@
             const _heroEl = document.getElementById('mo-ord-hero');
             if (_heroEl) { _heroEl.classList.toggle('show', !isDraft); _heroEl.innerHTML = !isDraft ? stageHeroHtml : ''; }
             // ── Post-render date picker ──
-            dpInitFromEl('ord-deadline-inp', { ph: 'Pilih tanggal', disabled: lockOrdEdits, onChange: v => saveOrdDeadline(v) });
+            dpInitFromEl('ord-deadline-inp', {
+              ph: 'Pilih tanggal',
+              disabled: lockOrdEdits,
+              onChange: v => saveOrdDeadline(v),
+              quickDays: [1, 3, 7, 14, 30],
+              getBaseDate: () => _oj?.created_at || new Date(),
+            });
             // ── Post-render ──
             if (canEditCatatan) { initOrdCatEditor(o.catatan).catch(() => {}); }
             else { _ordCatQuill = null; }

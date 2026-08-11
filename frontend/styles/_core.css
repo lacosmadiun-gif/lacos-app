@@ -2534,6 +2534,12 @@
     #dp-cal.dp-open{display:block;animation:dpIn var(--dur-120) ease}
     @keyframes dpIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
     .dp-cal-inner{padding:var(--space-12);position:relative}
+    .dp-quick-bar{display:none;align-items:center;gap:6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border2)}
+    .dp-quick-lbl{font-size:var(--fs-10);font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+    .dp-qb-group{display:flex;align-items:center;gap:4px;flex:1}
+    .dp-qb{flex:1;height:25px;padding:0;border-radius:5px;font-size:var(--fs-11);font-weight:700;color:var(--text2);background:var(--card2);border:1px solid var(--border);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background var(--dur-120),color var(--dur-120),border-color var(--dur-120)}
+    .dp-qb:hover{background:var(--accent-dim);color:var(--accent);border-color:var(--accent-dim)}
+    .dp-qb:active{transform:scale(.96)}
     .dp-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
     .dp-nav-btn{width:28px;height:28px;border-radius:6px;border:none;cursor:pointer;background:var(--card2);color:var(--text2);display:flex;align-items:center;justify-content:center;transition:background var(--dur-120),color var(--dur-120)}
     .dp-nav-btn:hover{background:var(--accent-dim);color:var(--accent)}

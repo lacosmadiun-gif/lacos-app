@@ -461,6 +461,7 @@
                   <div class="dp-my-grid" id="dp-my-grid"></div>
                   <div class="dp-yr-grid" id="dp-yr-grid"></div>
                 </div>
+                <div class="dp-quick-bar" id="dp-quick-bar"></div>
                 <div class="dp-nav" id="dp-nav"></div>
                 <div class="dp-daynames" id="dp-daynames"></div>
                 <div class="dp-grid" id="dp-grid"></div>
@@ -471,7 +472,7 @@
 
           function dpInit(id, opts = {}) {
             const now = new Date();
-            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || 'Pilih tanggal', onChange: opts.onChange || null, disabled: opts.disabled || false, monthOnly: opts.monthOnly || false };
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || 'Pilih tanggal', onChange: opts.onChange || null, disabled: opts.disabled || false, monthOnly: opts.monthOnly || false, quickDays: opts.quickDays || null, getBaseDate: opts.getBaseDate || null };
             _dpMakeReactive(id);
           }
 
@@ -481,7 +482,7 @@
             const now = new Date();
             const existing = _DP[id];
             const initSel = hidden.value || (existing ? existing.sel : null) || null;
-            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false, monthOnly: opts.monthOnly || (existing ? existing.monthOnly : false) };
+            _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false, monthOnly: opts.monthOnly || (existing ? existing.monthOnly : false), quickDays: opts.quickDays !== undefined ? opts.quickDays : (existing ? existing.quickDays : null), getBaseDate: opts.getBaseDate !== undefined ? opts.getBaseDate : (existing ? existing.getBaseDate : null) };
             if (initSel) {
               const [y,m] = initSel.split('-').map(Number);
               _DP[id].vY = y; _DP[id].vM = m - 1; _DP[id].sel = initSel;
@@ -536,6 +537,46 @@
           function _dpTodayStr() { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
           function _dpFmt(d)     { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 
+          function _dpGetBaseDate(s) {
+            let raw = s && s.getBaseDate ? (typeof s.getBaseDate === 'function' ? s.getBaseDate() : s.getBaseDate) : null;
+            if (!raw) return new Date();
+            if (raw instanceof Date) return new Date(raw.getTime());
+            if (typeof raw === 'string') {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+                const [y, m, d] = raw.split('-').map(Number);
+                return new Date(y, m - 1, d);
+              }
+              const d = new Date(raw);
+              if (!isNaN(d.getTime())) return d;
+            }
+            return new Date();
+          }
+
+          function _dpRenderQuickBar(s) {
+            const qBar = document.getElementById('dp-quick-bar');
+            if (!qBar) return;
+            qBar.style.display = 'flex';
+            const btnsHtml = s.quickDays.map(d => {
+              const num = Number(d);
+              return `<button type="button" class="dp-qb" onclick="_dpPickQuick(${num})" title="+${num} hari dari pembuatan draft/nota">${num}</button>`;
+            }).join('');
+            qBar.innerHTML = `<span class="dp-quick-lbl">+Hari</span><div class="dp-qb-group">${btnsHtml}</div>`;
+          }
+
+          function _dpPickQuick(days) {
+            if (!_dpActiveId) return;
+            const s = _DP[_dpActiveId];
+            if (!s) return;
+            const base = _dpGetBaseDate(s);
+            const target = new Date(base.getFullYear(), base.getMonth(), base.getDate() + Number(days));
+            const ds = _dpFmt(target);
+            s.vY = target.getFullYear();
+            s.vM = target.getMonth();
+            s.sel = ds;
+            _dpConfirm();
+          }
+          if (typeof window !== 'undefined') window._dpPickQuick = _dpPickQuick;
+
           function dpToggle(id) {
             if (!_DP[id] || _DP[id].disabled) return;
             if (_dpActiveId === id && _dpCal.classList.contains('dp-open')) { _dpClose(); return; }
@@ -549,6 +590,12 @@
               document.getElementById('dp-my').classList.add('dp-my-open');
               _dpRenderMy();
             } else {
+              if (s.quickDays && Array.isArray(s.quickDays) && s.quickDays.length > 0) {
+                _dpRenderQuickBar(s);
+              } else {
+                const qBar = document.getElementById('dp-quick-bar');
+                if (qBar) qBar.style.display = 'none';
+              }
               _dpRenderDayNames();
               _dpRenderNav();
               _dpRenderGrid();
