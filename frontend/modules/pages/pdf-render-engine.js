@@ -95,15 +95,22 @@
 
             let curY = marginTop;
             const repeatBands = bands.filter(b => b.repeatOnNewPage);
+            let hasPendingNewPage = false;
 
             function newPage() {
-              doc.addPage(); curY = marginTop;
+              doc.addPage();
+              curY = marginTop;
+              hasPendingNewPage = true;
+            }
+            function ensureSpace(h) { if (curY + h > pageHeight - marginBottom) newPage(); }
+            function _renderPendingRepeatBands() {
+              if (!hasPendingNewPage) return;
+              hasPendingNewPage = false;
               for (const band of repeatBands) {
                 for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
                 curY += band.height;
               }
             }
-            function ensureSpace(h) { if (curY + h > pageHeight - marginBottom) newPage(); }
             function resolveExpr(expr, ctx) {
               if (!expr) return '';
               let val = ctx;
@@ -175,11 +182,13 @@
 
             for (const band of hdrBands) {
               ensureSpace(band.height);
+              hasPendingNewPage = false;
               for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
               curY += band.height;
             }
             for (const band of midBands) {
               ensureSpace(band.height);
+              hasPendingNewPage = false;
               for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
               curY += band.height;
             }
@@ -213,7 +222,10 @@
                 }
                 const rowH = Math.max(band.height, contentBottom + 1.5);
                 const grow = rowH - band.height;
-                ensureSpace(rowH);
+                const repeatH = hasPendingNewPage ? repeatBands.reduce((acc, b) => acc + (b.height || 0), 0) : 0;
+                ensureSpace(repeatH + rowH);
+                _renderPendingRepeatBands();
+
                 for (const el of (band.elements || [])) {
                   // Elemen yang tersangkut ke dasar band (garis/label bawah) ikut turun sejauh grow
                   const yOff = (el.y || 0) >= band.height - 2 ? grow : 0;
@@ -223,6 +235,7 @@
               }
             }
             for (const band of ftrBands) {
+              hasPendingNewPage = false;
               ensureSpace(band.height);
               for (const el of (band.elements || [])) renderEl(el, marginLeft, curY, data);
               curY += band.height;

@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260811-sales-deadline-quick-buttons-ui';
+  globalScope.APP_MODULE_VERSION = '20260811-fix-pdf-orphan-table-header';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
