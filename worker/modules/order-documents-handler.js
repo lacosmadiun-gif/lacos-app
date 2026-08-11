@@ -81,7 +81,7 @@ export function createOrderDocumentsHandler({ sbFetch, ok, err, respond, insertT
             nomor_sph: docType === 'sph' ? docNumber : dataSnapshot.nomor_sph,
             version,
             sph_version: docType === 'sph' ? version : dataSnapshot.sph_version,
-            created_by: userName,
+            created_by: dataSnapshot.created_by || userName,
             snapshot_created_at: now,
           },
           created_by_user_id: user?.userId || null,
