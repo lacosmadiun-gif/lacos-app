@@ -2534,11 +2534,14 @@
     #dp-cal.dp-open{display:block;animation:dpIn var(--dur-120) ease}
     @keyframes dpIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
     .dp-cal-inner{padding:var(--space-12);position:relative}
-    .dp-quick-bar{display:none;align-items:center;gap:6px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border2)}
-    .dp-quick-lbl{font-size:var(--fs-10);font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
-    .dp-qb-group{display:flex;align-items:center;gap:4px;flex:1}
-    .dp-qb{flex:1;height:25px;padding:0;border-radius:5px;font-size:var(--fs-11);font-weight:700;color:var(--text2);background:var(--card2);border:1px solid var(--border);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background var(--dur-120),color var(--dur-120),border-color var(--dur-120)}
-    .dp-qb:hover{background:var(--accent-dim);color:var(--accent);border-color:var(--accent-dim)}
+    .dp-quick-bar{display:none;flex-direction:column;gap:6px;margin-bottom:10px;padding:8px 10px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px}
+    .dp-quick-head{display:flex;align-items:center;justify-content:space-between;line-height:1}
+    .dp-quick-title{font-size:var(--fs-10);font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+    .dp-quick-sub{font-size:9.5px;font-weight:500;color:var(--text3);opacity:.8}
+    .dp-qb-group{display:flex;align-items:center;gap:4px;width:100%}
+    .dp-qb{flex:1;height:26px;padding:0;border-radius:5px;font-size:var(--fs-11);font-weight:700;color:var(--text2);background:var(--card);border:1px solid var(--border);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background var(--dur-120),color var(--dur-120),border-color var(--dur-120),transform var(--dur-120),box-shadow var(--dur-120)}
+    .dp-qb:hover{background:var(--accent-dim);color:var(--accent);border-color:var(--accent);transform:translateY(-1px)}
+    .dp-qb.dp-qb-on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.2)}
     .dp-qb:active{transform:scale(.96)}
     .dp-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
     .dp-nav-btn{width:28px;height:28px;border-radius:6px;border:none;cursor:pointer;background:var(--card2);color:var(--text2);display:flex;align-items:center;justify-content:center;transition:background var(--dur-120),color var(--dur-120)}

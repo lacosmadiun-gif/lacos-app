@@ -556,11 +556,15 @@
             const qBar = document.getElementById('dp-quick-bar');
             if (!qBar) return;
             qBar.style.display = 'flex';
+            const base = _dpGetBaseDate(s);
             const btnsHtml = s.quickDays.map(d => {
               const num = Number(d);
-              return `<button type="button" class="dp-qb" onclick="_dpPickQuick(${num})" title="+${num} hari dari pembuatan draft/nota">${num}</button>`;
+              const target = new Date(base.getFullYear(), base.getMonth(), base.getDate() + num);
+              const ds = _dpFmt(target);
+              const isOn = s.sel === ds;
+              return `<button type="button" class="dp-qb${isOn ? ' dp-qb-on' : ''}" onclick="_dpPickQuick(${num})" title="+${num} hari (${_dpFmtDisp(ds)}) dari pembuatan draft/nota">+${num}d</button>`;
             }).join('');
-            qBar.innerHTML = `<span class="dp-quick-lbl">+Hari</span><div class="dp-qb-group">${btnsHtml}</div>`;
+            qBar.innerHTML = `<div class="dp-quick-head"><span class="dp-quick-title">Deadline Cepat</span><span class="dp-quick-sub">dari nota/draft</span></div><div class="dp-qb-group">${btnsHtml}</div>`;
           }
 
           function _dpPickQuick(days) {
