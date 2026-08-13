@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260813-add-wifi-agent';
+  globalScope.APP_MODULE_VERSION = '20260813-hr-design-system-refactor';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
