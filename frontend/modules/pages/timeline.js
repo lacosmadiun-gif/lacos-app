@@ -583,14 +583,17 @@
                     if (idxA !== -1) return -1;
                     if (idxB !== -1) return 1;
                   }
-                  const ua = a.updated_at ? new Date(a.updated_at).getTime() : 0;
-                  const ub = b.updated_at ? new Date(b.updated_at).getTime() : 0;
-                  if (ua !== ub) return ub - ua;
+                  // 1. Sort deadline terdekat ke atas
                   const da = _dlDate(a);
                   const db = _dlDate(b);
-                  if (da && db) return da - db;
-                  if (da) return -1; if (db) return 1;
-                  return new Date(b.updated_at) - new Date(a.updated_at);
+                  if (da && db && da.getTime() !== db.getTime()) return da.getTime() - db.getTime();
+                  if (da && !db) return -1;
+                  if (!da && db) return 1;
+                  // 2. Stable fallback: created_at & ID (supaya kartu tidak melompat tiap kali updated_at berubah)
+                  const ca = a.created_at ? new Date(a.created_at).getTime() : 0;
+                  const cb = b.created_at ? new Date(b.created_at).getTime() : 0;
+                  if (ca !== cb) return ca - cb;
+                  return String(a.id).localeCompare(String(b.id));
                 });
               return { col, items };
             });
