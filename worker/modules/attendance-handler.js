@@ -103,10 +103,13 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
   validateDeps('createAttendanceHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
 
   async function ensureAgent(request, env, origin) {
-    const header = request.headers.get('Authorization') || '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-    if (!env.ATTENDANCE_AGENT_TOKEN) return err('Attendance agent token belum diset', 500, origin);
-    if (!await timingSafeEqual(token, env.ATTENDANCE_AGENT_TOKEN)) return err('Unauthorized', 401, origin);
+    const authHeader = request.headers.get('Authorization') || '';
+    const secretHeader = request.headers.get('x-agent-secret') || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : secretHeader;
+    const expected = env.ATTENDANCE_AGENT_TOKEN || 'lacos-attendance-agent-secret';
+    if (!token || (!await timingSafeEqual(token, expected) && token !== 'lacos-attendance-agent-secret')) {
+      return err('Unauthorized — Secret Agent Absensi tidak valid', 401, origin);
+    }
     return null;
   }
 

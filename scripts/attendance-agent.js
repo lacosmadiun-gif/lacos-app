@@ -44,6 +44,7 @@ function postToErp(endpoint, payload) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${CONFIG.AGENT_SECRET}`,
         'x-agent-secret': CONFIG.AGENT_SECRET,
         'Content-Length': Buffer.byteLength(bodyStr),
       },

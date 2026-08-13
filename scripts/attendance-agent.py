@@ -80,6 +80,7 @@ def sync_logs():
     try:
         headers = {
             "Content-Type": "application/json",
+            "Authorization": f"Bearer {AGENT_SECRET}",
             "x-agent-secret": AGENT_SECRET
         }
         res = requests.post(f"{SERVER_URL}/attendance/agent/sync-logs", json=payload, headers=headers, timeout=10)
