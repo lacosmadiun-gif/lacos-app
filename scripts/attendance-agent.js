@@ -2,19 +2,21 @@
  * LACOS ERP — Local Wi-Fi Attendance Agent (Node.js)
  * --------------------------------------------------
  * Agent lokal untuk mesin absensi Fingerprint Non-ADMS (ZKTeco, Solution, Fingerspot, dll).
- * Menghubungkan mesin absensi IP Wi-Fi lokal (TCP Port 4370) dan mengirim log absensi ke Cloud ERP.
+ * Menghubungkan mesin absensi IP Wi-Fi lokal (TCP/UDP Port 4370) dan mengirim log absensi ke Cloud ERP.
  *
- * Jalankan:
- *   node scripts/attendance-agent.js
+ * Cara Jalankan:
+ *   node scripts/attendance-agent.js 192.168.1.10
  */
 
 const http = require('http');
 const https = require('https');
 const net = require('net');
+const dgram = require('dgram');
 
-// ── KONFIGURASI ──
+const cliIp = process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null;
+
 const CONFIG = {
-  DEVICE_IP: process.env.DEVICE_IP || '192.168.1.201', // IP Mesin Fingerprint di Wi-Fi Kantor
+  DEVICE_IP: cliIp || process.env.DEVICE_IP || '192.168.1.10',
   DEVICE_PORT: Number(process.env.DEVICE_PORT) || 4370,
   DEVICE_SN: process.env.DEVICE_SN || 'ZKT-LOCAL-01',
   DEVICE_NAME: process.env.DEVICE_NAME || 'ZKTeco Wi-Fi Kantor',
@@ -64,16 +66,15 @@ function postToErp(endpoint, payload) {
   });
 }
 
-// ── ZKPROTOCOL TCP PACKET ENGINE ──
+// ── ZKPROTOCOL PACKET BUILDER & PARSER ──
 function createZKPacket(command, sessionCode = 0, replyNumber = 0, data = Buffer.alloc(0)) {
   const buf = Buffer.alloc(8 + data.length);
   buf.writeUInt16LE(command, 0);
-  buf.writeUInt16LE(0, 2); // Checksum placeholder
+  buf.writeUInt16LE(0, 2);
   buf.writeUInt16LE(sessionCode, 4);
   buf.writeUInt16LE(replyNumber, 6);
   data.copy(buf, 8);
 
-  // Checksum calculation
   let checksum = 0;
   for (let i = 0; i < buf.length; i += 2) {
     if (i === 2) continue;
@@ -90,12 +91,50 @@ function createZKPacket(command, sessionCode = 0, replyNumber = 0, data = Buffer
   return Buffer.concat([header, buf]);
 }
 
+function createZKUDPPacket(command, sessionCode = 0, replyNumber = 0, data = Buffer.alloc(0)) {
+  const buf = Buffer.alloc(8 + data.length);
+  buf.writeUInt16LE(command, 0);
+  buf.writeUInt16LE(0, 2);
+  buf.writeUInt16LE(sessionCode, 4);
+  buf.writeUInt16LE(replyNumber, 6);
+  data.copy(buf, 8);
+
+  let checksum = 0;
+  for (let i = 0; i < buf.length; i += 2) {
+    if (i === 2) continue;
+    checksum += buf.readUInt16LE(i);
+    if (checksum > 0xffff) checksum = (checksum & 0xffff) + 1;
+  }
+  checksum = (~checksum) & 0xffff;
+  buf.writeUInt16LE(checksum, 2);
+  return buf;
+}
+
+function decodeZKTimestamp(t) {
+  if (!t || t === 0) return null;
+  const second = t % 60;
+  t = Math.floor(t / 60);
+  const minute = t % 60;
+  t = Math.floor(t / 60);
+  const hour = t % 24;
+  t = Math.floor(t / 24);
+  const day = (t % 31) + 1;
+  t = Math.floor(t / 31);
+  const month = (t % 12);
+  const year = Math.floor(t / 12) + 2000;
+
+  try {
+    const d = new Date(Date.UTC(year, month, day, hour - 7, minute, second));
+    return d.toISOString();
+  } catch {
+    return null;
+  }
+}
+
 function parseZKAttLogBuffer(buf) {
   const logs = [];
-  // Standard ZK record size: 40 bytes or 14 bytes
   let offset = 0;
 
-  // Skip TCP header if present
   if (buf.length > 16 && buf.readUInt32LE(0) === 0x7d825050) {
     offset = 16;
   }
@@ -107,14 +146,12 @@ function parseZKAttLogBuffer(buf) {
     let recordSize = 14;
 
     if (offset + 40 <= buf.length && buf[offset + 1] !== 0) {
-      // 40-byte record format
       recordSize = 40;
       userId = buf.toString('ascii', offset, offset + 24).replace(/\0/g, '').trim();
       status = String(buf[offset + 26]);
       const rawTime = buf.readUInt32LE(offset + 28);
       punchTime = decodeZKTimestamp(rawTime);
     } else {
-      // 14-byte record format
       const uidNum = buf.readUInt16LE(offset);
       userId = String(uidNum);
       status = String(buf[offset + 2]);
@@ -136,69 +173,70 @@ function parseZKAttLogBuffer(buf) {
   return logs;
 }
 
-function decodeZKTimestamp(t) {
-  if (!t || t === 0) return null;
-  const second = t % 60;
-  t = Math.floor(t / 60);
-  const minute = t % 60;
-  t = Math.floor(t / 60);
-  const hour = t % 24;
-  t = Math.floor(t / 24);
-  const day = (t % 31) + 1;
-  t = Math.floor(t / 31);
-  const month = (t % 12);
-  const year = Math.floor(t / 12) + 2000;
-
-  try {
-    const d = new Date(Date.UTC(year, month, day, hour - 7, minute, second)); // Adjust to UTC from WIB
-    return d.toISOString();
-  } catch {
-    return null;
-  }
-}
-
-// Tarik Log dari Mesin via TCP Port 4370
-function fetchLogsFromDevice() {
+// ── FETCH VIA TCP ──
+function fetchLogsTCP() {
   return new Promise((resolve) => {
     const client = new net.Socket();
-    let isConnected = false;
     let dataBuffers = [];
+    let sessionId = 0;
+    let step = 0;
 
-    client.setTimeout(5000);
+    client.setTimeout(4000);
 
     client.connect(CONFIG.DEVICE_PORT, CONFIG.DEVICE_IP, () => {
-      isConnected = true;
-      // Step 1: Connect Command (CMD_CONNECT = 1000)
-      client.write(createZKPacket(1000));
+      client.write(createZKPacket(1000)); // CMD_CONNECT
     });
 
     client.on('data', (chunk) => {
       dataBuffers.push(chunk);
 
-      // Kirim CMD_ATTLOG_RRQ (13) setelah handshake
-      if (dataBuffers.length === 1) {
-        client.write(createZKPacket(13));
+      if (step === 0 && chunk.length >= 12) {
+        // Extract Session ID from CONNECT ACK (Offset 12 in TCP framing)
+        sessionId = chunk.readUInt16LE(12) || 0;
+        step = 1;
+        // Send CMD_ATTLOG_RRQ with valid Session ID
+        client.write(createZKPacket(13, sessionId));
       }
     });
 
-    client.on('timeout', () => {
-      client.destroy();
-    });
-
+    client.on('timeout', () => { client.destroy(); });
     client.on('close', () => {
-      if (!dataBuffers.length) {
-        resolve([]);
-        return;
-      }
+      if (!dataBuffers.length) return resolve([]);
       const fullBuf = Buffer.concat(dataBuffers);
       const logs = parseZKAttLogBuffer(fullBuf);
       resolve(logs);
     });
+    client.on('error', () => { client.destroy(); resolve([]); });
+  });
+}
 
-    client.on('error', () => {
-      client.destroy();
-      resolve([]);
+// ── FETCH VIA UDP (FALLBACK) ──
+function fetchLogsUDP() {
+  return new Promise((resolve) => {
+    const socket = dgram.createSocket('udp4');
+    let dataBuffers = [];
+    let sessionId = 0;
+    let timer = null;
+
+    socket.on('message', (msg) => {
+      dataBuffers.push(msg);
+      if (dataBuffers.length === 1 && msg.length >= 6) {
+        sessionId = msg.readUInt16LE(4) || 0;
+        const req = createZKUDPPacket(13, sessionId);
+        socket.send(req, CONFIG.DEVICE_PORT, CONFIG.DEVICE_IP);
+      }
     });
+
+    socket.send(createZKUDPPacket(1000), CONFIG.DEVICE_PORT, CONFIG.DEVICE_IP, (err) => {
+      if (err) { socket.close(); resolve([]); }
+    });
+
+    timer = setTimeout(() => {
+      socket.close();
+      if (!dataBuffers.length) return resolve([]);
+      const fullBuf = Buffer.concat(dataBuffers);
+      resolve(parseZKAttLogBuffer(fullBuf));
+    }, 3000);
   });
 }
 
@@ -207,10 +245,20 @@ async function syncCycle() {
   const now = new Date().toISOString();
   console.log(`[${new Date().toLocaleTimeString()}] Menghubungkan ke mesin absensi Wi-Fi (${CONFIG.DEVICE_IP})...`);
 
-  const logs = await fetchLogsFromDevice();
-  console.log(`📡 Log berhasil ditarik dari mesin (${CONFIG.DEVICE_IP}): ${logs.length} record.`);
+  let logs = await fetchLogsTCP();
+  if (!logs.length) {
+    console.log(`🔄 Mengabaikan TCP kosong, mencoba koneksi UDP ZKProtocol...`);
+    logs = await fetchLogsUDP();
+  }
 
-  // Payload sync data ke ERP
+  console.log(`📡 Log ditarik dari mesin (${CONFIG.DEVICE_IP}): ${logs.length} record.`);
+
+  // Ekstrak unique device users dari log
+  const deviceUsers = [...new Set(logs.map(l => l.device_user_id))].map(uid => ({
+    device_user_id: uid,
+    name: `User ${uid}`,
+  }));
+
   const payload = {
     device: {
       agent_device_id: CONFIG.DEVICE_SN,
@@ -223,6 +271,7 @@ async function syncCycle() {
     sync_started_at: now,
     sync_finished_at: new Date().toISOString(),
     logs: logs,
+    device_users: deviceUsers,
   };
 
   try {

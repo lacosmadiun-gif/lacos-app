@@ -183,6 +183,26 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     let device;
     try { device = await upsertDevice(env, body.device || {}); } catch (e) { return err(e.message, 400, origin); }
 
+    // Auto-upsert device_users if provided or derived from logs
+    const rawDevUsers = Array.isArray(body.device_users) ? body.device_users : [];
+    const logDevUsers = asArray(body.logs).map(l => ({ device_user_id: text(l.device_user_id || l.user_id), name: `User ${l.device_user_id || l.user_id}` }));
+    const combinedDevUsers = [...rawDevUsers, ...logDevUsers].filter(u => u.device_user_id);
+
+    if (combinedDevUsers.length) {
+      const userPayloads = combinedDevUsers.map((u) => ({
+        agent_device_id: device.agent_device_id,
+        device_user_id: text(u.device_user_id),
+        name: text(u.name || `User ${u.device_user_id}`),
+        updated_at: new Date().toISOString(),
+      }));
+
+      await sbFetch(env, '/attendance_device_users', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify(userPayloads),
+      }).catch(() => {});
+    }
+
     const mappings = await fetchMappings(env, device.agent_device_id);
     const logs = asArray(body.logs)
       .map((log) => normalizeLog(log, device, mappings.get(String(log.device_user_id || log.user_id || log.userId || log.id))))
@@ -222,8 +242,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
   }
 
   return async function handleAttendance(request, env, origin, sub, user) {
-    if (sub === 'agent/sync') return handleAgentSync(request, env, origin);
-    if (sub === 'agent/device-users') return handleAgentDeviceUsers(request, env, origin);
+    if (sub === 'agent/sync' || sub === 'agent/sync-logs' || sub === 'agent/heartbeat') return handleAgentSync(request, env, origin);
+    if (sub === 'agent/device-users' || sub === 'agent/users') return handleAgentDeviceUsers(request, env, origin);
     const canAccess = user && (
       (Array.isArray(user.permissions) && (user.permissions.includes('all') || user.permissions.includes('absensi'))) ||
       user.role === 'cs'
