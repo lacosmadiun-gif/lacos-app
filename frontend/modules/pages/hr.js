@@ -132,7 +132,7 @@ function renderHrTabActionBtn() {
   return '';
 }
 
-function hrStatusBadge(status, type = 'status') {
+function hrStatusBadge(status) {
   let color = 'var(--text3)';
   let bg = 'var(--bg2)';
   let label = status || '-';
@@ -338,6 +338,355 @@ function renderLoansTable(body) {
   `;
 }
 
+// ── MODAL HANDLERS ──
+
+async function openAddEmployeeModal() {
+  const users = typeof USERS !== 'undefined' ? USERS : [];
+  const options = users.map(u => `<option value="${u.id}">${esc(u.nama || u.email)} (${esc(u.role || '-')})</option>`).join('');
+
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Tambah Data Profil Karyawan</div>
+      <button class="mcls" onclick="cModal('m-hr-emp')">✕</button>
+    </div>
+    <form style="padding:16px" onsubmit="submitEmployeeForm(event)">
+      <div class="form-row" style="margin-bottom:12px">
+        <label class="lbl">Akun User Karyawan</label>
+        <select id="hr-emp-user" class="inp" required>${options}</select>
+      </div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label class="lbl">NIK Karyawan</label>
+          <input type="text" id="hr-emp-nik" class="inp" placeholder="Contoh: K-2026-001" required>
+        </div>
+        <div>
+          <label class="lbl">No. KTP</label>
+          <input type="text" id="hr-emp-ktp" class="inp" placeholder="3515...">
+        </div>
+      </div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label class="lbl">Gaji Pokok (Rp)</label>
+          <input type="number" id="hr-emp-basic" class="inp" placeholder="0" required>
+        </div>
+        <div>
+          <label class="lbl">Tunjangan Bulanan (Rp)</label>
+          <input type="number" id="hr-emp-allowance" class="inp" placeholder="0">
+        </div>
+      </div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label class="lbl">Nama Bank</label>
+          <input type="text" id="hr-emp-bank-name" class="inp" placeholder="BCA / Mandiri / BRI">
+        </div>
+        <div>
+          <label class="lbl">No. Rekening</label>
+          <input type="text" id="hr-emp-bank-acc" class="inp" placeholder="1234567890">
+        </div>
+      </div>
+      <div style="text-align:right;margin-top:16px">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-emp')">Batal</button>
+        <button type="submit" class="btn btn-acc">Simpan Data</button>
+      </div>
+    </form>
+  `;
+  createOrShowModal('m-hr-emp', html);
+}
+
+async function submitEmployeeForm(ev) {
+  ev.preventDefault();
+  const payload = {
+    user_id: document.getElementById('hr-emp-user').value,
+    nik: document.getElementById('hr-emp-nik').value,
+    ktp_no: document.getElementById('hr-emp-ktp').value,
+    basic_salary: Number(document.getElementById('hr-emp-basic').value) || 0,
+    allowance: Number(document.getElementById('hr-emp-allowance').value) || 0,
+    bank_name: document.getElementById('hr-emp-bank-name').value,
+    bank_account: document.getElementById('hr-emp-bank-acc').value,
+    employment_status: 'permanent',
+  };
+  try {
+    await api('POST', '/hr/employees', payload);
+    toast('Profil karyawan berhasil disimpan', 'success');
+    cModal('m-hr-emp');
+    initHr();
+  } catch (e) {
+    toast('Gagal simpan karyawan: ' + e.message, 'error');
+  }
+}
+
+function openAddLeaveModal() {
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Form Pengajuan Cuti / Izin</div>
+      <button class="mcls" onclick="cModal('m-hr-leave')">✕</button>
+    </div>
+    <form style="padding:16px" onsubmit="submitLeaveForm(event)">
+      <div class="form-row" style="margin-bottom:12px">
+        <label class="lbl">Jenis Cuti / Izin</label>
+        <select id="hr-leave-type" class="inp" required>
+          <option value="annual">Cuti Tahunan</option>
+          <option value="sick">Izin Sakit (Surat Dokter)</option>
+          <option value="permission">Izin Keperluan Pribadi</option>
+          <option value="unpaid">Cuti Di Luar Tanggungan (Unpaid)</option>
+        </select>
+      </div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label class="lbl">Tanggal Mulai</label>
+          <input type="date" id="hr-leave-start" class="inp" required>
+        </div>
+        <div>
+          <label class="lbl">Tanggal Selesai</label>
+          <input type="date" id="hr-leave-end" class="inp" required>
+        </div>
+      </div>
+      <div class="form-row" style="margin-bottom:12px">
+        <label class="lbl">Alasan / Catatan</label>
+        <textarea id="hr-leave-reason" class="inp" rows="3" placeholder="Tuliskan keterangan..." required></textarea>
+      </div>
+      <div style="text-align:right;margin-top:16px">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-leave')">Batal</button>
+        <button type="submit" class="btn btn-acc">Kirim Pengajuan</button>
+      </div>
+    </form>
+  `;
+  createOrShowModal('m-hr-leave', html);
+}
+
+async function submitLeaveForm(ev) {
+  ev.preventDefault();
+  const start = document.getElementById('hr-leave-start').value;
+  const end = document.getElementById('hr-leave-end').value;
+  const d1 = new Date(start);
+  const d2 = new Date(end);
+  const diffTime = Math.abs(d2 - d1);
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+  const payload = {
+    leave_type: document.getElementById('hr-leave-type').value,
+    start_date: start,
+    end_date: end,
+    duration_days: diffDays > 0 ? diffDays : 1,
+    reason: document.getElementById('hr-leave-reason').value,
+  };
+  try {
+    await api('POST', '/hr/leaves', payload);
+    toast('Pengajuan cuti berhasil dikirim', 'success');
+    cModal('m-hr-leave');
+    initHr();
+  } catch (e) {
+    toast('Gagal pengajuan cuti: ' + e.message, 'error');
+  }
+}
+
+function openAddOvertimeModal() {
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Form SPKL Lembur (Surat Perintah Kerja Lembur)</div>
+      <button class="mcls" onclick="cModal('m-hr-ot')">✕</button>
+    </div>
+    <form style="padding:16px" onsubmit="submitOvertimeForm(event)">
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label class="lbl">Tanggal Lembur</label>
+          <input type="date" id="hr-ot-date" class="inp" required>
+        </div>
+        <div>
+          <label class="lbl">Durasi Lembur (Jam)</label>
+          <input type="number" step="0.5" id="hr-ot-hours" class="inp" placeholder="2" required>
+        </div>
+      </div>
+      <div class="form-row" style="margin-bottom:12px">
+        <label class="lbl">Alasan / Pekerjaan Lembur SPK</label>
+        <textarea id="hr-ot-reason" class="inp" rows="3" placeholder="Pengejaran deadline neonbox / cetakan..." required></textarea>
+      </div>
+      <div style="text-align:right;margin-top:16px">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-ot')">Batal</button>
+        <button type="submit" class="btn btn-acc">Kirim SPKL</button>
+      </div>
+    </form>
+  `;
+  createOrShowModal('m-hr-ot', html);
+}
+
+async function submitOvertimeForm(ev) {
+  ev.preventDefault();
+  const payload = {
+    date: document.getElementById('hr-ot-date').value,
+    duration_hours: Number(document.getElementById('hr-ot-hours').value) || 1,
+    reason: document.getElementById('hr-ot-reason').value,
+  };
+  try {
+    await api('POST', '/hr/overtime', payload);
+    toast('SPKL lembur berhasil dikirim', 'success');
+    cModal('m-hr-ot');
+    initHr();
+  } catch (e) {
+    toast('Gagal simpan SPKL: ' + e.message, 'error');
+  }
+}
+
+function openAddLoanModal() {
+  const users = typeof USERS !== 'undefined' ? USERS : [];
+  const options = users.map(u => `<option value="${u.id}">${esc(u.nama || u.email)}</option>`).join('');
+
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Form Pengajuan Kasbon Karyawan</div>
+      <button class="mcls" onclick="cModal('m-hr-loan')">✕</button>
+    </div>
+    <form style="padding:16px" onsubmit="submitLoanForm(event)">
+      <div class="form-row" style="margin-bottom:12px">
+        <label class="lbl">Karyawan Pemohon</label>
+        <select id="hr-loan-user" class="inp" required>${options}</select>
+      </div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label class="lbl">Total Kasbon (Rp)</label>
+          <input type="number" id="hr-loan-total" class="inp" placeholder="500000" required>
+        </div>
+        <div>
+          <label class="lbl">Potongan Per Bulan (Rp)</label>
+          <input type="number" id="hr-loan-deduct" class="inp" placeholder="250000" required>
+        </div>
+      </div>
+      <div class="form-row" style="margin-bottom:12px">
+        <label class="lbl">Keperluan / Keterangan</label>
+        <input type="text" id="hr-loan-notes" class="inp" placeholder="Pinjaman darurat...">
+      </div>
+      <div style="text-align:right;margin-top:16px">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-loan')">Batal</button>
+        <button type="submit" class="btn btn-acc">Simpan Kasbon</button>
+      </div>
+    </form>
+  `;
+  createOrShowModal('m-hr-loan', html);
+}
+
+async function submitLoanForm(ev) {
+  ev.preventDefault();
+  const payload = {
+    user_id: document.getElementById('hr-loan-user').value,
+    total_amount: Number(document.getElementById('hr-loan-total').value) || 0,
+    monthly_deduction: Number(document.getElementById('hr-loan-deduct').value) || 0,
+    notes: document.getElementById('hr-loan-notes').value,
+  };
+  try {
+    await api('POST', '/hr/loans', payload);
+    toast('Kasbon berhasil disimpan', 'success');
+    cModal('m-hr-loan');
+    initHr();
+  } catch (e) {
+    toast('Gagal simpan kasbon: ' + e.message, 'error');
+  }
+}
+
+async function calculateMonthlyPayroll() {
+  try {
+    toast('Menghitung payroll bulan ini...', 'info');
+    const d = new Date();
+    const res = await api('POST', '/hr/payroll/calculate', { month: d.getMonth() + 1, year: d.getFullYear() });
+    if (!res || !res.items) return;
+
+    const html = `
+      <div class="mhd">
+        <div class="mtitle">Kalkulasi Payroll Bulan ${res.month} / ${res.year}</div>
+        <button class="mcls" onclick="cModal('m-hr-pay-calc')">✕</button>
+      </div>
+      <div style="padding:16px">
+        <div style="font-size:14px;margin-bottom:12px">Total Gaji Bersih Terkalkulasi: <strong style="color:var(--accent)">${idr(res.total_amount)}</strong> (${res.items.length} karyawan)</div>
+        <div class="tw" style="max-height:300px;overflow-y:auto;margin-bottom:16px">
+          <table>
+            <thead>
+              <tr>
+                <th>Karyawan</th>
+                <th class="tdr">Gaji Pokok</th>
+                <th class="tdr">Lembur</th>
+                <th class="tdr">Kasbon</th>
+                <th class="tdr">Gaji Bersih</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${res.items.map(it => `
+                <tr>
+                  <td class="tdn">${esc(it.nama)}</td>
+                  <td class="tdr">${idr(it.basic_salary)}</td>
+                  <td class="tdr">${idr(it.overtime_pay)}</td>
+                  <td class="tdr" style="color:var(--danger)">-${idr(it.loan_deduction)}</td>
+                  <td class="tdr" style="font-weight:700">${idr(it.net_salary)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div style="text-align:right">
+          <button class="btn btn-ghost" onclick="cModal('m-hr-pay-calc')">Batal</button>
+          <button class="btn btn-acc" onclick="finalizePayroll(${res.month}, ${res.year}, ${JSON.stringify(res.items).replace(/"/g, '&quot;')})">Kunci & Finalisasi Slip Gaji</button>
+        </div>
+      </div>
+    `;
+    createOrShowModal('m-hr-pay-calc', html, 'max-width:640px');
+  } catch (e) {
+    toast('Gagal kalkulasi payroll: ' + e.message, 'error');
+  }
+}
+
+async function finalizePayroll(month, year, items) {
+  try {
+    await api('POST', '/hr/payroll/finalize', { month, year, items });
+    toast('Periode payroll berhasil difinalisasi', 'success');
+    cModal('m-hr-pay-calc');
+    initHr();
+  } catch (e) {
+    toast('Gagal finalisasi payroll: ' + e.message, 'error');
+  }
+}
+
+async function approveLeave(id, status) {
+  try {
+    await api('PUT', `/hr/leaves/${id}`, { status });
+    toast(`Pengajuan cuti di-${status}`, 'success');
+    initHr();
+  } catch (e) {
+    toast('Gagal update cuti: ' + e.message, 'error');
+  }
+}
+
+async function approveOvertime(id, status) {
+  try {
+    await api('PUT', `/hr/overtime/${id}`, { status });
+    toast(`SPKL lembur di-${status}`, 'success');
+    initHr();
+  } catch (e) {
+    toast('Gagal update SPKL: ' + e.message, 'error');
+  }
+}
+
+function createOrShowModal(id, innerHtml, customStyle = 'max-width:520px') {
+  let m = document.getElementById(id);
+  if (!m) {
+    m = document.createElement('div');
+    m.id = id;
+    m.className = 'overlay';
+    document.body.appendChild(m);
+  }
+  m.innerHTML = `<div class="modal" style="${customStyle}">${innerHtml}</div>`;
+  oModal(id);
+}
+
 // Expose globals
 window.initHr = initHr;
 window.switchHrTab = switchHrTab;
+window.openAddEmployeeModal = openAddEmployeeModal;
+window.submitEmployeeForm = submitEmployeeForm;
+window.openAddLeaveModal = openAddLeaveModal;
+window.submitLeaveForm = submitLeaveForm;
+window.openAddOvertimeModal = openAddOvertimeModal;
+window.submitOvertimeForm = submitOvertimeForm;
+window.openAddLoanModal = openAddLoanModal;
+window.submitLoanForm = submitLoanForm;
+window.calculateMonthlyPayroll = calculateMonthlyPayroll;
+window.finalizePayroll = finalizePayroll;
+window.approveLeave = approveLeave;
+window.approveOvertime = approveOvertime;
