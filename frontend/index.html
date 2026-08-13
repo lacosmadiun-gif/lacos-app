@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260813-hr-design-system-refactor">
-  <script src="./modules/order-workflow.js?v=20260813-hr-design-system-refactor"></script>
-  <script src="./modules/core/app-state.js?v=20260813-hr-design-system-refactor"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260813-attendance-design-system">
+  <script src="./modules/order-workflow.js?v=20260813-attendance-design-system"></script>
+  <script src="./modules/core/app-state.js?v=20260813-attendance-design-system"></script>
 </head>
 
 <body>
@@ -834,27 +834,38 @@
               <div class="psub">Log ZKTeco, mapping karyawan, dan laporan hadir</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <button class="btn btn-ghost" onclick="loadAttendance()">Refresh</button>
-              <button class="btn btn-acc" onclick="exportAttendanceExcel()">Export Excel</button>
-              <button class="btn btn-ghost" onclick="exportAttendanceCSV()">Export CSV</button>
-              <button class="btn btn-ghost" onclick="showLocalAgentInfoModal()" title="Petunjuk Agent Sync Wi-Fi Kantor">📡 Agent Wi-Fi Info</button>
-              <label class="btn" style="cursor:pointer;background:var(--bg2);border:1px solid var(--border)" title="Import file XLS dari USB ZKTeco">
-                📥 Import XLS ZKTeco
+              <button class="btn btn-ghost" onclick="loadAttendance()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                Refresh
+              </button>
+              <button class="btn btn-acc" onclick="exportAttendanceExcel()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Excel
+              </button>
+              <button class="btn btn-ghost" onclick="exportAttendanceCSV()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Export CSV
+              </button>
+              <button class="btn btn-ghost" onclick="showLocalAgentInfoModal()" title="Petunjuk Agent Sync Wi-Fi Kantor">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                Agent Wi-Fi Info
+              </button>
+              <label class="btn btn-ghost" style="cursor:pointer" title="Import file XLS dari USB ZKTeco">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import XLS ZKTeco
                 <input type="file" accept=".xls,.xlsx" style="display:none" onchange="importZktecoXls(this)">
               </label>
             </div>
           </div>
           <div class="card stagger" style="margin-bottom:12px">
-            <div id="att-tabs"
-              style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;overflow-x:auto">
+            <div id="att-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;overflow-x:auto">
               <button class="ord-tab on" data-tab="daily" onclick="switchAttendanceTab('daily',this)">Harian</button>
               <button class="ord-tab" data-tab="monthly" onclick="switchAttendanceTab('monthly',this)">Bulanan</button>
               <button class="ord-tab" data-tab="logs" onclick="switchAttendanceTab('logs',this)">Log</button>
               <button class="ord-tab" data-tab="mapping" onclick="switchAttendanceTab('mapping',this)">Mapping</button>
               <button class="ord-tab" data-tab="devices" onclick="switchAttendanceTab('devices',this)">Device</button>
             </div>
-            <div
-              style="display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-bottom:1px solid var(--border)">
+            <div style="display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-bottom:1px solid var(--border)">
               <div id="att-date-wrap" style="display:flex;align-items:center;gap:6px">
                 <label class="u-t12 u-text3">Tanggal</label>
                 <div class="dp-wrap" id="att-date-wrap2"><div class="dp-trigger" id="att-date-trigger" onclick="dpToggle('att-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-date-label">Pilih tanggal</span></div><input type="hidden" id="att-date"></div>
@@ -869,7 +880,7 @@
                 <label class="u-t12 u-text3">Sampai</label>
                 <div class="dp-wrap" id="att-to-wrap"><div class="dp-trigger" id="att-to-trigger" onclick="dpToggle('att-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-to-label">Sampai</span></div><input type="hidden" id="att-to"></div>
               </div>
-              <button class="btn" style="font-size:12px;padding:5px 14px" onclick="loadAttendance()">Terapkan</button>
+              <button class="btn btn-sm btn-ghost" onclick="loadAttendance()">Terapkan</button>
               <div id="att-summary" style="margin-left:auto;font-size:12px;color:var(--text3)"></div>
             </div>
             <div id="att-body" style="padding:8px 0"></div>
@@ -4205,8 +4216,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260813-hr-design-system-refactor"></script>
-        <script src="./modules/module-loader.js?v=20260813-hr-design-system-refactor"></script>
+        <script src="./modules/module-manifest.js?v=20260813-attendance-design-system"></script>
+        <script src="./modules/module-loader.js?v=20260813-attendance-design-system"></script>
 
 </body>
 
