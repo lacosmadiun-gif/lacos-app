@@ -285,3 +285,40 @@
             loadAttendance();
           }
 
+          function showLocalAgentInfoModal() {
+            const html = `
+              <div class="mhd">
+                <div class="mtitle">📡 Petunjuk Sync Wi-Fi Agent (Non-ADMS)</div>
+                <button class="mcls" onclick="cModal('m-agent-info')">✕</button>
+              </div>
+              <div style="padding:16px;font-size:13px;line-height:1.6;color:var(--text1)">
+                <p style="margin-bottom:12px">Untuk mesin fingerprint Non-ADMS yang terhubung ke jaringan Wi-Fi kantor, Anda dapat menjalankan <strong>Local Agent Script</strong> di Komputer/Laptop Kantor.</p>
+                <div style="background:var(--bg2);padding:12px;border-radius:6px;margin-bottom:12px;font-family:monospace;font-size:12px">
+                  <div># Jalankan via Node.js di Laptop Kantor:</div>
+                  <div style="color:var(--acc);margin-top:4px">DEVICE_IP="192.168.1.201" node scripts/attendance-agent.js</div>
+                  <div style="margin-top:8px"># Atau jalankan via Python (PyZK):</div>
+                  <div style="color:var(--acc);margin-top:4px">DEVICE_IP="192.168.1.201" python scripts/attendance-agent.py</div>
+                </div>
+                <ul style="padding-left:18px;margin-bottom:12px;color:var(--text2)">
+                  <li>Agent akan terhubung ke IP mesin di Wi-Fi kantor via TCP Port 4370.</li>
+                  <li>Setiap 30 detik, log baru otomatis ditarik dan di-push ke Cloud ERP.</li>
+                </ul>
+                <div style="text-align:right">
+                  <button class="btn btn-acc" onclick="cModal('m-agent-info')">Tutup</button>
+                </div>
+              </div>
+            `;
+            let m = document.getElementById('m-agent-info');
+            if (!m) {
+              m = document.createElement('div');
+              m.id = 'm-agent-info';
+              m.className = 'overlay';
+              document.body.appendChild(m);
+            }
+            m.innerHTML = `<div class="modal" style="max-width:560px">${html}</div>`;
+            oModal('m-agent-info');
+          }
+
+          window.showLocalAgentInfoModal = showLocalAgentInfoModal;
+
+

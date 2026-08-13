@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260813-add-hr-module">
-  <script src="./modules/order-workflow.js?v=20260813-add-hr-module"></script>
-  <script src="./modules/core/app-state.js?v=20260813-add-hr-module"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260813-add-wifi-agent">
+  <script src="./modules/order-workflow.js?v=20260813-add-wifi-agent"></script>
+  <script src="./modules/core/app-state.js?v=20260813-add-wifi-agent"></script>
 </head>
 
 <body>
@@ -837,6 +837,7 @@
               <button class="btn btn-ghost" onclick="loadAttendance()">Refresh</button>
               <button class="btn btn-acc" onclick="exportAttendanceExcel()">Export Excel</button>
               <button class="btn btn-ghost" onclick="exportAttendanceCSV()">Export CSV</button>
+              <button class="btn btn-ghost" onclick="showLocalAgentInfoModal()" title="Petunjuk Agent Sync Wi-Fi Kantor">📡 Agent Wi-Fi Info</button>
               <label class="btn" style="cursor:pointer;background:var(--bg2);border:1px solid var(--border)" title="Import file XLS dari USB ZKTeco">
                 📥 Import XLS ZKTeco
                 <input type="file" accept=".xls,.xlsx" style="display:none" onchange="importZktecoXls(this)">
@@ -4204,8 +4205,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260813-add-hr-module"></script>
-        <script src="./modules/module-loader.js?v=20260813-add-hr-module"></script>
+        <script src="./modules/module-manifest.js?v=20260813-add-wifi-agent"></script>
+        <script src="./modules/module-loader.js?v=20260813-add-wifi-agent"></script>
 
 </body>
 
