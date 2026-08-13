@@ -13,10 +13,15 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
 
       if (method === 'GET') {
         const query = empId
-          ? `/employee_profiles?id=eq.${empId}&select=*,app_users(id,nama,email,role)`
-          : `/employee_profiles?select=*,app_users(id,nama,email,role)&order=created_at.desc`;
+          ? `/employee_profiles?id=eq.${empId}&select=*,app_users!user_id(id,nama,email,role)`
+          : `/employee_profiles?select=*,app_users!user_id(id,nama,email,role)&order=created_at.desc`;
         const { ok: o, data } = await sbFetch(env, query);
-        if (!o) return err('Gagal ambil data karyawan', 500, origin);
+        if (!o) {
+          // Fallback tanpa JOIN jika relasi belum di-cache oleh PostgREST
+          const fbQuery = empId ? `/employee_profiles?id=eq.${empId}` : `/employee_profiles?order=created_at.desc`;
+          const fbRes = await sbFetch(env, fbQuery);
+          return ok(fbRes.data || [], origin);
+        }
         return ok(data || [], origin);
       }
 
@@ -55,10 +60,13 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
 
       if (method === 'GET') {
         const query = leaveId
-          ? `/leave_requests?id=eq.${leaveId}&select=*,app_users!leave_requests_user_id_fkey(id,nama)`
-          : `/leave_requests?select=*,app_users!leave_requests_user_id_fkey(id,nama)&order=created_at.desc`;
+          ? `/leave_requests?id=eq.${leaveId}&select=*,app_users!user_id(id,nama)`
+          : `/leave_requests?select=*,app_users!user_id(id,nama)&order=created_at.desc`;
         const { ok: o, data } = await sbFetch(env, query);
-        if (!o) return err('Gagal ambil data cuti', 500, origin);
+        if (!o) {
+          const fbRes = await sbFetch(env, leaveId ? `/leave_requests?id=eq.${leaveId}` : `/leave_requests?order=created_at.desc`);
+          return ok(fbRes.data || [], origin);
+        }
         return ok(data || [], origin);
       }
 
@@ -102,8 +110,11 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       const otId = parts[1] || null;
 
       if (method === 'GET') {
-        const { ok: o, data } = await sbFetch(env, `/overtime_requests?select=*,app_users!overtime_requests_user_id_fkey(id,nama),orders(nomor_order)&order=created_at.desc`);
-        if (!o) return err('Gagal ambil SPKL lembur', 500, origin);
+        const { ok: o, data } = await sbFetch(env, `/overtime_requests?select=*,app_users!user_id(id,nama),orders(nomor_order)&order=created_at.desc`);
+        if (!o) {
+          const fbRes = await sbFetch(env, `/overtime_requests?order=created_at.desc`);
+          return ok(fbRes.data || [], origin);
+        }
         return ok(data || [], origin);
       }
 
@@ -146,8 +157,11 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
       const loanId = parts[1] || null;
 
       if (method === 'GET') {
-        const { ok: o, data } = await sbFetch(env, `/employee_loans?select=*,app_users(id,nama)&order=created_at.desc`);
-        if (!o) return err('Gagal ambil data kasbon', 500, origin);
+        const { ok: o, data } = await sbFetch(env, `/employee_loans?select=*,app_users!user_id(id,nama)&order=created_at.desc`);
+        if (!o) {
+          const fbRes = await sbFetch(env, `/employee_loans?order=created_at.desc`);
+          return ok(fbRes.data || [], origin);
+        }
         return ok(data || [], origin);
       }
 

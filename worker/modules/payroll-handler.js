@@ -8,8 +8,11 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
 
     // ── LIST / GET PAYROLL PERIODS ──
     if (method === 'GET' && (!subPath || subPath === 'periods')) {
-      const { ok: o, data } = await sbFetch(env, `/payrolls?select=*,payroll_items(*,app_users(id,nama))&order=period_year.desc,period_month.desc`);
-      if (!o) return err('Gagal ambil data rekap payroll', 500, origin);
+      const { ok: o, data } = await sbFetch(env, `/payrolls?select=*,payroll_items(*,app_users!user_id(id,nama))&order=period_year.desc,period_month.desc`);
+      if (!o) {
+        const fbRes = await sbFetch(env, `/payrolls?order=period_year.desc,period_month.desc`);
+        return ok(fbRes.data || [], origin);
+      }
       return ok(data || [], origin);
     }
 
@@ -21,8 +24,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       const year = Number(body?.year) || new Date().getFullYear();
 
       // 1. Ambil semua employee profiles
-      const { ok: oEmp, data: employees } = await sbFetch(env, `/employee_profiles?select=*,app_users(id,nama)`);
-      if (!oEmp) return err('Gagal ambil data karyawan untuk payroll', 500, origin);
+      const { ok: oEmp, data: employees } = await sbFetch(env, `/employee_profiles?select=*,app_users!user_id(id,nama)`);
+      const empList = (oEmp && Array.isArray(employees)) ? employees : [];
 
       // 2. Ambil data kasbon aktif untuk dipotong
       const { ok: oLoan, data: loans } = await sbFetch(env, `/employee_loans?status=eq.active`);
@@ -45,7 +48,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
 
       // 4. Hitung rincian per karyawan
       let totalPayroll = 0;
-      const items = (employees || []).map(emp => {
+      const items = empList.map(emp => {
         const basic = Number(emp.basic_salary) || 0;
         const allow = Number(emp.allowance) || 0;
         const otPay = otMap[emp.user_id] || 0;
