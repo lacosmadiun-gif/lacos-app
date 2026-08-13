@@ -41,7 +41,19 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleNotificationRead,
     handleCalcConfigs,
     handleCalcLetterWidth,
+    handleHr,
+    handlePayroll,
   } = handlers;
+
+  const hrMatch = path.match(/^\/hr\/(.+)$/);
+  if (hrMatch) {
+    const sub = hrMatch[1];
+    if (sub.startsWith('payroll')) {
+      const pSub = sub.replace(/^payroll\/?/, '');
+      return handlePayroll(request, env, origin, pSub, user);
+    }
+    return handleHr(request, env, origin, sub, user);
+  }
 
   const matHistMatch = path.match(/^\/materials\/([^/]+)\/history$/);
   if (matHistMatch) return handleMaterialHistory(request, env, origin, matHistMatch[1]);

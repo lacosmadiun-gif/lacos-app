@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260811-sph-editable-created-by';
+  globalScope.APP_MODULE_VERSION = '20260813-add-hr-module';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -87,6 +87,9 @@
     ],
     absensi: [
       'pages/attendance.js',
+    ],
+    hr: [
+      'pages/hr.js',
     ],
     keuangan: [
       'pages/finance-transactions.js',

@@ -7302,6 +7302,35 @@
    sebagai utang: tiga atribut memaksa tiga !important, dan tidak ada
    jalan lain selama atributnya masih di sana.
    ══════════════════════════════════════════════════════════════════ */
+/* ── MODUL HR & PAYROLL ── */
+.hr-tabs-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.hr-tab-btn {
+  background: var(--surface);
+  color: var(--text2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.hr-tab-btn:hover {
+  background: var(--card2);
+  color: var(--text1);
+}
+.hr-tab-btn.on {
+  background: var(--acc);
+  color: #ffffff;
+  border-color: var(--acc);
+}
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
    ══════════════════════════════════════════════════════════════

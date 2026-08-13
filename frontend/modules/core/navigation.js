@@ -13,6 +13,7 @@
             timeline: 'Timeline',
             pengadaan: 'Pengadaan',
             absensi: 'Absensi',
+            hr: 'HR & SDM',
             katalog: 'Katalog Publik',
             portfolio: 'Portfolio',
             blog: 'Blog & Artikel',
@@ -37,6 +38,7 @@
             { perm: 'marketing',   page: 'blog' },
             { perm: 'marketing',   page: 'portfolio' },
             { perm: 'absensi',     page: 'absensi' },
+            { perm: 'hr',          page: 'hr' },
             { perm: 'settings',    page: 'settings' },
             { perm: 'user_manager',page: 'user-manager' },
             { perm: 'template',    page: 'template' },
@@ -119,6 +121,9 @@
             }
             if (p === 'absensi') {
               loadAttendance();
+            }
+            if (p === 'hr') {
+              if (typeof initHr === 'function') initHr();
             }
           }
 

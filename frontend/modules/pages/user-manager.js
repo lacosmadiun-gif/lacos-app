@@ -289,6 +289,25 @@
               ]
             },
             {
+              cat: 'Human Resources & Payroll',
+              icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+              items: [
+                {
+                  key: 'hr:view',
+                  label: 'Lihat Dashboard & Modul HR',
+                  children: [
+                    { key: 'hr:employee_manage', label: 'Kelola Master Data & Kontrak Karyawan' },
+                    { key: 'hr:payroll_view', label: 'Lihat Rekap Gaji Bulanan' },
+                    { key: 'hr:payroll_process', label: 'Hitung & Kunci Gaji Bulanan' },
+                    { key: 'hr:leave_manage', label: 'Approve / Reject Cuti & Izin' },
+                    { key: 'hr:overtime_manage', label: 'Approve SPKL Lembur' },
+                    { key: 'hr:loan_manage', label: 'Kelola Kasbon & Pinjaman Karyawan' },
+                    { key: 'hr:kpi_view', label: 'Lihat Rapor Kinerja & KPI Tim' },
+                  ]
+                },
+              ]
+            },
+            {
               cat: 'Pengaturan System',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
               items: [

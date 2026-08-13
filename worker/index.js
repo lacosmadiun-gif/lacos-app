@@ -17,6 +17,8 @@ import { createOrderDocumentsHandler } from './modules/order-documents-handler.j
 import { createTaskHandler } from './modules/task-handler.js';
 import { createLabelsHandler } from './modules/labels-handler.js';
 import { createNotificationsHandler } from './modules/notifications-handler.js';
+import { createHrHandler } from './modules/hr-handler.js';
+import { createPayrollHandler } from './modules/payroll-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
@@ -404,6 +406,8 @@ const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err,
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
 const handleLabels    = createLabelsHandler({ sbFetch, ok, err });
 const { handleNotifications, handleNotificationRead } = createNotificationsHandler({ sbFetch, ok, err, corsHeaders });
+const { handleHr }      = createHrHandler({ sbFetch, ok, err, respond });
+const { handlePayroll } = createPayrollHandler({ sbFetch, ok, err, respond });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -907,6 +911,14 @@ const CHILD_IMPLIES_PARENT = {
   'media:upload': 'media:view',
   'leads': 'marketing',
   'leads:view': 'marketing',
+  'hr:view': 'hr',
+  'hr:employee_manage': 'hr:view',
+  'hr:payroll_view': 'hr:view',
+  'hr:payroll_process': 'hr:payroll_view',
+  'hr:leave_manage': 'hr:view',
+  'hr:overtime_manage': 'hr:view',
+  'hr:loan_manage': 'hr:view',
+  'hr:kpi_view': 'hr:view',
 };
 
 /** Cek apakah payload punya permission tertentu */
@@ -3242,6 +3254,8 @@ ATURAN:
         handleTasks,
         handleTrello,
         handleLabels,
+        handleHr,
+        handlePayroll,
       },
     });
     if (routed) return routed;

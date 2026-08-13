@@ -103,6 +103,14 @@
             'media:upload': 'media:view',
             'leads': 'marketing',
             'leads:view': 'marketing',
+            'hr:view': 'hr',
+            'hr:employee_manage': 'hr:view',
+            'hr:payroll_view': 'hr:view',
+            'hr:payroll_process': 'hr:payroll_view',
+            'hr:leave_manage': 'hr:view',
+            'hr:overtime_manage': 'hr:view',
+            'hr:loan_manage': 'hr:view',
+            'hr:kpi_view': 'hr:view',
           };
 
           function hasPermission(perm) {
