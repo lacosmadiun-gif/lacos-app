@@ -127,6 +127,13 @@
             }
           }
 
+          let _lastBackPressTime = 0;
+
+          if (window.history && !window.history.state) {
+            const _initP = location.hash.slice(1) || 'dash';
+            window.history.replaceState({ page: _initP }, '', '#' + _initP);
+          }
+
           window.addEventListener('popstate', (e) => {
             // Jika ada modal terbuka, tutup dulu — jangan navigate
             const openModal = [...document.querySelectorAll('.overlay.on')].pop();
@@ -134,9 +141,37 @@
               cModal(openModal.id);
               const cur = document.querySelector('.page.on')?.id?.replace('page-', '') || 'dash';
               history.pushState({ page: cur }, '', '#' + cur);
+              _lastBackPressTime = 0;
               return;
             }
-            const p = e.state?.page || location.hash.slice(1);
-            if (p && document.getElementById('page-' + p)) go(p, true);
+
+            const curPage = document.querySelector('.page.on')?.id?.replace('page-', '') || 'dash';
+            const targetPage = e.state?.page || location.hash.slice(1) || 'dash';
+            const defaultRoot = 'dash';
+
+            // Tangani tombol back saat di halaman utama (Dashboard) agar tidak langsung keluar dari PWA
+            if (curPage === defaultRoot && (targetPage === defaultRoot || !e.state)) {
+              const now = Date.now();
+              if (now - _lastBackPressTime < 2000) {
+                // Tekan 2x dalam 2 detik -> Izinkan keluar dari PWA
+                _lastBackPressTime = 0;
+                window.history.go(-1);
+                return;
+              }
+
+              // Tekan 1x -> Tampilkan toast info & tahan posisi history
+              _lastBackPressTime = now;
+              if (typeof toast === 'function') {
+                toast('Tekan sekali lagi untuk keluar', 'info');
+              }
+              history.pushState({ page: defaultRoot }, '', '#' + defaultRoot);
+              return;
+            }
+
+            _lastBackPressTime = 0;
+            if (targetPage && document.getElementById('page-' + targetPage)) {
+              go(targetPage, true);
+            }
           });
+
 
