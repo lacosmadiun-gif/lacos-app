@@ -1,1 +1,8 @@
+/assets/* /frontend/assets/:splat 200
+/modules/* /frontend/modules/:splat 200
+/sw.js /frontend/sw.js 200
+/site.webmanifest /frontend/site.webmanifest 200
+/favicon.svg /frontend/favicon.svg 200
+/pwa-icon.svg /frontend/pwa-icon.svg 200
 /* /frontend/index.html 200
+

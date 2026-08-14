@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260814-pwa-back-2x">
-  <script src="./modules/order-workflow.js?v=20260814-pwa-back-2x"></script>
-  <script src="./modules/core/app-state.js?v=20260814-pwa-back-2x"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260814-fix-hr-module-rewrite">
+  <script src="./modules/order-workflow.js?v=20260814-fix-hr-module-rewrite"></script>
+  <script src="./modules/core/app-state.js?v=20260814-fix-hr-module-rewrite"></script>
 </head>
 
 <body>
@@ -790,11 +790,18 @@
                 </div>
                 <button class="btn" style="font-size:12px;padding:5px 14px" onclick="loadJurnal()">Terapkan</button>
                 <div style="display:flex;gap:4px;flex-wrap:wrap">
+                  <!-- Chip menutup seluruh 12 source_type yang diizinkan DB.
+                       Sebelumnya cuma 5, dan `order_done` — 61% isi tabel ini —
+                       tidak punya chip maupun label. -->
                   <button class="keu-fchip on" data-src="" onclick="setJurnalFilter(this,'')">Semua</button>
+                  <button class="keu-fchip" data-src="order_done" onclick="setJurnalFilter(this,'order_done')">Order Selesai</button>
                   <button class="keu-fchip" data-src="order_payment" onclick="setJurnalFilter(this,'order_payment')">Pembayaran</button>
+                  <button class="keu-fchip" data-src="order_ppn,order_pph" onclick="setJurnalFilter(this,'order_ppn,order_pph')">Pajak</button>
                   <button class="keu-fchip" data-src="purchase" onclick="setJurnalFilter(this,'purchase')">Pembelian</button>
                   <button class="keu-fchip" data-src="hutang_payment" onclick="setJurnalFilter(this,'hutang_payment')">Bayar Hutang</button>
+                  <button class="keu-fchip" data-src="transfer" onclick="setJurnalFilter(this,'transfer')">Transfer</button>
                   <button class="keu-fchip" data-src="manual" onclick="setJurnalFilter(this,'manual')">Manual</button>
+                  <button class="keu-fchip" data-src="closing,opening_balance,order_vendor_jasa,order_material_audit" onclick="setJurnalFilter(this,'closing,opening_balance,order_vendor_jasa,order_material_audit')">Lainnya</button>
                 </div>
               </div>
             </div>
@@ -4216,8 +4223,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260814-pwa-back-2x"></script>
-        <script src="./modules/module-loader.js?v=20260814-pwa-back-2x"></script>
+        <script src="./modules/module-manifest.js?v=20260814-fix-hr-module-rewrite"></script>
+        <script src="./modules/module-loader.js?v=20260814-fix-hr-module-rewrite"></script>
 
 </body>
 
