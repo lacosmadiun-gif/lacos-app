@@ -88,30 +88,78 @@
             b.appendChild(dn);
             w.appendChild(b);
 
-            // Thousand-separator overlay (skip decimal inputs)
+            // Thousand-separator direct formatting (skip decimal inputs)
             if (inp.step !== 'any') {
-              const fmtEl = document.createElement('span');
-              fmtEl.className = 'nfmt';
-              fmtEl.setAttribute('aria-hidden', 'true');
-              w.appendChild(fmtEl);
+              try {
+                inp.type = 'text';
+                inp.setAttribute('inputmode', 'numeric');
+                inp.setAttribute('autocomplete', 'off');
+              } catch (e) { }
+
               const _fmt = new Intl.NumberFormat('id-ID');
-              const refreshFmt = () => {
-                const v = inp.value;
-                if (v === '') { fmtEl.textContent = ''; inp.classList.remove('nfmt-v'); return; }
-                const n = Number(v);
-                if (isNaN(n)) { fmtEl.textContent = ''; inp.classList.remove('nfmt-v'); return; }
-                fmtEl.textContent = _fmt.format(n);
-                inp.classList.add('nfmt-v');
+              const formatRaw = (val) => {
+                if (val == null || val === '') return '';
+                const clean = String(val).replace(/[^0-9-]/g, '');
+                if (!clean || clean === '-') return clean;
+                const n = Number(clean);
+                if (isNaN(n)) return '';
+                return _fmt.format(n);
               };
-              inp.addEventListener('input', refreshFmt);
-              refreshFmt();
-              // Watch programmatic value changes (e.g. inp.value = '' on modal open)
+
               const origDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+
+              const onInputFormat = () => {
+                const curVal = origDescriptor.get.call(inp) || '';
+                const selStart = inp.selectionStart;
+                // Hitung berapa digit di sebelah kiri kursor sebelum formatting
+                const digitsBefore = (curVal.slice(0, selStart || 0).match(/[0-9]/g) || []).length;
+                const isNegative = curVal.trim().startsWith('-');
+
+                const formatted = formatRaw(curVal);
+                origDescriptor.set.call(inp, formatted);
+
+                // Kembalikan posisi kursor sesuai jumlah digit di sebelah kiri kursor
+                if (selStart != null) {
+                  let newPos = 0;
+                  let digitCount = 0;
+                  for (let i = 0; i < formatted.length; i++) {
+                    if (/[0-9]/.test(formatted[i])) {
+                      digitCount++;
+                    }
+                    if (digitCount === digitsBefore) {
+                      newPos = i + 1;
+                      break;
+                    }
+                  }
+                  if (digitCount < digitsBefore || newPos === 0) {
+                    newPos = formatted.length;
+                  }
+                  if (isNegative && newPos === 0 && formatted.length > 0) newPos = 1;
+                  try {
+                    inp.setSelectionRange(newPos, newPos);
+                  } catch (e) { }
+                }
+              };
+
+              inp.addEventListener('input', onInputFormat);
+
               Object.defineProperty(inp, 'value', {
-                get() { return origDescriptor.get.call(this); },
-                set(v) { origDescriptor.set.call(this, v); refreshFmt(); },
+                get() {
+                  const raw = origDescriptor.get.call(this) || '';
+                  return raw.replace(/[^0-9-]/g, '');
+                },
+                set(v) {
+                  const formatted = formatRaw(v);
+                  origDescriptor.set.call(this, formatted);
+                },
                 configurable: true,
               });
+
+              // Initial format
+              const initialRaw = origDescriptor.get.call(inp);
+              if (initialRaw) {
+                origDescriptor.set.call(inp, formatRaw(initialRaw));
+              }
             }
           }
           new MutationObserver((muts) => {

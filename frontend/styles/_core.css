@@ -2642,7 +2642,7 @@
     .rp-wrap { position: relative; display: flex; align-items: center; }
     .rp-wrap .rp-prefix { position: absolute; left: 10px; font-size: var(--fs-13); color: var(--text3); pointer-events: none; z-index: 1; }
     .rp-wrap input { padding-left: 30px !important; }
-    .rp-wrap .spin-wrap .nfmt { left: 30px; max-width: calc(100% - 64px); }
+
 
     .mat-konv-toggle { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--card2); border: 1px solid var(--border); border-radius: var(--r-sm); cursor: pointer; user-select: none; margin-top: 2px; }
     .mat-konv-toggle-lbl { display: flex; align-items: center; gap: 7px; font-size: var(--fs-11); font-weight: 600; color: var(--text2); }
@@ -2952,28 +2952,7 @@
       border-top: 1px solid var(--border);
     }
 
-    /* Number thousand-separator overlay */
-    .nfmt {
-      position: absolute;
-      left: 9px;
-      top: 50%;
-      transform: translateY(-50%);
-      pointer-events: none;
-      font-size: inherit;
-      color: var(--text);
-      white-space: nowrap;
-      max-width: calc(100% - 34px);
-      overflow: hidden;
-    }
 
-    .nfmt-v {
-      color: transparent;
-      caret-color: var(--text);
-    }
-
-    .nfmt-v::placeholder {
-      color: transparent !important;
-    }
 
     /* ── Quick-calc: kalkulator mini untuk semua input[type=number] ──
        Trigger & popover di-portal ke <body> dengan position:fixed (pola yang sama
