@@ -875,7 +875,7 @@
               </div>
               ${checklistMainHtml}
               ${catatanHtml}
-              <input type="file" id="ord-att-file" style="display:none" accept="*/*" multiple onchange="onOrdAttachmentPicked(event)">
+              <input type="file" id="ord-att-file" style="display:none" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.rar,image/*,video/*" multiple onchange="onOrdAttachmentPicked(event)">
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
                 <summary>
                   <span id="ord-att-title">Lampiran (${_ojAttachments.length})</span>
