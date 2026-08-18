@@ -875,9 +875,12 @@
               </div>
               ${checklistMainHtml}
               ${catatanHtml}
-              <input type="file" id="ord-att-file" style="display:none" multiple onchange="onOrdAttachmentPicked(event)">
+              <input type="file" id="ord-att-file" style="display:none" accept="*/*" multiple onchange="onOrdAttachmentPicked(event)">
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
-                <summary><span id="ord-att-title">Lampiran (${_ojAttachments.length})</span></summary>
+                <summary>
+                  <span id="ord-att-title">Lampiran (${_ojAttachments.length})</span>
+                  ${canManageAttachment ? `<button type="button" class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;margin-right:4px" onclick="event.preventDefault(); event.stopPropagation(); pickOrdAttachment();">+ Tambah</button>` : ''}
+                </summary>
                 <div class="od-acc-body" onclick="onOrdAttBodyClick(event)">
                   <div id="ord-att-list" style="display:grid;gap:5px">
                     ${_renderOrdAttList()}
