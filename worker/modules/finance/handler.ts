@@ -994,9 +994,20 @@ export function createFinanceHandler({
         return ok({
           dry_run: true,
           ringkas,
+          jurnal_hantu: missing.jurnal_hantu,
           detail: missing,
           catatan: 'order_done harus di-repost lewat PUT /orders/:id dengan body { repost_journals: true }',
         }, origin);
+      }
+
+      // Bersihkan header tanpa baris lebih dulu: ia tidak memindahkan apa pun di
+      // buku besar, tapi membuat transaksinya terlihat sudah terjurnal.
+      const hantu = (missing.jurnal_hantu || []) as Array<{ id: string }>;
+      let hantuDihapus = 0;
+      if (hantu.length) {
+        const ids = hantu.map(h => h.id).join(',');
+        const { ok: delOk } = await sbFetch(env, `/journal_entries?id=in.(${ids})`, { method: 'DELETE' });
+        if (delOk) hantuDihapus = hantu.length;
       }
 
       const berhasil: Array<{ tipe: string; id: string; je_id: string }> = [];
@@ -1095,6 +1106,7 @@ export function createFinanceHandler({
         dry_run: false,
         ringkas,
         batas_per_panggilan: batas,
+        jurnal_hantu_dihapus: hantuDihapus,
         dibentuk: berhasil.length,
         gagal_count: gagal.length,
         diproses,

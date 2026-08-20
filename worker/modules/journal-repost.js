@@ -144,13 +144,27 @@ export async function findMissingJournals(sbFetch, env) {
     fetchList(sbFetch, env, '/purchases?status=neq.draft&select=id,tipe,status,total_amount,supplier_id,created_at,nomor_purchase&limit=2000', 'purchases'),
     fetchList(sbFetch, env, '/account_transfers?select=id,from_account_id,to_account_id,nominal,tanggal,keterangan&limit=2000', 'account_transfers'),
     fetchList(sbFetch, env, '/orders?status=eq.done&select=id,nomor_order,order_type,status,updated_at&limit=5000', 'orders'),
-    fetchList(sbFetch, env, '/journal_entries?select=source_type,source_id&limit=20000', 'journal_entries'),
+    fetchList(sbFetch, env, '/journal_entries?select=id,source_type,source_id,journal_lines(id)&limit=20000', 'journal_entries'),
   ]).then(r => r.map(data => ({ data })));
 
+  // Jurnal HANYA dianggap ada kalau punya baris. Header tanpa baris tidak
+  // memindahkan apa pun di buku besar, tapi cukup untuk membuat pengecekan
+  // "sudah berjurnal?" menjawab ya — sehingga transaksinya tidak pernah
+  // di-repost dan uangnya hilang dari laporan tanpa jejak. Ini terjadi ketika
+  // insert baris gagal (batas subrequest Workers) dan rollback header-nya ikut
+  // gagal karena rollback itu sendiri butuh subrequest.
+  const jeRows = asArr(jeRes.data);
   const posted = new Set(
-    asArr(jeRes.data).filter(j => j.source_id).map(j => `${j.source_type}:${j.source_id}`),
+    jeRows
+      .filter(j => j.source_id && asArr(j.journal_lines).length > 0)
+      .map(j => `${j.source_type}:${j.source_id}`),
   );
   const belum = (tipe, id) => !posted.has(`${tipe}:${id}`);
+
+  // Header tanpa baris dilaporkan terpisah supaya bisa dibersihkan.
+  const jurnalHantu = jeRows
+    .filter(j => asArr(j.journal_lines).length === 0)
+    .map(j => ({ id: j.id, source_type: j.source_type, source_id: j.source_id }));
 
   // Order bernilai 0 tidak dijurnal — cek nilainya dari item.
   const doneOrders = asArr(ordRes.data).filter(o => belum('order_done', o.id));
@@ -168,6 +182,7 @@ export async function findMissingJournals(sbFetch, env) {
   }
 
   return {
+    jurnal_hantu: jurnalHantu,
     order_payment: asArr(payRes.data).filter(p => belum('order_payment', p.id)),
     purchase:      asArr(purRes.data).filter(p => belum('purchase', p.id)),
     transfer:      asArr(trfRes.data).filter(t => belum('transfer', t.id)),
