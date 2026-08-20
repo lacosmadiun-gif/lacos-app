@@ -109,6 +109,41 @@ git clone https://github.com/lacosmadiun-gif/lacos-app.git
 
 ## Deploy
 
+### Migrasi DB — WAJIB backward-compatible dengan worker yang SEDANG online
+
+**Urutannya expand → deploy → contract. Jangan dibalik.**
+
+1. **Expand** — tambahkan kemampuan baru yang masih ditoleransi kode lama
+   (trigger yang mengisi nilai, kolom nullable, default).
+2. **Deploy** — worker & frontend memakai jalur baru.
+3. **Contract** — baru pasang `UNIQUE` / `NOT NULL` / hapus jalur lama.
+
+Kalau langkah 3 terpaksa lebih dulu, buat **DB-nya yang toleran** terhadap kode
+lama — bukan sebaliknya.
+
+Sebelum `apply_migration` ke produksi, jawab dulu satu pertanyaan:
+
+> "Kalau kode yang sekarang online menabrak aturan ini, apa yang terjadi?"
+
+Kalau jawabannya error, migrasinya belum siap.
+
+**Ini pernah terjadi (2026-08-20).** `UNIQUE(nomor)` dipasang di
+`journal_entries` sementara worker produksi masih mengarang nomor sendiri lewat
+`count(*)+1`. Nomor bentrok → insert ditolak → request gagal 500, dan karena
+worker melempar sebelum sempat memasang header CORS, di browser terlihat seperti
+masalah CORS. Selama jendela itu **34 jurnal tidak terbentuk** (pembayaran,
+pembelian, transfer, pengakuan pendapatan). Perbaikannya justru membuat trigger
+DB SELALU menimpa nomor kiriman client — yang seharusnya jadi langkah pertama.
+
+Wajib menyertai tiap migrasi yang mengubah data:
+- **arsip** data lama (mis. `journal_nomor_arsip_20260815`) supaya bisa
+  ditelusuri balik,
+- **blok verifikasi** di akhir yang `RAISE EXCEPTION` kalau hasilnya meleset,
+  sehingga seluruh migrasi dibatalkan — bukan setengah jadi.
+
+Sesudah deploy, cek `postgres_logs` untuk constraint violation. Jangan menunggu
+user melapor.
+
 ### Procedure Umum
 
 ```powershell
