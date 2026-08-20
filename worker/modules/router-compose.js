@@ -136,7 +136,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (hutangMatch) return handleHutang(request, env, origin, hutangMatch[1] || null, null, ctx);
 
   const financeMatch = path.match(/^\/finance\/(.+)$/);
-  if (financeMatch) return handleFinance(request, env, origin, financeMatch[1]);
+  if (financeMatch) return handleFinance(request, env, origin, financeMatch[1], user);
 
   const attendanceMatch = path.match(/^\/attendance\/(.+)$/);
   if (attendanceMatch) return handleAttendance(request, env, origin, attendanceMatch[1], user);

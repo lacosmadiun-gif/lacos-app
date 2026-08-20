@@ -110,7 +110,7 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
             { coa_kode: kasCoa,   debit: 0, kredit: amount },
           ],
         })).catch(e => console.warn('[journal] hutang_payment gagal:', e.message));
-        if (ctx?.waitUntil) ctx.waitUntil(hutangJournalTask);
+        if (ctx?.waitUntil) ctx.waitUntil(hutangJournalTask); else await hutangJournalTask;
 
         return respond({ ...payment, ...recalc }, 201, origin);
       }

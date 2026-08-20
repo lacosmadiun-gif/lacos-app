@@ -1,0 +1,158 @@
+/**
+ * Pembentuk jurnal yang dipakai bersama oleh handler normal DAN endpoint
+ * repost (/finance/repost-missing-journals).
+ *
+ * KENAPA MODUL INI ADA
+ * Jurnal bisa gagal terbentuk tanpa siapa pun tahu: pemanggilannya dibungkus
+ * `.catch(e => console.warn(...))` lalu dijalankan lewat ctx.waitUntil(), jadi
+ * kegagalan tidak pernah sampai ke user maupun ke response. Pada 18–20 Agustus
+ * 2026, 34 jurnal hilang begini ketika UNIQUE(nomor) mulai menolak nomor kembar
+ * yang dikarang worker versi lama.
+ *
+ * Untuk membentuk ulang jurnal yang hilang, logikanya HARUS sama persis dengan
+ * saat posting normal — kalau ditulis ulang khusus untuk backfill, angkanya
+ * cepat menyimpang dari perilaku asli. Karena itu fungsi di sini adalah satu-
+ * satunya implementasi, dan handler normal ikut memanggilnya.
+ */
+import { createJournalEntry } from './journal-helper.js';
+
+/** COA kas/bank yang tertaut ke sebuah akun. Default 1-1101 (Kas Kecil). */
+export async function resolveAccountCoa(sbFetch, env, accountId) {
+  if (!accountId) return '1-1101';
+  const { data } = await sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`);
+  return (Array.isArray(data) && data[0]?.kode) ? data[0].kode : '1-1101';
+}
+
+/**
+ * Jurnal pembayaran order — accrual basis.
+ * - Order BELUM done: pendapatan belum diakui → masuk Uang Muka (2-1001).
+ * - Order SUDAH done: pendapatan & piutang sudah diakui saat selesai →
+ *   pelunasan menutup Piutang Usaha (1-1200).
+ */
+export async function postOrderPaymentJournal(sbFetch, env, { payment, order, accountId, createdBy = null }) {
+  const tipeLabel = payment.tipe === 'dp' && payment.nomor_seq
+    ? `DP #${payment.nomor_seq}`
+    : payment.tipe
+      ? payment.tipe.charAt(0).toUpperCase() + payment.tipe.slice(1)
+      : 'Pembayaran';
+  const memo = `${tipeLabel} - ${order?.nomor_order || `Order ${payment.order_id}`}`;
+  const tanggal = (payment.tanggal || payment.created_at || new Date().toISOString()).slice(0, 10);
+  const lawanCoa = order?.status === 'done' ? '1-1200' : '2-1001';
+  const kasCoa = await resolveAccountCoa(sbFetch, env, accountId);
+
+  return createJournalEntry(sbFetch, env, {
+    tanggal,
+    memo,
+    source_type: 'order_payment',
+    source_id: payment.id,
+    created_by: createdBy,
+    lines: [
+      { coa_kode: kasCoa,   debit: Number(payment.nominal), kredit: 0, keterangan: memo },
+      { coa_kode: lawanCoa, debit: 0, kredit: Number(payment.nominal), keterangan: memo },
+    ],
+  });
+}
+
+/**
+ * Jurnal pembelian (perpetual inventory): material masuk sebagai ASET (1-1300),
+ * bukan beban — beban baru diakui lewat HPP saat order selesai.
+ * - cash   : Cr kas/bank
+ * - credit : Cr Hutang Usaha (2-1002)
+ */
+export async function postPurchaseJournal(sbFetch, env, { purchase, totalAmount, supplierNama, accountId, tanggal, createdBy = null }) {
+  const tgl = (tanggal || purchase.created_at || new Date().toISOString()).slice(0, 10);
+  const lawanCoa = purchase.tipe === 'credit'
+    ? '2-1002'
+    : await resolveAccountCoa(sbFetch, env, accountId);
+  const memo = purchase.tipe === 'credit'
+    ? `Pembelian Kredit – ${supplierNama}`
+    : `Pembelian Bahan Baku – ${supplierNama}`;
+
+  return createJournalEntry(sbFetch, env, {
+    tanggal: tgl,
+    memo,
+    source_type: 'purchase',
+    source_id: purchase.id,
+    created_by: createdBy,
+    lines: [
+      { coa_kode: '1-1300', debit: totalAmount, kredit: 0 },
+      { coa_kode: lawanCoa, debit: 0, kredit: totalAmount },
+    ],
+  });
+}
+
+/**
+ * Jurnal transfer antar kas/bank: debit akun tujuan, kredit akun asal.
+ *
+ * COA di-resolve lewat `linked_account_id`. Kalau akunnya belum punya COA,
+ * fungsi ini MENOLAK, bukan diam-diam jatuh ke 1-1101/1-1102 seperti versi
+ * lama — memasukkan uang ke akun yang salah lebih berbahaya daripada gagal
+ * terang-terangan.
+ */
+export async function postTransferJournal(sbFetch, env, { transferId, fromAccountId, toAccountId, nominal, tanggal, keterangan, createdBy = null }) {
+  const [fromRes, toRes] = await Promise.all([
+    sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${fromAccountId}&select=kode,nama&limit=1`),
+    sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${toAccountId}&select=kode,nama&limit=1`),
+  ]);
+  const fromCoa = Array.isArray(fromRes.data) ? fromRes.data[0] : null;
+  const toCoa   = Array.isArray(toRes.data)   ? toRes.data[0]   : null;
+  if (!fromCoa) throw new Error('Akun asal belum punya COA terkait — hubungkan dulu dari tab COA');
+  if (!toCoa)   throw new Error('Akun tujuan belum punya COA terkait — hubungkan dulu dari tab COA');
+
+  return createJournalEntry(sbFetch, env, {
+    tanggal,
+    memo: keterangan || `Transfer ${fromCoa.nama} → ${toCoa.nama}`,
+    source_type: 'transfer',
+    source_id: transferId,
+    created_by: createdBy,
+    lines: [
+      { coa_kode: toCoa.kode,   debit: nominal, kredit: 0, keterangan: `Masuk dari ${fromCoa.nama}` },
+      { coa_kode: fromCoa.kode, debit: 0, kredit: nominal, keterangan: `Keluar ke ${toCoa.nama}` },
+    ],
+  });
+}
+
+const asArr = v => (Array.isArray(v) ? v : []);
+
+/**
+ * Cari transaksi operasional yang belum punya jurnal.
+ *
+ * Order dengan nilai 0 sengaja dilewati: tidak ada yang perlu dijurnal, dan
+ * memang tidak pernah dibuatkan jurnal sejak awal.
+ */
+export async function findMissingJournals(sbFetch, env) {
+  const [payRes, purRes, trfRes, ordRes, jeRes] = await Promise.all([
+    sbFetch(env, '/order_payments?select=id,order_id,tanggal,created_at,nominal,tipe,nomor_seq,account_id&limit=5000'),
+    sbFetch(env, '/purchases?status=neq.draft&select=id,tipe,status,total_amount,supplier_id,account_id,created_at&limit=2000'),
+    sbFetch(env, '/account_transfers?select=id,from_account_id,to_account_id,nominal,tanggal,keterangan&limit=2000'),
+    sbFetch(env, '/orders?status=eq.done&select=id,nomor_order,order_type,status,updated_at&limit=5000'),
+    sbFetch(env, '/journal_entries?select=source_type,source_id&limit=20000'),
+  ]);
+
+  const posted = new Set(
+    asArr(jeRes.data).filter(j => j.source_id).map(j => `${j.source_type}:${j.source_id}`),
+  );
+  const belum = (tipe, id) => !posted.has(`${tipe}:${id}`);
+
+  // Order bernilai 0 tidak dijurnal — cek nilainya dari item.
+  const doneOrders = asArr(ordRes.data).filter(o => belum('order_done', o.id));
+  let orderDone = [];
+  if (doneOrders.length) {
+    const ids = doneOrders.map(o => o.id).join(',');
+    const { data: items } = await sbFetch(env, `/order_items?order_id=in.(${ids})&select=order_id,qty,harga_satuan&limit=20000`);
+    const nilai = new Map();
+    for (const it of asArr(items)) {
+      nilai.set(it.order_id, (nilai.get(it.order_id) || 0) + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0));
+    }
+    orderDone = doneOrders
+      .map(o => ({ ...o, nilai: nilai.get(o.id) || 0 }))
+      .filter(o => o.nilai > 0);
+  }
+
+  return {
+    order_payment: asArr(payRes.data).filter(p => belum('order_payment', p.id)),
+    purchase:      asArr(purRes.data).filter(p => belum('purchase', p.id)),
+    transfer:      asArr(trfRes.data).filter(t => belum('transfer', t.id)),
+    order_done:    orderDone,
+  };
+}

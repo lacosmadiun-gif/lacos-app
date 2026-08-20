@@ -1,11 +1,5 @@
 import { validateDeps } from './contracts.js';
-import { createJournalEntry } from './journal-helper.js';
-
-async function resolveAccountCoa(sbFetch, env, accountId) {
-  if (!accountId) return '1-1101';
-  const { data } = await sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`);
-  return (Array.isArray(data) && data[0]?.kode) ? data[0].kode : '1-1101';
-}
+import { postOrderPaymentJournal } from './journal-repost.js';
 
 export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
   validateDeps('createOrderPaymentHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
@@ -53,32 +47,11 @@ export function createOrderPaymentHandler({ sbFetch, ok, err, respond }) {
       if (!saveOk) return err('Gagal catat pembayaran', 500, origin);
       const saved = Array.isArray(data) ? data[0] : data;
 
-      const tipeLabel = saved.tipe === 'dp' && saved.nomor_seq
-        ? `DP #${saved.nomor_seq}`
-        : saved.tipe
-          ? saved.tipe.charAt(0).toUpperCase() + saved.tipe.slice(1)
-          : 'Pembayaran';
-      const memo = `${tipeLabel} - ${order.nomor_order || `Order ${orderId}`}`;
-      const tglPayment = (saved.tanggal || new Date().toISOString()).slice(0, 10);
-
-      // Double-entry journal — accrual basis.
-      // - Order BELUM done: pendapatan belum diakui → pembayaran masuk Uang Muka (2-1001).
-      // - Order SUDAH done: pendapatan & piutang sudah diakui saat selesai →
-      //   pelunasan menutup Piutang Usaha (1-1200), bukan Uang Muka.
-      const lawanCoa = order.status === 'done' ? '1-1200' : '2-1001';
-      const journalTask = resolveAccountCoa(sbFetch, env, accountId).then(kasCoa =>
-        createJournalEntry(sbFetch, env, {
-          tanggal: tglPayment,
-          memo,
-          source_type: 'order_payment',
-          source_id: saved.id,
-          lines: [
-            { coa_kode: kasCoa,    debit: Number(saved.nominal), kredit: 0, keterangan: memo },
-            { coa_kode: lawanCoa,  debit: 0, kredit: Number(saved.nominal), keterangan: memo },
-          ],
-        }),
-      ).catch(e => console.warn('[journal] order_payment gagal:', e.message));
-      if (ctx?.waitUntil) ctx.waitUntil(journalTask);
+      // Jurnalnya dibentuk di journal-repost.js supaya posting normal dan
+      // endpoint repost memakai satu implementasi yang sama persis.
+      const journalTask = postOrderPaymentJournal(sbFetch, env, { payment: saved, order, accountId })
+        .catch(e => console.warn('[journal] order_payment gagal:', e.message));
+      if (ctx?.waitUntil) ctx.waitUntil(journalTask); else await journalTask;
 
       return respond(saved, 201, origin);
     }

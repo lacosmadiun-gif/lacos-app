@@ -265,6 +265,11 @@ export function createOrdersCoreHandler({
       const newStatus = body.status;
       const catatanTimeline = body.catatan_timeline || null;
       delete body.catatan_timeline;
+      // Flag maintenance: paksa blok pengakuan order-done jalan lagi untuk order
+      // yang SUDAH done tapi jurnalnya tidak pernah terbentuk. Bukan kolom tabel,
+      // jadi harus dibuang dari payload sebelum diteruskan ke PostgREST.
+      const repostJournals = body.repost_journals === true;
+      delete body.repost_journals;
 
       let oldStatus = null;
       let oldOrderType = null;
@@ -490,7 +495,10 @@ export function createOrdersCoreHandler({
       // 1. Revenue: Dr 2-1001 (uang muka diterima) + Dr 1-1200 (piutang sisa) / Cr 4-100x (DPP penuh)
       // 2. COGS:    Dr 5-1001 HPP / Cr 1-1300 Persediaan (dari order_items.hpp per-unit)
       // 3. Pajak:   PPN Keluaran & PPh 23 dipungut (jika order PKP)
-      if (newStatus === 'done' && oldStatus !== 'done') {
+      // Blok ini juga jalan saat repostJournals: idempotency check di dalamnya
+      // (cek JE existing per jenis) yang mencegah jurnal dobel, sehingga logika
+      // DPP/HPP/pajak tidak perlu ditulis ulang di endpoint repost.
+      if ((newStatus === 'done' && oldStatus !== 'done') || (repostJournals && (newStatus || oldStatus) === 'done')) {
         // `order_type` (direct vs design_prod) adalah tag alur kerja operasional (perlu
         // tahap design+produksi atau tidak) — BUKAN penanda segmen pendapatan. ERP ini
         // khusus mengelola retail, jadi semua order (apapun order_type-nya) diakui sebagai
@@ -680,6 +688,7 @@ export function createOrdersCoreHandler({
               memo: `Pengakuan Pendapatan — ${nomorDone}`,
               source_type: 'order_done',
               source_id: id,
+              created_by: user?.userId || null,
               lines: revLines,
             }).catch(e => console.warn('[journal] order_done revenue gagal:', e.message));
           }
@@ -694,6 +703,7 @@ export function createOrdersCoreHandler({
               memo: `HPP Penjualan — ${nomorDone}`,
               source_type: 'order_done',
               source_id: id,
+              created_by: user?.userId || null,
               lines: [
                 { coa_kode: '5-1001', debit: hppRounded, kredit: 0 },
                 { coa_kode: '1-1300', debit: 0, kredit: hppRounded },
@@ -711,6 +721,7 @@ export function createOrdersCoreHandler({
               memo: `Biaya Jasa Vendor — ${nomorDone}`,
               source_type: 'order_vendor_jasa',
               source_id: id,
+              created_by: user?.userId || null,
               lines: [
                 { coa_kode: '5-2004', debit: vendorJasaRounded, kredit: 0 },
                 { coa_kode: '2-1002', debit: 0, kredit: vendorJasaRounded },
@@ -730,6 +741,7 @@ export function createOrdersCoreHandler({
               if ((!Array.isArray(exPpn) || exPpn.length === 0) && ppnAmt > 0) {
                 await createJournalEntry(sbFetch, env, {
                   tanggal: todayDone, memo: `PPN ${ppnPct}% — ${nomorDone}`, source_type: 'order_ppn', source_id: id,
+                  created_by: user?.userId || null,
                   lines: [{ coa_kode: revenueCoa, debit: ppnAmt, kredit: 0 }, { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
                 }).catch(e => console.warn('[journal] order_ppn gagal:', e.message));
               }
@@ -740,6 +752,7 @@ export function createOrdersCoreHandler({
               if ((!Array.isArray(exPph) || exPph.length === 0) && pphAmt > 0) {
                 await createJournalEntry(sbFetch, env, {
                   tanggal: todayDone, memo: `PPh 23 2% — ${nomorDone}`, source_type: 'order_pph', source_id: id,
+                  created_by: user?.userId || null,
                   lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, { coa_kode: revenueCoa, debit: 0, kredit: pphAmt }],
                 }).catch(e => console.warn('[journal] order_pph gagal:', e.message));
               }

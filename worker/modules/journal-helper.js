@@ -2,6 +2,12 @@
  * createJournalEntry — insert a balanced double-entry journal record.
  * Uses sbFetch (PostgREST) to match the worker's existing pattern.
  *
+ * Nomor jurnal TIDAK dibuat di sini — trigger `trg_journal_entries_assign_nomor`
+ * di DB yang mengisinya secara atomik (lihat migrasi
+ * 20260815100000_journal_nomor_sequence_and_rounding.sql). Versi lama menghitung
+ * `count(*) + 1` dari worker, yang menghasilkan nomor kembar saat dua posting
+ * berjalan bersamaan dan nomor terpakai ulang setiap kali ada JE yang dihapus.
+ *
  * @param {Function} sbFetch  Worker's sbFetch(env, path, opts?)
  * @param {object}   env      Worker env (SUPABASE_URL, SUPABASE_KEY)
  * @param {object}   opts
@@ -13,20 +19,55 @@
  * @param {Array}    opts.lines  [{coa_kode?, coa_id?, debit, kredit, keterangan?}]
  * @returns {Promise<string>} journal_entry id
  */
+
+/**
+ * Bulatkan baris jurnal ke rupiah utuh.
+ *
+ * Rupiah tidak punya sen, tapi perhitungan DPP (nilai ÷ 1,12) dan alokasi
+ * proporsional HPP menghasilkan pecahan panjang seperti 145553.67231638418 yang
+ * bocor sampai ke laporan. Membulatkan tiap baris sendiri-sendiri bisa membuat
+ * total debit ≠ total kredit, jadi sisa pembulatan dilempar ke baris bernilai
+ * terbesar — dampak relatifnya paling kecil di situ.
+ */
+function roundLinesToRupiah(lines) {
+  const rounded = lines.map(l => ({
+    ...l,
+    debit:  Math.round(Number(l.debit)  || 0),
+    kredit: Math.round(Number(l.kredit) || 0),
+  }));
+
+  const totalDebit  = rounded.reduce((s, l) => s + l.debit,  0);
+  const totalKredit = rounded.reduce((s, l) => s + l.kredit, 0);
+  const selisih     = totalDebit - totalKredit;
+  if (selisih === 0) return rounded;
+
+  // Selisih > 0 → debit kelebihan, kurangi dari sisi debit. Sebaliknya untuk kredit.
+  const sisi      = selisih > 0 ? 'debit' : 'kredit';
+  const kandidat  = rounded.filter(l => l[sisi] > 0);
+  if (!kandidat.length) return rounded; // biarkan validasi balance di bawah yang menolak
+
+  const terbesar = kandidat.reduce((a, b) => (b[sisi] > a[sisi] ? b : a));
+  terbesar[sisi] += sisi === 'debit' ? -selisih : selisih;
+
+  return rounded;
+}
+
 export async function createJournalEntry(sbFetch, env, { tanggal, memo, source_type, source_id, created_by, lines }) {
   if (!lines || lines.length < 2) {
     throw new Error('Journal entry butuh minimal 2 baris');
   }
 
-  const totalDebit  = lines.reduce((s, l) => s + (Number(l.debit)  || 0), 0);
-  const totalKredit = lines.reduce((s, l) => s + (Number(l.kredit) || 0), 0);
+  const roundedLines = roundLinesToRupiah(lines);
 
-  if (Math.abs(totalDebit - totalKredit) > 0.001) {
+  const totalDebit  = roundedLines.reduce((s, l) => s + l.debit,  0);
+  const totalKredit = roundedLines.reduce((s, l) => s + l.kredit, 0);
+
+  if (totalDebit !== totalKredit) {
     throw new Error(`Journal tidak balance: debit ${totalDebit} != kredit ${totalKredit}`);
   }
 
   // Resolve coa_kode → coa_id jika ada
-  const kodes = lines.filter(l => l.coa_kode && !l.coa_id).map(l => l.coa_kode);
+  const kodes = roundedLines.filter(l => l.coa_kode && !l.coa_id).map(l => l.coa_kode);
   const kodeMap = {};
   if (kodes.length > 0) {
     const { ok: coaOk, data: coas } = await sbFetch(
@@ -41,17 +82,10 @@ export async function createJournalEntry(sbFetch, env, { tanggal, memo, source_t
     }
   }
 
-  // Auto-generate nomor: JE-YYYYMM-NNN
-  const ym = (tanggal || new Date().toISOString().slice(0, 7)).slice(0, 7).replace('-', '');
-  const { data: existing } = await sbFetch(env, `/journal_entries?nomor=like.JE-${ym}-*&select=id`);
-  const seq = String(((Array.isArray(existing) ? existing.length : 0)) + 1).padStart(3, '0');
-  const nomor = `JE-${ym}-${seq}`;
-
-  // Insert header
+  // Insert header — `nomor` sengaja tidak dikirim supaya trigger DB yang mengisi
   const { ok: entryOk, data: entryData } = await sbFetch(env, '/journal_entries', {
     method: 'POST',
     body: JSON.stringify({
-      nomor,
       tanggal: tanggal || new Date().toISOString().slice(0, 10),
       memo: memo || null,
       source_type: source_type || null,
@@ -64,11 +98,11 @@ export async function createJournalEntry(sbFetch, env, { tanggal, memo, source_t
   if (!entry?.id) throw new Error('journal_entry id tidak ditemukan setelah insert');
 
   // Insert lines
-  const lineRows = lines.map(l => ({
+  const lineRows = roundedLines.map(l => ({
     journal_entry_id: entry.id,
     coa_id:           l.coa_id || kodeMap[l.coa_kode],
-    debit:            Number(l.debit)  || 0,
-    kredit:           Number(l.kredit) || 0,
+    debit:            l.debit,
+    kredit:           l.kredit,
     keterangan:       l.keterangan || null,
   }));
 
@@ -76,7 +110,12 @@ export async function createJournalEntry(sbFetch, env, { tanggal, memo, source_t
     method: 'POST',
     body: JSON.stringify(lineRows),
   });
-  if (!linesOk) throw new Error('Gagal insert journal_lines');
+  if (!linesOk) {
+    // Header tanpa baris = jurnal hantu yang ikut terhitung di laporan sebagai
+    // entry kosong. Lebih baik dibatalkan sekalian.
+    await sbFetch(env, `/journal_entries?id=eq.${entry.id}`, { method: 'DELETE' }).catch(() => {});
+    throw new Error('Gagal insert journal_lines');
+  }
 
   return entry.id;
 }

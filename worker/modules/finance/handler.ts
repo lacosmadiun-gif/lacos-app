@@ -22,6 +22,7 @@ import type {
   AkunSaldo,
 } from './types.js';
 import { createJournalEntry } from '../journal-helper.js';
+import { postTransferJournal, findMissingJournals, postOrderPaymentJournal, postPurchaseJournal } from '../journal-repost.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -325,6 +326,7 @@ export function createFinanceHandler({
     env: unknown,
     origin: string,
     sub: string,
+    user?: { userId?: string } | null,
   ): Promise<Response> {
     const url    = new URL(request.url);
     const method = request.method;
@@ -538,28 +540,29 @@ export function createFinanceHandler({
             });
             if (!saved) return err('Gagal update transfer', 500, origin);
             const updatedTransfer = Array.isArray(data) ? data[0] : data;
-            // Replace journal entry: delete old, create new
-            ;(async () => {
-              try {
-                await sbFetch(env, `/journal_entries?source_type=eq.transfer&source_id=eq.${sub2}`, { method: 'DELETE' });
-                const [fromCoaRes, toCoaRes] = await Promise.all([
-                  sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${body.from_account_id}&select=kode&limit=1`),
-                  sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${body.to_account_id}&select=kode&limit=1`),
-                ]);
-                const fromKode = (Array.isArray(fromCoaRes.data) && fromCoaRes.data[0]?.kode) ? fromCoaRes.data[0].kode : '1-1101';
-                const toKode   = (Array.isArray(toCoaRes.data)   && toCoaRes.data[0]?.kode)   ? toCoaRes.data[0].kode   : '1-1102';
-                await createJournalEntry(sbFetch, env, {
-                  tanggal:     body.tanggal || new Date().toISOString().slice(0, 10),
-                  memo:        body.keterangan || `Transfer ${fromKode} → ${toKode}`,
-                  source_type: 'transfer',
-                  source_id:   sub2,
-                  lines: [
-                    { coa_kode: toKode,   debit: body.nominal, kredit: 0 },
-                    { coa_kode: fromKode, debit: 0, kredit: body.nominal },
-                  ],
-                });
-              } catch (e) { console.warn('[journal] transfer update gagal:', (e as Error).message); }
-            })();
+
+            // Ganti jurnalnya — di-await dengan alasan yang sama seperti POST.
+            // JE lama baru dihapus setelah jurnal penggantinya berhasil dibuat,
+            // supaya kegagalan di tengah tidak meninggalkan transfer tanpa
+            // jurnal sama sekali.
+            try {
+              const newJeId = await postTransferJournal(sbFetch, env, {
+                transferId:    sub2,
+                fromAccountId: body.from_account_id,
+                toAccountId:   body.to_account_id,
+                nominal:       body.nominal,
+                tanggal:       body.tanggal || new Date().toISOString().slice(0, 10),
+                keterangan:    body.keterangan,
+                createdBy:     user?.userId || null,
+              });
+              await sbFetch(
+                env,
+                `/journal_entries?source_type=eq.transfer&source_id=eq.${sub2}&id=neq.${newJeId}`,
+                { method: 'DELETE' },
+              );
+            } catch (e) {
+              return err(`Transfer tersimpan, tapi jurnalnya gagal diperbarui: ${(e as Error).message}. Simpan ulang transfer ini.`, 500, origin);
+            }
             return ok(updatedTransfer, origin);
           }
           if (method === 'DELETE') {
@@ -599,27 +602,32 @@ export function createFinanceHandler({
           });
           if (!saved) return err('Gagal catat transfer', 500, origin);
           const transfer = Array.isArray(data) ? data[0] : data;
-          // Journal entry untuk transfer
-          ;(async () => {
-            try {
-              const [fromCoaRes, toCoaRes] = await Promise.all([
-                sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${body.from_account_id}&select=kode&limit=1`),
-                sbFetch(env, `/chart_of_accounts?linked_account_id=eq.${body.to_account_id}&select=kode&limit=1`),
-              ]);
-              const fromKode = (Array.isArray(fromCoaRes.data) && fromCoaRes.data[0]?.kode) ? fromCoaRes.data[0].kode : '1-1101';
-              const toKode   = (Array.isArray(toCoaRes.data)   && toCoaRes.data[0]?.kode)   ? toCoaRes.data[0].kode   : '1-1102';
-              await createJournalEntry(sbFetch, env, {
-                tanggal:     body.tanggal || new Date().toISOString().slice(0, 10),
-                memo:        body.keterangan || `Transfer ${fromKode} → ${toKode}`,
-                source_type: 'transfer',
-                source_id:   transfer.id,
-                lines: [
-                  { coa_kode: toKode,   debit: body.nominal, kredit: 0 },
-                  { coa_kode: fromKode, debit: 0, kredit: body.nominal },
-                ],
-              });
-            } catch (e) { console.warn('[journal] transfer gagal:', (e as Error).message); }
-          })();
+
+          // Jurnal transfer WAJIB di-await.
+          //
+          // Sebelumnya ini promise fire-and-forget `;(async () => {...})()`.
+          // Cloudflare Workers membatalkan pekerjaan yang belum selesai begitu
+          // response dikirim, dan handler ini tidak menerima `ctx` sehingga
+          // tidak bisa memakai ctx.waitUntil(). Akibatnya jurnalnya sering
+          // tidak pernah terbentuk — dan errornya cuma jadi console.warn yang
+          // tidak dilihat siapa pun. Kas berpindah di operasional tapi tidak di
+          // buku besar.
+          try {
+            await postTransferJournal(sbFetch, env, {
+              transferId: String(transfer.id),
+              fromAccountId: body.from_account_id,
+              toAccountId:   body.to_account_id,
+              nominal:       body.nominal,
+              tanggal:       body.tanggal || new Date().toISOString().slice(0, 10),
+              keterangan:    body.keterangan,
+              createdBy:     user?.userId || null,
+            });
+          } catch (e) {
+            // Transfer tanpa jurnal adalah kas yang hilang jejak. Lebih baik
+            // dibatalkan sekalian daripada tercatat separuh.
+            await sbFetch(env, `/account_transfers?id=eq.${transfer.id}`, { method: 'DELETE' }).catch(() => {});
+            return err(`Transfer dibatalkan — jurnalnya gagal dibuat: ${(e as Error).message}`, 500, origin);
+          }
           return ok(transfer, origin);
         }
         return err('Method tidak diizinkan', 405, origin);
@@ -690,6 +698,7 @@ export function createFinanceHandler({
               memo: `Saldo Awal — ${body.nama}`,
               source_type: 'opening_balance',
               source_id: String(newAccount.id),
+              created_by: user?.userId || null,
               lines: [
                 { coa_kode: createdCoaKode, debit: salAwal, kredit: 0, keterangan: 'Saldo awal akun' },
                 { coa_kode: '3-3001',        debit: 0, kredit: salAwal, keterangan: 'Ekuitas pembuka' },
@@ -747,6 +756,7 @@ export function createFinanceHandler({
                     memo: `Saldo Awal — ${akun?.nama ?? accountId}`,
                     source_type: 'opening_balance',
                     source_id: accountId,
+                    created_by: user?.userId || null,
                     lines: [
                       { coa_kode: coaKode, debit: newSal, kredit: 0, keterangan: 'Saldo awal akun' },
                       { coa_kode: '3-3001', debit: 0, kredit: newSal, keterangan: 'Ekuitas pembuka' },
@@ -865,17 +875,30 @@ export function createFinanceHandler({
         const from       = url.searchParams.get('from');
         const to         = url.searchParams.get('to');
         const sourceType = url.searchParams.get('source_type');
-        let q = '/journal_entries?order=tanggal.desc,created_at.desc&limit=500';
+        // Ambil 1 lebih banyak dari yang dikembalikan: kalau kebagian, berarti
+        // masih ada sisa. Tanpa ini daftar terpotong diam-diam dan user mengira
+        // periode itu memang cuma segitu isinya.
+        const LIMIT = 500;
+        let q = `/journal_entries?order=tanggal.desc,created_at.desc&limit=${LIMIT + 1}`;
         q += '&select=id,tanggal,nomor,memo,source_type,created_at,journal_lines(id,coa_id,debit,kredit,keterangan,chart_of_accounts(kode,nama))';
         if (from) q += `&tanggal=gte.${from}`;
         if (to)   q += `&tanggal=lte.${to}`;
-        if (sourceType) q += `&source_type=eq.${sourceType}`;
+        // Terima daftar dipisah koma supaya UI bisa mengelompokkan tipe yang
+        // berkerabat jadi satu chip (mis. Pajak = order_ppn + order_pph) tanpa
+        // memaksa satu chip per tipe untuk 12 source_type yang ada.
+        if (sourceType) {
+          const types = sourceType.split(',').map(s => s.trim()).filter(Boolean);
+          if (types.length === 1)      q += `&source_type=eq.${types[0]}`;
+          else if (types.length > 1)   q += `&source_type=in.(${types.join(',')})`;
+        }
         const { data: entries } = await sbFetch(env, q);
-        const result = asArray<{ journal_lines?: unknown[] }>(entries).map(e => ({
+        const rows      = asArray<{ journal_lines?: unknown[] }>(entries);
+        const truncated = rows.length > LIMIT;
+        const result = rows.slice(0, LIMIT).map(e => ({
           ...e,
           lines: (e.journal_lines || []),
         }));
-        return ok(result, origin);
+        return ok({ entries: result, truncated, limit: LIMIT }, origin);
       }
 
       // POST /finance/journal — create manual journal
@@ -883,39 +906,35 @@ export function createFinanceHandler({
         type JBody = { tanggal?: string; memo?: string; lines: Array<{ coa_id: string; debit?: number; kredit?: number; keterangan?: string }> };
         const body = await request.json() as JBody;
         if (!body.lines || body.lines.length < 2) return err('Minimal 2 baris jurnal', 400, origin);
-        const totalD = body.lines.reduce((s, l) => s + (Number(l.debit)  || 0), 0);
-        const totalK = body.lines.reduce((s, l) => s + (Number(l.kredit) || 0), 0);
-        if (Math.abs(totalD - totalK) > 0.001) return err(`Jurnal tidak balance: debit ${totalD} != kredit ${totalK}`, 400, origin);
+        if (body.lines.some(l => !l.coa_id)) return err('Setiap baris jurnal wajib punya coa_id', 400, origin);
 
         const tanggal = body.tanggal || new Date().toISOString().slice(0, 10);
         if (await isDateInClosedPeriod(sbFetch, env, tanggal))
           return err('Periode ini sudah ditutup — tidak bisa input jurnal backdated', 422, origin);
-        const ym = tanggal.slice(0, 7).replace('-', '');
-        const { data: existing } = await sbFetch(env, `/journal_entries?nomor=like.JE-${ym}-*&select=id`);
-        const seq = String(((Array.isArray(existing) ? existing.length : 0)) + 1).padStart(3, '0');
-        const { data: entry, ok: entryOk } = await sbFetch(env, '/journal_entries', {
-          method: 'POST',
-          body: JSON.stringify({ nomor: `JE-${ym}-${seq}`, tanggal, memo: body.memo || null, source_type: 'manual' }),
-        });
-        if (!entryOk) return err('Gagal buat jurnal', 500, origin);
-        const je = Array.isArray(entry) ? entry[0] : entry;
 
-        const lineRows = body.lines.map(l => ({
-          journal_entry_id: je.id,
-          coa_id:           l.coa_id,
-          debit:            Number(l.debit)  || 0,
-          kredit:           Number(l.kredit) || 0,
-          keterangan:       l.keterangan || null,
-        }));
-        const { ok: linesOk } = await sbFetch(env, '/journal_lines', {
-          method: 'POST',
-          body: JSON.stringify(lineRows),
-        });
-        if (!linesOk) {
-          await sbFetch(env, `/journal_entries?id=eq.${je.id}`, { method: 'DELETE' });
-          return err('Gagal simpan baris jurnal', 500, origin);
+        // createJournalEntry yang mengurus pembulatan rupiah, validasi balance,
+        // dan rollback header kalau baris gagal masuk. Sebelumnya logika itu
+        // ditulis ulang di sini dan sempat menyimpang dari versi helper-nya.
+        let jeId: string;
+        try {
+          jeId = await createJournalEntry(sbFetch, env, {
+            tanggal,
+            memo:        body.memo || null,
+            source_type: 'manual',
+            created_by:  user?.userId || null,
+            lines: body.lines.map(l => ({
+              coa_id:     l.coa_id,
+              debit:      Number(l.debit)  || 0,
+              kredit:     Number(l.kredit) || 0,
+              keterangan: l.keterangan || null,
+            })),
+          });
+        } catch (e) {
+          return err((e as Error).message || 'Gagal buat jurnal', 400, origin);
         }
-        return ok(je, origin);
+
+        const { data: created } = await sbFetch(env, `/journal_entries?id=eq.${jeId}`);
+        return ok(Array.isArray(created) ? created[0] : { id: jeId }, origin);
       }
 
       // GET /finance/journal/:id — single with lines
@@ -929,16 +948,119 @@ export function createFinanceHandler({
         return ok({ ...je, lines: asArray(lines) }, origin);
       }
 
-      // DELETE /finance/journal/:id — only manual entries
+      // DELETE /finance/journal/:id — only manual entries, only in open periods
       if (sub1 && method === 'DELETE') {
-        const { data } = await sbFetch(env, `/journal_entries?id=eq.${sub1}&select=source_type`);
-        const je = Array.isArray(data) ? data[0] : null;
+        const { data } = await sbFetch(env, `/journal_entries?id=eq.${sub1}&select=source_type,tanggal`);
+        const je = Array.isArray(data) ? data[0] as { source_type: string; tanggal: string } : null;
         if (!je) return err('Jurnal tidak ditemukan', 404, origin);
-        if ((je as { source_type: string }).source_type !== 'manual')
+        if (je.source_type !== 'manual')
           return err('Hanya jurnal manual yang bisa dihapus', 400, origin);
+        // Tanpa cek ini, periode yang sudah ditutup masih bisa diubah isinya —
+        // trial balance dan laba ditahan yang sudah dikunci jadi tidak cocok
+        // lagi dengan jurnalnya. POST sudah dijaga, DELETE ikut dijaga.
+        if (await isDateInClosedPeriod(sbFetch, env, je.tanggal))
+          return err('Periode ini sudah ditutup — jurnal di dalamnya tidak bisa dihapus. Buka periode dulu (reopen) kalau memang harus diubah.', 422, origin);
         await sbFetch(env, `/journal_entries?id=eq.${sub1}`, { method: 'DELETE' });
         return ok({ ok: true }, origin);
       }
+    }
+
+    // ── Repost jurnal yang hilang ─────────────────────────────────────────────
+    // GET  /finance/repost-missing-journals        → daftar saja (tidak menulis)
+    // POST /finance/repost-missing-journals        → bentuk ulang jurnalnya
+    //
+    // Jurnal bisa hilang tanpa jejak: pemanggilannya dibungkus
+    // `.catch(console.warn)` di dalam ctx.waitUntil(), jadi kegagalan tidak
+    // pernah sampai ke user. Endpoint ini membandingkan transaksi operasional
+    // dengan jurnal yang ada, lalu membentuk ulang yang belum terjurnal memakai
+    // fungsi yang SAMA dengan posting normal (worker/modules/journal-repost.js).
+    //
+    // order_done tidak ditangani di sini: pengakuan pendapatannya butuh
+    // perhitungan DPP/HPP/pajak yang hidup di orders-core-handler. Untuk itu
+    // kirim PUT /orders/:id dengan { repost_journals: true } — jalur asli yang
+    // sama, lengkap dengan pengecekan idempotensinya.
+    if (sub0 === 'repost-missing-journals' && !sub1) {
+      if (method !== 'GET' && method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+
+      const missing = await findMissingJournals(sbFetch, env);
+      const ringkas = {
+        order_payment: missing.order_payment.length,
+        purchase:      missing.purchase.length,
+        transfer:      missing.transfer.length,
+        order_done:    missing.order_done.length,
+      };
+
+      if (method === 'GET') {
+        return ok({
+          dry_run: true,
+          ringkas,
+          detail: missing,
+          catatan: 'order_done harus di-repost lewat PUT /orders/:id dengan body { repost_journals: true }',
+        }, origin);
+      }
+
+      const berhasil: Array<{ tipe: string; id: string; je_id: string }> = [];
+      const gagal:    Array<{ tipe: string; id: string; alasan: string }> = [];
+      const createdBy = user?.userId || null;
+
+      for (const p of missing.order_payment) {
+        try {
+          const { data: ordData } = await sbFetch(env, `/orders?id=eq.${p.order_id}&select=nomor_order,status`);
+          const order = Array.isArray(ordData) ? ordData[0] : null;
+          const jeId = await postOrderPaymentJournal(sbFetch, env, {
+            payment: p, order, accountId: p.account_id, createdBy,
+          });
+          berhasil.push({ tipe: 'order_payment', id: p.id, je_id: jeId });
+        } catch (e) {
+          gagal.push({ tipe: 'order_payment', id: p.id, alasan: (e as Error).message });
+        }
+      }
+
+      for (const pu of missing.purchase) {
+        try {
+          const { data: supData } = await sbFetch(env, `/suppliers?id=eq.${pu.supplier_id}&select=nama`);
+          const supplierNama = (Array.isArray(supData) && supData[0]?.nama) || 'Supplier';
+          const jeId = await postPurchaseJournal(sbFetch, env, {
+            purchase: pu,
+            totalAmount: num(pu.total_amount),
+            supplierNama,
+            accountId: pu.account_id,
+            tanggal: String(pu.created_at || '').slice(0, 10),
+            createdBy,
+          });
+          berhasil.push({ tipe: 'purchase', id: pu.id, je_id: jeId });
+        } catch (e) {
+          gagal.push({ tipe: 'purchase', id: pu.id, alasan: (e as Error).message });
+        }
+      }
+
+      for (const t of missing.transfer) {
+        try {
+          const jeId = await postTransferJournal(sbFetch, env, {
+            transferId:    t.id,
+            fromAccountId: t.from_account_id,
+            toAccountId:   t.to_account_id,
+            nominal:       num(t.nominal),
+            tanggal:       t.tanggal,
+            keterangan:    t.keterangan,
+            createdBy,
+          });
+          berhasil.push({ tipe: 'transfer', id: t.id, je_id: jeId });
+        } catch (e) {
+          gagal.push({ tipe: 'transfer', id: t.id, alasan: (e as Error).message });
+        }
+      }
+
+      return ok({
+        dry_run: false,
+        ringkas,
+        dibentuk: berhasil.length,
+        gagal_count: gagal.length,
+        berhasil,
+        gagal,
+        order_done_tersisa: missing.order_done,
+        catatan: 'order_done harus di-repost lewat PUT /orders/:id dengan body { repost_journals: true }',
+      }, origin);
     }
 
     // ── Rekap Per Pos Akun (dari journal_lines) ───────────────────────────────
@@ -1083,6 +1205,7 @@ export function createFinanceHandler({
           memo:        `Closing entry ${periodStart} s/d ${periodEnd}`,
           source_type: 'closing',
           source_id:   null,
+          created_by:  user?.userId || null,
           lines:       closingLines,
         });
       } catch (e) {
@@ -1092,7 +1215,12 @@ export function createFinanceHandler({
       // Register closed period
       const { data: cpData, ok: cpOk } = await sbFetch(env, '/closed_periods', {
         method: 'POST',
-        body: JSON.stringify({ period_start: periodStart, period_end: periodEnd, je_id: closingJeId }),
+        body: JSON.stringify({
+          period_start: periodStart,
+          period_end:   periodEnd,
+          je_id:        closingJeId,
+          closed_by:    user?.userId || null,
+        }),
       });
       if (!cpOk) {
         // Rollback closing JE

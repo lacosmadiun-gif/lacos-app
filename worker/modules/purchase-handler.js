@@ -1,5 +1,6 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
+import { postPurchaseJournal } from './journal-repost.js';
 
 async function resolveAccountCoa(sbFetch, env, accountId) {
   if (!accountId) return '1-1101';
@@ -427,7 +428,10 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
             source_id: purchaseId,
             lines: jLines.map(l => ({ coa_id: l.coa_id, debit: Number(l.kredit) || 0, kredit: Number(l.debit) || 0 })),
           }).catch(e => console.warn('[journal] purchase void reversal gagal:', e.message));
-          if (ctx?.waitUntil) ctx.waitUntil(reversalTask);
+          // Tanpa `else await`, promise ini dibatalkan Workers begitu response
+          // dikirim kalau ctx kebetulan tidak ada — jurnalnya hilang diam-diam.
+          // Persis begini jurnal transfer sempat tidak pernah terbentuk.
+          if (ctx?.waitUntil) ctx.waitUntil(reversalTask); else await reversalTask;
         }
       }
 
@@ -709,17 +713,14 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
             // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Kas/Bank.
             // Material masuk sebagai aset, bukan beban — beban diakui via HPP saat order done.
             const tgl = new Date().toISOString().slice(0, 10);
-            const cashJournalTask = resolveAccountCoa(sbFetch, env, accountId).then(kasCoa => createJournalEntry(sbFetch, env, {
+            const cashJournalTask = postPurchaseJournal(sbFetch, env, {
+              purchase: { ...oldPurchase, id: purchaseId, tipe: 'cash' },
+              totalAmount,
+              supplierNama: supNama,
+              accountId,
               tanggal: tgl,
-              memo: `Pembelian Bahan Baku – ${supNama}`,
-              source_type: 'purchase',
-              source_id: purchaseId,
-              lines: [
-                { coa_kode: '1-1300', debit: totalAmount, kredit: 0 },
-                { coa_kode: kasCoa,   debit: 0, kredit: totalAmount },
-              ],
-            })).catch(e => console.warn('[journal] purchase cash gagal:', e.message));
-            if (ctx?.waitUntil) ctx.waitUntil(cashJournalTask);
+            }).catch(e => console.warn('[journal] purchase cash gagal:', e.message));
+            if (ctx?.waitUntil) ctx.waitUntil(cashJournalTask); else await cashJournalTask;
           }
         } else if (oldPurchase.tipe === 'credit') {
           // Hutang: idempotency check sudah ada sebelumnya, dipertahankan
@@ -740,17 +741,13 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
             createdHutangId = hutang?.id || null;
 
             // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Hutang Usaha.
-            const creditJournalTask = createJournalEntry(sbFetch, env, {
+            const creditJournalTask = postPurchaseJournal(sbFetch, env, {
+              purchase: { ...oldPurchase, id: purchaseId, tipe: 'credit' },
+              totalAmount,
+              supplierNama: supNama,
               tanggal: new Date().toISOString().slice(0, 10),
-              memo: `Pembelian Kredit – ${supNama}`,
-              source_type: 'purchase',
-              source_id: purchaseId,
-              lines: [
-                { coa_kode: '1-1300', debit: totalAmount, kredit: 0 },
-                { coa_kode: '2-1002', debit: 0, kredit: totalAmount },
-              ],
             }).catch(e => console.warn('[journal] purchase credit gagal:', e.message));
-            if (ctx?.waitUntil) ctx.waitUntil(creditJournalTask);
+            if (ctx?.waitUntil) ctx.waitUntil(creditJournalTask); else await creditJournalTask;
           }
         }
       }
