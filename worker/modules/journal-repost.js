@@ -115,6 +115,24 @@ export async function postTransferJournal(sbFetch, env, { transferId, fromAccoun
 const asArr = v => (Array.isArray(v) ? v : []);
 
 /**
+ * Ambil daftar dan GAGALKAN kalau responsnya bukan array.
+ *
+ * Versi pertama fungsi ini memakai `asArr()` langsung pada hasil sbFetch, jadi
+ * ketika select menyebut kolom yang tidak ada (`account_id` — ternyata tidak
+ * pernah disimpan di order_payments/purchases), PostgREST membalas 400 dan
+ * hasilnya berubah jadi array kosong. Endpoint melaporkan "0 jurnal hilang"
+ * padahal ada 19. Kegagalan yang menyamar jadi 'tidak ada apa-apa' persis
+ * seperti inilah yang membuat 34 jurnal hilang tanpa ketahuan.
+ */
+async function fetchList(sbFetch, env, path, label) {
+  const res = await sbFetch(env, path);
+  if (!res.ok || !Array.isArray(res.data)) {
+    throw new Error(`Gagal ambil ${label}: ${JSON.stringify(res.data)}`);
+  }
+  return res.data;
+}
+
+/**
  * Cari transaksi operasional yang belum punya jurnal.
  *
  * Order dengan nilai 0 sengaja dilewati: tidak ada yang perlu dijurnal, dan
@@ -122,12 +140,12 @@ const asArr = v => (Array.isArray(v) ? v : []);
  */
 export async function findMissingJournals(sbFetch, env) {
   const [payRes, purRes, trfRes, ordRes, jeRes] = await Promise.all([
-    sbFetch(env, '/order_payments?select=id,order_id,tanggal,created_at,nominal,tipe,nomor_seq,account_id&limit=5000'),
-    sbFetch(env, '/purchases?status=neq.draft&select=id,tipe,status,total_amount,supplier_id,account_id,created_at&limit=2000'),
-    sbFetch(env, '/account_transfers?select=id,from_account_id,to_account_id,nominal,tanggal,keterangan&limit=2000'),
-    sbFetch(env, '/orders?status=eq.done&select=id,nomor_order,order_type,status,updated_at&limit=5000'),
-    sbFetch(env, '/journal_entries?select=source_type,source_id&limit=20000'),
-  ]);
+    fetchList(sbFetch, env, '/order_payments?select=id,order_id,tanggal,created_at,nominal,tipe,nomor_seq&limit=5000', 'order_payments'),
+    fetchList(sbFetch, env, '/purchases?status=neq.draft&select=id,tipe,status,total_amount,supplier_id,created_at,nomor_purchase&limit=2000', 'purchases'),
+    fetchList(sbFetch, env, '/account_transfers?select=id,from_account_id,to_account_id,nominal,tanggal,keterangan&limit=2000', 'account_transfers'),
+    fetchList(sbFetch, env, '/orders?status=eq.done&select=id,nomor_order,order_type,status,updated_at&limit=5000', 'orders'),
+    fetchList(sbFetch, env, '/journal_entries?select=source_type,source_id&limit=20000', 'journal_entries'),
+  ]).then(r => r.map(data => ({ data })));
 
   const posted = new Set(
     asArr(jeRes.data).filter(j => j.source_id).map(j => `${j.source_type}:${j.source_id}`),

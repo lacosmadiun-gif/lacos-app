@@ -1003,12 +1003,34 @@ export function createFinanceHandler({
       const gagal:    Array<{ tipe: string; id: string; alasan: string }> = [];
       const createdBy = user?.userId || null;
 
+      // Akun kas/bank asal TIDAK tersimpan di order_payments maupun purchases —
+      // hanya pernah ada di request body saat posting, dan inflow_id NULL di
+      // seluruh 148 pembayaran. Jadi akunnya tidak bisa disimpulkan dari data
+      // dan HARUS ditentukan pemanggil. Menebak berarti mendebit akun yang
+      // salah; lebih baik menolak.
+      type RepostBody = { default_account_id?: string; account_overrides?: Record<string, string> };
+      let rbody: RepostBody = {};
+      try { rbody = await request.json() as RepostBody; } catch { rbody = {}; }
+      const overrides = rbody.account_overrides || {};
+      const akunUntuk = (id: string) => overrides[id] || rbody.default_account_id || null;
+
+      const butuhAkun = missing.order_payment.length + missing.purchase.length;
+      if (butuhAkun > 0 && !rbody.default_account_id && Object.keys(overrides).length === 0) {
+        return err(
+          `${butuhAkun} pembayaran/pembelian butuh akun kas/bank yang tidak tersimpan di data. ` +
+          `Kirim { default_account_id } dan/atau { account_overrides: { "<id>": "<account_id>" } }.`,
+          422, origin,
+        );
+      }
+
       for (const p of missing.order_payment) {
         try {
+          const accountId = akunUntuk(p.id);
+          if (!accountId) throw new Error('Akun kas/bank belum ditentukan untuk pembayaran ini');
           const { data: ordData } = await sbFetch(env, `/orders?id=eq.${p.order_id}&select=nomor_order,status`);
           const order = Array.isArray(ordData) ? ordData[0] : null;
           const jeId = await postOrderPaymentJournal(sbFetch, env, {
-            payment: p, order, accountId: p.account_id, createdBy,
+            payment: p, order, accountId, createdBy,
           });
           berhasil.push({ tipe: 'order_payment', id: p.id, je_id: jeId });
         } catch (e) {
@@ -1018,13 +1040,15 @@ export function createFinanceHandler({
 
       for (const pu of missing.purchase) {
         try {
+          const accountId = akunUntuk(pu.id);
+          if (pu.tipe !== 'credit' && !accountId) throw new Error('Akun kas/bank belum ditentukan untuk pembelian cash ini');
           const { data: supData } = await sbFetch(env, `/suppliers?id=eq.${pu.supplier_id}&select=nama`);
           const supplierNama = (Array.isArray(supData) && supData[0]?.nama) || 'Supplier';
           const jeId = await postPurchaseJournal(sbFetch, env, {
             purchase: pu,
             totalAmount: num(pu.total_amount),
             supplierNama,
-            accountId: pu.account_id,
+            accountId,
             tanggal: String(pu.created_at || '').slice(0, 10),
             createdBy,
           });
