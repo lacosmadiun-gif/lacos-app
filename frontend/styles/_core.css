@@ -4082,6 +4082,40 @@
           .laporan-tab:hover { color: var(--text2); }
           .laporan-tab.on { background: var(--accent-dim); color: var(--accent2); }
 
+          /* Tabel Jurnal (tab Keuangan > Jurnal).
+             Sebelumnya tiap sel ditulis dengan atribut style= di dalam string
+             JS, termasuk efek hover lewat onmouseenter/onmouseleave. Dipindah
+             ke kelas supaya markup-nya bisa dibaca dan hover jadi urusan CSS. */
+          .je-tbl { min-width: 620px; }
+          .je-thead-row { border-bottom: 2px solid var(--border); }
+          .je-th { padding: var(--space-8) var(--space-14); font-size: var(--fs-11); }
+          /* Sel chevron sengaja TIDAK memakai .je-th: aslinya tanpa font-size,
+             jadi ia mewarisi ukuran dari aturan `th` dasar. */
+          .je-th-chev { padding: var(--space-8) var(--space-14); width: 30px; }
+          .je-row { cursor: pointer; border-bottom: 1px solid var(--border); }
+          .je-row:hover { background: var(--card2); }
+          .je-td { padding: var(--space-9) var(--space-14); }
+          .je-td-tgl { color: var(--text2); white-space: nowrap; }
+          .je-td-nomor { font-weight: 600; font-family: monospace; }
+          .je-td-total { text-align: right; font-weight: 700; }
+          .je-debit { color: var(--info); }
+          .je-kredit { color: var(--warning); }
+          .je-timpang { color: var(--danger); }
+          .je-chev { text-align: center; color: var(--text3); }
+          .je-badge { font-size: var(--fs-10); padding: 2px 7px; border-radius: 10px; font-weight: 600; }
+          .je-detail { padding: 0; }
+          .je-dtl-row { background: var(--bg2); }
+          .je-dtl-th { padding: var(--space-4) var(--space-14); }
+          .je-dtl-th-kode { padding: var(--space-4) 30px; }
+          .je-dtl-td { padding: var(--space-4) var(--space-14); font-size: var(--fs-11); }
+          .je-dtl-kode { padding: var(--space-4) var(--space-14) var(--space-4) 30px; font-size: var(--fs-11); color: var(--text3); }
+          .je-dtl-ket { color: var(--text2); }
+          .je-r { text-align: right; }
+          .je-delwrap { padding: var(--space-6) var(--space-14) var(--space-8); }
+          .je-delbtn { font-size: var(--fs-11); padding: var(--space-3) var(--space-10); color: var(--danger); border-color: var(--danger); }
+          .je-trunc { padding: var(--space-9) var(--space-14); border-bottom: 1px solid var(--border); background: var(--warning-dim); color: var(--warning); font-size: var(--fs-12); }
+          .je-warn-ico { margin-left: 5px; }
+
           /* Pengadaan redesign */
           .peng-summary { display: flex; flex-wrap: wrap; gap: var(--space-10); margin-bottom: var(--space-14); }
           .peng-sum-chip { display: flex; align-items: center; gap: var(--space-12); background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: var(--space-12) var(--space-16); min-width: 160px; flex: 1; }

@@ -27,59 +27,112 @@
             el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text3)">Memuat...</div>';
             try {
               let q = '/finance/journal?from=' + from + '&to=' + to;
-              if (_jurnalSrcFilter) q += '&source_type=' + _jurnalSrcFilter;
+              if (_jurnalSrcFilter) q += '&source_type=' + encodeURIComponent(_jurnalSrcFilter);
               const data = await api('GET', q);
-              el.innerHTML = rJurnal(Array.isArray(data) ? data : []);
+              // Backend sekarang membungkus hasilnya supaya bisa memberi tahu
+              // kalau daftarnya terpotong. Bentuk array lama tetap diterima.
+              const entries   = Array.isArray(data) ? data : (data?.entries || []);
+              const truncated = !Array.isArray(data) && !!data?.truncated;
+              const limit     = (!Array.isArray(data) && data?.limit) || 0;
+              el.innerHTML = (truncated ? rJurnalTruncWarning(limit) : '') + rJurnal(entries);
             } catch(e) {
-              el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--danger)">Gagal: ' + (e?.message||e) + '</div>';
+              el.innerHTML = '<div style="padding:32px;text-align:center;color:var(--danger)">Gagal: ' + esc(e?.message||e) + '</div>';
             }
           }
 
+          function rJurnalTruncWarning(limit) {
+            return '<div class="je-trunc">'+
+              'Hanya ' + limit + ' jurnal terbaru yang ditampilkan — periode ini isinya lebih banyak. Persempit rentang tanggalnya agar lengkap.'+
+              '</div>';
+          }
+
+          // Semua source_type yang diizinkan DB (lihat constraint
+          // journal_entries_source_type_check). Tipe yang tidak terdaftar di
+          // sini akan tampil apa adanya sebagai kode mentah — dan itu pernah
+          // terjadi pada `order_done` yang justru mayoritas isi tabel ini.
+          const _jeSrcLabel = {
+            order_payment:        'Pembayaran',
+            order_done:           'Order Selesai',
+            order_ppn:            'PPN Keluaran',
+            order_pph:            'PPh 23',
+            order_vendor_jasa:    'Jasa Vendor',
+            order_material_audit: 'Audit Material',
+            purchase:             'Pembelian',
+            hutang_payment:       'Bayar Hutang',
+            transfer:             'Transfer',
+            opening_balance:      'Saldo Awal',
+            closing:              'Jurnal Penutup',
+            manual:               'Manual',
+          };
+          const _jeSrcColor = {
+            order_payment:        'var(--success)',
+            order_done:           'var(--accent)',
+            order_ppn:            'var(--warning)',
+            order_pph:            'var(--warning)',
+            order_vendor_jasa:    'var(--info)',
+            order_material_audit: 'var(--info)',
+            purchase:             'var(--warning)',
+            hutang_payment:       'var(--info)',
+            transfer:             'var(--info)',
+            opening_balance:      'var(--text3)',
+            closing:              'var(--danger)',
+            manual:               'var(--accent)',
+          };
+
           function rJurnal(entries) {
             if (!entries.length) return '<div style="padding:32px;text-align:center;color:var(--text3)">Tidak ada data jurnal untuk periode ini.</div>';
-            const srcLabel = { order_payment:'Pembayaran', purchase:'Pembelian', hutang_payment:'Bayar Hutang', transfer:'Transfer', manual:'Manual' };
-            const srcColor = { order_payment:'var(--success)', purchase:'var(--warning)', hutang_payment:'var(--info)', manual:'var(--accent)' };
-            const badge = s => { const col = srcColor[s]||'var(--text3)'; return '<span style="font-size:10px;background:'+col+'22;color:'+col+';padding:2px 7px;border-radius:10px;font-weight:600">'+(srcLabel[s]||s)+'</span>'; };
+            const badge = s => {
+              const col = _jeSrcColor[s] || 'var(--text3)';
+              return '<span class="je-badge" style="background:'+col+'22;color:'+col+'">'+esc(_jeSrcLabel[s] || s || '-')+'</span>';
+            };
             const rows = entries.map((je,i) => {
-              const totalD = (je.lines||[]).reduce((s,l)=>s+Number(l.debit||0),0);
+              const lines  = je.lines || [];
+              const totalD = lines.reduce((s,l)=>s+Number(l.debit||0),0);
+              const totalK = lines.reduce((s,l)=>s+Number(l.kredit||0),0);
+              const seimbang = Math.abs(totalD-totalK) < 0.5;
               const rowId  = 'jrow-' + i;
-              const lhInner = (je.lines||[]).map(l =>
-                '<tr style="background:var(--bg2)">'+
-                '<td style="padding:4px 14px 4px 30px;font-size:11px;color:var(--text3)">'+(l.chart_of_accounts?.kode||'-')+'</td>'+
-                '<td style="padding:4px 14px;font-size:11px">'+(l.chart_of_accounts?.nama||'-')+'</td>'+
-                '<td style="padding:4px 14px;font-size:11px;color:var(--text2)">'+(l.keterangan||'')+'</td>'+
-                '<td></td>'+
-                '<td style="padding:4px 14px;text-align:right;font-size:11px;color:var(--info)">'+(l.debit>0?finRp(l.debit):'')+'</td>'+
-                '<td style="padding:4px 14px;text-align:right;font-size:11px;color:var(--warning)">'+(l.kredit>0?finRp(l.kredit):'')+'</td>'+
+              const lhInner = lines.map(l =>
+                '<tr class="je-dtl-row">'+
+                '<td class="je-dtl-kode">'+esc(l.chart_of_accounts?.kode||'-')+'</td>'+
+                '<td class="je-dtl-td">'+esc(l.chart_of_accounts?.nama||'-')+'</td>'+
+                '<td class="je-dtl-td je-dtl-ket">'+esc(l.keterangan||'')+'</td>'+
+                '<td class="je-dtl-td je-r je-debit">'+(l.debit>0?finRp(l.debit):'')+'</td>'+
+                '<td class="je-dtl-td je-r je-kredit">'+(l.kredit>0?finRp(l.kredit):'')+'</td>'+
                 '</tr>'
               ).join('');
-              const delBtn = je.source_type==='manual' ? '<div style="padding:6px 14px 8px"><button class="btn" style="font-size:11px;padding:3px 10px;color:var(--danger);border-color:var(--danger)" onclick="event.stopPropagation();deleteJournal(\''+je.id+'\')">Hapus Jurnal</button></div>' : '';
-              return '<tr onclick="toggleJeRow(\''+rowId+'\')" style="cursor:pointer;border-bottom:1px solid var(--border)" onmouseenter="this.style.background=\'var(--card2)\'" onmouseleave="this.style.background=\'\'">'+
-                '<td style="padding:9px 14px;color:var(--text2);white-space:nowrap">'+(je.tanggal||'-')+'</td>'+
-                '<td style="padding:9px 14px;font-weight:600;font-family:monospace">'+(je.nomor||'-')+'</td>'+
-                '<td style="padding:9px 14px">'+(je.memo||'-')+'</td>'+
-                '<td style="padding:9px 14px">'+badge(je.source_type)+'</td>'+
-                '<td style="padding:9px 14px;text-align:right;font-weight:700">'+finRp(totalD)+'</td>'+
-                '<td style="padding:9px 14px;text-align:center;color:var(--text3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></td>'+
+              const delBtn = je.source_type==='manual' ? '<div class="je-delwrap"><button class="btn je-delbtn" onclick="event.stopPropagation();deleteJournal(\''+esc(je.id)+'\')">Hapus Jurnal</button></div>' : '';
+              return '<tr class="je-row" onclick="toggleJeRow(\''+rowId+'\')">'+
+                '<td class="je-td je-td-tgl">'+esc(je.tanggal||'-')+'</td>'+
+                '<td class="je-td je-td-nomor">'+esc(je.nomor||'-')+'</td>'+
+                '<td class="je-td">'+esc(je.memo||'-')+'</td>'+
+                '<td class="je-td">'+badge(je.source_type)+'</td>'+
+                '<td class="je-td je-td-total je-debit">'+finRp(totalD)+'</td>'+
+                // Kolom kredit sengaja ditampilkan berdampingan: tanpanya tabel
+                // ini tidak bisa dipakai untuk MELIHAT ada tidaknya jurnal yang
+                // tidak seimbang, cuma percaya bahwa semuanya seimbang.
+                '<td class="je-td je-td-total '+(seimbang?'je-kredit':'je-timpang')+'">'+finRp(totalK)+
+                  (seimbang?'':'<span class="je-warn-ico" title="Debit dan kredit tidak seimbang">&#9888;</span>')+'</td>'+
+                '<td class="je-td je-chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></td>'+
                 '</tr>'+
-                '<tr id="'+rowId+'" style="display:none"><td colspan="6" style="padding:0">'+
+                '<tr id="'+rowId+'" style="display:none"><td colspan="7" class="je-detail">'+
                 '<table>'+
                 '<thead><tr style="border-bottom:1px solid var(--border)">'+
-                '<th style="padding:4px 30px">Kode</th>'+
-                '<th style="padding:4px 14px">Nama Akun</th>'+
-                '<th style="padding:4px 14px">Ket.</th>'+
-                '<th></th><th style="padding:4px 14px;text-align:right">Debit</th>'+
-                '<th style="padding:4px 14px;text-align:right">Kredit</th>'+
+                '<th class="je-dtl-th-kode">Kode</th>'+
+                '<th class="je-dtl-th">Nama Akun</th>'+
+                '<th class="je-dtl-th">Ket.</th>'+
+                '<th class="je-dtl-th je-r">Debit</th>'+
+                '<th class="je-dtl-th je-r">Kredit</th>'+
                 '</tr></thead><tbody>'+lhInner+'</tbody></table>'+delBtn+'</td></tr>';
             }).join('');
-            return '<div style="overflow-x:auto"><table style="min-width:520px">'+
-              '<thead><tr style="border-bottom:2px solid var(--border)">'+
-              '<th style="padding:8px 14px;font-size:11px">Tanggal</th>'+
-              '<th style="padding:8px 14px;font-size:11px">Nomor</th>'+
-              '<th style="padding:8px 14px;font-size:11px">Memo</th>'+
-              '<th style="padding:8px 14px;font-size:11px">Tipe</th>'+
-              '<th style="padding:8px 14px;text-align:right;font-size:11px">Total Debit</th>'+
-              '<th style="padding:8px 14px;width:30px"></th>'+
+            return '<div style="overflow-x:auto"><table class="je-tbl">'+
+              '<thead><tr class="je-thead-row">'+
+              '<th class="je-th">Tanggal</th>'+
+              '<th class="je-th">Nomor</th>'+
+              '<th class="je-th">Memo</th>'+
+              '<th class="je-th">Tipe</th>'+
+              '<th class="je-th je-r">Total Debit</th>'+
+              '<th class="je-th je-r">Total Kredit</th>'+
+              '<th class="je-th-chev"></th>'+
               '</tr></thead><tbody>'+rows+'</tbody></table></div>';
           }
 
@@ -153,18 +206,25 @@
             const tr = document.createElement('tr');
             tr.innerHTML =
               '<td style="padding:4px 6px">'+_buildJmCoaDropdown(id)+'</td>'+
-              '<td style="padding:4px 6px"><input type="number" class="inp jm-debit u-t12 u-tr" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-kredit\').value=\'\';updateJmTotals()"></td>'+
-              '<td style="padding:4px 6px"><input type="number" class="inp jm-kredit u-t12 u-tr" placeholder="0" min="0" oninput="this.closest(\'tr\').querySelector(\'.jm-debit\').value=\'\';updateJmTotals()"></td>'+
+              // journal_lines.keterangan sudah lama ada di DB dan ditampilkan di
+              // rincian jurnal, tapi tidak pernah bisa diisi dari sini. Inilah
+              // yang membuat jurnal manual masih terbaca enam bulan kemudian.
+              '<td style="padding:4px 6px"><input type="text" class="inp jm-ket u-t12" placeholder="Keterangan baris (opsional)"></td>'+
+              '<td style="padding:4px 6px"><input type="number" class="inp jm-debit u-t12 u-tr" placeholder="0" min="0" step="1" oninput="this.closest(\'tr\').querySelector(\'.jm-kredit\').value=\'\';updateJmTotals()"></td>'+
+              '<td style="padding:4px 6px"><input type="number" class="inp jm-kredit u-t12 u-tr" placeholder="0" min="0" step="1" oninput="this.closest(\'tr\').querySelector(\'.jm-debit\').value=\'\';updateJmTotals()"></td>'+
               '<td style="padding:4px 2px"><button onclick="this.closest(\'tr\').remove();updateJmTotals()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:2px 4px">&times;</button></td>';
             document.getElementById('jm-lines').appendChild(tr);
             CSEL_ONCHANGE[id] = () => updateJmTotals();
           }
 
           function updateJmTotals() {
+            // Dibulatkan ke rupiah utuh, sama seperti yang dilakukan backend saat
+            // menyimpan — supaya total yang terlihat di sini persis sama dengan
+            // yang masuk ke buku besar.
             let d = 0, k = 0;
             document.querySelectorAll('#jm-lines tr').forEach(r => {
-              d += Number(r.querySelector('.jm-debit')?.value||0);
-              k += Number(r.querySelector('.jm-kredit')?.value||0);
+              d += Math.round(Number(r.querySelector('.jm-debit')?.value||0));
+              k += Math.round(Number(r.querySelector('.jm-kredit')?.value||0));
             });
             const dEl = document.getElementById('jm-total-debit');
             const kEl = document.getElementById('jm-total-kredit');
@@ -183,17 +243,19 @@
             const lines = []; let valid = true;
             document.querySelectorAll('#jm-lines tr').forEach(r => {
               const coa_id = r.querySelector('input.jm-coa-val')?.value;
-              const debit  = Number(r.querySelector('.jm-debit')?.value||0);
-              const kredit = Number(r.querySelector('.jm-kredit')?.value||0);
+              const debit  = Math.round(Number(r.querySelector('.jm-debit')?.value||0));
+              const kredit = Math.round(Number(r.querySelector('.jm-kredit')?.value||0));
+              const ket    = (r.querySelector('.jm-ket')?.value || '').trim();
               if (!coa_id) { valid = false; return; }
-              lines.push({ coa_id, debit, kredit });
+              lines.push({ coa_id, debit, kredit, keterangan: ket || null });
             });
             if (!valid) { toast('Semua baris harus memilih akun COA', 'error'); return; }
             const td = lines.reduce((s,l)=>s+l.debit,0);
             const tk = lines.reduce((s,l)=>s+l.kredit,0);
-            if (Math.abs(td-tk) > 0.01) { toast('Debit dan kredit harus seimbang', 'error'); return; }
+            if (td !== tk) { toast('Debit dan kredit harus seimbang', 'error'); return; }
             try {
               await api('POST', '/finance/journal', { tanggal, memo: memo||null, lines });
+              toast('Jurnal manual tersimpan', 'success');
               closeManualJournal(); loadJurnal();
             } catch(e) { toast('Gagal simpan: ' + (e?.message||e), 'error'); }
           }
@@ -219,12 +281,15 @@
               const dep = getDepth(c, sorted);
               const pad = 14 + dep * 18;
               const hdr = c.is_header ? 'font-weight:700;background:var(--bg2);border-top:1px solid var(--border)' : 'color:var(--text2)';
+              // Nama akun diisi bebas user, jadi harus lolos dua lapis: escape
+              // JS untuk isi atribut onclick, lalu escape HTML untuk atributnya.
+              const namaAttr = esc(c.nama.replace(/\\/g,'\\\\').replace(/'/g,"\\'"));
               const del = c.is_system
                 ? '<span class="u-t10 u-text3">Sistem</span>'
-                : '<button onclick="deleteCoa(\''+c.id+'\',\''+c.nama.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:2px 6px">&times;</button>';
+                : '<button onclick="deleteCoa(\''+esc(c.id)+'\',\''+namaAttr+'\')" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:2px 6px">&times;</button>';
               return '<tr style="border-bottom:1px solid var(--border)">'+
-                '<td style="padding:7px 14px;font-family:monospace;padding-left:'+pad+'px;'+hdr+'">'+c.kode+'</td>'+
-                '<td style="padding:7px 14px;padding-left:'+pad+'px;'+hdr+'">'+c.nama+'</td>'+
+                '<td style="padding:7px 14px;font-family:monospace;padding-left:'+pad+'px;'+hdr+'">'+esc(c.kode)+'</td>'+
+                '<td style="padding:7px 14px;padding-left:'+pad+'px;'+hdr+'">'+esc(c.nama)+'</td>'+
                 '<td style="padding:7px 14px">'+(c.is_header?'':badge(c.tipe))+'</td>'+
                 '<td style="padding:7px 14px;font-size:11px;color:var(--text3)">'+(c.is_header?'':(c.normal_balance==='debit'?'D':'K'))+'</td>'+
                 '<td style="padding:7px 6px;text-align:right">'+del+'</td>'+

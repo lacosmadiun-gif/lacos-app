@@ -21,10 +21,11 @@
               <div>
                 <label class="lbl" style="margin-bottom:8px">Baris Jurnal</label>
                 <div style="overflow-x:auto">
-                  <table style="min-width:460px">
+                  <table style="min-width:620px">
                     <thead>
                       <tr style="border-bottom:1px solid var(--border)">
                         <th style="padding:6px 8px;font-size:11px;font-weight:600">Akun COA</th>
+                        <th style="padding:6px 8px;font-size:11px;font-weight:600">Keterangan</th>
                         <th style="text-align:right;padding:6px 8px;font-size:11px;font-weight:600;width:130px">Debit</th>
                         <th style="text-align:right;padding:6px 8px;font-size:11px;font-weight:600;width:130px">Kredit</th>
                         <th style="width:28px"></th>
