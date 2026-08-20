@@ -4116,6 +4116,21 @@
           .je-trunc { padding: var(--space-9) var(--space-14); border-bottom: 1px solid var(--border); background: var(--warning-dim); color: var(--warning); font-size: var(--fs-12); }
           .je-warn-ico { margin-left: 5px; }
 
+          /* Audit produksi — baris tambahan (bahan/jasa di luar komposisi awal) */
+          .aud-addbar { display: flex; gap: var(--space-6); margin-top: var(--space-8); flex-wrap: wrap; }
+          .aud-addbtn { font-size: var(--fs-11); padding: var(--space-4) var(--space-10); }
+          .aud-inp { width: 72px; text-align: right; padding: var(--space-4) var(--space-6); border: 1px solid var(--border2); border-radius: 6px; background: var(--surface); color: var(--text); font-size: var(--fs-12); }
+          .aud-inp-wide { width: 100%; text-align: left; }
+          .aud-inp-harga { width: 96px; }
+          .aud-sel { padding: var(--space-4) var(--space-6); border: 1px solid var(--border2); border-radius: 6px; background: var(--surface); color: var(--text); font-size: var(--fs-11); }
+          .aud-row-add { background: var(--bg2); }
+          .aud-tag { font-size: var(--fs-10); font-weight: 700; padding: 1px 6px; border-radius: 8px; margin-left: 5px; }
+          .aud-tag-jasa { background: var(--info); color: #fff; }
+          .aud-tag-bahan { background: var(--warning); color: #fff; }
+          .aud-note { font-size: var(--fs-11); color: var(--text3); margin-top: var(--space-8); line-height: 1.5; }
+          .aud-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 15px; padding: 2px 5px; }
+          .aud-hint-inhouse { color: var(--text3); font-size: var(--fs-10); }
+
           /* Pengadaan redesign */
           .peng-summary { display: flex; flex-wrap: wrap; gap: var(--space-10); margin-bottom: var(--space-14); }
           .peng-sum-chip { display: flex; align-items: center; gap: var(--space-12); background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: var(--space-12) var(--space-16); min-width: 160px; flex: 1; }

@@ -21,7 +21,9 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
       ]);
       const items = Array.isArray(itemsRes.data) ? itemsRes.data : [];
       const existingActuals = Array.isArray(actualsRes.data) ? actualsRes.data : [];
-      const actualsMap = new Map(existingActuals.map(a => [a.material_id, a]));
+      const actualsMap = new Map(
+        existingActuals.filter(a => a.tipe !== 'jasa' && a.material_id).map(a => [a.material_id, a]),
+      );
 
       // Fetch product BOMs
       const productIds = [...new Set(
@@ -70,19 +72,45 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
       const resultItems = [...needsMap.values()].map(({ mat, estimated_qty, satuan }) => {
         const existing = actualsMap.get(mat.id);
         return {
+          tipe:          'material',
           material_id:   mat.id,
           material_nama: mat.nama,
           satuan,
           estimated_qty,
           actual_qty: existing ? Number(existing.actual_qty) : estimated_qty,
           harga_beli: Number(mat.harga_beli) || 0,
+          is_tambahan: false,
         };
       });
+
+      // Baris tambahan yang disimpan saat audit sebelumnya (bahan di luar
+      // komposisi + jasa) tidak bisa direkonstruksi dari order/BOM, jadi
+      // dibaca langsung dari order_material_actuals.
+      const extraRows = existingActuals
+        .filter(a => a.is_tambahan || a.tipe === 'jasa')
+        .map(a => ({
+          tipe:          a.tipe || 'material',
+          material_id:   a.material_id,
+          material_nama: a.material_nama,
+          satuan:        a.satuan,
+          estimated_qty: Number(a.estimated_qty) || 0,
+          actual_qty:    Number(a.actual_qty) || 0,
+          harga_beli:    Number(a.harga_beli) || 0,
+          service_type:  a.service_type || null,
+          keterangan:    a.keterangan || null,
+          is_tambahan:   true,
+        }));
+
+      // Daftar bahan untuk dropdown "tambah bahan" di form audit
+      const materialOptions = allMats.map(m => ({
+        id: m.id, nama: m.nama, unit: m.unit, harga_beli: Number(m.harga_beli) || 0,
+      }));
 
       return ok({
         audited_at:   order.material_audited_at,
         nomor_order:  order.nomor_order,
-        items:        resultItems,
+        items:        [...resultItems, ...extraRows],
+        material_options: materialOptions,
       }, origin);
     }
 
@@ -103,6 +131,16 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
     }
 
     // POST /orders/:id/material-audit — simpan audit dengan koreksi
+    //
+    // Tiga perlakuan berbeda, jangan disamakan:
+    //   material      → gerakkan stok + jurnal 1-1300 / 5-1001
+    //   jasa vendor   → Dr 5-2004 Biaya Jasa Vendor / Cr 2-1002 Hutang Usaha, tanpa stok
+    //   jasa in-house → TIDAK dijurnal; biayanya sudah ada di payroll bulanan
+    //                   (5-2001), menjurnalnya berarti menghitung dua kali.
+    //                   Sejalan dengan bucket B & C di orders-core-handler.js.
+    //
+    // Kenaikan biaya di sini menekan margin, BUKAN menaikkan harga jual —
+    // barangnya sudah terjual dan dibayar, jadi pendapatan tidak disentuh.
     if (method === 'POST') {
       const body = await request.json();
       const auditItems = Array.isArray(body.items) ? body.items : [];
@@ -115,11 +153,56 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
       if (order.status !== 'done') return err('Hanya untuk order selesai', 422, origin);
       if (order.material_audited_at) return err('Order sudah diaudit — tidak bisa diubah', 422, origin);
 
+      // Validasi SEBELUM menulis apa pun: audit ini sekali jalan dan
+      // menggerakkan stok, jadi jangan sampai separuh masuk lalu gagal.
+      for (const item of auditItems) {
+        const tipe = item.tipe === 'jasa' ? 'jasa' : 'material';
+        if (tipe === 'jasa') {
+          if (!item.material_nama || !String(item.material_nama).trim()) {
+            return err('Nama jasa wajib diisi', 422, origin);
+          }
+          if (item.service_type !== 'vendor' && item.service_type !== 'in-house') {
+            return err(`Jasa "${item.material_nama}" harus ditandai vendor atau in-house`, 422, origin);
+          }
+        } else if (!item.material_id) {
+          return err(`Baris bahan "${item.material_nama || '-'}" tidak punya material_id`, 422, origin);
+        }
+      }
+
       const today = new Date().toISOString().slice(0, 10);
       const label = order.nomor_order || orderId;
       let correctionCount = 0;
+      const jurnalGagal = [];
 
       for (const item of auditItems) {
+        const tipe = item.tipe === 'jasa' ? 'jasa' : 'material';
+
+        // ── Jasa ──────────────────────────────────────────────────────────
+        if (tipe === 'jasa') {
+          const amount = Math.round((Number(item.actual_qty) || 0) * (Number(item.harga_beli) || 0));
+          if (amount < 1) continue;
+          // In-house: tidak dijurnal, barisnya tetap disimpan sebagai catatan.
+          if (item.service_type === 'in-house') continue;
+
+          correctionCount++;
+          const memo = `Jasa vendor ${item.material_nama} — ${label}`;
+          try {
+            await createJournalEntry(sbFetch, env, {
+              tanggal: today, memo,
+              source_type: 'order_material_audit',
+              source_id:   orderId,
+              lines: [
+                { coa_kode: '5-2004', debit: amount, kredit: 0,      keterangan: memo },
+                { coa_kode: '2-1002', debit: 0,      kredit: amount, keterangan: memo },
+              ],
+            });
+          } catch (e) {
+            jurnalGagal.push({ baris: item.material_nama, alasan: e.message });
+          }
+          continue;
+        }
+
+        // ── Material ──────────────────────────────────────────────────────
         const estimated = Number(item.estimated_qty) || 0;
         const actual    = Number(item.actual_qty) || 0;
         const variance  = estimated - actual; // positif = sisa, negatif = lebih pakai
@@ -129,11 +212,13 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
         const harga  = Number(item.harga_beli) || 0;
         const amount = Math.round(Math.abs(variance) * harga);
 
-        // Update stok material
         const { data: matD } = await sbFetch(env,
           `/materials?id=eq.${item.material_id}&select=stok_qty&limit=1`);
         const mat = Array.isArray(matD) ? matD[0] : null;
-        if (!mat) continue;
+        if (!mat) {
+          jurnalGagal.push({ baris: item.material_nama, alasan: 'Material tidak ditemukan' });
+          continue;
+        }
 
         const newStok = (Number(mat.stok_qty) || 0) + variance;
         await sbFetch(env, `/materials?id=eq.${item.material_id}`, {
@@ -141,7 +226,6 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
           body: JSON.stringify({ stok_qty: newStok, updated_at: new Date().toISOString() }),
         });
 
-        // stok_mutasi koreksi
         await sbFetch(env, '/stok_mutasi', {
           method: 'POST',
           body: JSON.stringify({
@@ -154,7 +238,6 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
           }),
         });
 
-        // Journal correction (hanya jika ada nilai)
         if (amount >= 1) {
           const memo = `Koreksi ${item.material_nama} — ${label}`;
           // variance > 0: sisa → stok naik, HPP turun
@@ -168,25 +251,38 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
                 { coa_kode: '5-1001', debit: amount, kredit: 0,      keterangan: memo },
                 { coa_kode: '1-1300', debit: 0,      kredit: amount, keterangan: memo },
               ];
-          await createJournalEntry(sbFetch, env, {
-            tanggal: today, memo,
-            source_type: 'order_material_audit',
-            source_id:   orderId,
-            lines,
-          }).catch(e => console.warn('[audit journal]', e.message));
+          try {
+            await createJournalEntry(sbFetch, env, {
+              tanggal: today, memo,
+              source_type: 'order_material_audit',
+              source_id:   orderId,
+              lines,
+            });
+          } catch (e) {
+            // Dulu `.catch(console.warn)`: kegagalan jurnal tidak pernah sampai
+            // ke user padahal stoknya sudah terlanjur bergerak.
+            jurnalGagal.push({ baris: item.material_nama, alasan: e.message });
+          }
         }
       }
 
       // Simpan actuals
-      const rows = auditItems.map(item => ({
-        order_id:      orderId,
-        material_id:   item.material_id || null,
-        material_nama: item.material_nama,
-        satuan:        item.satuan || null,
-        estimated_qty: Number(item.estimated_qty) || 0,
-        actual_qty:    Number(item.actual_qty) || 0,
-        harga_beli:    Number(item.harga_beli) || 0,
-      }));
+      const rows = auditItems.map(item => {
+        const tipe = item.tipe === 'jasa' ? 'jasa' : 'material';
+        return {
+          order_id:      orderId,
+          material_id:   tipe === 'jasa' ? null : (item.material_id || null),
+          material_nama: item.material_nama,
+          satuan:        item.satuan || null,
+          estimated_qty: Number(item.estimated_qty) || 0,
+          actual_qty:    Number(item.actual_qty) || 0,
+          harga_beli:    Number(item.harga_beli) || 0,
+          tipe,
+          service_type:  tipe === 'jasa' ? item.service_type : null,
+          keterangan:    item.keterangan || null,
+          is_tambahan:   !!item.is_tambahan,
+        };
+      });
       await sbFetch(env, '/order_material_actuals', {
         method: 'POST',
         body: JSON.stringify(rows),
@@ -197,7 +293,7 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
         body: JSON.stringify({ material_audited_at: new Date().toISOString() }),
       });
 
-      return ok({ ok: true, corrections: correctionCount }, origin);
+      return ok({ ok: true, corrections: correctionCount, jurnal_gagal: jurnalGagal }, origin);
     }
 
     return err('Method tidak diizinkan', 405, origin);

@@ -1007,77 +1007,195 @@
             const { audited_at, items } = _auditData;
             const fq = v => { const n = Number(v) || 0; return n % 1 === 0 ? n.toLocaleString('id-ID') : n.toLocaleString('id-ID', { maximumFractionDigits: 3 }); };
             const isReadOnly = !!audited_at;
+            const biayaJasa = it => Math.round((Number(it.actual_qty) || 0) * (Number(it.harga_beli) || 0));
+            const labelDampak = it => it.service_type === 'in-house'
+              ? '<span class="aud-hint-inhouse">in-house — tidak dijurnal</span>'
+              : idr(biayaJasa(it));
 
             const rows = items.map((item, i) => {
-              const diff = Number(item.estimated_qty) - Number(item.actual_qty);
-              const diffStyle = Math.abs(diff) < 0.001 ? '' : diff > 0
-                ? 'color:var(--green)'
-                : 'color:var(--err)';
-              const diffLabel = Math.abs(diff) < 0.001 ? '—'
-                : diff > 0 ? `+${fq(diff)} sisa` : `${fq(Math.abs(diff))} kurang`;
-              if (isReadOnly) {
-                return `<tr>
-                  <td>${esc(item.material_nama)} <span class="u-text3">${item.satuan || ''}</span></td>
-                  <td class="tdr">${fq(item.estimated_qty)}</td>
-                  <td class="tdr">${fq(item.actual_qty)}</td>
-                  <td class="tdr" style="${diffStyle}">${diffLabel}</td>
-                </tr>`;
+              // ── Baris jasa ──────────────────────────────────────────────
+              // Jasa tidak punya "selisih vs estimasi" — biayanya memang baru.
+              // In-house sengaja tanpa dampak jurnal: sudah masuk payroll 5-2001.
+              if (item.tipe === 'jasa') {
+                const tag = '<span class="aud-tag aud-tag-jasa">JASA</span>';
+                if (isReadOnly) {
+                  return '<tr class="aud-row-add"><td>' + esc(item.material_nama) + tag + '</td>'
+                    + '<td class="tdr u-text3">—</td>'
+                    + '<td class="tdr">' + fq(item.actual_qty) + '</td>'
+                    + '<td class="tdr">' + labelDampak(item) + '</td></tr>';
+                }
+                return '<tr class="aud-row-add">'
+                  + '<td>' + tag
+                  + '<input type="text" class="aud-inp aud-inp-wide" value="' + esc(item.material_nama) + '" placeholder="Nama jasa"'
+                  + ' oninput="updateAuditField(' + i + ',&quot;material_nama&quot;,this.value)">'
+                  + '<div class="u-mb6"></div>'
+                  + '<select class="aud-sel" onchange="updateAuditField(' + i + ',&quot;service_type&quot;,this.value)">'
+                  + '<option value="vendor"' + (item.service_type === 'vendor' ? ' selected' : '') + '>Vendor — dijurnal</option>'
+                  + '<option value="in-house"' + (item.service_type === 'in-house' ? ' selected' : '') + '>In-house — tidak dijurnal</option>'
+                  + '</select></td>'
+                  + '<td class="tdr"><input type="number" step="any" min="0" class="aud-inp" value="' + (item.actual_qty || 0) + '"'
+                  + ' oninput="updateAuditField(' + i + ',&quot;actual_qty&quot;,this.value)"></td>'
+                  + '<td class="tdr"><input type="number" step="any" min="0" class="aud-inp aud-inp-harga" value="' + (item.harga_beli || 0) + '"'
+                  + ' oninput="updateAuditField(' + i + ',&quot;harga_beli&quot;,this.value)"></td>'
+                  + '<td class="tdr"><span id="audit-diff-' + i + '">' + labelDampak(item) + '</span>'
+                  + '<button class="aud-del" title="Hapus baris" onclick="removeAuditRow(' + i + ')">&times;</button></td></tr>';
               }
-              return `<tr>
-                <td>${esc(item.material_nama)} <span class="u-text3">${item.satuan || ''}</span></td>
-                <td class="tdr">${fq(item.estimated_qty)}</td>
-                <td class="tdr"><input type="number" step="any" value="${item.actual_qty}"
-                  style="width:72px;text-align:right;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px"
-                  oninput="updateAuditItem(${i}, this.value)" min="0"></td>
-                <td class="tdr" id="audit-diff-${i}" style="${diffStyle}">${diffLabel}</td>
-              </tr>`;
+
+              // ── Baris bahan ─────────────────────────────────────────────
+              const diff = Number(item.estimated_qty) - Number(item.actual_qty);
+              const diffStyle = Math.abs(diff) < 0.001 ? '' : diff > 0 ? 'color:var(--green)' : 'color:var(--err)';
+              const diffLabel = Math.abs(diff) < 0.001 ? '—'
+                : diff > 0 ? '+' + fq(diff) + ' sisa' : fq(Math.abs(diff)) + ' kurang';
+              const tagAdd = item.is_tambahan ? '<span class="aud-tag aud-tag-bahan">TAMBAHAN</span>' : '';
+              const rowCls = item.is_tambahan ? ' class="aud-row-add"' : '';
+              const namaCell = '<td>' + esc(item.material_nama) + ' <span class="u-text3">' + esc(item.satuan || '') + '</span>' + tagAdd + '</td>';
+
+              if (isReadOnly) {
+                return '<tr' + rowCls + '>' + namaCell
+                  + '<td class="tdr">' + fq(item.estimated_qty) + '</td>'
+                  + '<td class="tdr">' + fq(item.actual_qty) + '</td>'
+                  + '<td class="tdr" style="' + diffStyle + '">' + diffLabel + '</td></tr>';
+              }
+              return '<tr' + rowCls + '>' + namaCell
+                + '<td class="tdr">' + fq(item.estimated_qty) + '</td>'
+                + '<td class="tdr"><input type="number" step="any" min="0" class="aud-inp" value="' + item.actual_qty + '" oninput="updateAuditItem(' + i + ', this.value)"></td>'
+                + '<td class="tdr"><span class="u-text3">' + idr(Number(item.harga_beli) || 0) + '</span></td>'
+                + '<td class="tdr" id="audit-diff-' + i + '" style="' + diffStyle + '">' + diffLabel
+                + (item.is_tambahan ? '<button class="aud-del" title="Hapus baris" onclick="removeAuditRow(' + i + ')">&times;</button>' : '')
+                + '</td></tr>';
             }).join('');
 
-            const headerExtra = isReadOnly ? '<th class="tdr">Selisih</th>' : '<th class="tdr">Selisih</th>';
             const auditedInfo = isReadOnly
-              ? `<div style="font-size:11px;color:var(--green);margin-bottom:10px;font-weight:600">Diaudit pada ${new Date(audited_at).toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}</div>`
-              : `<div style="font-size:11px;color:var(--text3);margin-bottom:10px">Isi qty aktual yang dipakai. Biarkan sama jika sesuai estimasi.</div>`;
+              ? '<div class="aud-note" style="color:var(--green);font-weight:600">Diaudit pada ' + new Date(audited_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</div>'
+              : '<div class="aud-note">Isi qty aktual yang dipakai. Biarkan sama jika sesuai estimasi.</div>';
 
-            document.getElementById('mo-audit-body').innerHTML = `
-              ${auditedInfo}
-              ${items.length ? `
-              <div class="tw">
-                <table class="u-t11">
-                  <thead><tr>
-                    <th>Material</th>
-                    <th class="tdr">Estimasi</th>
-                    <th class="tdr">${isReadOnly ? 'Aktual' : 'Aktual (edit)'}</th>
-                    ${headerExtra}
-                  </tr></thead>
-                  <tbody>${rows}</tbody>
-                </table>
-              </div>` : '<div style="padding:8px 0;font-size:12px;color:var(--text3)">Tidak ada material teridentifikasi untuk order ini.</div>'}
-            `;
+            const addBar = isReadOnly ? '' :
+              '<div class="aud-addbar">'
+              + '<button class="btn btn-ghost aud-addbtn" onclick="addAuditBahan()">+ Tambah Bahan</button>'
+              + '<button class="btn btn-ghost aud-addbtn" onclick="addAuditJasa()">+ Tambah Jasa</button>'
+              + '</div>'
+              + '<div class="aud-note">Untuk biaya yang tidak ada di komposisi awal — misal bahan rusak saat produksi atau jasa cutting ulang. '
+              + 'Biaya naik, harga jual tidak berubah karena barang sudah terjual, jadi selisihnya menekan margin. '
+              + 'Jasa <b>in-house</b> tidak dijurnal: biayanya sudah masuk payroll bulanan.</div>';
+
+            const kolomHarga = '<th class="tdr">Harga</th>';
+            document.getElementById('mo-audit-body').innerHTML =
+              auditedInfo
+              + (items.length
+                ? '<div class="tw"><table class="u-t11"><thead><tr>'
+                  + '<th>Material / Jasa</th>'
+                  + '<th class="tdr">Estimasi</th>'
+                  + '<th class="tdr">' + (isReadOnly ? 'Aktual' : 'Aktual (edit)') + '</th>'
+                  + (isReadOnly ? '' : kolomHarga)
+                  + '<th class="tdr">Selisih / Biaya</th>'
+                  + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
+                : '<div class="aud-note">Tidak ada material teridentifikasi untuk order ini.</div>')
+              + addBar;
 
             const footer = document.getElementById('mo-audit-footer');
             if (footer) footer.style.display = 'flex';
             if (isReadOnly) {
-              footer.innerHTML = '<button class="btn btn-ghost" onclick="cModal(\'mo-material-audit\')">Tutup</button>';
+              footer.innerHTML = '<button class="btn btn-ghost" onclick="cModal(&quot;mo-material-audit&quot;)">Tutup</button>';
             } else {
-              footer.innerHTML = `
-                <button class="btn btn-ghost" onclick="cModal('mo-material-audit')">Batal</button>
-                <button class="btn btn-acc" style="background:var(--surface);border:1px solid var(--border2);color:var(--text2)" onclick="markAuditOk()">Tandai Sesuai</button>
-                <button class="btn btn-acc" onclick="submitAudit()">Simpan Audit</button>
-              `;
+              footer.innerHTML =
+                '<button class="btn btn-ghost" onclick="cModal(&quot;mo-material-audit&quot;)">Batal</button>'
+                + '<button class="btn btn-acc" style="background:var(--surface);border:1px solid var(--border2);color:var(--text2)" onclick="markAuditOk()">Tandai Sesuai</button>'
+                + '<button class="btn btn-acc" onclick="submitAudit()">Simpan Audit</button>';
             }
           }
 
-          function updateAuditItem(idx, val) {
+          // Bahan tambahan masuk dengan estimasi 0, sehingga seluruh qty aktual
+          // terhitung sebagai "lebih pakai" → HPP naik, stok turun.
+          function addAuditBahan() {
+            const opts = _auditData?.material_options || [];
+            if (!opts.length) { showToast('Daftar material kosong', 'err'); return; }
+            const ketik = prompt('Cari bahan (minimal 3 huruf):');
+            if (!ketik || ketik.trim().length < 3) return;
+            const q = ketik.toLowerCase().trim();
+            const cocok = opts.filter(o => (o.nama || '').toLowerCase().includes(q));
+            if (!cocok.length) { showToast('Bahan tidak ditemukan: ' + ketik, 'err'); return; }
+            if (cocok.length === 1) { _pushAuditBahan(cocok[0]); return; }
+            const daftar = cocok.slice(0, 15).map((o, i) => (i + 1) + '. ' + o.nama).join('\n');
+            const pick = parseInt(prompt('Ada ' + cocok.length + ' kecocokan, pilih nomor:\n\n' + daftar), 10) - 1;
+            if (pick >= 0 && pick < cocok.length) _pushAuditBahan(cocok[pick]);
+          }
+
+          function _pushAuditBahan(mat) {
+            if (_auditData.items.some(it => it.material_id === mat.id)) {
+              showToast(mat.nama + ' sudah ada di daftar — ubah qty aktualnya saja', 'err');
+              return;
+            }
+            _auditData.items.push({
+              tipe: 'material',
+              material_id: mat.id,
+              material_nama: mat.nama,
+              satuan: mat.unit || '',
+              estimated_qty: 0,
+              actual_qty: 0,
+              harga_beli: Number(mat.harga_beli) || 0,
+              is_tambahan: true,
+            });
+            renderAuditModal();
+          }
+
+          function addAuditJasa() {
+            if (!_auditData) return;
+            _auditData.items.push({
+              tipe: 'jasa',
+              material_id: null,
+              material_nama: '',
+              satuan: 'jasa',
+              estimated_qty: 0,
+              actual_qty: 1,
+              harga_beli: 0,
+              service_type: 'vendor',
+              is_tambahan: true,
+            });
+            renderAuditModal();
+          }
+
+          function removeAuditRow(idx) {
             if (!_auditData?.items) return;
-            _auditData.items[idx].actual_qty = parseFloat(val) || 0;
-            const item = _auditData.items[idx];
+            _auditData.items.splice(idx, 1);
+            renderAuditModal();
+          }
+
+          function updateAuditField(idx, field, val) {
+            const item = _auditData?.items?.[idx];
+            if (!item) return;
+            const numeric = field === 'actual_qty' || field === 'harga_beli';
+            item[field] = numeric ? (parseFloat(val) || 0) : val;
+
+            // Render ulang penuh hanya saat service_type berubah (label dampak
+            // ikut berubah). Untuk input teks/angka jangan re-render — fokus
+            // ketikan akan hilang di tengah mengetik.
+            if (field === 'service_type') { renderAuditModal(); return; }
+            if (numeric) {
+              const el = document.getElementById('audit-diff-' + idx);
+              if (el) {
+                el.innerHTML = item.service_type === 'in-house'
+                  ? '<span class="aud-hint-inhouse">in-house — tidak dijurnal</span>'
+                  : idr(Math.round((Number(item.actual_qty) || 0) * (Number(item.harga_beli) || 0)));
+              }
+            }
+          }
+
+          // Khusus baris bahan: qty aktual berubah → perbarui label selisih saja,
+          // tanpa render ulang, supaya fokus input tidak lepas saat mengetik.
+          function updateAuditItem(idx, val) {
+            const item = _auditData?.items?.[idx];
+            if (!item) return;
+            item.actual_qty = parseFloat(val) || 0;
             const diff = Number(item.estimated_qty) - Number(item.actual_qty);
             const fq = v => { const n = Number(v) || 0; return n % 1 === 0 ? n.toLocaleString('id-ID') : n.toLocaleString('id-ID', { maximumFractionDigits: 3 }); };
-            const el = document.getElementById(`audit-diff-${idx}`);
+            const el = document.getElementById('audit-diff-' + idx);
             if (!el) return;
-            if (Math.abs(diff) < 0.001) { el.textContent = '—'; el.style.color = ''; }
-            else if (diff > 0) { el.textContent = `+${fq(diff)} sisa`; el.style.color = 'var(--green)'; }
-            else { el.textContent = `${fq(Math.abs(diff))} kurang`; el.style.color = 'var(--err)'; }
+            const hapusBtn = item.is_tambahan
+              ? '<button class="aud-del" title="Hapus baris" onclick="removeAuditRow(' + idx + ')">&times;</button>'
+              : '';
+            if (Math.abs(diff) < 0.001) { el.innerHTML = '—' + hapusBtn; el.style.color = ''; }
+            else if (diff > 0) { el.innerHTML = '+' + fq(diff) + ' sisa' + hapusBtn; el.style.color = 'var(--green)'; }
+            else { el.innerHTML = fq(Math.abs(diff)) + ' kurang' + hapusBtn; el.style.color = 'var(--err)'; }
           }
 
           async function submitAudit() {
@@ -1087,7 +1205,15 @@
               _oj.material_audited_at = new Date().toISOString();
               cModal('mo-material-audit');
               renderOrdModal();
-              showToast(`Audit disimpan — ${res.corrections || 0} koreksi dibuat`);
+              // Jurnal yang gagal HARUS terlihat: stok sudah terlanjur bergerak,
+              // jadi diam-diam sukses adalah kebohongan yang mahal.
+              const gagal = Array.isArray(res.jurnal_gagal) ? res.jurnal_gagal : [];
+              if (gagal.length) {
+                showToast(`Audit tersimpan, tapi ${gagal.length} jurnal GAGAL: ${gagal.map(g => g.baris).join(', ')}`, 'err');
+                console.error('[audit] jurnal gagal:', gagal);
+              } else {
+                showToast(`Audit disimpan — ${res.corrections || 0} koreksi dibuat`);
+              }
             } catch (e) {
               showToast(e.message || 'Gagal simpan audit', 'err');
             }
