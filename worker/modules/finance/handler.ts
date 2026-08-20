@@ -1014,6 +1014,14 @@ export function createFinanceHandler({
       const overrides = rbody.account_overrides || {};
       const akunUntuk = (id: string) => overrides[id] || rbody.default_account_id || null;
 
+      // Cloudflare Workers membatasi ~50 subrequest per request. Satu item
+      // butuh ~5 (lookup order/COA + insert header + insert baris), jadi
+      // memproses 19 item sekaligus pasti tembus dan sisanya gagal dengan
+      // "Too many subrequests". Karena itu tiap panggilan hanya mengerjakan
+      // sebagian; pemanggil mengulang sampai `sisa` habis.
+      const batas = Math.max(1, Math.min(Number(url.searchParams.get('limit')) || 5, 8));
+      let kuota = batas;
+
       const butuhAkun = missing.order_payment.length + missing.purchase.length;
       if (butuhAkun > 0 && !rbody.default_account_id && Object.keys(overrides).length === 0) {
         return err(
@@ -1024,6 +1032,8 @@ export function createFinanceHandler({
       }
 
       for (const p of missing.order_payment) {
+        if (kuota <= 0) break;
+        kuota--;
         try {
           const accountId = akunUntuk(p.id);
           if (!accountId) throw new Error('Akun kas/bank belum ditentukan untuk pembayaran ini');
@@ -1039,6 +1049,8 @@ export function createFinanceHandler({
       }
 
       for (const pu of missing.purchase) {
+        if (kuota <= 0) break;
+        kuota--;
         try {
           const accountId = akunUntuk(pu.id);
           if (pu.tipe !== 'credit' && !accountId) throw new Error('Akun kas/bank belum ditentukan untuk pembelian cash ini');
@@ -1059,6 +1071,8 @@ export function createFinanceHandler({
       }
 
       for (const t of missing.transfer) {
+        if (kuota <= 0) break;
+        kuota--;
         try {
           const jeId = await postTransferJournal(sbFetch, env, {
             transferId:    t.id,
@@ -1075,15 +1089,21 @@ export function createFinanceHandler({
         }
       }
 
+      const diproses = berhasil.length + gagal.length;
+      const sisaBatch = (missing.order_payment.length + missing.purchase.length + missing.transfer.length) - berhasil.length;
       return ok({
         dry_run: false,
         ringkas,
+        batas_per_panggilan: batas,
         dibentuk: berhasil.length,
         gagal_count: gagal.length,
+        diproses,
+        sisa: Math.max(0, sisaBatch),
+        masih_ada: sisaBatch > 0,
         berhasil,
         gagal,
         order_done_tersisa: missing.order_done,
-        catatan: 'order_done harus di-repost lewat PUT /orders/:id dengan body { repost_journals: true }',
+        catatan: 'Panggil lagi selama masih_ada=true. order_done lewat PUT /orders/:id body { repost_journals: true }',
       }, origin);
     }
 

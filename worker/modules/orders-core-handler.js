@@ -276,7 +276,10 @@ export function createOrdersCoreHandler({
       let oldCustomerNama = null;
       let oldTrelloCardId = null;
       let oldNomorOrder = null;
-      const needOldSnapshot = !!newStatus || typeof body.customer_nama !== 'undefined' || typeof body.catatan !== 'undefined';
+      // repostJournals wajib ikut memicu snapshot: tanpa newStatus di body,
+      // oldStatus tidak pernah diambil dan gerbang order-done di bawah menilai
+      // status = null, sehingga request balas 200 tanpa membuat jurnal apa pun.
+      const needOldSnapshot = !!newStatus || repostJournals || typeof body.customer_nama !== 'undefined' || typeof body.catatan !== 'undefined';
       if (needOldSnapshot) {
         const oldStatusRes = await sbFetch(env, `/orders?id=eq.${id}&select=status,order_type,nomor_order,customer_nama,trello_card_id`);
         const oldOrder = oldStatusRes.ok && Array.isArray(oldStatusRes.data) ? oldStatusRes.data[0] : null;
