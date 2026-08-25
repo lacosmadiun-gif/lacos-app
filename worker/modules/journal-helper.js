@@ -16,7 +16,7 @@
  * @param {string}   opts.source_type  'order_payment'|'purchase'|'hutang_payment'|'transfer'|'manual'
  * @param {string}   [opts.source_id]
  * @param {string}   [opts.created_by] auth.users uuid
- * @param {Array}    opts.lines  [{coa_kode?, coa_id?, debit, kredit, keterangan?}]
+ * @param {Array}    opts.lines  [{coa_kode?, coa_id?, debit, kredit, keterangan?, kategori?}]
  * @returns {Promise<string>} journal_entry id
  */
 
@@ -104,6 +104,9 @@ export async function createJournalEntry(sbFetch, env, { tanggal, memo, source_t
     debit:            l.debit,
     kredit:           l.kredit,
     keterangan:       l.keterangan || null,
+    // Dimensi pelaporan untuk baris pendapatan (4-1003/1004/1005). NULL untuk
+    // baris lain — lihat migrasi 20260825000000_pendapatan_per_kategori_expand.
+    kategori:         l.kategori || null,
   }));
 
   const { ok: linesOk } = await sbFetch(env, '/journal_lines', {

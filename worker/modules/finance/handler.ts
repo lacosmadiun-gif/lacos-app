@@ -403,6 +403,87 @@ export function createFinanceHandler({
       return ok(buildNeracaFromJournal(to, cumulative, labaPeriode), origin);
     }
 
+    // ── Pendapatan per kategori ────────────────────────────────────────────────
+    // Merinci 4-1003/1004/1005 memakai dimensi journal_lines.kategori. Bucket-nya
+    // datang dari akun; kategori hanya mengisi rincian di dalam bucket produk.
+    //
+    // Sengaja TIDAK memakai satu COA per kategori: kategori adalah konsep produk,
+    // jadi kategori baru cukup diisi di master produk tanpa migrasi COA. Lihat
+    // migrasi 20260825000000_pendapatan_per_kategori_expand.sql.
+    if (sub0 === 'pendapatan-kategori') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+
+      // Embed dari sisi journal_entries seperti fetchJournalLineSums: daftar id
+      // yang panjang di in.() bisa menembus batas panjang URL PostgREST.
+      // Closing entry dikecualikan — isinya menol-kan pendapatan periode tertutup.
+      const { data: jeData } = await sbFetch(
+        env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59`
+        + `&source_type=neq.closing`
+        + `&select=id,journal_lines(coa_id,debit,kredit,kategori)&limit=5000`,
+      );
+      type Baris = { coa_id: string; debit: number | string; kredit: number | string; kategori: string | null };
+      const jes = asArray<{ journal_lines?: Baris[] }>(jeData);
+
+      // coa_id -> kategori -> nilai bersih (kredit - debit)
+      const perCoa = new Map<string, Map<string, number>>();
+      for (const je of jes) {
+        for (const l of (je.journal_lines || [])) {
+          // Pendapatan bersaldo normal kredit; debit (mis. potongan pajak) mengurangi.
+          const nilai = num(l.kredit) - num(l.debit);
+          if (nilai === 0) continue;
+          // Baris tanpa kategori mencakup seluruh jurnal sebelum 25 Agt 2026 —
+          // ditandai apa adanya, jangan dibuang diam-diam.
+          const k = l.kategori || '(tanpa kategori)';
+          let m = perCoa.get(l.coa_id);
+          if (!m) { m = new Map(); perCoa.set(l.coa_id, m); }
+          m.set(k, (m.get(k) || 0) + nilai);
+        }
+      }
+      if (!perCoa.size) {
+        return ok({ from: period.from, to: period.to, total: 0, buckets: [] }, origin);
+      }
+
+      // Saring ke akun pendapatan saja — bucket ditentukan akun, kategori hanya
+      // merinci di dalamnya.
+      const { data: coaData } = await sbFetch(
+        env,
+        `/chart_of_accounts?id=in.(${[...perCoa.keys()].join(',')})&select=id,kode,nama,tipe&limit=500`,
+      );
+
+      const buckets = new Map<string, { kode: string; nama: string; total: number; rincian: Map<string, number> }>();
+      let total = 0;
+      for (const c of asArray<{ id: string; kode: string; nama: string; tipe: string }>(coaData)) {
+        if (c.tipe !== 'revenue') continue;
+        const rincian = perCoa.get(c.id);
+        if (!rincian) continue;
+        let sub = 0;
+        for (const v of rincian.values()) sub += v;
+        if (sub === 0 && rincian.size === 0) continue;
+        total += sub;
+        buckets.set(c.kode, { kode: c.kode, nama: c.nama, total: sub, rincian });
+      }
+      const hasil = [...buckets.values()]
+        .map(b => ({
+          coa_kode: b.kode,
+          coa_nama: b.nama,
+          total: b.total,
+          persen: total !== 0 ? (b.total / total) * 100 : 0,
+          rincian: [...b.rincian.entries()]
+            .map(([kategori, nilai]) => ({
+              kategori,
+              nilai,
+              persen: total !== 0 ? (nilai / total) * 100 : 0,
+            }))
+            .sort((a, b2) => b2.nilai - a.nilai),
+        }))
+        .sort((a, b2) => b2.total - a.total);
+
+      return ok({ from: period.from, to: period.to, total, buckets: hasil }, origin);
+    }
+
     // ── Trial Balance (Gap #4): integrity check debit = kredit per period ──────
     if (sub0 === 'pl-aggregate') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
