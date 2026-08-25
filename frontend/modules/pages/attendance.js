@@ -108,9 +108,12 @@ function switchAttendanceTab(tab, btn) {
   const dWrap = document.getElementById('att-date-wrap');
   const mWrap = document.getElementById('att-month-wrap');
   const rWrap = document.getElementById('att-range-wrap');
-  if (dWrap) dWrap.className = tab === 'daily' ? 'u-dflex u-aic u-g6' : 'u-dnone u-aic u-g6';
-  if (mWrap) mWrap.className = tab === 'monthly' ? 'u-dflex u-aic u-g6' : 'u-dnone u-aic u-g6';
-  if (rWrap) rWrap.className = tab === 'logs' ? 'u-dflex u-aic u-g6 u-fwrap' : 'u-dnone u-aic u-g6 u-fwrap';
+  const aBtn  = document.getElementById('att-apply-btn');
+
+  if (dWrap) dWrap.classList.toggle('active', tab === 'daily');
+  if (mWrap) mWrap.classList.toggle('active', tab === 'monthly');
+  if (rWrap) rWrap.classList.toggle('active', tab === 'logs');
+  if (aBtn)  aBtn.classList.toggle('active', tab === 'daily' || tab === 'logs');
 
   loadAttendance();
 }
@@ -424,11 +427,21 @@ function renderAttendanceDaily(rows) {
   }
 
   if (!rows.length) {
-    body.innerHTML = '<div class="att-empty">Belum ada data absensi untuk tanggal ini.</div>';
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg>
+        <div class="att-empty-title">Belum Ada Data Presensi</div>
+        <div class="att-empty-desc">Tidak ada rekaman kehadiran untuk tanggal terpilih. Anda dapat menarik log dari mesin atau mengimport file XLS.</div>
+      </div>`;
     return;
   }
   if (!filtered.length) {
-    body.innerHTML = '<div class="att-empty">Tidak ada karyawan yang sesuai filter atau kata kunci.</div>';
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <div class="att-empty-title">Tidak Ada Hasil yang Cocok</div>
+        <div class="att-empty-desc">Tidak ditemukan personil yang sesuai dengan kata kunci pencarian atau filter status terpilih.</div>
+      </div>`;
     return;
   }
 
@@ -504,11 +517,21 @@ function renderAttendanceMonthly(rows) {
   }
 
   if (!rows.length) {
-    body.innerHTML = '<div class="att-empty">Belum ada data absensi bulan ini.</div>';
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+        <div class="att-empty-title">Belum Ada Rekap Bulanan</div>
+        <div class="att-empty-desc">Tidak ada akumulasi data kehadiran untuk periode bulan yang dipilih.</div>
+      </div>`;
     return;
   }
   if (!filtered.length) {
-    body.innerHTML = '<div class="att-empty">Tidak ada karyawan yang cocok dengan filter.</div>';
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <div class="att-empty-title">Tidak Ada Karyawan yang Cocok</div>
+        <div class="att-empty-desc">Tidak ada personil yang sesuai dengan kriteria filter saat ini.</div>
+      </div>`;
     return;
   }
 
@@ -568,11 +591,21 @@ function renderAttendanceLogs(rows) {
   }
 
   if (!rows.length) {
-    body.innerHTML = '<div class="att-empty">Belum ada log untuk periode ini.</div>';
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <div class="att-empty-title">Belum Ada Log Punch</div>
+        <div class="att-empty-desc">Tidak ditemukan log rekaman tap mesin untuk rentang tanggal ini.</div>
+      </div>`;
     return;
   }
   if (!filtered.length) {
-    body.innerHTML = '<div class="att-empty">Tidak ada log yang cocok dengan pencarian.</div>';
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <div class="att-empty-title">Log Tidak Ditemukan</div>
+        <div class="att-empty-desc">Tidak ada log punch yang cocok dengan kata kunci pencarian.</div>
+      </div>`;
     return;
   }
 
@@ -626,11 +659,21 @@ function renderAttendanceMapping(deviceUsers, appUsers) {
   }
 
   if (!deviceUsers.length) {
-    body.innerHTML = '<div class="att-empty">Belum ada user mesin. Jalankan sync dari agent lokal atau import file XLS.</div>';
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <div class="att-empty-title">Belum Ada User Mesin</div>
+        <div class="att-empty-desc">Jalankan sinkronisasi agent Wi-Fi atau import file XLS dari USB mesin ZKTeco untuk memuat daftar user.</div>
+      </div>`;
     return;
   }
   if (!filtered.length) {
-    body.innerHTML = '<div class="att-empty">Tidak ada data mapping yang cocok dengan filter.</div>';
+    body.innerHTML = `
+      <div class="att-empty-state">
+        <svg class="att-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <div class="att-empty-title">Data Mapping Tidak Ditemukan</div>
+        <div class="att-empty-desc">Tidak ada user mesin yang cocok dengan filter mapping saat ini.</div>
+      </div>`;
     return;
   }
 
@@ -708,11 +751,11 @@ function renderAttendanceDevices(devices, runs) {
         </div>
       </td>
       <td><span class="badge">${esc(d.connection_type || 'TCP/IP')}</span></td>
-      <td><code>${esc(d.ip)}:${esc(d.port)}</code></td>
+      <td><span class="att-device-pill">${esc(d.ip)}:${esc(d.port)}</span></td>
       <td><span class="badge att-badge-ok">${esc(d.status || 'Active')}</span></td>
       <td><span class="u-text2">${attDate(d.last_sync_at)}</span></td>
     </tr>
-  `).join('') : '<tr><td colspan="5" class="att-empty">Belum ada device terdaftar.</td></tr>';
+  `).join('') : '<tr><td colspan="5" class="att-empty-desc u-tc">Belum ada terminal device terdaftar.</td></tr>';
 
   const runRows = runs.length ? runs.map(r => `
     <tr>
@@ -723,7 +766,7 @@ function renderAttendanceDevices(devices, runs) {
       <td class="tdr u-text3">${Number(r.duplicate_count) || 0}</td>
       <td><span class="badge">${esc(r.status || 'OK')}</span></td>
     </tr>
-  `).join('') : '<tr><td colspan="6" class="att-empty">Belum ada riwayat sync.</td></tr>';
+  `).join('') : '<tr><td colspan="6" class="att-empty-desc u-tc">Belum ada riwayat sesi sinkronisasi.</td></tr>';
 
   body.innerHTML = `
     <div class="att-sec-title">Daftar Mesin Fingerprint</div>

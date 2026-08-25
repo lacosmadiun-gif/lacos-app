@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260825-absensi-design-system">
-  <script src="./modules/order-workflow.js?v=20260825-absensi-design-system"></script>
-  <script src="./modules/core/app-state.js?v=20260825-absensi-design-system"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260825-absensi-clean-layout">
+  <script src="./modules/order-workflow.js?v=20260825-absensi-clean-layout"></script>
+  <script src="./modules/core/app-state.js?v=20260825-absensi-clean-layout"></script>
 </head>
 
 <body>
@@ -849,7 +849,7 @@
 
         </div>
 
-        <!-- ABSENSI -->
+        <!-- ABSENSI & PRESENSI -->
         <div class="page" id="page-absensi">
           <div class="ph stagger">
             <div>
@@ -861,7 +861,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                 Refresh
               </button>
-              <button class="btn btn-acc" onclick="exportAttendanceExcel()">
+              <button class="btn btn-ghost" onclick="exportAttendanceExcel()">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Export Excel
               </button>
@@ -873,10 +873,10 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
                 Wi-Fi Sync Info
               </button>
-              <label class="btn btn-ghost" title="Import file XLS dari USB ZKTeco">
+              <label class="btn btn-acc" title="Import file XLS dari USB ZKTeco">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 Import XLS
-                <input type="file" accept=".xls,.xlsx" class="u-dnone" onchange="importZktecoXls(this)">
+                <input type="file" accept=".xls,.xlsx" class="att-file-input" onchange="importZktecoXls(this)">
               </label>
             </div>
           </div>
@@ -894,27 +894,50 @@
             </div>
 
             <div class="att-toolbar">
-              <div class="att-search-wrap">
-                <input class="inp att-search-inp" id="att-search" placeholder="Cari nama karyawan / ID..." oninput="onAttendanceSearch(this.value)">
+              <div class="att-toolbar-left">
+                <div class="att-search-wrap">
+                  <input class="inp att-search-inp" id="att-search" placeholder="Cari nama karyawan / ID..." oninput="onAttendanceSearch(this.value)">
+                </div>
                 <div id="att-chips-wrap" class="att-chips"></div>
               </div>
 
               <div class="att-toolbar-right">
-                <div id="att-date-wrap" class="u-dflex u-aic u-g6">
+                <div id="att-date-wrap" class="att-filter-group active">
                   <label class="u-t12 u-text3">Tanggal</label>
-                  <div class="dp-wrap" id="att-date-wrap2"><div class="dp-trigger" id="att-date-trigger" onclick="dpToggle('att-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-date-label">Pilih tanggal</span></div><input type="hidden" id="att-date"></div>
+                  <div class="dp-wrap" id="att-date-wrap2">
+                    <div class="dp-trigger" id="att-date-trigger" onclick="dpToggle('att-date')">
+                      <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                      <span class="dp-val ph" id="att-date-label">Pilih tanggal</span>
+                    </div>
+                    <input type="hidden" id="att-date">
+                  </div>
                 </div>
-                <div id="att-month-wrap" class="u-dnone u-aic u-g6">
+
+                <div id="att-month-wrap" class="att-filter-group">
                   <label class="u-t12 u-text3">Bulan</label>
                   <select id="att-month" class="inp att-month-select" onchange="loadAttendance()"></select>
                 </div>
-                <div id="att-range-wrap" class="u-dnone u-aic u-g6 u-fwrap">
+
+                <div id="att-range-wrap" class="att-filter-group">
                   <label class="u-t12 u-text3">Dari</label>
-                  <div class="dp-wrap" id="att-from-wrap"><div class="dp-trigger" id="att-from-trigger" onclick="dpToggle('att-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-from-label">Dari</span></div><input type="hidden" id="att-from"></div>
+                  <div class="dp-wrap" id="att-from-wrap">
+                    <div class="dp-trigger" id="att-from-trigger" onclick="dpToggle('att-from')">
+                      <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                      <span class="dp-val ph" id="att-from-label">Dari</span>
+                    </div>
+                    <input type="hidden" id="att-from">
+                  </div>
                   <label class="u-t12 u-text3">Sampai</label>
-                  <div class="dp-wrap" id="att-to-wrap"><div class="dp-trigger" id="att-to-trigger" onclick="dpToggle('att-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-to-label">Sampai</span></div><input type="hidden" id="att-to"></div>
+                  <div class="dp-wrap" id="att-to-wrap">
+                    <div class="dp-trigger" id="att-to-trigger" onclick="dpToggle('att-to')">
+                      <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                      <span class="dp-val ph" id="att-to-label">Sampai</span>
+                    </div>
+                    <input type="hidden" id="att-to">
+                  </div>
                 </div>
-                <button class="btn btn-sm btn-ghost" onclick="loadAttendance()">Terapkan</button>
+
+                <button class="btn btn-sm btn-ghost" id="att-apply-btn" onclick="loadAttendance()">Terapkan</button>
                 <div id="att-summary" class="att-summary-txt"></div>
               </div>
             </div>
@@ -4252,8 +4275,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260825-absensi-design-system"></script>
-        <script src="./modules/module-loader.js?v=20260825-absensi-design-system"></script>
+        <script src="./modules/module-manifest.js?v=20260825-absensi-clean-layout"></script>
+        <script src="./modules/module-loader.js?v=20260825-absensi-clean-layout"></script>
 
 </body>
 

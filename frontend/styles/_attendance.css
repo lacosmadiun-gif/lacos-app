@@ -94,6 +94,10 @@
 
 /* ── 2. Toolbar & Filter Controls ──────────────────────────────────────── */
 
+.att-file-input {
+  display: none;
+}
+
 .att-actions {
   display: flex;
   gap: var(--space-8);
@@ -112,22 +116,30 @@
 .att-toolbar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-10) var(--space-12);
+  gap: var(--space-10);
+  padding: var(--space-10) var(--space-14);
   border-bottom: 1px solid var(--border);
+}
+
+.att-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  flex: 1;
 }
 
 .att-search-wrap {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  flex-wrap: wrap;
+  min-width: 200px;
 }
 
 .att-search-inp {
   height: 32px;
   font-size: var(--fs-12);
-  width: 220px;
+  width: 200px;
 }
 
 .att-toolbar-right {
@@ -135,18 +147,62 @@
   align-items: center;
   gap: var(--space-8);
   flex-wrap: wrap;
+  justify-content: flex-start;
 }
 
-.att-month-inp {
-  font-size: var(--fs-12);
-  padding: var(--space-5) var(--space-8);
+.att-filter-group {
+  display: none;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.att-filter-group.active {
+  display: flex;
+}
+
+.att-month-select,
+.att-map-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23888888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+  background-color: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--r-sm);
   height: 32px;
+  font-size: var(--fs-12);
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--dur-150);
+}
+
+.att-month-select:focus,
+.att-map-select:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.att-month-select option,
+.att-map-select option {
+  background-color: var(--card);
+  color: var(--text);
+  padding: var(--space-6) var(--space-10);
+}
+
+.att-map-select {
+  min-width: 240px;
+  height: 34px;
 }
 
 .att-summary-txt {
-  margin-left: auto;
   font-size: var(--fs-12);
   color: var(--text3);
+  white-space: nowrap;
 }
 
 .att-chips {
@@ -200,6 +256,10 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+  }
+  .att-toolbar-right {
+    justify-content: flex-end;
+    margin-left: auto;
   }
 }
 
@@ -292,14 +352,38 @@
   background: rgba(234, 179, 8, 0.12);
 }
 
-.att-empty {
-  padding: 48px 24px;
+.att-empty-state {
+  padding: 56px 24px;
   text-align: center;
   color: var(--text3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+}
+
+.att-empty-icon {
+  color: var(--text3);
+  opacity: .5;
+  margin-bottom: var(--space-4);
+}
+
+.att-empty-title {
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--text2);
+}
+
+.att-empty-desc {
+  font-size: var(--fs-12);
+  color: var(--text3);
+  max-width: 360px;
+  line-height: 1.5;
 }
 
 .att-loading {
-  padding: 32px;
+  padding: 40px;
   text-align: center;
   color: var(--text3);
 }
@@ -316,44 +400,6 @@
   font-size: var(--fs-13);
   font-weight: 700;
   color: var(--text);
-}
-
-.att-month-select,
-.att-map-select {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23888888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  padding-right: 36px;
-  background-color: var(--card2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: var(--r-sm);
-  height: 34px;
-  font-size: var(--fs-12);
-  font-family: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color var(--dur-150);
-}
-
-.att-month-select:focus,
-.att-map-select:focus {
-  border-color: var(--accent);
-  outline: none;
-}
-
-.att-month-select option,
-.att-map-select option {
-  background-color: var(--card);
-  color: var(--text);
-  padding: var(--space-6) var(--space-10);
-}
-
-.att-map-select {
-  min-width: 240px;
 }
 
 .att-modal-body {
