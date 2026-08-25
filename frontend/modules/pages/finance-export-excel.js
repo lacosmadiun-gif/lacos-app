@@ -491,24 +491,55 @@
                 manual:               'Jurnal Manual',
               };
 
+              function _klasifikasiJurnal(je) {
+                const st = je.source_type;
+                if (st === 'order_payment') return { tag: 'PEMASUKAN', bg: 'FFDCFCE7', fg: 'FF166534', border: 'FF86EFAC' };
+                if (st === 'order_done')    return { tag: 'PENDAPATAN', bg: 'FFDCFCE7', fg: 'FF166534', border: 'FF86EFAC' };
+                if (st === 'purchase')      return { tag: 'PENGELUARAN (BELI)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
+                if (st === 'hutang_payment')return { tag: 'PENGELUARAN (HUTANG)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
+                if (st === 'order_vendor_jasa') return { tag: 'PENGELUARAN (JASA)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
+                if (st === 'transfer')      return { tag: 'MUTASI KAS', bg: 'FFE0E7FF', fg: 'FF1E3A8A', border: 'FFA5B4FC' };
+                if (st === 'order_ppn' || st === 'order_pph') return { tag: 'PAJAK', bg: 'FFFFFBEB', fg: 'FF92400E', border: 'FFFDE68A' };
+
+                const lines = je.lines || [];
+                const hasBeban = lines.some(l => String(l.chart_of_accounts?.kode || '').startsWith('5-'));
+                const hasPendapatan = lines.some(l => String(l.chart_of_accounts?.kode || '').startsWith('4-'));
+                if (hasBeban) return { tag: 'PENGELUARAN', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
+                if (hasPendapatan) return { tag: 'PEMASUKAN', bg: 'FFDCFCE7', fg: 'FF166534', border: 'FF86EFAC' };
+
+                return { tag: 'PENYESUAIAN', bg: 'FFF1F5F9', fg: 'FF334155', border: 'FFE2E8F0' };
+              }
+
               let totalDebit = 0;
               let totalKredit = 0;
+              let totalMasuk = 0;
+              let totalKeluar = 0;
+
               for (const je of entries) {
-                for (const l of (je.lines || [])) {
-                  totalDebit += _xlsNum(l.debit);
-                  totalKredit += _xlsNum(l.kredit);
+                const info = _klasifikasiJurnal(je);
+                const lines = je.lines || [];
+                let dSum = 0;
+                for (const l of lines) {
+                  const d = _xlsNum(l.debit);
+                  const k = _xlsNum(l.kredit);
+                  totalDebit += d;
+                  totalKredit += k;
+                  dSum += d;
                 }
+                if (info.tag.includes('PEMASUKAN') || info.tag.includes('PENDAPATAN')) totalMasuk += dSum;
+                if (info.tag.includes('PENGELUARAN')) totalKeluar += dSum;
               }
+
               const selisih = totalDebit - totalKredit;
               const isBalanced = Math.abs(selisih) < 0.5;
 
-              // Format 5 Kolom Jurnal Voucher Bersih
+              // Format 5 Kolom Jurnal Voucher Bersih dengan Warna Arus
               const ws = _xlsSheetBaru(wb, 'Jurnal Umum', 5);
               const KA = new Set([3, 4]);
               let r = _xlsKop(ws, 'JURNAL UMUM (GENERAL JOURNAL)', periode);
               r = _xlsKpi(ws, r, [
-                { label: 'TOTAL DEBIT', nilai: totalDebit },
-                { label: 'TOTAL KREDIT', nilai: totalKredit },
+                { label: 'TOTAL PEMASUKAN TERJURNAL', nilai: totalMasuk, tegas: true },
+                { label: 'TOTAL PENGELUARAN TERJURNAL', nilai: totalKeluar },
                 { label: 'STATUS KESEIMBANGAN', nilai: isBalanced ? 0 : selisih, tegas: isBalanced },
                 { label: 'TOTAL ENTRI JURNAL', nilai: entries.length },
               ]);
@@ -522,20 +553,22 @@
                 const tgl = _xlsTgl(je.tanggal);
                 const src = _srcLabel[je.source_type] || je.source_type || 'Manual';
                 const memo = je.memo ? ` — ${je.memo}` : '';
-                const voucherTitle = `[${je.nomor || 'JU'}]  |  ${tgl}  |  ${src}${memo}`;
+                const info = _klasifikasiJurnal(je);
+                const voucherTitle = `[${info.tag}]   ${je.nomor || 'JU'}   |   ${tgl}   |   ${src}${memo}`;
 
-                // Header Banner per Voucher Jurnal
+                // Header Banner per Voucher Jurnal dengan Tanda Warna Pemasukan / Pengeluaran
                 ws.mergeCells(`A${r}:E${r}`);
                 const hdrSel = ws.getCell(`A${r}`);
                 hdrSel.value = voucherTitle;
-                hdrSel.font = _xlsFont({ size: 9.5, bold: true, color: { argb: _XLS_WARNA.voucherTeks } });
-                hdrSel.fill = _xlsIsi(_XLS_WARNA.voucherHdr);
+                hdrSel.font = _xlsFont({ size: 9.5, bold: true, color: { argb: info.fg } });
+                hdrSel.fill = _xlsIsi(info.bg);
                 hdrSel.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
                 hdrSel.border = {
-                  top: { style: 'thin', color: { argb: _XLS_WARNA.garis } },
-                  bottom: { style: 'thin', color: { argb: _XLS_WARNA.garis } },
+                  top: { style: 'thin', color: { argb: info.border } },
+                  bottom: { style: 'thin', color: { argb: info.border } },
+                  left: { style: 'medium', color: { argb: info.fg } },
                 };
-                ws.getRow(r).height = 22;
+                ws.getRow(r).height = 23;
                 r++;
 
                 // Ayat Jurnal
@@ -543,6 +576,12 @@
                   const d = _xlsNum(l.debit);
                   const k = _xlsNum(l.kredit);
                   const isCredit = k > 0 && d === 0;
+                  const kode = String(l.chart_of_accounts?.kode || '');
+
+                  // Tanda warna halus pada baris akun
+                  let rowColor = _XLS_WARNA.tinta;
+                  if (kode.startsWith('4-')) rowColor = _XLS_WARNA.positif;
+                  else if (kode.startsWith('5-')) rowColor = _XLS_WARNA.negatif;
 
                   r = _xlsBaris(ws, r, [
                     l.chart_of_accounts?.kode || '',
@@ -550,7 +589,10 @@
                     l.keterangan || '-',
                     d > 0 ? d : null,
                     k > 0 ? k : null,
-                  ], KA, 'item', { indent: isCredit ? 4 : 1 });
+                  ], KA, 'item', {
+                    indent: isCredit ? 4 : 1,
+                    warnaCol: { 1: rowColor, 3: d > 0 && kode.startsWith('4-') ? _XLS_WARNA.positif : (d > 0 && kode.startsWith('5-') ? _XLS_WARNA.negatif : _XLS_WARNA.tinta) }
+                  });
                 });
 
                 // Spasi tipis antar voucher
