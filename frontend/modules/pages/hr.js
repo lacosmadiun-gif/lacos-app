@@ -791,7 +791,7 @@ function renderLoansTable(list) {
   `;
 }
 
-// ── CUSTOM SELECT HELPER ──────────────────────────────────────────────────
+// ── CUSTOM SELECT & DATEPICKER HELPERS ────────────────────────────────────
 
 function hrCsel(id, options, curVal, placeholder = '— Pilih —', onchangeHook = '') {
   const cur = curVal ?? '';
@@ -803,6 +803,22 @@ function hrCsel(id, options, curVal, placeholder = '— Pilih —', onchangeHook
   ).join('');
   const chev = `<svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   return `<div class="csel u-w100"><input type="hidden" id="${id}" value="${esc(String(cur))}"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val${isph ? ' ph' : ''}">${esc(label)}</span>${chev}</div><div class="csel-dd">${items}</div></div>`;
+}
+
+function hrDpHtml(id, curVal = '', placeholder = 'Pilih tanggal') {
+  const val = curVal ? String(curVal).slice(0, 10) : '';
+  const label = val ? (typeof _dpFmtDisp === 'function' ? _dpFmtDisp(val) : hrDate(val)) : placeholder;
+  const isph = !val;
+  return `
+    <div class="dp-wrap u-w100 u-db" id="${id}-wrap">
+      <div class="dp-trigger u-w100" id="${id}-trigger" onclick="dpToggle('${id}')">
+        <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>
+        </svg>
+        <span class="dp-val${isph ? ' ph' : ''}" id="${id}-label">${esc(label)}</span>
+      </div>
+      <input type="hidden" id="${id}" value="${esc(val)}">
+    </div>`;
 }
 
 window.onHrUserPick = function(itemEl) {
@@ -903,11 +919,11 @@ async function openEmployeeModal(empId = null) {
       <div class="hr-form-grid">
         <div>
           <label class="lbl">Tanggal Masuk</label>
-          <input type="date" id="hr-emp-join" class="inp" value="${val(emp?.join_date)}">
+          ${hrDpHtml('hr-emp-join', emp?.join_date, 'Pilih tanggal masuk')}
         </div>
         <div>
           <label class="lbl">Kontrak Berakhir</label>
-          <input type="date" id="hr-emp-contract-end" class="inp" value="${val(emp?.contract_end_date)}">
+          ${hrDpHtml('hr-emp-contract-end', emp?.contract_end_date, 'Pilih akhir kontrak')}
           <div class="hr-hint">Kosongkan untuk karyawan tetap.</div>
         </div>
       </div>
@@ -948,6 +964,8 @@ async function openEmployeeModal(empId = null) {
     </form>
   `;
   createOrShowModal('m-hr-emp', html, 'max-width:640px');
+  dpInitFromEl('hr-emp-join', { ph: 'Pilih tanggal masuk' });
+  dpInitFromEl('hr-emp-contract-end', { ph: 'Pilih akhir kontrak' });
 }
 
 async function submitEmployeeForm(ev, empId) {
@@ -1025,11 +1043,11 @@ function openAddLeaveModal() {
       <div class="hr-form-grid">
         <div>
           <label class="lbl">Tanggal Mulai</label>
-          <input type="date" id="hr-leave-start" class="inp" required onchange="onLeaveDateChange()">
+          ${hrDpHtml('hr-leave-start', '', 'Pilih tanggal mulai')}
         </div>
         <div>
           <label class="lbl">Tanggal Selesai</label>
-          <input type="date" id="hr-leave-end" class="inp" required onchange="onLeaveDateChange()">
+          ${hrDpHtml('hr-leave-end', '', 'Pilih tanggal selesai')}
         </div>
       </div>
       <div class="hr-hint" id="hr-leave-dur">Pilih tanggal untuk menghitung durasi.</div>
@@ -1044,6 +1062,8 @@ function openAddLeaveModal() {
     </form>
   `;
   createOrShowModal('m-hr-leave', html);
+  dpInitFromEl('hr-leave-start', { ph: 'Pilih tanggal mulai', onChange: () => onLeaveDateChange() });
+  dpInitFromEl('hr-leave-end', { ph: 'Pilih tanggal selesai', onChange: () => onLeaveDateChange() });
 }
 
 function hrLeaveDuration() {
@@ -1125,7 +1145,7 @@ function openAddOvertimeModal() {
       <div class="hr-form-grid">
         <div>
           <label class="lbl">Tanggal Lembur</label>
-          <input type="date" id="hr-ot-date" class="inp" required>
+          ${hrDpHtml('hr-ot-date', '', 'Pilih tanggal lembur')}
         </div>
         <div>
           <label class="lbl">Durasi Lembur (jam)</label>
@@ -1144,6 +1164,7 @@ function openAddOvertimeModal() {
     </form>
   `;
   createOrShowModal('m-hr-ot', html);
+  dpInitFromEl('hr-ot-date', { ph: 'Pilih tanggal lembur' });
 }
 
 async function submitOvertimeForm(ev) {
@@ -1338,11 +1359,11 @@ function openPayrollCalcModal() {
       <div class="hr-form-grid">
         <div>
           <label class="lbl">Periode Mulai</label>
-          <input type="date" id="hr-pay-start" class="inp" value="${monthStart}" required>
+          ${hrDpHtml('hr-pay-start', monthStart, 'Pilih periode mulai')}
         </div>
         <div>
           <label class="lbl">Periode Selesai</label>
-          <input type="date" id="hr-pay-end" class="inp" value="${monthEnd}" required>
+          ${hrDpHtml('hr-pay-end', monthEnd, 'Pilih periode selesai')}
         </div>
       </div>
       <input type="hidden" id="hr-pay-wk-start" value="${wk.start}">
@@ -1356,13 +1377,16 @@ function openPayrollCalcModal() {
     </form>
   `;
   createOrShowModal('m-hr-pay-period', html);
+  dpInitFromEl('hr-pay-start', { ph: 'Pilih periode mulai' });
+  dpInitFromEl('hr-pay-end', { ph: 'Pilih periode selesai' });
 }
 
 function onPayrollCycleChange(cycle) {
-  const pick = (id) => document.getElementById(id);
   const weekly = cycle === 'weekly';
-  pick('hr-pay-start').value = pick(weekly ? 'hr-pay-wk-start' : 'hr-pay-mo-start').value;
-  pick('hr-pay-end').value = pick(weekly ? 'hr-pay-wk-end' : 'hr-pay-mo-end').value;
+  const s = document.getElementById(weekly ? 'hr-pay-wk-start' : 'hr-pay-mo-start')?.value;
+  const e = document.getElementById(weekly ? 'hr-pay-wk-end' : 'hr-pay-mo-end')?.value;
+  if (s) dpSetVal('hr-pay-start', s);
+  if (e) dpSetVal('hr-pay-end', e);
 }
 
 async function submitPayrollCalc(ev) {
