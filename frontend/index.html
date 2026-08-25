@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260825-po-hints-extended">
-  <script src="./modules/order-workflow.js?v=20260825-po-hints-extended"></script>
-  <script src="./modules/core/app-state.js?v=20260825-po-hints-extended"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260825-po-clean-side-hint">
+  <script src="./modules/order-workflow.js?v=20260825-po-clean-side-hint"></script>
+  <script src="./modules/core/app-state.js?v=20260825-po-clean-side-hint"></script>
 </head>
 
 <body>
@@ -3416,7 +3416,10 @@
                 <div class="fld">
                   <div class="po-kat-label-wrap">
                     <label class="u-mb0">Kategori Pengadaan</label>
-                    <button type="button" class="po-tip-btn" onclick="oModal('mo-po-kategori-guide')" title="Panduan Kategori">💡 Panduan Kategori</button>
+                    <button type="button" class="po-tip-btn" onclick="oModal('mo-po-kategori-guide')" title="Panduan Kategori">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                      Panduan
+                    </button>
                   </div>
                   <div class="csel">
                     <input type="hidden" id="po-kategori" value="bahan_baku">
@@ -3443,6 +3446,8 @@
                       </div>
                     </div>
                   </div>
+                </div>
+                <div class="fld" id="po-side-col">
                   <div class="po-kat-hint" id="po-kat-hint">
                     <div class="po-kat-hint-head">
                       <span id="po-kat-hint-title">Bahan Baku & Material</span>
@@ -3450,16 +3455,16 @@
                     </div>
                     <div id="po-kat-hint-desc">Cocok untuk: Akrilik lembaran, stainless, pipa, plat, LED modul workshop (Masuk nilai aset persediaan stok).</div>
                   </div>
-                </div>
-                <div class="fld u-hide" id="po-order-fld">
-                  <label>Tertaut ke Order (SPK)</label>
-                  <div class="csel">
-                    <input type="hidden" id="po-order-id" value="">
-                    <div class="csel-trigger" onclick="csToggle(this)">
-                      <span class="csel-val ph">— Pilih Order —</span>
-                      <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <div class="u-hide" id="po-order-fld">
+                    <label>Tertaut ke Order (SPK)</label>
+                    <div class="csel">
+                      <input type="hidden" id="po-order-id" value="">
+                      <div class="csel-trigger" onclick="csToggle(this)">
+                        <span class="csel-val ph">— Pilih Order —</span>
+                        <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      </div>
+                      <div class="csel-dd"></div>
                     </div>
-                    <div class="csel-dd"></div>
                   </div>
                 </div>
               </div>
@@ -4678,8 +4683,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260825-po-hints-extended"></script>
-        <script src="./modules/module-loader.js?v=20260825-po-hints-extended"></script>
+        <script src="./modules/module-manifest.js?v=20260825-po-clean-side-hint"></script>
+        <script src="./modules/module-loader.js?v=20260825-po-clean-side-hint"></script>
 
 </body>
 

@@ -602,10 +602,25 @@
           function updatePoKategoriHint(kat) {
             const meta = PO_KAT_HINTS[kat] || PO_KAT_HINTS.bahan_baku;
             const hintEl = document.getElementById('po-kat-hint');
+            const ordFld = document.getElementById('po-order-fld');
             const titleEl = document.getElementById('po-kat-hint-title');
             const coaEl = document.getElementById('po-kat-hint-coa');
             const descEl = document.getElementById('po-kat-hint-desc');
-            if (hintEl) hintEl.style.borderLeftColor = meta.color;
+            if (hintEl) {
+              hintEl.style.borderLeftColor = meta.color;
+              if (kat === 'subkon') {
+                hintEl.classList.add('u-hide');
+              } else {
+                hintEl.classList.remove('u-hide');
+              }
+            }
+            if (ordFld) {
+              if (kat === 'subkon') {
+                ordFld.classList.remove('u-hide');
+              } else {
+                ordFld.classList.add('u-hide');
+              }
+            }
             if (titleEl) {
               titleEl.textContent = meta.title;
               titleEl.style.color = meta.color;
@@ -622,8 +637,6 @@
             document.getElementById('mo-po-title').textContent = 'Buat Purchase Order';
             csSetVal('po-kategori', 'bahan_baku');
             updatePoKategoriHint('bahan_baku');
-            const ordFld = document.getElementById('po-order-fld');
-            if (ordFld) ordFld.style.display = 'none';
             csSetOptions('po-order-id', [{ val: '', label: '— Pilih Order —' }], '');
             csSetOptions('po-supplier-id', [{val:'', label:'— Pilih Supplier / Vendor —'}, ...S.map(s => ({val:s.id, label:s.n}))], '');
             csSetVal('po-tipe', 'cash');
@@ -631,15 +644,10 @@
             document.getElementById('po-faktur').value = '';
             CSEL_ONCHANGE['po-kategori'] = (v) => {
               updatePoKategoriHint(v);
-              const fld = document.getElementById('po-order-fld');
-              if (fld) {
-                if (v === 'subkon') {
-                  fld.style.display = '';
-                  initPoOrderSelector(csVal('po-order-id'));
-                } else {
-                  fld.style.display = 'none';
-                  csSetVal('po-order-id', '');
-                }
+              if (v === 'subkon') {
+                initPoOrderSelector(csVal('po-order-id'));
+              } else {
+                csSetVal('po-order-id', '');
               }
               _poItems.forEach(it => {
                 if (!it.material_id && !it.item_name) {
@@ -660,26 +668,17 @@
             const kat = p.kategori || 'bahan_baku';
             csSetVal('po-kategori', kat);
             updatePoKategoriHint(kat);
-            const ordFld = document.getElementById('po-order-fld');
-            if (ordFld) {
-              ordFld.style.display = kat === 'subkon' ? '' : 'none';
-              if (kat === 'subkon') initPoOrderSelector(p.order_id || '');
-            }
+            if (kat === 'subkon') initPoOrderSelector(p.order_id || '');
             csSetOptions('po-supplier-id', [{val:'', label:'— Pilih Supplier / Vendor —'}, ...S.map(s => ({val:s.id, label:s.n}))], p.supplier_id || '');
             csSetVal('po-tipe', p.tipe || 'cash');
             document.getElementById('po-catatan').value = p.catatan || '';
             document.getElementById('po-faktur').value = p.nomor_faktur_supplier || '';
             CSEL_ONCHANGE['po-kategori'] = (v) => {
               updatePoKategoriHint(v);
-              const fld = document.getElementById('po-order-fld');
-              if (fld) {
-                if (v === 'subkon') {
-                  fld.style.display = '';
-                  initPoOrderSelector(csVal('po-order-id'));
-                } else {
-                  fld.style.display = 'none';
-                  csSetVal('po-order-id', '');
-                }
+              if (v === 'subkon') {
+                initPoOrderSelector(csVal('po-order-id'));
+              } else {
+                csSetVal('po-order-id', '');
               }
               _poItems.forEach(it => {
                 if (!it.material_id && !it.item_name) {

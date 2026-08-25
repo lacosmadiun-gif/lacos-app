@@ -4243,16 +4243,20 @@
             color: #fff;
           }
           .po-kat-hint {
-            margin-top: var(--space-6);
             background: var(--card2);
             border: 1px solid var(--border);
             border-left: 3px solid var(--accent);
             border-radius: var(--r-sm);
-            padding: var(--space-6) var(--space-10);
+            padding: var(--space-8) var(--space-10);
             font-size: var(--fs-11);
             color: var(--text2);
             line-height: 1.35;
             transition: all var(--dur-150);
+            min-height: 58px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
           }
           .po-kat-hint-head {
             font-weight: 700;
