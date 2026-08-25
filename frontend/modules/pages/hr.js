@@ -7,6 +7,61 @@ let _hrLoans = [];
 let _hrPayrolls = [];
 let _hrActiveTab = 'employees';
 
+// Filter berlaku per tab dan di-reset saat berpindah — membawa kata kunci
+// "budi" dari tab Karyawan ke tab Kasbon hampir selalu bukan yang dimaksud.
+let _hrSearch = '';
+let _hrStatusFilter = 'all';
+let _hrOpenPayroll = null;
+
+// ── KAMUS LABEL ───────────────────────────────────────────────────────────
+// Nilai enum disimpan dalam bahasa Inggris di DB; yang dilihat pengguna tidak.
+
+const HR_LEAVE_TYPE = {
+  annual:     'Cuti Tahunan',
+  sick:       'Sakit',
+  permission: 'Izin',
+  unpaid:     'Tanpa Gaji',
+};
+
+const HR_EMPLOYMENT = {
+  permanent: 'Tetap',
+  contract:  'Kontrak',
+  freelance: 'Freelance',
+  intern:    'Magang',
+};
+
+const HR_STATUS = {
+  pending:   'Menunggu',
+  approved:  'Disetujui',
+  rejected:  'Ditolak',
+  draft:     'Draft',
+  finalized: 'Menunggu Pembayaran',
+  paid:      'Sudah Dibayar',
+  active:    'Aktif',
+  paid_off:  'Lunas',
+};
+
+function hrLabel(map, key, fallback) {
+  return map[key] || fallback || key || '—';
+}
+
+/** '2026-08-25' → '25 Agu 2026'. String kosong tetap em dash. */
+function hrDate(iso) {
+  if (!iso) return '—';
+  const s = String(iso).slice(0, 10);
+  const [y, m, d] = s.split('-');
+  const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const mi = Number(m) - 1;
+  if (!y || Number.isNaN(mi) || !bulan[mi]) return s;
+  return `${Number(d)} ${bulan[mi]} ${y}`;
+}
+
+function hrMe() {
+  return (typeof _currentUserId !== 'undefined' && _currentUserId) ? _currentUserId : '';
+}
+
+// ── BOOT ──────────────────────────────────────────────────────────────────
+
 async function initHr() {
   const container = document.getElementById('page-hr');
   if (!container) return;
@@ -23,37 +78,67 @@ function renderHrLayout(container) {
         <div class="ptitle">HR & SDM</div>
         <div class="psub">Manajemen data karyawan, slip gaji, cuti, SPKL lembur, dan kasbon</div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="hr-action-area">
+      <div class="u-flex u-g8 u-ac u-wrap" id="hr-action-area">
         <button class="btn btn-ghost" onclick="initHr()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          ${hrIcon('refresh')}
           Refresh
         </button>
         <div id="hr-tab-actions"></div>
       </div>
     </div>
 
-    <div class="card stagger" style="margin-bottom:12px">
-      <div id="hr-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;overflow-x:auto">
-        <button class="ord-tab ${activeTabClass('employees')}" data-tab="employees" onclick="switchHrTab('employees', this)">Karyawan</button>
-        <button class="ord-tab ${activeTabClass('payroll')}" data-tab="payroll" onclick="switchHrTab('payroll', this)">Payroll & Gaji</button>
-        <button class="ord-tab ${activeTabClass('leaves')}" data-tab="leaves" onclick="switchHrTab('leaves', this)">Cuti & Izin</button>
-        <button class="ord-tab ${activeTabClass('overtime')}" data-tab="overtime" onclick="switchHrTab('overtime', this)">SPKL Lembur</button>
-        <button class="ord-tab ${activeTabClass('loans')}" data-tab="loans" onclick="switchHrTab('loans', this)">Kasbon</button>
-      </div>
-      <div id="hr-body" style="padding:8px 0">
-        <div style="padding:24px;text-align:center;color:var(--text3)">Memuat data HR...</div>
+    <div class="card stagger u-mb12">
+      <div id="hr-tabs"></div>
+      <div id="hr-body">
+        <div class="hr-empty"><div class="hr-empty-txt">Memuat data HR...</div></div>
       </div>
     </div>
   `;
+  renderHrTabs();
 }
 
-function activeTabClass(tab) {
-  return _hrActiveTab === tab ? 'on' : '';
+function hrIcon(name) {
+  const p = {
+    refresh: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
+    plus:    '<path d="M12 5v14"/><path d="M5 12h14"/>',
+    money:   '<path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  }[name] || '';
+  return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${p}</svg>`;
 }
 
-function switchHrTab(tab, btnEl) {
+/** Jumlah item yang menunggu tindakan — dipakai untuk badge di tab */
+function hrPendingCount(tab) {
+  if (tab === 'leaves')   return _hrLeaves.filter(l => l.status === 'pending').length;
+  if (tab === 'overtime') return _hrOvertimes.filter(o => o.status === 'pending').length;
+  if (tab === 'payroll')  return _hrPayrolls.filter(p => p.status === 'finalized').length;
+  return 0;
+}
+
+function renderHrTabs() {
+  const el = document.getElementById('hr-tabs');
+  if (!el) return;
+  const tabs = [
+    ['employees', 'Karyawan'],
+    ['payroll',   'Payroll & Gaji'],
+    ['leaves',    'Cuti & Izin'],
+    ['overtime',  'SPKL Lembur'],
+    ['loans',     'Kasbon'],
+  ];
+  el.className = 'u-flex u-ac';
+  el.innerHTML = tabs.map(([id, label]) => {
+    const n = hrPendingCount(id);
+    const badge = n > 0 ? `<span class="hr-tab-badge">${n}</span>` : '';
+    return `<button class="ord-tab ${_hrActiveTab === id ? 'on' : ''}" data-tab="${id}"
+      onclick="switchHrTab('${id}')">${label}${badge}</button>`;
+  }).join('');
+}
+
+function switchHrTab(tab) {
   _hrActiveTab = tab;
-  document.querySelectorAll('#hr-tabs .ord-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  _hrSearch = '';
+  _hrStatusFilter = 'all';
+  _hrOpenPayroll = null;
+  renderHrTabs();
   renderHrActiveContent();
 }
 
@@ -67,67 +152,117 @@ async function loadHrData() {
       api('GET', '/hr/payroll').catch(() => []),
     ]);
     _hrEmployees = Array.isArray(rEmp) ? rEmp : [];
-    _hrLeaves = Array.isArray(rLev) ? rLev : [];
-    _hrOvertimes = Array.isArray(rOt) ? rOt : [];
-    _hrLoans = Array.isArray(rLoa) ? rLoa : [];
-    _hrPayrolls = Array.isArray(rPay) ? rPay : [];
+    _hrLeaves    = Array.isArray(rLev) ? rLev : [];
+    _hrOvertimes = Array.isArray(rOt)  ? rOt  : [];
+    _hrLoans     = Array.isArray(rLoa) ? rLoa : [];
+    _hrPayrolls  = Array.isArray(rPay) ? rPay : [];
   } catch (e) {
     toast('Gagal memuat data HR: ' + e.message, 'error');
   }
+  renderHrTabs();
 }
+
+// ── KERANGKA ISI TAB ──────────────────────────────────────────────────────
+// Toolbar dirender sekali per tab dan daftar dirender ke #hr-list. Kalau
+// keduanya ikut ditimpa tiap ketikan, kotak pencarian kehilangan fokus di
+// karakter pertama.
+
+const HR_FILTERS = {
+  leaves:   [['all','Semua'], ['pending','Menunggu'], ['approved','Disetujui'], ['rejected','Ditolak']],
+  overtime: [['all','Semua'], ['pending','Menunggu'], ['approved','Disetujui'], ['rejected','Ditolak']],
+  loans:    [['all','Semua'], ['active','Aktif'],     ['paid_off','Lunas']],
+  payroll:  [['all','Semua'], ['finalized','Menunggu Pembayaran'], ['paid','Sudah Dibayar']],
+  employees:[['all','Semua'], ['permanent','Tetap'],  ['contract','Kontrak'], ['freelance','Freelance']],
+};
+
+const HR_SEARCH_PLACEHOLDER = {
+  employees: 'Cari nama atau NIK...',
+  payroll:   'Cari periode...',
+  leaves:    'Cari nama karyawan...',
+  overtime:  'Cari nama atau nomor order...',
+  loans:     'Cari nama karyawan...',
+};
 
 function renderHrActiveContent() {
   const body = document.getElementById('hr-body');
   const actionArea = document.getElementById('hr-tab-actions');
   if (!body) return;
 
-  if (actionArea) {
-    actionArea.innerHTML = renderHrTabActionBtn();
-  }
+  if (actionArea) actionArea.innerHTML = renderHrTabActionBtn();
 
-  if (_hrActiveTab === 'employees') {
-    renderEmployeesTable(body);
-  } else if (_hrActiveTab === 'payroll') {
-    renderPayrollCards(body);
-  } else if (_hrActiveTab === 'leaves') {
-    renderLeavesTable(body);
-  } else if (_hrActiveTab === 'overtime') {
-    renderOvertimeTable(body);
-  } else if (_hrActiveTab === 'loans') {
-    renderLoansTable(body);
-  }
+  const chips = (HR_FILTERS[_hrActiveTab] || []).map(([val, label]) =>
+    `<button class="hr-chip ${_hrStatusFilter === val ? 'on' : ''}"
+      onclick="setHrStatusFilter('${val}')">${label}</button>`).join('');
+
+  body.innerHTML = `
+    <div class="hr-toolbar">
+      <input type="search" id="hr-search-inp" class="hr-search"
+        placeholder="${HR_SEARCH_PLACEHOLDER[_hrActiveTab] || 'Cari...'}"
+        value="${esc(_hrSearch)}" oninput="setHrSearch(this.value)">
+      <div class="hr-chips">${chips}</div>
+    </div>
+    <div id="hr-list"></div>
+  `;
+  renderHrList();
+}
+
+function setHrSearch(v) {
+  _hrSearch = v;
+  renderHrList();
+}
+
+function setHrStatusFilter(v) {
+  _hrStatusFilter = v;
+  renderHrActiveContent();
+  const inp = document.getElementById('hr-search-inp');
+  if (inp && _hrSearch) inp.focus();
+}
+
+function hrMatch(haystack) {
+  const q = _hrSearch.trim().toLowerCase();
+  if (!q) return true;
+  return String(haystack || '').toLowerCase().includes(q);
+}
+
+function hrStatusOk(status) {
+  return _hrStatusFilter === 'all' || status === _hrStatusFilter;
+}
+
+function renderHrList() {
+  const list = document.getElementById('hr-list');
+  if (!list) return;
+  if (_hrActiveTab === 'employees') return renderEmployeesTable(list);
+  if (_hrActiveTab === 'payroll')   return renderPayrollCards(list);
+  if (_hrActiveTab === 'leaves')    return renderLeavesTable(list);
+  if (_hrActiveTab === 'overtime')  return renderOvertimeTable(list);
+  if (_hrActiveTab === 'loans')     return renderLoansTable(list);
+}
+
+function hrEmpty(list, msg, actionHtml = '') {
+  list.innerHTML = `<div class="hr-empty">
+    <div class="hr-empty-txt">${esc(msg)}</div>${actionHtml}</div>`;
+}
+
+function hrCountLine(shown, total, satuan) {
+  if (shown === total) return '';
+  return `<div class="hr-count">Menampilkan ${shown} dari ${total} ${satuan}</div>`;
 }
 
 function renderHrTabActionBtn() {
   if (_hrActiveTab === 'employees' && can('hr:employee_manage')) {
-    return `<button class="btn btn-acc" onclick="openAddEmployeeModal()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-      Karyawan Baru
-    </button>`;
+    return `<button class="btn btn-acc" onclick="openEmployeeModal()">${hrIcon('plus')} Karyawan Baru</button>`;
   }
   if (_hrActiveTab === 'leaves') {
-    return `<button class="btn btn-acc" onclick="openAddLeaveModal()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-      Ajukan Cuti / Izin
-    </button>`;
+    return `<button class="btn btn-acc" onclick="openAddLeaveModal()">${hrIcon('plus')} Ajukan Cuti / Izin</button>`;
   }
   if (_hrActiveTab === 'overtime') {
-    return `<button class="btn btn-acc" onclick="openAddOvertimeModal()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-      Ajukan SPKL Lembur
-    </button>`;
+    return `<button class="btn btn-acc" onclick="openAddOvertimeModal()">${hrIcon('plus')} Ajukan SPKL Lembur</button>`;
   }
   if (_hrActiveTab === 'loans' && can('hr:loan_manage')) {
-    return `<button class="btn btn-acc" onclick="openAddLoanModal()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-      Pengajuan Kasbon
-    </button>`;
+    return `<button class="btn btn-acc" onclick="openAddLoanModal()">${hrIcon('plus')} Pengajuan Kasbon</button>`;
   }
   if (_hrActiveTab === 'payroll' && can('hr:payroll_process')) {
-    return `<button class="btn btn-acc" onclick="openPayrollCalcModal()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-      Hitung Payroll
-    </button>`;
+    return `<button class="btn btn-acc" onclick="openPayrollCalcModal()">${hrIcon('money')} Hitung Payroll</button>`;
   }
   return '';
 }
@@ -135,43 +270,46 @@ function renderHrTabActionBtn() {
 function hrStatusBadge(status) {
   let color = 'var(--text3)';
   let bg = 'var(--bg2)';
-  let label = status || '-';
+  // Badge ini dipakai untuk dua jenis enum — status pengajuan/payroll dan
+  // status kepegawaian — jadi labelnya dicari di kedua kamus.
+  const label = HR_STATUS[status] || HR_EMPLOYMENT[status] || status || '—';
 
-  if (status === 'permanent' || status === 'approved' || status === 'paid' || status === 'paid_off') {
-    color = 'var(--success)';
-    bg = 'var(--success-soft)';
-    if (status === 'permanent') label = 'Tetap';
-    if (status === 'approved') label = 'Disetujui';
-    if (status === 'paid') label = 'Sudah Dibayar';
-    if (status === 'paid_off') label = 'Lunas';
-  } else if (status === 'finalized') {
-    // Beban sudah diakui di jurnal, kasnya belum keluar — bukan "selesai"
-    color = 'var(--accent2)';
-    bg = 'var(--accent2-soft)';
-    label = 'Menunggu Pembayaran';
-  } else if (status === 'contract' || status === 'pending' || status === 'active' || status === 'draft') {
-    color = 'var(--accent2)';
-    bg = 'var(--accent2-soft)';
-    if (status === 'contract') label = 'Kontrak';
-    if (status === 'pending') label = 'Menunggu';
-    if (status === 'active') label = 'Aktif';
-    if (status === 'draft') label = 'Draft';
+  if (['permanent', 'approved', 'paid', 'paid_off'].includes(status)) {
+    color = 'var(--success)'; bg = 'var(--success-soft)';
+  } else if (['contract', 'pending', 'active', 'draft', 'finalized'].includes(status)) {
+    color = 'var(--accent2)'; bg = 'var(--accent2-soft)';
   } else if (status === 'rejected') {
-    color = 'var(--danger)';
-    bg = 'var(--danger-soft)';
-    label = 'Ditolak';
+    color = 'var(--danger)'; bg = 'var(--danger-soft)';
   }
-
   return `<span class="badge" style="color:${color};background:${bg};border:1px solid ${color}33">${esc(label)}</span>`;
 }
 
-// ── TAB 1: DATA KARYAWAN ──
-function renderEmployeesTable(body) {
+// ── TAB 1: DATA KARYAWAN ──────────────────────────────────────────────────
+
+/** Kontrak yang berakhir dalam 30 hari ke depan (atau sudah lewat) */
+function hrContractAlert(emp) {
+  if (!emp.contract_end_date) return '';
+  const end = new Date(String(emp.contract_end_date).slice(0, 10) + 'T12:00:00');
+  const days = Math.round((end - new Date()) / 86400000);
+  if (days < 0)  return `<div class="hr-contract-warn">Kontrak habis ${hrDate(emp.contract_end_date)}</div>`;
+  if (days <= 30) return `<div class="hr-contract-warn">Kontrak habis ${days} hari lagi</div>`;
+  return '';
+}
+
+function renderEmployeesTable(list) {
+  const canManage = can('hr:employee_manage');
+  const rows = _hrEmployees.filter(e =>
+    hrStatusOk(e.employment_status) &&
+    (hrMatch(e.app_users?.nama) || hrMatch(e.nik)));
+
   if (!_hrEmployees.length) {
-    body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada data profil karyawan. Klik tombol "Karyawan Baru" untuk menambah data.</div>';
-    return;
+    return hrEmpty(list, 'Belum ada data profil karyawan.',
+      canManage ? '<button class="btn btn-acc" onclick="openEmployeeModal()">Tambah Karyawan Pertama</button>' : '');
   }
-  body.innerHTML = `
+  if (!rows.length) return hrEmpty(list, 'Tidak ada karyawan yang cocok dengan filter.');
+
+  list.innerHTML = `
+    ${hrCountLine(rows.length, _hrEmployees.length, 'karyawan')}
     <div class="tw">
       <table>
         <thead>
@@ -182,23 +320,31 @@ function renderEmployeesTable(body) {
             <th class="tdr">Gaji Pokok</th>
             <th class="tdr">Tunjangan</th>
             <th class="tdr">Kuota Cuti</th>
+            ${canManage ? '<th class="tdr">Aksi</th>' : ''}
           </tr>
         </thead>
         <tbody>
-          ${_hrEmployees.map(e => `
+          ${rows.map(e => `
             <tr>
               <td class="tdn">
-                <div style="font-weight:600">${esc(e.app_users?.nama || 'Karyawan')}</div>
-                <div style="font-size:11px;color:var(--text3)">NIK: ${esc(e.nik || '—')}</div>
+                <div class="u-fw600">${esc(e.app_users?.nama || 'Karyawan')}</div>
+                <div class="hr-cell-sub">NIK: ${esc(e.nik || '—')}</div>
+                ${hrContractAlert(e)}
               </td>
               <td>
                 ${hrStatusBadge(e.employment_status)}
-                <div style="font-size:10px;color:var(--text3);margin-top:3px">${e.pay_cycle === 'weekly' ? 'Bayar mingguan' : 'Bayar bulanan'}</div>
+                <div class="hr-cell-sub">${e.pay_cycle === 'weekly' ? 'Bayar mingguan' : 'Bayar bulanan'}</div>
               </td>
-              <td>${esc(e.bank_name || '—')} ${esc(e.bank_account || '')}</td>
+              <td>
+                ${esc(e.bank_name || '—')} ${esc(e.bank_account || '')}
+                ${e.join_date ? `<div class="hr-cell-sub">Masuk ${hrDate(e.join_date)}</div>` : ''}
+              </td>
               <td class="tdr">${idr(e.basic_salary)}</td>
               <td class="tdr">${idr(e.allowance)}</td>
-              <td class="tdr">${e.leave_quota || 12} Hari</td>
+              <td class="tdr">${e.leave_quota ?? 0} hari</td>
+              ${canManage ? `<td class="tdr">
+                <button class="btn btn-sm btn-ghost" onclick="openEmployeeModal('${e.id}')">Edit</button>
+              </td>` : ''}
             </tr>
           `).join('')}
         </tbody>
@@ -207,56 +353,129 @@ function renderEmployeesTable(body) {
   `;
 }
 
-// ── TAB 2: PAYROLL & GAJI ──
-function renderPayrollCards(body) {
+// ── TAB 2: PAYROLL & GAJI ─────────────────────────────────────────────────
+
+function hrPayrollLabel(p) {
+  const cycle = p.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan';
+  const range = p.period_start && p.period_end
+    ? `${hrDate(p.period_start)} – ${hrDate(p.period_end)}`
+    : `Bulan ${p.period_month}/${p.period_year}`;
+  return `Payroll ${cycle} · ${range}`;
+}
+
+function renderPayrollCards(list) {
+  const rows = _hrPayrolls.filter(p => hrStatusOk(p.status) && hrMatch(hrPayrollLabel(p)));
+
   if (!_hrPayrolls.length) {
-    body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada rekap periode payroll. Klik tombol "Hitung Payroll" untuk memulai penggajian.</div>';
-    return;
+    return hrEmpty(list, 'Belum ada periode payroll.',
+      can('hr:payroll_process')
+        ? '<button class="btn btn-acc" onclick="openPayrollCalcModal()">Hitung Payroll Pertama</button>' : '');
   }
-  body.innerHTML = `
-    <div style="padding:12px 16px">
-      ${_hrPayrolls.map(p => {
-        const cycleLabel = p.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan';
-        const range = p.period_start && p.period_end
-          ? `${esc(p.period_start)} s/d ${esc(p.period_end)}`
-          : `Bulan ${p.period_month} / ${p.period_year}`;
-        const jurnalNote = p.je_id
-          ? '<span style="font-size:11px;color:var(--success)">✓ terjurnal</span>'
-          : '<span style="font-size:11px;color:var(--danger)">⚠ belum terjurnal</span>';
+  if (!rows.length) return hrEmpty(list, 'Tidak ada periode yang cocok dengan filter.');
+
+  list.innerHTML = `
+    ${hrCountLine(rows.length, _hrPayrolls.length, 'periode')}
+    <div class="hr-pay-list">
+      ${rows.map(p => {
+        const open = _hrOpenPayroll === p.id;
+        const jurnal = p.je_id
+          ? '<span class="hr-jurnal-ok">✓ terjurnal</span>'
+          : '<span class="hr-jurnal-none">⚠ belum terjurnal</span>';
         return `
-        <div class="card" style="padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-          <div style="min-width:0">
-            <div style="font-weight:700;font-size:15px;color:var(--text1)">Payroll ${cycleLabel} — ${range}</div>
-            <div style="font-size:12px;color:var(--text3);margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              ${hrStatusBadge(p.status)} ${jurnalNote}
-              ${p.paid_at ? `<span style="font-size:11px">dibayar ${esc(String(p.paid_at).slice(0, 10))}</span>` : ''}
+        <div class="hr-pay-card">
+          <div class="hr-pay-head" onclick="toggleHrPayroll('${p.id}')">
+            <div class="u-min0">
+              <div class="hr-pay-title">${esc(hrPayrollLabel(p))}</div>
+              <div class="hr-pay-meta">
+                ${hrStatusBadge(p.status)} ${jurnal}
+                ${p.paid_at ? `<span>dibayar ${hrDate(p.paid_at)}</span>` : ''}
+                <span class="hr-pay-caret">${open ? '▲ tutup rincian' : '▼ lihat slip gaji'}</span>
+              </div>
+            </div>
+            <div class="hr-pay-right">
+              <div class="hr-pay-amount">${idr(p.total_amount)}</div>
+              ${p.status === 'finalized' && can('hr:payroll_process')
+                ? `<button class="btn btn-sm btn-acc" onclick="event.stopPropagation();payPayroll('${p.id}')">Bayar</button>`
+                : ''}
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:12px">
-            <div style="font-size:18px;font-weight:800;color:var(--accent)">${idr(p.total_amount)}</div>
-            ${p.status === 'finalized' && can('hr:payroll_process')
-              ? `<button class="btn btn-sm btn-acc" onclick="payPayroll('${p.id}')">Bayar</button>`
-              : ''}
-          </div>
+          ${open ? `<div class="hr-pay-body">${renderPayrollSlips(p)}</div>` : ''}
         </div>`;
       }).join('')}
     </div>
   `;
 }
 
-// ── TAB 3: CUTI & IZIN ──
-function renderLeavesTable(body) {
-  if (!_hrLeaves.length) {
-    body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada riwayat pengajuan cuti/izin.</div>';
-    return;
+function toggleHrPayroll(id) {
+  _hrOpenPayroll = _hrOpenPayroll === id ? null : id;
+  renderHrList();
+}
+
+/** Rincian per karyawan — inilah slip gajinya */
+function renderPayrollSlips(p) {
+  const items = Array.isArray(p.payroll_items) ? p.payroll_items : [];
+  if (!items.length) {
+    return '<div class="hr-empty"><div class="hr-empty-txt">Rincian slip tidak tersedia untuk periode ini.</div></div>';
   }
-  body.innerHTML = `
+
+  return items.map(it => {
+    const potongAbsen = Number(it.attendance_deduction) || 0;
+    const potongKasbon = Number(it.loan_deduction) || 0;
+    const lembur = Number(it.overtime_pay) || 0;
+    const insentif = Number(it.spk_incentives) || 0;
+
+    const baris = [
+      ['Gaji pokok', idr(it.basic_salary), false],
+      ['Tunjangan', idr(it.allowance), false],
+    ];
+    if (lembur)   baris.push([`Lembur (${it.overtime_hours || 0} jam)`, idr(lembur), false]);
+    if (insentif) baris.push(['Insentif SPK', idr(insentif), false]);
+    if (potongAbsen)  baris.push([`Potongan absen (${it.absent_days || 0} hari)`, '-' + idr(potongAbsen), true]);
+    if (potongKasbon) baris.push(['Potongan kasbon', '-' + idr(potongKasbon), true]);
+
+    const kehadiran = it.expected_workdays
+      ? `hadir ${it.present_days || 0}/${it.expected_workdays} hari kerja`
+      : '';
+
+    return `
+      <div class="hr-slip-head">
+        <div>
+          <div class="hr-slip-name">${esc(it.app_users?.nama || 'Karyawan')}</div>
+          ${kehadiran ? `<div class="hr-cell-sub">${kehadiran}</div>` : ''}
+        </div>
+        <div class="hr-slip-net">${idr(it.net_salary)}</div>
+      </div>
+      <div class="hr-slip-grid">
+        ${baris.map(([lbl, val, neg]) => `
+          <div class="hr-slip-lbl">${esc(lbl)}</div>
+          <div class="hr-slip-val ${neg ? 'neg' : ''}">${val}</div>
+        `).join('')}
+        <div class="hr-slip-sep"></div>
+        <div class="hr-slip-lbl hr-slip-total">Gaji bersih</div>
+        <div class="hr-slip-val hr-slip-total">${idr(it.net_salary)}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── TAB 3: CUTI & IZIN ────────────────────────────────────────────────────
+
+function renderLeavesTable(list) {
+  const canManage = can('hr:leave_manage');
+  const rows = _hrLeaves.filter(l => hrStatusOk(l.status) && hrMatch(l.app_users?.nama));
+
+  if (!_hrLeaves.length) return hrEmpty(list, 'Belum ada riwayat pengajuan cuti atau izin.',
+    '<button class="btn btn-acc" onclick="openAddLeaveModal()">Ajukan Cuti / Izin</button>');
+  if (!rows.length) return hrEmpty(list, 'Tidak ada pengajuan yang cocok dengan filter.');
+
+  list.innerHTML = `
+    ${hrCountLine(rows.length, _hrLeaves.length, 'pengajuan')}
     <div class="tw">
       <table>
         <thead>
           <tr>
             <th>Karyawan</th>
-            <th>Tipe Cuti</th>
+            <th>Jenis</th>
             <th>Tanggal</th>
             <th>Alasan</th>
             <th>Status</th>
@@ -264,18 +483,25 @@ function renderLeavesTable(body) {
           </tr>
         </thead>
         <tbody>
-          ${_hrLeaves.map(l => `
+          ${rows.map(l => `
             <tr>
               <td class="tdn">${esc(l.app_users?.nama || 'Karyawan')}</td>
-              <td><span class="badge" style="color:var(--accent2);background:var(--accent2-soft)">${esc(l.leave_type)}</span></td>
-              <td>${esc(l.start_date)} s/d ${esc(l.end_date)} (${l.duration_days} hari)</td>
-              <td>${esc(l.reason || '—')}</td>
+              <td><span class="badge u-accent2">${esc(hrLabel(HR_LEAVE_TYPE, l.leave_type))}</span></td>
+              <td>
+                ${hrDate(l.start_date)} – ${hrDate(l.end_date)}
+                <div class="hr-cell-sub">${l.duration_days} hari</div>
+              </td>
+              <td>
+                ${esc(l.reason || '—')}
+                ${l.rejection_note ? `<div class="hr-cell-sub hr-cell-neg">Ditolak: ${esc(l.rejection_note)}</div>` : ''}
+              </td>
               <td>${hrStatusBadge(l.status)}</td>
               <td class="tdr">
-                ${l.status==='pending' && can('hr:leave_manage') ? `
-                  <button class="btn btn-sm btn-acc" onclick="approveLeave('${l.id}', 'approved')">Approve</button>
-                  <button class="btn btn-sm btn-ghost" onclick="approveLeave('${l.id}', 'rejected')">Reject</button>
-                ` : '—'}
+                ${l.status === 'pending' && canManage ? `
+                  <div class="hr-row-actions">
+                    <button class="btn btn-sm btn-acc" onclick="approveLeave('${l.id}')">Setujui</button>
+                    <button class="btn btn-sm btn-ghost" onclick="openRejectModal('leave','${l.id}')">Tolak</button>
+                  </div>` : '—'}
               </td>
             </tr>
           `).join('')}
@@ -285,13 +511,19 @@ function renderLeavesTable(body) {
   `;
 }
 
-// ── TAB 4: SPKL LEMBUR ──
-function renderOvertimeTable(body) {
-  if (!_hrOvertimes.length) {
-    body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada riwayat pengajuan lembur SPKL.</div>';
-    return;
-  }
-  body.innerHTML = `
+// ── TAB 4: SPKL LEMBUR ────────────────────────────────────────────────────
+
+function renderOvertimeTable(list) {
+  const canManage = can('hr:overtime_manage');
+  const rows = _hrOvertimes.filter(o => hrStatusOk(o.status) &&
+    (hrMatch(o.app_users?.nama) || hrMatch(o.orders?.nomor_order)));
+
+  if (!_hrOvertimes.length) return hrEmpty(list, 'Belum ada riwayat pengajuan lembur SPKL.',
+    '<button class="btn btn-acc" onclick="openAddOvertimeModal()">Ajukan SPKL Lembur</button>');
+  if (!rows.length) return hrEmpty(list, 'Tidak ada pengajuan yang cocok dengan filter.');
+
+  list.innerHTML = `
+    ${hrCountLine(rows.length, _hrOvertimes.length, 'pengajuan')}
     <div class="tw">
       <table>
         <thead>
@@ -306,19 +538,23 @@ function renderOvertimeTable(body) {
           </tr>
         </thead>
         <tbody>
-          ${_hrOvertimes.map(o => `
+          ${rows.map(o => `
             <tr>
               <td class="tdn">${esc(o.app_users?.nama || 'Karyawan')}</td>
               <td>${esc(o.orders?.nomor_order || 'Umum')}</td>
-              <td>${esc(o.date)}</td>
-              <td class="tdr">${o.duration_hours} Jam</td>
-              <td>${esc(o.reason || '—')}</td>
+              <td>${hrDate(o.date)}</td>
+              <td class="tdr">${o.duration_hours} jam</td>
+              <td>
+                ${esc(o.reason || '—')}
+                ${o.rejection_note ? `<div class="hr-cell-sub hr-cell-neg">Ditolak: ${esc(o.rejection_note)}</div>` : ''}
+              </td>
               <td>${hrStatusBadge(o.status)}</td>
               <td class="tdr">
-                ${o.status==='pending' && can('hr:overtime_manage') ? `
-                  <button class="btn btn-sm btn-acc" onclick="approveOvertime('${o.id}', 'approved')">Approve</button>
-                  <button class="btn btn-sm btn-ghost" onclick="approveOvertime('${o.id}', 'rejected')">Reject</button>
-                ` : '—'}
+                ${o.status === 'pending' && canManage ? `
+                  <div class="hr-row-actions">
+                    <button class="btn btn-sm btn-acc" onclick="approveOvertime('${o.id}')">Setujui</button>
+                    <button class="btn btn-sm btn-ghost" onclick="openRejectModal('overtime','${o.id}')">Tolak</button>
+                  </div>` : '—'}
               </td>
             </tr>
           `).join('')}
@@ -328,13 +564,17 @@ function renderOvertimeTable(body) {
   `;
 }
 
-// ── TAB 5: KASBON ──
-function renderLoansTable(body) {
-  if (!_hrLoans.length) {
-    body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada data kasbon karyawan.</div>';
-    return;
-  }
-  body.innerHTML = `
+// ── TAB 5: KASBON ─────────────────────────────────────────────────────────
+
+function renderLoansTable(list) {
+  const rows = _hrLoans.filter(l => hrStatusOk(l.status) && hrMatch(l.app_users?.nama));
+
+  if (!_hrLoans.length) return hrEmpty(list, 'Belum ada data kasbon karyawan.',
+    can('hr:loan_manage') ? '<button class="btn btn-acc" onclick="openAddLoanModal()">Buat Kasbon</button>' : '');
+  if (!rows.length) return hrEmpty(list, 'Tidak ada kasbon yang cocok dengan filter.');
+
+  list.innerHTML = `
+    ${hrCountLine(rows.length, _hrLoans.length, 'kasbon')}
     <div class="tw">
       <table>
         <thead>
@@ -342,107 +582,183 @@ function renderLoansTable(body) {
             <th>Karyawan</th>
             <th class="tdr">Total Kasbon</th>
             <th class="tdr">Potongan / Bln</th>
+            <th class="tdr">Sudah Dibayar</th>
             <th class="tdr">Sisa Pinjaman</th>
             <th>Status</th>
           </tr>
         </thead>
         <tbody>
-          ${_hrLoans.map(l => `
+          ${rows.map(l => {
+            const total = Number(l.total_amount) || 0;
+            const sisa  = Number(l.remaining_amount) || 0;
+            return `
             <tr>
-              <td class="tdn">${esc(l.app_users?.nama || 'Karyawan')}</td>
-              <td class="tdr">${idr(l.total_amount)}</td>
-              <td class="tdr">${idr(l.monthly_deduction)} / bln</td>
-              <td class="tdr" style="font-weight:700;color:var(--danger)">${idr(l.remaining_amount)}</td>
+              <td class="tdn">
+                ${esc(l.app_users?.nama || 'Karyawan')}
+                ${l.notes ? `<div class="hr-cell-sub">${esc(l.notes)}</div>` : ''}
+              </td>
+              <td class="tdr">${idr(total)}</td>
+              <td class="tdr">${idr(l.monthly_deduction)}</td>
+              <td class="tdr">${idr(total - sisa)}</td>
+              <td class="tdr u-fw700 ${sisa > 0 ? 'hr-cell-neg' : 'hr-cell-mut'}">${idr(sisa)}</td>
               <td>${hrStatusBadge(l.status)}</td>
-            </tr>
-          `).join('')}
+            </tr>`;
+          }).join('')}
         </tbody>
       </table>
     </div>
   `;
 }
 
-// ── MODAL HANDLERS ──
+// ── MODAL: KARYAWAN (tambah + edit) ───────────────────────────────────────
 
-async function openAddEmployeeModal() {
+function openEmployeeModal(empId = null) {
+  const emp = empId ? _hrEmployees.find(e => e.id === empId) : null;
   const users = typeof USERS !== 'undefined' ? USERS : [];
-  const options = users.map(u => `<option value="${u.id}">${esc(u.nama || u.email)} (${esc(u.role || '-')})</option>`).join('');
+
+  // Satu akun hanya boleh punya satu profil — akun yang sudah terpakai
+  // disembunyikan supaya tidak menabrak UNIQUE(user_id) di DB.
+  const terpakai = new Set(_hrEmployees.map(e => e.user_id));
+  const pilihan = users.filter(u => !terpakai.has(u.id) || u.id === emp?.user_id);
+  const options = pilihan.map(u =>
+    `<option value="${u.id}" ${emp?.user_id === u.id ? 'selected' : ''}>${esc(u.nama || u.email)} (${esc(u.role || '-')})</option>`
+  ).join('');
+
+  const sel = (v, cur) => (v === cur ? 'selected' : '');
+  const val = (v) => esc(v ?? '');
 
   const html = `
     <div class="mhd">
-      <div class="mtitle">Tambah Data Profil Karyawan</div>
+      <div class="mtitle">${emp ? 'Edit Data Karyawan' : 'Tambah Data Profil Karyawan'}</div>
       <button class="mcls" onclick="cModal('m-hr-emp')">✕</button>
     </div>
-    <form style="padding:16px" onsubmit="submitEmployeeForm(event)">
-      <div class="form-row" style="margin-bottom:12px">
+    <form class="hr-form" onsubmit="submitEmployeeForm(event, ${emp ? `'${emp.id}'` : 'null'})">
+
+      <div class="hr-section">Identitas</div>
+      <div class="hr-form-row">
         <label class="lbl">Akun User Karyawan</label>
-        <select id="hr-emp-user" class="inp" required>${options}</select>
+        <select id="hr-emp-user" class="inp" ${emp ? 'disabled' : 'required'}>${options}</select>
+        ${emp ? '<div class="hr-hint">Akun tidak bisa dipindah setelah profil dibuat.</div>' : ''}
+        ${!emp && !pilihan.length ? '<div class="hr-hint">Semua akun sudah punya profil karyawan.</div>' : ''}
       </div>
-      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="hr-form-grid">
         <div>
           <label class="lbl">NIK Karyawan</label>
-          <input type="text" id="hr-emp-nik" class="inp" placeholder="Contoh: K-2026-001" required>
+          <input type="text" id="hr-emp-nik" class="inp" placeholder="K-2026-001" value="${val(emp?.nik)}" required>
         </div>
         <div>
           <label class="lbl">No. KTP</label>
-          <input type="text" id="hr-emp-ktp" class="inp" placeholder="3515...">
+          <input type="text" id="hr-emp-ktp" class="inp" placeholder="3515..." value="${val(emp?.ktp_no)}">
         </div>
       </div>
-      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="hr-form-row">
+        <label class="lbl">Alamat</label>
+        <input type="text" id="hr-emp-address" class="inp" placeholder="Alamat domisili" value="${val(emp?.address)}">
+      </div>
+      <div class="hr-form-row">
+        <label class="lbl">Kontak Darurat</label>
+        <input type="text" id="hr-emp-emergency" class="inp" placeholder="Nama & nomor yang bisa dihubungi" value="${val(emp?.emergency_contact)}">
+      </div>
+
+      <div class="hr-section">Kepegawaian</div>
+      <div class="hr-form-grid">
         <div>
-          <label class="lbl">Gaji Pokok (Rp)</label>
-          <input type="number" id="hr-emp-basic" class="inp" placeholder="0" required>
+          <label class="lbl">Status Kerja</label>
+          <select id="hr-emp-status" class="inp">
+            <option value="permanent" ${sel('permanent', emp?.employment_status)}>Tetap</option>
+            <option value="contract"  ${sel('contract',  emp?.employment_status)}>Kontrak</option>
+            <option value="freelance" ${sel('freelance', emp?.employment_status)}>Freelance</option>
+            <option value="intern"    ${sel('intern',    emp?.employment_status)}>Magang</option>
+          </select>
         </div>
         <div>
-          <label class="lbl">Tunjangan Bulanan (Rp)</label>
-          <input type="number" id="hr-emp-allowance" class="inp" placeholder="0">
+          <label class="lbl">Kuota Cuti (hari/tahun)</label>
+          <input type="number" id="hr-emp-quota" class="inp" min="0" value="${emp?.leave_quota ?? 12}">
         </div>
       </div>
-      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="hr-form-grid">
+        <div>
+          <label class="lbl">Tanggal Masuk</label>
+          <input type="date" id="hr-emp-join" class="inp" value="${val(emp?.join_date)}">
+        </div>
+        <div>
+          <label class="lbl">Kontrak Berakhir</label>
+          <input type="date" id="hr-emp-contract-end" class="inp" value="${val(emp?.contract_end_date)}">
+          <div class="hr-hint">Kosongkan untuk karyawan tetap.</div>
+        </div>
+      </div>
+
+      <div class="hr-section">Gaji & Pembayaran</div>
+      <div class="hr-form-grid">
+        <div>
+          <label class="lbl">Gaji Pokok (Rp/bulan)</label>
+          <input type="number" id="hr-emp-basic" class="inp" min="0" placeholder="0" value="${emp?.basic_salary ?? ''}" required>
+        </div>
+        <div>
+          <label class="lbl">Tunjangan (Rp/bulan)</label>
+          <input type="number" id="hr-emp-allowance" class="inp" min="0" placeholder="0" value="${emp?.allowance ?? ''}">
+        </div>
+      </div>
+      <div class="hr-form-row">
+        <label class="lbl">Siklus Bayar</label>
+        <select id="hr-emp-cycle" class="inp">
+          <option value="monthly" ${sel('monthly', emp?.pay_cycle)}>Bulanan — dibayar tanggal 25</option>
+          <option value="weekly"  ${sel('weekly',  emp?.pay_cycle)}>Mingguan — dibayar tiap Sabtu</option>
+        </select>
+        <div class="hr-hint">
+          Nominal di atas tetap diisi angka BULANAN. Untuk siklus mingguan, sistem membaginya sesuai jumlah hari kerja dalam periode.
+        </div>
+      </div>
+      <div class="hr-form-grid">
         <div>
           <label class="lbl">Nama Bank</label>
-          <input type="text" id="hr-emp-bank-name" class="inp" placeholder="BCA / Mandiri / BRI">
+          <input type="text" id="hr-emp-bank-name" class="inp" placeholder="BCA / Mandiri / BRI" value="${val(emp?.bank_name)}">
         </div>
         <div>
           <label class="lbl">No. Rekening</label>
-          <input type="text" id="hr-emp-bank-acc" class="inp" placeholder="1234567890">
+          <input type="text" id="hr-emp-bank-acc" class="inp" placeholder="1234567890" value="${val(emp?.bank_account)}">
         </div>
       </div>
-      <div class="form-row" style="margin-bottom:12px">
-        <label class="lbl">Siklus Bayar</label>
-        <select id="hr-emp-cycle" class="inp">
-          <option value="monthly">Bulanan — dibayar tanggal 25</option>
-          <option value="weekly">Mingguan — dibayar tiap Sabtu</option>
-        </select>
-        <div style="font-size:11px;color:var(--text3);margin-top:6px">
-          Gaji pokok & tunjangan tetap diisi nominal BULANAN. Untuk siklus mingguan, sistem membaginya sesuai jumlah hari kerja dalam periode.
-        </div>
-      </div>
-      <div style="text-align:right;margin-top:16px">
+
+      <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-emp')">Batal</button>
-        <button type="submit" class="btn btn-acc">Simpan Data</button>
+        <button type="submit" class="btn btn-acc">${emp ? 'Simpan Perubahan' : 'Simpan Data'}</button>
       </div>
     </form>
   `;
-  createOrShowModal('m-hr-emp', html);
+  createOrShowModal('m-hr-emp', html, 'max-width:640px');
 }
 
-async function submitEmployeeForm(ev) {
+async function submitEmployeeForm(ev, empId) {
   ev.preventDefault();
+  const g = (id) => document.getElementById(id)?.value ?? '';
+
   const payload = {
-    user_id: document.getElementById('hr-emp-user').value,
-    nik: document.getElementById('hr-emp-nik').value,
-    ktp_no: document.getElementById('hr-emp-ktp').value,
-    basic_salary: Number(document.getElementById('hr-emp-basic').value) || 0,
-    allowance: Number(document.getElementById('hr-emp-allowance').value) || 0,
-    bank_name: document.getElementById('hr-emp-bank-name').value,
-    bank_account: document.getElementById('hr-emp-bank-acc').value,
-    pay_cycle: document.getElementById('hr-emp-cycle')?.value || 'monthly',
-    employment_status: 'permanent',
+    nik: g('hr-emp-nik'),
+    ktp_no: g('hr-emp-ktp'),
+    address: g('hr-emp-address'),
+    emergency_contact: g('hr-emp-emergency'),
+    employment_status: g('hr-emp-status'),
+    leave_quota: Number(g('hr-emp-quota')) || 0,
+    join_date: g('hr-emp-join'),
+    contract_end_date: g('hr-emp-contract-end'),
+    basic_salary: Number(g('hr-emp-basic')) || 0,
+    allowance: Number(g('hr-emp-allowance')) || 0,
+    pay_cycle: g('hr-emp-cycle'),
+    bank_name: g('hr-emp-bank-name'),
+    bank_account: g('hr-emp-bank-acc'),
   };
+
   try {
-    await api('POST', '/hr/employees', payload);
-    toast('Profil karyawan berhasil disimpan', 'success');
+    if (empId) {
+      await api('PUT', `/hr/employees/${empId}`, payload);
+      toast('Data karyawan diperbarui', 'success');
+    } else {
+      payload.user_id = g('hr-emp-user');
+      if (!payload.user_id) { toast('Pilih akun user karyawan dulu', 'error'); return; }
+      await api('POST', '/hr/employees', payload);
+      toast('Profil karyawan berhasil disimpan', 'success');
+    }
     cModal('m-hr-emp');
     initHr();
   } catch (e) {
@@ -450,37 +766,52 @@ async function submitEmployeeForm(ev) {
   }
 }
 
+// ── MODAL: CUTI ───────────────────────────────────────────────────────────
+
 function openAddLeaveModal() {
+  // Kuota diambil dari profil sendiri kalau ada — mengajukan cuti tanpa tahu
+  // sisa jatahnya adalah cara tercepat membuat saldo cuti jadi minus.
+  const me = _hrEmployees.find(e => e.user_id === hrMe());
+  const sisa = me ? (Number(me.leave_quota) || 0) : null;
+  const quotaHtml = sisa === null ? '' : `
+    <div class="hr-quota">
+      <span>Sisa kuota cuti tahunan kamu</span>
+      <span class="hr-quota-num ${sisa <= 2 ? 'low' : ''}">${sisa} hari</span>
+    </div>`;
+
   const html = `
     <div class="mhd">
       <div class="mtitle">Form Pengajuan Cuti / Izin</div>
       <button class="mcls" onclick="cModal('m-hr-leave')">✕</button>
     </div>
-    <form style="padding:16px" onsubmit="submitLeaveForm(event)">
-      <div class="form-row" style="margin-bottom:12px">
+    <form class="hr-form" onsubmit="submitLeaveForm(event)">
+      ${quotaHtml}
+      <div class="hr-form-row">
         <label class="lbl">Jenis Cuti / Izin</label>
-        <select id="hr-leave-type" class="inp" required>
-          <option value="annual">Cuti Tahunan</option>
-          <option value="sick">Izin Sakit (Surat Dokter)</option>
+        <select id="hr-leave-type" class="inp" required onchange="onLeaveTypeChange()">
+          <option value="annual">Cuti Tahunan (memotong kuota)</option>
+          <option value="sick">Izin Sakit (surat dokter)</option>
           <option value="permission">Izin Keperluan Pribadi</option>
-          <option value="unpaid">Cuti Di Luar Tanggungan (Unpaid)</option>
+          <option value="unpaid">Cuti Di Luar Tanggungan (tanpa gaji)</option>
         </select>
+        <div class="hr-hint" id="hr-leave-hint">Kuota cuti tahunan berkurang saat pengajuan disetujui.</div>
       </div>
-      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="hr-form-grid">
         <div>
           <label class="lbl">Tanggal Mulai</label>
-          <input type="date" id="hr-leave-start" class="inp" required>
+          <input type="date" id="hr-leave-start" class="inp" required onchange="onLeaveDateChange()">
         </div>
         <div>
           <label class="lbl">Tanggal Selesai</label>
-          <input type="date" id="hr-leave-end" class="inp" required>
+          <input type="date" id="hr-leave-end" class="inp" required onchange="onLeaveDateChange()">
         </div>
       </div>
-      <div class="form-row" style="margin-bottom:12px">
+      <div class="hr-hint" id="hr-leave-dur">Pilih tanggal untuk menghitung durasi.</div>
+      <div class="hr-form-row">
         <label class="lbl">Alasan / Catatan</label>
         <textarea id="hr-leave-reason" class="inp" rows="3" placeholder="Tuliskan keterangan..." required></textarea>
       </div>
-      <div style="text-align:right;margin-top:16px">
+      <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-leave')">Batal</button>
         <button type="submit" class="btn btn-acc">Kirim Pengajuan</button>
       </div>
@@ -489,20 +820,52 @@ function openAddLeaveModal() {
   createOrShowModal('m-hr-leave', html);
 }
 
+function hrLeaveDuration() {
+  const s = document.getElementById('hr-leave-start')?.value;
+  const e = document.getElementById('hr-leave-end')?.value;
+  if (!s || !e) return 0;
+  const d = Math.round((new Date(e + 'T12:00:00') - new Date(s + 'T12:00:00')) / 86400000) + 1;
+  return d > 0 ? d : 0;
+}
+
+function onLeaveDateChange() {
+  const el = document.getElementById('hr-leave-dur');
+  if (!el) return;
+  const d = hrLeaveDuration();
+  if (!d) { el.textContent = 'Tanggal selesai tidak boleh sebelum tanggal mulai.'; return; }
+
+  const me = _hrEmployees.find(x => x.user_id === hrMe());
+  const sisa = me ? (Number(me.leave_quota) || 0) : null;
+  const tipe = document.getElementById('hr-leave-type')?.value;
+  const lebih = (tipe === 'annual' && sisa !== null && d > sisa)
+    ? ` — melebihi sisa kuota (${sisa} hari), saldo akan minus`
+    : '';
+  el.textContent = `Durasi: ${d} hari${lebih}`;
+}
+
+function onLeaveTypeChange() {
+  const hint = document.getElementById('hr-leave-hint');
+  const tipe = document.getElementById('hr-leave-type')?.value;
+  if (hint) {
+    hint.textContent = tipe === 'annual'
+      ? 'Kuota cuti tahunan berkurang saat pengajuan disetujui.'
+      : tipe === 'unpaid'
+        ? 'Tidak memotong kuota, tapi hari ini dihitung sebagai potongan gaji.'
+        : 'Tidak memotong kuota cuti dan tidak memotong gaji.';
+  }
+  onLeaveDateChange();
+}
+
 async function submitLeaveForm(ev) {
   ev.preventDefault();
-  const start = document.getElementById('hr-leave-start').value;
-  const end = document.getElementById('hr-leave-end').value;
-  const d1 = new Date(start);
-  const d2 = new Date(end);
-  const diffTime = Math.abs(d2 - d1);
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+  const d = hrLeaveDuration();
+  if (!d) { toast('Tanggal selesai tidak boleh sebelum tanggal mulai', 'error'); return; }
 
   const payload = {
     leave_type: document.getElementById('hr-leave-type').value,
-    start_date: start,
-    end_date: end,
-    duration_days: diffDays > 0 ? diffDays : 1,
+    start_date: document.getElementById('hr-leave-start').value,
+    end_date: document.getElementById('hr-leave-end').value,
+    duration_days: d,
     reason: document.getElementById('hr-leave-reason').value,
   };
   try {
@@ -515,28 +878,31 @@ async function submitLeaveForm(ev) {
   }
 }
 
+// ── MODAL: LEMBUR ─────────────────────────────────────────────────────────
+
 function openAddOvertimeModal() {
   const html = `
     <div class="mhd">
-      <div class="mtitle">Form SPKL Lembur (Surat Perintah Kerja Lembur)</div>
+      <div class="mtitle">Form SPKL Lembur</div>
       <button class="mcls" onclick="cModal('m-hr-ot')">✕</button>
     </div>
-    <form style="padding:16px" onsubmit="submitOvertimeForm(event)">
-      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+    <form class="hr-form" onsubmit="submitOvertimeForm(event)">
+      <div class="hr-form-grid">
         <div>
           <label class="lbl">Tanggal Lembur</label>
           <input type="date" id="hr-ot-date" class="inp" required>
         </div>
         <div>
-          <label class="lbl">Durasi Lembur (Jam)</label>
-          <input type="number" step="0.5" id="hr-ot-hours" class="inp" placeholder="2" required>
+          <label class="lbl">Durasi Lembur (jam)</label>
+          <input type="number" step="0.5" min="0.5" id="hr-ot-hours" class="inp" placeholder="2" required>
         </div>
       </div>
-      <div class="form-row" style="margin-bottom:12px">
-        <label class="lbl">Alasan / Pekerjaan Lembur SPK</label>
+      <div class="hr-form-row">
+        <label class="lbl">Alasan / Pekerjaan Lembur</label>
         <textarea id="hr-ot-reason" class="inp" rows="3" placeholder="Pengejaran deadline neonbox / cetakan..." required></textarea>
       </div>
-      <div style="text-align:right;margin-top:16px">
+      <div class="hr-hint">Lembur menambah gaji hanya setelah disetujui, dan ikut terhitung di periode payroll yang memuat tanggalnya.</div>
+      <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-ot')">Batal</button>
         <button type="submit" class="btn btn-acc">Kirim SPKL</button>
       </div>
@@ -562,6 +928,8 @@ async function submitOvertimeForm(ev) {
   }
 }
 
+// ── MODAL: KASBON ─────────────────────────────────────────────────────────
+
 function openAddLoanModal() {
   const users = typeof USERS !== 'undefined' ? USERS : [];
   const options = users.map(u => `<option value="${u.id}">${esc(u.nama || u.email)}</option>`).join('');
@@ -571,26 +939,27 @@ function openAddLoanModal() {
       <div class="mtitle">Form Pengajuan Kasbon Karyawan</div>
       <button class="mcls" onclick="cModal('m-hr-loan')">✕</button>
     </div>
-    <form style="padding:16px" onsubmit="submitLoanForm(event)">
-      <div class="form-row" style="margin-bottom:12px">
+    <form class="hr-form" onsubmit="submitLoanForm(event)">
+      <div class="hr-form-row">
         <label class="lbl">Karyawan Pemohon</label>
         <select id="hr-loan-user" class="inp" required>${options}</select>
       </div>
-      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="hr-form-grid">
         <div>
           <label class="lbl">Total Kasbon (Rp)</label>
-          <input type="number" id="hr-loan-total" class="inp" placeholder="500000" required>
+          <input type="number" id="hr-loan-total" class="inp" min="1" placeholder="500000" required>
         </div>
         <div>
           <label class="lbl">Potongan Per Bulan (Rp)</label>
-          <input type="number" id="hr-loan-deduct" class="inp" placeholder="250000" required>
+          <input type="number" id="hr-loan-deduct" class="inp" min="1" placeholder="250000" required>
         </div>
       </div>
-      <div class="form-row" style="margin-bottom:12px">
+      <div class="hr-form-row">
         <label class="lbl">Keperluan / Keterangan</label>
         <input type="text" id="hr-loan-notes" class="inp" placeholder="Pinjaman darurat...">
       </div>
-      <div style="text-align:right;margin-top:16px">
+      <div class="hr-hint">Menyimpan kasbon langsung mencatat uang keluar dari kas dan membentuk piutang atas nama karyawan.</div>
+      <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-loan')">Batal</button>
         <button type="submit" class="btn btn-acc">Simpan Kasbon</button>
       </div>
@@ -608,8 +977,9 @@ async function submitLoanForm(ev) {
     notes: document.getElementById('hr-loan-notes').value,
   };
   try {
-    await api('POST', '/hr/loans', payload);
-    toast('Kasbon berhasil disimpan', 'success');
+    const res = await api('POST', '/hr/loans', payload);
+    if (res?.warnings?.length) toast(res.warnings[0], 'info');
+    else toast('Kasbon tersimpan & tercatat di jurnal', 'success');
     cModal('m-hr-loan');
     initHr();
   } catch (e) {
@@ -617,8 +987,72 @@ async function submitLoanForm(ev) {
   }
 }
 
-// Sabtu terakhir yang sudah lewat (atau hari ini kalau hari ini Sabtu) —
-// default periode mingguan, karena hari bayar mingguan jatuh tiap Sabtu.
+// ── PERSETUJUAN ───────────────────────────────────────────────────────────
+
+async function approveLeave(id) {
+  try {
+    const res = await api('PUT', `/hr/leaves/${id}`, { status: 'approved' });
+    if (res?.warnings?.length) toast(res.warnings[0], 'info');
+    else toast('Pengajuan cuti disetujui', 'success');
+    initHr();
+  } catch (e) {
+    toast('Gagal update cuti: ' + e.message, 'error');
+  }
+}
+
+async function approveOvertime(id) {
+  try {
+    await api('PUT', `/hr/overtime/${id}`, { status: 'approved' });
+    toast('SPKL lembur disetujui', 'success');
+    initHr();
+  } catch (e) {
+    toast('Gagal update SPKL: ' + e.message, 'error');
+  }
+}
+
+/** Penolakan selalu disertai alasan — status merah tanpa keterangan
+    memaksa karyawan bertanya lisan, dan jejaknya hilang. */
+function openRejectModal(kind, id) {
+  const label = kind === 'leave' ? 'Pengajuan Cuti' : 'SPKL Lembur';
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Tolak ${label}</div>
+      <button class="mcls" onclick="cModal('m-hr-reject')">✕</button>
+    </div>
+    <form class="hr-form" onsubmit="submitReject(event,'${kind}','${id}')">
+      <div class="hr-form-row">
+        <label class="lbl">Alasan Penolakan</label>
+        <textarea id="hr-reject-note" class="inp" rows="3"
+          placeholder="Contoh: bentrok dengan deadline order INV-..., ajukan ulang minggu depan" required></textarea>
+        <div class="hr-hint">Alasan ini ditampilkan ke karyawan pada daftar pengajuannya.</div>
+      </div>
+      <div class="hr-foot">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-reject')">Batal</button>
+        <button type="submit" class="btn btn-acc">Tolak Pengajuan</button>
+      </div>
+    </form>
+  `;
+  createOrShowModal('m-hr-reject', html);
+}
+
+async function submitReject(ev, kind, id) {
+  ev.preventDefault();
+  const note = document.getElementById('hr-reject-note').value.trim();
+  if (!note) { toast('Alasan penolakan wajib diisi', 'error'); return; }
+  const path = kind === 'leave' ? `/hr/leaves/${id}` : `/hr/overtime/${id}`;
+  try {
+    await api('PUT', path, { status: 'rejected', rejection_note: note });
+    toast('Pengajuan ditolak', 'success');
+    cModal('m-hr-reject');
+    initHr();
+  } catch (e) {
+    toast('Gagal menolak pengajuan: ' + e.message, 'error');
+  }
+}
+
+// ── PAYROLL: HITUNG → FINALISASI → BAYAR ──────────────────────────────────
+
+/** Sabtu terakhir yang sudah lewat — hari bayar siklus mingguan */
 function _lastSaturdayRange() {
   const now = new Date();
   const end = new Date(now);
@@ -635,23 +1069,24 @@ function openPayrollCalcModal() {
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
   const wk = _lastSaturdayRange();
 
+  const nMonthly = _hrEmployees.filter(e => (e.pay_cycle || 'monthly') === 'monthly').length;
+  const nWeekly  = _hrEmployees.filter(e => e.pay_cycle === 'weekly').length;
+
   const html = `
     <div class="mhd">
       <div class="mtitle">Hitung Payroll</div>
       <button class="mcls" onclick="cModal('m-hr-pay-period')">✕</button>
     </div>
-    <form style="padding:16px" onsubmit="submitPayrollCalc(event)">
-      <div class="form-row" style="margin-bottom:12px">
+    <form class="hr-form" onsubmit="submitPayrollCalc(event)">
+      <div class="hr-form-row">
         <label class="lbl">Siklus Bayar</label>
         <select id="hr-pay-cycle" class="inp" onchange="onPayrollCycleChange(this.value)">
-          <option value="monthly">Bulanan (tanggal 25)</option>
-          <option value="weekly">Mingguan (tiap Sabtu)</option>
+          <option value="monthly">Bulanan — ${nMonthly} karyawan</option>
+          <option value="weekly">Mingguan — ${nWeekly} karyawan</option>
         </select>
-        <div style="font-size:11px;color:var(--text3);margin-top:6px">
-          Hanya karyawan dengan siklus bayar yang sama yang ikut terhitung di periode ini.
-        </div>
+        <div class="hr-hint">Hanya karyawan dengan siklus bayar yang sama yang ikut terhitung.</div>
       </div>
-      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="hr-form-grid">
         <div>
           <label class="lbl">Periode Mulai</label>
           <input type="date" id="hr-pay-start" class="inp" value="${monthStart}" required>
@@ -665,7 +1100,7 @@ function openPayrollCalcModal() {
       <input type="hidden" id="hr-pay-wk-end" value="${wk.end}">
       <input type="hidden" id="hr-pay-mo-start" value="${monthStart}">
       <input type="hidden" id="hr-pay-mo-end" value="${monthEnd}">
-      <div style="text-align:right;margin-top:16px">
+      <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-period')">Batal</button>
         <button type="submit" class="btn btn-acc">Hitung</button>
       </div>
@@ -698,27 +1133,27 @@ async function calculatePayroll(period) {
     const res = await api('POST', '/hr/payroll/calculate', period);
     if (!res || !res.items) return;
 
-    const warnHtml = (res.warnings || []).length
-      ? `<div style="background:var(--danger-soft);border:1px solid var(--danger);border-radius:8px;padding:10px 12px;margin-bottom:12px">
-           <div style="font-size:12px;font-weight:700;color:var(--danger);margin-bottom:4px">Perlu diperiksa sebelum finalisasi</div>
-           <ul style="margin:0;padding-left:18px;font-size:11px;color:var(--text2)">
-             ${res.warnings.map(w => `<li>${esc(w)}</li>`).join('')}
-           </ul>
-         </div>`
-      : '';
+    if (!res.items.length) {
+      toast('Tidak ada karyawan dengan siklus bayar tersebut', 'error');
+      return;
+    }
+
+    const warnHtml = (res.warnings || []).length ? `
+      <div class="hr-warn">
+        <div class="hr-warn-title">Perlu diperiksa sebelum finalisasi</div>
+        <ul class="hr-warn-list">${res.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+      </div>` : '';
 
     const html = `
       <div class="mhd">
-        <div class="mtitle">Kalkulasi Payroll ${esc(res.period_start)} s/d ${esc(res.period_end)}</div>
+        <div class="mtitle">Kalkulasi ${hrDate(res.period_start)} – ${hrDate(res.period_end)}</div>
         <button class="mcls" onclick="cModal('m-hr-pay-calc')">✕</button>
       </div>
-      <div style="padding:16px">
+      <div class="hr-form">
         ${warnHtml}
-        <div style="font-size:14px;margin-bottom:4px">Total Gaji Bersih: <strong style="color:var(--accent)">${idr(res.total_amount)}</strong> (${res.items.length} karyawan)</div>
-        <div style="font-size:11px;color:var(--text3);margin-bottom:12px">
-          ${res.expected_workdays} hari kerja · lembur ${idr(res.overtime_rate)}/jam
-        </div>
-        <div class="tw" style="max-height:300px;overflow-y:auto;margin-bottom:16px">
+        <div class="hr-calc-sum">Total gaji bersih: <strong class="u-accent">${idr(res.total_amount)}</strong> untuk ${res.items.length} karyawan</div>
+        <div class="hr-calc-sub">${res.expected_workdays} hari kerja · lembur ${idr(res.overtime_rate)}/jam</div>
+        <div class="tw hr-scroll">
           <table>
             <thead>
               <tr>
@@ -735,22 +1170,25 @@ async function calculatePayroll(period) {
                 <tr>
                   <td class="tdn">
                     <div>${esc(it.nama)}</div>
-                    <div style="font-size:10px;color:var(--text3)">hadir ${it.present_days}/${it.expected_workdays} hari</div>
+                    <div class="hr-cell-sub">hadir ${it.present_days}/${it.expected_workdays} hari</div>
                   </td>
                   <td class="tdr">${idr(it.basic_salary + it.allowance)}</td>
-                  <td class="tdr">${it.overtime_hours ? `${idr(it.overtime_pay)}<div style="font-size:10px;color:var(--text3)">${it.overtime_hours} jam</div>` : '—'}</td>
-                  <td class="tdr" style="color:${it.attendance_deduction ? 'var(--danger)' : 'var(--text3)'}">${it.attendance_deduction ? `-${idr(it.attendance_deduction)}<div style="font-size:10px">${it.absent_days} hari</div>` : '—'}</td>
-                  <td class="tdr" style="color:${it.loan_deduction ? 'var(--danger)' : 'var(--text3)'}">${it.loan_deduction ? `-${idr(it.loan_deduction)}` : '—'}</td>
-                  <td class="tdr" style="font-weight:700">${idr(it.net_salary)}</td>
+                  <td class="tdr">${it.overtime_hours
+                    ? `${idr(it.overtime_pay)}<div class="hr-cell-sub">${it.overtime_hours} jam</div>` : '—'}</td>
+                  <td class="tdr ${it.attendance_deduction ? 'hr-cell-neg' : 'hr-cell-mut'}">${it.attendance_deduction
+                    ? `-${idr(it.attendance_deduction)}<div class="hr-cell-sub">${it.absent_days} hari</div>` : '—'}</td>
+                  <td class="tdr ${it.loan_deduction ? 'hr-cell-neg' : 'hr-cell-mut'}">${it.loan_deduction
+                    ? `-${idr(it.loan_deduction)}` : '—'}</td>
+                  <td class="tdr u-fw700">${idr(it.net_salary)}</td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
         </div>
-        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">
+        <div class="hr-note">
           Finalisasi mengakui beban gaji ke jurnal (5-4001) dan memotong sisa kasbon. Kas baru keluar saat ditekan "Bayar".
         </div>
-        <div style="text-align:right">
+        <div class="hr-foot">
           <button class="btn btn-ghost" onclick="cModal('m-hr-pay-calc')">Batal</button>
           <button class="btn btn-acc" onclick="finalizePayroll('${res.pay_cycle}','${res.period_start}','${res.period_end}')">Finalisasi & Akui Beban</button>
         </div>
@@ -766,12 +1204,10 @@ async function finalizePayroll(pay_cycle, period_start, period_end) {
   try {
     // Angka dihitung ulang di server — payload ini hanya menentukan periodenya.
     const res = await api('POST', '/hr/payroll/finalize', { pay_cycle, period_start, period_end });
-    if (res?.warnings?.length) {
-      toast(`Payroll difinalisasi dengan ${res.warnings.length} catatan`, 'info');
-    } else {
-      toast('Payroll difinalisasi & beban gaji terjurnal', 'success');
-    }
+    if (res?.warnings?.length) toast(`Payroll difinalisasi dengan ${res.warnings.length} catatan`, 'info');
+    else toast('Payroll difinalisasi & beban gaji terjurnal', 'success');
     cModal('m-hr-pay-calc');
+    _hrActiveTab = 'payroll';
     initHr();
   } catch (e) {
     toast('Gagal finalisasi payroll: ' + e.message, 'error');
@@ -779,9 +1215,10 @@ async function finalizePayroll(pay_cycle, period_start, period_end) {
 }
 
 function payPayroll(id) {
+  const p = _hrPayrolls.find(x => x.id === id);
   showConfirm(
     'Bayar Payroll',
-    'Kas/bank akan berkurang dan hutang gaji dilunasi di jurnal. Aksi ini tidak dapat dibatalkan dari halaman ini.',
+    `Kas/bank akan berkurang ${idr(p?.total_amount || 0)} dan hutang gaji dilunasi di jurnal. Aksi ini tidak dapat dibatalkan dari halaman ini.`,
     async () => {
       try {
         await api('POST', `/hr/payroll/${id}/pay`, {});
@@ -795,25 +1232,7 @@ function payPayroll(id) {
   );
 }
 
-async function approveLeave(id, status) {
-  try {
-    await api('PUT', `/hr/leaves/${id}`, { status });
-    toast(`Pengajuan cuti di-${status}`, 'success');
-    initHr();
-  } catch (e) {
-    toast('Gagal update cuti: ' + e.message, 'error');
-  }
-}
-
-async function approveOvertime(id, status) {
-  try {
-    await api('PUT', `/hr/overtime/${id}`, { status });
-    toast(`SPKL lembur di-${status}`, 'success');
-    initHr();
-  } catch (e) {
-    toast('Gagal update SPKL: ' + e.message, 'error');
-  }
-}
+// ── UTIL ──────────────────────────────────────────────────────────────────
 
 function createOrShowModal(id, innerHtml, customStyle = 'max-width:520px') {
   let m = document.getElementById(id);
@@ -830,10 +1249,15 @@ function createOrShowModal(id, innerHtml, customStyle = 'max-width:520px') {
 // Expose globals
 window.initHr = initHr;
 window.switchHrTab = switchHrTab;
-window.openAddEmployeeModal = openAddEmployeeModal;
+window.setHrSearch = setHrSearch;
+window.setHrStatusFilter = setHrStatusFilter;
+window.toggleHrPayroll = toggleHrPayroll;
+window.openEmployeeModal = openEmployeeModal;
 window.submitEmployeeForm = submitEmployeeForm;
 window.openAddLeaveModal = openAddLeaveModal;
 window.submitLeaveForm = submitLeaveForm;
+window.onLeaveDateChange = onLeaveDateChange;
+window.onLeaveTypeChange = onLeaveTypeChange;
 window.openAddOvertimeModal = openAddOvertimeModal;
 window.submitOvertimeForm = submitOvertimeForm;
 window.openAddLoanModal = openAddLoanModal;
@@ -846,3 +1270,5 @@ window.finalizePayroll = finalizePayroll;
 window.payPayroll = payPayroll;
 window.approveLeave = approveLeave;
 window.approveOvertime = approveOvertime;
+window.openRejectModal = openRejectModal;
+window.submitReject = submitReject;

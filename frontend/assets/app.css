@@ -7407,9 +7407,353 @@
    memblokir commit. Visibilitasnya lewat properti `hidden`, bukan display
    inline, dengan alasan yang sama. */
 .keu-export-btn { font-size: 11px; padding: 6px 12px; }
-/* ── MODUL HR & PAYROLL (DESIGN SYSTEM EXTENSION) ── */
+/* ── MODUL HR & PAYROLL (DESIGN SYSTEM EXTENSION) ──
+   Ditulis mobile-first: base = keadaan paling sempit, lalu ditingkatkan
+   dengan min-width. Lihat styles/README.md. */
+
 #hr-tabs .ord-tab {
   white-space: nowrap;
+}
+
+/* Badge jumlah item yang menunggu tindakan, menempel di label tab */
+.hr-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ── Toolbar: pencarian + filter status ─────────────────────────────────── */
+
+.hr-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hr-search {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--card2);
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.hr-search::placeholder { color: var(--text3); }
+.hr-search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.hr-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hr-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--text2);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hr-chip:hover { border-color: var(--border2); color: var(--text); }
+
+.hr-chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.hr-count {
+  font-size: 11px;
+  color: var(--text3);
+  padding: 6px 12px 0;
+}
+
+@media (min-width: 768px) {
+  .hr-toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hr-search { width: 240px; }
+}
+
+/* ── Empty state ────────────────────────────────────────────────────────── */
+
+.hr-empty {
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.hr-empty-txt {
+  color: var(--text3);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+/* ── Sel tabel ──────────────────────────────────────────────────────────── */
+
+.hr-cell-sub {
+  font-size: 10px;
+  color: var(--text3);
+  margin-top: 2px;
+}
+
+.hr-cell-neg { color: var(--danger); }
+.hr-cell-mut { color: var(--text3); }
+
+.hr-row-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* Kontrak yang mendekati/melewati tanggal berakhir */
+.hr-contract-warn {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--danger);
+  margin-top: 2px;
+}
+
+/* ── Kartu periode payroll ──────────────────────────────────────────────── */
+
+.hr-pay-list { padding: 12px; }
+
+.hr-pay-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--card);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.hr-pay-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+
+.hr-pay-head:hover { background: var(--card2); }
+
+.hr-pay-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.hr-pay-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--text3);
+}
+
+.hr-pay-right {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hr-pay-amount {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.hr-pay-caret {
+  font-size: 10px;
+  color: var(--text3);
+}
+
+.hr-pay-body {
+  border-top: 1px solid var(--border);
+  padding: 0;
+}
+
+.hr-jurnal-ok   { font-size: 11px; color: var(--green, var(--success)); }
+.hr-jurnal-none { font-size: 11px; color: var(--danger); font-weight: 600; }
+
+@media (min-width: 768px) {
+  .hr-pay-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hr-pay-right { justify-content: flex-end; }
+}
+
+/* ── Slip gaji ──────────────────────────────────────────────────────────── */
+
+.hr-slip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px 0;
+}
+
+.hr-slip-name { font-weight: 700; font-size: 14px; color: var(--text); }
+.hr-slip-net  { font-weight: 800; font-size: 15px; color: var(--accent); }
+
+.hr-slip-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  padding: 10px 16px 14px;
+  font-size: 12px;
+}
+
+.hr-slip-lbl { color: var(--text2); }
+.hr-slip-val { text-align: right; font-variant-numeric: tabular-nums; }
+.hr-slip-val.neg { color: var(--danger); }
+
+.hr-slip-sep {
+  grid-column: 1 / -1;
+  border-top: 1px dashed var(--border);
+  margin: 3px 0;
+}
+
+.hr-slip-total { font-weight: 700; color: var(--text); }
+
+/* ── Form ───────────────────────────────────────────────────────────────── */
+
+.hr-form { padding: 16px; }
+
+.hr-form-row { margin-bottom: 12px; }
+
+.hr-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 560.02px) {
+  .hr-form-grid   { grid-template-columns: 1fr 1fr; }
+  .hr-form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+.hr-hint {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 6px;
+}
+
+.hr-section {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin: 18px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.hr-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+.hr-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+/* Sisa kuota cuti, ditampilkan di form pengajuan */
+.hr-quota {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--card2);
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.hr-quota-num { font-weight: 800; font-size: 15px; color: var(--accent); }
+.hr-quota-num.low { color: var(--danger); }
+
+/* ── Kotak peringatan (hasil kalkulasi payroll) ─────────────────────────── */
+
+.hr-warn {
+  border: 1px solid var(--danger);
+  border-radius: var(--r-sm);
+  background: var(--danger-soft);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.hr-warn-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--danger);
+  margin-bottom: 4px;
+}
+
+.hr-warn-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11px;
+  color: var(--text2);
+}
+
+.hr-note {
+  font-size: 11px;
+  color: var(--text3);
+  margin-bottom: 10px;
+}
+
+.hr-calc-sum {
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.hr-calc-sub {
+  font-size: 11px;
+  color: var(--text3);
+  margin-bottom: 12px;
+}
+
+.hr-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+  margin-bottom: 14px;
 }
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY

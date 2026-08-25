@@ -15,6 +15,20 @@ import { createJournalEntry } from './journal-helper.js';
  *                         dipaksa ke pemilik sesi (tidak bisa mengatasnamakan)
  *   - Kasbon            → hanya pengelola; pencairan uang bukan self-service
  */
+/** Kolom profil karyawan yang boleh ditulis dari client */
+const EMPLOYEE_FIELDS = [
+  'nik', 'ktp_no', 'address', 'emergency_contact',
+  'bank_name', 'bank_account', 'employment_status',
+  'join_date', 'contract_end_date', 'leave_quota',
+  'basic_salary', 'allowance', 'pay_cycle',
+];
+
+/** Tanggal opsional: '' dari <input type="date"> kosong harus jadi NULL, bukan '' */
+function nullableDate(v) {
+  const s = String(v ?? '').trim();
+  return s === '' ? null : s;
+}
+
 export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
   validateDeps(
     'createHrHandler',
@@ -97,9 +111,10 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           emergency_contact: body.emergency_contact,
           bank_name: body.bank_name,
           bank_account: body.bank_account,
-          employment_status: body.employment_status,
-          join_date: body.join_date,
-          contract_end_date: body.contract_end_date,
+          employment_status: body.employment_status || 'contract',
+          join_date: nullableDate(body.join_date),
+          contract_end_date: nullableDate(body.contract_end_date),
+          leave_quota: body.leave_quota === undefined ? 12 : Number(body.leave_quota) || 0,
           basic_salary: body.basic_salary,
           allowance: body.allowance,
           pay_cycle: body.pay_cycle === 'weekly' ? 'weekly' : 'monthly',
@@ -121,10 +136,21 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
         if (body.pay_cycle && !['monthly', 'weekly'].includes(body.pay_cycle)) {
           return err('pay_cycle harus "monthly" atau "weekly"', 400, origin);
         }
+
+        // Whitelist: menyebar ...body apa adanya membuat kolom apa pun bisa
+        // ditimpa dari sisi client — termasuk id dan created_at.
+        const patch = { updated_at: new Date().toISOString() };
+        for (const f of EMPLOYEE_FIELDS) {
+          if (body[f] === undefined) continue;
+          patch[f] = (f === 'join_date' || f === 'contract_end_date')
+            ? nullableDate(body[f])
+            : body[f];
+        }
+
         const { ok: o, data, status } = await sbFetch(env, `/employee_profiles?id=eq.${empId}`, {
           method: 'PATCH',
           headers: { Prefer: 'return=representation' },
-          body: JSON.stringify({ ...body, updated_at: new Date().toISOString() }),
+          body: JSON.stringify(patch),
         });
         if (!o) return err('Gagal update profil karyawan', status || 500, origin);
         return ok(Array.isArray(data) ? data[0] : data, origin);
@@ -192,6 +218,9 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
         if (!cur) return err('Pengajuan cuti tidak ditemukan', 404, origin);
 
         const nextStatus = body.status || cur.status;
+        if (!['pending', 'approved', 'rejected'].includes(nextStatus)) {
+          return err('Status cuti tidak valid', 400, origin);
+        }
         const warnings = [];
         let quotaDeducted = cur.quota_deducted;
 
@@ -241,11 +270,14 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           }
         }
 
+        // Whitelist — approver hanya boleh mengubah keputusan dan catatannya,
+        // bukan tanggal, durasi, atau pemilik pengajuan.
         const { ok: o, data, status } = await sbFetch(env, `/leave_requests?id=eq.${leaveId}`, {
           method: 'PATCH',
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify({
-            ...body,
+            status: nextStatus,
+            rejection_note: nextStatus === 'rejected' ? (body.rejection_note || null) : null,
             quota_deducted: quotaDeducted,
             approved_by: selfId,
             updated_at: new Date().toISOString(),
@@ -308,10 +340,19 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
         if (!canManage) return deny(origin, 'hr:overtime_manage');
         let body;
         try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
+        if (body.status && !['pending', 'approved', 'rejected'].includes(body.status)) {
+          return err('Status lembur tidak valid', 400, origin);
+        }
+        // Whitelist — lembur yang sudah disetujui langsung menambah gaji, jadi
+        // durasi tidak boleh ikut berubah lewat rute approval.
         const { ok: o, data, status } = await sbFetch(env, `/overtime_requests?id=eq.${otId}`, {
           method: 'PATCH',
           headers: { Prefer: 'return=representation' },
-          body: JSON.stringify({ ...body, approved_by: selfId }),
+          body: JSON.stringify({
+            status: body.status,
+            rejection_note: body.status === 'rejected' ? (body.rejection_note || null) : null,
+            approved_by: selfId,
+          }),
         });
         if (!o) return err('Gagal update SPKL lembur', status || 500, origin);
         return ok(Array.isArray(data) ? data[0] : data, origin);
