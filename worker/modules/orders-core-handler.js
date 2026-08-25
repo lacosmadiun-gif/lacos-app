@@ -743,23 +743,50 @@ export function createOrdersCoreHandler({
           revenueSplit.sort((a, b) => b.nominal - a.nominal);
         }
 
-        // Pajak mengurangi pendapatan, jadi harus mengenai bucket yang SAMA dengan
-        // pengakuannya. Kalau tetap memotong 4-1001 seperti dulu, akun itu jadi
-        // bersaldo negatif sementara 4-1003/1004/1005 kelebihan sebesar pajaknya.
-        // Sisa pembulatan diserap roundLinesToRupiah() lewat baris lawannya.
-        const alokasiKeBucketPendapatan = (nominal, sisi) => {
-          if (!revenueSplit.length || dppDone <= 0) {
-            return [{ coa_kode: revenueCoa, debit: sisi === 'debit' ? nominal : 0, kredit: sisi === 'kredit' ? nominal : 0 }];
-          }
-          return revenueSplit.map(r => {
-            const bagian = nominal * (r.nominal / dppDone);
-            return {
-              coa_kode: r.coa_kode,
-              debit:    sisi === 'debit'  ? bagian : 0,
-              kredit:   sisi === 'kredit' ? bagian : 0,
-              kategori: r.kategori,
-            };
-          });
+        // ── Sisi lawan untuk jurnal pajak ────────────────────────────────────
+        // PPN dan PPh TIDAK menyentuh akun pendapatan.
+        //
+        // `dppDone` adalah DPP (nilai order sebelum pajak); PPN dipungut DI ATAS
+        // itu. Jadi pendapatan tetap diakui penuh sebesar DPP, dan PPN adalah uang
+        // titipan yang jadi kewajiban ke negara — bukan pengurang pendapatan.
+        //
+        // Versi lama menghitung ppnAmt = dppDone * rate (model harga BELUM termasuk
+        // pajak) tapi menjurnalnya dengan MENDEBIT pendapatan (model harga SUDAH
+        // termasuk pajak). Dua model tercampur: pendapatan jadi kurang persis
+        // sebesar PPN, dan sisi kasnya tidak pernah ketemu. Tidak pernah ketahuan
+        // karena belum ada satu pun order PKP yang selesai.
+        //
+        // Yang benar, kewajiban customer = DPP + PPN, dilunasi sebagian lewat
+        // potongan PPh 23. Keduanya menggeser Uang Muka / Piutang, bukan pendapatan:
+        //
+        //   PPN:  Dr 2-1001/1-1200   Cr 2-1003 PPN Keluaran
+        //   PPh:  Dr 1-1400          Cr 2-1001/1-1200
+        //
+        // Bukti bahwa DPP itu belum termasuk pajak: order SJU INV-20260805-003,
+        // DPP 2.531.100, dibayar 2.758.899 = DPP + PPN 11% - PPh 2%.
+        //
+        // Kelebihan bayar di atas DPP duduk di Uang Muka, jadi PPN diambil dari sana
+        // dulu; sisanya menambah Piutang. PPh mengurangi tagihan yang masih terbuka
+        // lebih dulu, baru Uang Muka.
+        const kelebihanUangMuka = Math.max(0, sumPaid - dppDone);
+        const piutangTerbuka    = Math.max(0, dppDone - sumPaid);
+
+        const sisiLawanPpn = (nominal) => {
+          const dariUangMuka = Math.min(nominal, kelebihanUangMuka);
+          const dariPiutang  = nominal - dariUangMuka;
+          const lines = [];
+          if (dariUangMuka > 0) lines.push({ coa_kode: '2-1001', debit: dariUangMuka, kredit: 0 });
+          if (dariPiutang  > 0) lines.push({ coa_kode: '1-1200', debit: dariPiutang,  kredit: 0 });
+          return lines;
+        };
+
+        const sisiLawanPph = (nominal) => {
+          const kePiutang  = Math.min(nominal, piutangTerbuka);
+          const keUangMuka = nominal - kePiutang;
+          const lines = [];
+          if (kePiutang  > 0) lines.push({ coa_kode: '1-1200', debit: 0, kredit: kePiutang  });
+          if (keUangMuka > 0) lines.push({ coa_kode: '2-1001', debit: 0, kredit: keUangMuka });
+          return lines;
         };
 
         // ── Journal writes: fire via waitUntil (tidak blok response) ──
@@ -851,7 +878,7 @@ export function createOrdersCoreHandler({
                 await createJournalEntry(sbFetch, env, {
                   tanggal: todayDone, memo: `PPN ${ppnPct}% — ${nomorDone}`, source_type: 'order_ppn', source_id: id,
                   created_by: user?.userId || null,
-                  lines: [...alokasiKeBucketPendapatan(ppnAmt, 'debit'), { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
+                  lines: [...sisiLawanPpn(ppnAmt), { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
                 }).catch(e => console.warn('[journal] order_ppn gagal:', e.message));
               }
             }
@@ -862,7 +889,7 @@ export function createOrdersCoreHandler({
                 await createJournalEntry(sbFetch, env, {
                   tanggal: todayDone, memo: `PPh 23 2% — ${nomorDone}`, source_type: 'order_pph', source_id: id,
                   created_by: user?.userId || null,
-                  lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, ...alokasiKeBucketPendapatan(pphAmt, 'kredit')],
+                  lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, ...sisiLawanPph(pphAmt)],
                 }).catch(e => console.warn('[journal] order_pph gagal:', e.message));
               }
             }
