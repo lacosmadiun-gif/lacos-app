@@ -7,10 +7,75 @@
      input cari    → .inp
      empty state   → .bl-empty / .bl-empty-title / .bl-empty-sub
      label form    → .lbl
-   Menulis versi HR sendiri untuk keempatnya pernah dilakukan di revisi
-   pertama modul ini, dan hasilnya chip HR tampil solid-accent sementara chip
-   di Keuangan dan Blog tampil subtle — beda halaman, beda rasa, tanpa alasan.
    Semua nilai di bawah memakai token; jangan menulis px mentah. */
+
+/* ── 1. Top Executive KPI Grid ─────────────────────────────────────────── */
+
+.hr-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-10);
+  margin-bottom: var(--space-14);
+}
+
+.hr-kpi-tile {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--space-12) var(--space-14);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 84px;
+}
+
+.hr-kpi-lbl {
+  font-size: var(--fs-9-5);
+  font-weight: 700;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hr-kpi-val {
+  font-size: var(--fs-18);
+  font-weight: 800;
+  color: var(--text);
+  font-family: var(--mono);
+  line-height: 1.2;
+}
+
+.hr-kpi-val.acc { color: var(--accent); }
+.hr-kpi-val.ok  { color: var(--success); }
+.hr-kpi-val.warn{ color: var(--accent2); }
+
+.hr-kpi-sub {
+  font-size: var(--fs-10-5);
+  color: var(--text3);
+  margin-top: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+@media (--dari-560) {
+  .hr-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (--dari-desktop) {
+  .hr-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ── 2. Tabs & Badges ──────────────────────────────────────────────────── */
 
 #hr-tabs .ord-tab {
   white-space: nowrap;
@@ -34,7 +99,7 @@
   line-height: 1;
 }
 
-/* ── Toolbar: pencarian + filter status ─────────────────────────────────── */
+/* ── 3. Toolbar: pencarian + filter status ──────────────────────────────── */
 
 .hr-toolbar {
   display: flex;
@@ -44,7 +109,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* .inp default lebar penuh — di toolbar dibatasi supaya chip kebagian ruang */
 .hr-toolbar .inp {
   height: 32px;
   font-size: var(--fs-12);
@@ -65,11 +129,30 @@
   .hr-toolbar .inp { width: 240px; }
 }
 
-/* .bl-empty sudah berupa kartu bergaris putus-putus; di sini cuma diberi
-   ruang supaya tidak menempel ke tepi kartu tab. */
 .hr-empty-wrap { padding: var(--space-16); }
 
-/* ── Sel tabel ──────────────────────────────────────────────────────────── */
+/* ── 4. Profil Karyawan & Sel Tabel ────────────────────────────────────── */
+
+.hr-emp-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.hr-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r2);
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: var(--fs-12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
 
 .hr-cell-sub {
   font-size: var(--fs-10);
@@ -89,13 +172,32 @@
 
 /* Kontrak yang mendekati/melewati tanggal berakhir */
 .hr-contract-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
   font-size: var(--fs-10);
   font-weight: 700;
   color: var(--danger);
+  background: var(--danger-soft);
+  padding: 1px var(--space-6);
+  border-radius: var(--r2);
   margin-top: var(--space-2);
 }
 
-/* ── Kartu periode payroll ──────────────────────────────────────────────── */
+.hr-order-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 1px var(--space-6);
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  font-family: var(--mono);
+  font-size: var(--fs-11);
+  color: var(--text2);
+}
+
+/* ── 5. Kartu Periode Payroll ──────────────────────────────────────────── */
 
 .hr-pay-list { padding: var(--space-12); }
 
@@ -103,7 +205,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r);
   background: var(--card);
-  margin-bottom: var(--space-10);
+  margin-bottom: var(--space-12);
   overflow: hidden;
   transition: border-color var(--dur-150);
 }
@@ -142,18 +244,29 @@
 }
 
 .hr-pay-amount {
-  font-size: var(--fs-14);
+  font-size: var(--fs-15);
   font-weight: 800;
   color: var(--accent);
   white-space: nowrap;
+  font-family: var(--mono);
 }
 
 .hr-pay-caret {
-  font-size: var(--fs-10);
-  color: var(--text3);
+  font-size: var(--fs-10-5);
+  color: var(--text2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
-.hr-pay-body { border-top: 1px solid var(--border); }
+.hr-pay-body {
+  border-top: 1px solid var(--border);
+  background: var(--card2);
+  padding: var(--space-12);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-10);
+}
 
 .hr-jurnal-ok   { font-size: var(--fs-11); color: var(--success); }
 .hr-jurnal-none { font-size: var(--fs-11); color: var(--danger); font-weight: 600; }
@@ -165,28 +278,82 @@
     justify-content: space-between;
   }
   .hr-pay-right { justify-content: flex-end; }
+  .hr-pay-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-/* ── Slip gaji ──────────────────────────────────────────────────────────── */
+@media (--dari-desktop) {
+  .hr-pay-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── 6. Slip Gaji Korporat (Executive 2-Column Payslip) ─────────────────── */
+
+.hr-slip-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
 
 .hr-slip-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-10);
-  flex-wrap: wrap;
-  padding: var(--space-12) var(--space-16) 0;
+  padding: var(--space-12) var(--space-14);
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
 }
 
-.hr-slip-name { font-weight: 700; font-size: var(--fs-13); color: var(--text); }
-.hr-slip-net  { font-weight: 800; font-size: var(--fs-14); color: var(--accent); }
+.hr-slip-name {
+  font-weight: 700;
+  font-size: var(--fs-13);
+  color: var(--text);
+}
 
-.hr-slip-grid {
+.hr-slip-net {
+  font-weight: 800;
+  font-size: var(--fs-14);
+  color: var(--accent);
+  font-family: var(--mono);
+  text-align: right;
+}
+
+.hr-slip-body {
+  padding: var(--space-10) var(--space-14);
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-5) var(--space-12);
-  padding: var(--space-10) var(--space-16) var(--space-14);
-  font-size: var(--fs-12);
+  grid-template-columns: 1fr;
+  gap: var(--space-10);
+}
+
+@media (--dari-560) {
+  .hr-slip-body {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.hr-slip-col-title {
+  font-size: var(--fs-9-5);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text3);
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.hr-slip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-11-5);
+  margin-bottom: var(--space-4);
 }
 
 .hr-slip-lbl { color: var(--text2); }
@@ -195,19 +362,66 @@
   text-align: right;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+  font-size: var(--fs-11-5);
 }
 
 .hr-slip-val.neg { color: var(--danger); }
 
-.hr-slip-sep {
-  grid-column: 1 / -1;
-  border-top: 1px dashed var(--border);
-  margin: var(--space-3) 0;
+.hr-slip-total-bar {
+  margin-top: auto;
+  padding: var(--space-8) var(--space-14);
+  background: var(--accent-dim);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  color: var(--text);
 }
 
-.hr-slip-total { font-weight: 700; color: var(--text); }
+.hr-slip-total-bar .val {
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: var(--fs-13);
+}
 
-/* ── Form ───────────────────────────────────────────────────────────────── */
+/* ── 7. Kasbon & Loan Progress Bar ─────────────────────────────────────── */
+
+.hr-loan-bar-wrap {
+  width: 100%;
+  max-width: 180px;
+}
+
+.hr-loan-bar-bg {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+  margin-top: var(--space-4);
+}
+
+.hr-loan-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width var(--dur-200);
+}
+
+.hr-loan-bar-fill.done {
+  background: var(--success);
+}
+
+.hr-loan-bar-txt {
+  font-size: var(--fs-9-5);
+  color: var(--text3);
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  font-family: var(--mono);
+}
+
+/* ── 8. Form & Modal Layouts ───────────────────────────────────────────── */
 
 .hr-form { padding: var(--space-16); }
 
@@ -227,10 +441,9 @@
 .hr-hint {
   font-size: var(--fs-11);
   color: var(--text3);
-  margin-top: var(--space-6);
+  margin-top: var(--space-4);
 }
 
-/* Judul kelompok field — mengikuti .lbl, dibedakan oleh garis pemisahnya */
 .hr-section {
   font-size: var(--fs-10-5);
   font-weight: 700;
@@ -251,7 +464,6 @@
   margin-top: var(--space-18);
 }
 
-/* Sisa kuota cuti, ditampilkan di form pengajuan */
 .hr-quota {
   display: flex;
   align-items: center;
@@ -273,8 +485,6 @@
 }
 
 .hr-quota-num.low { color: var(--danger); }
-
-/* ── Kotak peringatan (hasil kalkulasi payroll) ─────────────────────────── */
 
 .hr-warn {
   border: 1px solid var(--danger);
