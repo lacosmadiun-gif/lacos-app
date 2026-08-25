@@ -7400,6 +7400,13 @@
   .pk-bar { grid-column: auto; }
   .pk-val { min-width: 96px; }
 }
+
+/* Tombol export Excel di toolbar Laporan. Nilainya menyalin persis atribut
+   inline tombol Export PDF di sebelahnya — dibuat jadi kelas karena anggaran
+   ratchet inline index.html sudah mentok di 601 dan satu atribut baru saja
+   memblokir commit. Visibilitasnya lewat properti `hidden`, bukan display
+   inline, dengan alasan yang sama. */
+.keu-export-btn { font-size: 11px; padding: 6px 12px; }
 /* ── MODUL HR & PAYROLL (DESIGN SYSTEM EXTENSION) ── */
 #hr-tabs .ord-tab {
   white-space: nowrap;

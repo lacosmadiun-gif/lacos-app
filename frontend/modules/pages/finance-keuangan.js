@@ -31,6 +31,7 @@
             document.getElementById('keu-btn-akun').style.display = isAkun ? '' : 'none';
             document.getElementById('keu-btn-transfer').style.display = isAkun ? '' : 'none';
             document.getElementById('keu-btn-pdf').style.display = isReport ? '' : 'none';
+            _xlsToggle(isReport && _xlsBisaExport(_finTab));
 
             if (isTrans) {
               initFinPeriod();
@@ -176,6 +177,7 @@
 
             const pdfBtn = document.getElementById('keu-btn-pdf');
             if (pdfBtn) pdfBtn.style.display = view === 'laporan' && _finData ? '' : 'none';
+            _xlsToggle(view === 'laporan' && !!_finData && _xlsBisaExport(_finTab));
 
             initFinPeriod();
             const from = document.getElementById('fin-from')?.value;
@@ -209,6 +211,14 @@
             }
           }
 
+          // Visibilitas tombol Export Excel. Pakai properti `hidden`, bukan
+          // style.display, supaya konsisten dengan markup-nya di index.html yang
+          // sengaja tidak memakai atribut style (anggaran ratchet inline mentok).
+          function _xlsToggle(tampil) {
+            const el = document.getElementById('keu-btn-xls');
+            if (el) el.hidden = !tampil;
+          }
+
           function switchLaporanTab(tab, btn) {
             _keuView = 'laporan';
             _finTab = tab || 'pl';
@@ -219,6 +229,7 @@
             if (btn) btn.classList.add('on');
             const pdfBtn = document.getElementById('keu-btn-pdf');
             if (pdfBtn) pdfBtn.style.display = 'none';
+            _xlsToggle(false);   // sembunyikan dulu; loadKeuangan yang memunculkan lagi
             loadKeuangan();
           }
 
@@ -292,6 +303,7 @@
               rKeuSummaryAkun();
               const pdfBtn = document.getElementById('keu-btn-pdf');
               if (pdfBtn) pdfBtn.style.display = _FIN_PDF_TEMPLATE_BY_TAB[_finTab] ? '' : 'none';
+              _xlsToggle(_xlsBisaExport(_finTab));
             } catch (e) {
               body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--danger)">Gagal memuat: ${e?.message || e}</div>`;
             }

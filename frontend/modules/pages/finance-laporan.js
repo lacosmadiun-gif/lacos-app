@@ -476,6 +476,7 @@
             'pl-orders': 'Laba Rugi per Order',
             cashflow: 'Laporan Arus Kas',
             neraca: 'Neraca',
+            'pendapatan-kategori': 'Pendapatan per Kategori',
           };
           const _FIN_COA_TYPE_LABELS = { revenue: 'Pendapatan', expense: 'Beban', asset: 'Aset', liability: 'Liabilitas', equity: 'Ekuitas' };
 
@@ -673,6 +674,27 @@
               avg_margin: finPct(d?.avgMarginPct),
               months,
               cashflow_months: months,
+              // Per Kategori: dua tingkat diratakan jadi satu daftar baris supaya
+              // template PDF cukup melooping sekali. `is_bucket` menandai baris
+              // judul bucket agar bisa ditebalkan tanpa perlu struktur bersarang.
+              kategori_rows: (() => {
+                const dk = (typeof FIN_PENDAPATAN_KATEGORI !== 'undefined' && FIN_PENDAPATAN_KATEGORI) || null;
+                if (!dk || !Array.isArray(dk.buckets)) return [];
+                const out = [];
+                for (const b of dk.buckets) {
+                  out.push({ is_bucket: true, label: `${b.coa_kode} ${b.coa_nama}`,
+                             nilai: finRp(b.total), nilai_raw: _finPdfNum(b.total),
+                             persen: _finPdfPct(b.total, dk.total) });
+                  for (const r of (b.rincian || [])) {
+                    if (r.kategori === '(tanpa kategori)') continue;
+                    out.push({ is_bucket: false, label: r.kategori,
+                               nilai: finRp(r.nilai), nilai_raw: _finPdfNum(r.nilai),
+                               persen: _finPdfPct(r.nilai, dk.total) });
+                  }
+                }
+                return out;
+              })(),
+              kategori_total: finRp((typeof FIN_PENDAPATAN_KATEGORI !== 'undefined' && FIN_PENDAPATAN_KATEGORI?.total) || 0),
               total_inflow: finRp(d?.totalInflow), total_inflow_raw: _finPdfNum(d?.totalInflow),
               total_outflow: finRp(d?.totalOutflow), total_outflow_raw: _finPdfNum(d?.totalOutflow),
               total_net: finRp(d?.totalNet), total_net_raw: _finPdfNum(d?.totalNet),
@@ -763,6 +785,29 @@
                 theme: 'striped', styles: { fontSize: 9, cellPadding: 3 },
                 headStyles: { fillColor: [50, 50, 50] }, footStyles: { fillColor: [220, 220, 220], fontStyle: 'bold' },
                 columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
+              });
+            } else if (_finTab === 'pendapatan-kategori') {
+              doc.autoTable({
+                startY: y, margin: { left: margin, right: margin },
+                head: [['Bucket / Kategori', 'Nilai', '% dari Total']],
+                body: pdfData.kategori_rows.map(r => [
+                  r.is_bucket ? r.label : `    ${r.label}`,
+                  r.nilai,
+                  r.persen,
+                ]),
+                foot: [['TOTAL PENDAPATAN', pdfData.kategori_total, '100.0%']],
+                theme: 'striped', styles: { fontSize: 9, cellPadding: 3 },
+                headStyles: { fillColor: [50, 50, 50] },
+                footStyles: { fillColor: [220, 220, 220], fontStyle: 'bold' },
+                columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
+                // Baris bucket ditebalkan supaya hierarkinya tetap terbaca
+                // walau tabelnya rata satu tingkat.
+                didParseCell: (data) => {
+                  if (data.section !== 'body') return;
+                  if (pdfData.kategori_rows[data.row.index]?.is_bucket) {
+                    data.cell.styles.fontStyle = 'bold';
+                  }
+                },
               });
             } else if (_finTab === 'neraca') {
               const body = [

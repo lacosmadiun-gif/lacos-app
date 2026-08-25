@@ -154,6 +154,7 @@
             { key: 'laporan_keuangan_per_order', finTab: 'pl-orders', label: 'Laba Rugi per Order', short: 'Per Order', sub: 'Template PDF khusus sub-tab Per Order', usage: 'Keuangan' },
             { key: 'laporan_keuangan_arus_kas', finTab: 'cashflow', label: 'Laporan Arus Kas', short: 'Arus Kas', sub: 'Template PDF khusus sub-tab Arus Kas', usage: 'Keuangan' },
             { key: 'laporan_keuangan_neraca', finTab: 'neraca', label: 'Neraca', short: 'Neraca', sub: 'Template PDF khusus sub-tab Neraca', usage: 'Keuangan' },
+            { key: 'laporan_keuangan_per_kategori', finTab: 'pendapatan-kategori', label: 'Pendapatan per Kategori', short: 'Per Kategori', sub: 'Template PDF khusus sub-tab Per Kategori', usage: 'Keuangan' },
           ];
           const _FIN_PDF_TEMPLATE_BY_TAB = Object.fromEntries(_FIN_PDF_TEMPLATE_TYPES.map(t => [t.finTab, t.key]));
           const _FIN_PDF_COMMON_VARS = [
