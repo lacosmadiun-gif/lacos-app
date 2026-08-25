@@ -1,4 +1,4 @@
-﻿          // ── KEUANGAN CORE ─────────────────────────────────────────────────────────
+          // ── KEUANGAN CORE ─────────────────────────────────────────────────────────
           let _finTab = 'transaksi';
           let _finData = null;
 
@@ -30,8 +30,7 @@
             document.getElementById('keu-btn-outflow').style.display = isTrans ? '' : 'none';
             document.getElementById('keu-btn-akun').style.display = isAkun ? '' : 'none';
             document.getElementById('keu-btn-transfer').style.display = isAkun ? '' : 'none';
-            document.getElementById('keu-btn-pdf').style.display = isReport ? '' : 'none';
-            _xlsToggle(isReport && _xlsBisaExport(_finTab));
+            _xlsToggle(_xlsBisaExport(_finTab));
 
             if (isTrans) {
               initFinPeriod();
@@ -177,13 +176,15 @@
 
             const pdfBtn = document.getElementById('keu-btn-pdf');
             if (pdfBtn) pdfBtn.style.display = view === 'laporan' && _finData ? '' : 'none';
-            _xlsToggle(view === 'laporan' && !!_finData && _xlsBisaExport(_finTab));
+            const canXls = (view === 'laporan' && !!_finData && _xlsBisaExport(_finTab)) || (view === 'transaksi' && _xlsBisaExport('transaksi'));
+            _xlsToggle(canXls);
 
             initFinPeriod();
             const from = document.getElementById('fin-from')?.value;
             const to = document.getElementById('fin-to')?.value;
 
             if (view === 'transaksi') {
+              _finTab = 'transaksi';
               Promise.all([
                 loadPembukuan(from, to),
                 ACCOUNTS.length ? Promise.resolve() : loadAkun(),
@@ -191,6 +192,7 @@
                 rPembukuan();
                 rKeuSummaryAkun();
                 rKeuSummary(from, to);
+                _xlsToggle(_xlsBisaExport('transaksi'));
               });
             } else if (view === 'akun') {
               loadAkun().then(() => {

@@ -287,6 +287,8 @@
 
           // ── Penyusun per tab ─────────────────────────────────────────────────
           // Tab yang tidak ada di sini belum punya bentuk tabular yang bermakna
+          // ── Penyusun per tab ─────────────────────────────────────────────────
+          // Tab yang tidak ada di sini belum punya bentuk tabular yang bermakna
           // untuk diolah ulang; tombolnya disembunyikan, bukan menghasilkan file
           // kosong.
           const _XLS_BUILDER = {
@@ -296,9 +298,6 @@
               const hpp = breakdown.filter(b => b.kode === '5-1001' || b.kode === '5-1002');
               const ops = breakdown.filter(b => b.kode !== '5-1001' && b.kode !== '5-1002');
 
-              // `pendapatanBreakdown` dikirim endpoint /finance/pl (lihat engine.ts
-              // baris 305) tapi sebelumnya tidak pernah dipakai — itu sebabnya
-              // bagian Pendapatan cuma satu baris total tanpa rincian sama sekali.
               const pend = d.pendapatanBreakdown || [];
 
               const jml = (rows) => rows.reduce((t, b) => t + _xlsNum(b.nilai), 0);
@@ -309,6 +308,7 @@
               const labaBersih = labaKotor - totalOps;
               const pct = (n) => (pendapatan ? n / pendapatan : 0);
 
+              // ── Sheet 1: Laba Rugi Ringkas / Periode ──
               const ws = _xlsSheetBaru(wb, 'Laba Rugi', 4);
               const KA = new Set([2, 3]);
               let r = _xlsKop(ws, 'LAPORAN LABA RUGI', periode);
@@ -318,17 +318,17 @@
                 { label: 'LABA BERSIH', nilai: labaBersih, tegas: true },
                 { label: 'MARGIN BERSIH', nilai: pct(labaBersih), pct: true },
               ]);
-              // Kolom % memberi analisis vertikal — tiap pos relatif terhadap
-              // pendapatan. Ini yang membedakan laporan manajemen dari daftar angka.
               r = _xlsKepalaTabel(ws, r, ['KODE', 'URAIAN', 'JUMLAH (Rp)', '% PENDAPATAN'], KA);
               const P = { pctKolom: 3, indent: 1 };
 
+              // 1. Bagian Pendapatan
               r = _xlsBaris(ws, r, ['', 'PENDAPATAN', null, null], KA, 'seksi', P);
               for (const b of pend) {
                 r = _xlsBaris(ws, r, [b.kode || '', b.nama || '', _xlsNum(b.nilai), pct(_xlsNum(b.nilai))], KA, 'item', P);
               }
               r = _xlsBaris(ws, r, ['', 'Total Pendapatan', pendapatan, pct(pendapatan)], KA, 'subtotal', P);
 
+              // 2. Bagian HPP
               r = _xlsBaris(ws, r, ['', 'HARGA POKOK PENJUALAN', null, null], KA, 'seksi', P);
               for (const b of hpp) {
                 r = _xlsBaris(ws, r, [b.kode || '', b.nama || '', _xlsNum(b.nilai), pct(_xlsNum(b.nilai))], KA, 'item', P);
@@ -336,14 +336,86 @@
               r = _xlsBaris(ws, r, ['', 'Total Harga Pokok Penjualan', totalHpp, pct(totalHpp)], KA, 'subtotal', P);
               r = _xlsBaris(ws, r, ['', 'LABA KOTOR', labaKotor, pct(labaKotor)], KA, 'subtotal', P);
 
+              // 3. Bagian Beban Operasional (Grouping per Parent COA)
               r = _xlsBaris(ws, r, ['', 'BEBAN OPERASIONAL', null, null], KA, 'seksi', P);
+              
+              const opsGroups = new Map();
               for (const b of ops) {
-                r = _xlsBaris(ws, r, [b.kode || '', b.nama || '', _xlsNum(b.nilai), pct(_xlsNum(b.nilai))], KA, 'item', P);
+                let cat = (typeof _coaParentName === 'function' ? _coaParentName(b.kode) : '') || '';
+                if (!cat || cat === 'Lainnya') {
+                  const pfx = String(b.kode || '').slice(0, 3);
+                  if (pfx === '5-2') cat = 'Beban SDM & Karyawan';
+                  else if (pfx === '5-3') cat = 'Beban Operasional Kantor';
+                  else if (pfx === '5-4') cat = 'Beban Kendaraan & Transport';
+                  else if (pfx === '5-5') cat = 'Beban Pemasaran & Penjualan';
+                  else if (pfx === '5-6') cat = 'Beban Pemeliharaan & Perbaikan';
+                  else if (pfx === '5-7') cat = 'Beban Umum & Lainnya';
+                  else cat = 'Beban Operasional Lainnya';
+                }
+                if (!opsGroups.has(cat)) opsGroups.set(cat, []);
+                opsGroups.get(cat).push(b);
               }
+
+              if (opsGroups.size > 1) {
+                for (const [catName, items] of opsGroups.entries()) {
+                  r = _xlsBaris(ws, r, ['', String(catName).toUpperCase(), null, null], KA, 'seksi', { indent: 1 });
+                  for (const b of items) {
+                    r = _xlsBaris(ws, r, [b.kode || '', b.nama || '', _xlsNum(b.nilai), pct(_xlsNum(b.nilai))], KA, 'item', { pctKolom: 3, indent: 2 });
+                  }
+                  const catSubtotal = jml(items);
+                  r = _xlsBaris(ws, r, ['', `Subtotal ${catName}`, catSubtotal, pct(catSubtotal)], KA, 'subtotal', P);
+                }
+              } else {
+                for (const b of ops) {
+                  r = _xlsBaris(ws, r, [b.kode || '', b.nama || '', _xlsNum(b.nilai), pct(_xlsNum(b.nilai))], KA, 'item', P);
+                }
+              }
+
               r = _xlsBaris(ws, r, ['', 'Total Beban Operasional', totalOps, pct(totalOps)], KA, 'subtotal', P);
               r = _xlsBaris(ws, r, ['', 'LABA BERSIH', labaBersih, pct(labaBersih)], KA, 'total', P);
 
               _xlsTutup(ws, r, [12, 44, 20, 15]);   // statement: tanpa freeze
+
+              // ── Sheet 2: Tren Bulanan (Multi-Period / YTD Matrix) ──
+              if (Array.isArray(FIN_PL_AGGREGATE) && FIN_PL_AGGREGATE.length > 0) {
+                const wsTrend = _xlsSheetBaru(wb, 'Tren Bulanan', 8);
+                const KA_T = new Set([1, 2, 3, 4, 5, 6, 7]);
+                let rT = _xlsKop(wsTrend, 'TREN LABA RUGI BULANAN & YTD', periode);
+
+                rT = _xlsKepalaTabel(wsTrend, rT, [
+                  'PERIODE', 'PENDAPATAN (Rp)', 'HPP (Rp)', 'LABA KOTOR (Rp)',
+                  'BEBAN OPS (Rp)', 'LABA BERSIH (Rp)', 'YTD PENDAPATAN (Rp)', 'YTD LABA BERSIH (Rp)'
+                ], KA_T);
+                const rMulaiT = rT;
+                let cumRev = 0, cumCogs = 0, cumOpExp = 0;
+
+                for (const row of FIN_PL_AGGREGATE) {
+                  const rev   = _xlsNum(row.revenue);
+                  const cogs  = _xlsNum(row.cogs);
+                  const opExp = _xlsNum(row.operating_expense);
+                  const gross = rev - cogs;
+                  const net   = gross - opExp;
+                  cumRev   += rev;
+                  cumCogs  += cogs;
+                  cumOpExp += opExp;
+                  const ytdNet = (cumRev - cumCogs) - cumOpExp;
+
+                  rT = _xlsBaris(wsTrend, rT, [
+                    row.period || '-',
+                    rev, cogs, gross, opExp, net, cumRev, ytdNet
+                  ], KA_T, 'item');
+                }
+
+                const totalGross = cumRev - cumCogs;
+                const totalNet   = totalGross - cumOpExp;
+                rT = _xlsBaris(wsTrend, rT, [
+                  'TOTAL',
+                  cumRev, cumCogs, totalGross, cumOpExp, totalNet, cumRev, totalNet
+                ], KA_T, 'total');
+
+                _xlsBarData(wsTrend, `F${rMulaiT}:F${rT - 2}`);
+                _xlsTutup(wsTrend, rT, [16, 18, 16, 18, 18, 18, 20, 20], { beku: true });
+              }
             },
 
             'pendapatan-kategori'(wb, periode) {
@@ -372,8 +444,6 @@
                   [b.coa_kode || '', String(b.coa_nama || '').toUpperCase(), null, null], KA, 'seksi', P);
 
                 const rincian = Array.isArray(b.rincian) ? b.rincian : [];
-                // Bucket tanpa dimensi kategori (Bahan, Jasa) tidak diberi baris
-                // rincian yang isinya cuma menyalin subtotalnya sendiri.
                 const perlu = rincian.length > 1
                   || (rincian.length === 1 && rincian[0].kategori !== '(tanpa kategori)');
                 if (perlu) {
@@ -388,7 +458,6 @@
               }
               r = _xlsBaris(ws, r, ['', 'TOTAL PENDAPATAN', total, total ? 1 : 0], KA, 'total', P);
 
-              // Bar di kolom % supaya proporsi antar kategori langsung terbaca.
               _xlsBarData(ws, `D${rMulai}:D${r - 2}`);
               _xlsTutup(ws, r, [12, 40, 20, 16], { beku: true });
             },
@@ -410,13 +479,31 @@
               const rMulai = r;
 
               for (const o of (d.orders || [])) {
+                const laba = _xlsNum(o.labaKotor);
+                const margin = _xlsNum(o.marginPct) / 100;
+                const isLoss = laba < 0;
+                const isLowMargin = !isLoss && margin < 0.15; // margin di bawah 15%
+
                 r = _xlsBaris(ws, r, [
                   o.nomorOrder || '',
                   o.customerNama || '',
                   String(o.tanggalSelesai || '').slice(0, 10),
-                  _xlsNum(o.pendapatan), _xlsNum(o.hpp), _xlsNum(o.labaKotor),
-                  _xlsNum(o.marginPct) / 100,
+                  _xlsNum(o.pendapatan), _xlsNum(o.hpp), laba,
+                  margin,
                 ], KA, 'item', P);
+
+                // Highlight baris order yang rugi atau margin tipis
+                if (isLoss || isLowMargin) {
+                  const rowObj = ws.getRow(r - 1);
+                  const marginCell = rowObj.getCell(7);
+                  const labaCell = rowObj.getCell(6);
+                  if (isLoss) {
+                    labaCell.font = _xlsFont({ bold: true, color: { argb: _XLS_WARNA.negatif } });
+                    marginCell.font = _xlsFont({ bold: true, color: { argb: _XLS_WARNA.negatif } });
+                  } else {
+                    marginCell.font = _xlsFont({ bold: true, color: { argb: _XLS_WARNA.peringatan || 'FFD97706' } });
+                  }
+                }
               }
               r = _xlsBaris(ws, r, ['TOTAL', '', '',
                 _xlsNum(d.totalPendapatan), _xlsNum(d.totalHpp), _xlsNum(d.totalLabaKotor),
@@ -450,7 +537,28 @@
               r = _xlsBaris(ws, r, ['TOTAL', _xlsNum(d.totalInflow), _xlsNum(d.totalOutflow),
                 _xlsNum(d.totalNet), null], KA, 'total');
 
-              _xlsTutup(ws, r, [20, 18, 18, 20, 22], { beku: true });
+              // Tabel Rincian Saldo Kas & Bank
+              if (Array.isArray(ACCOUNTS) && ACCOUNTS.length > 0) {
+                r += 1;
+                r = _xlsBaris(ws, r, ['RINCIAN SALDO REKENING KAS & BANK', null, null, null, null], KA, 'seksi');
+                let totalSaldoAkun = 0;
+                for (const acc of ACCOUNTS) {
+                  const saldo = _xlsNum(acc.saldo);
+                  totalSaldoAkun += saldo;
+                  r = _xlsBaris(ws, r, [
+                    acc.nama || 'Rekening',
+                    null, null, null,
+                    saldo
+                  ], KA, 'item', { indent: 1 });
+                }
+                r = _xlsBaris(ws, r, [
+                  'TOTAL KAS & BANK AKTIF',
+                  null, null, null,
+                  totalSaldoAkun
+                ], KA, 'subtotal');
+              }
+
+              _xlsTutup(ws, r, [24, 18, 18, 20, 22], { beku: true });
             },
 
             neraca(wb, periode) {
@@ -458,7 +566,7 @@
               const ws = _xlsSheetBaru(wb, 'Neraca', 3);
               const KA = new Set([2]);
               const selisih = _xlsNum(d.selisih);
-              let r = _xlsKop(ws, 'NERACA', periode);
+              let r = _xlsKop(ws, 'NERACA (LAPORAN POSISI KEUANGAN)', periode);
               r = _xlsKpi(ws, r, [
                 { label: 'TOTAL ASET', nilai: _xlsNum(d.total_aset), tegas: true },
                 { label: 'TOTAL LIABILITAS + EKUITAS', nilai: _xlsNum(d.total_liabilitas_ekuitas) },
@@ -466,19 +574,65 @@
               r = _xlsKepalaTabel(ws, r, ['KODE', 'URAIAN', 'JUMLAH (Rp)'], KA);
               const P = { indent: 1 };
 
-              const seksi = (judul, rows, labelTotal, totalVal) => {
-                r = _xlsBaris(ws, r, ['', judul, null], KA, 'seksi', P);
-                for (const x of (rows || [])) {
+              const allAset = d.aset || [];
+              const asetLancar = allAset.filter(a => String(a.kode || '').startsWith('1-1'));
+              const asetTetap  = allAset.filter(a => !String(a.kode || '').startsWith('1-1'));
+
+              const allLiab = d.liabilitas || [];
+              const liabLancar = allLiab.filter(l => String(l.kode || '').startsWith('2-1'));
+              const liabPanjang = allLiab.filter(l => !String(l.kode || '').startsWith('2-1'));
+
+              // 1. ASET
+              r = _xlsBaris(ws, r, ['', 'ASET', null], KA, 'seksi', P);
+              if (asetLancar.length && asetTetap.length) {
+                // Aset Lancar
+                r = _xlsBaris(ws, r, ['', 'ASET LANCAR', null], KA, 'seksi', { indent: 1 });
+                for (const x of asetLancar) {
+                  r = _xlsBaris(ws, r, [x.kode || '', x.nama || '', _xlsNum(x.saldo)], KA, 'item', { indent: 2 });
+                }
+                const totLancar = asetLancar.reduce((s, x) => s + _xlsNum(x.saldo), 0);
+                r = _xlsBaris(ws, r, ['', 'Total Aset Lancar', totLancar], KA, 'subtotal', P);
+
+                // Aset Tetap
+                r = _xlsBaris(ws, r, ['', 'ASET TETAP / TIDAK LANCAR', null], KA, 'seksi', { indent: 1 });
+                for (const x of asetTetap) {
+                  r = _xlsBaris(ws, r, [x.kode || '', x.nama || '', _xlsNum(x.saldo)], KA, 'item', { indent: 2 });
+                }
+                const totTetap = asetTetap.reduce((s, x) => s + _xlsNum(x.saldo), 0);
+                r = _xlsBaris(ws, r, ['', 'Total Aset Tetap', totTetap], KA, 'subtotal', P);
+              } else {
+                for (const x of allAset) {
                   r = _xlsBaris(ws, r, [x.kode || '', x.nama || '', _xlsNum(x.saldo)], KA, 'item', P);
                 }
-                r = _xlsBaris(ws, r, ['', labelTotal, _xlsNum(totalVal)], KA, 'subtotal', P);
-              };
-
-              seksi('ASET', d.aset, 'Total Aset', d.total_aset);
-              r = _xlsBaris(ws, r, ['', '', null], KA, 'item', P);
-              seksi('LIABILITAS', d.liabilitas, 'Total Liabilitas', d.total_liabilitas);
+              }
+              r = _xlsBaris(ws, r, ['', 'TOTAL ASET', _xlsNum(d.total_aset)], KA, 'subtotal', P);
               r = _xlsBaris(ws, r, ['', '', null], KA, 'item', P);
 
+              // 2. LIABILITAS
+              r = _xlsBaris(ws, r, ['', 'LIABILITAS', null], KA, 'seksi', P);
+              if (liabLancar.length && liabPanjang.length) {
+                r = _xlsBaris(ws, r, ['', 'LIABILITAS JANGKA PENDEK', null], KA, 'seksi', { indent: 1 });
+                for (const x of liabLancar) {
+                  r = _xlsBaris(ws, r, [x.kode || '', x.nama || '', _xlsNum(x.saldo)], KA, 'item', { indent: 2 });
+                }
+                const totLancar = liabLancar.reduce((s, x) => s + _xlsNum(x.saldo), 0);
+                r = _xlsBaris(ws, r, ['', 'Total Liabilitas Jangka Pendek', totLancar], KA, 'subtotal', P);
+
+                r = _xlsBaris(ws, r, ['', 'LIABILITAS JANGKA PANJANG', null], KA, 'seksi', { indent: 1 });
+                for (const x of liabPanjang) {
+                  r = _xlsBaris(ws, r, [x.kode || '', x.nama || '', _xlsNum(x.saldo)], KA, 'item', { indent: 2 });
+                }
+                const totPanjang = liabPanjang.reduce((s, x) => s + _xlsNum(x.saldo), 0);
+                r = _xlsBaris(ws, r, ['', 'Total Liabilitas Jangka Panjang', totPanjang], KA, 'subtotal', P);
+              } else {
+                for (const x of allLiab) {
+                  r = _xlsBaris(ws, r, [x.kode || '', x.nama || '', _xlsNum(x.saldo)], KA, 'item', P);
+                }
+              }
+              r = _xlsBaris(ws, r, ['', 'Total Liabilitas', _xlsNum(d.total_liabilitas)], KA, 'subtotal', P);
+              r = _xlsBaris(ws, r, ['', '', null], KA, 'item', P);
+
+              // 3. EKUITAS
               r = _xlsBaris(ws, r, ['', 'EKUITAS', null], KA, 'seksi', P);
               for (const x of (d.ekuitas || [])) {
                 r = _xlsBaris(ws, r, [x.kode || '', x.nama || '', _xlsNum(x.saldo)], KA, 'item', P);
@@ -489,8 +643,7 @@
               r = _xlsBaris(ws, r, ['', 'TOTAL LIABILITAS + EKUITAS',
                 _xlsNum(d.total_liabilitas_ekuitas)], KA, 'total', P);
 
-              // Selisih ditulis apa adanya. Neraca yang tidak seimbang adalah
-              // informasi penting bagi owner, bukan sesuatu yang disembunyikan.
+              // Selisih ditulis apa adanya.
               r = _xlsBaris(ws, r, ['',
                 selisih === 0 ? 'Neraca seimbang' : 'SELISIH BELUM TERJELASKAN',
                 selisih], KA, 'item', P);
@@ -532,6 +685,82 @@
 
               _xlsTutup(ws, r, [12, 40, 14, 18, 18], { filter: true, beku: true });
             },
+
+            transaksi(wb, periode) {
+              const list = Array.isArray(PEMBUKUAN) ? PEMBUKUAN.slice() : [];
+              const accountMap = new Map((ACCOUNTS || []).map(a => [a.id, a.nama]));
+              const _srcBadgeLabel = {
+                order_payment: 'Penjualan',
+                purchase: 'Pembelian',
+                hutang_payment: 'Bayar Hutang',
+                manual: 'Manual'
+              };
+
+              // Urutkan kronologis dari tanggal terawal agar saldo berjalan matematis
+              const sorted = list.sort((a, b) => {
+                const tA = (a.tanggal || a.created_at || '');
+                const tB = (b.tanggal || b.created_at || '');
+                return tA.localeCompare(tB) || String(a.id || '').localeCompare(String(b.id || ''));
+              });
+
+              const inflowRows = sorted.filter(r => r.tipe === 'inflow');
+              const outflowRows = sorted.filter(r => r.tipe === 'outflow');
+              const totalInflow = inflowRows.reduce((a, r) => a + _xlsNum(r.nominal), 0);
+              const totalOutflow = outflowRows.reduce((a, r) => a + _xlsNum(r.nominal), 0);
+              const netBalance = totalInflow - totalOutflow;
+
+              const ws = _xlsSheetBaru(wb, 'Mutasi Kas', 10);
+              const KA = new Set([7, 8, 9]);
+              let r = _xlsKop(ws, 'BUKU KAS & MUTASI TRANSAKSI', periode);
+              r = _xlsKpi(ws, r, [
+                { label: 'TOTAL INFLOW', nilai: totalInflow },
+                { label: 'TOTAL OUTFLOW', nilai: totalOutflow },
+                { label: 'NET BALANCE', nilai: netBalance, tegas: netBalance >= 0 },
+                { label: 'TOTAL TRANSAKSI', nilai: sorted.length },
+              ]);
+
+              r = _xlsKepalaTabel(ws, r, [
+                'NO', 'TANGGAL', 'JAM', 'KETERANGAN', 'KATEGORI', 'SUMBER', 'AKUN',
+                'MASUK (Rp)', 'KELUAR (Rp)', 'SALDO KUMULATIF (Rp)'
+              ], KA);
+
+              let saldoRunning = 0;
+              for (let i = 0; i < sorted.length; i++) {
+                const item = sorted[i];
+                const isInflow = item.tipe === 'inflow';
+                const nom = _xlsNum(item.nominal);
+                if (isInflow) saldoRunning += nom;
+                else saldoRunning -= nom;
+
+                const dateStr = item.tanggal
+                  ? String(item.tanggal).slice(0, 10)
+                  : String(item.created_at || '').slice(0, 10);
+                const timeStr = item.created_at
+                  ? new Date(item.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false })
+                  : '—';
+                const akunNama = accountMap.get(item.account_id) || 'Semua Kas/Bank';
+
+                r = _xlsBaris(ws, r, [
+                  i + 1,
+                  dateStr,
+                  timeStr,
+                  item.keterangan || '—',
+                  item.kategori || '-',
+                  _srcBadgeLabel[item.source_type] || item.source_type || 'Manual',
+                  akunNama,
+                  isInflow ? nom : null,
+                  !isInflow ? nom : null,
+                  saldoRunning,
+                ], KA, 'item');
+              }
+
+              r = _xlsBaris(ws, r, [
+                'TOTAL', '', '', '', '', '', '',
+                totalInflow, totalOutflow, netBalance
+              ], KA, 'total');
+
+              _xlsTutup(ws, r, [6, 13, 8, 32, 18, 14, 18, 16, 16, 20], { filter: true, beku: true });
+            },
           };
 
           function _xlsBisaExport(tab) { return typeof _XLS_BUILDER[tab] === 'function'; }
@@ -541,6 +770,30 @@
             if (!builder) { toast('Tab ini belum punya export Excel'); return; }
 
             await AppModuleLoader.ensureLib(APP_CDN_LIBS.EXCELJS);
+
+            // Pre-fetch dependensi data bila belum terisi
+            if (_finTab === 'pl' && (!FIN_PL_AGGREGATE || !FIN_PL_AGGREGATE.length)) {
+              const from = document.getElementById('fin-from')?.value;
+              const to   = document.getElementById('fin-to')?.value;
+              if (typeof loadFinPLAggregate === 'function') {
+                await loadFinPLAggregate(from, to).catch(() => {});
+              }
+            }
+            if (typeof _coaList !== 'undefined' && (!_coaList || !_coaList.length)) {
+              try { _coaList = await api('GET', '/finance/coa'); } catch {}
+            }
+            if (typeof ACCOUNTS !== 'undefined' && (!ACCOUNTS || !ACCOUNTS.length)) {
+              if (typeof loadAkun === 'function') {
+                try { await loadAkun(); } catch {}
+              }
+            }
+            if (_finTab === 'transaksi' && (!PEMBUKUAN || !PEMBUKUAN.length)) {
+              const from = document.getElementById('fin-from')?.value;
+              const to   = document.getElementById('fin-to')?.value;
+              if (typeof loadPembukuan === 'function') {
+                try { await loadPembukuan(from, to); } catch {}
+              }
+            }
 
             const wb = new ExcelJS.Workbook();
             wb.creator = _XLS_PERUSAHAAN.nama;
