@@ -560,7 +560,7 @@
               const all = Array.isArray(res) ? res : (res?.data || []);
               const active = all.filter(o => !['cancelled', 'done'].includes(o.status));
               const opts = [
-                { val: '', label: '— Pilih Order (Opsional) —' },
+                { val: '', label: '— Pilih SPK / Order (Opsional) —' },
                 ...active.map(o => ({
                   val: o.id,
                   label: `${o.nomor_order || o.id.slice(0,8)} — ${o.customer_nama || '—'}`,
@@ -568,7 +568,7 @@
               ];
               csSetOptions('po-order-id', opts, currentOrderId || '');
             } catch {
-              csSetOptions('po-order-id', [{ val: '', label: '— Pilih Order —' }], '');
+              csSetOptions('po-order-id', [{ val: '', label: '— Pilih SPK / Order (Opsional) —' }], '');
             }
           }
 
@@ -606,7 +606,7 @@
             }
             if (ordHelp) {
               ordHelp.textContent = isSubkon
-                ? 'Wajib ditautkan ke SPK Order'
+                ? 'Opsional — tautkan ke SPK pelanggan jika ada'
                 : 'Khusus kategori Cetak Vendor / Subkon';
             }
           }
