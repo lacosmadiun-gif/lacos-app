@@ -583,7 +583,7 @@
               title: 'Bahan Penolong & Kimia',
               coa: 'COA 5-2003',
               color: '#a855f7',
-              desc: 'Cocok untuk: Ferri Klorida (cairan etsa plat), lem akrilik, solder & timah, amplas, compound poles, thinner, cat (Langsung jadi Beban Bahan Penolong).',
+              desc: 'Cocok untuk: Ferri Klorida (etsa), mata router / endmill CNC, WD-40, minyak singer, lem akrilik, solder, amplas, thinner/cat (Beban Penolong & Konsumabel Workshop).',
             },
             subkon: {
               title: 'Cetak Vendor / Subkon Luar',
