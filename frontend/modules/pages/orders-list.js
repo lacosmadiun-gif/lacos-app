@@ -103,65 +103,10 @@
               );
             rOrd();
           }
-          const _ORD_FILTER_GROUPS = {
-            design:   ['design_in_progress','design_review','revision_requested','design_approved','ready_for_production'],
-            produksi: ['in_production','production_done','handover_pending','picked_up','installation_scheduled','installation_done'],
-          };
-          function rOrd() {
-            const group = _ORD_FILTER_GROUPS[_ordFilter];
-            let list = _ordFilter === 'all' ? ORDERS
-              : group ? ORDERS.filter(o => group.includes(o.status))
-              : ORDERS.filter((o) => o.status === _ordFilter);
-            if (_ordQ) {
-              const kw = _ordQ.toLowerCase();
-              list = list.filter((o) =>
-                (o.nomor_order || '').toLowerCase().includes(kw) ||
-                (o.customer_nama || '').toLowerCase().includes(kw)
-              );
-            }
-            const el = document.getElementById('ord-list');
-            if (!el) return;
-            if (!list.length) {
-              el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">${_ordQ ? 'Tidak ada hasil pencarian' : 'Tidak ada order'}</p></div>`;
-              return;
-            }
-            const copyIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`;
-            el.innerHTML = `<div style="padding:6px 16px 2px;font-size:11px;color:var(--text3)">${list.length} order</div>
-        <div class="tw"><table><thead><tr><th style="width:34px">#</th><th>Nomor Order</th><th>Pelanggan</th><th>Status</th><th>Pembayaran</th><th>Tanggal</th><th style="text-align:right">Total</th><th style="width:28px"></th></tr></thead><tbody>${list
-                .map(
-                  (o, i) => `<tr onclick="openOrd('${o.id}')" style="cursor:pointer">
-      <td style="color:var(--text3);font-size:11px">${i + 1}</td>
-      <td style="font-weight:700;color:var(--accent);white-space:nowrap">${esc(o.nomor_order)}</td>
-      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama || '<span style="color:var(--text3);font-style:italic">Walk-in</span>')}</td>
-      <td style="white-space:nowrap">${ordBadge(o.status)}${_ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius: var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : ''}</td>
-      <td>${paymentBadge(o._paid, o._total)}</td>
-      <td style="color:var(--text3);font-size:11px;white-space:nowrap">${new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-      <td style="text-align:right;font-weight:600;white-space:nowrap">${o._total != null ? idr(o._total) : '—'}</td>
-      <td style="text-align:center"><button class="btn-icon" style="width:24px;height:24px;opacity:.6" onclick="event.stopPropagation();copyToClipboard('${o.nomor_order}')" title="Copy nomor order">${copyIcon}</button></td>
-    </tr>`,
-                )
-                .join('')}</tbody></table></div>` +
-            `<div class="mcard-list">${list.map((o) => {
-              const overdueTag = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
-              const dateStr = new Date(o.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-              const stMeta = AppWorkflow.ORDER_STATUS_META[o.status] || {};
-              const accentColor = stMeta.color || 'var(--border2)';
-              const deadlineStr = o.deadline ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
-              const isOverdue = _ordOverdueSet.has(o.id);
-              return `<div class="mcard" style="--mcard-accent:${accentColor}" onclick="openOrd('${o.id}')">
-                <div class="mcard-row1">
-                  <div class="mcard-cust">${esc(o.customer_nama || 'Walk-in')}<span class="mcard-ono">${esc(o.nomor_order)}</span></div>
-                  ${ordBadge(o.status)}${overdueTag}
-                </div>
-                <div class="mcard-kv"><span class="k">Tipe</span><span class="v">${o.order_type === 'direct' ? 'Direct' : 'Produksi'}</span></div>
-                ${deadlineStr ? `<div class="mcard-kv"><span class="k">Deadline</span><span class="v" style="${isOverdue ? 'color:var(--danger)' : ''}">${deadlineStr}</span></div>` : ''}
-                <div class="mcard-kv"><span class="k">Bayar</span><span class="v">${paymentBadge(o._paid, o._total)}</span></div>
-                <div class="mcard-foot">
-                  <div class="mcard-total">${o._total != null ? idr(o._total) : '&mdash;'}<small>Total order</small></div>
-                  <span class="mcard-chev">&rsaquo;</span>
-                </div></div>`;
-            }).join('')}</div>`;
-            el.classList.add('has-mcards');
+          function setOrdFilter(f) {
+            _ordFilter = f;
+            _ordPage = 1;
+            loadAndRenderOrders();
           }
           // ── Export Order Excel ──
           function ordPeriodToDates(period) {
@@ -296,6 +241,7 @@
             const list = _ordRows.length ? _ordRows : [];
             if (!list.length) {
               el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">${_ordQ ? 'Tidak ada hasil pencarian' : 'Tidak ada order'}</p></div>`;
+              el.classList.remove('has-mcards');
               rOrdRowCount(0);
               return;
             }
@@ -306,12 +252,13 @@
               design_prod: { label: 'Produksi', color: '#a78bfa', bg: 'rgba(167,139,250,.15)' },
               direct: { label: 'Direct', color: '#34d399', bg: 'rgba(52,211,153,.13)' },
             };
-            el.innerHTML = `<div class="tw"><table><thead><tr>
+            const offset = (_ordPage - 1) * ORD_PER_PAGE;
+
+            const tableHtml = `<div class="tw"><table><thead><tr>
               <th style="width:30px;text-align:center">#</th>
               <th>Nomor Order</th><th>Pelanggan</th><th>Tipe</th><th>Deadline</th>
               <th>Status</th><th>Pembayaran</th><th style="text-align:right">Total</th><th style="width:28px"></th>
             </tr></thead><tbody>${list.map((o, i) => {
-              const offset = (_ordPage - 1) * ORD_PER_PAGE;
               const tp = tipeMeta[o.order_type] || { label: o.order_type || '-', color: '#6b7280', bg: 'rgba(107,114,128,.13)' };
               const overdueBadge = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
               return `<tr onclick="openOrd('${o.id}')" style="cursor:pointer">
@@ -326,6 +273,28 @@
                 <td style="text-align:center"><button class="btn-icon" style="width:24px;height:24px;opacity:.55" onclick="event.stopPropagation();copyToClipboard('${o.nomor_order}')" title="Copy nomor order">${copyIcon}</button></td>
               </tr>`;
             }).join('')}</tbody></table></div>`;
+
+            const mcardHtml = `<div class="mcard-list">${list.map((o) => {
+              const overdueTag = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
+              const deadlineStr = o.deadline ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
+              const isOverdue = _ordOverdueSet.has(o.id);
+              const tp = tipeMeta[o.order_type] || { label: o.order_type || '-', color: '#6b7280', bg: 'rgba(107,114,128,.13)' };
+              return `<div class="mcard" onclick="openOrd('${o.id}')">
+                <div class="mcard-row1">
+                  <div class="mcard-cust">${esc(o.customer_nama || 'Walk-in')}<span class="mcard-ono">${esc(o.nomor_order)}</span></div>
+                  <div>${ordBadge(o.status)}${overdueTag}</div>
+                </div>
+                <div class="mcard-kv"><span class="k">Tipe</span><span class="v"><span class="ord-tipe-badge" style="color:${tp.color};background:${tp.bg}">${tp.label}</span></span></div>
+                ${deadlineStr ? `<div class="mcard-kv"><span class="k">Deadline</span><span class="v" style="${isOverdue ? 'color:var(--danger)' : ''}">${deadlineStr}</span></div>` : ''}
+                <div class="mcard-kv"><span class="k">Bayar</span><span class="v">${rOrdPayment(o)}</span></div>
+                <div class="mcard-foot">
+                  <div class="mcard-total">${o._total != null ? idr(o._total) : '&mdash;'}<small>Total order</small></div>
+                  <span class="mcard-chev">&rsaquo;</span>
+                </div></div>`;
+            }).join('')}</div>`;
+
+            el.innerHTML = tableHtml + mcardHtml;
+            el.classList.add('has-mcards');
             rOrdRowCount(list.length);
           }
 

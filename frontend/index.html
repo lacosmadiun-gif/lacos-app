@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260825-tools-inventaris">
-  <script src="./modules/order-workflow.js?v=20260825-tools-inventaris"></script>
-  <script src="./modules/core/app-state.js?v=20260825-tools-inventaris"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260825-orders-refactor">
+  <script src="./modules/order-workflow.js?v=20260825-orders-refactor"></script>
+  <script src="./modules/core/app-state.js?v=20260825-orders-refactor"></script>
 </head>
 
 <body>
@@ -3995,6 +3995,52 @@
           </div>
         </div>
 
+        <!-- MODAL BUAT ORDER BARU -->
+        <div class="overlay" id="mo-add-order">
+          <div class="modal order-create-modal">
+            <div class="mhd">
+              <span class="mtitle">Buat Order Penjualan Baru</span>
+              <button class="btn-icon" onclick="cModal('mo-add-order')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div class="mbd order-create-body">
+              <div class="fld u-mb12">
+                <label>Nama Pelanggan / Client *</label>
+                <div class="order-cust-wrap">
+                  <input class="inp" id="new-ord-cust-inp" placeholder="Cari atau ketik nama pelanggan baru..." oninput="newOrdCustSearch(this.value)" onfocus="newOrdCustSearch(this.value)" autocomplete="off">
+                  <input type="hidden" id="new-ord-cust-id" value="">
+                  <div class="order-cust-dropdown" id="new-ord-cust-list"></div>
+                </div>
+              </div>
+              <div class="fld u-mb12">
+                <label>Tipe Order</label>
+                <div class="order-type-selector">
+                  <button type="button" class="order-type-btn on" id="btn-type-prod" onclick="setNewOrdType('design_prod')">
+                    <span class="order-type-title">Produksi &amp; Desain</span>
+                    <span class="order-type-sub">Workshop fabrikasi (Akrilik, Huruf Timbul, Neon Box)</span>
+                  </button>
+                  <button type="button" class="order-type-btn" id="btn-type-direct" onclick="setNewOrdType('direct')">
+                    <span class="order-type-title">Direct / Jasa Cepat</span>
+                    <span class="order-type-sub">Beli jadi atau jasa langsung tanpa proses workshop</span>
+                  </button>
+                </div>
+                <input type="hidden" id="new-ord-type" value="design_prod">
+              </div>
+              <div class="fld u-mb12">
+                <label>Target Deadline Selesai / Pasang</label>
+                <input type="date" class="inp" id="new-ord-deadline">
+              </div>
+              <div class="fld">
+                <label>Ringkasan Pekerjaan / Catatan Awal</label>
+                <textarea class="inp" id="new-ord-catatan" rows="2" placeholder="Contoh: Pembuatan Neon Box 120x60cm Toko Kopi..."></textarea>
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-add-order')">Batal</button>
+              <button class="btn btn-acc" id="new-ord-submit-btn" onclick="submitNewOrder()">Buat &amp; Buka Order</button>
+            </div>
+          </div>
+        </div>
+
         <!-- MODAL ORDER DETAIL -->
         <div class="overlay" id="mo-ord">
           <div class="modal od-modal-split">
@@ -4015,6 +4061,12 @@
               <button class="btn-icon" id="mo-ord-close-btn" onclick="closeOrdModal()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
+            </div>
+            <div class="ord-m-subtabs" id="mo-ord-m-tabs">
+              <button class="ord-m-tab on" id="ord-mtab-items" onclick="switchOrdMobileTab('items', this)">Item &amp; Info</button>
+              <button class="ord-m-tab" id="ord-mtab-pay" onclick="switchOrdMobileTab('pay', this)">Pembayaran</button>
+              <button class="ord-m-tab" id="ord-mtab-att" onclick="switchOrdMobileTab('att', this)">Lampiran</button>
+              <button class="ord-m-tab" id="ord-mtab-act" onclick="switchOrdMobileTab('act', this)">Aktivitas</button>
             </div>
             <div class="od-hero" id="mo-ord-hero"></div>
             <div class="od-split">
@@ -4618,8 +4670,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260825-tools-inventaris"></script>
-        <script src="./modules/module-loader.js?v=20260825-tools-inventaris"></script>
+        <script src="./modules/module-manifest.js?v=20260825-orders-refactor"></script>
+        <script src="./modules/module-loader.js?v=20260825-orders-refactor"></script>
 
 </body>
 

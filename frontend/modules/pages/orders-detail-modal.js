@@ -1,3 +1,24 @@
+          function switchOrdMobileTab(tab, btn) {
+            const modal = document.querySelector('#mo-ord .od-modal-split');
+            if (modal) {
+              modal.classList.remove('m-tab-items', 'm-tab-pay', 'm-tab-att', 'm-tab-act');
+              modal.classList.add(`m-tab-${tab}`);
+            }
+            const tabs = document.querySelectorAll('#mo-ord-m-tabs .ord-m-tab');
+            tabs.forEach(t => t.classList.remove('on'));
+            if (btn) btn.classList.add('on');
+          }
+          window.switchOrdMobileTab = switchOrdMobileTab;
+
+          function openAddPurchaseWithOrder(orderId) {
+            closeOrdModal();
+            go('pengadaan');
+            setTimeout(() => {
+              if (typeof openAddPurchase === 'function') openAddPurchase();
+            }, 100);
+          }
+          window.openAddPurchaseWithOrder = openAddPurchaseWithOrder;
+
           function setOrdView(v) {
             _ordViewOverride = v;
             const seg = document.getElementById('mo-ord-view-seg');
@@ -52,7 +73,7 @@
               const wrap = document.getElementById('ord-labels-wrap');
               if (wrap) wrap.innerHTML = _renderOrdLabelPills();
             }).catch(() => {});
-            const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes] = await Promise.allSettled([
+            const [itemsRes, paysRes, timelineRes, attRes, docsRes, tasksRes, purchasesRes] = await Promise.allSettled([
               api('GET', `/orders/${id}/items`),
               api('GET', `/orders/${id}/payments`),
               api('GET', `/orders/${id}/timeline`),
@@ -73,6 +94,7 @@
                 return Array.isArray(d) ? d : [];
               }),
               api('GET', `/tasks?entity_type=order&entity_id=${id}`),
+              api('GET', `/purchases?order_id=${id}`),
             ]);
             _ojItems = setState('_ojItems', itemsRes.status === 'fulfilled' ? (itemsRes.value || []) : []);
             _ojPays = setState('_ojPays', paysRes.status === 'fulfilled' ? (paysRes.value || []) : []);
@@ -80,6 +102,7 @@
             _ojAttachments = attRes.status === 'fulfilled' ? (attRes.value || []) : [];
             _ojDocs = docsRes.status === 'fulfilled' ? (Array.isArray(docsRes.value) ? docsRes.value : []) : [];
             _ojTasks = tasksRes.status === 'fulfilled' ? (Array.isArray(tasksRes.value) ? tasksRes.value : []) : [];
+            _ojPurchases = purchasesRes.status === 'fulfilled' ? (Array.isArray(purchasesRes.value) ? purchasesRes.value : []) : [];
             _updOrdTotal();
             _updOrdPaid();
             _ordTaxMode = !!((_oj?.tax_ppn) || (_oj?.tax_pph));
@@ -806,9 +829,38 @@
                   <span class="u-t10 u-text3">${createdTxt}</span>
                 </div>
               </div>`;
+            const purchasesSectionHtml = `
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''} od-m-sec-items">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <span class="od-section-title u-m0">Pengadaan &amp; Subkon Terkait (${_ojPurchases.length})</span>
+                  ${hasPermission('pengadaan') ? `<button type="button" class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openAddPurchaseWithOrder('${o.id}')">+ Buat PO</button>` : ''}
+                </div>
+                ${_ojPurchases.length ? `
+                  <div style="display:grid;gap:6px">
+                    ${_ojPurchases.map(p => {
+                      const supName = p.suppliers?.nama || 'Vendor';
+                      const katLabel = ({ bahan_baku: 'Bahan Baku', subkon_jasa: 'Subkon / Jasa', consumable: 'Consumable' })[p.kategori] || (p.kategori || 'Pengadaan');
+                      const stColor = p.status === 'confirmed' || p.status === 'received' ? 'var(--success)' : p.status === 'ordered' ? 'var(--info)' : 'var(--warning)';
+                      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--card2);border:1px solid var(--border);border-radius:var(--r-sm);font-size:11px">
+                        <div style="min-width:0">
+                          <div style="font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px">
+                            <span>${esc(p.nomor_purchase)}</span>
+                            <span style="font-size:9px;padding:1px 5px;border-radius:3px;background:var(--card);color:var(--text2);border:1px solid var(--border2)">${esc(katLabel)}</span>
+                          </div>
+                          <div style="color:var(--text3);margin-top:2px">${esc(supName)}</div>
+                        </div>
+                        <div style="text-align:right">
+                          <div style="font-weight:700">${idr(p.total_amount || 0)}</div>
+                          <div style="font-size:10px;font-weight:600;color:${stColor};text-transform:capitalize">${esc(p.status)}</div>
+                        </div>
+                      </div>`;
+                    }).join('')}
+                  </div>` : `<div style="color:var(--text3);font-size:12px;padding:4px 0">Belum ada PO pengadaan / subkon tertaut</div>`
+                }
+              </div>`;
             // ══ BUILD LEFT SIDE (main) ══
             const catatanHtml = (canEditCatatan || o.catatan) ? `
-              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''} od-m-sec-items">
                 <div class="od-section-title">${isTimelineSnapshot ? 'Deskripsi' : 'Catatan'}</div>
                 ${canEditCatatan
                   ? `<div class="ord-cat-quill"><div id="ord-cat-editor-wrap"></div></div>`
@@ -816,7 +868,7 @@
                 }
               </div>` : '';
             const checklistMainHtml = !isDraft ? `
-              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''} od-m-sec-act">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:${_taskCount > 0 ? '6px' : '8px'}">
                   <div class="od-section-title u-m0">Checklist</div>
                   ${_taskCount > 0 ? `<span class="u-t11 u-fw700 u-text3">${_doneCount}/${_taskCount}</span>` : ''}
@@ -826,7 +878,7 @@
                 ${checklistFormHtml}
               </div>` : '';
             const timelineActivityHtml = isTimelineSnapshot ? `
-              <div class="od-section od-card-section od-card-activity">
+              <div class="od-section od-card-section od-card-activity od-m-sec-act">
                 <div class="od-card-section-head">
                   <div class="od-section-title u-m0">Aktivitas</div>
                   <span>${_ojTimeline.length} aktivitas</span>
@@ -836,7 +888,7 @@
             const mainHtml = `
               ${snapBannerHtml}
               ${infoGroupHtml}
-              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
+              <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''} od-m-sec-items">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                   <span class="od-section-title u-m0">Item (${_ojItems.length})</span>
                   ${!lockOrdItems ? `<div class="od-seg mini">
@@ -873,6 +925,7 @@
                   ? `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid};font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)"><span>Nama</span>${_hasDim ? '<span class="u-tc">P</span><span class="u-tc">L</span>' : ''}<span class="u-tc">Qty</span><span class="u-tc">Unit</span>${showFinanceValues ? '<span class="u-tr">Subtotal</span>' : ''}${showFinanceValues && _showFinanceInfo ? '<span class="u-tr">HPP</span>' : ''}<span></span></div>${itemRows}`
                   : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdItems ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
               </div>
+              ${purchasesSectionHtml}
               ${checklistMainHtml}
               ${catatanHtml}
               <!-- Daftar ekstensi ditulis eksplisit, BUKAN dihapus jadi accept-all:
@@ -881,7 +934,7 @@
                    cdt/plt/dwg/dxf/indd) wajib ada — itu justru file kerja utama di
                    percetakan & signage, dan sebelumnya semuanya tidak bisa dipilih. -->
               <input type="file" id="ord-att-file" style="display:none" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.rar,.7z,.cdr,.cdt,.ai,.eps,.psd,.indd,.svg,.dwg,.dxf,.plt,.tif,.tiff,image/*,video/*" multiple onchange="onOrdAttachmentPicked(event)">
-              <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
+              <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''} od-m-sec-att" id="ord-att-acc" open>
                 <summary>
                   <span id="ord-att-title">Lampiran (${_ojAttachments.length})</span>
                   ${canManageAttachment ? `<button type="button" class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;margin-right:4px" onclick="event.preventDefault(); event.stopPropagation(); pickOrdAttachment();">+ Tambah</button>` : ''}
@@ -893,66 +946,74 @@
                 </div>
               </details>
               ${timelineActivityHtml}
-              ${dangerActionHtml}`;
+              <div class="od-m-sec-items">${dangerActionHtml}</div>`;
             // ══ BUILD RIGHT SIDE (rail) ══
             let railHtml;
             if (isDraft) {
               railHtml = `
-                ${showFinanceValues ? `<div>
-                  <div class="od-section-title" style="margin-bottom:8px">Ringkasan</div>
-                  <div class="od-rail-kpis">
-                    <div class="od-rail-kpi tot"><div class="od-kpi-label">Total</div><div class="od-kpi-val">${total ? idr(total) : '—'}</div></div>
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Terbayar</div><div class="od-kpi-val" style="color:var(--success)">${idr(paid)}</div></div>
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Sisa</div><div class="od-kpi-val" style="color:${sisaColor}">${total ? sisaLabel : '—'}</div></div>
-                  </div>
-                </div>` : `<div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>`}
-                ${showFinanceValues ? `<div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>` : ''}
-                ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
-                ${payFormHtml}
+                <div class="od-m-sec-pay">
+                  ${showFinanceValues ? `<div>
+                    <div class="od-section-title" style="margin-bottom:8px">Ringkasan</div>
+                    <div class="od-rail-kpis">
+                      <div class="od-rail-kpi tot"><div class="od-kpi-label">Total</div><div class="od-kpi-val">${total ? idr(total) : '—'}</div></div>
+                      <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>
+                      <div class="od-rail-kpi"><div class="od-kpi-label">Terbayar</div><div class="od-kpi-val" style="color:var(--success)">${idr(paid)}</div></div>
+                      <div class="od-rail-kpi"><div class="od-kpi-label">Sisa</div><div class="od-kpi-val" style="color:${sisaColor}">${total ? sisaLabel : '—'}</div></div>
+                    </div>
+                  </div>` : `<div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:12px;color:${st.color}">${st.label}</div></div>`}
+                  ${showFinanceValues ? `<div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>` : ''}
+                  ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                  ${payFormHtml}
+                </div>
                 ${railFooterHtml}`;
             } else {
               if (isTimelineSnapshot) {
                 railHtml = `
-                <div class="od-rail-card od-trello-side-card">
-                  <div class="od-section-title" style="margin-bottom:8px">Status</div>
-                  <div class="od-rail-kpis">
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Tahap</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
-                    <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
+                <div class="od-m-sec-act">
+                  <div class="od-rail-card od-trello-side-card">
+                    <div class="od-section-title" style="margin-bottom:8px">Status</div>
+                    <div class="od-rail-kpis">
+                      <div class="od-rail-kpi"><div class="od-kpi-label">Tahap</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
+                      <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                    <span class="od-section-title u-m0">Label</span>
-                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                  <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                      <span class="od-section-title u-m0">Label</span>
+                      <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                    </div>
+                    <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                   </div>
-                  <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>
                 ${railFooterHtml}`;
               } else {
                 railHtml = `
-                <div class="od-rail-kpis">
-                  <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
-                  <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
-                </div>
-                <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                    <span class="od-section-title u-m0">Label</span>
-                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                <div class="od-m-sec-act">
+                  <div class="od-rail-kpis">
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Status</div><div class="od-kpi-val" style="font-size:11px;color:${st.color}">${st.label}</div></div>
+                    <div class="od-rail-kpi"><div class="od-kpi-label">Deadline</div><div class="od-kpi-val" style="font-size:11px;color:${o.deadline ? 'var(--text)' : 'var(--text3)'}">${deadlineTxt}</div></div>
                   </div>
-                  <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
-                </div>
-                ${showFinanceValues ? `<div>
-                  <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
-                  <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
-                    <span class="u-t11 u-text3">Pembayaran</span>
-                    <span style="font-size:11px;font-weight:700;color:var(--success)">${pct}% · ${idr(paid)}</span>
+                  <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                      <span class="od-section-title u-m0">Label</span>
+                      <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                    </div>
+                    <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                   </div>
-                  <div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>
-                </div>` : ''}
-                ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
-                ${payFormHtml}
-                <div>
+                </div>
+                <div class="od-m-sec-pay">
+                  ${showFinanceValues ? `<div>
+                    <div class="od-paybar-slim"><div class="od-paybar-slim-fill" style="width:${pct}%"></div></div>
+                    <div style="display:flex;justify-content:space-between;margin-top:3px;margin-bottom:8px">
+                      <span class="u-t11 u-text3">Pembayaran</span>
+                      <span style="font-size:11px;font-weight:700;color:var(--success)">${pct}% · ${idr(paid)}</span>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:7px">${summaryRowsHtml}${finInfoHtml}</div>
+                  </div>` : ''}
+                  ${showFinanceValues && payRows ? `<div><div class="od-section-title" style="margin-bottom:6px">Riwayat Bayar</div>${payRows}</div>` : ''}
+                  ${payFormHtml}
+                </div>
+                <div class="od-m-sec-act">
                   <div class="od-section-title" style="margin-bottom:6px">Aktivitas</div>
                   ${riwayatHtml}
                 </div>

@@ -333,7 +333,12 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     // ── LIST / CREATE PURCHASES ──
     if (!purchaseId) {
       if (method === 'GET') {
-        const { data } = await sbFetch(env, '/purchases?order=created_at.desc&limit=200');
+        const url = new URL(request.url);
+        const orderId = url.searchParams.get('order_id');
+        const queryStr = orderId
+          ? `/purchases?order_id=eq.${orderId}&order=created_at.desc&limit=50`
+          : '/purchases?order=created_at.desc&limit=200';
+        const { data } = await sbFetch(env, queryStr);
         const enriched = await enrichWithSuppliers(env, Array.isArray(data) ? data : []);
         return ok(enriched, origin);
       }

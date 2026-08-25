@@ -3,6 +3,7 @@
           let _ordTab = 'aktif', _ordTipe = '', _ordPeriod = 'bulan_ini', _ordQ = '', _ordPage = 1, _ordTotal = 0;
           const ORD_PER_PAGE = 25;
           let _ordRows = [], _ordCounts = {};
+          let _ojTimeline = [], _ojAttachments = [], _ojPurchases = [], _ordViewOverride = null;
           let dbF = 'semua',
             txF = 'all',
             dbSrch = '',
