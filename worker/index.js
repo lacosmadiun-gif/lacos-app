@@ -406,8 +406,10 @@ const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err,
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
 const handleLabels    = createLabelsHandler({ sbFetch, ok, err });
 const { handleNotifications, handleNotificationRead } = createNotificationsHandler({ sbFetch, ok, err, corsHeaders });
-const { handleHr }      = createHrHandler({ sbFetch, ok, err, respond });
-const { handlePayroll } = createPayrollHandler({ sbFetch, ok, err, respond });
+// hasPermission dioper masuk: data HR memuat gaji, KTP, dan rekening bank, jadi
+// tiap rute di dalamnya menjaga izinnya sendiri (bukan sekadar "sudah login").
+const { handleHr }      = createHrHandler({ sbFetch, ok, err, respond, hasPermission });
+const { handlePayroll } = createPayrollHandler({ sbFetch, ok, err, respond, hasPermission });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;

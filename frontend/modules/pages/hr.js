@@ -124,9 +124,9 @@ function renderHrTabActionBtn() {
     </button>`;
   }
   if (_hrActiveTab === 'payroll' && can('hr:payroll_process')) {
-    return `<button class="btn btn-acc" onclick="calculateMonthlyPayroll()">
+    return `<button class="btn btn-acc" onclick="openPayrollCalcModal()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-      Hitung Payroll Bulan Ini
+      Hitung Payroll
     </button>`;
   }
   return '';
@@ -137,13 +137,18 @@ function hrStatusBadge(status) {
   let bg = 'var(--bg2)';
   let label = status || '-';
 
-  if (status === 'permanent' || status === 'approved' || status === 'finalized' || status === 'paid_off') {
+  if (status === 'permanent' || status === 'approved' || status === 'paid' || status === 'paid_off') {
     color = 'var(--success)';
     bg = 'var(--success-soft)';
     if (status === 'permanent') label = 'Tetap';
     if (status === 'approved') label = 'Disetujui';
-    if (status === 'finalized') label = 'Selesai';
+    if (status === 'paid') label = 'Sudah Dibayar';
     if (status === 'paid_off') label = 'Lunas';
+  } else if (status === 'finalized') {
+    // Beban sudah diakui di jurnal, kasnya belum keluar — bukan "selesai"
+    color = 'var(--accent2)';
+    bg = 'var(--accent2-soft)';
+    label = 'Menunggu Pembayaran';
   } else if (status === 'contract' || status === 'pending' || status === 'active' || status === 'draft') {
     color = 'var(--accent2)';
     bg = 'var(--accent2-soft)';
@@ -186,7 +191,10 @@ function renderEmployeesTable(body) {
                 <div style="font-weight:600">${esc(e.app_users?.nama || 'Karyawan')}</div>
                 <div style="font-size:11px;color:var(--text3)">NIK: ${esc(e.nik || '—')}</div>
               </td>
-              <td>${hrStatusBadge(e.employment_status)}</td>
+              <td>
+                ${hrStatusBadge(e.employment_status)}
+                <div style="font-size:10px;color:var(--text3);margin-top:3px">${e.pay_cycle === 'weekly' ? 'Bayar mingguan' : 'Bayar bulanan'}</div>
+              </td>
               <td>${esc(e.bank_name || '—')} ${esc(e.bank_account || '')}</td>
               <td class="tdr">${idr(e.basic_salary)}</td>
               <td class="tdr">${idr(e.allowance)}</td>
@@ -202,20 +210,36 @@ function renderEmployeesTable(body) {
 // ── TAB 2: PAYROLL & GAJI ──
 function renderPayrollCards(body) {
   if (!_hrPayrolls.length) {
-    body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada rekap periode payroll. Klik tombol "Hitung Payroll Bulan Ini" untuk memulai penggajian.</div>';
+    body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada rekap periode payroll. Klik tombol "Hitung Payroll" untuk memulai penggajian.</div>';
     return;
   }
   body.innerHTML = `
     <div style="padding:12px 16px">
-      ${_hrPayrolls.map(p => `
-        <div class="card" style="padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <div style="font-weight:700;font-size:15px;color:var(--text1)">Periode Payroll: Bulan ${p.period_month} / ${p.period_year}</div>
-            <div style="font-size:12px;color:var(--text3);margin-top:4px">Status: ${hrStatusBadge(p.status)}</div>
+      ${_hrPayrolls.map(p => {
+        const cycleLabel = p.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan';
+        const range = p.period_start && p.period_end
+          ? `${esc(p.period_start)} s/d ${esc(p.period_end)}`
+          : `Bulan ${p.period_month} / ${p.period_year}`;
+        const jurnalNote = p.je_id
+          ? '<span style="font-size:11px;color:var(--success)">✓ terjurnal</span>'
+          : '<span style="font-size:11px;color:var(--danger)">⚠ belum terjurnal</span>';
+        return `
+        <div class="card" style="padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:15px;color:var(--text1)">Payroll ${cycleLabel} — ${range}</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              ${hrStatusBadge(p.status)} ${jurnalNote}
+              ${p.paid_at ? `<span style="font-size:11px">dibayar ${esc(String(p.paid_at).slice(0, 10))}</span>` : ''}
+            </div>
           </div>
-          <div style="font-size:18px;font-weight:800;color:var(--accent)">${idr(p.total_amount)}</div>
-        </div>
-      `).join('')}
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="font-size:18px;font-weight:800;color:var(--accent)">${idr(p.total_amount)}</div>
+            ${p.status === 'finalized' && can('hr:payroll_process')
+              ? `<button class="btn btn-sm btn-acc" onclick="payPayroll('${p.id}')">Bayar</button>`
+              : ''}
+          </div>
+        </div>`;
+      }).join('')}
     </div>
   `;
 }
@@ -384,6 +408,16 @@ async function openAddEmployeeModal() {
           <input type="text" id="hr-emp-bank-acc" class="inp" placeholder="1234567890">
         </div>
       </div>
+      <div class="form-row" style="margin-bottom:12px">
+        <label class="lbl">Siklus Bayar</label>
+        <select id="hr-emp-cycle" class="inp">
+          <option value="monthly">Bulanan — dibayar tanggal 25</option>
+          <option value="weekly">Mingguan — dibayar tiap Sabtu</option>
+        </select>
+        <div style="font-size:11px;color:var(--text3);margin-top:6px">
+          Gaji pokok & tunjangan tetap diisi nominal BULANAN. Untuk siklus mingguan, sistem membaginya sesuai jumlah hari kerja dalam periode.
+        </div>
+      </div>
       <div style="text-align:right;margin-top:16px">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-emp')">Batal</button>
         <button type="submit" class="btn btn-acc">Simpan Data</button>
@@ -403,6 +437,7 @@ async function submitEmployeeForm(ev) {
     allowance: Number(document.getElementById('hr-emp-allowance').value) || 0,
     bank_name: document.getElementById('hr-emp-bank-name').value,
     bank_account: document.getElementById('hr-emp-bank-acc').value,
+    pay_cycle: document.getElementById('hr-emp-cycle')?.value || 'monthly',
     employment_status: 'permanent',
   };
   try {
@@ -582,65 +617,182 @@ async function submitLoanForm(ev) {
   }
 }
 
-async function calculateMonthlyPayroll() {
+// Sabtu terakhir yang sudah lewat (atau hari ini kalau hari ini Sabtu) —
+// default periode mingguan, karena hari bayar mingguan jatuh tiap Sabtu.
+function _lastSaturdayRange() {
+  const now = new Date();
+  const end = new Date(now);
+  end.setDate(now.getDate() - ((now.getDay() + 1) % 7));
+  const start = new Date(end);
+  start.setDate(end.getDate() - 6);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  return { start: iso(start), end: iso(end) };
+}
+
+function openPayrollCalcModal() {
+  const now = new Date();
+  const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+  const wk = _lastSaturdayRange();
+
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Hitung Payroll</div>
+      <button class="mcls" onclick="cModal('m-hr-pay-period')">✕</button>
+    </div>
+    <form style="padding:16px" onsubmit="submitPayrollCalc(event)">
+      <div class="form-row" style="margin-bottom:12px">
+        <label class="lbl">Siklus Bayar</label>
+        <select id="hr-pay-cycle" class="inp" onchange="onPayrollCycleChange(this.value)">
+          <option value="monthly">Bulanan (tanggal 25)</option>
+          <option value="weekly">Mingguan (tiap Sabtu)</option>
+        </select>
+        <div style="font-size:11px;color:var(--text3);margin-top:6px">
+          Hanya karyawan dengan siklus bayar yang sama yang ikut terhitung di periode ini.
+        </div>
+      </div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <label class="lbl">Periode Mulai</label>
+          <input type="date" id="hr-pay-start" class="inp" value="${monthStart}" required>
+        </div>
+        <div>
+          <label class="lbl">Periode Selesai</label>
+          <input type="date" id="hr-pay-end" class="inp" value="${monthEnd}" required>
+        </div>
+      </div>
+      <input type="hidden" id="hr-pay-wk-start" value="${wk.start}">
+      <input type="hidden" id="hr-pay-wk-end" value="${wk.end}">
+      <input type="hidden" id="hr-pay-mo-start" value="${monthStart}">
+      <input type="hidden" id="hr-pay-mo-end" value="${monthEnd}">
+      <div style="text-align:right;margin-top:16px">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-period')">Batal</button>
+        <button type="submit" class="btn btn-acc">Hitung</button>
+      </div>
+    </form>
+  `;
+  createOrShowModal('m-hr-pay-period', html);
+}
+
+function onPayrollCycleChange(cycle) {
+  const pick = (id) => document.getElementById(id);
+  const weekly = cycle === 'weekly';
+  pick('hr-pay-start').value = pick(weekly ? 'hr-pay-wk-start' : 'hr-pay-mo-start').value;
+  pick('hr-pay-end').value = pick(weekly ? 'hr-pay-wk-end' : 'hr-pay-mo-end').value;
+}
+
+async function submitPayrollCalc(ev) {
+  ev.preventDefault();
+  const period = {
+    pay_cycle: document.getElementById('hr-pay-cycle').value,
+    period_start: document.getElementById('hr-pay-start').value,
+    period_end: document.getElementById('hr-pay-end').value,
+  };
+  cModal('m-hr-pay-period');
+  await calculatePayroll(period);
+}
+
+async function calculatePayroll(period) {
   try {
-    toast('Menghitung payroll bulan ini...', 'info');
-    const d = new Date();
-    const res = await api('POST', '/hr/payroll/calculate', { month: d.getMonth() + 1, year: d.getFullYear() });
+    toast('Menghitung payroll...', 'info');
+    const res = await api('POST', '/hr/payroll/calculate', period);
     if (!res || !res.items) return;
+
+    const warnHtml = (res.warnings || []).length
+      ? `<div style="background:var(--danger-soft);border:1px solid var(--danger);border-radius:8px;padding:10px 12px;margin-bottom:12px">
+           <div style="font-size:12px;font-weight:700;color:var(--danger);margin-bottom:4px">Perlu diperiksa sebelum finalisasi</div>
+           <ul style="margin:0;padding-left:18px;font-size:11px;color:var(--text2)">
+             ${res.warnings.map(w => `<li>${esc(w)}</li>`).join('')}
+           </ul>
+         </div>`
+      : '';
 
     const html = `
       <div class="mhd">
-        <div class="mtitle">Kalkulasi Payroll Bulan ${res.month} / ${res.year}</div>
+        <div class="mtitle">Kalkulasi Payroll ${esc(res.period_start)} s/d ${esc(res.period_end)}</div>
         <button class="mcls" onclick="cModal('m-hr-pay-calc')">✕</button>
       </div>
       <div style="padding:16px">
-        <div style="font-size:14px;margin-bottom:12px">Total Gaji Bersih Terkalkulasi: <strong style="color:var(--accent)">${idr(res.total_amount)}</strong> (${res.items.length} karyawan)</div>
+        ${warnHtml}
+        <div style="font-size:14px;margin-bottom:4px">Total Gaji Bersih: <strong style="color:var(--accent)">${idr(res.total_amount)}</strong> (${res.items.length} karyawan)</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:12px">
+          ${res.expected_workdays} hari kerja · lembur ${idr(res.overtime_rate)}/jam
+        </div>
         <div class="tw" style="max-height:300px;overflow-y:auto;margin-bottom:16px">
           <table>
             <thead>
               <tr>
                 <th>Karyawan</th>
-                <th class="tdr">Gaji Pokok</th>
+                <th class="tdr">Pokok</th>
                 <th class="tdr">Lembur</th>
+                <th class="tdr">Absen</th>
                 <th class="tdr">Kasbon</th>
-                <th class="tdr">Gaji Bersih</th>
+                <th class="tdr">Bersih</th>
               </tr>
             </thead>
             <tbody>
               ${res.items.map(it => `
                 <tr>
-                  <td class="tdn">${esc(it.nama)}</td>
-                  <td class="tdr">${idr(it.basic_salary)}</td>
-                  <td class="tdr">${idr(it.overtime_pay)}</td>
-                  <td class="tdr" style="color:var(--danger)">-${idr(it.loan_deduction)}</td>
+                  <td class="tdn">
+                    <div>${esc(it.nama)}</div>
+                    <div style="font-size:10px;color:var(--text3)">hadir ${it.present_days}/${it.expected_workdays} hari</div>
+                  </td>
+                  <td class="tdr">${idr(it.basic_salary + it.allowance)}</td>
+                  <td class="tdr">${it.overtime_hours ? `${idr(it.overtime_pay)}<div style="font-size:10px;color:var(--text3)">${it.overtime_hours} jam</div>` : '—'}</td>
+                  <td class="tdr" style="color:${it.attendance_deduction ? 'var(--danger)' : 'var(--text3)'}">${it.attendance_deduction ? `-${idr(it.attendance_deduction)}<div style="font-size:10px">${it.absent_days} hari</div>` : '—'}</td>
+                  <td class="tdr" style="color:${it.loan_deduction ? 'var(--danger)' : 'var(--text3)'}">${it.loan_deduction ? `-${idr(it.loan_deduction)}` : '—'}</td>
                   <td class="tdr" style="font-weight:700">${idr(it.net_salary)}</td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
         </div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">
+          Finalisasi mengakui beban gaji ke jurnal (5-4001) dan memotong sisa kasbon. Kas baru keluar saat ditekan "Bayar".
+        </div>
         <div style="text-align:right">
           <button class="btn btn-ghost" onclick="cModal('m-hr-pay-calc')">Batal</button>
-          <button class="btn btn-acc" onclick="finalizePayroll(${res.month}, ${res.year}, ${JSON.stringify(res.items).replace(/"/g, '&quot;')})">Kunci & Finalisasi Slip Gaji</button>
+          <button class="btn btn-acc" onclick="finalizePayroll('${res.pay_cycle}','${res.period_start}','${res.period_end}')">Finalisasi & Akui Beban</button>
         </div>
       </div>
     `;
-    createOrShowModal('m-hr-pay-calc', html, 'max-width:640px');
+    createOrShowModal('m-hr-pay-calc', html, 'max-width:720px');
   } catch (e) {
     toast('Gagal kalkulasi payroll: ' + e.message, 'error');
   }
 }
 
-async function finalizePayroll(month, year, items) {
+async function finalizePayroll(pay_cycle, period_start, period_end) {
   try {
-    await api('POST', '/hr/payroll/finalize', { month, year, items });
-    toast('Periode payroll berhasil difinalisasi', 'success');
+    // Angka dihitung ulang di server — payload ini hanya menentukan periodenya.
+    const res = await api('POST', '/hr/payroll/finalize', { pay_cycle, period_start, period_end });
+    if (res?.warnings?.length) {
+      toast(`Payroll difinalisasi dengan ${res.warnings.length} catatan`, 'info');
+    } else {
+      toast('Payroll difinalisasi & beban gaji terjurnal', 'success');
+    }
     cModal('m-hr-pay-calc');
     initHr();
   } catch (e) {
     toast('Gagal finalisasi payroll: ' + e.message, 'error');
   }
+}
+
+function payPayroll(id) {
+  showConfirm(
+    'Bayar Payroll',
+    'Kas/bank akan berkurang dan hutang gaji dilunasi di jurnal. Aksi ini tidak dapat dibatalkan dari halaman ini.',
+    async () => {
+      try {
+        await api('POST', `/hr/payroll/${id}/pay`, {});
+        toast('Payroll dibayar & terjurnal', 'success');
+        initHr();
+      } catch (e) {
+        toast('Gagal bayar payroll: ' + e.message, 'error');
+      }
+    },
+    'Bayar Sekarang',
+  );
 }
 
 async function approveLeave(id, status) {
@@ -686,7 +838,11 @@ window.openAddOvertimeModal = openAddOvertimeModal;
 window.submitOvertimeForm = submitOvertimeForm;
 window.openAddLoanModal = openAddLoanModal;
 window.submitLoanForm = submitLoanForm;
-window.calculateMonthlyPayroll = calculateMonthlyPayroll;
+window.openPayrollCalcModal = openPayrollCalcModal;
+window.onPayrollCycleChange = onPayrollCycleChange;
+window.submitPayrollCalc = submitPayrollCalc;
+window.calculatePayroll = calculatePayroll;
 window.finalizePayroll = finalizePayroll;
+window.payPayroll = payPayroll;
 window.approveLeave = approveLeave;
 window.approveOvertime = approveOvertime;

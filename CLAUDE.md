@@ -40,10 +40,74 @@
 - **Journal & report aligned** — both use same fallback logic (C2 fix)
 - **Auto-warning** — jika material cost berubah sejak item add, warning emitted on order done
 
+### HR & Payroll — Beban Gaji (Live 2026-08-25)
+
+**Jasa in-house TIDAK dibebankan ke HPP.** Biaya tenaga kerja masuk laporan lewat
+payroll, bukan lewat COGS per order. Dua sisi ini saling bergantung — kalau salah
+satu dimatikan, biaya tenaga kerja hilang sama sekali dari laba rugi:
+
+- `orders-core-handler.js` Bucket D → HPP material-only dari BOM (jasa di-skip)
+- `payroll-handler.js` finalize → `Dr 5-4001 Biaya Gaji`
+
+Jasa di BOM adalah **komponen penetapan harga** (boleh di-markup), bukan cerminan
+gaji per job. Membebankannya ke `5-1001` berarti dobel hitung dengan payroll dan
+membuat `1-1300 Persediaan` terkredit melebihi nilai material sebenarnya.
+
+**Siklus akuntansi dua langkah:**
+
+```
+finalize → Dr 5-4001 Biaya Gaji
+             Cr 1-1500 Piutang Kasbon Karyawan   (potongan kasbon)
+             Cr 2-1004 Hutang Gaji               (sisa yang harus dibayar)
+
+pay      → Dr 2-1004 Hutang Gaji
+             Cr 1-1101/1-1102 Kas/Bank
+```
+
+Pencairan kasbon = `Dr 1-1500 / Cr Kas` — kasbon itu **piutang**, bukan beban.
+Bebannya baru muncul saat gaji diakui.
+
+**Periode fleksibel:** `payrolls.pay_cycle` = `monthly` | `weekly`, dengan
+`period_start`/`period_end`. `UNIQUE(pay_cycle, period_start, period_end)` —
+constraint lama `UNIQUE(period_month, period_year)` sengaja dibuang karena
+memblokir 4-5 run mingguan dalam satu bulan. Trigger `trg_payrolls_fill_period`
+mengisi periode dari `period_month`/`period_year` kalau NULL (toleransi kode lama).
+Karyawan bersiklus `weekly` digaji proporsional per hari kerja — `basic_salary`
+tetap disimpan sebagai angka BULANAN.
+
+**Potongan absen** dihitung dari `attendance_logs`, tapi hanya kalau ada data
+absensi di periode tersebut. Tanpa penjaga ini, satu hari mesin absensi mati akan
+memotong gaji semua orang. Cuti disetujui bertipe `annual`/`sick`/`permission`
+menahan potongan; hanya `unpaid` yang memotong.
+
+**Parameter di settings** (bukan hardcode): `overtime_rate_per_hour` (default
+25000), `payroll_workdays_per_week` (default 6 = Senin–Sabtu). Diubah lewat
+`GET/PUT /hr/payroll/settings`.
+
+**Idempotensi:** finalisasi ulang MEMULIHKAN sisa kasbon dari
+`employee_loan_deductions` sebelum menghitung ulang — tanpa itu, kasbon terpotong
+lagi dari saldo yang sudah berkurang. Periode berstatus `paid` tidak bisa
+difinalisasi ulang.
+
 ### RLS & Permissions
 - Finance endpoints memerlukan auth (diperlindungi)
 - Trial balance, general ledger, reconciliation = sensitive data — hanya authenticated user
 - No per-role restriction saat ini (semua auth user bisa akses); dapat ditambah later jika perlu
+
+**HR adalah pengecualian** — `hr-handler.js` dan `payroll-handler.js` menjaga izin
+per-rute lewat `hasPermission` yang dioper dari `index.js`. Data HR memuat gaji
+pokok, KTP, alamat, dan rekening bank; sebelumnya seluruh rute `/hr/*` hanya
+menuntut "sudah login", sehingga operator mana pun bisa membacanya.
+
+| Rute | Izin |
+|---|---|
+| `POST/PUT /hr/employees` | `hr:employee_manage` |
+| `GET /hr/employees` | `hr:view` — tanpa izin, dipersempit ke profil sendiri |
+| `POST /hr/leaves`, `/hr/overtime` | siapa saja, tapi `user_id` **dipaksa** ke pemilik sesi |
+| `PUT /hr/leaves/:id`, `/hr/overtime/:id` | `hr:leave_manage` / `hr:overtime_manage` |
+| `GET/POST /hr/loans` | `hr:loan_manage` — pencairan uang bukan self-service |
+| `/hr/payroll/calculate`, `/settings` (GET) | `hr:payroll_view` |
+| `/hr/payroll/finalize`, `/:id/pay`, `/settings` (PUT) | `hr:payroll_process` |
 
 ### Order Status Lifecycle & Cancellation Safety
 
