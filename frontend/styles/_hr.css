@@ -538,6 +538,32 @@
 
 .hr-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 
+.hr-emp-cols {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.hr-emp-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.hr-emp-col > .hr-section:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (--dari-tablet) {
+  .hr-emp-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-24);
+    align-items: start;
+  }
+}
+
 .hr-foot {
   display: flex;
   gap: var(--space-8);

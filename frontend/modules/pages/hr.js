@@ -875,85 +875,92 @@ async function openEmployeeModal(empId = null) {
       ${hrCloseBtn('m-hr-emp')}
     </div>
     <form class="hr-form" onsubmit="submitEmployeeForm(event, ${emp ? `'${emp.id}'` : 'null'})">
+      <div class="hr-emp-cols">
+        <!-- KOLOM KIRI: IDENTITAS -->
+        <div class="hr-emp-col">
+          <div class="hr-section">Identitas Karyawan</div>
+          <div class="hr-form-row">
+            <label class="lbl">Nama Lengkap Karyawan</label>
+            <input type="text" id="hr-emp-nama" class="inp" placeholder="Nama lengkap karyawan..." value="${val(emp?.nama || emp?.app_users?.nama)}" required>
+          </div>
+          <div class="hr-form-row">
+            <label class="lbl">Akun User Karyawan (Login Aplikasi)</label>
+            ${hrCsel('hr-emp-user', userOptionsList, emp?.user_id || '', '— Tanpa Akun User (Hanya Profil Karyawan) —', 'onHrUserPick')}
+            <div class="hr-hint">Opsional. Tautkan jika karyawan memiliki akses login ke aplikasi.</div>
+          </div>
+          <div class="hr-form-grid">
+            <div>
+              <label class="lbl">NIK Karyawan</label>
+              <input type="text" id="hr-emp-nik" class="inp" placeholder="K-2026-001" value="${val(emp?.nik)}" required>
+            </div>
+            <div>
+              <label class="lbl">No. KTP</label>
+              <input type="text" id="hr-emp-ktp" class="inp" placeholder="3515..." value="${val(emp?.ktp_no)}">
+            </div>
+          </div>
+          <div class="hr-form-row">
+            <label class="lbl">Alamat</label>
+            <input type="text" id="hr-emp-address" class="inp" placeholder="Alamat domisili" value="${val(emp?.address)}">
+          </div>
+          <div class="hr-form-row">
+            <label class="lbl">Kontak Darurat</label>
+            <input type="text" id="hr-emp-emergency" class="inp" placeholder="Nama & nomor yang bisa dihubungi" value="${val(emp?.emergency_contact)}">
+          </div>
+        </div>
 
-      <div class="hr-section">Identitas</div>
-      <div class="hr-form-row">
-        <label class="lbl">Nama Lengkap Karyawan</label>
-        <input type="text" id="hr-emp-nama" class="inp" placeholder="Nama lengkap karyawan..." value="${val(emp?.nama || emp?.app_users?.nama)}" required>
-      </div>
-      <div class="hr-form-row">
-        <label class="lbl">Akun User Karyawan (Login Aplikasi)</label>
-        ${hrCsel('hr-emp-user', userOptionsList, emp?.user_id || '', '— Tanpa Akun User (Hanya Profil Karyawan) —', 'onHrUserPick')}
-        <div class="hr-hint">Opsional. Tautkan jika karyawan memiliki akses login ke aplikasi.</div>
-      </div>
-      <div class="hr-form-grid">
-        <div>
-          <label class="lbl">NIK Karyawan</label>
-          <input type="text" id="hr-emp-nik" class="inp" placeholder="K-2026-001" value="${val(emp?.nik)}" required>
-        </div>
-        <div>
-          <label class="lbl">No. KTP</label>
-          <input type="text" id="hr-emp-ktp" class="inp" placeholder="3515..." value="${val(emp?.ktp_no)}">
-        </div>
-      </div>
-      <div class="hr-form-row">
-        <label class="lbl">Alamat</label>
-        <input type="text" id="hr-emp-address" class="inp" placeholder="Alamat domisili" value="${val(emp?.address)}">
-      </div>
-      <div class="hr-form-row">
-        <label class="lbl">Kontak Darurat</label>
-        <input type="text" id="hr-emp-emergency" class="inp" placeholder="Nama & nomor yang bisa dihubungi" value="${val(emp?.emergency_contact)}">
-      </div>
+        <!-- KOLOM KANAN: KEPEGAWAIAN & GAJI -->
+        <div class="hr-emp-col">
+          <div class="hr-section">Kepegawaian</div>
+          <div class="hr-form-grid">
+            <div>
+              <label class="lbl">Status Kerja</label>
+              ${hrCsel('hr-emp-status', statusOpts, emp?.employment_status || 'permanent')}
+            </div>
+            <div>
+              <label class="lbl">Kuota Cuti (hari/tahun)</label>
+              <input type="number" id="hr-emp-quota" class="inp" min="0" value="${emp?.leave_quota ?? 12}">
+            </div>
+          </div>
+          <div class="hr-form-grid">
+            <div>
+              <label class="lbl">Tanggal Masuk</label>
+              ${hrDpHtml('hr-emp-join', emp?.join_date, 'Pilih tanggal masuk')}
+            </div>
+            <div>
+              <label class="lbl">Kontrak Berakhir</label>
+              ${hrDpHtml('hr-emp-contract-end', emp?.contract_end_date, 'Pilih akhir kontrak')}
+              <div class="hr-hint">Kosongkan untuk karyawan tetap.</div>
+            </div>
+          </div>
 
-      <div class="hr-section">Kepegawaian</div>
-      <div class="hr-form-grid">
-        <div>
-          <label class="lbl">Status Kerja</label>
-          ${hrCsel('hr-emp-status', statusOpts, emp?.employment_status || 'permanent')}
-        </div>
-        <div>
-          <label class="lbl">Kuota Cuti (hari/tahun)</label>
-          <input type="number" id="hr-emp-quota" class="inp" min="0" value="${emp?.leave_quota ?? 12}">
-        </div>
-      </div>
-      <div class="hr-form-grid">
-        <div>
-          <label class="lbl">Tanggal Masuk</label>
-          ${hrDpHtml('hr-emp-join', emp?.join_date, 'Pilih tanggal masuk')}
-        </div>
-        <div>
-          <label class="lbl">Kontrak Berakhir</label>
-          ${hrDpHtml('hr-emp-contract-end', emp?.contract_end_date, 'Pilih akhir kontrak')}
-          <div class="hr-hint">Kosongkan untuk karyawan tetap.</div>
-        </div>
-      </div>
-
-      <div class="hr-section">Gaji & Pembayaran</div>
-      <div class="hr-form-grid">
-        <div>
-          <label class="lbl">Gaji Pokok (Rp/bulan)</label>
-          <input type="number" id="hr-emp-basic" class="inp" min="0" placeholder="0" value="${emp?.basic_salary ?? ''}" required>
-        </div>
-        <div>
-          <label class="lbl">Tunjangan (Rp/bulan)</label>
-          <input type="number" id="hr-emp-allowance" class="inp" min="0" placeholder="0" value="${emp?.allowance ?? ''}">
-        </div>
-      </div>
-      <div class="hr-form-row">
-        <label class="lbl">Siklus Bayar</label>
-        ${hrCsel('hr-emp-cycle', cycleOpts, emp?.pay_cycle || 'monthly')}
-        <div class="hr-hint">
-          Nominal di atas tetap diisi angka BULANAN. Untuk siklus mingguan, sistem membaginya sesuai jumlah hari kerja dalam periode.
-        </div>
-      </div>
-      <div class="hr-form-grid">
-        <div>
-          <label class="lbl">Nama Bank</label>
-          <input type="text" id="hr-emp-bank-name" class="inp" placeholder="BCA / Mandiri / BRI" value="${val(emp?.bank_name)}">
-        </div>
-        <div>
-          <label class="lbl">No. Rekening</label>
-          <input type="text" id="hr-emp-bank-acc" class="inp" placeholder="1234567890" value="${val(emp?.bank_account)}">
+          <div class="hr-section">Gaji & Pembayaran</div>
+          <div class="hr-form-grid">
+            <div>
+              <label class="lbl">Gaji Pokok (Rp/bulan)</label>
+              <input type="number" id="hr-emp-basic" class="inp" min="0" placeholder="0" value="${emp?.basic_salary ?? ''}" required>
+            </div>
+            <div>
+              <label class="lbl">Tunjangan (Rp/bulan)</label>
+              <input type="number" id="hr-emp-allowance" class="inp" min="0" placeholder="0" value="${emp?.allowance ?? ''}">
+            </div>
+          </div>
+          <div class="hr-form-row">
+            <label class="lbl">Siklus Bayar</label>
+            ${hrCsel('hr-emp-cycle', cycleOpts, emp?.pay_cycle || 'monthly')}
+            <div class="hr-hint">
+              Nominal di atas diisi angka BULANAN. Untuk siklus mingguan, sistem membaginya sesuai hari kerja.
+            </div>
+          </div>
+          <div class="hr-form-grid">
+            <div>
+              <label class="lbl">Nama Bank</label>
+              <input type="text" id="hr-emp-bank-name" class="inp" placeholder="BCA / Mandiri / BRI" value="${val(emp?.bank_name)}">
+            </div>
+            <div>
+              <label class="lbl">No. Rekening</label>
+              <input type="text" id="hr-emp-bank-acc" class="inp" placeholder="1234567890" value="${val(emp?.bank_account)}">
+            </div>
+          </div>
         </div>
       </div>
 
@@ -963,7 +970,7 @@ async function openEmployeeModal(empId = null) {
       </div>
     </form>
   `;
-  createOrShowModal('m-hr-emp', html, 'max-width:640px');
+  createOrShowModal('m-hr-emp', html, 'max-width:800px');
   dpInitFromEl('hr-emp-join', { ph: 'Pilih tanggal masuk' });
   dpInitFromEl('hr-emp-contract-end', { ph: 'Pilih akhir kontrak' });
 }
