@@ -1,3 +1,7 @@
+          // ══════════════════════════════════════════════════════════════
+          // MODUL PENJUALAN — DAFTAR ORDER & WORKFLOW
+          // ══════════════════════════════════════════════════════════════
+
           const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
             draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
             negotiation: { label: 'Negosiasi', color: '#eab308', bg: 'rgba(234,179,8,.13)' },
@@ -16,9 +20,8 @@
             done: { label: 'Selesai', color: 'var(--success-bright)', bg: 'rgba(52,211,153,.13)' },
             cancelled: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.13)' },
           };
-          // ORD_NEXT sekarang role-aware — dihitung di renderOrdModal berdasarkan _userRole
+
           const ORD_NEXT_MAP = window.AppWorkflow?.ORDER_NEXT_MAP || {
-            // role → { fromStatus: { label, next } }
             cs: {
               draft:                  { label: 'Konfirmasi Order',    next: 'confirmed' },
               negotiation:            { label: 'Konfirmasi Order',    next: 'confirmed' },
@@ -66,12 +69,14 @@
               installation_done:      { label: 'Tutup Order',           next: 'done' },
             },
           };
+
           const CAN_CANCEL = ['draft', 'negotiation', 'confirmed', 'design_in_progress', 'design_review', 'revision_requested', 'design_approved', 'ready_for_production', 'in_production'];
+
           function ordBadge(s) {
             const t = ORD_ST[s] || ORD_ST.draft;
             return `<span class="ord-sbadge" style="color:${t.color};background:${t.bg}">${t.label}</span>`;
           }
-          // Payment status badge
+
           function paymentBadge(paid, total) {
             if (paid == null || total == null || total === 0) {
               return `<span class="ord-sbadge" style="color:var(--text3);background:rgba(74,74,94,.3)">Belum Bayar</span>`;
@@ -81,6 +86,7 @@
             }
             return `<span class="ord-sbadge" style="color:#fbbf24;background:rgba(251,191,36,.12)">DP</span>`;
           }
+
           function _updOrdTotal() {
             const sub = _ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0);
             const flat = Number(_oj.diskon_flat) || 0;
@@ -91,24 +97,7 @@
             const ri = _ordRows.findIndex((o) => o.id === _oj.id);
             if (ri >= 0) _ordRows[ri]._total = _oj._total;
           }
-          function setOrdFilter(f) {
-            _ordFilter = f;
-            document
-              .querySelectorAll('.ord-tab')
-              .forEach((t) =>
-                t.classList.toggle(
-                  'on',
-                  !!t.getAttribute('onclick')?.includes(`'${f}'`),
-                ),
-              );
-            rOrd();
-          }
-          function setOrdFilter(f) {
-            _ordFilter = f;
-            _ordPage = 1;
-            loadAndRenderOrders();
-          }
-          // ── Export Order Excel ──
+
           function ordPeriodToDates(period) {
             const now = new Date();
             const pad = n => String(n).padStart(2, '0');
@@ -142,7 +131,6 @@
             if (oi >= 0) ORDERS[oi] = { ...ORDERS[oi], ...patch };
           }
 
-          // Skeleton baris tabel order — dipakai selama fetch, mirip struktur kolom rOrd() asli.
           function _ordSkeletonHtml(rows = 8) {
             const tds = [
               'width:20px', 'width:70px', 'width:110px', 'width:60px',
@@ -150,64 +138,25 @@
             ];
             const tr = `<tr>${tds.map(w => `<td><span class="sk sk-text sk-sm" style="${w}"></span></td>`).join('')}</tr>`;
             return `<div class="tw"><table><thead><tr>
-              <th style="width:30px;text-align:center">#</th>
+              <th class="u-w30 u-tc">#</th>
               <th>Nomor Order</th><th>Pelanggan</th><th>Tipe</th><th>Deadline</th>
-              <th>Status</th><th>Pembayaran</th><th style="text-align:right">Total</th><th style="width:28px"></th>
+              <th>Status</th><th>Pembayaran</th><th class="tdr">Total</th><th class="u-w28"></th>
             </tr></thead><tbody>${tr.repeat(rows)}</tbody></table></div>`;
           }
 
-          async function loadAndRenderOrders() {
-            const el = document.getElementById('ord-list');
-            if (el) el.innerHTML = _ordSkeletonHtml();
-            const sortVal = (document.getElementById('ord-sort')?.value || 'created_at|desc').split('|');
-            const dates = ordPeriodToDates(_ordPeriod);
-            const params = new URLSearchParams({
-              tab: _ordTab,
-              page: String(_ordPage),
-              limit: String(ORD_PER_PAGE),
-              sort: sortVal[0],
-              dir: sortVal[1] || 'desc',
-            });
-            if (_ordTipe) params.set('tipe', _ordTipe);
-            if (_ordQ) params.set('search', _ordQ);
-            if (dates.from) params.set('from', dates.from);
-            if (dates.to) params.set('to', dates.to);
-            try {
-              const res = await api('GET', `/orders?${params.toString()}`);
-              _ordRows = Array.isArray(res) ? res : (res?.data || []);
-              _ordTotal = Array.isArray(res) ? _ordRows.length : (Number(res?.total) || _ordRows.length);
-              _ordCounts = Array.isArray(res) ? {} : (res?.counts || {});
-              mergeOrdCache(_ordRows);
-              rOrd();
-              rOrdSummary();
-              rOrdTabCounts();
-              rOrdPagination();
-            } catch (e) {
-              _ordRows = [];
-              _ordTotal = 0;
-              _ordCounts = {};
-              if (el) el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px;color:var(--danger)">Gagal memuat order</p></div>`;
-              rOrdSummary();
-              rOrdTabCounts();
-              rOrdRowCount(0);
-              rOrdPagination();
-            }
-          }
-
           function rOrdDeadline(o, today) {
-            if (!o.deadline) return '<span style="color:var(--text3);font-style:italic">-</span>';
+            if (!o.deadline) return '<span class="u-text3 u-italic">-</span>';
             const dateText = new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
             const timeText = String(o.deadline_time || '').slice(0, 5);
-            const timeHtml = timeText ? `<span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${esc(timeText)}</span>` : '';
-            // Order udah final (done/cancelled) — urgensi deadline udah ga relevan,
-            // badge LEWAT/DEKAT cuma bikin noise merah di tab yang isinya selesai semua.
+            const timeHtml = timeText ? `<span class="u-mono u-t10 u-text3">${esc(timeText)}</span>` : '';
+
             if (o.status === 'done' || o.status === 'cancelled') {
-              return `<div class="ord-dl-cell"><span style="color:var(--text3)">${dateText}</span>${timeHtml}</div>`;
+              return `<div class="ord-dl-cell"><span class="u-text3">${dateText}</span>${timeHtml}</div>`;
             }
-            // Hari-diff selalu date-only (untuk threshold DEKAT)
+
             const dlDay = new Date(o.deadline + 'T00:00:00'); dlDay.setHours(0, 0, 0, 0);
             const diff = Math.floor((dlDay - today) / 86400000);
-            // Overdue: presisi kalau ada jam, date-only kalau tidak
+
             let isLewat;
             if (timeText) {
               const [h, m] = timeText.split(':').map(Number);
@@ -217,13 +166,14 @@
             } else {
               isLewat = diff < 0;
             }
+
             if (isLewat) {
-              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--danger-soft)"></span><span style="color:var(--danger-soft)">${dateText}</span>${timeHtml}<span class="ord-dl-tag" style="color:var(--danger-soft);background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.25)">LEWAT</span></div>`;
+              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--danger-soft)"></span><span class="u-danger">${dateText}</span>${timeHtml}<span class="ord-dl-tag" style="color:var(--danger-soft);background:rgba(248,113,113,.13);border:1px solid rgba(248,113,113,.25)">LEWAT</span></div>`;
             }
             if (diff <= 2) {
-              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--warning)"></span><span style="color:var(--warning)">${dateText}</span>${timeHtml}<span class="ord-dl-tag" style="color:var(--warning);background:rgba(251,146,60,.13);border:1px solid rgba(251,146,60,.25)">DEKAT</span></div>`;
+              return `<div class="ord-dl-cell"><span class="ord-dl-dot" style="background:var(--warning)"></span><span class="u-warning">${dateText}</span>${timeHtml}<span class="ord-dl-tag" style="color:var(--warning);background:rgba(251,146,60,.13);border:1px solid rgba(251,146,60,.25)">DEKAT</span></div>`;
             }
-            return `<div class="ord-dl-cell"><span style="color:var(--text3)">${dateText}</span>${timeHtml}</div>`;
+            return `<div class="ord-dl-cell"><span class="u-text3">${dateText}</span>${timeHtml}</div>`;
           }
 
           function rOrdPayment(o) {
@@ -231,7 +181,7 @@
             const paid = Number(o._paid) || 0;
             const pct = total > 0 ? Math.min(100, Math.round(paid / total * 100)) : 0;
             const label = pct >= 100 ? 'Lunas' : pct === 0 ? 'Belum Bayar' : `DP ${pct}%`;
-            const color = pct >= 100 ? '#34d399' : pct === 0 ? '#f87171' : '#4fa3e0';
+            const color = pct >= 100 ? 'var(--success-bright)' : pct === 0 ? 'var(--danger-soft)' : 'var(--info)';
             return `<div class="ord-pay-wrap"><div class="ord-pay-label" style="color:${color}">${label}</div><div class="ord-pay-bar"><div class="ord-pay-fill" style="width:${pct}%;background:${color}"></div></div></div>`;
           }
 
@@ -240,11 +190,12 @@
             if (!el) return;
             const list = _ordRows.length ? _ordRows : [];
             if (!list.length) {
-              el.innerHTML = `<div class="empty" style="padding:32px 20px"><p style="font-size:12px">${_ordQ ? 'Tidak ada hasil pencarian' : 'Tidak ada order'}</p></div>`;
+              el.innerHTML = `<div class="empty u-p32 u-tc"><p class="u-t12 u-text3">${_ordQ ? 'Tidak ada hasil pencarian order' : 'Tidak ada order pada tab ini'}</p></div>`;
               el.classList.remove('has-mcards');
               rOrdRowCount(0);
               return;
             }
+
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             const copyIcon = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`;
@@ -252,48 +203,79 @@
               design_prod: { label: 'Produksi', color: '#a78bfa', bg: 'rgba(167,139,250,.15)' },
               direct: { label: 'Direct', color: '#34d399', bg: 'rgba(52,211,153,.13)' },
             };
-            const offset = (_ordPage - 1) * ORD_PER_PAGE;
 
-            const tableHtml = `<div class="tw"><table><thead><tr>
-              <th style="width:30px;text-align:center">#</th>
-              <th>Nomor Order</th><th>Pelanggan</th><th>Tipe</th><th>Deadline</th>
-              <th>Status</th><th>Pembayaran</th><th style="text-align:right">Total</th><th style="width:28px"></th>
-            </tr></thead><tbody>${list.map((o, i) => {
-              const tp = tipeMeta[o.order_type] || { label: o.order_type || '-', color: '#6b7280', bg: 'rgba(107,114,128,.13)' };
-              const overdueBadge = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
-              return `<tr onclick="openOrd('${o.id}')" style="cursor:pointer">
-                <td style="font-size:10px;color:var(--text3);text-align:center">${offset + i + 1}</td>
-                <td style="font-weight:700;color:var(--accent);white-space:nowrap;font-size:11px">${esc(o.nomor_order)}</td>
-                <td style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500">${o.customer_nama ? esc(o.customer_nama) : '<span style="color:var(--text3);font-style:italic">Walk-in</span>'}</td>
-                <td><span class="ord-tipe-badge" style="color:${tp.color};background:${tp.bg}">${tp.label}</span></td>
-                <td>${rOrdDeadline(o, today)}</td>
-                <td style="white-space:nowrap">${ordBadge(o.status)}${overdueBadge}</td>
-                <td>${rOrdPayment(o)}</td>
-                <td style="text-align:right;font-weight:700;white-space:nowrap">${o._total != null ? idr(o._total) : '-'}</td>
-                <td style="text-align:center"><button class="btn-icon" style="width:24px;height:24px;opacity:.55" onclick="event.stopPropagation();copyToClipboard('${o.nomor_order}')" title="Copy nomor order">${copyIcon}</button></td>
-              </tr>`;
-            }).join('')}</tbody></table></div>`;
+            // 1. Desktop Table
+            const tableHtml = `
+              <div class="tw">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="u-w30 u-tc">#</th>
+                      <th>Nomor Order</th>
+                      <th>Pelanggan</th>
+                      <th>Tipe</th>
+                      <th>Deadline</th>
+                      <th>Status</th>
+                      <th>Pembayaran</th>
+                      <th class="tdr">Total</th>
+                      <th class="u-w28 u-tc"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${list.map((o, i) => {
+                      const offset = (_ordPage - 1) * ORD_PER_PAGE;
+                      const tp = tipeMeta[o.order_type] || { label: o.order_type || '-', color: '#6b7280', bg: 'rgba(107,114,128,.13)' };
+                      const overdueBadge = _ordOverdueSet.has(o.id) ? ' <span class="ord-dl-tag" style="color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25)">OVERDUE</span>' : '';
+                      return `
+                        <tr onclick="openOrd('${o.id}')" class="u-pointer">
+                          <td class="u-t10 u-text3 u-tc">${offset + i + 1}</td>
+                          <td class="u-fw700 u-accent u-nowrap u-t11">${esc(o.nomor_order)}</td>
+                          <td class="u-truncate u-fw500" style="max-width:180px">${o.customer_nama ? esc(o.customer_nama) : '<span class="u-text3 u-italic">Walk-in</span>'}</td>
+                          <td><span class="ord-tipe-badge" style="color:${tp.color};background:${tp.bg}">${tp.label}</span></td>
+                          <td>${rOrdDeadline(o, today)}</td>
+                          <td class="u-nowrap">${ordBadge(o.status)}${overdueBadge}</td>
+                          <td>${rOrdPayment(o)}</td>
+                          <td class="tdr u-fw700 u-nowrap">${o._total != null ? idr(o._total) : '-'}</td>
+                          <td class="u-tc">
+                            <button class="btn-icon u-w24 u-h24" style="opacity:.6" onclick="event.stopPropagation();copyToClipboard('${esc(o.nomor_order)}')" title="Copy nomor order">${copyIcon}</button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
 
-            const mcardHtml = `<div class="mcard-list">${list.map((o) => {
-              const overdueTag = _ordOverdueSet.has(o.id) ? ' <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:var(--r-sm);color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25);vertical-align:middle;margin-left:3px">OVERDUE</span>' : '';
-              const deadlineStr = o.deadline ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
-              const isOverdue = _ordOverdueSet.has(o.id);
-              const tp = tipeMeta[o.order_type] || { label: o.order_type || '-', color: '#6b7280', bg: 'rgba(107,114,128,.13)' };
-              return `<div class="mcard" onclick="openOrd('${o.id}')">
-                <div class="mcard-row1">
-                  <div class="mcard-cust">${esc(o.customer_nama || 'Walk-in')}<span class="mcard-ono">${esc(o.nomor_order)}</span></div>
-                  <div>${ordBadge(o.status)}${overdueTag}</div>
-                </div>
-                <div class="mcard-kv"><span class="k">Tipe</span><span class="v"><span class="ord-tipe-badge" style="color:${tp.color};background:${tp.bg}">${tp.label}</span></span></div>
-                ${deadlineStr ? `<div class="mcard-kv"><span class="k">Deadline</span><span class="v" style="${isOverdue ? 'color:var(--danger)' : ''}">${deadlineStr}</span></div>` : ''}
-                <div class="mcard-kv"><span class="k">Bayar</span><span class="v">${rOrdPayment(o)}</span></div>
-                <div class="mcard-foot">
-                  <div class="mcard-total">${o._total != null ? idr(o._total) : '&mdash;'}<small>Total order</small></div>
-                  <span class="mcard-chev">&rsaquo;</span>
-                </div></div>`;
-            }).join('')}</div>`;
+            // 2. Mobile Cards
+            const mcardsHtml = `
+              <div class="mcard-list">
+                ${list.map((o) => {
+                  const overdueTag = _ordOverdueSet.has(o.id) ? ' <span class="ord-dl-tag" style="color:var(--danger);background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.25)">OVERDUE</span>' : '';
+                  const stMeta = window.AppWorkflow?.ORDER_STATUS_META?.[o.status] || {};
+                  const accentColor = stMeta.color || 'var(--border2)';
+                  const deadlineStr = o.deadline ? new Date(o.deadline).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : null;
+                  const isOverdue = _ordOverdueSet.has(o.id);
+                  return `
+                    <div class="mcard" style="--mcard-accent:${accentColor}" onclick="openOrd('${o.id}')">
+                      <div class="mcard-row1">
+                        <div class="mcard-cust">${esc(o.customer_nama || 'Walk-in')}<span class="mcard-ono">${esc(o.nomor_order)}</span></div>
+                        ${ordBadge(o.status)}${overdueTag}
+                      </div>
+                      <div class="mcard-kv"><span class="k">Tipe</span><span class="v">${o.order_type === 'direct' ? 'Direct' : 'Produksi'}</span></div>
+                      ${deadlineStr ? `<div class="mcard-kv"><span class="k">Deadline</span><span class="v ${isOverdue ? 'u-danger u-fw700' : ''}">${deadlineStr}</span></div>` : ''}
+                      <div class="mcard-kv"><span class="k">Bayar</span><span class="v">${paymentBadge(o._paid, o._total)}</span></div>
+                      <div class="mcard-foot">
+                        <div class="mcard-total">${o._total != null ? idr(o._total) : '&mdash;'}<small>Total order</small></div>
+                        <span class="mcard-chev">&rsaquo;</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
 
-            el.innerHTML = tableHtml + mcardHtml;
+            el.innerHTML = tableHtml + mcardsHtml;
             el.classList.add('has-mcards');
             rOrdRowCount(list.length);
           }
@@ -301,12 +283,11 @@
           function rOrdSummary() {
             const el = document.getElementById('ord-summary');
             if (!el) return;
-            // Order belum dikonfirmasi (draft/negosiasi) & batal tidak dihitung sebagai piutang.
             const _piutangSkip = new Set(['cancelled', 'draft', 'negotiation']);
             const piutang = _ordRows.reduce((s, o) => _piutangSkip.has(o.status) ? s : s + Math.max(0, (Number(o._total) || 0) - (Number(o._paid) || 0)), 0);
             const aktif = _ordCounts.aktif ?? 0;
             const done  = _ordCounts.done  ?? 0;
-            const _stc = (window.stColor || ((n, fb) => fb)); // warna ikon chip dari token :root (fallback hex)
+            const _stc = (window.stColor || ((n, fb) => fb));
             const allChips = [
               { label: 'Total Hasil',      val: _ordTotal || _ordRows.length, color: _stc('--st-blue','#4fa3e0'), always: true,  icon: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/>' },
               { label: 'Sedang Berjalan',  val: aktif,                        color: _stc('--st-orange','#fb923c'), always: false, icon: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>' },
@@ -319,7 +300,7 @@
                 <div class="ord-sum-icon" style="background:${c.color}22">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c.color}" stroke-width="2">${c.icon}</svg>
                 </div>
-                <div style="min-width:0">
+                <div class="u-min0">
                   <div class="ord-sum-label">${c.label}</div>
                   <div class="ord-sum-val">${typeof c.val === 'number' ? c.val.toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : c.val}</div>
                 </div>
@@ -344,13 +325,6 @@
             if (tag) {
               const overdueCount = _ordRows.filter(o => _ordOverdueSet.has(o.id)).length;
               tag.style.display = overdueCount ? 'inline-flex' : 'none';
-              tag.style.fontSize = '10px';
-              tag.style.fontWeight = '700';
-              tag.style.color = 'var(--danger)';
-              tag.style.background = 'rgba(220,38,38,.1)';
-              tag.style.border = '1px solid rgba(220,38,38,.2)';
-              tag.style.borderRadius = '20px';
-              tag.style.padding = '2px 10px';
               tag.textContent = `${overdueCount} deadline terlewat`;
             }
           }
@@ -371,11 +345,11 @@
               pages.push(totalPages);
             }
             el.innerHTML = `
-              <span style="font-size:11px;color:var(--text3)">Halaman ${_ordPage} dari ${totalPages}</span>
-              <div style="display:flex;gap:4px;align-items:center">
+              <span class="u-t11 u-text3">Halaman ${_ordPage} dari ${totalPages}</span>
+              <div class="u-flex u-ac u-g4">
                 <button class="ord-pag-btn" ${_ordPage <= 1 ? 'disabled' : ''} onclick="goOrdPage(${_ordPage - 1})">Prev</button>
                 ${pages.map(p => p === '...'
-                  ? `<span style="font-size:11px;color:var(--text3);padding:0 4px">...</span>`
+                  ? `<span class="u-t11 u-text3 u-ph4">...</span>`
                   : `<button class="ord-pag-btn${p === _ordPage ? ' on' : ''}" onclick="goOrdPage(${p})">${p}</button>`
                 ).join('')}
                 <button class="ord-pag-btn" ${_ordPage >= totalPages ? 'disabled' : ''} onclick="goOrdPage(${_ordPage + 1})">Next</button>
@@ -410,6 +384,66 @@
             _ordTipe = tipe;
             _ordPage = 1;
             loadAndRenderOrders();
+          }
+
+          async function loadAndRenderOrders() {
+            const el = document.getElementById('ord-list');
+            if (el) el.innerHTML = _ordSkeletonHtml();
+            const sortVal = (document.getElementById('ord-sort')?.value || 'created_at|desc').split('|');
+            const dates = ordPeriodToDates(_ordPeriod);
+            const params = new URLSearchParams({
+              tab: _ordTab,
+              page: String(_ordPage),
+              limit: String(ORD_PER_PAGE),
+              sort: sortVal[0],
+              dir: sortVal[1] || 'desc',
+            });
+            if (_ordTipe) params.set('tipe', _ordTipe);
+            if (_ordQ) params.set('search', _ordQ);
+            if (dates.from) params.set('from', dates.from);
+            if (dates.to) params.set('to', dates.to);
+            try {
+              const res = await api('GET', `/orders?${params.toString()}`);
+              _ordRows = Array.isArray(res) ? res : (res?.data || []);
+              _ordTotal = Array.isArray(res) ? _ordRows.length : (Number(res?.total) || _ordRows.length);
+              _ordCounts = Array.isArray(res) ? {} : (res?.counts || {});
+              mergeOrdCache(_ordRows);
+
+              // Update overdue set
+              const now = new Date();
+              _ordOverdueSet = new Set();
+              _ordRows.forEach(o => {
+                if (['done', 'cancelled'].includes(o.status)) return;
+                if (!o.deadline) return;
+                const timeText = String(o.deadline_time || '').slice(0, 5);
+                let isLewat = false;
+                if (timeText) {
+                  const [h, m] = timeText.split(':').map(Number);
+                  const dlFull = new Date(o.deadline + 'T00:00:00');
+                  dlFull.setHours(h || 0, m || 0, 0, 0);
+                  isLewat = dlFull < now;
+                } else {
+                  const dlDay = new Date(o.deadline + 'T00:00:00'); dlDay.setHours(0, 0, 0, 0);
+                  const today = new Date(); today.setHours(0, 0, 0, 0);
+                  isLewat = dlDay < today;
+                }
+                if (isLewat) _ordOverdueSet.add(o.id);
+              });
+
+              rOrd();
+              rOrdSummary();
+              rOrdTabCounts();
+              rOrdPagination();
+            } catch (e) {
+              _ordRows = [];
+              _ordTotal = 0;
+              _ordCounts = {};
+              if (el) el.innerHTML = `<div class="empty u-p32 u-tc"><p class="u-t12 u-danger">Gagal memuat order</p></div>`;
+              rOrdSummary();
+              rOrdTabCounts();
+              rOrdRowCount(0);
+              rOrdPagination();
+            }
           }
 
           async function exportOrderExcel() {
@@ -448,7 +482,7 @@
                 ORDERS = setState('ORDERS', Array.isArray(data) ? data : (data?.data || []));
                 const activePageId = document.querySelector('.page.on')?.id;
                 if (activePageId === 'page-penjualan') {
-                  renderOrdersList();
+                  rOrd();
                 }
               }
             } catch (_) {
@@ -456,4 +490,17 @@
               _ordRefreshInFlight = false;
             }
           }
+
+          window.loadAndRenderOrders = loadAndRenderOrders;
+          window.renderOrdersList = rOrd;
           window.refreshOrdersPageLive = refreshOrdersPageLive;
+          window.setOrdTab = setOrdTab;
+          window.setOrdPeriod = setOrdPeriod;
+          window.setOrdTipe = setOrdTipe;
+          window.goOrdPage = goOrdPage;
+          window.exportOrderExcel = exportOrderExcel;
+          window.rOrd = rOrd;
+          window.rOrdSummary = rOrdSummary;
+          window.rOrdRowCount = rOrdRowCount;
+          window.rOrdTabCounts = rOrdTabCounts;
+          window.rOrdPagination = rOrdPagination;

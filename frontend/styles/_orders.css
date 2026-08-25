@@ -1,7 +1,75 @@
 /* ══════════════════════════════════════════════════════════════
    MODUL PENJUALAN & ORDER MANAGEMENT
-   Mobile-first modular stylesheet for order creation, detail tabs, and workflow.
+   Mobile-first modular stylesheet for sales list page, filters, pagination,
+   creation dialog, and detail views.
    ══════════════════════════════════════════════════════════════ */
+
+/* ── Sales List Page (Halaman Modul Penjualan) ── */
+.ord-tabs-bar {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 var(--space-6);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ord-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.ord-row-count-bar {
+  padding: var(--space-9) var(--space-16);
+  font-size: var(--fs-11);
+  color: var(--text3);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ord-overdue-badge {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  color: var(--danger);
+  background: rgba(220, 38, 38, .1);
+  border: 1px solid rgba(220, 38, 38, .2);
+  border-radius: 20px;
+  padding: 2px 10px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ord-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-11) var(--space-16);
+  border-top: 1px solid var(--border);
+}
+
+.ord-srch-box {
+  position: relative;
+}
+
+.ord-srch-ico {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.ord-srch-inp {
+  font-size: var(--fs-11);
+  padding: 6px 10px 6px 30px;
+  width: 190px;
+}
+
+.ord-sort-inp {
+  font-size: var(--fs-11);
+  padding: 6px 10px;
+  width: auto;
+}
 
 /* Create Order Modal */
 .order-create-modal {

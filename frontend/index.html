@@ -1574,9 +1574,9 @@
           <div class="ph stagger">
             <div>
               <div class="ptitle">Penjualan</div>
-              <div class="psub">Kelola order & transaksi</div>
+              <div class="psub">Kelola order &amp; transaksi</div>
             </div>
-            <div style="display:flex;gap:8px">
+            <div class="po-btn-wrap">
               <button class="btn btn-ghost" onclick="exportOrderExcel()">Export Excel</button>
               <button class="btn btn-acc" onclick="openAddOrder()">+ Buat Order</button>
             </div>
@@ -1598,14 +1598,13 @@
               <button class="ord-fchip" onclick="setOrdTipe(this,'design_prod')">Produksi</button>
               <button class="ord-fchip" onclick="setOrdTipe(this,'direct')">Direct</button>
             </div>
-            <div style="flex:1;min-width:12px"></div>
-            <div style="position:relative">
-              <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
-              <input class="inp" id="ord-srch" placeholder="Cari nomor, pelanggan..."
-                style="font-size:11px;padding:6px 10px 6px 30px;width:190px"
+            <div class="u-f1 u-min0"></div>
+            <div class="ord-srch-box">
+              <svg class="ord-srch-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+              <input class="inp ord-srch-inp" id="ord-srch" placeholder="Cari nomor, pelanggan..."
                 oninput="_ordQ=this.value;_ordPage=1;loadAndRenderOrders()">
             </div>
-            <select class="inp" id="ord-sort" style="font-size:11px;padding:6px 10px;width:auto"
+            <select class="inp ord-sort-inp" id="ord-sort"
               onchange="_ordPage=1;loadAndRenderOrders()">
               <option value="created_at|desc">Terbaru</option>
               <option value="created_at|asc">Terlama</option>
@@ -1615,7 +1614,7 @@
           </div>
 
           <div class="card stagger">
-            <div id="ord-tabs" style="display:flex;border-bottom:1px solid var(--border);padding:0 6px;overflow-x:auto">
+            <div id="ord-tabs" class="ord-tabs-bar">
               <button class="ord-tab on" onclick="setOrdTab('aktif')">Aktif <span class="ord-tab-count" id="otc-aktif"></span></button>
               <button class="ord-tab" onclick="setOrdTab('draft')">Draft <span class="ord-tab-count" id="otc-draft"></span></button>
               <button class="ord-tab" onclick="setOrdTab('negotiation')">Negosiasi <span class="ord-tab-count" id="otc-negotiation"></span></button>
@@ -1626,14 +1625,13 @@
               <button class="ord-tab" onclick="setOrdTab('done')">Selesai <span class="ord-tab-count" id="otc-done"></span></button>
               <button class="ord-tab" onclick="setOrdTab('cancelled')">Dibatalkan <span class="ord-tab-count" id="otc-cancelled"></span></button>
               <button class="ord-tab" onclick="setOrdTab('all')">Semua <span class="ord-tab-count" id="otc-all"></span></button>
-
             </div>
-            <div id="ord-row-count" style="padding:9px 16px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+            <div id="ord-row-count" class="ord-row-count-bar">
               <span id="ord-row-count-txt"></span>
-              <span id="ord-overdue-tag" style="display:none"></span>
+              <span id="ord-overdue-tag" class="ord-overdue-badge" style="display:none"></span>
             </div>
             <div id="ord-list"></div>
-            <div id="ord-pagination" style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--border)"></div>
+            <div id="ord-pagination" class="ord-pagination-bar"></div>
           </div>
         </div>
 
@@ -3995,52 +3993,6 @@
           </div>
         </div>
 
-        <!-- MODAL BUAT ORDER BARU -->
-        <div class="overlay" id="mo-add-order">
-          <div class="modal order-create-modal">
-            <div class="mhd">
-              <span class="mtitle">Buat Order Penjualan Baru</span>
-              <button class="btn-icon" onclick="cModal('mo-add-order')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-            </div>
-            <div class="mbd order-create-body">
-              <div class="fld u-mb12">
-                <label>Nama Pelanggan / Client *</label>
-                <div class="order-cust-wrap">
-                  <input class="inp" id="new-ord-cust-inp" placeholder="Cari atau ketik nama pelanggan baru..." oninput="newOrdCustSearch(this.value)" onfocus="newOrdCustSearch(this.value)" autocomplete="off">
-                  <input type="hidden" id="new-ord-cust-id" value="">
-                  <div class="order-cust-dropdown" id="new-ord-cust-list"></div>
-                </div>
-              </div>
-              <div class="fld u-mb12">
-                <label>Tipe Order</label>
-                <div class="order-type-selector">
-                  <button type="button" class="order-type-btn on" id="btn-type-prod" onclick="setNewOrdType('design_prod')">
-                    <span class="order-type-title">Produksi &amp; Desain</span>
-                    <span class="order-type-sub">Workshop fabrikasi (Akrilik, Huruf Timbul, Neon Box)</span>
-                  </button>
-                  <button type="button" class="order-type-btn" id="btn-type-direct" onclick="setNewOrdType('direct')">
-                    <span class="order-type-title">Direct / Jasa Cepat</span>
-                    <span class="order-type-sub">Beli jadi atau jasa langsung tanpa proses workshop</span>
-                  </button>
-                </div>
-                <input type="hidden" id="new-ord-type" value="design_prod">
-              </div>
-              <div class="fld u-mb12">
-                <label>Target Deadline Selesai / Pasang</label>
-                <input type="date" class="inp" id="new-ord-deadline">
-              </div>
-              <div class="fld">
-                <label>Ringkasan Pekerjaan / Catatan Awal</label>
-                <textarea class="inp" id="new-ord-catatan" rows="2" placeholder="Contoh: Pembuatan Neon Box 120x60cm Toko Kopi..."></textarea>
-              </div>
-            </div>
-            <div class="mft">
-              <button class="btn btn-ghost" onclick="cModal('mo-add-order')">Batal</button>
-              <button class="btn btn-acc" id="new-ord-submit-btn" onclick="submitNewOrder()">Buat &amp; Buka Order</button>
-            </div>
-          </div>
-        </div>
-
         <!-- MODAL ORDER DETAIL -->
         <div class="overlay" id="mo-ord">
           <div class="modal od-modal-split">
@@ -4061,12 +4013,6 @@
               <button class="btn-icon" id="mo-ord-close-btn" onclick="closeOrdModal()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
-            </div>
-            <div class="ord-m-subtabs" id="mo-ord-m-tabs">
-              <button class="ord-m-tab on" id="ord-mtab-items" onclick="switchOrdMobileTab('items', this)">Item &amp; Info</button>
-              <button class="ord-m-tab" id="ord-mtab-pay" onclick="switchOrdMobileTab('pay', this)">Pembayaran</button>
-              <button class="ord-m-tab" id="ord-mtab-att" onclick="switchOrdMobileTab('att', this)">Lampiran</button>
-              <button class="ord-m-tab" id="ord-mtab-act" onclick="switchOrdMobileTab('act', this)">Aktivitas</button>
             </div>
             <div class="od-hero" id="mo-ord-hero"></div>
             <div class="od-split">
