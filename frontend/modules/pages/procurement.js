@@ -572,6 +572,48 @@
             }
           }
 
+          const PO_KAT_HINTS = {
+            bahan_baku: {
+              title: 'Bahan Baku & Material',
+              coa: 'COA 1-1300',
+              color: 'var(--accent)',
+              desc: 'Cocok untuk: Akrilik lembaran, pipa hollow, stainless, plat, ACP, LED modul, trafo. Masuk nilai aset persediaan stok workshop.',
+            },
+            bahan_penolong: {
+              title: 'Bahan Penolong & Kimia',
+              coa: 'COA 5-2003',
+              color: '#a855f7',
+              desc: 'Cocok untuk: Ferri Klorida (cairan etsa plat), lem akrilik, solder & timah, amplas, compound poles, thinner, cat (Langsung jadi Beban Bahan Penolong).',
+            },
+            subkon: {
+              title: 'Cetak Vendor / Subkon Luar',
+              coa: 'COA 5-2004',
+              color: '#f59e0b',
+              desc: 'Cocok untuk: Cetak sticker vinyl/oracal, banner MMT, jasa cutting CNC luar, bending plat vendor (Dicatat sebagai Beban Subkon & wajib ditautkan ke SPK Order).',
+            },
+            perlengkapan: {
+              title: 'Perlengkapan & Packing',
+              coa: 'COA 5-3003',
+              color: '#10b981',
+              desc: 'Cocok untuk: Bubble wrap, plastik stretch film, kardus packing, lakban/isolasi, sarung tangan kain, spidol marker (Masuk Beban Perlengkapan & Packing).',
+            },
+          };
+
+          function updatePoKategoriHint(kat) {
+            const meta = PO_KAT_HINTS[kat] || PO_KAT_HINTS.bahan_baku;
+            const hintEl = document.getElementById('po-kat-hint');
+            const titleEl = document.getElementById('po-kat-hint-title');
+            const coaEl = document.getElementById('po-kat-hint-coa');
+            const descEl = document.getElementById('po-kat-hint-desc');
+            if (hintEl) hintEl.style.borderLeftColor = meta.color;
+            if (titleEl) {
+              titleEl.textContent = meta.title;
+              titleEl.style.color = meta.color;
+            }
+            if (coaEl) coaEl.textContent = meta.coa;
+            if (descEl) descEl.textContent = meta.desc;
+          }
+
           function openAddPO() {
             _poEditId = null;
             _poItems = [{ material_id: '', item_name: '', qty: '', unit_cost: '', mode: 'material' }];
@@ -579,6 +621,7 @@
             _qbNeeds = [];
             document.getElementById('mo-po-title').textContent = 'Buat Purchase Order';
             csSetVal('po-kategori', 'bahan_baku');
+            updatePoKategoriHint('bahan_baku');
             const ordFld = document.getElementById('po-order-fld');
             if (ordFld) ordFld.style.display = 'none';
             csSetOptions('po-order-id', [{ val: '', label: '— Pilih Order —' }], '');
@@ -587,6 +630,7 @@
             document.getElementById('po-catatan').value = '';
             document.getElementById('po-faktur').value = '';
             CSEL_ONCHANGE['po-kategori'] = (v) => {
+              updatePoKategoriHint(v);
               const fld = document.getElementById('po-order-fld');
               if (fld) {
                 if (v === 'subkon') {
@@ -615,6 +659,7 @@
             document.getElementById('mo-po-title').textContent = 'Edit Purchase Order';
             const kat = p.kategori || 'bahan_baku';
             csSetVal('po-kategori', kat);
+            updatePoKategoriHint(kat);
             const ordFld = document.getElementById('po-order-fld');
             if (ordFld) {
               ordFld.style.display = kat === 'subkon' ? '' : 'none';
@@ -624,6 +669,25 @@
             csSetVal('po-tipe', p.tipe || 'cash');
             document.getElementById('po-catatan').value = p.catatan || '';
             document.getElementById('po-faktur').value = p.nomor_faktur_supplier || '';
+            CSEL_ONCHANGE['po-kategori'] = (v) => {
+              updatePoKategoriHint(v);
+              const fld = document.getElementById('po-order-fld');
+              if (fld) {
+                if (v === 'subkon') {
+                  fld.style.display = '';
+                  initPoOrderSelector(csVal('po-order-id'));
+                } else {
+                  fld.style.display = 'none';
+                  csSetVal('po-order-id', '');
+                }
+              }
+              _poItems.forEach(it => {
+                if (!it.material_id && !it.item_name) {
+                  it.mode = v === 'bahan_baku' ? 'material' : 'custom';
+                }
+              });
+              renderPoItems();
+            };
             api('GET', `/purchases/${id}/items`).then(items => {
               _poItems = Array.isArray(items) && items.length
                 ? items.map(i => ({
