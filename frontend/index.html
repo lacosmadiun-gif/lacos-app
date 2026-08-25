@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260825-po-clean-symmetric">
-  <script src="./modules/order-workflow.js?v=20260825-po-clean-symmetric"></script>
-  <script src="./modules/core/app-state.js?v=20260825-po-clean-symmetric"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260825-po-modal-pixel-perfect">
+  <script src="./modules/order-workflow.js?v=20260825-po-modal-pixel-perfect"></script>
+  <script src="./modules/core/app-state.js?v=20260825-po-modal-pixel-perfect"></script>
 </head>
 
 <body>
@@ -3417,7 +3417,7 @@
                   <div class="po-kat-label-wrap">
                     <label class="u-mb0">Kategori Pengadaan</label>
                     <button type="button" class="po-info-btn" onclick="oModal('mo-po-kategori-guide')" title="Panduan Kategori">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     </button>
                   </div>
                   <div class="csel">
@@ -3433,19 +3433,19 @@
                       <div class="csel-item" data-val="perlengkapan" onclick="csPick(this)">Perlengkapan &amp; Packing</div>
                     </div>
                   </div>
-                  <span class="fld-help" id="po-kat-help">Akrilik lembaran, plat, stainless, LED, trafo (Persediaan Stok)</span>
+                  <span class="fld-help" id="po-kat-help">Persediaan stok workshop (Akun COA 1-1300)</span>
                 </div>
                 <div class="fld" id="po-order-fld">
                   <label>Tertaut ke Order (SPK)</label>
                   <div class="csel" id="po-order-csel">
                     <input type="hidden" id="po-order-id" value="">
                     <div class="csel-trigger" id="po-order-trigger" onclick="csToggle(this)">
-                      <span class="csel-val ph" id="po-order-val">— Pilih Order —</span>
+                      <span class="csel-val ph" id="po-order-val">— Tidak Berlaku (Hanya Subkon) —</span>
                       <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </div>
                     <div class="csel-dd"></div>
                   </div>
-                  <span class="fld-help" id="po-order-help">Hanya untuk kategori Cetak Vendor / Subkon</span>
+                  <span class="fld-help" id="po-order-help">Khusus kategori Cetak Vendor / Subkon</span>
                 </div>
               </div>
               <div class="po-form-row">
@@ -3485,11 +3485,11 @@
                   <input class="inp" id="po-catatan" placeholder="Opsional" />
                 </div>
               </div>
-              <div class="u-flex u-ac u-jb u-mb8">
-                <span class="u-fw600 u-t12 u-text2">Item Material</span>
+              <div class="po-items-hdr">
+                <label class="u-mb0">ITEM PENGADAAN</label>
                 <div class="u-flex u-g6">
-                  <button class="btn btn-ghost btn-sm u-t11 u-p3-10" onclick="openRestockPicker()">Tutup Stok Minus</button>
-                  <button class="btn btn-ghost btn-sm u-t11 u-p3-10" onclick="openQbPicker()">Dari Order</button>
+                  <button type="button" class="btn btn-ghost btn-sm u-t11 u-p3-10" onclick="openRestockPicker()">Tutup Stok Minus</button>
+                  <button type="button" class="btn btn-ghost btn-sm u-t11 u-p3-10" onclick="openQbPicker()">Dari Order</button>
                 </div>
               </div>
               <div id="po-items-wrap"></div>
@@ -4663,8 +4663,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260825-po-clean-symmetric"></script>
-        <script src="./modules/module-loader.js?v=20260825-po-clean-symmetric"></script>
+        <script src="./modules/module-manifest.js?v=20260825-po-modal-pixel-perfect"></script>
+        <script src="./modules/module-loader.js?v=20260825-po-modal-pixel-perfect"></script>
 
 </body>
 

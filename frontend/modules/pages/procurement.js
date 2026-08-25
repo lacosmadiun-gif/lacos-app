@@ -574,16 +574,16 @@
 
           const PO_KAT_HINTS = {
             bahan_baku: {
-              help: 'Akrilik lembaran, pipa hollow, stainless, plat, ACP, LED modul, trafo (Persediaan Stok — COA 1-1300)',
+              help: 'Persediaan stok workshop (Akun COA 1-1300)',
             },
             bahan_penolong: {
-              help: 'Ferri Klorida, mata router CNC, WD-40, minyak singer, lem, amplas, thinner/cat (Beban Penolong — COA 5-2003)',
+              help: 'Bahan kimia, mata router, WD-40, pelumas (Akun COA 5-2003)',
             },
             subkon: {
-              help: 'Cetak sticker vinyl, banner MMT, jasa cutting CNC luar, bending plat vendor (Beban Subkon — COA 5-2004)',
+              help: 'Cetak & jasa vendor per-SPK (Akun COA 5-2004)',
             },
             perlengkapan: {
-              help: 'Bubble wrap, plastik stretch film, kardus packing, lakban, sarung tangan kain (Beban Perlengkapan — COA 5-3003)',
+              help: 'Beban packing & kardus workshop (Akun COA 5-3003)',
             },
           };
 
@@ -601,13 +601,13 @@
               ordTrigger.style.pointerEvents = isSubkon ? 'auto' : 'none';
             }
             if (ordVal && !isSubkon) {
-              ordVal.textContent = '— Tidak perlu (Hanya untuk Subkon) —';
+              ordVal.textContent = '— Tidak Berlaku (Hanya Subkon) —';
               ordVal.classList.add('ph');
             }
             if (ordHelp) {
               ordHelp.textContent = isSubkon
-                ? 'Wajib ditautkan ke SPK Order pelanggan'
-                : 'Hanya untuk kategori Cetak Vendor / Subkon';
+                ? 'Wajib ditautkan ke SPK Order'
+                : 'Khusus kategori Cetak Vendor / Subkon';
             }
           }
 
@@ -731,7 +731,7 @@
                 </div>`;
               } else {
                 const matItems = [{val:'',label:'— Material Katalog —'}, ...M.filter(m => m.j !== 'jasa').map(m => ({val:m.id,label:esc(m.n)+(m.u?' ('+m.u+')':'')}))];
-                const matCselHtml = _cselSearchHtml('po-mat-'+idx, matItems, it.material_id || '', 'font-size:12px', 'Cari material...');
+                const matCselHtml = _cselSearchHtml('po-mat-'+idx, matItems, it.material_id || '', 'font-size:12px;width:100%', 'Cari material...');
                 setTimeout(() => { CSEL_ONCHANGE['po-mat-'+idx] = v => poPickMaterial(idx, v); }, 0);
                 nameInputHtml = `<div class="po-flex-wrap">
                   <div class="u-f1">${matCselHtml}</div>
@@ -743,7 +743,7 @@
                 ${nameInputHtml}
                 <input type="number" class="inp u-t12" placeholder="Qty" min="0.001" step="any" value="${it.qty || ''}" oninput="_poItems[${idx}].qty=this.value" />
                 <input type="number" class="inp u-t12" placeholder="Harga Beli" min="0" step="1" value="${it.unit_cost || ''}" oninput="_poItems[${idx}].unit_cost=this.value" />
-                <button type="button" class="btn-icon u-accent2" onclick="removePoItem(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                <button type="button" class="btn-icon po-del-item-btn" onclick="removePoItem(${idx})" title="Hapus"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>`;
             }).join('');
             applyRpPrefixIn(document.getElementById('po-items-wrap'));

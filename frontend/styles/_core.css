@@ -4214,7 +4214,15 @@
           .peng-alert-bar strong { font-weight: 700; }
 
           .po-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
-          .po-item-row { display: grid; grid-template-columns: 1fr 80px 110px 32px; gap: 6px; margin-bottom: 6px; align-items: center; }
+          .po-item-row { display: grid; grid-template-columns: minmax(0, 1fr) 72px 115px 28px; gap: 8px; margin-bottom: 8px; align-items: center; }
+          .po-mode-btn { height: 34px; padding: 0 9px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card2); color: var(--text2); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all var(--dur-150); }
+          .po-mode-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+          .po-flex-wrap { display: flex; gap: 6px; align-items: center; min-width: 0; width: 100%; }
+          .po-flex-wrap .csel { width: 100%; min-width: 0; flex: 1 1 auto; }
+          .po-flex-wrap .inp { min-width: 0; flex: 1 1 auto; }
+          .po-items-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-8); margin-top: var(--space-6); }
+          .po-del-item-btn { width: 28px; height: 28px; border-radius: var(--r-sm); display: inline-flex; align-items: center; justify-content: center; color: var(--danger-soft); opacity: 0.75; cursor: pointer; transition: all var(--dur-150); }
+          .po-del-item-btn:hover { opacity: 1; background: rgba(239,68,68,.12); color: var(--danger); }
           .po-kat-label-wrap {
             display: flex;
             align-items: center;
