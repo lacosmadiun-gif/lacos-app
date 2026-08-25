@@ -875,7 +875,12 @@
               </div>
               ${checklistMainHtml}
               ${catatanHtml}
-              <input type="file" id="ord-att-file" style="display:none" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.rar,image/*,video/*" multiple onchange="onOrdAttachmentPicked(event)">
+              <!-- Daftar ekstensi ditulis eksplisit, BUKAN dihapus jadi accept-all:
+                   di Android, accept yang hanya berisi MIME generik membuat picker
+                   membuka kamera alih-alih berkas. Format desain (cdr/ai/psd/eps/
+                   cdt/plt/dwg/dxf/indd) wajib ada — itu justru file kerja utama di
+                   percetakan & signage, dan sebelumnya semuanya tidak bisa dipilih. -->
+              <input type="file" id="ord-att-file" style="display:none" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.rar,.7z,.cdr,.cdt,.ai,.eps,.psd,.indd,.svg,.dwg,.dxf,.plt,.tif,.tiff,image/*,video/*" multiple onchange="onOrdAttachmentPicked(event)">
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
                 <summary>
                   <span id="ord-att-title">Lampiran (${_ojAttachments.length})</span>
