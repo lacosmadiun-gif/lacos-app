@@ -765,7 +765,7 @@ function renderLoansTable(list) {
             return `
             <tr>
               <td class="tdn">
-                <div class="u-fw700 u-t13">${esc(l.app_users?.nama || 'Karyawan')}</div>
+                <div class="u-fw700 u-t13">${esc(l.nama || l.app_users?.nama || 'Karyawan')}</div>
                 ${l.notes ? `<div class="hr-cell-sub">${esc(l.notes)}</div>` : ''}
               </td>
               <td class="tdr u-fw600">${idr(total)}</td>
@@ -791,10 +791,35 @@ function renderLoansTable(list) {
   `;
 }
 
+// ── CUSTOM SELECT HELPER ──────────────────────────────────────────────────
+
+function hrCsel(id, options, curVal, placeholder = '— Pilih —', onchangeHook = '') {
+  const cur = curVal ?? '';
+  const active = options.find(o => String(o.val) === String(cur));
+  const label = active ? active.label : (placeholder || options[0]?.label || '');
+  const isph = !active && (label.startsWith('—') || label.startsWith('–') || !label);
+  const items = options.map(o =>
+    `<div class="csel-item${String(o.val) === String(cur) ? ' active' : ''}" data-val="${esc(String(o.val))}" onclick="${onchangeHook ? onchangeHook + '(this);' : ''}csPick(this)">${esc(o.label)}</div>`
+  ).join('');
+  const chev = `<svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<div class="csel u-w100"><input type="hidden" id="${id}" value="${esc(String(cur))}"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val${isph ? ' ph' : ''}">${esc(label)}</span>${chev}</div><div class="csel-dd">${items}</div></div>`;
+}
+
+window.onHrUserPick = function(itemEl) {
+  const val = itemEl.dataset.val;
+  if (!val) return;
+  const nameInp = document.getElementById('hr-emp-nama');
+  if (nameInp && !nameInp.value.trim()) {
+    const raw = (itemEl.textContent || '').split(' (')[0];
+    if (raw && !raw.startsWith('—')) nameInp.value = raw.trim();
+  }
+};
+
 // ── MODAL: KARYAWAN (tambah + edit) ───────────────────────────────────────
 
 async function openEmployeeModal(empId = null) {
   const emp = empId ? _hrEmployees.find(e => e.id === empId) : null;
+
   if (!_hrUsers.length) {
     try {
       const uRes = await api('GET', '/users');
@@ -806,14 +831,26 @@ async function openEmployeeModal(empId = null) {
   // Satu akun hanya boleh punya satu profil — akun yang sudah terpakai disaring
   const terpakai = new Set(_hrEmployees.map(e => e.user_id).filter(Boolean));
   const pilihan = users.filter(u => !terpakai.has(u.id) || u.id === emp?.user_id);
-  const userOptions = [
-    '<option value="">— Tanpa Akun User (Hanya Profil Karyawan) —</option>',
-    ...pilihan.map(u =>
-      `<option value="${u.id}" ${emp?.user_id === u.id ? 'selected' : ''}>${esc(u.nama || u.email)} (${esc(u.role || '-')})</option>`
-    ),
-  ].join('');
+  const userOptionsList = [
+    { val: '', label: '— Tanpa Akun User (Hanya Profil Karyawan) —' },
+    ...pilihan.map(u => ({
+      val: u.id,
+      label: `${u.nama || u.email} (${u.role || '-'})`,
+    })),
+  ];
 
-  const sel = (v, cur) => (v === cur ? 'selected' : '');
+  const statusOpts = [
+    { val: 'permanent', label: 'Tetap' },
+    { val: 'contract',  label: 'Kontrak' },
+    { val: 'freelance', label: 'Freelance' },
+    { val: 'intern',    label: 'Magang' },
+  ];
+
+  const cycleOpts = [
+    { val: 'monthly', label: 'Bulanan — dibayar tanggal 25' },
+    { val: 'weekly',  label: 'Mingguan — dibayar tiap Sabtu' },
+  ];
+
   const val = (v) => esc(v ?? '');
 
   const html = `
@@ -830,7 +867,7 @@ async function openEmployeeModal(empId = null) {
       </div>
       <div class="hr-form-row">
         <label class="lbl">Akun User Karyawan (Login Aplikasi)</label>
-        <select id="hr-emp-user" class="inp">${userOptions}</select>
+        ${hrCsel('hr-emp-user', userOptionsList, emp?.user_id || '', '— Tanpa Akun User (Hanya Profil Karyawan) —', 'onHrUserPick')}
         <div class="hr-hint">Opsional. Tautkan jika karyawan memiliki akses login ke aplikasi.</div>
       </div>
       <div class="hr-form-grid">
@@ -856,12 +893,7 @@ async function openEmployeeModal(empId = null) {
       <div class="hr-form-grid">
         <div>
           <label class="lbl">Status Kerja</label>
-          <select id="hr-emp-status" class="inp">
-            <option value="permanent" ${sel('permanent', emp?.employment_status)}>Tetap</option>
-            <option value="contract"  ${sel('contract',  emp?.employment_status)}>Kontrak</option>
-            <option value="freelance" ${sel('freelance', emp?.employment_status)}>Freelance</option>
-            <option value="intern"    ${sel('intern',    emp?.employment_status)}>Magang</option>
-          </select>
+          ${hrCsel('hr-emp-status', statusOpts, emp?.employment_status || 'permanent')}
         </div>
         <div>
           <label class="lbl">Kuota Cuti (hari/tahun)</label>
@@ -893,10 +925,7 @@ async function openEmployeeModal(empId = null) {
       </div>
       <div class="hr-form-row">
         <label class="lbl">Siklus Bayar</label>
-        <select id="hr-emp-cycle" class="inp">
-          <option value="monthly" ${sel('monthly', emp?.pay_cycle)}>Bulanan — dibayar tanggal 25</option>
-          <option value="weekly"  ${sel('weekly',  emp?.pay_cycle)}>Mingguan — dibayar tiap Sabtu</option>
-        </select>
+        ${hrCsel('hr-emp-cycle', cycleOpts, emp?.pay_cycle || 'monthly')}
         <div class="hr-hint">
           Nominal di atas tetap diisi angka BULANAN. Untuk siklus mingguan, sistem membaginya sesuai jumlah hari kerja dalam periode.
         </div>
@@ -974,6 +1003,13 @@ function openAddLeaveModal() {
       <span class="hr-quota-num ${sisa <= 2 ? 'low' : ''}">${sisa} hari</span>
     </div>`;
 
+  const leaveTypeOpts = [
+    { val: 'annual',     label: 'Cuti Tahunan (memotong kuota)' },
+    { val: 'sick',       label: 'Izin Sakit (surat dokter)' },
+    { val: 'permission', label: 'Izin Keperluan Pribadi' },
+    { val: 'unpaid',     label: 'Cuti Di Luar Tanggungan (tanpa gaji)' },
+  ];
+
   const html = `
     <div class="mhd">
       <div class="mtitle">Form Pengajuan Cuti / Izin</div>
@@ -983,12 +1019,7 @@ function openAddLeaveModal() {
       ${quotaHtml}
       <div class="hr-form-row">
         <label class="lbl">Jenis Cuti / Izin</label>
-        <select id="hr-leave-type" class="inp" required onchange="onLeaveTypeChange()">
-          <option value="annual">Cuti Tahunan (memotong kuota)</option>
-          <option value="sick">Izin Sakit (surat dokter)</option>
-          <option value="permission">Izin Keperluan Pribadi</option>
-          <option value="unpaid">Cuti Di Luar Tanggungan (tanpa gaji)</option>
-        </select>
+        ${hrCsel('hr-leave-type', leaveTypeOpts, 'annual', 'Cuti Tahunan (memotong kuota)', 'onLeaveTypePick')}
         <div class="hr-hint" id="hr-leave-hint">Kuota cuti tahunan berkurang saat pengajuan disetujui.</div>
       </div>
       <div class="hr-form-grid">
@@ -1037,6 +1068,15 @@ function onLeaveDateChange() {
     : '';
   el.textContent = `Durasi: ${d} hari${lebih}`;
 }
+
+window.onLeaveTypePick = function(itemEl) {
+  setTimeout(() => onLeaveTypeChange(), 10);
+};
+
+window.onPayrollCyclePick = function(itemEl) {
+  const cycle = itemEl.dataset.val;
+  onPayrollCycleChange(cycle);
+};
 
 function onLeaveTypeChange() {
   const hint = document.getElementById('hr-leave-hint');
@@ -1127,14 +1167,14 @@ async function submitOvertimeForm(ev) {
 
 function openAddLoanModal() {
   const empList = _hrEmployees.length ? _hrEmployees : [];
-  const options = empList.length
-    ? empList.map(e => `<option value="${e.user_id || e.id}">${esc(e.nama || e.app_users?.nama || 'Karyawan')} (NIK: ${esc(e.nik || '-')})</option>`).join('')
-    : (_hrUsers.map(u => `<option value="${u.id}">${esc(u.nama || u.email)}</option>`).join(''));
+  const loanUserOpts = empList.length
+    ? empList.map(e => ({ val: e.user_id || e.id, label: `${e.nama || e.app_users?.nama || 'Karyawan'} (NIK: ${e.nik || '-'})` }))
+    : _hrUsers.map(u => ({ val: u.id, label: u.nama || u.email }));
 
-  let accOptions = '<option value="">Kas Utama (Default 1-1101)</option>';
-  if (typeof ACCOUNTS !== 'undefined' && Array.isArray(ACCOUNTS) && ACCOUNTS.length) {
-    accOptions = ACCOUNTS.map(a => `<option value="${a.id}">${esc(a.nama)} (${esc(a.tipe || 'Kas/Bank')})</option>`).join('');
-  }
+  const accOpts = [
+    { val: '', label: 'Kas Utama (Default 1-1101)' },
+    ...((typeof ACCOUNTS !== 'undefined' && Array.isArray(ACCOUNTS)) ? ACCOUNTS.map(a => ({ val: a.id, label: `${a.nama} (${a.tipe || 'Kas/Bank'})` })) : []),
+  ];
 
   const html = `
     <div class="mhd">
@@ -1144,7 +1184,7 @@ function openAddLoanModal() {
     <form class="hr-form" onsubmit="submitLoanForm(event)">
       <div class="hr-form-row">
         <label class="lbl">Karyawan Penerima Kasbon</label>
-        <select id="hr-loan-user" class="inp" required>${options || '<option value="">— Belum ada data karyawan —</option>'}</select>
+        ${hrCsel('hr-loan-user', loanUserOpts, loanUserOpts[0]?.val || '', '— Pilih Karyawan —')}
       </div>
       <div class="hr-form-grid">
         <div>
@@ -1158,7 +1198,7 @@ function openAddLoanModal() {
       </div>
       <div class="hr-form-row">
         <label class="lbl">Sumber Kas / Rekening Pencairan</label>
-        <select id="hr-loan-account" class="inp">${accOptions}</select>
+        ${hrCsel('hr-loan-account', accOpts, '', 'Kas Utama (Default 1-1101)')}
       </div>
       <div class="hr-form-row">
         <label class="lbl">Keperluan / Keterangan</label>
@@ -1279,6 +1319,11 @@ function openPayrollCalcModal() {
   const nMonthly = _hrEmployees.filter(e => (e.pay_cycle || 'monthly') === 'monthly').length;
   const nWeekly  = _hrEmployees.filter(e => e.pay_cycle === 'weekly').length;
 
+  const cycleOpts = [
+    { val: 'monthly', label: `Bulanan — ${nMonthly} karyawan` },
+    { val: 'weekly',  label: `Mingguan — ${nWeekly} karyawan` },
+  ];
+
   const html = `
     <div class="mhd">
       <div class="mtitle">Hitung Payroll</div>
@@ -1287,10 +1332,7 @@ function openPayrollCalcModal() {
     <form class="hr-form" onsubmit="submitPayrollCalc(event)">
       <div class="hr-form-row">
         <label class="lbl">Siklus Bayar</label>
-        <select id="hr-pay-cycle" class="inp" onchange="onPayrollCycleChange(this.value)">
-          <option value="monthly">Bulanan — ${nMonthly} karyawan</option>
-          <option value="weekly">Mingguan — ${nWeekly} karyawan</option>
-        </select>
+        ${hrCsel('hr-pay-cycle', cycleOpts, 'monthly', '', 'onPayrollCyclePick')}
         <div class="hr-hint">Hanya karyawan dengan siklus bayar yang sama yang ikut terhitung.</div>
       </div>
       <div class="hr-form-grid">
