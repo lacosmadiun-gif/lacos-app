@@ -90,7 +90,7 @@ function renderHrLayout(container) {
     <div class="card stagger u-mb12">
       <div id="hr-tabs"></div>
       <div id="hr-body">
-        <div class="hr-empty"><div class="hr-empty-txt">Memuat data HR...</div></div>
+        <div class="hr-empty-wrap"><div class="bl-empty"><div class="bl-empty-sub">Memuat data HR...</div></div></div>
       </div>
     </div>
   `;
@@ -190,13 +190,18 @@ function renderHrActiveContent() {
 
   if (actionArea) actionArea.innerHTML = renderHrTabActionBtn();
 
-  const chips = (HR_FILTERS[_hrActiveTab] || []).map(([val, label]) =>
-    `<button class="hr-chip ${_hrStatusFilter === val ? 'on' : ''}"
-      onclick="setHrStatusFilter('${val}')">${label}</button>`).join('');
+  // Chip filter memakai .keu-fchip — pola yang sama dipakai Keuangan & Blog.
+  // Angkanya ikut di dalam chip (.bl-fchip-n), bukan baris terpisah, supaya
+  // "ada berapa yang menunggu" terbaca tanpa mengganti filter dulu.
+  const chips = (HR_FILTERS[_hrActiveTab] || []).map(([val, label]) => {
+    const n = hrFilterCount(val);
+    return `<button class="keu-fchip ${_hrStatusFilter === val ? 'on' : ''}"
+      onclick="setHrStatusFilter('${val}')">${label}<span class="bl-fchip-n">${n}</span></button>`;
+  }).join('');
 
   body.innerHTML = `
     <div class="hr-toolbar">
-      <input type="search" id="hr-search-inp" class="hr-search"
+      <input type="search" id="hr-search-inp" class="inp"
         placeholder="${HR_SEARCH_PLACEHOLDER[_hrActiveTab] || 'Cari...'}"
         value="${esc(_hrSearch)}" oninput="setHrSearch(this.value)">
       <div class="hr-chips">${chips}</div>
@@ -238,14 +243,31 @@ function renderHrList() {
   if (_hrActiveTab === 'loans')     return renderLoansTable(list);
 }
 
-function hrEmpty(list, msg, actionHtml = '') {
-  list.innerHTML = `<div class="hr-empty">
-    <div class="hr-empty-txt">${esc(msg)}</div>${actionHtml}</div>`;
+/** Data mentah per tab — dipakai chip filter untuk menghitung isinya */
+function hrTabRows() {
+  return {
+    employees: _hrEmployees, payroll: _hrPayrolls,
+    leaves: _hrLeaves, overtime: _hrOvertimes, loans: _hrLoans,
+  }[_hrActiveTab] || [];
 }
 
-function hrCountLine(shown, total, satuan) {
-  if (shown === total) return '';
-  return `<div class="hr-count">Menampilkan ${shown} dari ${total} ${satuan}</div>`;
+function hrRowStatus(row) {
+  return _hrActiveTab === 'employees' ? row.employment_status : row.status;
+}
+
+function hrFilterCount(val) {
+  const rows = hrTabRows();
+  return val === 'all' ? rows.length : rows.filter(r => hrRowStatus(r) === val).length;
+}
+
+function hrEmpty(list, title, sub = '', actionHtml = '') {
+  list.innerHTML = `<div class="hr-empty-wrap">
+    <div class="bl-empty">
+      <div class="bl-empty-title">${esc(title)}</div>
+      ${sub ? `<div class="bl-empty-sub">${esc(sub)}</div>` : ''}
+      ${actionHtml}
+    </div>
+  </div>`;
 }
 
 function renderHrTabActionBtn() {
@@ -303,13 +325,14 @@ function renderEmployeesTable(list) {
     (hrMatch(e.app_users?.nama) || hrMatch(e.nik)));
 
   if (!_hrEmployees.length) {
-    return hrEmpty(list, 'Belum ada data profil karyawan.',
+    return hrEmpty(list, 'Belum ada data karyawan',
+      'Profil karyawan menyimpan gaji, siklus bayar, dan kuota cuti — semuanya dipakai saat payroll dihitung.',
       canManage ? '<button class="btn btn-acc" onclick="openEmployeeModal()">Tambah Karyawan Pertama</button>' : '');
   }
-  if (!rows.length) return hrEmpty(list, 'Tidak ada karyawan yang cocok dengan filter.');
+  if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok',
+    'Coba ubah kata kunci atau pilih filter "Semua".');
 
   list.innerHTML = `
-    ${hrCountLine(rows.length, _hrEmployees.length, 'karyawan')}
     <div class="tw">
       <table>
         <thead>
@@ -367,14 +390,15 @@ function renderPayrollCards(list) {
   const rows = _hrPayrolls.filter(p => hrStatusOk(p.status) && hrMatch(hrPayrollLabel(p)));
 
   if (!_hrPayrolls.length) {
-    return hrEmpty(list, 'Belum ada periode payroll.',
+    return hrEmpty(list, 'Belum ada periode payroll',
+      'Hitung dulu untuk melihat rinciannya. Beban gaji baru masuk jurnal setelah difinalisasi.',
       can('hr:payroll_process')
         ? '<button class="btn btn-acc" onclick="openPayrollCalcModal()">Hitung Payroll Pertama</button>' : '');
   }
-  if (!rows.length) return hrEmpty(list, 'Tidak ada periode yang cocok dengan filter.');
+  if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok',
+    'Coba ubah kata kunci atau pilih filter "Semua".');
 
   list.innerHTML = `
-    ${hrCountLine(rows.length, _hrPayrolls.length, 'periode')}
     <div class="hr-pay-list">
       ${rows.map(p => {
         const open = _hrOpenPayroll === p.id;
@@ -415,7 +439,7 @@ function toggleHrPayroll(id) {
 function renderPayrollSlips(p) {
   const items = Array.isArray(p.payroll_items) ? p.payroll_items : [];
   if (!items.length) {
-    return '<div class="hr-empty"><div class="hr-empty-txt">Rincian slip tidak tersedia untuk periode ini.</div></div>';
+    return '<div class="hr-empty-wrap"><div class="bl-empty"><div class="bl-empty-sub">Rincian slip tidak tersedia untuk periode ini.</div></div></div>';
   }
 
   return items.map(it => {
@@ -464,12 +488,13 @@ function renderLeavesTable(list) {
   const canManage = can('hr:leave_manage');
   const rows = _hrLeaves.filter(l => hrStatusOk(l.status) && hrMatch(l.app_users?.nama));
 
-  if (!_hrLeaves.length) return hrEmpty(list, 'Belum ada riwayat pengajuan cuti atau izin.',
+  if (!_hrLeaves.length) return hrEmpty(list, 'Belum ada pengajuan cuti',
+    'Cuti tahunan yang disetujui memotong kuota karyawan; cuti tanpa gaji memotong gajinya.',
     '<button class="btn btn-acc" onclick="openAddLeaveModal()">Ajukan Cuti / Izin</button>');
-  if (!rows.length) return hrEmpty(list, 'Tidak ada pengajuan yang cocok dengan filter.');
+  if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok',
+    'Coba ubah kata kunci atau pilih filter "Semua".');
 
   list.innerHTML = `
-    ${hrCountLine(rows.length, _hrLeaves.length, 'pengajuan')}
     <div class="tw">
       <table>
         <thead>
@@ -518,12 +543,13 @@ function renderOvertimeTable(list) {
   const rows = _hrOvertimes.filter(o => hrStatusOk(o.status) &&
     (hrMatch(o.app_users?.nama) || hrMatch(o.orders?.nomor_order)));
 
-  if (!_hrOvertimes.length) return hrEmpty(list, 'Belum ada riwayat pengajuan lembur SPKL.',
+  if (!_hrOvertimes.length) return hrEmpty(list, 'Belum ada pengajuan lembur',
+    'Lembur yang disetujui otomatis menambah gaji di periode payroll yang memuat tanggalnya.',
     '<button class="btn btn-acc" onclick="openAddOvertimeModal()">Ajukan SPKL Lembur</button>');
-  if (!rows.length) return hrEmpty(list, 'Tidak ada pengajuan yang cocok dengan filter.');
+  if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok',
+    'Coba ubah kata kunci atau pilih filter "Semua".');
 
   list.innerHTML = `
-    ${hrCountLine(rows.length, _hrOvertimes.length, 'pengajuan')}
     <div class="tw">
       <table>
         <thead>
@@ -569,12 +595,13 @@ function renderOvertimeTable(list) {
 function renderLoansTable(list) {
   const rows = _hrLoans.filter(l => hrStatusOk(l.status) && hrMatch(l.app_users?.nama));
 
-  if (!_hrLoans.length) return hrEmpty(list, 'Belum ada data kasbon karyawan.',
+  if (!_hrLoans.length) return hrEmpty(list, 'Belum ada kasbon',
+    'Kasbon mencatat uang keluar dari kas sebagai piutang, lalu dipotong otomatis dari gaji tiap periode.',
     can('hr:loan_manage') ? '<button class="btn btn-acc" onclick="openAddLoanModal()">Buat Kasbon</button>' : '');
-  if (!rows.length) return hrEmpty(list, 'Tidak ada kasbon yang cocok dengan filter.');
+  if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok',
+    'Coba ubah kata kunci atau pilih filter "Semua".');
 
   list.innerHTML = `
-    ${hrCountLine(rows.length, _hrLoans.length, 'kasbon')}
     <div class="tw">
       <table>
         <thead>
