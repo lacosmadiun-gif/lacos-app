@@ -1,0 +1,372 @@
+/* ── MODUL ABSENSI (ATTENDANCE) ───────────────────────────────────────────
+   Mobile-first: aturan dasar untuk viewport tersempit (HP), lalu diperlebar
+   lewat @media (--dari-560), @media (--dari-tablet), @media (--dari-desktop).
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* ── 1. Executive Stat Cards (KPI Overview) ────────────────────────────── */
+
+.att-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-10);
+  margin-bottom: var(--space-14);
+}
+
+.att-kpi-tile {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--space-12) var(--space-14);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+.att-kpi-tile::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--border2);
+}
+
+.att-kpi-tile.acc::after  { background: var(--accent); }
+.att-kpi-tile.ok::after   { background: var(--success); }
+.att-kpi-tile.warn::after { background: var(--accent2); }
+.att-kpi-tile.mut::after  { background: var(--text3); }
+
+.att-kpi-label {
+  font-size: var(--fs-10-5);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.att-kpi-val {
+  font-size: var(--fs-20);
+  font-weight: 800;
+  color: var(--text);
+  font-family: var(--mono);
+  line-height: 1.2;
+  margin-top: var(--space-4);
+}
+
+.att-kpi-val.acc  { color: var(--accent); }
+.att-kpi-val.ok   { color: var(--success); }
+.att-kpi-val.warn { color: var(--accent2); }
+
+.att-kpi-unit {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text3);
+}
+
+.att-kpi-sub {
+  font-size: var(--fs-10-5);
+  color: var(--text3);
+  margin-top: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+@media (--dari-560) {
+  .att-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (--dari-desktop) {
+  .att-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ── 2. Toolbar & Filter Controls ──────────────────────────────────────── */
+
+.att-actions {
+  display: flex;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.att-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  overflow-x: auto;
+}
+
+.att-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border-bottom: 1px solid var(--border);
+}
+
+.att-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.att-search-inp {
+  height: 32px;
+  font-size: var(--fs-12);
+  width: 220px;
+}
+
+.att-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.att-month-inp {
+  font-size: var(--fs-12);
+  padding: var(--space-5) var(--space-8);
+  height: 32px;
+}
+
+.att-summary-txt {
+  margin-left: auto;
+  font-size: var(--fs-12);
+  color: var(--text3);
+}
+
+.att-chips {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.att-chips .keu-fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-10);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  border-radius: var(--r2);
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text3);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--dur-150);
+}
+
+.att-chips .keu-fchip:hover { color: var(--text2); }
+.att-chips .keu-fchip.on {
+  background: var(--card2);
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+.att-chips .keu-fchip .bl-fchip-n {
+  font-family: var(--mono);
+  font-size: var(--fs-9-5);
+  color: var(--text3);
+  background: var(--card2);
+  padding: 1px var(--space-6);
+  border-radius: var(--r2);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.att-chips .keu-fchip.on .bl-fchip-n {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+@media (--dari-tablet) {
+  .att-toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* ── 3. Profile Cell & Avatars ─────────────────────────────────────────── */
+
+.att-emp-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+
+.att-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+  background: var(--accent-dim);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1px solid var(--border2);
+}
+
+.att-time-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-family: var(--mono);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--r2);
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.att-time-pill.in  { border-color: rgba(34, 197, 94, 0.25); color: var(--success); }
+.att-time-pill.out { border-color: rgba(59, 130, 246, 0.25); color: var(--accent); }
+.att-time-pill.late{ border-color: rgba(245, 158, 11, 0.35); color: var(--accent2); }
+
+.att-device-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-family: var(--mono);
+  font-size: var(--fs-10);
+  padding: 1px var(--space-6);
+  border-radius: var(--r2);
+  background: var(--bg2);
+  color: var(--text3);
+  border: 1px solid var(--border);
+}
+
+.att-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-full);
+  background: var(--text3);
+  display: inline-block;
+}
+
+.att-status-dot.online {
+  background: var(--success);
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.6);
+}
+
+.att-status-dot.offline {
+  background: var(--danger);
+}
+
+.att-badge-ok {
+  color: var(--success);
+  border-color: rgba(34, 197, 94, 0.25);
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.att-badge-warn {
+  color: var(--accent2);
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.att-badge-inc {
+  color: var(--warning);
+  border-color: rgba(234, 179, 8, 0.25);
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.att-empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text3);
+}
+
+.att-loading {
+  padding: 32px;
+  text-align: center;
+  color: var(--text3);
+}
+
+.att-sec-title {
+  padding: var(--space-16) var(--space-16) var(--space-8);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.att-sec-title-mt {
+  padding: var(--space-24) var(--space-16) var(--space-8);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.att-map-select {
+  font-size: var(--fs-12);
+  height: 34px;
+  min-width: 240px;
+}
+
+.att-modal-body {
+  padding: var(--space-18);
+  font-size: var(--fs-13);
+  line-height: 1.6;
+  color: var(--text1);
+}
+
+.att-code-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: var(--space-14);
+  border-radius: var(--r);
+  margin-bottom: var(--space-14);
+  font-family: var(--mono);
+  font-size: var(--fs-11-5);
+}
+
+.att-code-title {
+  color: var(--text3);
+  font-weight: 700;
+  margin-bottom: var(--space-4);
+}
+
+.att-code-title-sub {
+  color: var(--text3);
+  font-weight: 700;
+  margin-top: var(--space-10);
+  margin-bottom: var(--space-4);
+}
+
+.att-code-cmd {
+  color: var(--accent);
+  word-break: break-all;
+}
+
+.att-modal-list {
+  padding-left: var(--space-18);
+  margin-bottom: var(--space-16);
+  color: var(--text2);
+  font-size: var(--fs-12-5);
+}
+
+.att-foot {
+  display: flex;
+  justify-content: flex-end;
+}

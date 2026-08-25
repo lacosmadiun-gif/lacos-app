@@ -118,6 +118,30 @@
   display: flex;
   gap: var(--space-4);
   flex-wrap: wrap;
+  align-items: center;
+}
+
+.hr-chips .keu-fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-10);
+}
+
+.hr-chips .keu-fchip .bl-fchip-n {
+  font-family: var(--mono);
+  font-size: var(--fs-9-5);
+  color: var(--text3);
+  background: var(--card2);
+  padding: 1px var(--space-6);
+  border-radius: var(--r2);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hr-chips .keu-fchip.on .bl-fchip-n {
+  background: var(--accent-dim);
+  color: var(--accent);
 }
 
 @media (--dari-tablet) {
@@ -432,6 +456,38 @@
   grid-template-columns: 1fr;
   gap: var(--space-12);
   margin-bottom: var(--space-12);
+}
+
+.hr-form select.inp {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23888888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+  background-color: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--r-sm);
+  height: 38px;
+  font-size: var(--fs-12);
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  width: 100%;
+  transition: border-color var(--dur-150);
+}
+
+.hr-form select.inp:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.hr-form select.inp option {
+  background-color: var(--card);
+  color: var(--text);
+  padding: var(--space-6) var(--space-10);
 }
 
 @media (--dari-560) {

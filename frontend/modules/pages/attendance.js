@@ -1,326 +1,905 @@
-          // Attendance
-          let _attTab = 'daily';
-          let ATT_DATA = null;
-          function attToday() {
-            return new Date().toISOString().slice(0, 10);
-          }
-          function attMonth() {
-            return new Date().toISOString().slice(0, 7);
-          }
-          function attTime(v) {
-            if (!v) return '-';
-            return new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-          }
-          function attDate(v) {
-            if (!v) return '-';
-            return new Date(v).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-          }
-          function attDuration(minutes) {
-            const n = Number(minutes) || 0;
-            const h = Math.floor(n / 60);
-            const m = n % 60;
-            return h ? `${h}j ${m}m` : `${m}m`;
-          }
-          function attStatusBadge(status) {
-            const label = { present: 'Hadir', late: 'Telat', incomplete: 'Belum lengkap' }[status] || status || '-';
-            const color = status === 'late' ? 'var(--accent2)' : status === 'incomplete' ? 'var(--warning)' : 'var(--success)';
-            return `<span class="badge" style="color:${color};border-color:${color}33;background:${color}12">${esc(label)}</span>`;
-          }
-          function initAttendanceFilters() {
-            const today = attToday();
-            const month = attMonth();
-            if (!document.getElementById('att-date')?.value) document.getElementById('att-date').value = today;
-            if (!document.getElementById('att-from')?.value) document.getElementById('att-from').value = today;
-            if (!document.getElementById('att-to')?.value) document.getElementById('att-to').value = today;
-            if (!document.getElementById('att-month')?.value) document.getElementById('att-month').value = month;
-          }
-          function switchAttendanceTab(tab, btn) {
-            _attTab = tab;
-            document.querySelectorAll('#att-tabs .ord-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-            document.getElementById('att-date-wrap').style.display = tab === 'daily' ? 'flex' : 'none';
-            document.getElementById('att-month-wrap').style.display = tab === 'monthly' ? 'flex' : 'none';
-            document.getElementById('att-range-wrap').style.display = tab === 'logs' ? 'flex' : 'none';
-            loadAttendance();
-          }
-          async function loadAttendance() {
-            if (!hasPermission('absensi')) return;
-            initAttendanceFilters();
-            const body = document.getElementById('att-body');
-            const summary = document.getElementById('att-summary');
-            if (body) body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text3)">Memuat data...</div>';
-            try {
-              if (_attTab === 'daily') {
-                const date = document.getElementById('att-date').value || attToday();
-                ATT_DATA = await api('GET', `/attendance/report/daily?date=${date}`);
-                summary.textContent = `${ATT_DATA.rows.length} karyawan`;
-                renderAttendanceDaily(ATT_DATA.rows || []);
-              } else if (_attTab === 'monthly') {
-                const month = document.getElementById('att-month').value || attMonth();
-                ATT_DATA = await api('GET', `/attendance/report/monthly?month=${month}`);
-                summary.textContent = `${ATT_DATA.rows.length} karyawan`;
-                renderAttendanceMonthly(ATT_DATA.rows || []);
-              } else if (_attTab === 'logs') {
-                const from = document.getElementById('att-from').value || attToday();
-                const to = document.getElementById('att-to').value || from;
-                ATT_DATA = await api('GET', `/attendance/logs?from=${from}&to=${to}`);
-                summary.textContent = `${ATT_DATA.length || 0} log`;
-                renderAttendanceLogs(ATT_DATA || []);
-              } else if (_attTab === 'mapping') {
-                ATT_DATA = await api('GET', '/attendance/mapping');
-                summary.textContent = `${ATT_DATA.device_users.length} user mesin`;
-                renderAttendanceMapping(ATT_DATA.device_users || [], ATT_DATA.app_users || []);
-              } else {
-                ATT_DATA = await api('GET', '/attendance/devices');
-                summary.textContent = `${ATT_DATA.devices.length} device`;
-                renderAttendanceDevices(ATT_DATA.devices || [], ATT_DATA.recent_runs || []);
-              }
-            } catch (e) {
-              if (body) body.innerHTML = `<div style="padding:20px;text-align:center;color:var(--danger)">${esc(e.message || 'Gagal memuat absensi')}</div>`;
-            }
-          }
-          function renderAttendanceDaily(rows) {
-            const body = document.getElementById('att-body');
-            if (!rows.length) {
-              body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada data absensi untuk tanggal ini.</div>';
-              return;
-            }
-            body.innerHTML = `<div class="tw"><table><thead><tr>
-        <th>Karyawan</th><th>Device User</th><th>Masuk</th><th>Pulang</th><th>Durasi</th><th>Status</th>
-      </tr></thead><tbody>${rows.map(r => `<tr>
-        <td class="tdn">${esc(r.employee_name)}</td>
-        <td>${esc(r.device_user_id)}</td>
-        <td>${attTime(r.check_in)}</td>
-        <td>${attTime(r.check_out)}</td>
-        <td>${attDuration(r.total_minutes)}</td>
-        <td>${attStatusBadge(r.status)}</td>
-      </tr>`).join('')}</tbody></table></div>`;
-          }
-          function renderAttendanceMonthly(rows) {
-            const body = document.getElementById('att-body');
-            if (!rows.length) {
-              body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada data absensi bulan ini.</div>';
-              return;
-            }
-            body.innerHTML = `<div class="tw"><table><thead><tr>
-        <th>Karyawan</th><th>Device User</th><th class="tdr">Hari Hadir</th><th class="tdr">Telat</th><th class="tdr">Belum Lengkap</th><th class="tdr">Total Durasi</th>
-      </tr></thead><tbody>${rows.map(r => `<tr>
-        <td class="tdn">${esc(r.employee_name)}</td>
-        <td>${esc(r.device_user_id)}</td>
-        <td class="tdr">${Number(r.present_days) || 0}</td>
-        <td class="tdr">${Number(r.late_days) || 0}</td>
-        <td class="tdr">${Number(r.incomplete_days) || 0}</td>
-        <td class="tdr">${attDuration(r.total_minutes)}</td>
-      </tr>`).join('')}</tbody></table></div>`;
-          }
-          function renderAttendanceLogs(rows) {
-            const body = document.getElementById('att-body');
-            if (!rows.length) {
-              body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada log untuk periode ini.</div>';
-              return;
-            }
-            body.innerHTML = `<div class="tw"><table><thead><tr>
-        <th>Waktu</th><th>Device</th><th>User Mesin</th><th>Punch</th><th>Status</th><th>Verify</th>
-      </tr></thead><tbody>${rows.map(r => `<tr>
-        <td>${attDate(r.punch_time)}</td>
-        <td>${esc(r.agent_device_id)}</td>
-        <td>${esc(r.device_user_id)}</td>
-        <td>${esc(r.punch || '-')}</td>
-        <td>${esc(r.status || '-')}</td>
-        <td>${esc(r.verify_type || '-')}</td>
-      </tr>`).join('')}</tbody></table></div>`;
-          }
-          function renderAttendanceMapping(deviceUsers, appUsers) {
-            const body = document.getElementById('att-body');
-            if (!deviceUsers.length) {
-              body.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text3)">Belum ada user mesin. Jalankan sync dari agent lokal.</div>';
-              return;
-            }
-            body.innerHTML = `<div class="tw"><table><thead><tr>
-        <th>Nama Mesin</th><th>Device User ID</th><th>Device</th><th>Karyawan Webapp</th>
-      </tr></thead><tbody>${deviceUsers.map(u => {
-              const options = ['<option value="">Belum dimapping</option>'].concat(appUsers.map(a => `<option value="${a.id}" ${a.id === u.app_user_id ? 'selected' : ''}>${esc(a.nama)} (${esc(a.role || '-')})</option>`)).join('');
-              return `<tr>
-          <td class="tdn">${esc(u.name || '-')}</td>
-          <td>${esc(u.device_user_id)}</td>
-          <td>${esc(u.agent_device_id)}</td>
-          <td><select class="inp" style="font-size:12px;padding:6px 8px;min-width:220px" onchange="saveAttendanceMapping('${u.id}',this.value)">${options}</select></td>
-        </tr>`;
-            }).join('')}</tbody></table></div>`;
-          }
-          async function saveAttendanceMapping(id, appUserId) {
-            try {
-              await api('PUT', '/attendance/mapping', { id, app_user_id: appUserId || null });
-              toast('Mapping absensi disimpan');
-            } catch (e) {
-              toast(e.message || 'Gagal simpan mapping', 'error');
-            }
-          }
-          function renderAttendanceDevices(devices, runs) {
-            const body = document.getElementById('att-body');
-            const deviceRows = devices.length ? devices.map(d => `<tr>
-        <td class="tdn">${esc(d.name)}</td><td>${esc(d.connection_type)}</td><td>${esc(d.ip)}:${esc(d.port)}</td>
-        <td>${esc(d.status)}</td><td>${attDate(d.last_sync_at)}</td>
-      </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text3)">Belum ada device.</td></tr>';
-            const runRows = runs.length ? runs.map(r => `<tr>
-        <td>${attDate(r.created_at)}</td><td>${esc(r.agent_device_id)}</td><td>${Number(r.log_count) || 0}</td>
-        <td>${Number(r.inserted_count) || 0}</td><td>${Number(r.duplicate_count) || 0}</td><td>${esc(r.status)}</td>
-      </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--text3)">Belum ada riwayat sync.</td></tr>';
-            body.innerHTML = `<div class="tw"><table><thead><tr><th>Device</th><th>Koneksi</th><th>Alamat</th><th>Status</th><th>Last Sync</th></tr></thead><tbody>${deviceRows}</tbody></table></div>
-        <div style="font-size:13px;font-weight:700;padding:16px 14px 8px">Riwayat Sync</div>
-        <div class="tw"><table><thead><tr><th>Waktu</th><th>Device</th><th>Log</th><th>Baru</th><th>Duplikat</th><th>Status</th></tr></thead><tbody>${runRows}</tbody></table></div>`;
-          }
-          function currentAttendanceRowsForExport() {
-            if (_attTab === 'daily') {
-              return [['Karyawan', 'Device User', 'Masuk', 'Pulang', 'Durasi Menit', 'Status']]
-                .concat((ATT_DATA?.rows || []).map(r => [r.employee_name, r.device_user_id, attDate(r.check_in), attDate(r.check_out), r.total_minutes, r.status]));
-            }
-            if (_attTab === 'monthly') {
-              return [['Karyawan', 'Device User', 'Hari Hadir', 'Telat', 'Belum Lengkap', 'Total Menit']]
-                .concat((ATT_DATA?.rows || []).map(r => [r.employee_name, r.device_user_id, r.present_days, r.late_days, r.incomplete_days, r.total_minutes]));
-            }
-            if (_attTab === 'logs') {
-              return [['Waktu', 'Device', 'Device User', 'Punch', 'Status', 'Verify']]
-                .concat((ATT_DATA || []).map(r => [attDate(r.punch_time), r.agent_device_id, r.device_user_id, r.punch, r.status, r.verify_type]));
-            }
-            return [];
-          }
-          function exportAttendanceCSV() {
-            const rows = currentAttendanceRowsForExport();
-            if (!rows.length) return toast('Tab ini belum mendukung export', 'error');
-            const csv = rows.map(row => row.map(v => {
-              const s = v == null ? '' : String(v);
-              return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
-            }).join(',')).join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `absensi-${_attTab}-${new Date().toISOString().slice(0, 10)}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            toast('Export CSV berhasil');
-          }
-          async function exportAttendanceExcel() {
-            const rows = currentAttendanceRowsForExport();
-            if (!rows.length) return toast('Tab ini belum mendukung export', 'error');
-            await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
-            const ws = XLSX.utils.aoa_to_sheet(rows);
-            ws['!cols'] = rows[0].map((h) => ({ wch: Math.max(String(h).length + 4, 14) }));
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Absensi');
-            XLSX.writeFile(wb, `absensi-${_attTab}-${new Date().toISOString().slice(0, 10)}.xlsx`);
-            toast('Export Excel berhasil');
-          }
+// ── MODUL ABSENSI & PRESENSI ──────────────────────────────────────────────
+let _attTab = 'daily';
+let ATT_DATA = null;
+let _attSearchQuery = '';
+let _attStatusFilter = 'all';
 
-          // ── IMPORT XLS ZKTECO ────────────────────────────────────────────────
-          async function importZktecoXls(input) {
-            const file = input.files[0];
-            input.value = '';
-            if (!file) return;
-            await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
+function attToday() {
+  return new Date().toISOString().slice(0, 10);
+}
+function attMonth() {
+  return new Date().toISOString().slice(0, 7);
+}
+function attTime(v) {
+  if (!v) return '—';
+  return new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+}
+function attDate(v) {
+  if (!v) return '—';
+  return new Date(v).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+}
+function attDuration(minutes) {
+  const n = Number(minutes) || 0;
+  const h = Math.floor(n / 60);
+  const m = n % 60;
+  return h ? `${h}j ${m}m` : `${m}m`;
+}
 
-            toast('Membaca file XLS...', 'info');
-            const buf  = await file.arrayBuffer();
-            const wb   = XLSX.read(buf, { type: 'array' });
-            const ws   = wb.Sheets['Lap. Log Absen'];
-            if (!ws) return toast('Sheet "Lap. Log Absen" tidak ditemukan. Pastikan file dari ZKTeco.', 'error');
+function attAvatar(name) {
+  const s = (name || '?').trim();
+  const parts = s.split(/\s+/);
+  const initials = parts.length > 1
+    ? (parts[0][0] + parts[1][0]).toUpperCase()
+    : s.slice(0, 2).toUpperCase();
+  return `<div class="att-avatar">${initials}</div>`;
+}
 
-            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+function attStatusBadge(status) {
+  if (status === 'present') {
+    return `<span class="badge att-badge-ok">Tepat Waktu</span>`;
+  }
+  if (status === 'late') {
+    return `<span class="badge att-badge-warn">Telat</span>`;
+  }
+  if (status === 'incomplete') {
+    return `<span class="badge att-badge-inc">Belum Lengkap</span>`;
+  }
+  return `<span class="badge">${esc(status || '—')}</span>`;
+}
 
-            // Ekstrak bulan/tahun dari R3 col2: "2026-05-11 ~ 2026-05-16"
-            const rangeStr = String(rows[2]?.[2] || '');
-            const rangeMatch = rangeStr.match(/(\d{4})-(\d{2})-(\d{2})/);
-            if (!rangeMatch) return toast('Format tanggal tidak dikenali di sheet Lap. Log Absen', 'error');
-            const year  = rangeMatch[1];
-            const month = rangeMatch[2];
+function attCloseBtn(modalId) {
+  return `<button class="btn-icon" type="button" onclick="cModal('${modalId}')" title="Tutup">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+  </button>`;
+}
 
-            // R4 = day numbers [11, 12, 13, 14, 15, 16]
-            const dayNums = (rows[3] || []).slice(0, 6).map(d => String(d).padStart(2, '0'));
-            const dates   = dayNums.map(d => `${year}-${month}-${d}`);
+function initAttendanceFilters() {
+  const today = attToday();
+  const month = attMonth();
+  if (!document.getElementById('att-date')?.value) document.getElementById('att-date').value = today;
+  if (!document.getElementById('att-from')?.value) document.getElementById('att-from').value = today;
+  if (!document.getElementById('att-to')?.value) document.getElementById('att-to').value = today;
+  if (!document.getElementById('att-month')?.value) document.getElementById('att-month').value = month;
+}
 
-            // Parse employee blocks: mulai R5 (index 4), berpasangan header+data
-            const logs = [];
-            for (let i = 4; i < rows.length - 1; i += 2) {
-              const hdr  = rows[i];
-              const data = rows[i + 1] || [];
-              if (hdr[0] !== 'ID:') continue;
-              const uid  = String(hdr[2] || '').trim();
-              const name = String(hdr[10] || '').trim();
-              if (!uid) continue;
+function onAttendanceSearch(val) {
+  _attSearchQuery = (val || '').toLowerCase().trim();
+  renderAttendanceCurrentTab();
+}
 
-              for (let d = 0; d < dates.length; d++) {
-                const cell  = String(data[d] || '').replace(/\s/g, '');
-                if (!cell) continue;
-                // Split per 5 karakter: "08:5017:10" → ["08:50","17:10"]
-                const punches = cell.match(/.{1,5}/g) || [];
-                punches.forEach((p, pi) => {
-                  if (!/^\d{2}:\d{2}$/.test(p)) return;
-                  const punchTime = `${dates[d]}T${p}:00+07:00`;
-                  logs.push({
-                    device_user_id: uid,
-                    employee_name:  name,
-                    punch_time:     new Date(punchTime).toISOString(),
-                    punch:          String(pi),   // 0=first, 1=second, dst.
-                    status:         '0',
-                    verify_type:    '1',          // fingerprint
-                    raw:            { uid, name, date: dates[d], time: p, punch_index: pi },
-                  });
-                });
-              }
-            }
+function setAttendanceStatusFilter(status) {
+  _attStatusFilter = status;
+  renderAttendanceCurrentTab();
+}
 
-            if (!logs.length) return toast('Tidak ada data punch ditemukan di file', 'error');
+function switchAttendanceTab(tab, btn) {
+  _attTab = tab;
+  _attStatusFilter = 'all';
+  _attSearchQuery = '';
+  const sInput = document.getElementById('att-search');
+  if (sInput) sInput.value = '';
 
-            const confirmed = confirm(`Ditemukan ${logs.length} record punch dari ${new Set(logs.map(l=>l.device_user_id)).size} karyawan.\n\nSimpan ke server?`);
-            if (!confirmed) return;
+  document.querySelectorAll('#att-tabs .ord-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  
+  const dWrap = document.getElementById('att-date-wrap');
+  const mWrap = document.getElementById('att-month-wrap');
+  const rWrap = document.getElementById('att-range-wrap');
+  if (dWrap) dWrap.className = tab === 'daily' ? 'u-dflex u-aic u-g6' : 'u-dnone u-aic u-g6';
+  if (mWrap) mWrap.className = tab === 'monthly' ? 'u-dflex u-aic u-g6' : 'u-dnone u-aic u-g6';
+  if (rWrap) rWrap.className = tab === 'logs' ? 'u-dflex u-aic u-g6 u-fwrap' : 'u-dnone u-aic u-g6 u-fwrap';
 
-            toast(`Mengupload ${logs.length} record...`, 'info');
-            const res = await api('POST', '/attendance/import-xls', {
-              agent_device_id: 'zkteco-xls-import',
-              device_name: 'ZKTeco XLS Import',
-              logs,
-            });
-            if (!res) return; // api() sudah handle error + toast
-            toast(`Import berhasil: ${res.inserted} baru, ${res.duplicates} duplikat dari ${res.total} record`, 'success');
-            loadAttendance();
-          }
+  loadAttendance();
+}
 
-          function showLocalAgentInfoModal() {
-            const html = `
-              <div class="mhd">
-                <div class="mtitle">Petunjuk Sync Wi-Fi Agent (Non-ADMS)</div>
-                <button class="mcls" onclick="cModal('m-agent-info')">✕</button>
-              </div>
-              <div style="padding:16px;font-size:13px;line-height:1.6;color:var(--text1)">
-                <p style="margin-bottom:12px">Untuk mesin fingerprint Non-ADMS yang terhubung ke Wi-Fi kantor, jalankan <strong>Local Agent Script</strong> di Laptop/PC Kantor.</p>
-                <div style="background:var(--bg2);padding:12px;border-radius:6px;margin-bottom:12px;font-family:monospace;font-size:12px">
-                  <div># PowerShell (Windows):</div>
-                  <div style="color:var(--accent);margin-top:4px">$env:DEVICE_IP="192.168.1.201"; node scripts/attendance-agent.js</div>
-                  <div style="margin-top:8px"># Command Prompt (CMD):</div>
-                  <div style="color:var(--accent);margin-top:4px">set DEVICE_IP=192.168.1.201 && node scripts/attendance-agent.js</div>
-                  <div style="margin-top:8px"># Atau via Python:</div>
-                  <div style="color:var(--accent);margin-top:4px">$env:DEVICE_IP="192.168.1.201"; python scripts/attendance-agent.py</div>
+async function loadAttendance() {
+  if (!hasPermission('absensi')) return;
+  initAttendanceFilters();
+  const body = document.getElementById('att-body');
+  const summary = document.getElementById('att-summary');
+  if (body) body.innerHTML = '<div class="att-loading"><span class="spinner u-va-m u-mr8"></span>Memuat data absensi...</div>';
+
+  try {
+    if (_attTab === 'daily') {
+      const date = document.getElementById('att-date')?.value || attToday();
+      ATT_DATA = await api('GET', `/attendance/report/daily?date=${date}`);
+      renderAttendanceKPIs(ATT_DATA?.rows || [], 'daily');
+      renderAttendanceChips('daily', ATT_DATA?.rows || []);
+      if (summary) summary.textContent = `${ATT_DATA?.rows?.length || 0} personil`;
+      renderAttendanceDaily(ATT_DATA?.rows || []);
+    } else if (_attTab === 'monthly') {
+      const month = document.getElementById('att-month')?.value || attMonth();
+      ATT_DATA = await api('GET', `/attendance/report/monthly?month=${month}`);
+      renderAttendanceKPIs(ATT_DATA?.rows || [], 'monthly');
+      renderAttendanceChips('monthly', ATT_DATA?.rows || []);
+      if (summary) summary.textContent = `${ATT_DATA?.rows?.length || 0} personil`;
+      renderAttendanceMonthly(ATT_DATA?.rows || []);
+    } else if (_attTab === 'logs') {
+      const from = document.getElementById('att-from')?.value || attToday();
+      const to = document.getElementById('att-to')?.value || from;
+      ATT_DATA = await api('GET', `/attendance/logs?from=${from}&to=${to}`);
+      renderAttendanceKPIs(ATT_DATA || [], 'logs');
+      renderAttendanceChips('logs', ATT_DATA || []);
+      if (summary) summary.textContent = `${ATT_DATA?.length || 0} log punch`;
+      renderAttendanceLogs(ATT_DATA || []);
+    } else if (_attTab === 'mapping') {
+      ATT_DATA = await api('GET', '/attendance/mapping');
+      renderAttendanceKPIs(ATT_DATA, 'mapping');
+      renderAttendanceChips('mapping', ATT_DATA);
+      if (summary) summary.textContent = `${ATT_DATA?.device_users?.length || 0} user mesin`;
+      renderAttendanceMapping(ATT_DATA?.device_users || [], ATT_DATA?.app_users || []);
+    } else {
+      ATT_DATA = await api('GET', '/attendance/devices');
+      renderAttendanceKPIs(ATT_DATA, 'devices');
+      renderAttendanceChips('devices', ATT_DATA);
+      if (summary) summary.textContent = `${ATT_DATA?.devices?.length || 0} device`;
+      renderAttendanceDevices(ATT_DATA?.devices || [], ATT_DATA?.recent_runs || []);
+    }
+  } catch (e) {
+    if (body) body.innerHTML = `<div class="att-loading u-danger">${esc(e.message || 'Gagal memuat absensi')}</div>`;
+  }
+}
+
+function renderAttendanceCurrentTab() {
+  if (!ATT_DATA) return;
+  if (_attTab === 'daily') {
+    renderAttendanceChips('daily', ATT_DATA.rows || []);
+    renderAttendanceDaily(ATT_DATA.rows || []);
+  } else if (_attTab === 'monthly') {
+    renderAttendanceChips('monthly', ATT_DATA.rows || []);
+    renderAttendanceMonthly(ATT_DATA.rows || []);
+  } else if (_attTab === 'logs') {
+    renderAttendanceLogs(ATT_DATA || []);
+  } else if (_attTab === 'mapping') {
+    renderAttendanceChips('mapping', ATT_DATA);
+    renderAttendanceMapping(ATT_DATA.device_users || [], ATT_DATA.app_users || []);
+  } else {
+    renderAttendanceDevices(ATT_DATA.devices || [], ATT_DATA.recent_runs || []);
+  }
+}
+
+// ── 1. EXECUTIVE KPI STAT CARDS ──────────────────────────────────────────
+
+function renderAttendanceKPIs(data, tab) {
+  const container = document.getElementById('att-kpi-container');
+  if (!container) return;
+
+  if (tab === 'daily') {
+    const rows = Array.isArray(data) ? data : [];
+    const total = rows.length;
+    const onTime = rows.filter(r => r.status === 'present').length;
+    const late = rows.filter(r => r.status === 'late').length;
+    const incomplete = rows.filter(r => r.status === 'incomplete').length;
+
+    container.innerHTML = `
+      <div class="att-kpi-grid">
+        <div class="att-kpi-tile acc">
+          <div class="att-kpi-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Total Tercatat
+          </div>
+          <div class="att-kpi-val acc">${total} <span class="att-kpi-unit">Personil</span></div>
+          <div class="att-kpi-sub">Laporan kehadiran harian</div>
+        </div>
+
+        <div class="att-kpi-tile ok">
+          <div class="att-kpi-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+            Tepat Waktu
+          </div>
+          <div class="att-kpi-val ok">${onTime} <span class="att-kpi-unit">(${total ? Math.round((onTime / total) * 100) : 0}%)</span></div>
+          <div class="att-kpi-sub">Check-in sebelum jam batas</div>
+        </div>
+
+        <div class="att-kpi-tile warn">
+          <div class="att-kpi-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Terlambat
+          </div>
+          <div class="att-kpi-val warn">${late} <span class="att-kpi-unit">Karyawan</span></div>
+          <div class="att-kpi-sub">Presensi melebihi batas waktu</div>
+        </div>
+
+        <div class="att-kpi-tile mut">
+          <div class="att-kpi-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+            Belum Lengkap
+          </div>
+          <div class="att-kpi-val">${incomplete} <span class="att-kpi-unit">Log</span></div>
+          <div class="att-kpi-sub">Tanpa check-out / 1 punch</div>
+        </div>
+      </div>
+    `;
+  } else if (tab === 'monthly') {
+    const rows = Array.isArray(data) ? data : [];
+    const totalPresent = rows.reduce((s, r) => s + (Number(r.present_days) || 0), 0);
+    const totalLate = rows.reduce((s, r) => s + (Number(r.late_days) || 0), 0);
+    const totalMins = rows.reduce((s, r) => s + (Number(r.total_minutes) || 0), 0);
+    const totalHours = Math.round(totalMins / 60);
+
+    container.innerHTML = `
+      <div class="att-kpi-grid">
+        <div class="att-kpi-tile acc">
+          <div class="att-kpi-label">Karyawan Aktif</div>
+          <div class="att-kpi-val acc">${rows.length} <span class="att-kpi-unit">Orang</span></div>
+          <div class="att-kpi-sub">Rekap presensi bulanan</div>
+        </div>
+        <div class="att-kpi-tile ok">
+          <div class="att-kpi-label">Total Hari Hadir</div>
+          <div class="att-kpi-val ok">${totalPresent} <span class="att-kpi-unit">Mandays</span></div>
+          <div class="att-kpi-sub">Akumulasi kehadiran tim</div>
+        </div>
+        <div class="att-kpi-tile warn">
+          <div class="att-kpi-label">Total Keterlambatan</div>
+          <div class="att-kpi-val warn">${totalLate} <span class="att-kpi-unit">Kali</span></div>
+          <div class="att-kpi-sub">Total akumulasi telat</div>
+        </div>
+        <div class="att-kpi-tile mut">
+          <div class="att-kpi-label">Total Jam Kerja</div>
+          <div class="att-kpi-val">${totalHours} <span class="att-kpi-unit">Jam Kerja</span></div>
+          <div class="att-kpi-sub">Rata-rata ${rows.length ? Math.round(totalHours / rows.length) : 0} jam/orang</div>
+        </div>
+      </div>
+    `;
+  } else if (tab === 'mapping') {
+    const deviceUsers = data?.device_users || [];
+    const appUsers = data?.app_users || [];
+    const mapped = deviceUsers.filter(u => u.app_user_id).length;
+    const unmapped = deviceUsers.length - mapped;
+
+    container.innerHTML = `
+      <div class="att-kpi-grid">
+        <div class="att-kpi-tile acc">
+          <div class="att-kpi-label">User di Mesin</div>
+          <div class="att-kpi-val acc">${deviceUsers.length} <span class="att-kpi-unit">ID Mesin</span></div>
+          <div class="att-kpi-sub">Terdaftar pada terminal ZKTeco</div>
+        </div>
+        <div class="att-kpi-tile ok">
+          <div class="att-kpi-label">Sudah Terhubung</div>
+          <div class="att-kpi-val ok">${mapped} <span class="att-kpi-unit">Akun</span></div>
+          <div class="att-kpi-sub">Sinkron dengan akun karyawan ERP</div>
+        </div>
+        <div class="att-kpi-tile ${unmapped > 0 ? 'warn' : 'mut'}">
+          <div class="att-kpi-label">Belum Dimapping</div>
+          <div class="att-kpi-val ${unmapped > 0 ? 'warn' : ''}">${unmapped} <span class="att-kpi-unit">User</span></div>
+          <div class="att-kpi-sub">Perlu dihubungkan ke karyawan</div>
+        </div>
+        <div class="att-kpi-tile mut">
+          <div class="att-kpi-label">Total Akun ERP</div>
+          <div class="att-kpi-val">${appUsers.length} <span class="att-kpi-unit">Pengguna</span></div>
+          <div class="att-kpi-sub">Akun yang tersedia di sistem</div>
+        </div>
+      </div>
+    `;
+  } else if (tab === 'devices') {
+    const devices = data?.devices || [];
+    const runs = data?.recent_runs || [];
+    const totalLogs = runs.reduce((s, r) => s + (Number(r.inserted_count) || 0), 0);
+
+    container.innerHTML = `
+      <div class="att-kpi-grid">
+        <div class="att-kpi-tile acc">
+          <div class="att-kpi-label">Terminal Fingerprint</div>
+          <div class="att-kpi-val acc">${devices.length} <span class="att-kpi-unit">Mesin</span></div>
+          <div class="att-kpi-sub">Hardware absensi terpasang</div>
+        </div>
+        <div class="att-kpi-tile ok">
+          <div class="att-kpi-label">Status Agent</div>
+          <div class="att-kpi-val ok"><span class="att-status-dot online"></span> Standby</div>
+          <div class="att-kpi-sub">Local Wi-Fi Agent / USB Import</div>
+        </div>
+        <div class="att-kpi-tile mut">
+          <div class="att-kpi-label">Riwayat Sync</div>
+          <div class="att-kpi-val">${runs.length} <span class="att-kpi-unit">Sesi</span></div>
+          <div class="att-kpi-sub">Total batch tarikan log</div>
+        </div>
+        <div class="att-kpi-tile ok">
+          <div class="att-kpi-label">Total Log Masuk</div>
+          <div class="att-kpi-val ok">${totalLogs} <span class="att-kpi-unit">Record</span></div>
+          <div class="att-kpi-sub">Log tersimpan di cloud</div>
+        </div>
+      </div>
+    `;
+  } else {
+    const logs = Array.isArray(data) ? data : [];
+    container.innerHTML = `
+      <div class="att-kpi-grid">
+        <div class="att-kpi-tile acc">
+          <div class="att-kpi-label">Total Log Punch</div>
+          <div class="att-kpi-val acc">${logs.length} <span class="att-kpi-unit">Tap</span></div>
+          <div class="att-kpi-sub">Data mentah penarikan mesin</div>
+        </div>
+        <div class="att-kpi-tile ok">
+          <div class="att-kpi-label">Karyawan Terdeteksi</div>
+          <div class="att-kpi-val ok">${new Set(logs.map(l => l.device_user_id)).size} <span class="att-kpi-unit">User Mesin</span></div>
+          <div class="att-kpi-sub">User unik yang melakukan scan</div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// ── 2. FILTER CHIPS ───────────────────────────────────────────────────────
+
+function renderAttendanceChips(tab, rawData) {
+  const wrap = document.getElementById('att-chips-wrap');
+  if (!wrap) return;
+
+  if (tab === 'daily') {
+    const rows = Array.isArray(rawData) ? rawData : [];
+    const nAll = rows.length;
+    const nPresent = rows.filter(r => r.status === 'present').length;
+    const nLate = rows.filter(r => r.status === 'late').length;
+    const nInc = rows.filter(r => r.status === 'incomplete').length;
+
+    const chips = [
+      ['all', 'Semua', nAll],
+      ['present', 'Tepat Waktu', nPresent],
+      ['late', 'Telat', nLate],
+      ['incomplete', 'Belum Lengkap', nInc],
+    ];
+
+    wrap.innerHTML = chips.map(([val, label, n]) => `
+      <button class="keu-fchip ${_attStatusFilter === val ? 'on' : ''}" onclick="setAttendanceStatusFilter('${val}')">
+        ${label} <span class="bl-fchip-n">${n}</span>
+      </button>
+    `).join('');
+  } else if (tab === 'monthly') {
+    const rows = Array.isArray(rawData) ? rawData : [];
+    const nAll = rows.length;
+    const nLate = rows.filter(r => (Number(r.late_days) || 0) > 0).length;
+    const nInc = rows.filter(r => (Number(r.incomplete_days) || 0) > 0).length;
+
+    const chips = [
+      ['all', 'Semua', nAll],
+      ['late', 'Pernah Telat', nLate],
+      ['incomplete', 'Ada Belum Lengkap', nInc],
+    ];
+
+    wrap.innerHTML = chips.map(([val, label, n]) => `
+      <button class="keu-fchip ${_attStatusFilter === val ? 'on' : ''}" onclick="setAttendanceStatusFilter('${val}')">
+        ${label} <span class="bl-fchip-n">${n}</span>
+      </button>
+    `).join('');
+  } else if (tab === 'mapping') {
+    const deviceUsers = rawData?.device_users || [];
+    const nAll = deviceUsers.length;
+    const nMapped = deviceUsers.filter(u => u.app_user_id).length;
+    const nUnmapped = nAll - nMapped;
+
+    const chips = [
+      ['all', 'Semua', nAll],
+      ['mapped', 'Sudah Terhubung', nMapped],
+      ['unmapped', 'Belum Dimapping', nUnmapped],
+    ];
+
+    wrap.innerHTML = chips.map(([val, label, n]) => `
+      <button class="keu-fchip ${_attStatusFilter === val ? 'on' : ''}" onclick="setAttendanceStatusFilter('${val}')">
+        ${label} <span class="bl-fchip-n">${n}</span>
+      </button>
+    `).join('');
+  } else {
+    wrap.innerHTML = '';
+  }
+}
+
+// ── 3. TAB 1: HARIAN ──────────────────────────────────────────────────────
+
+function renderAttendanceDaily(rows) {
+  const body = document.getElementById('att-body');
+  if (!body) return;
+
+  let filtered = rows;
+  if (_attStatusFilter !== 'all') {
+    filtered = filtered.filter(r => r.status === _attStatusFilter);
+  }
+  if (_attSearchQuery) {
+    filtered = filtered.filter(r =>
+      (r.employee_name || '').toLowerCase().includes(_attSearchQuery) ||
+      String(r.device_user_id || '').toLowerCase().includes(_attSearchQuery)
+    );
+  }
+
+  if (!rows.length) {
+    body.innerHTML = '<div class="att-empty">Belum ada data absensi untuk tanggal ini.</div>';
+    return;
+  }
+  if (!filtered.length) {
+    body.innerHTML = '<div class="att-empty">Tidak ada karyawan yang sesuai filter atau kata kunci.</div>';
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Karyawan</th>
+            <th>ID Mesin</th>
+            <th>Masuk (Check In)</th>
+            <th>Pulang (Check Out)</th>
+            <th>Total Durasi</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered.map(r => `
+            <tr>
+              <td class="tdn">
+                <div class="att-emp-cell">
+                  ${attAvatar(r.employee_name)}
+                  <div>
+                    <div class="u-fw700 u-t13">${esc(r.employee_name || 'Karyawan')}</div>
+                    <div class="u-t11 u-text3">User ID: ${esc(r.device_user_id)}</div>
+                  </div>
                 </div>
-                <ul style="padding-left:18px;margin-bottom:12px;color:var(--text2)">
-                  <li>Agent akan terhubung ke IP mesin di Wi-Fi kantor via TCP Port 4370.</li>
-                  <li>Setiap 30 detik, log baru otomatis ditarik dan di-push ke Cloud ERP.</li>
-                </ul>
-                <div style="text-align:right">
-                  <button class="btn btn-acc" onclick="cModal('m-agent-info')">Tutup</button>
+              </td>
+              <td><span class="att-device-pill">${esc(r.device_user_id)}</span></td>
+              <td>
+                ${r.check_in
+                  ? `<span class="att-time-pill ${r.status === 'late' ? 'late' : 'in'}">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      ${attTime(r.check_in)}
+                    </span>`
+                  : '<span class="u-text3">—</span>'}
+              </td>
+              <td>
+                ${r.check_out
+                  ? `<span class="att-time-pill out">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 14 12 9 7 14"/><line x1="12" y1="9" x2="12" y2="21"/></svg>
+                      ${attTime(r.check_out)}
+                    </span>`
+                  : '<span class="u-text3">—</span>'}
+              </td>
+              <td><span class="u-fw700">${attDuration(r.total_minutes)}</span></td>
+              <td>${attStatusBadge(r.status)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ── 4. TAB 2: BULANAN ─────────────────────────────────────────────────────
+
+function renderAttendanceMonthly(rows) {
+  const body = document.getElementById('att-body');
+  if (!body) return;
+
+  let filtered = rows;
+  if (_attStatusFilter === 'late') {
+    filtered = filtered.filter(r => (Number(r.late_days) || 0) > 0);
+  } else if (_attStatusFilter === 'incomplete') {
+    filtered = filtered.filter(r => (Number(r.incomplete_days) || 0) > 0);
+  }
+  if (_attSearchQuery) {
+    filtered = filtered.filter(r =>
+      (r.employee_name || '').toLowerCase().includes(_attSearchQuery) ||
+      String(r.device_user_id || '').toLowerCase().includes(_attSearchQuery)
+    );
+  }
+
+  if (!rows.length) {
+    body.innerHTML = '<div class="att-empty">Belum ada data absensi bulan ini.</div>';
+    return;
+  }
+  if (!filtered.length) {
+    body.innerHTML = '<div class="att-empty">Tidak ada karyawan yang cocok dengan filter.</div>';
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Karyawan</th>
+            <th>ID Mesin</th>
+            <th class="tdr">Hari Hadir</th>
+            <th class="tdr">Telat</th>
+            <th class="tdr">Belum Lengkap</th>
+            <th class="tdr">Total Durasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered.map(r => {
+            const late = Number(r.late_days) || 0;
+            const inc  = Number(r.incomplete_days) || 0;
+            return `
+            <tr>
+              <td class="tdn">
+                <div class="att-emp-cell">
+                  ${attAvatar(r.employee_name)}
+                  <div>
+                    <div class="u-fw700 u-t13">${esc(r.employee_name || 'Karyawan')}</div>
+                    <div class="u-t11 u-text3">User ID: ${esc(r.device_user_id)}</div>
+                  </div>
                 </div>
-              </div>
-            `;
-            let m = document.getElementById('m-agent-info');
-            if (!m) {
-              m = document.createElement('div');
-              m.id = 'm-agent-info';
-              m.className = 'overlay';
-              document.body.appendChild(m);
-            }
-            m.innerHTML = `<div class="modal" style="max-width:560px">${html}</div>`;
-            oModal('m-agent-info');
-          }
+              </td>
+              <td><span class="att-device-pill">${esc(r.device_user_id)}</span></td>
+              <td class="tdr u-fw700 u-accent">${Number(r.present_days) || 0} hari</td>
+              <td class="tdr u-fw600 ${late > 0 ? 'u-danger' : 'u-text3'}">${late} kali</td>
+              <td class="tdr ${inc > 0 ? 'u-warning' : 'u-text3'}">${inc} hari</td>
+              <td class="tdr u-fw700">${attDuration(r.total_minutes)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
 
-          window.showLocalAgentInfoModal = showLocalAgentInfoModal;
+// ── 5. TAB 3: LOG PUNCH ───────────────────────────────────────────────────
 
+function renderAttendanceLogs(rows) {
+  const body = document.getElementById('att-body');
+  if (!body) return;
 
+  let filtered = rows;
+  if (_attSearchQuery) {
+    filtered = filtered.filter(r =>
+      String(r.device_user_id || '').toLowerCase().includes(_attSearchQuery) ||
+      String(r.agent_device_id || '').toLowerCase().includes(_attSearchQuery)
+    );
+  }
+
+  if (!rows.length) {
+    body.innerHTML = '<div class="att-empty">Belum ada log untuk periode ini.</div>';
+    return;
+  }
+  if (!filtered.length) {
+    body.innerHTML = '<div class="att-empty">Tidak ada log yang cocok dengan pencarian.</div>';
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu Tap</th>
+            <th>Terminal Device</th>
+            <th>User Mesin</th>
+            <th>Punch Index</th>
+            <th>Status Code</th>
+            <th>Metode Verify</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered.map(r => `
+            <tr>
+              <td class="tdn u-fw600">${attDate(r.punch_time)}</td>
+              <td><span class="att-device-pill">${esc(r.agent_device_id)}</span></td>
+              <td><span class="u-fw700">ID: ${esc(r.device_user_id)}</span></td>
+              <td><span class="badge">${esc(r.punch || '0')}</span></td>
+              <td><span class="u-text3">${esc(r.status || '—')}</span></td>
+              <td><span class="badge badge-ghost">${esc(r.verify_type === '1' ? 'Fingerprint' : (r.verify_type || '—'))}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ── 6. TAB 4: MAPPING KARYAWAN ───────────────────────────────────────────
+
+function renderAttendanceMapping(deviceUsers, appUsers) {
+  const body = document.getElementById('att-body');
+  if (!body) return;
+
+  let filtered = deviceUsers;
+  if (_attStatusFilter === 'mapped') {
+    filtered = filtered.filter(u => u.app_user_id);
+  } else if (_attStatusFilter === 'unmapped') {
+    filtered = filtered.filter(u => !u.app_user_id);
+  }
+  if (_attSearchQuery) {
+    filtered = filtered.filter(u =>
+      (u.name || '').toLowerCase().includes(_attSearchQuery) ||
+      String(u.device_user_id || '').toLowerCase().includes(_attSearchQuery)
+    );
+  }
+
+  if (!deviceUsers.length) {
+    body.innerHTML = '<div class="att-empty">Belum ada user mesin. Jalankan sync dari agent lokal atau import file XLS.</div>';
+    return;
+  }
+  if (!filtered.length) {
+    body.innerHTML = '<div class="att-empty">Tidak ada data mapping yang cocok dengan filter.</div>';
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama di Mesin</th>
+            <th>ID Mesin</th>
+            <th>Terminal Device</th>
+            <th>Status Terhubung</th>
+            <th>Hubungkan ke Karyawan ERP</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered.map(u => {
+            const options = ['<option value="">— Belum dimapping —</option>'].concat(
+              appUsers.map(a => `<option value="${a.id}" ${a.id === u.app_user_id ? 'selected' : ''}>${esc(a.nama || a.email)} (${esc(a.role || '-')})</option>`)
+            ).join('');
+            const isMapped = !!u.app_user_id;
+
+            return `
+            <tr>
+              <td class="tdn">
+                <div class="att-emp-cell">
+                  ${attAvatar(u.name)}
+                  <div>
+                    <div class="u-fw700 u-t13">${esc(u.name || 'User Fingerprint')}</div>
+                    <div class="u-t11 u-text3">Terminal: ${esc(u.agent_device_id || 'ZKTeco')}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="att-device-pill">ID: ${esc(u.device_user_id)}</span></td>
+              <td>${esc(u.agent_device_id)}</td>
+              <td>
+                ${isMapped
+                  ? '<span class="badge att-badge-ok">Terhubung</span>'
+                  : '<span class="badge att-badge-warn">Belum Dimapping</span>'}
+              </td>
+              <td>
+                <select class="inp att-map-select" onchange="saveAttendanceMapping('${u.id}', this.value)">
+                  ${options}
+                </select>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function saveAttendanceMapping(id, appUserId) {
+  try {
+    await api('PUT', '/attendance/mapping', { id, app_user_id: appUserId || null });
+    toast('Mapping absensi berhasil disimpan', 'success');
+  } catch (e) {
+    toast(e.message || 'Gagal simpan mapping', 'error');
+  }
+}
+
+// ── 7. TAB 5: STATUS DEVICE & SYNC HISTORY ────────────────────────────────
+
+function renderAttendanceDevices(devices, runs) {
+  const body = document.getElementById('att-body');
+  if (!body) return;
+
+  const deviceRows = devices.length ? devices.map(d => `
+    <tr>
+      <td class="tdn">
+        <div class="u-dflex u-aic u-g8">
+          <span class="att-status-dot online"></span>
+          <span class="u-fw700">${esc(d.name)}</span>
+        </div>
+      </td>
+      <td><span class="badge">${esc(d.connection_type || 'TCP/IP')}</span></td>
+      <td><code>${esc(d.ip)}:${esc(d.port)}</code></td>
+      <td><span class="badge att-badge-ok">${esc(d.status || 'Active')}</span></td>
+      <td><span class="u-text2">${attDate(d.last_sync_at)}</span></td>
+    </tr>
+  `).join('') : '<tr><td colspan="5" class="att-empty">Belum ada device terdaftar.</td></tr>';
+
+  const runRows = runs.length ? runs.map(r => `
+    <tr>
+      <td class="tdn">${attDate(r.created_at)}</td>
+      <td><span class="att-device-pill">${esc(r.agent_device_id)}</span></td>
+      <td class="tdr u-fw600">${Number(r.log_count) || 0}</td>
+      <td class="tdr u-fw700 u-success">${Number(r.inserted_count) || 0}</td>
+      <td class="tdr u-text3">${Number(r.duplicate_count) || 0}</td>
+      <td><span class="badge">${esc(r.status || 'OK')}</span></td>
+    </tr>
+  `).join('') : '<tr><td colspan="6" class="att-empty">Belum ada riwayat sync.</td></tr>';
+
+  body.innerHTML = `
+    <div class="att-sec-title">Daftar Mesin Fingerprint</div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Terminal</th>
+            <th>Koneksi</th>
+            <th>IP Address &amp; Port</th>
+            <th>Status</th>
+            <th>Sync Terakhir</th>
+          </tr>
+        </thead>
+        <tbody>${deviceRows}</tbody>
+      </table>
+    </div>
+
+    <div class="att-sec-title-mt">Riwayat Sinkronisasi Terbaru</div>
+    <div class="tw">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu Tarik</th>
+            <th>Device</th>
+            <th class="tdr">Total Log</th>
+            <th class="tdr">Data Baru</th>
+            <th class="tdr">Duplikat</th>
+            <th>Status Batch</th>
+          </tr>
+        </thead>
+        <tbody>${runRows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ── 8. EXPORT ─────────────────────────────────────────────────────────────
+
+function currentAttendanceRowsForExport() {
+  if (_attTab === 'daily') {
+    return [['Karyawan', 'Device User', 'Masuk', 'Pulang', 'Durasi Menit', 'Status']]
+      .concat((ATT_DATA?.rows || []).map(r => [r.employee_name, r.device_user_id, attDate(r.check_in), attDate(r.check_out), r.total_minutes, r.status]));
+  }
+  if (_attTab === 'monthly') {
+    return [['Karyawan', 'Device User', 'Hari Hadir', 'Telat', 'Belum Lengkap', 'Total Menit']]
+      .concat((ATT_DATA?.rows || []).map(r => [r.employee_name, r.device_user_id, r.present_days, r.late_days, r.incomplete_days, r.total_minutes]));
+  }
+  if (_attTab === 'logs') {
+    return [['Waktu', 'Device', 'Device User', 'Punch', 'Status', 'Verify']]
+      .concat((ATT_DATA || []).map(r => [attDate(r.punch_time), r.agent_device_id, r.device_user_id, r.punch, r.status, r.verify_type]));
+  }
+  return [];
+}
+
+function exportAttendanceCSV() {
+  const rows = currentAttendanceRowsForExport();
+  if (!rows.length) return toast('Tab ini belum mendukung export data', 'error');
+  const csv = rows.map(row => row.map(v => {
+    const s = v == null ? '' : String(v);
+    return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
+  }).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `absensi-${_attTab}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Export CSV berhasil disimpan', 'success');
+}
+
+async function exportAttendanceExcel() {
+  const rows = currentAttendanceRowsForExport();
+  if (!rows.length) return toast('Tab ini belum mendukung export data', 'error');
+  await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map((h) => ({ wch: Math.max(String(h).length + 4, 14) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Absensi');
+  XLSX.writeFile(wb, `absensi-${_attTab}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  toast('Export Excel berhasil diunduh', 'success');
+}
+
+// ── 9. IMPORT XLS ZKTECO ──────────────────────────────────────────────────
+
+async function importZktecoXls(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  await AppModuleLoader.ensureLib(APP_CDN_LIBS.XLSX);
+
+  toast('Membaca file XLS ZKTeco...', 'info');
+  const buf  = await file.arrayBuffer();
+  const wb   = XLSX.read(buf, { type: 'array' });
+  const ws   = wb.Sheets['Lap. Log Absen'];
+  if (!ws) return toast('Sheet "Lap. Log Absen" tidak ditemukan. Pastikan file dari mesin ZKTeco.', 'error');
+
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+  // Ekstrak bulan/tahun dari R3 col2: "2026-05-11 ~ 2026-05-16"
+  const rangeStr = String(rows[2]?.[2] || '');
+  const rangeMatch = rangeStr.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (!rangeMatch) return toast('Format tanggal tidak dikenali di sheet Lap. Log Absen', 'error');
+  const year  = rangeMatch[1];
+  const month = rangeMatch[2];
+
+  // R4 = day numbers [11, 12, 13, 14, 15, 16]
+  const dayNums = (rows[3] || []).slice(0, 6).map(d => String(d).padStart(2, '0'));
+  const dates   = dayNums.map(d => `${year}-${month}-${d}`);
+
+  // Parse employee blocks: mulai R5 (index 4), berpasangan header+data
+  const logs = [];
+  for (let i = 4; i < rows.length - 1; i += 2) {
+    const hdr  = rows[i];
+    const data = rows[i + 1] || [];
+    if (hdr[0] !== 'ID:') continue;
+    const uid  = String(hdr[2] || '').trim();
+    const name = String(hdr[10] || '').trim();
+    if (!uid) continue;
+
+    for (let d = 0; d < dates.length; d++) {
+      const cell  = String(data[d] || '').replace(/\s/g, '');
+      if (!cell) continue;
+      // Split per 5 karakter: "08:5017:10" → ["08:50","17:10"]
+      const punches = cell.match(/.{1,5}/g) || [];
+      punches.forEach((p, pi) => {
+        if (!/^\d{2}:\d{2}$/.test(p)) return;
+        const punchTime = `${dates[d]}T${p}:00+07:00`;
+        logs.push({
+          device_user_id: uid,
+          employee_name:  name,
+          punch_time:     new Date(punchTime).toISOString(),
+          punch:          String(pi),
+          status:         '0',
+          verify_type:    '1', // fingerprint
+          raw:            { uid, name, date: dates[d], time: p, punch_index: pi },
+        });
+      });
+    }
+  }
+
+  if (!logs.length) return toast('Tidak ada data punch ditemukan di file', 'error');
+
+  const confirmed = confirm(`Ditemukan ${logs.length} record punch dari ${new Set(logs.map(l=>l.device_user_id)).size} karyawan.\n\nSimpan data absensi ke server?`);
+  if (!confirmed) return;
+
+  toast(`Mengupload ${logs.length} record...`, 'info');
+  const res = await api('POST', '/attendance/import-xls', {
+    agent_device_id: 'zkteco-xls-import',
+    device_name: 'ZKTeco XLS Import',
+    logs,
+  });
+  if (!res) return;
+  toast(`Import berhasil: ${res.inserted} baru, ${res.duplicates} duplikat dari ${res.total} record`, 'success');
+  loadAttendance();
+}
+
+// ── 10. MODAL: PANDUAN AGENT WI-FI ─────────────────────────────────────────
+
+function showLocalAgentInfoModal() {
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Panduan Sync Wi-Fi Local Agent (Non-ADMS)</div>
+      ${attCloseBtn('m-agent-info')}
+    </div>
+    <div class="att-modal-body">
+      <p class="u-mb12">Untuk mesin fingerprint ZKTeco Non-ADMS yang terhubung ke Wi-Fi kantor, jalankan <strong>Local Agent Script</strong> di Laptop/PC Kantor.</p>
+      
+      <div class="att-code-box">
+        <div class="att-code-title"># Opsi 1: PowerShell (Windows)</div>
+        <div class="att-code-cmd">$env:DEVICE_IP="192.168.1.201"; node scripts/attendance-agent.js</div>
+        <div class="att-code-title-sub"># Opsi 2: Command Prompt (CMD)</div>
+        <div class="att-code-cmd">set DEVICE_IP=192.168.1.201 &amp;&amp; node scripts/attendance-agent.js</div>
+        <div class="att-code-title-sub"># Opsi 3: Python</div>
+        <div class="att-code-cmd">$env:DEVICE_IP="192.168.1.201"; python scripts/attendance-agent.py</div>
+      </div>
+
+      <ul class="att-modal-list">
+        <li>Agent akan otomatis terhubung ke IP mesin di jaringan lokal Wi-Fi kantor via Port TCP 4370.</li>
+        <li>Setiap 30 detik, log punch baru ditarik dan di-push otomatis ke Cloud Database Lacos ERP.</li>
+      </ul>
+
+      <div class="att-foot">
+        <button class="btn btn-acc" onclick="cModal('m-agent-info')">Selesai</button>
+      </div>
+    </div>
+  `;
+
+  let m = document.getElementById('m-agent-info');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'm-agent-info';
+    m.className = 'overlay';
+    document.body.appendChild(m);
+  }
+  m.innerHTML = `<div class="modal" style="max-width:560px">${html}</div>`;
+  oModal('m-agent-info');
+}
+
+window.showLocalAgentInfoModal = showLocalAgentInfoModal;
+window.onAttendanceSearch = onAttendanceSearch;
+window.setAttendanceStatusFilter = setAttendanceStatusFilter;

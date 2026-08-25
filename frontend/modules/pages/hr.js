@@ -60,6 +60,12 @@ function hrMe() {
   return (typeof _currentUserId !== 'undefined' && _currentUserId) ? _currentUserId : '';
 }
 
+function hrCloseBtn(modalId) {
+  return `<button class="btn-icon" type="button" onclick="cModal('${modalId}')" title="Tutup">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+  </button>`;
+}
+
 // ── BOOT ──────────────────────────────────────────────────────────────────
 
 async function initHr() {
@@ -230,6 +236,7 @@ async function loadHrData() {
   }
   renderHrTabs();
   renderHrKPIs();
+  renderHrActiveContent();
 }
 
 // ── KERANGKA ISI TAB ──────────────────────────────────────────────────────
@@ -780,7 +787,7 @@ function openEmployeeModal(empId = null) {
   const html = `
     <div class="mhd">
       <div class="mtitle">${emp ? 'Edit Data Karyawan' : 'Tambah Data Profil Karyawan'}</div>
-      <button class="mcls" onclick="cModal('m-hr-emp')">✕</button>
+      ${hrCloseBtn('m-hr-emp')}
     </div>
     <form class="hr-form" onsubmit="submitEmployeeForm(event, ${emp ? `'${emp.id}'` : 'null'})">
 
@@ -932,7 +939,7 @@ function openAddLeaveModal() {
   const html = `
     <div class="mhd">
       <div class="mtitle">Form Pengajuan Cuti / Izin</div>
-      <button class="mcls" onclick="cModal('m-hr-leave')">✕</button>
+      ${hrCloseBtn('m-hr-leave')}
     </div>
     <form class="hr-form" onsubmit="submitLeaveForm(event)">
       ${quotaHtml}
@@ -1034,7 +1041,7 @@ function openAddOvertimeModal() {
   const html = `
     <div class="mhd">
       <div class="mtitle">Form SPKL Lembur</div>
-      <button class="mcls" onclick="cModal('m-hr-ot')">✕</button>
+      ${hrCloseBtn('m-hr-ot')}
     </div>
     <form class="hr-form" onsubmit="submitOvertimeForm(event)">
       <div class="hr-form-grid">
@@ -1087,7 +1094,7 @@ function openAddLoanModal() {
   const html = `
     <div class="mhd">
       <div class="mtitle">Form Pengajuan Kasbon Karyawan</div>
-      <button class="mcls" onclick="cModal('m-hr-loan')">✕</button>
+      ${hrCloseBtn('m-hr-loan')}
     </div>
     <form class="hr-form" onsubmit="submitLoanForm(event)">
       <div class="hr-form-row">
@@ -1167,7 +1174,7 @@ function openRejectModal(kind, id) {
   const html = `
     <div class="mhd">
       <div class="mtitle">Tolak ${label}</div>
-      <button class="mcls" onclick="cModal('m-hr-reject')">✕</button>
+      ${hrCloseBtn('m-hr-reject')}
     </div>
     <form class="hr-form" onsubmit="submitReject(event,'${kind}','${id}')">
       <div class="hr-form-row">
@@ -1225,7 +1232,7 @@ function openPayrollCalcModal() {
   const html = `
     <div class="mhd">
       <div class="mtitle">Hitung Payroll</div>
-      <button class="mcls" onclick="cModal('m-hr-pay-period')">✕</button>
+      ${hrCloseBtn('m-hr-pay-period')}
     </div>
     <form class="hr-form" onsubmit="submitPayrollCalc(event)">
       <div class="hr-form-row">
@@ -1297,7 +1304,7 @@ async function calculatePayroll(period) {
     const html = `
       <div class="mhd">
         <div class="mtitle">Kalkulasi ${hrDate(res.period_start)} – ${hrDate(res.period_end)}</div>
-        <button class="mcls" onclick="cModal('m-hr-pay-calc')">✕</button>
+        ${hrCloseBtn('m-hr-pay-calc')}
       </div>
       <div class="hr-form">
         ${warnHtml}

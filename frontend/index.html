@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260825-hr-pro-ui">
-  <script src="./modules/order-workflow.js?v=20260825-hr-pro-ui"></script>
-  <script src="./modules/core/app-state.js?v=20260825-hr-pro-ui"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260825-absensi-pro-ui">
+  <script src="./modules/order-workflow.js?v=20260825-absensi-pro-ui"></script>
+  <script src="./modules/core/app-state.js?v=20260825-absensi-pro-ui"></script>
 </head>
 
 <body>
@@ -168,13 +168,26 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
           <span class="ni-label">Keuangan</span>
         </div>
+      </div>
+
+      <!-- Group: HR & SDM -->
+      <div class="ni ni-group-header" id="grp-hr"
+           onclick="sbClickGroup('grp-hr',event)"
+           onmouseenter="sbHoverGroup('grp-hr',event)"
+           onmouseleave="sbLeaveSidebar()"
+           title="HR & SDM">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="ni-label">HR &amp; SDM</span>
+        <svg class="ni-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div class="ni-group-children" id="grp-hr-ch">
         <div class="ni" data-perm="absensi" onclick="go('absensi')" title="Absensi">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
           <span class="ni-label">Absensi</span>
         </div>
         <div class="ni" data-perm="hr" onclick="go('hr')" title="HR & SDM">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span class="ni-label">HR & SDM</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span class="ni-label">HR &amp; SDM</span>
         </div>
       </div>
 
@@ -840,11 +853,11 @@
         <div class="page" id="page-absensi">
           <div class="ph stagger">
             <div>
-              <div class="ptitle">Absensi</div>
-              <div class="psub">Log ZKTeco, mapping karyawan, dan laporan hadir</div>
+              <div class="ptitle">Absensi &amp; Presensi</div>
+              <div class="psub">Log mesin ZKTeco, mapping user fingerprint, dan laporan kehadiran</div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <button class="btn btn-ghost" onclick="loadAttendance()">
+            <div class="att-actions">
+              <button class="btn btn-ghost" onclick="loadAttendance()" title="Muat ulang data">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                 Refresh
               </button>
@@ -858,42 +871,54 @@
               </button>
               <button class="btn btn-ghost" onclick="showLocalAgentInfoModal()" title="Petunjuk Agent Sync Wi-Fi Kantor">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-                Agent Wi-Fi Info
+                Wi-Fi Sync Info
               </button>
-              <label class="btn btn-ghost" style="cursor:pointer" title="Import file XLS dari USB ZKTeco">
+              <label class="btn btn-ghost" title="Import file XLS dari USB ZKTeco">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Import XLS ZKTeco
-                <input type="file" accept=".xls,.xlsx" style="display:none" onchange="importZktecoXls(this)">
+                Import XLS
+                <input type="file" accept=".xls,.xlsx" class="u-dnone" onchange="importZktecoXls(this)">
               </label>
             </div>
           </div>
-          <div class="card stagger" style="margin-bottom:12px">
-            <div id="att-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);align-items:center;overflow-x:auto">
+
+          <!-- Executive KPI Stat Cards -->
+          <div id="att-kpi-container" class="stagger"></div>
+
+          <div class="card stagger u-mb12">
+            <div id="att-tabs" class="att-tabs">
               <button class="ord-tab on" data-tab="daily" onclick="switchAttendanceTab('daily',this)">Harian</button>
               <button class="ord-tab" data-tab="monthly" onclick="switchAttendanceTab('monthly',this)">Bulanan</button>
-              <button class="ord-tab" data-tab="logs" onclick="switchAttendanceTab('logs',this)">Log</button>
-              <button class="ord-tab" data-tab="mapping" onclick="switchAttendanceTab('mapping',this)">Mapping</button>
-              <button class="ord-tab" data-tab="devices" onclick="switchAttendanceTab('devices',this)">Device</button>
+              <button class="ord-tab" data-tab="logs" onclick="switchAttendanceTab('logs',this)">Log Punch</button>
+              <button class="ord-tab" data-tab="mapping" onclick="switchAttendanceTab('mapping',this)">Mapping Karyawan</button>
+              <button class="ord-tab" data-tab="devices" onclick="switchAttendanceTab('devices',this)">Status Device</button>
             </div>
-            <div style="display:flex;gap:12px;align-items:center;padding:10px 14px;flex-wrap:wrap;border-bottom:1px solid var(--border)">
-              <div id="att-date-wrap" style="display:flex;align-items:center;gap:6px">
-                <label class="u-t12 u-text3">Tanggal</label>
-                <div class="dp-wrap" id="att-date-wrap2"><div class="dp-trigger" id="att-date-trigger" onclick="dpToggle('att-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-date-label">Pilih tanggal</span></div><input type="hidden" id="att-date"></div>
+
+            <div class="att-toolbar">
+              <div class="att-search-wrap">
+                <input class="inp att-search-inp" id="att-search" placeholder="Cari nama karyawan / ID..." oninput="onAttendanceSearch(this.value)">
+                <div id="att-chips-wrap" class="att-chips"></div>
               </div>
-              <div id="att-month-wrap" style="display:none;align-items:center;gap:6px">
-                <label class="u-t12 u-text3">Bulan</label>
-                <input type="month" id="att-month" class="inp" style="font-size:12px;padding:5px 8px">
+
+              <div class="att-toolbar-right">
+                <div id="att-date-wrap" class="u-dflex u-aic u-g6">
+                  <label class="u-t12 u-text3">Tanggal</label>
+                  <div class="dp-wrap" id="att-date-wrap2"><div class="dp-trigger" id="att-date-trigger" onclick="dpToggle('att-date')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-date-label">Pilih tanggal</span></div><input type="hidden" id="att-date"></div>
+                </div>
+                <div id="att-month-wrap" class="u-dnone u-aic u-g6">
+                  <label class="u-t12 u-text3">Bulan</label>
+                  <input type="month" id="att-month" class="inp att-month-inp">
+                </div>
+                <div id="att-range-wrap" class="u-dnone u-aic u-g6 u-fwrap">
+                  <label class="u-t12 u-text3">Dari</label>
+                  <div class="dp-wrap" id="att-from-wrap"><div class="dp-trigger" id="att-from-trigger" onclick="dpToggle('att-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-from-label">Dari</span></div><input type="hidden" id="att-from"></div>
+                  <label class="u-t12 u-text3">Sampai</label>
+                  <div class="dp-wrap" id="att-to-wrap"><div class="dp-trigger" id="att-to-trigger" onclick="dpToggle('att-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-to-label">Sampai</span></div><input type="hidden" id="att-to"></div>
+                </div>
+                <button class="btn btn-sm btn-ghost" onclick="loadAttendance()">Terapkan</button>
+                <div id="att-summary" class="att-summary-txt"></div>
               </div>
-              <div id="att-range-wrap" style="display:none;align-items:center;gap:6px;flex-wrap:wrap">
-                <label class="u-t12 u-text3">Dari</label>
-                <div class="dp-wrap" id="att-from-wrap"><div class="dp-trigger" id="att-from-trigger" onclick="dpToggle('att-from')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-from-label">Dari</span></div><input type="hidden" id="att-from"></div>
-                <label class="u-t12 u-text3">Sampai</label>
-                <div class="dp-wrap" id="att-to-wrap"><div class="dp-trigger" id="att-to-trigger" onclick="dpToggle('att-to')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="att-to-label">Sampai</span></div><input type="hidden" id="att-to"></div>
-              </div>
-              <button class="btn btn-sm btn-ghost" onclick="loadAttendance()">Terapkan</button>
-              <div id="att-summary" style="margin-left:auto;font-size:12px;color:var(--text3)"></div>
             </div>
-            <div id="att-body" style="padding:8px 0"></div>
+            <div id="att-body"></div>
           </div>
         </div>
 
@@ -4151,6 +4176,7 @@
             <div class="more-item" data-perm="katalog" onclick="go('katalog');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></div><span>Katalog</span></div>
             <div class="more-item" data-perm="calc" onclick="go('calc');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg></div><span>Calculator</span></div>
             <div class="more-item" data-perm="absensi" onclick="go('absensi');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></div><span>Absensi</span></div>
+            <div class="more-item" data-perm="hr" onclick="go('hr');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><span>HR &amp; SDM</span></div>
             <div class="more-item" data-perm="marketing" onclick="go('leads');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg></div><span>Leads</span></div>
             <div class="more-item" data-perm="marketing" onclick="go('portfolio');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg></div><span>Portfolio</span></div>
             <div class="more-item" data-perm="marketing" onclick="go('blog');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg></div><span>Blog</span></div>
@@ -4226,8 +4252,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260825-hr-pro-ui"></script>
-        <script src="./modules/module-loader.js?v=20260825-hr-pro-ui"></script>
+        <script src="./modules/module-manifest.js?v=20260825-absensi-pro-ui"></script>
+        <script src="./modules/module-loader.js?v=20260825-absensi-pro-ui"></script>
 
 </body>
 
