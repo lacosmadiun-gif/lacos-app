@@ -421,7 +421,7 @@ function renderEmployeesTable(list) {
     const statusMatch = _hrStatusFilter === 'all'
       ? true
       : (_hrStatusFilter === 'expiring' ? isContractExpiring(e) : e.employment_status === _hrStatusFilter);
-    return statusMatch && (hrMatch(e.app_users?.nama) || hrMatch(e.nik));
+    return statusMatch && (hrMatch(e.nama) || hrMatch(e.app_users?.nama) || hrMatch(e.nik));
   });
 
   if (!_hrEmployees.length) {
@@ -448,8 +448,9 @@ function renderEmployeesTable(list) {
         </thead>
         <tbody>
           ${rows.map(e => {
-            const nama = e.app_users?.nama || 'Karyawan';
-            const initials = nama.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+            const nama = e.nama || e.app_users?.nama || 'Karyawan';
+            const initials = nama.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || 'K';
+            const roleSub = e.app_users ? `Akun: ${esc(e.app_users.role || 'User')}` : 'Tanpa Akun User';
             return `
             <tr>
               <td class="tdn">
@@ -457,7 +458,7 @@ function renderEmployeesTable(list) {
                   <div class="hr-avatar">${initials}</div>
                   <div class="u-min0">
                     <div class="u-fw700 u-t13">${esc(nama)}</div>
-                    <div class="hr-cell-sub">NIK: ${esc(e.nik || '—')} · ${esc(e.app_users?.role || '-')}</div>
+                    <div class="hr-cell-sub">NIK: ${esc(e.nik || '—')} · ${roleSub}</div>
                     ${hrContractAlert(e)}
                   </div>
                 </div>
@@ -802,15 +803,15 @@ async function openEmployeeModal(empId = null) {
   }
   const users = _hrUsers.length ? _hrUsers : (typeof USERS !== 'undefined' ? USERS : []);
 
-  // Satu akun hanya boleh punya satu profil — akun yang sudah terpakai
-  // disembunyikan supaya tidak menabrak UNIQUE(user_id) di DB.
-  const terpakai = new Set(_hrEmployees.map(e => e.user_id));
+  // Satu akun hanya boleh punya satu profil — akun yang sudah terpakai disaring
+  const terpakai = new Set(_hrEmployees.map(e => e.user_id).filter(Boolean));
   const pilihan = users.filter(u => !terpakai.has(u.id) || u.id === emp?.user_id);
-  const options = pilihan.length
-    ? pilihan.map(u =>
-        `<option value="${u.id}" ${emp?.user_id === u.id ? 'selected' : ''}>${esc(u.nama || u.email)} (${esc(u.role || '-')})</option>`
-      ).join('')
-    : '<option value="">— Tidak ada akun user baru —</option>';
+  const userOptions = [
+    '<option value="">— Tanpa Akun User (Hanya Profil Karyawan) —</option>',
+    ...pilihan.map(u =>
+      `<option value="${u.id}" ${emp?.user_id === u.id ? 'selected' : ''}>${esc(u.nama || u.email)} (${esc(u.role || '-')})</option>`
+    ),
+  ].join('');
 
   const sel = (v, cur) => (v === cur ? 'selected' : '');
   const val = (v) => esc(v ?? '');
@@ -824,10 +825,13 @@ async function openEmployeeModal(empId = null) {
 
       <div class="hr-section">Identitas</div>
       <div class="hr-form-row">
-        <label class="lbl">Akun User Karyawan</label>
-        <select id="hr-emp-user" class="inp" ${emp ? 'disabled' : (pilihan.length ? 'required' : 'disabled')}>${options}</select>
-        ${emp ? '<div class="hr-hint">Akun tidak bisa dipindah setelah profil dibuat.</div>' : ''}
-        ${!emp && !pilihan.length ? '<div class="hr-hint u-warning">Semua akun pengguna sudah memiliki profil karyawan. Tambah akun user baru di User Manager jika ada karyawan baru.</div>' : ''}
+        <label class="lbl">Nama Lengkap Karyawan</label>
+        <input type="text" id="hr-emp-nama" class="inp" placeholder="Nama lengkap karyawan..." value="${val(emp?.nama || emp?.app_users?.nama)}" required>
+      </div>
+      <div class="hr-form-row">
+        <label class="lbl">Akun User Karyawan (Login Aplikasi)</label>
+        <select id="hr-emp-user" class="inp">${userOptions}</select>
+        <div class="hr-hint">Opsional. Tautkan jika karyawan memiliki akses login ke aplikasi.</div>
       </div>
       <div class="hr-form-grid">
         <div>
@@ -921,7 +925,12 @@ async function submitEmployeeForm(ev, empId) {
   ev.preventDefault();
   const g = (id) => document.getElementById(id)?.value ?? '';
 
+  const nama = g('hr-emp-nama').trim();
+  if (!nama) { toast('Nama lengkap karyawan wajib diisi', 'error'); return; }
+
   const payload = {
+    nama,
+    user_id: g('hr-emp-user') || null,
     nik: g('hr-emp-nik'),
     ktp_no: g('hr-emp-ktp'),
     address: g('hr-emp-address'),
@@ -942,8 +951,6 @@ async function submitEmployeeForm(ev, empId) {
       await api('PUT', `/hr/employees/${empId}`, payload);
       toast('Data karyawan diperbarui', 'success');
     } else {
-      payload.user_id = g('hr-emp-user');
-      if (!payload.user_id) { toast('Pilih akun user karyawan dulu', 'error'); return; }
       await api('POST', '/hr/employees', payload);
       toast('Profil karyawan berhasil disimpan', 'success');
     }
@@ -1121,7 +1128,7 @@ async function submitOvertimeForm(ev) {
 function openAddLoanModal() {
   const empList = _hrEmployees.length ? _hrEmployees : [];
   const options = empList.length
-    ? empList.map(e => `<option value="${e.user_id}">${esc(e.app_users?.nama || 'Karyawan')} (NIK: ${esc(e.nik || '-')})</option>`).join('')
+    ? empList.map(e => `<option value="${e.user_id || e.id}">${esc(e.nama || e.app_users?.nama || 'Karyawan')} (NIK: ${esc(e.nik || '-')})</option>`).join('')
     : (_hrUsers.map(u => `<option value="${u.id}">${esc(u.nama || u.email)}</option>`).join(''));
 
   let accOptions = '<option value="">Kas Utama (Default 1-1101)</option>';

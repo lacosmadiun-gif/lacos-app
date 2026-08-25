@@ -170,8 +170,9 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
       const net = Math.max(0, afterAbsence - loanDeduction);
 
       return {
-        user_id: uid,
-        nama: emp.app_users?.nama || 'Karyawan',
+        employee_id: emp.id,
+        user_id: uid || null,
+        nama: emp.nama || emp.app_users?.nama || emp.nik || 'Karyawan',
         basic_salary: Math.round(basic),
         allowance: Math.round(allow),
         overtime_hours: otHours,
@@ -382,7 +383,9 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
         headers: { Prefer: 'return=representation' },
         body: JSON.stringify(items.map(it => ({
           payroll_id:           header.id,
-          user_id:              it.user_id,
+          employee_id:          it.employee_id || null,
+          user_id:              it.user_id || null,
+          nama:                 it.nama || null,
           basic_salary:         it.basic_salary,
           allowance:            it.allowance,
           overtime_hours:       it.overtime_hours,

@@ -17,10 +17,10 @@ import { createJournalEntry } from './journal-helper.js';
  */
 /** Kolom profil karyawan yang boleh ditulis dari client */
 const EMPLOYEE_FIELDS = [
-  'nik', 'ktp_no', 'address', 'emergency_contact',
+  'nama', 'nik', 'ktp_no', 'address', 'emergency_contact',
   'bank_name', 'bank_account', 'employment_status',
   'join_date', 'contract_end_date', 'leave_quota',
-  'basic_salary', 'allowance', 'pay_cycle',
+  'basic_salary', 'allowance', 'pay_cycle', 'user_id',
 ];
 
 /** Tanggal opsional: '' dari <input type="date"> kosong harus jadi NULL, bukan '' */
@@ -65,6 +65,11 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
     const method = request.method;
     const selfId = user?.userId || null;
 
+    const normalizeEmp = e => ({
+      ...e,
+      nama: e.nama || e.app_users?.nama || e.nik || 'Karyawan',
+    });
+
     // ── EMPLOYEES ────────────────────────────────────────────────────────────
     if (subPath === 'employees' || subPath.startsWith('employees/')) {
       const empId = subPath.split('/')[1] || null;
@@ -81,30 +86,44 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           );
           if (!oSelf) {
             const fb = await sbFetch(env, `/employee_profiles?user_id=eq.${selfId}`);
-            return ok(Array.isArray(fb.data) ? fb.data : [], origin);
+            return ok(Array.isArray(fb.data) ? fb.data.map(normalizeEmp) : [], origin);
           }
-          return ok(Array.isArray(data) ? data : [], origin);
+          return ok(Array.isArray(data) ? data.map(normalizeEmp) : [], origin);
         }
 
         const query = empId
           ? `/employee_profiles?id=eq.${empId}&select=*,app_users!user_id(id,nama,role)`
           : `/employee_profiles?select=*,app_users!user_id(id,nama,role)&order=created_at.desc`;
         const { ok: o, data } = await sbFetch(env, query);
+        let list = [];
         if (!o) {
           const fb = await sbFetch(env, empId ? `/employee_profiles?id=eq.${empId}` : '/employee_profiles?order=created_at.desc');
-          return ok(fb.data || [], origin);
+          list = fb.data || [];
+        } else {
+          list = data || [];
         }
-        return ok(data || [], origin);
+        if (empId) {
+          const item = Array.isArray(list) ? list[0] : list;
+          return ok(item ? normalizeEmp(item) : null, origin);
+        }
+        return ok(Array.isArray(list) ? list.map(normalizeEmp) : [], origin);
       }
 
       if (method === 'POST') {
         if (!canManage) return deny(origin, 'hr:employee_manage');
         let body;
         try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
-        if (!body.user_id) return err('user_id wajib diisi', 400, origin);
+        if (!body.nama && !body.user_id) return err('Nama karyawan atau Akun User wajib diisi', 400, origin);
+
+        let nama = body.nama ? String(body.nama).trim() : null;
+        if (!nama && body.user_id) {
+          const { data: ud } = await sbFetch(env, `/app_users?id=eq.${body.user_id}&select=nama&limit=1`);
+          if (Array.isArray(ud) && ud[0]?.nama) nama = ud[0].nama;
+        }
 
         const payload = {
-          user_id: body.user_id,
+          user_id: body.user_id || null,
+          nama: nama || 'Karyawan',
           nik: body.nik,
           ktp_no: body.ktp_no,
           address: body.address,
@@ -126,7 +145,8 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           body: JSON.stringify(payload),
         });
         if (!o) return err('Gagal buat profil karyawan', status || 500, origin);
-        return respond(Array.isArray(data) ? data[0] : data, 201, origin);
+        const resEmp = Array.isArray(data) ? data[0] : data;
+        return respond(normalizeEmp(resEmp), 201, origin);
       }
 
       if (method === 'PUT' && empId) {
