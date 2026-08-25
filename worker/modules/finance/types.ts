@@ -101,6 +101,7 @@ export interface OrderItemRow {
 
 export interface MaterialCostRow {
   id: string;
+  jenis?: string | null;
   harga_beli: number | string | null;
   avg_cost?: number | string | null;
   unit?: string | null;

@@ -347,6 +347,13 @@ export function createOrdersCoreHandler({
 
       const JASA_UNITS = new Set(['jasa', 'job', 'ls', 'mnt']);
       const isJasaUnit = (u) => JASA_UNITS.has(normalizeUnit(u));
+      // Jasa hidup di tabel `materials` dengan jenis='Jasa' (huruf besar di DB —
+      // perbandingan HARUS case-insensitive; versi lama membandingkan dengan 'jasa'
+      // lowercase sehingga tidak pernah cocok dan cuma tertolong whitelist satuan).
+      // Satuan saja tidak cukup: ada jasa bersatuan lbr / cm¹ / mtr² yang lolos
+      // whitelist, lalu ikut dipotong stok dan dibebani HPP.
+      const isJasaMaterial = (mat) =>
+        String(mat?.jenis || '').trim().toLowerCase() === 'jasa' || isJasaUnit(mat?.unit);
 
       async function collectOrderStockNeeds(orderId) {
         const { data: itemsD } = await sbFetch(env, `/order_items?order_id=eq.${orderId}`);
@@ -361,7 +368,7 @@ export function createOrdersCoreHandler({
         const addNeed = (mat, qtyBase) => {
           if (!mat || qtyBase <= 0) return;
           // Jasa tidak punya stok fisik — skip
-          if (mat.jenis === 'jasa' || isJasaUnit(mat.unit)) return;
+          if (isJasaMaterial(mat)) return;
           const current = needs.get(mat.id);
           if (current) current.qtyBase += qtyBase;
           else needs.set(mat.id, { mat, qtyBase });
@@ -503,10 +510,15 @@ export function createOrdersCoreHandler({
       // DPP/HPP/pajak tidak perlu ditulis ulang di endpoint repost.
       if ((newStatus === 'done' && oldStatus !== 'done') || (repostJournals && (newStatus || oldStatus) === 'done')) {
         // `order_type` (direct vs design_prod) adalah tag alur kerja operasional (perlu
-        // tahap design+produksi atau tidak) — BUKAN penanda segmen pendapatan. ERP ini
-        // khusus mengelola retail, jadi semua order (apapun order_type-nya) diakui sebagai
-        // Pendapatan Retail. 4-1002 Pendapatan Project sengaja tidak dipakai lagi di sini;
-        // akun itu tetap ada di COA hanya untuk histori jurnal lama (legacy, pra-reset).
+        // tahap design+produksi atau tidak) — BUKAN penanda segmen pendapatan.
+        //
+        // Segmentasi pendapatan sekarang datang dari ISI order, bukan dari order_type:
+        // lihat `revenueSplit` di bawah, yang memecah DPP ke 4-1003 Produk /
+        // 4-1004 Bahan / 4-1005 Jasa dengan kategori produk sebagai dimensi.
+        //
+        // revenueCoa tinggal jadi JARING PENGAMAN: dipakai hanya kalau order tidak
+        // punya satu pun baris item bernilai, supaya pendapatannya tidak menguap.
+        // 4-1001/4-1002 tetap hidup di COA karena memegang jurnal sebelum 25 Agt 2026.
         const revenueCoa = '4-1001';
         const nomorDone = oldNomorOrder || updated?.nomor_order || id;
         const todayDone = new Date().toISOString().slice(0, 10);
@@ -534,9 +546,13 @@ export function createOrdersCoreHandler({
         const [itemsRes, paysRes, matsRes, prodsRes] = await Promise.all([
           sbFetch(env, `/order_items?order_id=eq.${id}&select=ref_id,material_id,qty,satuan,harga_satuan,hpp,tipe,nama`),
           sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
-          sbFetch(env, '/materials?select=id,harga_beli,avg_cost,vol_1,unit_1,vol_2,unit_2&limit=2000'),
-          // Fetch product master — is_service/service_type for routing, items (BOM) for material-only HPP
-          sbFetch(env, '/products?select=id,is_service,service_type,items&limit=2000'),
+          // jenis+unit WAJIB ikut: isJasaMaterial() membacanya untuk mengeluarkan
+          // jasa dari COGS. Tanpa keduanya guard cuma jalan lewat satuan order item,
+          // dan jasa bersatuan lbr/cm¹ lolos jadi HPP lagi.
+          sbFetch(env, '/materials?select=id,jenis,unit,harga_beli,avg_cost,vol_1,unit_1,vol_2,unit_2&limit=2000'),
+          // Fetch product master — is_service/service_type for routing, items (BOM) for
+          // material-only HPP, kategori untuk dimensi pendapatan per kategori
+          sbFetch(env, '/products?select=id,is_service,service_type,items,kategori&limit=2000'),
         ]);
         const itemsDone = Array.isArray(itemsRes.data) ? itemsRes.data : [];
         const paysDone  = Array.isArray(paysRes.data)  ? paysRes.data  : [];
@@ -581,6 +597,12 @@ export function createOrdersCoreHandler({
             if (it.tipe === 'material') {
               // Bucket A: physical material → 5-1001 HPP / 1-1300 Persediaan
               const mat = matById.get(it.ref_id || it.material_id);
+              // Jasa in-house (gravir, cutting, fabrikasi, bending, pasang) tersimpan
+              // di `materials` tapi BUKAN barang: tidak ada persediaan yang keluar.
+              // Membebankannya sebagai HPP membuat laba jasa hilang DAN mengkredit
+              // 1-1300 untuk barang yang tidak pernah ada. Biayanya sudah tercakup
+              // di payroll (5-2001/5-4001), sama seperti Bucket C untuk produk.
+              if ((mat && isJasaMaterial(mat)) || isJasaUnit(it.satuan)) continue;
               if (!mat) {
                 const frozenPerUnit = Number(it.hpp) || 0;
                 if (frozenPerUnit <= 0) {
@@ -673,6 +695,73 @@ export function createOrdersCoreHandler({
           vendorJasaRounded = Math.round(vendorJasaTotal);
         }
 
+        // ── Pemecahan pendapatan per bucket + kategori ────────────────────────
+        // Dulu pendapatan diakui satu baris ke 4-1001 sejumlah DPP penuh, jadi
+        // tidak mungkin tahu berapa yang datang dari neon box vs jasa cutting.
+        // Sekarang dipecah tiga bucket, dengan kategori produk sebagai dimensi
+        // di baris jurnal (bukan COA sendiri-sendiri — kategori baru cukup diisi
+        // di master produk, tanpa migrasi).
+        //
+        //   4-1003 Penjualan Produk  — tipe='produk', kategori dari master
+        //   4-1004 Penjualan Bahan   — material fisik
+        //   4-1005 Pendapatan Jasa   — material berjenis Jasa / bersatuan jasa
+        //
+        // Diskon dialokasikan proporsional terhadap nilai kotor tiap baris. Sisa
+        // pembulatan TIDAK dikoreksi di sini — roundLinesToRupiah() di
+        // journal-helper melempar selisihnya ke baris terbesar, sehingga total
+        // kredit dijamin persis sama dengan dppDone.
+        const revenueSplit = [];
+        {
+          const perBucket = new Map(); // "coa\u0000kategori" → nominal
+          const rasio = subDone > 0 ? dppDone / subDone : 0;
+
+          for (const it of itemsDone) {
+            const bruto = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
+            if (bruto <= 0) continue;
+
+            let coa = '4-1003';
+            let kategori = null;
+            if (it.tipe === 'material') {
+              const mat = matById.get(it.ref_id || it.material_id);
+              const jasa = (mat && isJasaMaterial(mat)) || isJasaUnit(it.satuan);
+              coa = jasa ? '4-1005' : '4-1004';
+            } else {
+              // Produk tanpa kategori tetap diakui — masuk "Belum Dikategorikan"
+              // supaya total pendapatan tidak pernah bocor hanya karena master
+              // produknya belum dirapikan.
+              kategori = prodById.get(it.ref_id)?.kategori || 'Belum Dikategorikan';
+            }
+
+            const key = `${coa}\u0000${kategori ?? ''}`;
+            perBucket.set(key, (perBucket.get(key) || 0) + bruto * rasio);
+          }
+
+          for (const [key, nominal] of perBucket) {
+            const [coa_kode, kategori] = key.split('\u0000');
+            revenueSplit.push({ coa_kode, kategori: kategori || null, nominal });
+          }
+          revenueSplit.sort((a, b) => b.nominal - a.nominal);
+        }
+
+        // Pajak mengurangi pendapatan, jadi harus mengenai bucket yang SAMA dengan
+        // pengakuannya. Kalau tetap memotong 4-1001 seperti dulu, akun itu jadi
+        // bersaldo negatif sementara 4-1003/1004/1005 kelebihan sebesar pajaknya.
+        // Sisa pembulatan diserap roundLinesToRupiah() lewat baris lawannya.
+        const alokasiKeBucketPendapatan = (nominal, sisi) => {
+          if (!revenueSplit.length || dppDone <= 0) {
+            return [{ coa_kode: revenueCoa, debit: sisi === 'debit' ? nominal : 0, kredit: sisi === 'kredit' ? nominal : 0 }];
+          }
+          return revenueSplit.map(r => {
+            const bagian = nominal * (r.nominal / dppDone);
+            return {
+              coa_kode: r.coa_kode,
+              debit:    sisi === 'debit'  ? bagian : 0,
+              kredit:   sisi === 'kredit' ? bagian : 0,
+              kategori: r.kategori,
+            };
+          });
+        };
+
         // ── Journal writes: fire via waitUntil (tidak blok response) ──
         const recognizeTask = (async () => {
           // ── 1. Pengakuan pendapatan (full DPP, accrual) ──
@@ -685,7 +774,24 @@ export function createOrdersCoreHandler({
             const revLines = [];
             if (uangMuka > 0) revLines.push({ coa_kode: '2-1001', debit: uangMuka, kredit: 0 });
             if (piutang > 0)  revLines.push({ coa_kode: '1-1200', debit: piutang,  kredit: 0 });
-            revLines.push({ coa_kode: revenueCoa, debit: 0, kredit: dppDone });
+            // Satu baris kredit per bucket+kategori, bukan satu baris 4-1001
+            // sejumlah DPP penuh. Total kredit tetap dppDone — sisa pembulatan
+            // alokasi diserap roundLinesToRupiah() di journal-helper.
+            if (revenueSplit.length) {
+              for (const r of revenueSplit) {
+                revLines.push({
+                  coa_kode:   r.coa_kode,
+                  debit:      0,
+                  kredit:     r.nominal,
+                  kategori:   r.kategori,
+                  keterangan: r.kategori || null,
+                });
+              }
+            } else {
+              // Order tanpa baris item bernilai (mis. DPP dari pembulatan saja):
+              // jangan sampai pendapatan hilang, jatuhkan ke akun lama.
+              revLines.push({ coa_kode: revenueCoa, debit: 0, kredit: dppDone });
+            }
             await createJournalEntry(sbFetch, env, {
               tanggal: todayDone,
               memo: `Pengakuan Pendapatan — ${nomorDone}`,
@@ -745,7 +851,7 @@ export function createOrdersCoreHandler({
                 await createJournalEntry(sbFetch, env, {
                   tanggal: todayDone, memo: `PPN ${ppnPct}% — ${nomorDone}`, source_type: 'order_ppn', source_id: id,
                   created_by: user?.userId || null,
-                  lines: [{ coa_kode: revenueCoa, debit: ppnAmt, kredit: 0 }, { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
+                  lines: [...alokasiKeBucketPendapatan(ppnAmt, 'debit'), { coa_kode: '2-1003', debit: 0, kredit: ppnAmt }],
                 }).catch(e => console.warn('[journal] order_ppn gagal:', e.message));
               }
             }
@@ -756,7 +862,7 @@ export function createOrdersCoreHandler({
                 await createJournalEntry(sbFetch, env, {
                   tanggal: todayDone, memo: `PPh 23 2% — ${nomorDone}`, source_type: 'order_pph', source_id: id,
                   created_by: user?.userId || null,
-                  lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, { coa_kode: revenueCoa, debit: 0, kredit: pphAmt }],
+                  lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, ...alokasiKeBucketPendapatan(pphAmt, 'kredit')],
                 }).catch(e => console.warn('[journal] order_pph gagal:', e.message));
               }
             }
