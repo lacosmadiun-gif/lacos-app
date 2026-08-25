@@ -4215,80 +4215,37 @@
 
           .po-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
           .po-item-row { display: grid; grid-template-columns: 1fr 80px 110px 32px; gap: 6px; margin-bottom: 6px; align-items: center; }
-          .po-mode-btn { width: auto; height: 24px; font-size: 10px; opacity: 0.75; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; }
-          .po-flex-wrap { display: flex; gap: 4px; align-items: center; }
           .po-kat-label-wrap {
             display: flex;
             align-items: center;
             justify-content: space-between;
             margin-bottom: var(--space-4);
           }
-          .po-tip-btn {
-            font-size: var(--fs-10);
-            font-weight: 700;
-            color: var(--accent);
-            background: var(--accent-dim);
-            border: 1px solid var(--accent);
-            border-radius: 12px;
-            padding: 1px 8px;
-            cursor: pointer;
+          .po-info-btn {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1px solid var(--border2);
+            background: var(--card2);
+            color: var(--text3);
             display: inline-flex;
             align-items: center;
-            gap: 3px;
-            line-height: 1.4;
-            transition: all var(--dur-150);
-          }
-          .po-tip-btn:hover {
-            background: var(--accent);
-            color: #fff;
-          }
-          .po-kat-hint {
-            background: var(--card2);
-            border: 1px solid var(--border);
-            border-left: 3px solid var(--accent);
-            border-radius: var(--r-sm);
-            padding: var(--space-8) var(--space-10);
-            font-size: var(--fs-11);
-            color: var(--text2);
-            line-height: 1.35;
-            transition: all var(--dur-150);
-            min-height: 58px;
-            box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
             justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: all var(--dur-150);
           }
-          .po-kat-hint-head {
-            font-weight: 700;
-            font-size: var(--fs-10);
-            text-transform: uppercase;
-            letter-spacing: .4px;
+          .po-info-btn:hover {
+            border-color: var(--accent);
             color: var(--accent);
-            margin-bottom: 2px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            background: var(--accent-dim);
           }
-          .po-kat-hint-coa {
-            font-family: var(--mono);
-            font-size: 9px;
-            font-weight: 600;
-            padding: 1px 5px;
-            border-radius: 4px;
-            background: rgba(255,255,255,.06);
+          .fld-help {
+            display: block;
+            font-size: var(--fs-10);
             color: var(--text3);
-          }
-          .po-guide-card {
-            background: var(--card2);
-            border: 1px solid var(--border);
-            border-radius: var(--r-sm);
-            padding: var(--space-8) var(--space-12);
-          }
-          .po-guide-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: var(--space-4);
+            margin-top: var(--space-4);
+            line-height: 1.3;
           }
           .po-guide-modal {
             max-width: 540px;
@@ -4299,20 +4256,25 @@
             max-height: 75vh;
             overflow-y: auto;
           }
+          .po-guide-card {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            padding: var(--space-8) var(--space-12);
+          }
           .po-guide-card.kat-baku { border-left: 3px solid var(--accent); }
           .po-guide-card.kat-penolong { border-left: 3px solid #a855f7; }
           .po-guide-card.kat-subkon { border-left: 3px solid #f59e0b; }
           .po-guide-card.kat-perlengkapan { border-left: 3px solid #10b981; }
+          .po-guide-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: var(--space-4);
+          }
           .po-guide-c-penolong { color: #a855f7; }
           .po-guide-c-subkon { color: #f59e0b; }
           .po-guide-c-perlengkapan { color: #10b981; }
-          .csel-item-sub {
-            font-size: var(--fs-10);
-            color: var(--text3);
-            display: block;
-            margin-top: 1px;
-            line-height: 1.2;
-          }
 
           /* Produk redesign */
           .prod-summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--space-10); margin-bottom: var(--space-12); }

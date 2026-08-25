@@ -574,59 +574,41 @@
 
           const PO_KAT_HINTS = {
             bahan_baku: {
-              title: 'Bahan Baku & Material',
-              coa: 'COA 1-1300',
-              color: 'var(--accent)',
-              desc: 'Cocok untuk: Akrilik lembaran, pipa hollow, stainless, plat, ACP, LED modul, trafo. Masuk nilai aset persediaan stok workshop.',
+              help: 'Akrilik lembaran, pipa hollow, stainless, plat, ACP, LED modul, trafo (Persediaan Stok — COA 1-1300)',
             },
             bahan_penolong: {
-              title: 'Bahan Penolong & Kimia',
-              coa: 'COA 5-2003',
-              color: '#a855f7',
-              desc: 'Cocok untuk: Ferri Klorida (etsa), mata router / endmill CNC, WD-40, minyak singer, lem akrilik, solder, amplas, thinner/cat (Beban Penolong & Konsumabel Workshop).',
+              help: 'Ferri Klorida, mata router CNC, WD-40, minyak singer, lem, amplas, thinner/cat (Beban Penolong — COA 5-2003)',
             },
             subkon: {
-              title: 'Cetak Vendor / Subkon Luar',
-              coa: 'COA 5-2004',
-              color: '#f59e0b',
-              desc: 'Cocok untuk: Cetak sticker vinyl/oracal, banner MMT, jasa cutting CNC luar, bending plat vendor (Dicatat sebagai Beban Subkon & wajib ditautkan ke SPK Order).',
+              help: 'Cetak sticker vinyl, banner MMT, jasa cutting CNC luar, bending plat vendor (Beban Subkon — COA 5-2004)',
             },
             perlengkapan: {
-              title: 'Perlengkapan & Packing',
-              coa: 'COA 5-3003',
-              color: '#10b981',
-              desc: 'Cocok untuk: Bubble wrap, plastik stretch film, kardus packing, lakban/isolasi, sarung tangan kain, spidol marker (Masuk Beban Perlengkapan & Packing).',
+              help: 'Bubble wrap, plastik stretch film, kardus packing, lakban, sarung tangan kain (Beban Perlengkapan — COA 5-3003)',
             },
           };
 
           function updatePoKategoriHint(kat) {
             const meta = PO_KAT_HINTS[kat] || PO_KAT_HINTS.bahan_baku;
-            const hintEl = document.getElementById('po-kat-hint');
-            const ordFld = document.getElementById('po-order-fld');
-            const titleEl = document.getElementById('po-kat-hint-title');
-            const coaEl = document.getElementById('po-kat-hint-coa');
-            const descEl = document.getElementById('po-kat-hint-desc');
-            if (hintEl) {
-              hintEl.style.borderLeftColor = meta.color;
-              if (kat === 'subkon') {
-                hintEl.classList.add('u-hide');
-              } else {
-                hintEl.classList.remove('u-hide');
-              }
+            const katHelp = document.getElementById('po-kat-help');
+            const ordTrigger = document.getElementById('po-order-trigger');
+            const ordVal = document.getElementById('po-order-val');
+            const ordHelp = document.getElementById('po-order-help');
+            if (katHelp) katHelp.textContent = meta.help;
+
+            const isSubkon = kat === 'subkon';
+            if (ordTrigger) {
+              ordTrigger.style.opacity = isSubkon ? '1' : '0.45';
+              ordTrigger.style.pointerEvents = isSubkon ? 'auto' : 'none';
             }
-            if (ordFld) {
-              if (kat === 'subkon') {
-                ordFld.classList.remove('u-hide');
-              } else {
-                ordFld.classList.add('u-hide');
-              }
+            if (ordVal && !isSubkon) {
+              ordVal.textContent = '— Tidak perlu (Hanya untuk Subkon) —';
+              ordVal.classList.add('ph');
             }
-            if (titleEl) {
-              titleEl.textContent = meta.title;
-              titleEl.style.color = meta.color;
+            if (ordHelp) {
+              ordHelp.textContent = isSubkon
+                ? 'Wajib ditautkan ke SPK Order pelanggan'
+                : 'Hanya untuk kategori Cetak Vendor / Subkon';
             }
-            if (coaEl) coaEl.textContent = meta.coa;
-            if (descEl) descEl.textContent = meta.desc;
           }
 
           function openAddPO() {
