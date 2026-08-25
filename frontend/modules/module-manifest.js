@@ -3,6 +3,11 @@
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+    // SheetJS community TIDAK bisa menulis style (bold/border/fill/merge) — itu
+    // fitur berbayar. Untuk export laporan keuangan yang harus terlihat seperti
+    // dokumen akuntansi, dipakai ExcelJS (MIT) yang mendukungnya penuh.
+    // SheetJS tetap dipakai untuk IMPOR karena parser-nya lebih toleran.
+    EXCELJS:    'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',
     JSPDF:      'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
     JSPDF_AUTO: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js',
     OPENTYPE:   'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js',
