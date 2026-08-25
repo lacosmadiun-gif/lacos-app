@@ -347,6 +347,13 @@ export function createOrdersCoreHandler({
 
       const JASA_UNITS = new Set(['jasa', 'job', 'ls', 'mnt']);
       const isJasaUnit = (u) => JASA_UNITS.has(normalizeUnit(u));
+      // Jasa hidup di tabel `materials` dengan jenis='Jasa' (huruf besar di DB —
+      // perbandingan HARUS case-insensitive; versi lama membandingkan dengan 'jasa'
+      // lowercase sehingga tidak pernah cocok dan cuma tertolong whitelist satuan).
+      // Satuan saja tidak cukup: ada jasa bersatuan lbr / cm¹ / mtr² yang lolos
+      // whitelist, lalu ikut dipotong stok dan dibebani HPP.
+      const isJasaMaterial = (mat) =>
+        String(mat?.jenis || '').trim().toLowerCase() === 'jasa' || isJasaUnit(mat?.unit);
 
       async function collectOrderStockNeeds(orderId) {
         const { data: itemsD } = await sbFetch(env, `/order_items?order_id=eq.${orderId}`);
@@ -361,7 +368,7 @@ export function createOrdersCoreHandler({
         const addNeed = (mat, qtyBase) => {
           if (!mat || qtyBase <= 0) return;
           // Jasa tidak punya stok fisik — skip
-          if (mat.jenis === 'jasa' || isJasaUnit(mat.unit)) return;
+          if (isJasaMaterial(mat)) return;
           const current = needs.get(mat.id);
           if (current) current.qtyBase += qtyBase;
           else needs.set(mat.id, { mat, qtyBase });
@@ -581,6 +588,12 @@ export function createOrdersCoreHandler({
             if (it.tipe === 'material') {
               // Bucket A: physical material → 5-1001 HPP / 1-1300 Persediaan
               const mat = matById.get(it.ref_id || it.material_id);
+              // Jasa in-house (gravir, cutting, fabrikasi, bending, pasang) tersimpan
+              // di `materials` tapi BUKAN barang: tidak ada persediaan yang keluar.
+              // Membebankannya sebagai HPP membuat laba jasa hilang DAN mengkredit
+              // 1-1300 untuk barang yang tidak pernah ada. Biayanya sudah tercakup
+              // di payroll (5-2001/5-4001), sama seperti Bucket C untuk produk.
+              if ((mat && isJasaMaterial(mat)) || isJasaUnit(it.satuan)) continue;
               if (!mat) {
                 const frozenPerUnit = Number(it.hpp) || 0;
                 if (frozenPerUnit <= 0) {

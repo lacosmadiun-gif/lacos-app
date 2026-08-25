@@ -39,6 +39,13 @@ function normalizeUnit(unit: unknown): string {
   return String(unit || '').replace(/\u00c2/g, '').trim().toLowerCase();
 }
 
+// Cermin isJasaUnit / isJasaMaterial di orders-core-handler.js — jasa in-house
+// tidak pernah masuk COGS. Kalau salah satu berubah, ubah keduanya.
+const JASA_UNITS = new Set(['jasa', 'job', 'ls', 'mnt']);
+const isJasaUnit = (u: unknown): boolean => JASA_UNITS.has(normalizeUnit(u));
+const isJasaMaterial = (mat: MaterialCostRow | undefined): boolean =>
+  String(mat?.jenis || '').trim().toLowerCase() === 'jasa' || isJasaUnit(mat?.unit);
+
 function convertQtyToBase(qtyDisplay: number, satuan: unknown, mat: MaterialCostRow): number {
   let qtyBase = n(qtyDisplay);
   const unit = normalizeUnit(satuan);
@@ -125,6 +132,9 @@ export function buildOrderPL(
       if (it.tipe === 'material') {
         // Bucket A: physical material
         const mat = materials.get(String(it.ref_id || it.material_id || ''));
+        // Jasa in-house tersimpan di `materials` tapi bukan barang — tidak ada
+        // persediaan yang keluar, biayanya sudah di payroll. Sama seperti Bucket C.
+        if ((mat && isJasaMaterial(mat)) || isJasaUnit(it.satuan)) return s;
         if (mat) {
           const qtyBase = convertQtyToBase(qty, it.satuan, mat);
           // avg_cost = rata-rata harga beli AKTUAL dari Pengadaan (lihat purchase-handler.js
