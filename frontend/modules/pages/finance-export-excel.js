@@ -918,6 +918,7 @@
                   _xlsFont({ bold: true, color: { argb: _XLS_WARNA.negatif } });
               }
 
+
               _xlsTutup(ws, r, [14, 46, 22]);
             },
 
@@ -961,8 +962,8 @@
 
             await AppModuleLoader.ensureLib(APP_CDN_LIBS.EXCELJS);
 
-            // Pre-fetch dependensi data bila belum terisi
-            if (_finTab === 'pl' && (!FIN_PL_AGGREGATE || !FIN_PL_AGGREGATE.length)) {
+            // Pre-fetch dependensi data & sinkronkan periode
+            if (_finTab === 'pl') {
               const from = document.getElementById('fin-from')?.value;
               const to   = document.getElementById('fin-to')?.value;
               if (typeof loadFinPLAggregate === 'function') {
