@@ -49,6 +49,15 @@ function attStatusBadge(status) {
   if (status === 'incomplete') {
     return `<span class="badge att-badge-inc">Belum Lengkap</span>`;
   }
+  if (status === 'leave') {
+    return `<span class="badge att-badge-leave">Cuti Tahunan</span>`;
+  }
+  if (status === 'sick') {
+    return `<span class="badge att-badge-sick">Sakit</span>`;
+  }
+  if (status === 'permission') {
+    return `<span class="badge att-badge-perm">Izin Resmi</span>`;
+  }
   return `<span class="badge">${esc(status || '—')}</span>`;
 }
 
@@ -357,12 +366,14 @@ function renderAttendanceChips(tab, rawData) {
     const nPresent = rows.filter(r => r.status === 'present').length;
     const nLate = rows.filter(r => r.status === 'late').length;
     const nInc = rows.filter(r => r.status === 'incomplete').length;
+    const nLeave = rows.filter(r => r.status === 'leave' || r.status === 'sick' || r.status === 'permission').length;
 
     const chips = [
       ['all', 'Semua', nAll],
       ['present', 'Tepat Waktu', nPresent],
       ['late', 'Telat', nLate],
       ['incomplete', 'Belum Lengkap', nInc],
+      ['leave', 'Cuti & Izin', nLeave],
     ];
 
     wrap.innerHTML = chips.map(([val, label, n]) => `
@@ -375,11 +386,13 @@ function renderAttendanceChips(tab, rawData) {
     const nAll = rows.length;
     const nLate = rows.filter(r => (Number(r.late_days) || 0) > 0).length;
     const nInc = rows.filter(r => (Number(r.incomplete_days) || 0) > 0).length;
+    const nLeave = rows.filter(r => (Number(r.leave_days) || 0) > 0).length;
 
     const chips = [
       ['all', 'Semua', nAll],
       ['late', 'Pernah Telat', nLate],
       ['incomplete', 'Ada Belum Lengkap', nInc],
+      ['leave', 'Ada Cuti/Izin', nLeave],
     ];
 
     wrap.innerHTML = chips.map(([val, label, n]) => `
@@ -417,7 +430,11 @@ function renderAttendanceDaily(rows) {
 
   let filtered = rows;
   if (_attStatusFilter !== 'all') {
-    filtered = filtered.filter(r => r.status === _attStatusFilter);
+    if (_attStatusFilter === 'leave') {
+      filtered = filtered.filter(r => r.status === 'leave' || r.status === 'sick' || r.status === 'permission');
+    } else {
+      filtered = filtered.filter(r => r.status === _attStatusFilter);
+    }
   }
   if (_attSearchQuery) {
     filtered = filtered.filter(r =>

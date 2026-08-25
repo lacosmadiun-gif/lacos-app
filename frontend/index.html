@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260825-absensi-clean-layout">
-  <script src="./modules/order-workflow.js?v=20260825-absensi-clean-layout"></script>
-  <script src="./modules/core/app-state.js?v=20260825-absensi-clean-layout"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260825-tools-inventaris">
+  <script src="./modules/order-workflow.js?v=20260825-tools-inventaris"></script>
+  <script src="./modules/core/app-state.js?v=20260825-tools-inventaris"></script>
 </head>
 
 <body>
@@ -163,6 +163,10 @@
         <div class="ni" data-perm="pengadaan" onclick="go('pengadaan')" title="Pengadaan">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
           <span class="ni-label">Pengadaan</span>
+        </div>
+        <div class="ni" data-perm="tools" onclick="go('tools')" title="Inventaris Alat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span class="ni-label">Inventaris Alat</span>
         </div>
         <div class="ni" data-perm="keuangan" onclick="go('keuangan')" title="Keuangan">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
@@ -1511,6 +1515,57 @@
                 oninput="_taskQ=this.value;rTasks()">
             </div>
             <div id="task-body" style="padding:8px 0"></div>
+          </div>
+        </div>
+
+        <!-- INVENTARIS ALAT & MESIN -->
+        <div class="page" id="page-tools">
+          <div class="ph stagger">
+            <div>
+              <div class="ptitle">Inventaris Alat &amp; Mesin</div>
+              <div class="psub">Peralatan workshop, mesin pabrikasi &amp; log pinjam lapangan</div>
+            </div>
+            <div class="po-btn-wrap">
+              <button class="btn btn-ghost" onclick="exportToolsData()">Export</button>
+              <button class="btn btn-ghost" onclick="openBorrowToolModal()">Pinjam Alat</button>
+              <button class="btn btn-acc" onclick="openAddToolModal()">+ Tambah Alat</button>
+            </div>
+          </div>
+
+          <div class="tools-summary stagger" id="tools-summary"></div>
+
+          <div class="tools-tabs stagger" id="tools-tabs">
+            <button class="tools-tab on" onclick="switchToolsTab('catalog', this)">
+              Katalog Alat &amp; Mesin
+              <span class="tools-tab-count" id="ttc-catalog">0</span>
+            </button>
+            <button class="tools-tab" onclick="switchToolsTab('loans', this)">
+              Log Peminjaman Lapangan
+              <span class="tools-tab-count" id="ttc-loans">0</span>
+            </button>
+            <button class="tools-tab" onclick="switchToolsTab('maintenance', this)">
+              Perawatan &amp; Servis
+              <span class="tools-tab-count" id="ttc-maintenance">0</span>
+            </button>
+          </div>
+
+          <div class="tools-filter-bar stagger" id="tools-filter-bar">
+            <span class="tools-filter-label">Kategori</span>
+            <div id="tools-cat-chips"></div>
+            <div class="peng-filter-sep"></div>
+            <span class="tools-filter-label">Status</span>
+            <div id="tools-status-chips"></div>
+            <div class="u-f1 u-min0"></div>
+            <div class="tool-srch-box">
+              <svg class="tool-srch-ico"
+                width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+              <input class="inp tool-srch-inp" id="tools-srch" placeholder="Cari nama, kode alat..."
+                oninput="_toolsSearch=this.value;renderToolsCurrentTab()">
+            </div>
+          </div>
+
+          <div class="card stagger" id="tools-card-container">
+            <div id="tools-body"></div>
           </div>
         </div>
 
@@ -3359,13 +3414,42 @@
                   fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
-              <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
+              <div class="po-form-row">
                 <div class="fld">
-                  <label>Supplier</label>
+                  <label>Kategori Pengadaan</label>
+                  <div class="csel">
+                    <input type="hidden" id="po-kategori" value="bahan_baku">
+                    <div class="csel-trigger" onclick="csToggle(this)">
+                      <span class="csel-val">Bahan Baku & Material</span>
+                      <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="csel-dd">
+                      <div class="csel-item active" data-val="bahan_baku" onclick="csPick(this)">Bahan Baku & Material</div>
+                      <div class="csel-item" data-val="bahan_penolong" onclick="csPick(this)">Bahan Penolong & Kimia (Ferri Klorida, dll)</div>
+                      <div class="csel-item" data-val="subkon" onclick="csPick(this)">Cetak Vendor / Subkon (Sticker, Banner, dll)</div>
+                      <div class="csel-item" data-val="perlengkapan" onclick="csPick(this)">Perlengkapan & Packing (Plastik, Lakban, dll)</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="fld" id="po-order-fld">
+                  <label>Tertaut ke Order (SPK)</label>
+                  <div class="csel">
+                    <input type="hidden" id="po-order-id" value="">
+                    <div class="csel-trigger" onclick="csToggle(this)">
+                      <span class="csel-val ph">— Pilih Order —</span>
+                      <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="csel-dd"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="po-form-row">
+                <div class="fld">
+                  <label>Supplier / Vendor</label>
                   <div class="csel">
                     <input type="hidden" id="po-supplier-id" value="">
                     <div class="csel-trigger" onclick="csToggle(this)">
-                      <span class="csel-val ph">— Pilih Supplier —</span>
+                      <span class="csel-val ph">— Pilih Supplier / Vendor —</span>
                       <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     </div>
                     <div class="csel-dd"></div>
@@ -3381,12 +3465,12 @@
                     </div>
                     <div class="csel-dd">
                       <div class="csel-item active" data-val="cash" onclick="csPick(this)">Cash</div>
-                      <div class="csel-item" data-val="credit" onclick="csPick(this)">Kredit</div>
+                      <div class="csel-item" data-val="credit" onclick="csPick(this)">Kredit (Hutang Usaha)</div>
                     </div>
                   </div>
                 </div>
               </div>
-              <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px">
+              <div class="po-form-row">
                 <div class="fld">
                   <label>No. Faktur Supplier</label>
                   <input class="inp" id="po-faktur" placeholder="Opsional" />
@@ -3520,6 +3604,265 @@
                 style="display:none">Void PO</button>
               <button class="btn btn-acc" id="mo-po-detail-gr-btn" onclick="openGRFromDetail()"
                 style="display:none">Terima Barang</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL MASTER ALAT -->
+        <div class="overlay" id="mo-tool">
+          <div class="modal tool-modal-md">
+            <div class="mhd">
+              <span class="mtitle" id="mo-tool-title">Tambah Alat / Mesin</span>
+              <button class="btn-icon" onclick="cModal('mo-tool')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div class="mbd tool-modal-body">
+              <div class="tool-form-grid">
+                <div class="fld">
+                  <label>Kode Alat</label>
+                  <input class="inp" id="tool-kode" placeholder="Otomatis (cth: TL-001)" />
+                </div>
+                <div class="fld">
+                  <label>Kategori</label>
+                  <div class="csel">
+                    <input type="hidden" id="tool-kategori" value="power_tools">
+                    <div class="csel-trigger" onclick="csToggle(this)">
+                      <span class="csel-val">Power Tools (Bor, Gerinda, dll)</span>
+                      <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="csel-dd">
+                      <div class="csel-item active" data-val="power_tools" onclick="csPick(this)">Power Tools (Bor, Gerinda, Solder, dll)</div>
+                      <div class="csel-item" data-val="hand_tools" onclick="csPick(this)">Hand Tools (Tang, Obeng, Rivet, dll)</div>
+                      <div class="csel-item" data-val="mesin" onclick="csPick(this)">Mesin Pabrikasi (Laser, CNC, Bending)</div>
+                      <div class="csel-item" data-val="alat_lapangan" onclick="csPick(this)">Alat Lapangan (Tangga, Roll Kabel, dll)</div>
+                      <div class="csel-item" data-val="safety_lainnya" onclick="csPick(this)">Safety &amp; Perlengkapan Lainnya</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="fld u-mb10">
+                <label>Nama Alat / Mesin *</label>
+                <input class="inp" id="tool-nama" placeholder="Contoh: Mesin Bor Cordless 12V Bosch" />
+              </div>
+              <div class="tool-form-grid">
+                <div class="fld">
+                  <label>Merk &amp; Tipe Model</label>
+                  <input class="inp" id="tool-merk" placeholder="Contoh: Bosch GSR 120-LI" />
+                </div>
+                <div class="fld">
+                  <label>Serial Number (S/N)</label>
+                  <input class="inp" id="tool-sn" placeholder="Opsional" />
+                </div>
+              </div>
+              <div class="tool-form-grid">
+                <div class="fld">
+                  <label>Lokasi Penyimpanan di Workshop</label>
+                  <input class="inp" id="tool-lokasi" placeholder="Contoh: Rak Alat A-2, Meja Rakit" />
+                </div>
+                <div class="fld">
+                  <label>Kondisi Alat</label>
+                  <div class="csel">
+                    <input type="hidden" id="tool-kondisi" value="baik">
+                    <div class="csel-trigger" onclick="csToggle(this)">
+                      <span class="csel-val">Baik (Normal)</span>
+                      <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="csel-dd">
+                      <div class="csel-item active" data-val="baik" onclick="csPick(this)">Baik (Normal)</div>
+                      <div class="csel-item" data-val="perlu_servis" onclick="csPick(this)">Perlu Servis / Perawatan</div>
+                      <div class="csel-item" data-val="rusak" onclick="csPick(this)">Rusak</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="tool-form-grid">
+                <div class="fld">
+                  <label>Harga Beli (Rp)</label>
+                  <input type="number" class="inp" id="tool-harga" placeholder="0" min="0" />
+                </div>
+                <div class="fld">
+                  <label>Tanggal Beli / Masuk</label>
+                  <input type="date" class="inp" id="tool-tgl-beli" />
+                </div>
+              </div>
+              <div class="fld">
+                <label>Catatan Tambahan</label>
+                <input class="inp" id="tool-catatan" placeholder="Kelengkapan, part bawaan, dll" />
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-tool')">Batal</button>
+              <button class="btn btn-acc" id="mo-tool-save-btn" onclick="saveTool()">Simpan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL PINJAM ALAT (CHECKOUT) -->
+        <div class="overlay" id="mo-tool-loan">
+          <div class="modal tool-modal-md">
+            <div class="mhd">
+              <span class="mtitle">Form Peminjaman Alat Lapangan</span>
+              <button class="btn-icon" onclick="cModal('mo-tool-loan')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div class="mbd tool-modal-body">
+              <div class="fld u-mb12">
+                <label>Alat yang Dipinjam *</label>
+                <div class="csel" id="csel-loan-tool-wrap">
+                  <input type="hidden" id="loan-tool-id" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih Alat Tersedia —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+              </div>
+              <div class="fld u-mb12">
+                <label>Teknisi / Karyawan Peminjam *</label>
+                <div class="csel">
+                  <input type="hidden" id="loan-emp-id" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih Teknisi / Karyawan —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+              </div>
+              <div class="fld u-mb12">
+                <label>Tertaut ke SPK Order / Proyek</label>
+                <div class="csel">
+                  <input type="hidden" id="loan-order-id" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih SPK Order (Opsional) —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+              </div>
+              <div class="tool-form-grid">
+                <div class="fld">
+                  <label>Tanggal Pinjam</label>
+                  <input type="datetime-local" class="inp" id="loan-tgl-pinjam" />
+                </div>
+                <div class="fld">
+                  <label>Rencana Tanggal Kembali</label>
+                  <input type="date" class="inp" id="loan-rencana-kembali" />
+                </div>
+              </div>
+              <div class="fld">
+                <label>Keperluan / Lokasi Pasang</label>
+                <input class="inp" id="loan-catatan" placeholder="Contoh: Pasang Neon Box Toko ABC Jl. Pahlawan" />
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-tool-loan')">Batal</button>
+              <button class="btn btn-acc" id="mo-loan-save-btn" onclick="saveToolLoan()">Catat Peminjaman</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL PENGEMBALIAN ALAT (CHECKIN) -->
+        <div class="overlay" id="mo-tool-return">
+          <div class="modal tool-modal-sm">
+            <div class="mhd">
+              <span class="mtitle">Check-in Pengembalian Alat</span>
+              <button class="btn-icon" onclick="cModal('mo-tool-return')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div class="mbd tool-modal-body">
+              <input type="hidden" id="return-loan-id" value="">
+              <div class="tool-borrower-box" id="return-info-box"></div>
+              <div class="fld u-mb12">
+                <label>Kondisi Alat Saat Kembali *</label>
+                <div class="csel">
+                  <input type="hidden" id="return-kondisi" value="baik">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val">Baik (Normal &amp; Lengkap)</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd">
+                    <div class="csel-item active" data-val="baik" onclick="csPick(this)">Baik (Normal &amp; Lengkap)</div>
+                    <div class="csel-item" data-val="perlu_servis" onclick="csPick(this)">Perlu Servis / Kotor / Ada Kendala</div>
+                    <div class="csel-item" data-val="rusak" onclick="csPick(this)">Rusak / Patah / Mati Total</div>
+                    <div class="csel-item" data-val="hilang" onclick="csPick(this)">Hilang di Lokasi Lapangan</div>
+                  </div>
+                </div>
+              </div>
+              <div class="fld">
+                <label>Catatan Pengembalian</label>
+                <input class="inp" id="return-catatan" placeholder="Catatan kondisi, kelengkapan saat kembali..." />
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-tool-return')">Batal</button>
+              <button class="btn btn-acc" id="mo-return-save-btn" onclick="saveToolReturn()">Selesaikan Pengembalian</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL CATAT PERAWATAN & SERVIS -->
+        <div class="overlay" id="mo-tool-maint">
+          <div class="modal tool-modal-md">
+            <div class="mhd">
+              <span class="mtitle">Catat Perawatan / Servis Mesin</span>
+              <button class="btn-icon" onclick="cModal('mo-tool-maint')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div class="mbd tool-modal-body">
+              <div class="fld u-mb12">
+                <label>Pilih Alat / Mesin *</label>
+                <div class="csel">
+                  <input type="hidden" id="maint-tool-id" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih Alat / Mesin —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+              </div>
+              <div class="tool-form-grid">
+                <div class="fld">
+                  <label>Tanggal Servis *</label>
+                  <input type="date" class="inp" id="maint-tgl" />
+                </div>
+                <div class="fld">
+                  <label>Jenis Perawatan</label>
+                  <div class="csel">
+                    <input type="hidden" id="maint-jenis" value="rutin">
+                    <div class="csel-trigger" onclick="csToggle(this)">
+                      <span class="csel-val">Perawatan Rutin</span>
+                      <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="csel-dd">
+                      <div class="csel-item active" data-val="rutin" onclick="csPick(this)">Perawatan Rutin (Pembersihan, Pelumasan)</div>
+                      <div class="csel-item" data-val="perbaikan" onclick="csPick(this)">Perbaikan Kerusakan</div>
+                      <div class="csel-item" data-val="ganti_part" onclick="csPick(this)">Penggantian Sparepart / Lensa / Mata</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="fld u-mb10">
+                <label>Deskripsi Tindakan *</label>
+                <input class="inp" id="maint-deskripsi" placeholder="Contoh: Kuras air chiller laser &amp; bersihkan lensa fokus 50mm" />
+              </div>
+              <div class="tool-form-grid">
+                <div class="fld">
+                  <label>Biaya Servis / Part (Rp)</label>
+                  <input type="number" class="inp" id="maint-biaya" placeholder="0" min="0" />
+                </div>
+                <div class="fld">
+                  <label>Teknisi / Vendor Pelaksana</label>
+                  <input class="inp" id="maint-vendor" placeholder="Internal / Nama Vendor" />
+                </div>
+              </div>
+              <div class="fld u-mb12">
+                <label>Catatan Tambahan</label>
+                <input class="inp" id="maint-catatan" placeholder="Opsional" />
+              </div>
+              <label class="u-flex u-ac u-g6 u-t12 u-pointer">
+                <input type="checkbox" id="maint-reset-kondisi" checked />
+                <span>Set status alat menjadi <strong>Tersedia</strong> &amp; kondisi <strong>Baik</strong> setelah servis</span>
+              </label>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-tool-maint')">Batal</button>
+              <button class="btn btn-acc" id="mo-maint-save-btn" onclick="saveToolMaintenance()">Simpan Riwayat</button>
             </div>
           </div>
         </div>
@@ -4275,8 +4618,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260825-absensi-clean-layout"></script>
-        <script src="./modules/module-loader.js?v=20260825-absensi-clean-layout"></script>
+        <script src="./modules/module-manifest.js?v=20260825-tools-inventaris"></script>
+        <script src="./modules/module-loader.js?v=20260825-tools-inventaris"></script>
 
 </body>
 

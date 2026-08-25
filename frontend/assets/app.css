@@ -4222,6 +4222,11 @@
           .peng-alert-bar { display: flex; align-items: center; gap: var(--space-10); background: rgba(251,146,60,.1); border: 1px solid rgba(251,146,60,.25); border-radius: var(--r); padding: var(--space-10) var(--space-16); font-size: var(--fs-12); color: var(--warning); }
           .peng-alert-bar strong { font-weight: 700; }
 
+          .po-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+          .po-item-row { display: grid; grid-template-columns: 1fr 80px 110px 32px; gap: 6px; margin-bottom: 6px; align-items: center; }
+          .po-mode-btn { width: auto; height: 24px; font-size: 10px; opacity: 0.75; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; }
+          .po-flex-wrap { display: flex; gap: 4px; align-items: center; }
+
           /* Produk redesign */
           .prod-summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--space-10); margin-bottom: var(--space-12); }
           .prod-sum-chip { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: var(--space-13) var(--space-16); min-width: 0; }
@@ -7867,7 +7872,9 @@
   margin-bottom: var(--space-12);
 }
 
-.hr-form select.inp {
+.hr-form select.inp,
+.modal select.inp {
+  color-scheme: light dark;
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
@@ -7888,15 +7895,38 @@
   transition: border-color var(--dur-150);
 }
 
-.hr-form select.inp:focus {
+.hr-form select.inp:disabled,
+.hr-form select.inp[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: var(--bg2);
+}
+
+.hr-form select.inp:focus,
+.modal select.inp:focus {
   border-color: var(--accent);
   outline: none;
 }
 
-.hr-form select.inp option {
+.hr-form select.inp option,
+.modal select.inp option {
   background-color: var(--card);
   color: var(--text);
   padding: var(--space-6) var(--space-10);
+}
+
+.hr-form input[type="date"],
+.modal input[type="date"] {
+  color-scheme: light dark;
+  height: 38px;
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--r-sm);
+  background-color: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-12);
+  width: 100%;
 }
 
 @media (min-width: 560.02px) {
@@ -8349,6 +8379,24 @@
   background: rgba(234, 179, 8, 0.12);
 }
 
+.att-badge-leave {
+  color: var(--accent);
+  border-color: rgba(59, 130, 246, 0.25);
+  background: rgba(59, 130, 246, 0.12);
+}
+
+.att-badge-sick {
+  color: #a855f7;
+  border-color: rgba(168, 85, 247, 0.25);
+  background: rgba(168, 85, 247, 0.12);
+}
+
+.att-badge-perm {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.25);
+  background: rgba(245, 158, 11, 0.12);
+}
+
 .att-empty-state {
   padding: 56px 24px;
   text-align: center;
@@ -8452,6 +8500,294 @@
 
 .att-modal-lg {
   max-width: 560px;
+}
+/* ══════════════════════════════════════════════════════════════
+   INVENTARIS ALAT & MESIN (TOOLS & EQUIPMENT)
+   Mobile-first modular stylesheet for tools catalog, loans, and maintenances.
+   ══════════════════════════════════════════════════════════════ */
+
+.tools-wrap {
+  width: 100%;
+}
+
+.tools-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+}
+
+@media (min-width: 768px) {
+  .tools-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-12);
+    margin-bottom: var(--space-16);
+  }
+}
+
+.tools-stat-chip {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--space-12) var(--space-14);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.tools-stat-label {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text3);
+}
+
+.tools-stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+  line-height: 1;
+  color: var(--text);
+}
+
+.tools-stat-sub {
+  font-size: var(--fs-10);
+  color: var(--text3);
+}
+
+/* Tabs */
+.tools-tabs {
+  display: flex;
+  gap: var(--space-6);
+  margin-bottom: var(--space-12);
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.tools-tab {
+  font-family: inherit;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  padding: 7px 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text3);
+  cursor: pointer;
+  transition: all var(--dur-150);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  white-space: nowrap;
+}
+
+.tools-tab:hover {
+  color: var(--text2);
+}
+
+.tools-tab.on {
+  background: var(--accent-dim);
+  border-color: rgba(232, 41, 58, .3);
+  color: var(--accent);
+}
+
+.tools-tab-count {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--card2);
+  color: var(--text3);
+}
+
+.tools-tab.on .tools-tab-count {
+  background: rgba(232, 41, 58, .18);
+  color: var(--accent);
+}
+
+/* Filter Bar */
+.tools-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-bottom: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: var(--space-8) var(--space-12);
+  flex-wrap: wrap;
+}
+
+.tools-filter-label {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--text3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tools-fchip {
+  font-size: var(--fs-11);
+  font-weight: 600;
+  font-family: inherit;
+  padding: var(--space-4) var(--space-10);
+  border-radius: 20px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text3);
+  cursor: pointer;
+  transition: all var(--dur-150);
+  white-space: nowrap;
+}
+
+.tools-fchip:hover {
+  color: var(--text2);
+}
+
+.tools-fchip.on {
+  background: var(--card2);
+  border-color: var(--border2);
+  color: var(--text);
+}
+
+/* Status & Condition Badges */
+.tool-badge-tersedia {
+  color: var(--success-bright);
+  background: rgba(34, 197, 94, .12);
+}
+
+.tool-badge-dipinjam {
+  color: var(--warning);
+  background: rgba(251, 146, 60, .14);
+}
+
+.tool-badge-perawatan {
+  color: var(--info);
+  background: rgba(59, 130, 246, .12);
+}
+
+.tool-badge-afkir {
+  color: var(--accent2);
+  background: rgba(232, 41, 58, .12);
+}
+
+.tool-cond-baik {
+  color: var(--success-bright);
+}
+
+.tool-cond-perlu-servis {
+  color: var(--warning);
+}
+
+.tool-cond-rusak {
+  color: var(--accent2);
+}
+
+.tool-cond-hilang {
+  color: var(--text3);
+}
+
+/* Form layout */
+.tool-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10);
+  margin-bottom: var(--space-10);
+}
+
+@media (min-width: 768px) {
+  .tool-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tool-borrower-box {
+  padding: var(--space-10) var(--space-12);
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  margin-bottom: var(--space-12);
+}
+
+.tool-srch-box {
+  position: relative;
+}
+
+.tool-srch-ico {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.tool-srch-inp {
+  font-size: var(--fs-11);
+  padding: 6px 10px 6px 30px;
+  width: 190px;
+}
+
+.tool-cat-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+.tool-badge-power {
+  color: #3b82f6;
+  background: rgba(59, 130, 246, .12);
+}
+
+.tool-badge-hand {
+  color: #10b981;
+  background: rgba(16, 185, 129, .12);
+}
+
+.tool-badge-mesin {
+  color: #8b5cf6;
+  background: rgba(139, 92, 246, .12);
+}
+
+.tool-badge-lapangan {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, .12);
+}
+
+.tool-badge-safety {
+  color: #64748b;
+  background: rgba(100, 116, 139, .12);
+}
+
+.tool-action-btn {
+  font-size: 10px;
+  padding: 3px 8px;
+}
+
+.tool-modal-md {
+  width: 560px;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.tool-modal-sm {
+  width: 480px;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.tool-modal-body {
+  overflow-y: auto;
+  flex: 1;
 }
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY

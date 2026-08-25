@@ -5,6 +5,7 @@ let _hrLeaves = [];
 let _hrOvertimes = [];
 let _hrLoans = [];
 let _hrPayrolls = [];
+let _hrUsers = [];
 let _hrActiveTab = 'employees';
 
 // Filter berlaku per tab dan di-reset saat berpindah — membawa kata kunci
@@ -131,6 +132,8 @@ function renderHrKPIs() {
   const actLoans = _hrLoans.filter(l => l.status === 'active');
   const sisaLoan = actLoans.reduce((s, l) => s + (Number(l.remaining_amount) || 0), 0);
 
+  const nExpiring = _hrEmployees.filter(isContractExpiring).length;
+
   el.innerHTML = `
     <div class="hr-kpi-grid">
       <div class="hr-kpi-tile">
@@ -139,7 +142,11 @@ function renderHrKPIs() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="u-text3"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
         <div class="hr-kpi-val">${nTotal} <span class="u-t13 u-fw400 u-text3">orang</span></div>
-        <div class="hr-kpi-sub"><span>${nTetap} Tetap</span> · <span>${nKontrak} Kontrak</span>${nLain > 0 ? ` · <span>${nLain} Lain</span>` : ''}</div>
+        <div class="hr-kpi-sub">
+          <span>${nTetap} Tetap</span> · <span>${nKontrak} Kontrak</span>
+          ${nExpiring > 0 ? ` · <span class="u-danger u-fw700">${nExpiring} Kritis</span>` : ''}
+          ${nLain > 0 && nExpiring === 0 ? ` · <span>${nLain} Lain</span>` : ''}
+        </div>
       </div>
 
       <div class="hr-kpi-tile">
@@ -219,18 +226,20 @@ function switchHrTab(tab) {
 
 async function loadHrData() {
   try {
-    const [rEmp, rLev, rOt, rLoa, rPay] = await Promise.all([
+    const [rEmp, rLev, rOt, rLoa, rPay, rUsers] = await Promise.all([
       api('GET', '/hr/employees').catch(() => []),
       api('GET', '/hr/leaves').catch(() => []),
       api('GET', '/hr/overtime').catch(() => []),
       api('GET', '/hr/loans').catch(() => []),
       api('GET', '/hr/payroll').catch(() => []),
+      api('GET', '/users').catch(() => []),
     ]);
     _hrEmployees = Array.isArray(rEmp) ? rEmp : [];
     _hrLeaves    = Array.isArray(rLev) ? rLev : [];
     _hrOvertimes = Array.isArray(rOt)  ? rOt  : [];
     _hrLoans     = Array.isArray(rLoa) ? rLoa : [];
     _hrPayrolls  = Array.isArray(rPay) ? rPay : [];
+    _hrUsers     = Array.isArray(rUsers) ? rUsers : (typeof USERS !== 'undefined' ? USERS : []);
   } catch (e) {
     toast('Gagal memuat data HR: ' + e.message, 'error');
   }
@@ -244,12 +253,19 @@ async function loadHrData() {
 // keduanya ikut ditimpa tiap ketikan, kotak pencarian kehilangan fokus di
 // karakter pertama.
 
+function isContractExpiring(emp) {
+  if (!emp.contract_end_date) return false;
+  const end = new Date(String(emp.contract_end_date).slice(0, 10) + 'T12:00:00');
+  const days = Math.round((end - new Date()) / 86400000);
+  return days <= 30;
+}
+
 const HR_FILTERS = {
   leaves:   [['all','Semua'], ['pending','Menunggu'], ['approved','Disetujui'], ['rejected','Ditolak']],
   overtime: [['all','Semua'], ['pending','Menunggu'], ['approved','Disetujui'], ['rejected','Ditolak']],
   loans:    [['all','Semua'], ['active','Aktif'],     ['paid_off','Lunas']],
   payroll:  [['all','Semua'], ['finalized','Menunggu Pembayaran'], ['paid','Sudah Dibayar']],
-  employees:[['all','Semua'], ['permanent','Tetap'],  ['contract','Kontrak'], ['freelance','Freelance']],
+  employees:[['all','Semua'], ['permanent','Tetap'],  ['contract','Kontrak'], ['expiring','Kontrak Kritis'], ['freelance','Freelance']],
 };
 
 const HR_SEARCH_PLACEHOLDER = {
@@ -334,7 +350,11 @@ function hrRowStatus(row) {
 
 function hrFilterCount(val) {
   const rows = hrTabRows();
-  return val === 'all' ? rows.length : rows.filter(r => hrRowStatus(r) === val).length;
+  if (val === 'all') return rows.length;
+  if (_hrActiveTab === 'employees' && val === 'expiring') {
+    return rows.filter(isContractExpiring).length;
+  }
+  return rows.filter(r => hrRowStatus(r) === val).length;
 }
 
 function hrEmpty(list, title, sub = '', actionHtml = '') {
@@ -397,9 +417,12 @@ function hrContractAlert(emp) {
 
 function renderEmployeesTable(list) {
   const canManage = can('hr:employee_manage');
-  const rows = _hrEmployees.filter(e =>
-    hrStatusOk(e.employment_status) &&
-    (hrMatch(e.app_users?.nama) || hrMatch(e.nik)));
+  const rows = _hrEmployees.filter(e => {
+    const statusMatch = _hrStatusFilter === 'all'
+      ? true
+      : (_hrStatusFilter === 'expiring' ? isContractExpiring(e) : e.employment_status === _hrStatusFilter);
+    return statusMatch && (hrMatch(e.app_users?.nama) || hrMatch(e.nik));
+  });
 
   if (!_hrEmployees.length) {
     return hrEmpty(list, 'Belum ada data karyawan',
@@ -769,17 +792,25 @@ function renderLoansTable(list) {
 
 // ── MODAL: KARYAWAN (tambah + edit) ───────────────────────────────────────
 
-function openEmployeeModal(empId = null) {
+async function openEmployeeModal(empId = null) {
   const emp = empId ? _hrEmployees.find(e => e.id === empId) : null;
-  const users = typeof USERS !== 'undefined' ? USERS : [];
+  if (!_hrUsers.length) {
+    try {
+      const uRes = await api('GET', '/users');
+      if (Array.isArray(uRes)) _hrUsers = uRes;
+    } catch {}
+  }
+  const users = _hrUsers.length ? _hrUsers : (typeof USERS !== 'undefined' ? USERS : []);
 
   // Satu akun hanya boleh punya satu profil — akun yang sudah terpakai
   // disembunyikan supaya tidak menabrak UNIQUE(user_id) di DB.
   const terpakai = new Set(_hrEmployees.map(e => e.user_id));
   const pilihan = users.filter(u => !terpakai.has(u.id) || u.id === emp?.user_id);
-  const options = pilihan.map(u =>
-    `<option value="${u.id}" ${emp?.user_id === u.id ? 'selected' : ''}>${esc(u.nama || u.email)} (${esc(u.role || '-')})</option>`
-  ).join('');
+  const options = pilihan.length
+    ? pilihan.map(u =>
+        `<option value="${u.id}" ${emp?.user_id === u.id ? 'selected' : ''}>${esc(u.nama || u.email)} (${esc(u.role || '-')})</option>`
+      ).join('')
+    : '<option value="">— Tidak ada akun user baru —</option>';
 
   const sel = (v, cur) => (v === cur ? 'selected' : '');
   const val = (v) => esc(v ?? '');
@@ -794,9 +825,9 @@ function openEmployeeModal(empId = null) {
       <div class="hr-section">Identitas</div>
       <div class="hr-form-row">
         <label class="lbl">Akun User Karyawan</label>
-        <select id="hr-emp-user" class="inp" ${emp ? 'disabled' : 'required'}>${options}</select>
+        <select id="hr-emp-user" class="inp" ${emp ? 'disabled' : (pilihan.length ? 'required' : 'disabled')}>${options}</select>
         ${emp ? '<div class="hr-hint">Akun tidak bisa dipindah setelah profil dibuat.</div>' : ''}
-        ${!emp && !pilihan.length ? '<div class="hr-hint">Semua akun sudah punya profil karyawan.</div>' : ''}
+        ${!emp && !pilihan.length ? '<div class="hr-hint u-warning">Semua akun pengguna sudah memiliki profil karyawan. Tambah akun user baru di User Manager jika ada karyawan baru.</div>' : ''}
       </div>
       <div class="hr-form-grid">
         <div>
@@ -1088,18 +1119,25 @@ async function submitOvertimeForm(ev) {
 // ── MODAL: KASBON ─────────────────────────────────────────────────────────
 
 function openAddLoanModal() {
-  const users = typeof USERS !== 'undefined' ? USERS : [];
-  const options = users.map(u => `<option value="${u.id}">${esc(u.nama || u.email)}</option>`).join('');
+  const empList = _hrEmployees.length ? _hrEmployees : [];
+  const options = empList.length
+    ? empList.map(e => `<option value="${e.user_id}">${esc(e.app_users?.nama || 'Karyawan')} (NIK: ${esc(e.nik || '-')})</option>`).join('')
+    : (_hrUsers.map(u => `<option value="${u.id}">${esc(u.nama || u.email)}</option>`).join(''));
+
+  let accOptions = '<option value="">Kas Utama (Default 1-1101)</option>';
+  if (typeof ACCOUNTS !== 'undefined' && Array.isArray(ACCOUNTS) && ACCOUNTS.length) {
+    accOptions = ACCOUNTS.map(a => `<option value="${a.id}">${esc(a.nama)} (${esc(a.tipe || 'Kas/Bank')})</option>`).join('');
+  }
 
   const html = `
     <div class="mhd">
-      <div class="mtitle">Form Pengajuan Kasbon Karyawan</div>
+      <div class="mtitle">Form Pencairan Kasbon Karyawan</div>
       ${hrCloseBtn('m-hr-loan')}
     </div>
     <form class="hr-form" onsubmit="submitLoanForm(event)">
       <div class="hr-form-row">
-        <label class="lbl">Karyawan Pemohon</label>
-        <select id="hr-loan-user" class="inp" required>${options}</select>
+        <label class="lbl">Karyawan Penerima Kasbon</label>
+        <select id="hr-loan-user" class="inp" required>${options || '<option value="">— Belum ada data karyawan —</option>'}</select>
       </div>
       <div class="hr-form-grid">
         <div>
@@ -1107,18 +1145,22 @@ function openAddLoanModal() {
           <input type="number" id="hr-loan-total" class="inp" min="1" placeholder="500000" required>
         </div>
         <div>
-          <label class="lbl">Potongan Per Bulan (Rp)</label>
+          <label class="lbl">Cicilan Per Periode (Rp)</label>
           <input type="number" id="hr-loan-deduct" class="inp" min="1" placeholder="250000" required>
         </div>
+      </div>
+      <div class="hr-form-row">
+        <label class="lbl">Sumber Kas / Rekening Pencairan</label>
+        <select id="hr-loan-account" class="inp">${accOptions}</select>
       </div>
       <div class="hr-form-row">
         <label class="lbl">Keperluan / Keterangan</label>
         <input type="text" id="hr-loan-notes" class="inp" placeholder="Pinjaman darurat...">
       </div>
-      <div class="hr-hint">Menyimpan kasbon langsung mencatat uang keluar dari kas dan membentuk piutang atas nama karyawan.</div>
+      <div class="hr-hint">Menyimpan kasbon otomatis mencatat jurnal pencairan kas (Dr 1-1500 Piutang Kasbon / Cr Kas/Bank) dan memotong slip gaji saat payroll difinalisasi.</div>
       <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-loan')">Batal</button>
-        <button type="submit" class="btn btn-acc">Simpan Kasbon</button>
+        <button type="submit" class="btn btn-acc">Cairkan & Simpan</button>
       </div>
     </form>
   `;
@@ -1131,12 +1173,13 @@ async function submitLoanForm(ev) {
     user_id: document.getElementById('hr-loan-user').value,
     total_amount: Number(document.getElementById('hr-loan-total').value) || 0,
     monthly_deduction: Number(document.getElementById('hr-loan-deduct').value) || 0,
+    account_id: document.getElementById('hr-loan-account')?.value || null,
     notes: document.getElementById('hr-loan-notes').value,
   };
   try {
     const res = await api('POST', '/hr/loans', payload);
     if (res?.warnings?.length) toast(res.warnings[0], 'info');
-    else toast('Kasbon tersimpan & tercatat di jurnal', 'success');
+    else toast('Kasbon dicairkan & otomatis terjurnal ke Piutang (1-1500)', 'success');
     cModal('m-hr-loan');
     initHr();
   } catch (e) {

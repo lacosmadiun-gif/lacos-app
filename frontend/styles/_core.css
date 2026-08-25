@@ -4159,6 +4159,11 @@
           .peng-alert-bar { display: flex; align-items: center; gap: var(--space-10); background: rgba(251,146,60,.1); border: 1px solid rgba(251,146,60,.25); border-radius: var(--r); padding: var(--space-10) var(--space-16); font-size: var(--fs-12); color: var(--warning); }
           .peng-alert-bar strong { font-weight: 700; }
 
+          .po-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+          .po-item-row { display: grid; grid-template-columns: 1fr 80px 110px 32px; gap: 6px; margin-bottom: 6px; align-items: center; }
+          .po-mode-btn { width: auto; height: 24px; font-size: 10px; opacity: 0.75; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; }
+          .po-flex-wrap { display: flex; gap: 4px; align-items: center; }
+
           /* Produk redesign */
           .prod-summary { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--space-10); margin-bottom: var(--space-12); }
           .prod-sum-chip { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: var(--space-13) var(--space-16); min-width: 0; }

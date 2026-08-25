@@ -51,19 +51,21 @@ function normalizeLog(log, device, mappedUserId) {
   };
 }
 
-function buildDailyRows(logs, users, appUsers, targetDate) {
+function buildDailyRows(logs, users, appUsers, targetDate, leaves = []) {
   const userByDevice = new Map(users.map((u) => [`${u.agent_device_id}:${u.device_user_id}`, u]));
   const appById = new Map(appUsers.map((u) => [u.id, u]));
   const grouped = new Map();
+  const loggedAppUsers = new Set();
 
   for (const log of logs) {
     const key = `${log.agent_device_id}:${log.device_user_id}`;
     if (!grouped.has(key)) grouped.set(key, []);
     grouped.get(key).push(log);
+    if (log.app_user_id) loggedAppUsers.add(log.app_user_id);
   }
 
-  return [...grouped.entries()].map(([key, rows]) => {
-    const sorted = rows.sort((a, b) => new Date(a.punch_time) - new Date(b.punch_time));
+  const rows = [...grouped.entries()].map(([key, itemRows]) => {
+    const sorted = itemRows.sort((a, b) => new Date(a.punch_time) - new Date(b.punch_time));
     const first = sorted[0];
     const last = sorted[sorted.length - 1];
     const deviceUser = userByDevice.get(key) || {};
@@ -82,7 +84,34 @@ function buildDailyRows(logs, users, appUsers, targetDate) {
       punch_count: sorted.length,
       status: incomplete ? 'incomplete' : (isLate(first.punch_time) ? 'late' : 'present'),
     };
-  }).sort((a, b) => (a.employee_name || '').localeCompare(b.employee_name || ''));
+  });
+
+  // Inject approved leaves for users who did not punch today
+  for (const leave of leaves) {
+    if (leave.start_date <= targetDate && leave.end_date >= targetDate) {
+      if (!loggedAppUsers.has(leave.user_id)) {
+        const appUser = appById.get(leave.user_id);
+        const leaveStatus = leave.leave_type === 'sick' ? 'sick' : (leave.leave_type === 'permission' ? 'permission' : 'leave');
+        rows.push({
+          date: targetDate,
+          agent_device_id: 'izin-cuti',
+          device_user_id: '—',
+          employee_id: leave.user_id,
+          employee_name: appUser?.nama || 'Karyawan',
+          device_user_name: null,
+          check_in: null,
+          check_out: null,
+          total_minutes: 0,
+          punch_count: 0,
+          status: leaveStatus,
+          leave_reason: leave.reason || null,
+        });
+        loggedAppUsers.add(leave.user_id);
+      }
+    }
+  }
+
+  return rows.sort((a, b) => (a.employee_name || '').localeCompare(b.employee_name || ''));
 }
 
 async function safeJson(request) {
@@ -296,21 +325,23 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     if (sub === 'report/daily') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const date = url.searchParams.get('date') || new Date().toISOString().slice(0, 10);
-      const [{ data: logs }, { data: users }, { data: appUsers }] = await Promise.all([
+      const [{ data: logs }, { data: users }, { data: appUsers }, { data: leaves }] = await Promise.all([
         sbFetch(env, `/attendance_logs?punch_time=gte.${date}&punch_time=lte.${date}T23:59:59&order=punch_time.asc&limit=5000`),
         sbFetch(env, '/attendance_device_users?select=agent_device_id,device_user_id,name,app_user_id&limit=10000'),
         sbFetch(env, '/app_users?select=id,nama,role&limit=1000'),
+        sbFetch(env, `/leave_requests?status=eq.approved&start_date=lte.${date}&end_date=gte.${date}&select=user_id,leave_type,reason,start_date,end_date`),
       ]);
-      return ok({ date, rows: buildDailyRows(asArray(logs), asArray(users), asArray(appUsers), date) }, origin);
+      return ok({ date, rows: buildDailyRows(asArray(logs), asArray(users), asArray(appUsers), date, asArray(leaves)) }, origin);
     }
 
     if (sub === 'report/monthly') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const range = monthRange(url.searchParams.get('month'));
-      const [{ data: logs }, { data: users }, { data: appUsers }] = await Promise.all([
+      const [{ data: logs }, { data: users }, { data: appUsers }, { data: leaves }] = await Promise.all([
         sbFetch(env, `/attendance_logs?punch_time=gte.${range.from}&punch_time=lt.${range.to}&order=punch_time.asc&limit=10000`),
         sbFetch(env, '/attendance_device_users?select=agent_device_id,device_user_id,name,app_user_id&limit=10000'),
         sbFetch(env, '/app_users?select=id,nama,role&limit=1000'),
+        sbFetch(env, `/leave_requests?status=eq.approved&start_date=lt.${range.to}&end_date=gte.${range.from}&select=user_id,leave_type,reason,start_date,end_date`),
       ]);
       const byDate = new Map();
       for (const log of asArray(logs)) {
@@ -320,14 +351,15 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       }
       const totals = new Map();
       for (const [date, dayLogs] of byDate) {
-        for (const row of buildDailyRows(dayLogs, asArray(users), asArray(appUsers), date)) {
-          const key = `${row.agent_device_id}:${row.device_user_id}`;
-          const current = totals.get(key) || { ...row, month: range.month, present_days: 0, late_days: 0, incomplete_days: 0, total_minutes: 0 };
+        for (const row of buildDailyRows(dayLogs, asArray(users), asArray(appUsers), date, asArray(leaves))) {
+          const key = `${row.agent_device_id}:${row.device_user_id}:${row.employee_id || ''}`;
+          const current = totals.get(key) || { ...row, month: range.month, present_days: 0, late_days: 0, incomplete_days: 0, leave_days: 0, total_minutes: 0 };
           current.employee_name = row.employee_name;
           current.employee_id = row.employee_id;
           current.present_days += row.status === 'present' || row.status === 'late' ? 1 : 0;
           current.late_days += row.status === 'late' ? 1 : 0;
           current.incomplete_days += row.status === 'incomplete' ? 1 : 0;
+          current.leave_days += row.status === 'leave' || row.status === 'sick' || row.status === 'permission' ? 1 : 0;
           current.total_minutes += row.total_minutes || 0;
           totals.set(key, current);
         }

@@ -19,6 +19,7 @@ import { createLabelsHandler } from './modules/labels-handler.js';
 import { createNotificationsHandler } from './modules/notifications-handler.js';
 import { createHrHandler } from './modules/hr-handler.js';
 import { createPayrollHandler } from './modules/payroll-handler.js';
+import { createToolsHandler } from './modules/tools-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
@@ -410,6 +411,7 @@ const { handleNotifications, handleNotificationRead } = createNotificationsHandl
 // tiap rute di dalamnya menjaga izinnya sendiri (bukan sekadar "sudah login").
 const { handleHr }      = createHrHandler({ sbFetch, ok, err, respond, hasPermission });
 const { handlePayroll } = createPayrollHandler({ sbFetch, ok, err, respond, hasPermission });
+const handleTools       = createToolsHandler({ sbFetch, ok, err, respond, hasPermission });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -3258,6 +3260,7 @@ ATURAN:
         handleLabels,
         handleHr,
         handlePayroll,
+        handleTools,
       },
     });
     if (routed) return routed;

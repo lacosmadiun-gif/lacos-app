@@ -11,6 +11,13 @@
             voided: { label: 'Dibatalkan', color: 'var(--accent2)', bg: 'rgba(232,41,58,.12)' },
           };
 
+          const PO_KATEGORI = {
+            bahan_baku:     { label: 'Bahan Baku', color: 'var(--accent)', bg: 'rgba(59,130,246,.12)' },
+            bahan_penolong: { label: 'Kimia & Penolong', color: '#a855f7', bg: 'rgba(168,85,247,.12)' },
+            subkon:         { label: 'Cetak Vendor', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
+            perlengkapan:   { label: 'Perlengkapan', color: '#10b981', bg: 'rgba(16,185,129,.12)' },
+          };
+
           async function loadPurchases() {
             try {
               const data = await api('GET', '/purchases');
@@ -220,9 +227,10 @@
             const copyIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>`;
             const dotsIcon = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>`;
             body.innerHTML = `<div class="tw"><table><thead><tr>
-        <th style="width:34px;text-align:center">#</th><th>No. PO</th><th>Supplier</th><th>Tipe</th><th class="tdr">Total</th><th>Status</th><th>Tanggal</th><th style="width:80px;text-align:center">Aksi</th>
+        <th style="width:34px;text-align:center">#</th><th>No. PO</th><th>Kategori</th><th>Supplier / Vendor</th><th>Tipe</th><th class="tdr">Total</th><th>Status</th><th>Tanggal</th><th style="width:80px;text-align:center">Aksi</th>
       </tr></thead><tbody>${list.map((p, i) => {
               const st = PO_STATUS[p.status] || PO_STATUS.draft;
+              const kat = PO_KATEGORI[p.kategori] || PO_KATEGORI.bahan_baku;
               const sup = p.suppliers?.nama || '-';
               const dateVal = p.created_at ? new Date(p.created_at) : null;
               const tgl = dateVal && !Number.isNaN(dateVal.getTime()) ? dateVal.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
@@ -232,10 +240,15 @@
               const tipeBadge = p.tipe === 'cash'
                 ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
                 : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
+              const katBadge = `<span class="badge" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
               return `<tr class="u-pointer" onclick="openPODetail('${p.id}')">
           <td class="u-t10 u-text3 u-tc">${i + 1}</td>
           <td class="u-fw700 u-accent u-nowrap u-t11">${esc(poNomor)}</td>
-          <td class="u-fw600">${esc(sup)}</td>
+          <td>${katBadge}</td>
+          <td class="u-fw600">
+            <div>${esc(sup)}</div>
+            ${p.order_id ? `<div class="u-t10 u-accent" title="Tertaut ke Order">SPK #${esc(p.order_id.slice(0,8))}</div>` : ''}
+          </td>
           <td>${tipeBadge}</td>
           <td class="tdr">${total}</td>
           <td><span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
@@ -250,6 +263,7 @@
             }).join('')}</tbody></table></div>` +
             `<div class="mcard-list">${list.map((p) => {
               const st = PO_STATUS[p.status] || PO_STATUS.draft;
+              const kat = PO_KATEGORI[p.kategori] || PO_KATEGORI.bahan_baku;
               const sup = p.suppliers?.nama || '-';
               const dateVal = p.created_at ? new Date(p.created_at) : null;
               const tgl = dateVal && !Number.isNaN(dateVal.getTime()) ? dateVal.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
@@ -258,11 +272,13 @@
               const tipeBadge = p.tipe === 'cash'
                 ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
                 : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
+              const katBadge = `<span class="badge" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
               return `<div class="mcard" style="--mcard-accent:${st.color}" onclick="openPODetail('${p.id}')">
                 <div class="mcard-row1">
                   <div class="mcard-cust">${esc(sup)}<span class="mcard-ono">${esc(poNomor)}</span></div>
                   <span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span>
                 </div>
+                <div class="mcard-kv"><span class="k">Kategori</span><span class="v">${katBadge}</span></div>
                 <div class="mcard-kv"><span class="k">Tipe</span><span class="v">${tipeBadge}</span></div>
                 <div class="mcard-kv"><span class="k">Tanggal</span><span class="v num">${tgl}</span></div>
                 <div class="mcard-foot">
@@ -538,17 +554,87 @@
             oModal('mo-po');
           }
 
+          async function initPoOrderSelector(currentOrderId = '') {
+            try {
+              const res = await api('GET', '/orders?order=created_at.desc&limit=200');
+              const all = Array.isArray(res) ? res : (res?.data || []);
+              const active = all.filter(o => !['cancelled', 'done'].includes(o.status));
+              const opts = [
+                { val: '', label: '— Pilih Order (Opsional) —' },
+                ...active.map(o => ({
+                  val: o.id,
+                  label: `${o.nomor_order || o.id.slice(0,8)} — ${o.customer_nama || '—'}`,
+                })),
+              ];
+              csSetOptions('po-order-id', opts, currentOrderId || '');
+            } catch {
+              csSetOptions('po-order-id', [{ val: '', label: '— Pilih Order —' }], '');
+            }
+          }
+
+          function openAddPO() {
+            _poEditId = null;
+            _poItems = [{ material_id: '', item_name: '', qty: '', unit_cost: '', mode: 'material' }];
+            _poQbOpen = false;
+            _qbNeeds = [];
+            document.getElementById('mo-po-title').textContent = 'Buat Purchase Order';
+            csSetVal('po-kategori', 'bahan_baku');
+            const ordFld = document.getElementById('po-order-fld');
+            if (ordFld) ordFld.style.display = 'none';
+            csSetOptions('po-order-id', [{ val: '', label: '— Pilih Order —' }], '');
+            csSetOptions('po-supplier-id', [{val:'', label:'— Pilih Supplier / Vendor —'}, ...S.map(s => ({val:s.id, label:s.n}))], '');
+            csSetVal('po-tipe', 'cash');
+            document.getElementById('po-catatan').value = '';
+            document.getElementById('po-faktur').value = '';
+            CSEL_ONCHANGE['po-kategori'] = (v) => {
+              const fld = document.getElementById('po-order-fld');
+              if (fld) {
+                if (v === 'subkon') {
+                  fld.style.display = '';
+                  initPoOrderSelector(csVal('po-order-id'));
+                } else {
+                  fld.style.display = 'none';
+                  csSetVal('po-order-id', '');
+                }
+              }
+              _poItems.forEach(it => {
+                if (!it.material_id && !it.item_name) {
+                  it.mode = v === 'bahan_baku' ? 'material' : 'custom';
+                }
+              });
+              renderPoItems();
+            };
+            renderPoItems();
+            oModal('mo-po');
+          }
+
           function openEditPO(id) {
             const p = PURCHASES.find(x => x.id === id);
             if (!p) return;
             _poEditId = id;
             document.getElementById('mo-po-title').textContent = 'Edit Purchase Order';
-            csSetOptions('po-supplier-id', [{val:'', label:'— Pilih Supplier —'}, ...S.map(s => ({val:s.id, label:s.n}))], p.supplier_id || '');
+            const kat = p.kategori || 'bahan_baku';
+            csSetVal('po-kategori', kat);
+            const ordFld = document.getElementById('po-order-fld');
+            if (ordFld) {
+              ordFld.style.display = kat === 'subkon' ? '' : 'none';
+              if (kat === 'subkon') initPoOrderSelector(p.order_id || '');
+            }
+            csSetOptions('po-supplier-id', [{val:'', label:'— Pilih Supplier / Vendor —'}, ...S.map(s => ({val:s.id, label:s.n}))], p.supplier_id || '');
             csSetVal('po-tipe', p.tipe || 'cash');
             document.getElementById('po-catatan').value = p.catatan || '';
             document.getElementById('po-faktur').value = p.nomor_faktur_supplier || '';
             api('GET', `/purchases/${id}/items`).then(items => {
-              _poItems = Array.isArray(items) && items.length ? items.map(i => ({ id: i.id, material_id: i.material_id, qty: i.qty, unit_cost: i.unit_cost })) : [{ material_id: '', qty: '', unit_cost: '' }];
+              _poItems = Array.isArray(items) && items.length
+                ? items.map(i => ({
+                    id: i.id,
+                    material_id: i.material_id || '',
+                    item_name: i.item_name || '',
+                    qty: i.qty,
+                    unit_cost: i.unit_cost,
+                    mode: i.material_id ? 'material' : 'custom',
+                  }))
+                : [{ material_id: '', item_name: '', qty: '', unit_cost: '', mode: kat === 'bahan_baku' ? 'material' : 'custom' }];
               renderPoItems();
             });
             oModal('mo-po');
@@ -557,10 +643,6 @@
           async function poPickMaterial(idx, val) {
             _poItems[idx].material_id = val;
             if (!val || _poItems[idx].unit_cost) return;
-            // Harga default: prioritaskan harga khusus supplier PO ini (material_suppliers),
-            // fallback ke harga_beli (acuan) kalau material belum punya harga per-supplier
-            // atau PO belum pilih supplier — jadi PO dari supplier lokal otomatis kepilih
-            // harga lokal, bukan harga acuan yang mungkin dari supplier lain.
             const supplierId = csVal('po-supplier-id');
             let filled = false;
             if (supplierId) {
@@ -568,7 +650,7 @@
                 const rows = await api('GET', `/materials/${val}/suppliers`);
                 const match = Array.isArray(rows) ? rows.find(r => r.supplier_id === supplierId) : null;
                 if (match && match.harga != null) { _poItems[idx].unit_cost = match.harga; filled = true; }
-              } catch { /* fallback ke harga_beli di bawah */ }
+              } catch { /* fallback */ }
             }
             if (!filled) {
               const mat = M.find(m => m.id === val);
@@ -576,36 +658,89 @@
             }
             if (filled) renderPoItems();
           }
+
+          function togglePoItemMode(idx) {
+            const it = _poItems[idx];
+            it.mode = it.mode === 'custom' ? 'material' : 'custom';
+            if (it.mode === 'material') it.item_name = '';
+            else it.material_id = '';
+            renderPoItems();
+          }
+
           function renderPoItems() {
+            const kat = csVal('po-kategori') || 'bahan_baku';
             document.getElementById('po-items-wrap').innerHTML = _poItems.map((it, idx) => {
-              // Jasa tidak bisa dibeli — filter hanya material fisik
-              const matItems = [{val:'',label:'— Material —'}, ...M.filter(m => m.j !== 'jasa').map(m => ({val:m.id,label:esc(m.n)+(m.u?' ('+m.u+')':'')}))];
-              const matCselHtml = _cselSearchHtml('po-mat-'+idx, matItems, it.material_id || '', 'font-size:12px', 'Cari material...');
-              // wire onchange after render via CSEL_ONCHANGE
-              setTimeout(() => { CSEL_ONCHANGE['po-mat-'+idx] = v => poPickMaterial(idx, v); }, 0);
-              return `<div style="display:grid;grid-template-columns:1fr 80px 110px 32px;gap:6px;margin-bottom:6px;align-items:center">
-          ${matCselHtml}
-          <input type="number" class="inp u-t12" placeholder="Qty" min="0.001" step="any" value="${it.qty || ''}" onchange="_poItems[${idx}].qty=this.value" />
-          <input type="number" class="inp u-t12" placeholder="Harga Beli" min="0" step="1" value="${it.unit_cost || ''}" onchange="_poItems[${idx}].unit_cost=this.value" />
-          <button class="btn-icon u-accent2" onclick="removePoItem(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-        </div>`;
+              const isCustom = it.mode === 'custom' || (!it.material_id && it.item_name) || (!it.material_id && kat !== 'bahan_baku' && it.mode !== 'material');
+              const toggleBtn = `<button type="button" class="btn-icon po-mode-btn" onclick="togglePoItemMode(${idx})" title="${isCustom ? 'Ganti ke Material Katalog' : 'Ganti ke Ketik Bebas'}">
+                ${isCustom ? 'Katalog' : 'Custom'}
+              </button>`;
+
+              let nameInputHtml = '';
+              if (isCustom) {
+                const ph = kat === 'bahan_penolong'
+                  ? 'Nama kimia / penolong (cth: Ferri Klorida, Thinner)...'
+                  : (kat === 'subkon' ? 'Nama cetak vendor (cth: Cetak Sticker Vinyl 500 pcs)...' : 'Nama barang / perlengkapan...');
+                nameInputHtml = `<div class="po-flex-wrap">
+                  <input type="text" class="inp u-t12 u-f1" placeholder="${ph}" value="${esc(it.item_name || '')}" oninput="_poItems[${idx}].item_name=this.value" />
+                  ${toggleBtn}
+                </div>`;
+              } else {
+                const matItems = [{val:'',label:'— Material Katalog —'}, ...M.filter(m => m.j !== 'jasa').map(m => ({val:m.id,label:esc(m.n)+(m.u?' ('+m.u+')':'')}))];
+                const matCselHtml = _cselSearchHtml('po-mat-'+idx, matItems, it.material_id || '', 'font-size:12px', 'Cari material...');
+                setTimeout(() => { CSEL_ONCHANGE['po-mat-'+idx] = v => poPickMaterial(idx, v); }, 0);
+                nameInputHtml = `<div class="po-flex-wrap">
+                  <div class="u-f1">${matCselHtml}</div>
+                  ${toggleBtn}
+                </div>`;
+              }
+
+              return `<div class="po-item-row">
+                ${nameInputHtml}
+                <input type="number" class="inp u-t12" placeholder="Qty" min="0.001" step="any" value="${it.qty || ''}" oninput="_poItems[${idx}].qty=this.value" />
+                <input type="number" class="inp u-t12" placeholder="Harga Beli" min="0" step="1" value="${it.unit_cost || ''}" oninput="_poItems[${idx}].unit_cost=this.value" />
+                <button type="button" class="btn-icon u-accent2" onclick="removePoItem(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              </div>`;
             }).join('');
             applyRpPrefixIn(document.getElementById('po-items-wrap'));
           }
 
-          function addPoItem() { _poItems.push({ material_id: '', qty: '', unit_cost: '' }); renderPoItems(); }
-          function removePoItem(idx) { _poItems.splice(idx, 1); if (!_poItems.length) _poItems.push({ material_id: '', qty: '', unit_cost: '' }); renderPoItems(); }
+          function addPoItem() {
+            const kat = csVal('po-kategori') || 'bahan_baku';
+            _poItems.push({ material_id: '', item_name: '', qty: '', unit_cost: '', mode: kat === 'bahan_baku' ? 'material' : 'custom' });
+            renderPoItems();
+          }
+
+          function removePoItem(idx) {
+            const kat = csVal('po-kategori') || 'bahan_baku';
+            _poItems.splice(idx, 1);
+            if (!_poItems.length) _poItems.push({ material_id: '', item_name: '', qty: '', unit_cost: '', mode: kat === 'bahan_baku' ? 'material' : 'custom' });
+            renderPoItems();
+          }
 
           async function savePO() {
             const supplier_id = csVal('po-supplier-id');
-            const tipe = csVal('po-tipe');
+            const tipe = csVal('po-tipe') || 'cash';
+            const kategori = csVal('po-kategori') || 'bahan_baku';
+            const order_id = (kategori === 'subkon' ? csVal('po-order-id') : null) || null;
             const catatan = document.getElementById('po-catatan').value.trim() || null;
             const nomor_faktur_supplier = document.getElementById('po-faktur').value.trim() || null;
-            if (!supplier_id) { toast('Pilih supplier dulu', 'error'); return; }
-            const items = _poItems.filter(i => i.material_id && Number(i.qty) > 0).map(i => ({ material_id: i.material_id, qty: Number(i.qty), unit_cost: Number(i.unit_cost) || 0 }));
-            if (!items.length) { toast('Minimal 1 item material', 'error'); return; }
-            // Guard: jangan izinkan material jasa masuk ke PO
+
+            if (!supplier_id) { toast('Pilih supplier / vendor dulu', 'error'); return; }
+
+            const items = _poItems
+              .filter(i => (i.material_id || (i.item_name && i.item_name.trim())) && Number(i.qty) > 0)
+              .map(i => ({
+                material_id: i.material_id || null,
+                item_name: i.item_name ? i.item_name.trim() : null,
+                qty: Number(i.qty),
+                unit_cost: Number(i.unit_cost) || 0,
+              }));
+
+            if (!items.length) { toast('Minimal 1 item pengadaan yang valid', 'error'); return; }
+
+            // Guard: jangan izinkan material jasa masuk ke PO jika pilih dari material
             const jasaItems = items.filter(i => {
+              if (!i.material_id) return false;
               const mat = M.find(m => m.id === i.material_id);
               return mat?.j === 'jasa';
             });
@@ -614,33 +749,27 @@
               toast(`Material jasa tidak bisa dibeli via PO: ${names}`, 'error');
               return;
             }
+
             const btn = document.getElementById('mo-po-btn');
             btn.disabled = true;
             try {
               if (_poEditId) {
-                await api('PUT', `/purchases/${_poEditId}`, { supplier_id, tipe, catatan, nomor_faktur_supplier });
+                await api('PUT', `/purchases/${_poEditId}`, { supplier_id, tipe, kategori, order_id, catatan, nomor_faktur_supplier });
                 const existing = await api('GET', `/purchases/${_poEditId}/items`);
-                const exMap = {};
-                (existing || []).forEach(e => { exMap[e.material_id] = e; });
-                const newMatIds = new Set(items.map(i => i.material_id));
-                // update existing, delete removed, insert new
                 await Promise.all([
-                  ...(existing || []).filter(e => !newMatIds.has(e.material_id)).map(e =>
-                    api('DELETE', `/purchases/${_poEditId}/items/${e.id}`)
-                  ),
-                  ...items.map(i => exMap[i.material_id]
-                    ? api('PUT', `/purchases/${_poEditId}/items/${exMap[i.material_id].id}`, { qty: i.qty, unit_cost: i.unit_cost })
-                    : api('POST', `/purchases/${_poEditId}/items`, i)
-                  ),
+                  ...(existing || []).map(e => api('DELETE', `/purchases/${_poEditId}/items/${e.id}`)),
                 ]);
+                await Promise.all(items.map(i => api('POST', `/purchases/${_poEditId}/items`, i)));
               } else {
-                await api('POST', '/purchases', { supplier_id, tipe, catatan, nomor_faktur_supplier, items });
+                await api('POST', '/purchases', { supplier_id, tipe, kategori, order_id, catatan, nomor_faktur_supplier, items });
               }
               cModal('mo-po');
               await loadPurchases();
               rPengadaan();
               toast(_poEditId ? 'PO diperbarui' : 'PO dibuat');
-            } catch { toast('Gagal simpan PO', 'error'); }
+            } catch (e) {
+              toast('Gagal simpan PO: ' + (e.message || ''), 'error');
+            }
             btn.disabled = false;
           }
 
@@ -729,12 +858,13 @@
                 api('GET', `/purchases/${id}/receipts`),
               ]);
               const st = PO_STATUS[po.status] || PO_STATUS.draft;
+              const kat = PO_KATEGORI[po.kategori] || PO_KATEGORI.bahan_baku;
               const sup = po.suppliers?.nama || '—';
               document.getElementById('mo-po-detail-title').textContent = `Detail PO — ${sup}`;
               const voidedAt = po.voided_at ? new Date(po.voided_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
               const voidInfoHtml = po.status === 'voided' ? `<div style="padding:10px 12px;border:1px solid rgba(232,41,58,.28);background:rgba(232,41,58,.08);color:var(--accent2);border-radius:var(--r-sm);font-size:12px;font-weight:600;margin-bottom:12px">PO dibatalkan${voidedAt ? ` pada ${voidedAt}` : ''}${po.void_reason ? `. Alasan: ${esc(po.void_reason)}` : ''}</div>` : '';
               const itemsHtml = (po.purchase_items || []).map(i => `<tr>
-          <td>${esc(i.materials?.nama || '—')}</td>
+          <td>${esc(i.item_name || i.materials?.nama || '—')}</td>
           <td class="tdr">${i.qty} ${i.materials?.u || ''}</td>
           <td class="tdr">Rp ${Number(i.unit_cost || 0).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
           <td class="tdr">Rp ${(Number(i.qty) * Number(i.unit_cost || 0)).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0})}</td>
@@ -758,6 +888,8 @@
               document.getElementById('mo-po-detail-body').innerHTML = `
           <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
             <div class="u-t13 u-fw700 u-accent">${esc(po.nomor_purchase || '—')}</div>
+            <div class="u-t12"><span class="u-text3">Kategori:</span> <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span></div>
+            ${po.order_id ? `<div class="u-t12"><span class="u-text3">Order:</span> <strong>SPK #${esc(po.order_id.slice(0,8))}</strong></div>` : ''}
             <div class="u-t12"><span class="u-text3">Supplier:</span> <strong>${esc(sup)}</strong></div>
             <div class="u-t12"><span class="u-text3">Tipe:</span> ${po.tipe === 'cash' ? 'Cash' : 'Kredit'}</div>
             <div class="u-t12"><span class="u-text3">Status:</span> <span style="font-size:10px;font-weight:700;padding:2px 10px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></div>
@@ -765,7 +897,7 @@
           </div>
           ${voidInfoHtml}
           <div style="font-weight:600;font-size:12px;margin-bottom:6px">Item Dipesan</div>
-          <div class="tw" style="margin-bottom:16px"><table><thead><tr><th>Material</th><th class="tdr">Qty</th><th class="tdr">Harga Beli</th><th class="tdr">Subtotal</th></tr></thead><tbody>${itemsHtml}</tbody></table></div>
+          <div class="tw" style="margin-bottom:16px"><table><thead><tr><th>Item Pengadaan</th><th class="tdr">Qty</th><th class="tdr">Harga Beli</th><th class="tdr">Subtotal</th></tr></thead><tbody>${itemsHtml}</tbody></table></div>
           <div style="font-weight:600;font-size:12px;margin-bottom:6px">Riwayat Penerimaan</div>
           ${receiptsHtml}`;
               if (['confirmed', 'partial'].includes(po.status)) document.getElementById('mo-po-detail-gr-btn').style.display = '';

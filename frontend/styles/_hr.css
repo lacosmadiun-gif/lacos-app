@@ -458,7 +458,9 @@
   margin-bottom: var(--space-12);
 }
 
-.hr-form select.inp {
+.hr-form select.inp,
+.modal select.inp {
+  color-scheme: light dark;
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
@@ -479,15 +481,38 @@
   transition: border-color var(--dur-150);
 }
 
-.hr-form select.inp:focus {
+.hr-form select.inp:disabled,
+.hr-form select.inp[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: var(--bg2);
+}
+
+.hr-form select.inp:focus,
+.modal select.inp:focus {
   border-color: var(--accent);
   outline: none;
 }
 
-.hr-form select.inp option {
+.hr-form select.inp option,
+.modal select.inp option {
   background-color: var(--card);
   color: var(--text);
   padding: var(--space-6) var(--space-10);
+}
+
+.hr-form input[type="date"],
+.modal input[type="date"] {
+  color-scheme: light dark;
+  height: 38px;
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--r-sm);
+  background-color: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-12);
+  width: 100%;
 }
 
 @media (--dari-560) {

@@ -64,9 +64,25 @@ export async function postPurchaseJournal(sbFetch, env, { purchase, totalAmount,
   const lawanCoa = purchase.tipe === 'credit'
     ? '2-1002'
     : await resolveAccountCoa(sbFetch, env, accountId);
+
+  const kategori = purchase.kategori || 'bahan_baku';
+  let debitCoa = '1-1300';
+  let kategoriLabel = 'Bahan Baku';
+
+  if (kategori === 'bahan_penolong') {
+    debitCoa = '5-2003';
+    kategoriLabel = 'Bahan Penolong & Kimia';
+  } else if (kategori === 'subkon') {
+    debitCoa = '5-2004';
+    kategoriLabel = 'Cetak Vendor / Subkon';
+  } else if (kategori === 'perlengkapan') {
+    debitCoa = '5-3003';
+    kategoriLabel = 'Perlengkapan';
+  }
+
   const memo = purchase.tipe === 'credit'
-    ? `Pembelian Kredit – ${supplierNama}`
-    : `Pembelian Bahan Baku – ${supplierNama}`;
+    ? `Pembelian Kredit (${kategoriLabel}) – ${supplierNama}`
+    : `Pembelian ${kategoriLabel} – ${supplierNama}`;
 
   return createJournalEntry(sbFetch, env, {
     tanggal: tgl,
@@ -75,7 +91,7 @@ export async function postPurchaseJournal(sbFetch, env, { purchase, totalAmount,
     source_id: purchase.id,
     created_by: createdBy,
     lines: [
-      { coa_kode: '1-1300', debit: totalAmount, kredit: 0 },
+      { coa_kode: debitCoa, debit: totalAmount, kredit: 0 },
       { coa_kode: lawanCoa, debit: 0, kredit: totalAmount },
     ],
   });

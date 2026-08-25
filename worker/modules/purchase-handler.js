@@ -57,7 +57,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
     return total;
   }
 
-  async function getPurchase(env, purchaseId, select = 'id,status,tipe,total_amount,supplier_id') {
+  async function getPurchase(env, purchaseId, select = 'id,status,tipe,total_amount,supplier_id,kategori,order_id') {
     const { data } = await sbFetch(env, `/purchases?id=eq.${purchaseId}&select=${select}`);
     return Array.isArray(data) ? data[0] : null;
   }
@@ -363,7 +363,13 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           await Promise.all(items.map(it =>
             sbFetch(env, '/purchase_items', {
               method: 'POST',
-              body: JSON.stringify({ purchase_id: saved.id, material_id: it.material_id, qty: it.qty, unit_cost: it.unit_cost }),
+              body: JSON.stringify({
+                purchase_id: saved.id,
+                material_id: it.material_id || null,
+                item_name: it.item_name || null,
+                qty: it.qty,
+                unit_cost: it.unit_cost,
+              }),
             })
           ));
           await recalcTotal(env, saved.id);
@@ -457,7 +463,13 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           }
           const { ok: saveOk, data } = await sbFetch(env, '/purchase_items', {
             method: 'POST',
-            body: JSON.stringify({ purchase_id: purchaseId, material_id: body.material_id, qty: body.qty, unit_cost: body.unit_cost }),
+            body: JSON.stringify({
+              purchase_id: purchaseId,
+              material_id: body.material_id || null,
+              item_name: body.item_name || null,
+              qty: body.qty,
+              unit_cost: body.unit_cost,
+            }),
           });
           if (!saveOk) return err('Gagal tambah item', 500, origin);
           await recalcTotal(env, purchaseId);
@@ -470,9 +482,12 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
           const guard = await requireDraftPurchase(env, purchaseId, 'Item purchase');
           if (guard.error) return err(guard.error[0], guard.error[1], origin);
           const body = await request.json();
+          const patchObj = { qty: body.qty, unit_cost: body.unit_cost };
+          if (body.material_id !== undefined) patchObj.material_id = body.material_id || null;
+          if (body.item_name !== undefined) patchObj.item_name = body.item_name || null;
           const { ok: upOk, data } = await sbFetch(env, `/purchase_items?id=eq.${subId}&purchase_id=eq.${purchaseId}`, {
             method: 'PATCH',
-            body: JSON.stringify({ qty: body.qty, unit_cost: body.unit_cost }),
+            body: JSON.stringify(patchObj),
           });
           if (!upOk) return err('Gagal update item', 500, origin);
           await recalcTotal(env, purchaseId);

@@ -43,6 +43,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleCalcLetterWidth,
     handleHr,
     handlePayroll,
+    handleTools,
   } = handlers;
 
   const hrMatch = path.match(/^\/hr\/(.+)$/);
@@ -189,6 +190,12 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const labelMatch = path.match(/^\/labels(?:\/([^/]+))?$/);
   if (labelMatch) return handleLabels(request, env, origin, null, labelMatch[1] || null, user);
+
+  const toolMatch = path.match(/^\/(tools|tool-loans|tool-maintenances)(?:\/([^/]+))?(?:\/([^/]+))?$/);
+  if (toolMatch && handleTools) {
+    const segments = [toolMatch[1], toolMatch[2], toolMatch[3]].filter(Boolean);
+    return handleTools(request, env, origin, segments, user);
+  }
 
   return null;
 }

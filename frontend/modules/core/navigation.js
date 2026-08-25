@@ -12,6 +12,7 @@
             keuangan: 'Keuangan',
             timeline: 'Timeline',
             pengadaan: 'Pengadaan',
+            tools: 'Inventaris Alat',
             absensi: 'Absensi',
             hr: 'HR & SDM',
             katalog: 'Katalog Publik',
@@ -26,6 +27,7 @@
             { perm: 'penjualan',   page: 'penjualan' },
             { perm: 'timeline',    page: 'timeline' },
             { perm: 'pengadaan',   page: 'pengadaan' },
+            { perm: 'tools',       page: 'tools' },
             { perm: 'keuangan',    page: 'keuangan' },
             { perm: 'pelanggan',   page: 'pelanggan' },
             { perm: 'database',    page: 'database' },
@@ -118,6 +120,9 @@
                 rHutang();
                 rPengSummary();
               });
+            }
+            if (p === 'tools') {
+              if (typeof initTools === 'function') initTools();
             }
             if (p === 'absensi') {
               loadAttendance();
