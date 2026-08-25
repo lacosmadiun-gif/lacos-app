@@ -2,6 +2,7 @@
 
           let _jurnalSrcFilter = '';
           let _coaList = [];
+          let FIN_JURNAL_ENTRIES = [];
 
           function initJurnalPeriod() {
             const f = document.getElementById('jurnal-from');
@@ -32,6 +33,7 @@
               // Backend sekarang membungkus hasilnya supaya bisa memberi tahu
               // kalau daftarnya terpotong. Bentuk array lama tetap diterima.
               const entries   = Array.isArray(data) ? data : (data?.entries || []);
+              FIN_JURNAL_ENTRIES = entries;
               const truncated = !Array.isArray(data) && !!data?.truncated;
               const limit     = (!Array.isArray(data) && data?.limit) || 0;
               el.innerHTML = (truncated ? rJurnalTruncWarning(limit) : '') + rJurnal(entries);

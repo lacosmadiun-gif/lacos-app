@@ -58,9 +58,14 @@
           }
 
           function _xlsPeriodeAktif() {
-            const from = document.getElementById('fin-from')?.value || '';
-            const to   = document.getElementById('fin-to')?.value || '';
+            let from = document.getElementById('fin-from')?.value || '';
+            let to   = document.getElementById('fin-to')?.value || '';
+            if (_finTab === 'jurnal') {
+              from = document.getElementById('jurnal-from')?.value || from;
+              to   = document.getElementById('jurnal-to')?.value || to;
+            }
             if (_finTab === 'neraca') return `Per ${_xlsTgl(to)}`;
+            if (!from && !to) return 'Semua Periode';
             return `Untuk periode ${_xlsTgl(from)} s/d ${_xlsTgl(to)}`;
           }
 
@@ -761,6 +766,87 @@
 
               _xlsTutup(ws, r, [6, 13, 8, 32, 18, 14, 18, 16, 16, 20], { filter: true, beku: true });
             },
+
+            jurnal(wb, periode) {
+              const entries = Array.isArray(FIN_JURNAL_ENTRIES) ? FIN_JURNAL_ENTRIES : [];
+              const _srcLabel = {
+                order_payment:        'Pembayaran',
+                order_done:           'Order Selesai',
+                order_ppn:            'PPN Keluaran',
+                order_pph:            'PPh 23',
+                order_vendor_jasa:    'Jasa Vendor',
+                order_material_audit: 'Audit Material',
+                purchase:             'Pembelian',
+                hutang_payment:       'Bayar Hutang',
+                transfer:             'Transfer',
+                opening_balance:      'Saldo Awal',
+                closing:              'Jurnal Penutup',
+                manual:               'Manual',
+              };
+
+              let totalDebit = 0;
+              let totalKredit = 0;
+              for (const je of entries) {
+                for (const l of (je.lines || [])) {
+                  totalDebit += _xlsNum(l.debit);
+                  totalKredit += _xlsNum(l.kredit);
+                }
+              }
+              const selisih = totalDebit - totalKredit;
+              const isBalanced = Math.abs(selisih) < 0.5;
+
+              const ws = _xlsSheetBaru(wb, 'Jurnal Umum', 8);
+              const KA = new Set([6, 7]);
+              let r = _xlsKop(ws, 'JURNAL UMUM (GENERAL JOURNAL)', periode);
+              r = _xlsKpi(ws, r, [
+                { label: 'TOTAL DEBIT', nilai: totalDebit },
+                { label: 'TOTAL KREDIT', nilai: totalKredit },
+                { label: 'STATUS', nilai: isBalanced ? 0 : selisih, tegas: isBalanced },
+                { label: 'JUMLAH ENTRI', nilai: entries.length },
+              ]);
+
+              r = _xlsKepalaTabel(ws, r, [
+                'NO. JURNAL', 'TANGGAL', 'SUMBER', 'KODE AKUN', 'NAMA AKUN',
+                'KETERANGAN / MEMO', 'DEBIT (Rp)', 'KREDIT (Rp)'
+              ], KA);
+
+              for (const je of entries) {
+                const lines = je.lines || [];
+                const tgl = String(je.tanggal || '').slice(0, 10);
+                const src = _srcLabel[je.source_type] || je.source_type || 'Manual';
+                const memo = je.memo || '';
+
+                lines.forEach((l, idx) => {
+                  const d = _xlsNum(l.debit);
+                  const k = _xlsNum(l.kredit);
+                  const isCredit = k > 0 && d === 0;
+
+                  r = _xlsBaris(ws, r, [
+                    idx === 0 ? (je.nomor || '-') : '',
+                    idx === 0 ? tgl : '',
+                    idx === 0 ? src : '',
+                    l.chart_of_accounts?.kode || '',
+                    l.chart_of_accounts?.nama || '',
+                    l.keterangan || (idx === 0 ? memo : ''),
+                    d > 0 ? d : null,
+                    k > 0 ? k : null,
+                  ], KA, 'item', { indent: isCredit ? 4 : 3 });
+                });
+
+                const rowObj = ws.getRow(r - 1);
+                for (let c = 1; c <= ws._nKolom; c++) {
+                  const cell = rowObj.getCell(c);
+                  cell.border = { ...cell.border, bottom: { style: 'thin', color: { argb: _XLS_WARNA.garis } } };
+                }
+              }
+
+              r = _xlsBaris(ws, r, [
+                'TOTAL', '', '', '', '', '',
+                totalDebit, totalKredit
+              ], KA, 'total');
+
+              _xlsTutup(ws, r, [18, 13, 15, 13, 28, 30, 16, 16], { filter: true, beku: true });
+            },
           };
 
           function _xlsBisaExport(tab) { return typeof _XLS_BUILDER[tab] === 'function'; }
@@ -792,6 +878,13 @@
               const to   = document.getElementById('fin-to')?.value;
               if (typeof loadPembukuan === 'function') {
                 try { await loadPembukuan(from, to); } catch {}
+              }
+            }
+            if (_finTab === 'jurnal' && (!FIN_JURNAL_ENTRIES || !FIN_JURNAL_ENTRIES.length)) {
+              const from = document.getElementById('jurnal-from')?.value;
+              const to   = document.getElementById('jurnal-to')?.value;
+              if (typeof loadJurnal === 'function') {
+                try { await loadJurnal(); } catch {}
               }
             }
 
