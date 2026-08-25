@@ -318,9 +318,41 @@
   color: var(--text);
 }
 
+.att-month-select,
 .att-map-select {
-  font-size: var(--fs-12);
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23888888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+  background-color: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--r-sm);
   height: 34px;
+  font-size: var(--fs-12);
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--dur-150);
+}
+
+.att-month-select:focus,
+.att-map-select:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.att-month-select option,
+.att-map-select option {
+  background-color: var(--card);
+  color: var(--text);
+  padding: var(--space-6) var(--space-10);
+}
+
+.att-map-select {
   min-width: 240px;
 }
 
@@ -369,4 +401,12 @@
 .att-foot {
   display: flex;
   justify-content: flex-end;
+}
+
+.att-modal-md {
+  max-width: 480px;
+}
+
+.att-modal-lg {
+  max-width: 560px;
 }

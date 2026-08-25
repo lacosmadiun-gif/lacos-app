@@ -4,6 +4,11 @@ let ATT_DATA = null;
 let _attSearchQuery = '';
 let _attStatusFilter = 'all';
 
+const _ATT_MONTHS = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
 function attToday() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -56,10 +61,29 @@ function attCloseBtn(modalId) {
 function initAttendanceFilters() {
   const today = attToday();
   const month = attMonth();
-  if (!document.getElementById('att-date')?.value) document.getElementById('att-date').value = today;
-  if (!document.getElementById('att-from')?.value) document.getElementById('att-from').value = today;
-  if (!document.getElementById('att-to')?.value) document.getElementById('att-to').value = today;
-  if (!document.getElementById('att-month')?.value) document.getElementById('att-month').value = month;
+
+  if (typeof dpSetVal === 'function') {
+    if (!document.getElementById('att-date')?.value) dpSetVal('att-date', today);
+    if (!document.getElementById('att-from')?.value) dpSetVal('att-from', today);
+    if (!document.getElementById('att-to')?.value) dpSetVal('att-to', today);
+  } else {
+    if (!document.getElementById('att-date')?.value) document.getElementById('att-date').value = today;
+    if (!document.getElementById('att-from')?.value) document.getElementById('att-from').value = today;
+    if (!document.getElementById('att-to')?.value) document.getElementById('att-to').value = today;
+  }
+
+  const mSelect = document.getElementById('att-month');
+  if (mSelect && !mSelect.options.length) {
+    const now = new Date();
+    const opts = [];
+    for (let i = 0; i < 18; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = `${_ATT_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+      opts.push(`<option value="${val}" ${val === month ? 'selected' : ''}>${label}</option>`);
+    }
+    mSelect.innerHTML = opts.join('');
+  }
 }
 
 function onAttendanceSearch(val) {
@@ -844,18 +868,56 @@ async function importZktecoXls(input) {
 
   if (!logs.length) return toast('Tidak ada data punch ditemukan di file', 'error');
 
-  const confirmed = confirm(`Ditemukan ${logs.length} record punch dari ${new Set(logs.map(l=>l.device_user_id)).size} karyawan.\n\nSimpan data absensi ke server?`);
-  if (!confirmed) return;
+  openImportConfirmModal(logs);
+}
 
+function openImportConfirmModal(logs) {
+  const uniqueUsers = new Set(logs.map(l => l.device_user_id)).size;
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">Konfirmasi Import Data Absensi</div>
+      ${attCloseBtn('m-att-confirm')}
+    </div>
+    <div class="att-modal-body">
+      <p class="u-mb12">Ditemukan <strong>${logs.length}</strong> record punch dari <strong>${uniqueUsers}</strong> personil pada file XLS ZKTeco.</p>
+      <div class="att-code-box">
+        <div>• Total Record: <strong class="u-accent">${logs.length} tap</strong></div>
+        <div>• Jumlah Karyawan: <strong class="u-text">${uniqueUsers} orang</strong></div>
+      </div>
+      <p class="u-t12 u-text3 u-mb16">Data yang sudah ada (duplikat) otomatis dilewati dan tidak akan disimpan ganda.</p>
+      <div class="att-foot">
+        <button type="button" class="btn btn-ghost u-mr8" onclick="cModal('m-att-confirm')">Batal</button>
+        <button type="button" class="btn btn-acc" onclick="executeImportZkteco(${JSON.stringify(logs).replace(/"/g, '&quot;')})">Simpan ke Server</button>
+      </div>
+    </div>
+  `;
+
+  let m = document.getElementById('m-att-confirm');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'm-att-confirm';
+    m.className = 'overlay';
+    document.body.appendChild(m);
+  }
+  m.innerHTML = `<div class="modal att-modal-md">${html}</div>`;
+  oModal('m-att-confirm');
+}
+
+async function executeImportZkteco(logs) {
+  cModal('m-att-confirm');
   toast(`Mengupload ${logs.length} record...`, 'info');
-  const res = await api('POST', '/attendance/import-xls', {
-    agent_device_id: 'zkteco-xls-import',
-    device_name: 'ZKTeco XLS Import',
-    logs,
-  });
-  if (!res) return;
-  toast(`Import berhasil: ${res.inserted} baru, ${res.duplicates} duplikat dari ${res.total} record`, 'success');
-  loadAttendance();
+  try {
+    const res = await api('POST', '/attendance/import-xls', {
+      agent_device_id: 'zkteco-xls-import',
+      device_name: 'ZKTeco XLS Import',
+      logs,
+    });
+    if (!res) return;
+    toast(`Import berhasil: ${res.inserted} baru, ${res.duplicates} duplikat dari ${res.total} record`, 'success');
+    loadAttendance();
+  } catch (e) {
+    toast(e.message || 'Gagal import file XLS', 'error');
+  }
 }
 
 // ── 10. MODAL: PANDUAN AGENT WI-FI ─────────────────────────────────────────
@@ -896,10 +958,11 @@ function showLocalAgentInfoModal() {
     m.className = 'overlay';
     document.body.appendChild(m);
   }
-  m.innerHTML = `<div class="modal" style="max-width:560px">${html}</div>`;
+  m.innerHTML = `<div class="modal att-modal-lg">${html}</div>`;
   oModal('m-agent-info');
 }
 
 window.showLocalAgentInfoModal = showLocalAgentInfoModal;
 window.onAttendanceSearch = onAttendanceSearch;
 window.setAttendanceStatusFilter = setAttendanceStatusFilter;
+window.executeImportZkteco = executeImportZkteco;
