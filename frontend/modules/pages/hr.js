@@ -917,14 +917,14 @@ async function openEmployeeModal(empId = null) {
               ${hrCsel('hr-emp-status', statusOpts, emp?.employment_status || 'permanent')}
             </div>
             <div>
-              <label class="lbl">Kuota Cuti (hari/tahun)</label>
+              <label class="lbl">Kuota Cuti (hari/thn)</label>
               <input type="number" id="hr-emp-quota" class="inp" min="0" value="${emp?.leave_quota ?? 12}">
             </div>
           </div>
           <div class="hr-form-grid">
             <div>
               <label class="lbl">Tanggal Masuk</label>
-              ${hrDpHtml('hr-emp-join', emp?.join_date, 'Pilih tanggal masuk')}
+              ${hrDpHtml('hr-emp-join', emp?.join_date, 'Pilih tgl masuk')}
             </div>
             <div>
               <label class="lbl">Kontrak Berakhir</label>
@@ -936,11 +936,11 @@ async function openEmployeeModal(empId = null) {
           <div class="hr-section">Gaji & Pembayaran</div>
           <div class="hr-form-grid">
             <div>
-              <label class="lbl">Gaji Pokok (Rp/bulan)</label>
+              <label class="lbl">Gaji Pokok (Rp/bln)</label>
               <input type="number" id="hr-emp-basic" class="inp" min="0" placeholder="0" value="${emp?.basic_salary ?? ''}" required>
             </div>
             <div>
-              <label class="lbl">Tunjangan (Rp/bulan)</label>
+              <label class="lbl">Tunjangan (Rp/bln)</label>
               <input type="number" id="hr-emp-allowance" class="inp" min="0" placeholder="0" value="${emp?.allowance ?? ''}">
             </div>
           </div>
@@ -970,8 +970,8 @@ async function openEmployeeModal(empId = null) {
       </div>
     </form>
   `;
-  createOrShowModal('m-hr-emp', html, 'max-width:800px');
-  dpInitFromEl('hr-emp-join', { ph: 'Pilih tanggal masuk' });
+  createOrShowModal('m-hr-emp', html, 'width:840px;max-width:95vw');
+  dpInitFromEl('hr-emp-join', { ph: 'Pilih tgl masuk' });
   dpInitFromEl('hr-emp-contract-end', { ph: 'Pilih akhir kontrak' });
 }
 
@@ -1514,7 +1514,7 @@ function payPayroll(id) {
 
 // ── UTIL ──────────────────────────────────────────────────────────────────
 
-function createOrShowModal(id, innerHtml, customStyle = 'max-width:520px') {
+function createOrShowModal(id, innerHtml, customStyle = 'width:520px;max-width:95vw') {
   let m = document.getElementById(id);
   if (!m) {
     m = document.createElement('div');
