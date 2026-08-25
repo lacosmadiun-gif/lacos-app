@@ -275,6 +275,10 @@
                 await loadFinPLComparative();
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
+              else if (_finTab === 'pendapatan-kategori') {
+                await loadFinPendapatanKategori(from, to);
+                body.innerHTML = '<div id="laporan-cont"></div>';
+              }
               else if (_finTab === 'rekonsiliasi') {
                 await loadFinInventoryReconciliation(_invReconAsOf || to);
                 body.innerHTML = '<div id="laporan-cont"></div>';
@@ -303,6 +307,7 @@
             else if (_finTab === 'trial-balance') rFinTrialBalance();
             else if (_finTab === 'general-ledger') rFinGeneralLedger();
             else if (_finTab === 'pl-comparative') rFinPLComparative();
+            else if (_finTab === 'pendapatan-kategori') rFinPendapatanKategori();
             else if (_finTab === 'rekonsiliasi') rFinInventoryReconciliation();
             else if (_finTab === 'close-period') rFinPeriodClosing();
           }

@@ -7330,6 +7330,76 @@
    sebagai utang: tiga atribut memaksa tiga !important, dan tidak ada
    jalan lain selama atributnya masih di sana.
    ══════════════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════════
+   PENDAPATAN PER KATEGORI  (.pk-*)
+   ══════════════════════════════════════════════════════════════════
+
+   Laporan ini punya komponennya sendiri, BUKAN atribut `style=`, karena
+   anggaran ratchet inline sudah mentok di batas (601 / 1470). Menambah
+   satu inline saja membuat `css-debt.js` exit 1 dan memblokir commit.
+
+   Strukturnya dua tingkat: bucket = akun COA (4-1003/1004/1005), rincian
+   = dimensi journal_lines.kategori di dalam bucket produk. Bar-nya
+   proporsional terhadap TOTAL seluruh pendapatan, bukan terhadap bucket,
+   supaya panjang bar bisa dibandingkan lintas bucket.
+
+   Mobile-first: base = kolom sempit, ditingkatkan dengan min-width.
+   ══════════════════════════════════════════════════════════════════ */
+
+.pk-bucket { border-bottom: 1px solid var(--border); padding: 14px 16px; }
+.pk-bucket:last-child { border-bottom: 0; }
+
+.pk-hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pk-kode {
+  font-family: var(--mono); font-size: 11px; color: var(--text3);
+  flex-shrink: 0;
+}
+.pk-nama { font-size: 13px; font-weight: 700; }
+.pk-total {
+  margin-left: auto; font-size: 14px; font-weight: 700;
+  color: var(--success-bright); font-variant-numeric: tabular-nums;
+}
+.pk-pct { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
+
+.pk-rows { margin-top: 10px; display: flex; flex-direction: column; gap: 7px; }
+
+/* Base sempit: satu kolom — label, bar, lalu angka bertumpuk.
+   Sengaja 1 kolom, bukan `1fr auto`: tidak ada yang menempati kolom kedua di
+   lebar ini, dan kolom hantu selebar 0px cuma menyesatkan saat CSS ini dibaca. */
+.pk-row { display: grid; grid-template-columns: 1fr; gap: 2px 8px; align-items: center; }
+.pk-label {
+  font-size: 12px; color: var(--text2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pk-val {
+  font-size: 12px; font-weight: 600; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pk-bar {
+  grid-column: 1 / -1;
+  height: 6px; border-radius: 3px;
+  background: var(--card2); overflow: hidden;
+}
+.pk-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+
+/* Kategori yang belum dirapikan di master produk — ditandai, bukan disembunyikan. */
+.pk-row.is-belum .pk-label { color: var(--warning); }
+.pk-row.is-belum .pk-bar-fill { background: var(--warning); }
+
+.pk-empty { padding: 28px 16px; text-align: center; color: var(--text3); font-size: 12px; }
+
+.pk-note {
+  padding: 10px 16px 14px; font-size: 11px; color: var(--text3);
+  border-top: 1px solid var(--border);
+}
+
+/* Cukup lebar: label, bar, dan angka sebaris. */
+@media (min-width: 560px) {
+  .pk-row { grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) auto; gap: 10px; }
+  .pk-bar { grid-column: auto; }
+  .pk-val { min-width: 96px; }
+}
 /* ── MODUL HR & PAYROLL (DESIGN SYSTEM EXTENSION) ── */
 #hr-tabs .ord-tab {
   white-space: nowrap;

@@ -99,6 +99,7 @@
       'pages/finance-pl-comparative.js',
       'pages/finance-period-closing.js',
       'pages/finance-inventory-reconciliation.js',
+      'pages/finance-pendapatan-kategori.js',
       'pages/finance-keuangan.js',
       'pages/finance-jurnal-coa.js',
       'pages/finance-laporan.js',
