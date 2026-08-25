@@ -92,66 +92,70 @@
           }
 
           function _xlsKop(ws, judul, periode) {
-            // Pita aksen tipis di paling atas — pengganti logo, memberi identitas
-            // warna tanpa perlu menyisipkan gambar.
-            ws.getRow(1).height = 6;
+            // Kop sengaja DIPADATKAN. Excel hanya bisa membekukan baris dari atas,
+            // jadi tiap baris di sini menambah tinggi area beku — versi sebelumnya
+            // memakai 9 baris dan membuat area beku jadi 14 baris, memakan hampir
+            // seluruh layar. Satuan rupiah dipindah ke judul kolom ("JUMLAH (Rp)")
+            // supaya tidak perlu barisnya sendiri.
+            ws.getRow(1).height = 5;
             for (let c = 1; c <= ws._nKolom; c++) ws.getRow(1).getCell(c).fill = _xlsIsi(_XLS_WARNA.brand);
 
-            _xlsGabung(ws, 2, _XLS_PERUSAHAAN.nama, { size: 16, bold: true });
-            _xlsGabung(ws, 3, _XLS_PERUSAHAAN.alamat, { size: 9, color: { argb: _XLS_WARNA.redup } });
-            _xlsGabung(ws, 4, _XLS_PERUSAHAAN.kontak, { size: 9, color: { argb: _XLS_WARNA.redup } });
+            _xlsGabung(ws, 2, _XLS_PERUSAHAAN.nama, { size: 15, bold: true });
+            _xlsGabung(ws, 3, `${_XLS_PERUSAHAAN.alamat}   |   ${_XLS_PERUSAHAAN.kontak}`,
+              { size: 8, color: { argb: _XLS_WARNA.redup } });
 
-            const jd = _xlsGabung(ws, 6, judul, { size: 13, bold: true, color: { argb: _XLS_WARNA.kepala } });
+            const jd = _xlsGabung(ws, 4, judul, { size: 13, bold: true, color: { argb: _XLS_WARNA.kepala } });
             jd.border = { bottom: { style: 'medium', color: { argb: _XLS_WARNA.brand } } };
-            ws.getRow(6).height = 22;
+            ws.getRow(4).height = 21;
 
-            _xlsGabung(ws, 7, periode, { size: 10, color: { argb: _XLS_WARNA.redup } });
-            // Satuan wajib disebut di laporan keuangan — pembaca harus tahu
-            // angkanya rupiah penuh, bukan ribuan atau jutaan.
-            _xlsGabung(ws, 8, '(dalam Rupiah)', { size: 9, italic: true, color: { argb: _XLS_WARNA.redup } }, 'right');
-            return 10;
+            _xlsGabung(ws, 5, periode, { size: 9, color: { argb: _XLS_WARNA.redup } });
+            return 7;
           }
 
-          // Papan ringkasan 2x2. Angka besar yang langsung terbaca tanpa harus
-          // menelusuri tabel — ini yang pertama dicari owner saat membuka file.
+          // Papan ringkasan. Ditata SEBARIS penuh (bukan 2x2 seperti sebelumnya)
+          // supaya hanya makan 2 baris — lihat alasan pemadatan di _xlsKop.
+          // Kolom dibagi rata; sisa pembagian dilempar ke kotak terakhir.
           function _xlsKpi(ws, barisKe, kotak) {
-            const tengah = Math.ceil(ws._nKolom / 2);
-            const rentang = [
-              [`A`, _xlsHuruf(tengah)],
-              [_xlsHuruf(tengah + 1), _xlsHuruf(ws._nKolom)],
-            ];
-            let r = barisKe;
-            for (let i = 0; i < kotak.length; i += 2) {
-              const pasangan = kotak.slice(i, i + 2);
-              ws.getRow(r).height = 15;
-              ws.getRow(r + 1).height = 22;
-              pasangan.forEach((k, j) => {
-                const [c1, c2] = rentang[j];
-                ws.mergeCells(`${c1}${r}:${c2}${r}`);
-                ws.mergeCells(`${c1}${r + 1}:${c2}${r + 1}`);
+            const n = kotak.length;
+            const lebarDasar = Math.floor(ws._nKolom / n);
+            let mulai = 1;
+            const rentang = kotak.map((_, i) => {
+              const lebar = (i === n - 1) ? (ws._nKolom - mulai + 1) : Math.max(1, lebarDasar);
+              const r = [_xlsHuruf(mulai), _xlsHuruf(Math.min(ws._nKolom, mulai + lebar - 1))];
+              mulai += lebar;
+              return r;
+            });
 
-                const lbl = ws.getCell(`${c1}${r}`);
-                lbl.value = k.label;
-                lbl.font = _xlsFont({ size: 9, bold: true, color: { argb: _XLS_WARNA.redup } });
-                lbl.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
-                lbl.fill = _xlsIsi(_XLS_WARNA.kpiBg);
-                lbl.border = { top: { style: 'thin', color: { argb: _XLS_WARNA.garis } } };
+            const rLbl = barisKe, rVal = barisKe + 1;
+            ws.getRow(rLbl).height = 14;
+            ws.getRow(rVal).height = 21;
 
-                const val = ws.getCell(`${c1}${r + 1}`);
-                val.value = k.nilai;
-                val.numFmt = k.pct ? _XLS_FMT_PCT : _XLS_FMT;
-                val.font = _xlsFont({
-                  size: 14, bold: true,
-                  color: { argb: k.nilai < 0 ? _XLS_WARNA.negatif
-                                 : (k.tegas ? _XLS_WARNA.positif : _XLS_WARNA.tinta) },
-                });
-                val.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
-                val.fill = _xlsIsi(_XLS_WARNA.kpiBg);
-                val.border = { bottom: { style: 'thin', color: { argb: _XLS_WARNA.garis } } };
+            kotak.forEach((k, j) => {
+              const [c1, c2] = rentang[j];
+              if (c1 !== c2) {
+                ws.mergeCells(`${c1}${rLbl}:${c2}${rLbl}`);
+                ws.mergeCells(`${c1}${rVal}:${c2}${rVal}`);
+              }
+              const lbl = ws.getCell(`${c1}${rLbl}`);
+              lbl.value = k.label;
+              lbl.font = _xlsFont({ size: 8, bold: true, color: { argb: _XLS_WARNA.redup } });
+              lbl.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+              lbl.fill = _xlsIsi(_XLS_WARNA.kpiBg);
+              lbl.border = { top: { style: 'thin', color: { argb: _XLS_WARNA.garis } } };
+
+              const val = ws.getCell(`${c1}${rVal}`);
+              val.value = k.nilai;
+              val.numFmt = k.pct ? _XLS_FMT_PCT : _XLS_FMT;
+              val.font = _xlsFont({
+                size: 13, bold: true,
+                color: { argb: k.nilai < 0 ? _XLS_WARNA.negatif
+                               : (k.tegas ? _XLS_WARNA.positif : _XLS_WARNA.tinta) },
               });
-              r += 2;
-            }
-            return r + 1;
+              val.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+              val.fill = _xlsIsi(_XLS_WARNA.kpiBg);
+              val.border = { bottom: { style: 'thin', color: { argb: _XLS_WARNA.garis } } };
+            });
+            return rVal + 2;
           }
 
           function _xlsKepalaTabel(ws, barisKe, kolom, kolomAngka) {
@@ -250,8 +254,15 @@
 
             lebar.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
+            // Excel hanya bisa membekukan baris DARI ATAS, jadi membekukan baris
+            // judul tabel otomatis ikut membekukan kop + papan KPI di atasnya.
+            // Karena itu freeze hanya dipasang pada laporan berbentuk DAFTAR yang
+            // memang panjang; laporan berbentuk statement (Laba Rugi, Neraca)
+            // muat dalam satu layar dan tidak perlu dibekukan sama sekali.
             const beku = ws._kepalaBaris;
-            ws.views = [{ showGridLines: false, state: 'frozen', ySplit: beku }];
+            ws.views = o.beku
+              ? [{ showGridLines: false, state: 'frozen', ySplit: beku }]
+              : [{ showGridLines: false }];
 
             if (o.filter && beku) {
               ws.autoFilter = { from: { row: beku, column: 1 },
@@ -265,6 +276,8 @@
               fitToPage: true, fitToWidth: 1, fitToHeight: 0,
               horizontalCentered: true,
               margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+              // Selalu dipasang: ini pengulangan judul saat DICETAK, tidak ada
+              // hubungannya dengan freeze di layar.
               printTitlesRow: beku ? `${beku}:${beku}` : undefined,
             };
             ws.headerFooter = {
@@ -283,8 +296,13 @@
               const hpp = breakdown.filter(b => b.kode === '5-1001' || b.kode === '5-1002');
               const ops = breakdown.filter(b => b.kode !== '5-1001' && b.kode !== '5-1002');
 
+              // `pendapatanBreakdown` dikirim endpoint /finance/pl (lihat engine.ts
+              // baris 305) tapi sebelumnya tidak pernah dipakai — itu sebabnya
+              // bagian Pendapatan cuma satu baris total tanpa rincian sama sekali.
+              const pend = d.pendapatanBreakdown || [];
+
               const jml = (rows) => rows.reduce((t, b) => t + _xlsNum(b.nilai), 0);
-              const pendapatan = _xlsNum(d.pendapatan);
+              const pendapatan = pend.length ? jml(pend) : _xlsNum(d.pendapatan);
               const totalHpp   = hpp.length ? jml(hpp) : _xlsNum(d.bebanHPP);
               const totalOps   = ops.length ? jml(ops) : _xlsNum(d.bebanLain);
               const labaKotor  = pendapatan - totalHpp;
@@ -302,10 +320,13 @@
               ]);
               // Kolom % memberi analisis vertikal — tiap pos relatif terhadap
               // pendapatan. Ini yang membedakan laporan manajemen dari daftar angka.
-              r = _xlsKepalaTabel(ws, r, ['KODE', 'URAIAN', 'JUMLAH', '% PENDAPATAN'], KA);
+              r = _xlsKepalaTabel(ws, r, ['KODE', 'URAIAN', 'JUMLAH (Rp)', '% PENDAPATAN'], KA);
               const P = { pctKolom: 3, indent: 1 };
 
               r = _xlsBaris(ws, r, ['', 'PENDAPATAN', null, null], KA, 'seksi', P);
+              for (const b of pend) {
+                r = _xlsBaris(ws, r, [b.kode || '', b.nama || '', _xlsNum(b.nilai), pct(_xlsNum(b.nilai))], KA, 'item', P);
+              }
               r = _xlsBaris(ws, r, ['', 'Total Pendapatan', pendapatan, pct(pendapatan)], KA, 'subtotal', P);
 
               r = _xlsBaris(ws, r, ['', 'HARGA POKOK PENJUALAN', null, null], KA, 'seksi', P);
@@ -322,7 +343,7 @@
               r = _xlsBaris(ws, r, ['', 'Total Beban Operasional', totalOps, pct(totalOps)], KA, 'subtotal', P);
               r = _xlsBaris(ws, r, ['', 'LABA BERSIH', labaBersih, pct(labaBersih)], KA, 'total', P);
 
-              _xlsTutup(ws, r, [12, 44, 20, 15]);
+              _xlsTutup(ws, r, [12, 44, 20, 15]);   // statement: tanpa freeze
             },
 
             'pendapatan-kategori'(wb, periode) {
@@ -342,7 +363,7 @@
                 { label: 'KONTRIBUSI TERBESAR', nilai: total ? _xlsNum(terbesar?.total) / total : 0, pct: true },
               ]);
 
-              r = _xlsKepalaTabel(ws, r, ['KODE', 'URAIAN', 'JUMLAH', '% TOTAL'], KA);
+              r = _xlsKepalaTabel(ws, r, ['KODE', 'URAIAN', 'JUMLAH (Rp)', '% TOTAL'], KA);
               const P = { pctKolom: 3, indent: 1 };
               const rMulai = r;
 
@@ -369,7 +390,7 @@
 
               // Bar di kolom % supaya proporsi antar kategori langsung terbaca.
               _xlsBarData(ws, `D${rMulai}:D${r - 2}`);
-              _xlsTutup(ws, r, [12, 40, 20, 16]);
+              _xlsTutup(ws, r, [12, 40, 20, 16], { beku: true });
             },
 
             'pl-orders'(wb, periode) {
@@ -384,7 +405,7 @@
                 { label: 'MARGIN RATA-RATA', nilai: _xlsNum(d.avgMarginPct) / 100, pct: true },
               ]);
               r = _xlsKepalaTabel(ws, r,
-                ['NO. ORDER', 'PELANGGAN', 'SELESAI', 'PENDAPATAN', 'HPP', 'LABA KOTOR', 'MARGIN'], KA);
+                ['NO. ORDER', 'PELANGGAN', 'SELESAI', 'PENDAPATAN (Rp)', 'HPP (Rp)', 'LABA KOTOR (Rp)', 'MARGIN'], KA);
               const P = { pctKolom: 6 };
               const rMulai = r;
 
@@ -402,7 +423,7 @@
                 _xlsNum(d.avgMarginPct) / 100], KA, 'total', P);
 
               _xlsBarData(ws, `F${rMulai}:F${r - 2}`);
-              _xlsTutup(ws, r, [18, 30, 13, 18, 16, 18, 12], { filter: true });
+              _xlsTutup(ws, r, [18, 30, 13, 18, 16, 18, 12], { filter: true, beku: true });
             },
 
             cashflow(wb, periode) {
@@ -417,7 +438,7 @@
                 { label: 'JUMLAH PERIODE', nilai: (d.months || []).length },
               ]);
               r = _xlsKepalaTabel(ws, r,
-                ['PERIODE', 'KAS MASUK', 'KAS KELUAR', 'ARUS KAS BERSIH', 'SALDO KUMULATIF'], KA);
+                ['PERIODE', 'KAS MASUK (Rp)', 'KAS KELUAR (Rp)', 'ARUS KAS BERSIH (Rp)', 'SALDO KUMULATIF (Rp)'], KA);
 
               for (const m of (d.months || [])) {
                 r = _xlsBaris(ws, r, [
@@ -429,7 +450,7 @@
               r = _xlsBaris(ws, r, ['TOTAL', _xlsNum(d.totalInflow), _xlsNum(d.totalOutflow),
                 _xlsNum(d.totalNet), null], KA, 'total');
 
-              _xlsTutup(ws, r, [20, 18, 18, 20, 22]);
+              _xlsTutup(ws, r, [20, 18, 18, 20, 22], { beku: true });
             },
 
             neraca(wb, periode) {
@@ -442,7 +463,7 @@
                 { label: 'TOTAL ASET', nilai: _xlsNum(d.total_aset), tegas: true },
                 { label: 'TOTAL LIABILITAS + EKUITAS', nilai: _xlsNum(d.total_liabilitas_ekuitas) },
               ]);
-              r = _xlsKepalaTabel(ws, r, ['KODE', 'URAIAN', 'JUMLAH'], KA);
+              r = _xlsKepalaTabel(ws, r, ['KODE', 'URAIAN', 'JUMLAH (Rp)'], KA);
               const P = { indent: 1 };
 
               const seksi = (judul, rows, labelTotal, totalVal) => {
@@ -478,7 +499,7 @@
                   _xlsFont({ bold: true, color: { argb: _XLS_WARNA.negatif } });
               }
 
-              _xlsTutup(ws, r, [12, 46, 22]);
+              _xlsTutup(ws, r, [12, 46, 22]);   // statement: tanpa freeze
             },
 
             'trial-balance'(wb, periode) {
@@ -499,7 +520,7 @@
                 { label: 'JUMLAH AKUN', nilai: rows.length },
                 { label: 'SELISIH', nilai: totD - totK, tegas: totD === totK },
               ]);
-              r = _xlsKepalaTabel(ws, r, ['KODE', 'NAMA AKUN', 'TIPE', 'DEBIT', 'KREDIT'], KA);
+              r = _xlsKepalaTabel(ws, r, ['KODE', 'NAMA AKUN', 'TIPE', 'DEBIT (Rp)', 'KREDIT (Rp)'], KA);
 
               for (const x of rows) {
                 r = _xlsBaris(ws, r, [
@@ -509,7 +530,7 @@
               }
               r = _xlsBaris(ws, r, ['', 'TOTAL', '', totD, totK], KA, 'total');
 
-              _xlsTutup(ws, r, [12, 40, 14, 18, 18], { filter: true });
+              _xlsTutup(ws, r, [12, 40, 14, 18, 18], { filter: true, beku: true });
             },
           };
 
