@@ -144,7 +144,10 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify(payload),
         });
-        if (!o) return err('Gagal buat profil karyawan', status || 500, origin);
+        if (!o) {
+          const msg = data?.message || data?.hint || data?.details || 'Gagal buat profil karyawan';
+          return err(msg, status || 500, origin);
+        }
         const resEmp = Array.isArray(data) ? data[0] : data;
         return respond(normalizeEmp(resEmp), 201, origin);
       }
@@ -172,7 +175,10 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify(patch),
         });
-        if (!o) return err('Gagal update profil karyawan', status || 500, origin);
+        if (!o) {
+          const msg = data?.message || data?.hint || data?.details || 'Gagal update profil karyawan';
+          return err(msg, status || 500, origin);
+        }
         return ok(Array.isArray(data) ? data[0] : data, origin);
       }
     }

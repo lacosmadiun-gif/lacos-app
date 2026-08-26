@@ -1,8 +1,11 @@
-﻿-- Migration: Allow Employee Profiles Without App User Account
+-- Migration: Allow Employee Profiles Without App User Account
 -- Description: Add nama column to employee_profiles, make user_id optional, backfill existing names
 
 ALTER TABLE public.employee_profiles
   ADD COLUMN IF NOT EXISTS nama TEXT;
+
+ALTER TABLE public.employee_profiles
+  ALTER COLUMN user_id DROP NOT NULL;
 
 -- Backfill existing names from app_users
 UPDATE public.employee_profiles e
