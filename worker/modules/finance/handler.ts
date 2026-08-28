@@ -544,6 +544,15 @@ export function createFinanceHandler({
       return ok(buildTrialBalance(period, summaries), origin);
     }
 
+    // ── Payment Order ID Lookup: ambil order_id dari payment_id ──
+    // GET /finance/payment-order-id/:paymentId
+    if (sub0 === 'payment-order-id' && sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const { data } = await sbFetch(env, `/order_payments?id=eq.${sub1}&select=order_id&limit=1`);
+      const orderId = Array.isArray(data) ? data[0]?.order_id : (data as { order_id?: string })?.order_id;
+      return ok({ order_id: orderId || null }, origin);
+    }
+
     // ── Order Journal Trail (Gap #6): semua jurnal terkait satu order ──────────
     // GET /finance/order/:orderId/journal-trail
     if (sub0 === 'order' && sub1 && sub2 === 'journal-trail') {

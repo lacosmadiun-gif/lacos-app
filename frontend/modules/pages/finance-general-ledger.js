@@ -298,7 +298,7 @@
 
             const footerEl = document.getElementById('gl-je-footer');
             const ctaAttr = meta.cta
-              ? `data-je-src-type="${esc(je.source_type)}" data-je-src-id="${esc(je.source_id || '')}"`
+              ? `data-je-src-type="${esc(je.source_type)}" data-je-src-id="${esc(je.source_id || '')}" data-je-memo="${esc(je.memo || '')}"`
               : '';
             footerEl.innerHTML = `
               <button class="btn btn-sm" onclick="cModal('mo-gl-je')"
@@ -307,7 +307,7 @@
               </button>
               ${meta.cta ? `
               <button class="btn btn-sm" ${ctaAttr}
-                      onclick="glJeOpenSource(this.dataset.jeSrcType, this.dataset.jeSrcId)"
+                      onclick="glJeOpenSource(this.dataset.jeSrcType, this.dataset.jeSrcId, this.dataset.jeMemo)"
                       style="background:var(--blue);color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;border:none;">
                 ${esc(meta.cta)}
               </button>` : ''}`;
@@ -323,7 +323,7 @@
             toast('Gagal memuat detail jurnal', 'error');
           }
 
-          async function glJeOpenSource(sourceType, sourceId) {
+          async function glJeOpenSource(sourceType, sourceId, memo = '') {
             cModal('mo-gl-je');
             const ORDER_TYPES = ['order_done', 'order_ppn', 'order_pph', 'order_material_audit'];
             if (ORDER_TYPES.includes(sourceType)) {
@@ -331,11 +331,30 @@
               return;
             }
             if (sourceType === 'order_payment') {
+              let orderId = null;
               try {
-                const pay = await api('GET', `/order_payments?id=eq.${sourceId}&select=order_id&limit=1`);
-                const orderId = Array.isArray(pay) ? pay[0]?.order_id : pay?.order_id;
-                if (orderId) { await openOrd(orderId); return; }
+                const res = await api('GET', `/finance/payment-order-id/${sourceId}`);
+                if (res?.order_id) orderId = res.order_id;
               } catch { /* fall through */ }
+
+              if (!orderId && memo) {
+                const match = memo.match(/(?:INV|ORD)[A-Z0-9-]+/i);
+                if (match) {
+                  const nomor = match[0];
+                  const local = (ORDERS || []).find(o => o.nomor_order?.toLowerCase() === nomor.toLowerCase());
+                  if (local?.id) {
+                    orderId = local.id;
+                  } else {
+                    try {
+                      const fetched = await api('GET', `/orders?nomor_order=eq.${encodeURIComponent(nomor)}&select=id&limit=1`);
+                      if (Array.isArray(fetched) && fetched[0]?.id) orderId = fetched[0].id;
+                      else if (fetched?.id) orderId = fetched.id;
+                    } catch { /* fall through */ }
+                  }
+                }
+              }
+
+              if (orderId) { await openOrd(orderId); return; }
               toast('Tidak bisa menemukan order untuk pembayaran ini', 'warn');
               return;
             }
