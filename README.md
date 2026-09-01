@@ -36,7 +36,8 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 |---|---|
 | Landing | `https://lacosindonesia.com` |
 | Landing Pages project | `lacos-landing` |
-| Desktop webapp | `https://app.lacosindonesia.com` |
+| Desktop webapp (canonical) | `https://app.lacosindonesia.com` |
+| Desktop webapp (Pages domain) | `https://database-app-csk-dt8.pages.dev` |
 | Webapp Pages project | `database-app-csk` |
 | Worker | `https://db-app-worker.lacosmadiun.workers.dev` |
 | Supabase | `bliujbwzqyhiedqmcdnl.supabase.co` |

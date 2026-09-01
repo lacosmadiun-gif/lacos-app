@@ -490,7 +490,8 @@ Lewati sekali kalau perlu: `SKIP_CSS_DEBT=1 git commit ...`
 ## URLs
 | | URL |
 |---|---|
-| Webapp | https://database-app-csk-dt8.pages.dev |
+| Webapp (kanonik) | https://app.lacosindonesia.com |
+| Webapp (domain Pages) | https://database-app-csk-dt8.pages.dev |
 | Landing | https://lacosindonesia.com |
 | Worker | https://db-app-worker.lacosmadiun.workers.dev |
 | Supabase | https://bliujbwzqyhiedqmcdnl.supabase.co |
