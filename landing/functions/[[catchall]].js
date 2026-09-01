@@ -13,7 +13,7 @@ const BASE       = 'https://lacosindonesia.com';
 // Yang ditambahkan di bawah ini khusus AI live-fetch/search agent (dipanggil
 // saat user nanya AI assistant buat baca/ringkas halaman ini secara langsung)
 // — beda dari training crawler, dan justru perlu dikasih HTML lengkap.
-const BOT_RE = /googlebot|google-inspectiontool|google-extended|bingbot|yandexbot|duckduckbot|slurp|baiduspider|facebookexternalhit|twitterbot|rogerbot|linkedinbot|embedly|quora.link.preview|showyoubot|outbrain|pinterest|slackbot|vkshare|w3c_validator|whatsapp|telegrambot|applebot|msnbot|ia_archiver|chatgpt-user|oai-searchbot|perplexitybot|perplexity-user|claude-user|claude-searchbot/i;
+const BOT_RE = /googlebot|google-inspectiontool|google-extended|bingbot|yandexbot|duckduckbot|slurp|baiduspider|facebookexternalhit|twitterbot|rogerbot|semrushbot|linkedinbot|embedly|quora.link.preview|showyoubot|outbrain|pinterest|slackbot|vkshare|w3c_validator|whatsapp|telegrambot|applebot|msnbot|ia_archiver|chatgpt-user|oai-searchbot|perplexitybot|perplexity-user|claude-user|claude-searchbot/i;
 
 function isBot(ua) { return BOT_RE.test(ua || ''); }
 
@@ -755,9 +755,22 @@ export async function onRequest({ request, env }) {
     return serveSitemap();
   }
 
-  // Static assets → serve langsung dari ASSETS
+  // Static assets → serve langsung dari ASSETS.
+  //
+  // Kalau filenya tidak ada, CF Pages diam-diam jatuh ke fallback SPA: mengirim
+  // index.html dengan status 200, bukan 404. Akibatnya SEMUA path karangan
+  // berekstensi statis (/ngawur.txt, /apa-saja.json) tampak sebagai halaman
+  // valid berisi duplikat homepage — jumlahnya tak terbatas dan memakan crawl
+  // budget, padahal 16 halaman asli masih antre belum pernah di-crawl.
+  //
+  // Dideteksi lewat Content-Type: tidak ada satu pun ekstensi di daftar ini yang
+  // sah menghasilkan text/html, jadi html = pasti fallback.
   if (/\.(js|css|png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|otf|map|txt|json|xml)$/i.test(path)) {
-    return env.ASSETS.fetch(request);
+    const assetRes = await env.ASSETS.fetch(request);
+    if ((assetRes.headers.get('Content-Type') || '').includes('text/html')) {
+      return notFoundResponse();
+    }
+    return assetRes;
   }
 
   if (!isKnownRoute(path)) {
