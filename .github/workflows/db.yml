@@ -1,0 +1,38 @@
+# Penjaga migrasi DB.
+#
+# KENAPA INI ADA: riwayat migrasi terbukti bisa berbohong. Migrasi
+# 20260825150000_create_tools_and_equipment_module merujuk `public.employees`
+# dan `public.users` — keduanya tidak pernah ada. Migrasinya gagal, tapi
+# `supabase_migrations.schema_migrations` terlanjur mencatatnya sukses.
+# Akibatnya modul Perkakas rusak diam-diam di produksi, dan baru ketahuan
+# berminggu-minggu kemudian lewat error yang sama sekali tidak berhubungan
+# (POST /purchases 500).
+#
+# Salah ketik nama tabel bisa dibuktikan salah TANPA database: baca seluruh
+# riwayat migrasi, lalu tanyakan "tabel ini pernah dibuat atau tidak?".
+# Itulah yang dikerjakan gate ini.
+
+name: DB
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**', 'scripts/migration-gate*', '.github/workflows/db.yml']
+  pull_request:
+    paths: ['supabase/migrations/**', 'scripts/migration-gate*', '.github/workflows/db.yml']
+  workflow_dispatch:
+
+jobs:
+  migrasi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Tanpa dependensi apa pun — skripnya sengaja hanya memakai modul bawaan
+      # Node, supaya gate ini tidak bisa gagal karena urusan npm.
+      - name: Penjaga migrasi
+        run: node scripts/migration-gate.js

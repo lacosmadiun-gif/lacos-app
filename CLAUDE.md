@@ -208,6 +208,38 @@ Wajib menyertai tiap migrasi yang mengubah data:
 Sesudah deploy, cek `postgres_logs` untuk constraint violation. Jangan menunggu
 user melapor.
 
+### Penjaga migrasi (otomatis)
+
+```bash
+node scripts/migration-gate.js
+```
+
+Jalan sendiri di CI (`.github/workflows/db.yml`) untuk tiap PR dan push yang
+menyentuh `supabase/migrations/**`, dan ikut di git hook pre-commit kalau
+hook-nya sudah dinyalakan.
+
+Yang diperiksa, semuanya tanpa menyentuh database:
+
+| Penjaga | Menangkap |
+|---|---|
+| `REFERENCES` ke tabel yang tidak pernah dibuat | `public.employees` / `public.users` — insiden modul Perkakas |
+| `ALTER TABLE` pada tabel yang tidak pernah dibuat | salah ketik nama tabel yang sama, jalur berbeda |
+| penamaan & timestamp bentrok | dua migrasi berstempel sama → urutan penerapannya jadi kebetulan |
+
+Nama tabel yang benar dan sering salah: **`employee_profiles`** (bukan
+`employees`), **`app_users`** (bukan `users`).
+
+Tabel yang memang lahir di luar riwayat migrasi didaftarkan di
+`scripts/migration-gate-baseline.json`. Daftarnya sekarang **kosong**, dan
+sebaiknya tetap begitu — tiap entri di situ adalah bagian skema yang tidak bisa
+dibangun ulang dari repo.
+
+**Yang gate ini TIDAK buktikan:** bahwa database produksi sungguh mencerminkan
+file-file ini. Ia memeriksa file terhadap file. Migrasi yang tercatat sukses
+padahal tidak pernah jalan tetap tak terlihat kalau isinya sendiri masuk akal —
+untuk itu perlu gate kedua yang menyambung ke DB dan membandingkan objek nyata
+dengan yang dijanjikan file.
+
 ### Procedure Umum
 
 ```powershell

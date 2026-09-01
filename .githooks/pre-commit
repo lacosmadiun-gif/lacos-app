@@ -24,3 +24,14 @@ node frontend/tools/css-debt.js || {
   echo "Lewati sekali dengan: SKIP_CSS_DEBT=1 git commit ..."
   exit 1
 }
+
+# Penjaga migrasi DB — nama tabel yang tidak pernah ada.
+#
+# Ini yang paling murah dijalankan lebih awal: migrasi yang salah nama tabel
+# akan gagal saat apply, tapi riwayatnya bisa terlanjur tercatat sukses dan
+# kerusakannya baru muncul berminggu-minggu kemudian.
+node scripts/migration-gate.js || {
+  echo ""
+  echo "Commit dibatalkan oleh penjaga migrasi."
+  exit 1
+}
