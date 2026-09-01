@@ -261,9 +261,9 @@ Setiap PR yang menyentuh `worker/**` juga wajib lolos gate bundle. Ini yang
 menangkap import salah / syntax error sebelum masuk main — sebelumnya tidak ada
 yang memeriksa worker sampai kebetulan ada yang menjalankan deploy.
 
-Dua secret repo wajib ada (Settings → Secrets → Actions):
-`CLOUDFLARE_API_TOKEN` (permission *Edit Cloudflare Workers*) dan
-`CLOUDFLARE_ACCOUNT_ID`.
+Satu secret repo wajib ada (Settings → Secrets → Actions):
+`CLOUDFLARE_API_TOKEN` (permission *Edit Cloudflare Workers*). Account ID TIDAK jadi
+secret — dia bukan kredensial dan sudah ditulis di `wrangler.toml`.
 
 Versi wrangler **dipin** di `env.WRANGLER_VERSION` workflow, disamakan dengan lokal
 (4.87.0). Jangan diganti `latest` — itu membuat versi build berubah sendiri di hari

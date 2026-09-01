@@ -1,4 +1,10 @@
 name = "db-app-worker"
+# Account ID bukan kredensial — dia tampil terbuka di URL dashboard. Ditulis di
+# sini, bukan sebagai secret CI, supaya deploy dari laptop dan dari GitHub
+# Actions menuju akun yang sama tanpa bergantung konfigurasi mesin. Sebagai
+# secret, satu newline ikut ter-paste sudah cukup membuat deploy gagal dengan
+# pesan yang menyesatkan ("object identifier is invalid", code 7003).
+account_id = "922532e958b28e467bd68aae79ad6829"
 main = "index.js"
 compatibility_date = "2024-01-01"
 
