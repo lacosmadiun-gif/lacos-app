@@ -31,6 +31,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # Node 22, bukan 20 seperti workflow CSS: wrangler 4.87 menolak jalan di bawah
+  # Node 22 ("Wrangler requires at least Node.js v22.0.0"). Menyalin angka dari
+  # workflow tetangga adalah persis cara run pertama workflow ini gagal.
+  #
   # Disamakan dengan wrangler yang dipakai di lokal. Jangan diganti "latest" —
   # itu berarti versi build bisa berubah sendiri di hari yang tidak dipilih
   # siapa pun, dan kegagalannya muncul saat deploy produksi.
@@ -49,7 +53,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
           cache-dependency-path: worker/package-lock.json
 
@@ -72,7 +76,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
           cache-dependency-path: worker/package-lock.json
 
