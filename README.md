@@ -12,10 +12,9 @@ Monorepo for LACOS Indonesia:
 For any agent or developer, root documentation is the entrypoint:
 
 1. `AGENTS.md` - agent rules, safety rules, deployment rules
-2. `PROJECT_CONTEXT.md` - architecture, routes, workflows, gotchas
-3. `PROJECT_STATE.md` - latest known state and cleanup status
-4. `WEBAPP_PROOF_OF_STATE.md` - local advanced webapp proof of state
-5. `memory/MEMORY.md` - detailed module documentation index
+2. `CLAUDE.md` - finance/HR accounting model, deploy procedure, CSS & migration guards
+3. `PROJECT_CONTEXT.md` - architecture, routes, workflows, gotchas
+4. `memory/MEMORY.md` - detailed module documentation index
 
 Do not assume `memory/` has been read. Root docs must be enough to prevent the next session from making dangerous deploy or cleanup decisions.
 
@@ -50,22 +49,22 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Manual Wrangler deploy for Pages projects should only be used in emergencies.
 - Desktop webapp local source is advanced and not safe to deploy alone.
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
-- Worker is not Git-auto-deployed yet; deploy Worker manually with Wrangler.
+- Worker auto-deploys from `main` via `.github/workflows/worker.yml` (push touching `worker/**`). Manual Wrangler deploy is a fallback only.
 - Mobile project was scrapped 2026-07-23; `mobile/` no longer exists in this repo.
 - `supabase/migrations/` is now aligned with the linked production migration history.
 - `supabase/seed.sql` and `supabase/local-only-migrations/` are local-dev assets, not production migrations.
-- Production DB delta for the advanced webapp was applied and tracked as `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`; review `PROJECT_STATE.md` before any future DB push.
+- Production DB delta for the advanced webapp was applied and tracked as `supabase/migrations/20260602072327_production_webapp_advanced_delta.sql`.
 - Local `npx.cmd supabase db reset` passes on `main` after adding the pre-history baseline, advanced Worker compatibility migration, and RLS hardening migration.
 - Production RLS hardening has been applied for backend-owned public tables; browser Supabase roles no longer need direct table access for the current Worker-backed app path.
 - Production DB cleanup has removed duplicate task/deadline indexes, fixed `update_updated_at_column` function search path, fixed finance RLS initplan policies, and cleared SQL advisor warnings. The remaining linked advisor warning is `auth_leaked_password_protection`, handled in Supabase Auth settings.
-- Current cleanup work is documented in `PROJECT_STATE.md` and `memory/repo_cleanup_audit.md`.
+- Cleanup history is documented in `memory/repo_cleanup_audit.md`.
 
 ## Local Dev
 
 ### Prerequisites (install sekali per device)
 
 - **Docker Desktop** — https://www.docker.com/products/docker-desktop — harus running sebelum mulai
-- **Node.js 18+** — https://nodejs.org
+- **Node.js 22+** — https://nodejs.org — wrangler 4.87 menolak jalan di bawah Node 22
 - **wrangler** — `npm i -g wrangler`
 - **supabase CLI** — `npm i -g supabase` (atau pakai `npx supabase` tanpa install global)
 
@@ -156,7 +155,7 @@ Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"
 Pages normal deploy for `frontend/` and `landing/`:
 
 ```powershell
-git add frontend/<changed-files> landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md PROJECT_STATE.md memory/<relevant-docs>
+git add frontend/<changed-files> landing/<changed-files> AGENTS.md README.md PROJECT_CONTEXT.md memory/<relevant-docs>
 git commit -m "..."
 git push origin main
 ```
@@ -165,15 +164,39 @@ Cloudflare deploys `database-app-csk` and `lacos-landing` automatically after th
 
 The `database-app-csk` Pages project should publish `frontend/`. Root `_redirects` rewrites repo-root publishes to `frontend/index.html` as a safety guard; Worker deploys still run from `worker/`.
 
-Worker deploy:
+Worker deploy is automatic: any push to `main` touching `worker/**` runs the
+bundle gate and then deploys. No manual step.
+
+Fallback only (Actions down):
 
 ```powershell
 cd worker
 npm install
-wrangler deploy
+npm run deploy   # NOT `wrangler deploy` — npm run deploy runs the branch guard first
 ```
 
 Manual `wrangler pages deploy` for webapp or landing is emergency-only. If manual deploy is used, commit and push the same source state immediately afterward.
+
+## CI Guards
+
+Every guard runs on pull requests and on pushes to `main`, scoped by path.
+
+| Workflow | Triggered by | Enforces |
+|---|---|---|
+| `css.yml` | `frontend/**` | `assets/app.css` matches a build of `styles/`; CSS debt ratchet; bootstrap asset versions |
+| `worker.yml` | `worker/**` | Worker bundles (`wrangler deploy --dry-run`), then deploys to production |
+| `db.yml` | `supabase/migrations/**` | No `REFERENCES`/`ALTER TABLE` against a table no migration ever created; no clashing timestamps |
+
+`db.yml` exists because migration history can lie: a migration that referenced
+`public.employees` (a table that never existed) failed, yet was recorded as
+applied — leaving the Tools module silently broken in production. Run it
+locally with `node scripts/migration-gate.js`.
+
+These guards are also available as a pre-commit hook, opt-in per clone:
+
+```powershell
+git config core.hooksPath .githooks
+```
 
 ## Repo Hygiene
 
@@ -183,4 +206,4 @@ The repo is currently clean, but cleanup and deploy work should stay topic-based
 git add .
 ```
 
-Use explicit paths or `git add -p`, keep cleanup separate from behavior changes, and read `PROJECT_STATE.md` before deploy or DB work.
+Use explicit paths or `git add -p`, and keep cleanup separate from behavior changes.

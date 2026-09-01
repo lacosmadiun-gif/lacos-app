@@ -16,7 +16,7 @@ Current critical state:
 - Landing deploy is GitHub auto deploy from `main` to Cloudflare Pages `lacos-landing`.
 - Webapp frontend deploy is GitHub auto deploy from `main` to Cloudflare Pages `database-app-csk`.
 - Manual Pages deploy with Wrangler is emergency-only.
-- Worker deploy remains manual via `wrangler deploy`.
+- Worker deploy is GitHub Actions auto deploy from `main` (`.github/workflows/worker.yml`), gated by a `wrangler deploy --dry-run` bundle check. Manual `npm run deploy` from `worker/` is a fallback only.
 - Advanced desktop webapp must not be deployed without matching Worker and DB schema.
 - `supabase/seed.sql` and local dummy migration are local-only.
 

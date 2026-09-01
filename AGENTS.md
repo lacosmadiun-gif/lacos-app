@@ -35,7 +35,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Landing page is live and connected to GitHub auto deploy from `main`.
 - Desktop webapp Pages project `database-app-csk` is also connected to GitHub auto deploy from `main`.
 - Landing SEO/article route fixes were pushed and verified on 2026-06-02.
-- Worker deploy remains manual via Wrangler; all other layers auto-deploy from `main`.
+- Every layer auto-deploys from `main`: Pages for `frontend/` and `landing/`, GitHub Actions (`.github/workflows/worker.yml`) for the Worker. Manual Wrangler deploy is a fallback, not the normal path.
 - The separate **native mobile app** project was scrapped 2026-07-23. That is
   the only thing that was scrapped. This repo is one **responsive** web app —
   it is NOT desktop-only. The phone layout is first-class: sheet-style modals,
@@ -114,13 +114,19 @@ npx.cmd supabase migration list --linked
 npx.cmd supabase db push --linked --dry-run
 ```
 
-Worker deploy:
+Worker deploy is automatic — push to `main` touching `worker/**` runs the bundle
+gate then deploys. Fallback only, if Actions is down:
 
 ```powershell
 cd worker
 npm install
-wrangler deploy
+npm run deploy   # NOT `wrangler deploy` — npm run deploy runs the branch guard first
 ```
+
+Migrations are gated too: `node scripts/migration-gate.js` (also `.github/workflows/db.yml`)
+rejects a `REFERENCES` or `ALTER TABLE` against a table no migration ever created.
+That check exists because a migration referencing `public.employees` — a table that
+never existed — was recorded as applied while actually having failed.
 
 Manual `wrangler pages deploy` for Pages projects is emergency-only and must be followed by a commit/push of the same source state.
 
