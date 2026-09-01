@@ -23,7 +23,10 @@ CREATE TABLE IF NOT EXISTS public.tools (
 CREATE TABLE IF NOT EXISTS public.tool_loans (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tool_id UUID NOT NULL REFERENCES public.tools(id) ON DELETE CASCADE,
-  employee_id UUID REFERENCES public.employees(id) ON DELETE SET NULL,
+  -- Tabel karyawan di proyek ini bernama employee_profiles, bukan employees.
+  -- Versi awal migrasi ini merujuk public.employees yang tidak pernah ada,
+  -- sehingga seluruh migrasi gagal — tapi riwayatnya terlanjur tercatat sukses.
+  employee_id UUID REFERENCES public.employee_profiles(id) ON DELETE SET NULL,
   order_id UUID REFERENCES public.orders(id) ON DELETE SET NULL,
   tanggal_pinjam TIMESTAMPTZ NOT NULL DEFAULT now(),
   rencana_kembali DATE,
@@ -33,7 +36,9 @@ CREATE TABLE IF NOT EXISTS public.tool_loans (
   status TEXT NOT NULL DEFAULT 'dipinjam' CHECK (status IN ('dipinjam', 'kembali', 'hilang')),
   catatan_pinjam TEXT,
   catatan_kembali TEXT,
-  created_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  -- app_users.id sendiri ber-FK ke auth.users(id), jadi ini sekaligus konsisten
+  -- dengan user.userId yang dibawa JWT. public.users tidak pernah ada.
+  created_by UUID REFERENCES public.app_users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

@@ -58,15 +58,12 @@ export function createToolsHandler({ sbFetch, ok, err, respond, hasPermission })
 
             let empMap = {}, ordMap = {};
             if (empIds.length > 0) {
-              const { data: emps } = await sbFetch(env, `/employees?id=in.(${empIds.join(',')})&select=id,nik,user_id`);
-              const empUsers = (Array.isArray(emps) ? emps : []);
-              const userIds = empUsers.map(e => e.user_id).filter(Boolean);
-              let userMap = {};
-              if (userIds.length > 0) {
-                const { data: users } = await sbFetch(env, `/users?id=in.(${userIds.join(',')})&select=id,nama`);
-                (Array.isArray(users) ? users : []).forEach(u => { userMap[u.id] = u.nama; });
-              }
-              empUsers.forEach(e => { empMap[e.id] = userMap[e.user_id] || e.nik || 'Karyawan'; });
+              // Tabel karyawan bernama employee_profiles (bukan employees) dan
+              // sudah menyimpan `nama`, jadi cukup satu query. Versi lama
+              // memanggil /employees lalu /users — keduanya tabel yang tidak
+              // pernah ada, sehingga nama peminjam selalu jatuh ke '-'.
+              const { data: emps } = await sbFetch(env, `/employee_profiles?id=in.(${empIds.join(',')})&select=id,nama,nik`);
+              (Array.isArray(emps) ? emps : []).forEach(e => { empMap[e.id] = e.nama || e.nik || 'Karyawan'; });
             }
 
             if (ordIds.length > 0) {
@@ -191,15 +188,9 @@ export function createToolsHandler({ sbFetch, ok, err, respond, hasPermission })
           }
 
           if (empIds.length > 0) {
-            const { data: emps } = await sbFetch(env, `/employees?id=in.(${empIds.join(',')})&select=id,nik,user_id`);
-            const empUsers = (Array.isArray(emps) ? emps : []);
-            const userIds = empUsers.map(e => e.user_id).filter(Boolean);
-            let userMap = {};
-            if (userIds.length > 0) {
-              const { data: users } = await sbFetch(env, `/users?id=in.(${userIds.join(',')})&select=id,nama`);
-              (Array.isArray(users) ? users : []).forEach(u => { userMap[u.id] = u.nama; });
-            }
-            empUsers.forEach(e => { empMap[e.id] = userMap[e.user_id] || e.nik || 'Karyawan'; });
+            // Sama seperti di atas: satu query ke employee_profiles.
+            const { data: emps } = await sbFetch(env, `/employee_profiles?id=in.(${empIds.join(',')})&select=id,nama,nik`);
+            (Array.isArray(emps) ? emps : []).forEach(e => { empMap[e.id] = e.nama || e.nik || 'Karyawan'; });
           }
 
           if (ordIds.length > 0) {
@@ -239,7 +230,9 @@ export function createToolsHandler({ sbFetch, ok, err, respond, hasPermission })
             kondisi_sebelum: tool.kondisi || 'baik',
             status: 'dipinjam',
             catatan_pinjam: body.catatan_pinjam ? String(body.catatan_pinjam).trim() : null,
-            created_by: user?.id || null,
+            // JWT membawa userId, bukan id — `user?.id` selalu undefined,
+            // sehingga created_by tidak pernah terisi.
+            created_by: user?.userId || null,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           };
