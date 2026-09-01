@@ -211,14 +211,10 @@ user melapor.
 ### Procedure Umum
 
 ```powershell
-# 1. Worker (wajib npm install dulu jika baru clone)
-#    Pakai `npm run deploy`, BUKAN `wrangler deploy` langsung — ada branch guard
-#    (worker/scripts/guard-deploy.js) yang block deploy kalau branch aktif bukan
-#    "main". `wrangler deploy` publish langsung ke production terlepas dari branch
-#    git (tidak seperti CF Pages yang branch-aware), jadi guard ini satu-satunya
-#    pencegah worker ke-deploy tidak sengaja dari branch dev/feature.
-cd worker ; npm install ; npm run deploy
-#    Emergency override (jarang perlu, misal hotfix branch): ALLOW_NON_MAIN_DEPLOY=1 npm run deploy
+# 1. Worker — OTOMATIS. Push ke main yang menyentuh worker/** di-deploy oleh
+#    .github/workflows/worker.yml. Tidak perlu langkah manual.
+#    Fallback kalau Actions down (jangan dipakai sebagai jalur normal):
+#    cd worker ; npm install ; npm run deploy
 
 # 2. Frontend — VERIFY CF Pages config DULU sebelum push
 #    (Jangan asumsi auto-deploy — config pernah bermasalah)
@@ -256,10 +252,31 @@ git add SEMUA_CHANGES && git commit && git push  # sync state kembali ke GitHub
 
 ### Worker Deployment
 
-- Manual via `npm run deploy` (bukan `wrangler deploy` langsung) dari folder `worker/`
-- `wrangler deploy` TIDAK branch-aware — publish langsung ke production terlepas dari branch git aktif. `npm run deploy` menjalankan `predeploy` guard (`worker/scripts/guard-deploy.js`) lebih dulu, block kalau branch bukan `main`. Override: `ALLOW_NON_MAIN_DEPLOY=1 npm run deploy`
-- CI/CD belum ada (TODO: setup automatic deploy on git push)
-- Dry-run (aman dari branch manapun, tidak kena guard): `wrangler deploy --dry-run` untuk verify sebelum actual deploy
+**Otomatis lewat GitHub Actions** — `.github/workflows/worker.yml`. Push ke `main`
+yang menyentuh `worker/**` → gate (bundle `--dry-run`) → deploy. Tidak perlu lagi
+deploy manual dari laptop, dan tidak ada lagi jendela "migrasi sudah mendarat tapi
+worker-nya belum".
+
+Setiap PR yang menyentuh `worker/**` juga wajib lolos gate bundle. Ini yang
+menangkap import salah / syntax error sebelum masuk main — sebelumnya tidak ada
+yang memeriksa worker sampai kebetulan ada yang menjalankan deploy.
+
+Dua secret repo wajib ada (Settings → Secrets → Actions):
+`CLOUDFLARE_API_TOKEN` (permission *Edit Cloudflare Workers*) dan
+`CLOUDFLARE_ACCOUNT_ID`.
+
+Versi wrangler **dipin** di `env.WRANGLER_VERSION` workflow, disamakan dengan lokal
+(4.87.0). Jangan diganti `latest` — itu membuat versi build berubah sendiri di hari
+yang tidak dipilih siapa pun, dan kegagalannya muncul saat deploy produksi.
+
+CI memanggil `wrangler` langsung, **bukan** `npm run deploy`: `actions/checkout`
+meninggalkan HEAD detached, jadi `scripts/guard-deploy.js` akan membaca branch
+`"HEAD"` lalu memblokir. Guard itu untuk laptop; di CI pembatasnya
+`on.push.branches: [main]`.
+
+**Manual masih tersedia** (fallback kalau Actions down):
+- `npm run deploy` dari `worker/` — bukan `wrangler deploy` langsung. `wrangler deploy` TIDAK branch-aware; `npm run deploy` menjalankan guard dulu. Override: `ALLOW_NON_MAIN_DEPLOY=1 npm run deploy`
+- Dry-run (aman dari branch manapun, tidak kena guard): `wrangler deploy --dry-run`
 
 ### Emergency Manual Deploy (Terakhir Resort)
 
