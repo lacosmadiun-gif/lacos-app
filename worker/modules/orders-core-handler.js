@@ -263,8 +263,11 @@ export function createOrdersCoreHandler({
     if (method === 'PUT' && id) {
       const body = await request.json();
       const newStatus = body.status;
-      const catatanTimeline = body.catatan_timeline || null;
+      const catatanTimeline = String(body.catatan_timeline || '').trim() || null;
       delete body.catatan_timeline;
+      if (newStatus === 'revision_requested' && !catatanTimeline) {
+        return err('Brief revisi wajib diisi sebelum mengirim revisi ke designer.', 422, origin);
+      }
       // Flag maintenance: paksa blok pengakuan order-done jalan lagi untuk order
       // yang SUDAH done tapi jurnalnya tidak pernah terbentuk. Bukan kolom tabel,
       // jadi harus dibuang dari payload sebelum diteruskan ke PostgREST.

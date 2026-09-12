@@ -25,10 +25,11 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
 
     const ids = orders.map((o) => o.id).filter(Boolean);
     const idFilter = ids.join(',');
-    const [taskRes, attachmentRes, labelRes] = await Promise.all([
+    const [taskRes, attachmentRes, labelRes, revisionRes] = await Promise.all([
       sbFetch(env, `/staff_tasks?entity_type=eq.order&entity_id=in.(${idFilter})&select=entity_id,status`),
       sbFetch(env, `/order_attachments?order_id=in.(${idFilter})&is_deleted=eq.false&select=id,order_id,file_name,mime_type,trello_url,url,created_at,sort_order&order=sort_order.asc,created_at.asc`),
       sbFetch(env, `/order_labels?order_id=in.(${idFilter})&select=order_id,labels(id,text,color)`),
+      sbFetch(env, `/order_timeline?order_id=in.(${idFilter})&status_to=eq.revision_requested&catatan=not.is.null&select=order_id,catatan,created_at&order=created_at.desc`),
     ]);
 
     const taskCounts = new Map();
@@ -70,6 +71,17 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
       }
     }
 
+    const latestRevisionBriefs = new Map();
+    if (revisionRes.ok && Array.isArray(revisionRes.data)) {
+      for (const revision of revisionRes.data) {
+        if (!revision.order_id || latestRevisionBriefs.has(revision.order_id)) continue;
+        latestRevisionBriefs.set(revision.order_id, {
+          text: revision.catatan,
+          created_at: revision.created_at,
+        });
+      }
+    }
+
     return ok(orders.map((order) => ({
       ...order,
       task_count: taskCounts.get(order.id) || 0,
@@ -78,6 +90,7 @@ export function createTimelineHandlers({ sbFetch, ok, err, timelineStatuses }) {
       attachment_thumb: attachmentThumbs.get(order.id) || null,
       has_catatan: !!(order.catatan && String(order.catatan).trim()),
       labels: orderLabelsMap.get(order.id) || [],
+      latest_revision_brief: latestRevisionBriefs.get(order.id) || null,
     })), origin);
   }
 
