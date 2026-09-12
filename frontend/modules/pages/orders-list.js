@@ -379,7 +379,7 @@
             _ordPeriod = period;
             _ordPage = 1;
             const custom = document.getElementById('ord-custom-period');
-            if (custom) custom.style.display = period === 'custom' ? 'flex' : 'none';
+            if (custom) custom.hidden = period !== 'custom';
             if (period === 'custom') initOrdCustomPeriodPickers();
             if (period === 'custom' && (!_ordPeriodFrom || !_ordPeriodTo)) return;
             loadAndRenderOrders();

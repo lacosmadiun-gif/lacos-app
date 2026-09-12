@@ -408,6 +408,7 @@
             const thumb = o.attachment_thumb || o.thumbnail || null;
             return [
               o.status, o.updated_at, o.customer_nama, o.catatan, o.deadline, o.deadline_time,
+              o.latest_revision_brief?.text, o.latest_revision_brief?.created_at,
               o.has_catatan, o.task_count || o.tasks_count, o.task_done_count || o.tasks_done_count,
               o.attachment_count || o.attachments_count, thumb?.url || thumb?.id,
               Array.isArray(o.labels) ? o.labels.map(l => l.text + l.color).join(',') : '',
@@ -430,6 +431,9 @@
             const thumbUrl = thumb?.url                                                         // R2 URL — no auth needed
               || (thumb?.id ? `${WORKER_URL}/orders/${o.id}/attachments/${thumb.id}/image` : ''); // proxy fallback for old attachments
             const thumbName = thumb?.file_name || thumb?.name || 'Lampiran gambar';
+            const revisionBrief = o.latest_revision_brief?.text || '';
+            const showRevisionBrief = revisionBrief && Number(o.revision_count || 0) > 0 &&
+              ['revision_requested', 'design_in_progress', 'design_review'].includes(o.status);
             const flagItems = [
               noteFlag ? {
                 title: 'Ada catatan',
@@ -483,6 +487,7 @@
                 ${Array.isArray(o.labels) && o.labels.length ? o.labels.map(l=>`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600;white-space:nowrap">${esc(l.text)}</span>`).join('') : ''}
               </div>
               ${thumbHtml}
+              ${showRevisionBrief ? `<div class="kcard-note kcard-revision-brief"><strong>Brief Revisi</strong>${mdLiteInline(revisionBrief)}</div>` : ''}
               ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
               <div class="kcard-footer" ondragstart="event.stopPropagation()">
                 ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}

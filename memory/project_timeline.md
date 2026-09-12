@@ -18,6 +18,13 @@
 | Quick action | `tlQuickAction()` advance status tanpa buka modal |
 | Role key | `cs_direct` untuk direct orders (skip design/production tabs) |
 
+## Brief Desain dan Brief Revisi
+
+- `orders.catatan` adalah brief desain awal. CS mengisinya saat order masih draft/negotiation; setelah konfirmasi brief ini menjadi read-only untuk role berikutnya.
+- Saat status `design_review`, tombol **Minta Revisi** membuka dialog brief revisi. Brief wajib diisi sebelum status berubah ke `revision_requested`.
+- Brief revisi disimpan sebagai `order_timeline.catatan` pada transisi `design_review → revision_requested`, sehingga setiap putaran revisi memiliki histori sendiri dan tidak menimpa brief awal.
+- Endpoint `/timeline-orders` mengirim `latest_revision_brief`; kartu dan modal menonjolkannya selama tahap `revision_requested`, pengerjaan revisi, dan review berikutnya.
+
 ## Catatan Label 2026-06-08
 
 - Tahap akhir Kanban ditampilkan sebagai `Finalisasi`, bukan `Serah Terima` / `Serah Pasang`.

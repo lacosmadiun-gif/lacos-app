@@ -1,38 +1,54 @@
           function reqRevisi() {
-            showConfirm(
-              'Minta Revisi',
-              'Kirim order ini kembali ke designer untuk revisi?',
-              async () => {
-                const fromTimeline = _ordModalSource === 'timeline';
-                try {
-                  const res = await api('PUT', `/orders/${_oj.id}`, {
-                    status: 'revision_requested',
-                  });
-                  _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
-                  _oj.status = 'revision_requested';
-                  syncOrdRowPatch(_oj.id, { status: 'revision_requested', updated_at: res?.updated_at || _oj.updated_at });
-                  if (fromTimeline) {
-                    _ordSnapshot = setState('_ordSnapshot', true);
-                    _ordModalSource = setState('_ordModalSource', 'timeline');
-                    await loadTimelineOrders();
-                    rTimeline();
-                  } else {
-                    _ordSnapshot = setState('_ordSnapshot', false);
-                    _ordModalSource = setState('_ordModalSource', 'penjualan');
-                    _backToPembukuan = false;
-                  }
-                  renderOrdModal();
-                  if (document.querySelector('.page.on')?.id === 'page-penjualan') loadAndRenderOrders();
-                  if (res?.warnings?.length) {
-                    res.warnings.forEach(w => toast(w, 'warn'));
-                  }
-                  toast('Revisi diminta');
-                } catch {
-                  toast('Gagal minta revisi', 'error');
-                }
-              },
-              'Minta Revisi'
-            );
+            const input = document.getElementById('revision-brief-input');
+            const error = document.getElementById('revision-brief-error');
+            if (input) input.value = '';
+            if (error) error.hidden = true;
+            oModal('mo-revision-brief');
+            setTimeout(() => input?.focus(), 50);
+          }
+
+          async function submitRevisionRequest() {
+            if (!_oj || _oj.status !== 'design_review') return;
+            const input = document.getElementById('revision-brief-input');
+            const error = document.getElementById('revision-brief-error');
+            const btn = document.getElementById('revision-brief-submit');
+            const brief = input?.value?.trim() || '';
+            if (!brief) {
+              if (error) error.hidden = false;
+              input?.focus();
+              return;
+            }
+            if (error) error.hidden = true;
+            if (btn) { btn.disabled = true; btn.textContent = 'Mengirim...'; }
+            const fromTimeline = _ordModalSource === 'timeline';
+            try {
+              const res = await api('PUT', `/orders/${_oj.id}`, {
+                status: 'revision_requested',
+                catatan_timeline: brief,
+              });
+              _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
+              _oj.status = 'revision_requested';
+              syncOrdRowPatch(_oj.id, { status: 'revision_requested', updated_at: res?.updated_at || _oj.updated_at });
+              cModal('mo-revision-brief');
+              if (fromTimeline) {
+                _ordSnapshot = setState('_ordSnapshot', true);
+                _ordModalSource = setState('_ordModalSource', 'timeline');
+                await loadTimelineOrders();
+                rTimeline();
+              } else {
+                _ordSnapshot = setState('_ordSnapshot', false);
+                _ordModalSource = setState('_ordModalSource', 'penjualan');
+                _backToPembukuan = false;
+              }
+              renderOrdModal();
+              if (document.querySelector('.page.on')?.id === 'page-penjualan') loadAndRenderOrders();
+              if (res?.warnings?.length) res.warnings.forEach(w => toast(w, 'warn'));
+              toast('Brief revisi dikirim ke designer');
+            } catch {
+              toast('Gagal mengirim revisi', 'error');
+            } finally {
+              if (btn) { btn.disabled = false; btn.textContent = 'Kirim Revisi'; }
+            }
           }
 
           function toggleTaxMode() {

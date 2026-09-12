@@ -370,7 +370,7 @@
             const lockOrdItems = !canEditItems;
             const allowStatusAction = _ordModalSource !== 'pembukuan';
             const canManageAttachment = _ordModalSource !== 'pembukuan';
-            const canEditCatatan = !lockOrdEdits || isTimelineSnapshot;
+            const canEditCatatan = !lockOrdEdits;
             const canEditChecklist = hasPermission('tasks') && (!lockOrdEdits || isTimelineSnapshot);
             const canShowDangerAction = _ordModalSource === 'penjualan';
             const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
@@ -600,6 +600,16 @@
             const checklistFormHtml = canEditChecklist
               ? `<div class="od-check-add"><input class="inp" id="ck-new-input" placeholder="Tambah checklist..." style="margin:0;flex:1;font-size:12px;padding:6px 10px" onkeydown="if(event.key==='Enter'){addChecklistItem('${o.id}');event.preventDefault()}"><button class="btn btn-sm btn-ghost" onclick="addChecklistItem('${o.id}')" style="width:32px;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0" title="Tambah"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div>`
               : '';
+            const latestRevisionEntry = [..._ojTimeline].reverse().find(t =>
+              t.status_to === 'revision_requested' && t.catatan && String(t.catatan).trim()
+            );
+            const showLatestRevisionBrief = latestRevisionEntry && Number(o.revision_count || 0) > 0 &&
+              ['revision_requested', 'design_in_progress', 'design_review'].includes(o.status);
+            const revisionBriefHtml = showLatestRevisionBrief ? `
+              <div class="od-section od-revision-brief ${isTimelineSnapshot ? 'od-card-section' : ''}">
+                <div class="od-section-title">Brief Revisi Terbaru</div>
+                <div class="od-revision-brief-text">${esc(latestRevisionEntry.catatan)}</div>
+              </div>` : '';
             // ── Riwayat / Activity Log Timeline ──
             const riwayatHtml = _ojTimeline.length ? `<div class="act-timeline">${_ojTimeline.map(t => {
               const isRevisi = t.status_to === 'revision_requested';
@@ -812,7 +822,7 @@
             // ══ BUILD LEFT SIDE (main) ══
             const catatanHtml = (canEditCatatan || o.catatan) ? `
               <div class="od-section ${isTimelineSnapshot ? 'od-card-section' : ''}">
-                <div class="od-section-title">${isTimelineSnapshot ? 'Deskripsi' : 'Catatan'}</div>
+                <div class="od-section-title">${canEditCatatan ? 'Brief Desain' : 'Brief Awal'}</div>
                 ${canEditCatatan
                   ? `<div class="ord-cat-quill"><div id="ord-cat-editor-wrap"></div></div>`
                   : `<div style="font-size:13px;color:${o.catatan ? 'var(--text)' : 'var(--text3)'};line-height:1.5">${mdLite(o.catatan)}</div>`
@@ -877,6 +887,7 @@
                   : `<div style="color:var(--text3);font-size:12px;padding:6px 0">${lockOrdItems ? 'Tidak ada item' : 'Belum ada item — tambah di atas'}</div>`}
               </div>
               ${checklistMainHtml}
+              ${revisionBriefHtml}
               ${catatanHtml}
               <!-- Daftar ekstensi ditulis eksplisit, BUKAN dihapus jadi accept-all:
                    di Android, accept yang hanya berisi MIME generik membuat picker
