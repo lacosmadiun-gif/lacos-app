@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260828-fix-gl-order-nav';
+  globalScope.APP_MODULE_VERSION = '20260912-sales-confirmed-period';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',

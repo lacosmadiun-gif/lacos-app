@@ -1,6 +1,6 @@
 
           // ── PENJUALAN ──
-          let _ordTab = 'aktif', _ordTipe = '', _ordPeriod = 'bulan_ini', _ordQ = '', _ordPage = 1, _ordTotal = 0;
+          let _ordTab = 'aktif', _ordTipe = '', _ordPeriod = 'bulan_ini', _ordPeriodFrom = '', _ordPeriodTo = '', _ordQ = '', _ordPage = 1, _ordTotal = 0;
           const ORD_PER_PAGE = 25;
           let _ordRows = [], _ordCounts = {};
           let dbF = 'semua',

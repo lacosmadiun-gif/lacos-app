@@ -353,10 +353,12 @@
             const isDraft = _ordViewOverride ? _ordViewOverride === 'draft' : isDraftLikeStatus(o.status);
             // ── Capability flags (eksplisit, dihitung sekali) ──
             // isReadOnly      : snapshot read-only (timeline/pembukuan) — tidak bisa apa-apa
-            // canEditFields   : edit item/customer/tipe/tax/deadline — hanya draft & bukan snapshot
+            // canEditFields   : edit customer/tipe/deadline — hanya draft/negotiation & bukan snapshot
+            // canEditCommercial: edit diskon/pajak — tetap dibuka saat confirmed, sebelum proses desain
             // canManagePayment: catat/hapus pembayaran — semua order dari Penjualan (draft & live)
             const isReadOnly = _ordSnapshot;
             const canEditFields = !isReadOnly && isDraft;
+            const canEditCommercial = !isReadOnly && ['draft', 'negotiation', 'confirmed'].includes(o.status);
             const canManagePayment = !isReadOnly;
             const lockOrdEdits = !canEditFields; // alias lama: gating khusus EDIT FIELD order
             // canEditItems: tambah/edit/hapus item — dibuka sepanjang fase desain, dikunci begitu
@@ -512,14 +514,14 @@
             }).join('');
             // ── Summary HTML (for rail) ──
             const hasTax = taxPpn || taxPph;
-            const showTaxSection = _ordTaxMode && (!lockOrdEdits || hasTax);
+            const showTaxSection = _ordTaxMode && (canEditCommercial || hasTax);
             const _taxPill = (field, label, active) => `<button onclick="saveOrdTax('${field}',${!active})" style="background:${active ? 'var(--info)' : 'var(--card2)'};border:1px solid ${active ? 'var(--info)' : 'var(--border2)'};color:${active ? '#fff' : 'var(--text2)'};border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;line-height:1.4">${label}</button>`;
-            const taxRowsHtml = !showTaxSection ? '' : !lockOrdEdits
+            const taxRowsHtml = !showTaxSection ? '' : canEditCommercial
               ? `<div class="od-sum-row u-text3"><span>DPP</span><span>${idr(dpp)}</span></div><div class="od-sum-row"><span>${_taxPill('tax_ppn', 'PPN ' + (ppnRate*100) + '%', taxPpn)}</span><span style="color:var(--info)">${taxPpn ? '+' + idr(ppnAmount) : '—'}</span></div><div class="od-sum-row"><span>${_taxPill('tax_pph', 'PPh 23 2%', taxPph)}</span><span style="color:var(--danger-soft)">${taxPph ? '-' + idr(pphAmount) : '—'}</span></div>`
               : `<div class="od-sum-row u-text3"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span class="u-text2">PPN ${ppnRate*100}%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span class="u-text2">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-              ${!lockOrdEdits ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${canEditCommercial ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span class="u-text3">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
@@ -976,7 +978,7 @@
             if (canEditCatatan) { initOrdCatEditor(o.catatan).catch(() => {}); }
             else { _ordCatQuill = null; }
             const discInput = document.getElementById('ord-disc-input');
-            if (discInput) { discInput.disabled = !!lockOrdEdits; discInput.onchange = () => saveOrdDiskon(discInput.value); }
+            if (discInput) { discInput.disabled = !canEditCommercial; discInput.onchange = () => saveOrdDiskon(discInput.value); }
             if (hasDPPayment && _payTipe === 'dp') _payTipe = 'pelunasan';
             else if (!hasDPPayment && _payTipe === 'pelunasan') _payTipe = 'dp';
             else if (_payTipe !== 'dp' && _payTipe !== 'lunas' && _payTipe !== 'pelunasan') _payTipe = !hasDPPayment ? 'dp' : 'pelunasan';

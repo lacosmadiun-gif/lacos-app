@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260828-fix-gl-order-nav">
-  <script src="./modules/order-workflow.js?v=20260828-fix-gl-order-nav"></script>
-  <script src="./modules/core/app-state.js?v=20260828-fix-gl-order-nav"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260912-sales-confirmed-period">
+  <script src="./modules/order-workflow.js?v=20260912-sales-confirmed-period"></script>
+  <script src="./modules/core/app-state.js?v=20260912-sales-confirmed-period"></script>
 </head>
 
 <body>
@@ -1589,7 +1589,14 @@
               <button class="ord-fchip on" onclick="setOrdPeriod(this,'bulan_ini')">Bulan Ini</button>
               <button class="ord-fchip" onclick="setOrdPeriod(this,'bulan_lalu')">Bulan Lalu</button>
               <button class="ord-fchip" onclick="setOrdPeriod(this,'30d')">30 Hari</button>
+              <button class="ord-fchip" onclick="setOrdPeriod(this,'custom')">Pilih Tanggal</button>
               <button class="ord-fchip" onclick="setOrdPeriod(this,'all')">Semua</button>
+            </div>
+            <div class="ord-filter-group" id="ord-custom-period" style="display:none">
+              <label class="ord-filter-label" for="ord-period-from">Dari</label>
+              <input class="inp" id="ord-period-from" type="date" aria-label="Tanggal mulai periode penjualan" onchange="setOrdCustomPeriod()">
+              <label class="ord-filter-label" for="ord-period-to">Sampai</label>
+              <input class="inp" id="ord-period-to" type="date" aria-label="Tanggal akhir periode penjualan" onchange="setOrdCustomPeriod()">
             </div>
             <div class="ord-filter-sep"></div>
             <span class="ord-filter-label">Tipe</span>
@@ -4663,8 +4670,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260828-fix-gl-order-nav"></script>
-        <script src="./modules/module-loader.js?v=20260828-fix-gl-order-nav"></script>
+        <script src="./modules/module-manifest.js?v=20260912-sales-confirmed-period"></script>
+        <script src="./modules/module-loader.js?v=20260912-sales-confirmed-period"></script>
 
 </body>
 

@@ -99,6 +99,9 @@
           }
 
           function ordPeriodToDates(period) {
+            if (period === 'custom') {
+              return { from: _ordPeriodFrom || null, to: _ordPeriodTo || null };
+            }
             const now = new Date();
             const pad = n => String(n).padStart(2, '0');
             const fmt = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -374,6 +377,25 @@
             document.querySelectorAll('#ord-period-chips .ord-fchip').forEach(c => c.classList.remove('on'));
             el.classList.add('on');
             _ordPeriod = period;
+            _ordPage = 1;
+            const custom = document.getElementById('ord-custom-period');
+            if (custom) custom.style.display = period === 'custom' ? 'flex' : 'none';
+            if (period === 'custom' && (!_ordPeriodFrom || !_ordPeriodTo)) return;
+            loadAndRenderOrders();
+          }
+
+          function setOrdCustomPeriod() {
+            const fromEl = document.getElementById('ord-period-from');
+            const toEl = document.getElementById('ord-period-to');
+            _ordPeriodFrom = fromEl?.value || '';
+            _ordPeriodTo = toEl?.value || '';
+            if (fromEl) fromEl.max = _ordPeriodTo || '';
+            if (toEl) toEl.min = _ordPeriodFrom || '';
+            if (!_ordPeriodFrom || !_ordPeriodTo) return;
+            if (_ordPeriodFrom > _ordPeriodTo) {
+              toast('Tanggal mulai tidak boleh setelah tanggal akhir', 'error');
+              return;
+            }
             _ordPage = 1;
             loadAndRenderOrders();
           }
