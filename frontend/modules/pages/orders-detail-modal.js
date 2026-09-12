@@ -354,11 +354,12 @@
             // ── Capability flags (eksplisit, dihitung sekali) ──
             // isReadOnly      : snapshot read-only (timeline/pembukuan) — tidak bisa apa-apa
             // canEditFields   : edit customer/tipe/deadline — hanya draft/negotiation & bukan snapshot
-            // canEditCommercial: edit diskon/pajak — tetap dibuka saat confirmed, sebelum proses desain
+            // canEditCommercial: edit diskon/pajak — dibuka sepanjang order masih aktif.
+            // Order done/cancelled tetap final karena order done sudah dapat memiliki jurnal akuntansi.
             // canManagePayment: catat/hapus pembayaran — semua order dari Penjualan (draft & live)
             const isReadOnly = _ordSnapshot;
             const canEditFields = !isReadOnly && isDraft;
-            const canEditCommercial = !isReadOnly && ['draft', 'negotiation', 'confirmed'].includes(o.status);
+            const canEditCommercial = !isReadOnly && !['done', 'cancelled'].includes(o.status);
             const canManagePayment = !isReadOnly;
             const lockOrdEdits = !canEditFields; // alias lama: gating khusus EDIT FIELD order
             // canEditItems: tambah/edit/hapus item — dibuka sepanjang fase desain, dikunci begitu
