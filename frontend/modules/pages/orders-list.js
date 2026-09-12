@@ -380,17 +380,25 @@
             _ordPage = 1;
             const custom = document.getElementById('ord-custom-period');
             if (custom) custom.style.display = period === 'custom' ? 'flex' : 'none';
+            if (period === 'custom') initOrdCustomPeriodPickers();
             if (period === 'custom' && (!_ordPeriodFrom || !_ordPeriodTo)) return;
             loadAndRenderOrders();
           }
 
-          function setOrdCustomPeriod() {
-            const fromEl = document.getElementById('ord-period-from');
-            const toEl = document.getElementById('ord-period-to');
-            _ordPeriodFrom = fromEl?.value || '';
-            _ordPeriodTo = toEl?.value || '';
-            if (fromEl) fromEl.max = _ordPeriodTo || '';
-            if (toEl) toEl.min = _ordPeriodFrom || '';
+          function initOrdCustomPeriodPickers() {
+            dpInitFromEl('ord-period-from', {
+              ph: 'Tanggal mulai',
+              onChange: v => setOrdCustomPeriod('from', v),
+            });
+            dpInitFromEl('ord-period-to', {
+              ph: 'Tanggal akhir',
+              onChange: v => setOrdCustomPeriod('to', v),
+            });
+          }
+
+          function setOrdCustomPeriod(side, value) {
+            if (side === 'from') _ordPeriodFrom = value || '';
+            if (side === 'to') _ordPeriodTo = value || '';
             if (!_ordPeriodFrom || !_ordPeriodTo) return;
             if (_ordPeriodFrom > _ordPeriodTo) {
               toast('Tanggal mulai tidak boleh setelah tanggal akhir', 'error');

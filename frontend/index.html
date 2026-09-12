@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20260912-sales-confirmed-period">
-  <script src="./modules/order-workflow.js?v=20260912-sales-confirmed-period"></script>
-  <script src="./modules/core/app-state.js?v=20260912-sales-confirmed-period"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20260912-sales-custom-datepicker">
+  <script src="./modules/order-workflow.js?v=20260912-sales-custom-datepicker"></script>
+  <script src="./modules/core/app-state.js?v=20260912-sales-custom-datepicker"></script>
 </head>
 
 <body>
@@ -1593,10 +1593,22 @@
               <button class="ord-fchip" onclick="setOrdPeriod(this,'all')">Semua</button>
             </div>
             <div class="ord-filter-group" id="ord-custom-period" style="display:none">
-              <label class="ord-filter-label" for="ord-period-from">Dari</label>
-              <input class="inp" id="ord-period-from" type="date" aria-label="Tanggal mulai periode penjualan" onchange="setOrdCustomPeriod()">
-              <label class="ord-filter-label" for="ord-period-to">Sampai</label>
-              <input class="inp" id="ord-period-to" type="date" aria-label="Tanggal akhir periode penjualan" onchange="setOrdCustomPeriod()">
+              <span class="ord-filter-label">Dari</span>
+              <div class="dp-wrap" id="ord-period-from-wrap">
+                <div class="dp-trigger" id="ord-period-from-trigger" onclick="dpToggle('ord-period-from')" role="button" aria-label="Pilih tanggal mulai periode penjualan">
+                  <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                  <span class="dp-val ph" id="ord-period-from-label">Tanggal mulai</span>
+                </div>
+                <input type="hidden" id="ord-period-from">
+              </div>
+              <span class="ord-filter-label">Sampai</span>
+              <div class="dp-wrap" id="ord-period-to-wrap">
+                <div class="dp-trigger" id="ord-period-to-trigger" onclick="dpToggle('ord-period-to')" role="button" aria-label="Pilih tanggal akhir periode penjualan">
+                  <svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                  <span class="dp-val ph" id="ord-period-to-label">Tanggal akhir</span>
+                </div>
+                <input type="hidden" id="ord-period-to">
+              </div>
             </div>
             <div class="ord-filter-sep"></div>
             <span class="ord-filter-label">Tipe</span>
@@ -4670,8 +4682,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20260912-sales-confirmed-period"></script>
-        <script src="./modules/module-loader.js?v=20260912-sales-confirmed-period"></script>
+        <script src="./modules/module-manifest.js?v=20260912-sales-custom-datepicker"></script>
+        <script src="./modules/module-loader.js?v=20260912-sales-custom-datepicker"></script>
 
 </body>
 
