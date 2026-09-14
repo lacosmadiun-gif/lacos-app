@@ -104,6 +104,69 @@
           let _draggedCardId = null;
           let _draggedColKey = null;
           let _tlPlaceholderEl = null;
+          let _tlDragScrollFrame = 0;
+          let _tlDragPointer = null;
+
+          const TL_DRAG_SCROLL_EDGE = 64;
+          const TL_DRAG_SCROLL_MAX_SPEED = 18;
+
+          function _tlDragScrollDelta(pointerPos, edgeStart, edgeEnd) {
+            if (pointerPos < edgeStart + TL_DRAG_SCROLL_EDGE) {
+              const intensity = Math.min(1, (edgeStart + TL_DRAG_SCROLL_EDGE - pointerPos) / TL_DRAG_SCROLL_EDGE);
+              return -Math.max(1, Math.ceil(TL_DRAG_SCROLL_MAX_SPEED * intensity));
+            }
+            if (pointerPos > edgeEnd - TL_DRAG_SCROLL_EDGE) {
+              const intensity = Math.min(1, (pointerPos - (edgeEnd - TL_DRAG_SCROLL_EDGE)) / TL_DRAG_SCROLL_EDGE);
+              return Math.max(1, Math.ceil(TL_DRAG_SCROLL_MAX_SPEED * intensity));
+            }
+            return 0;
+          }
+
+          function _stopTlDragAutoScroll() {
+            if (_tlDragScrollFrame) cancelAnimationFrame(_tlDragScrollFrame);
+            _tlDragScrollFrame = 0;
+            _tlDragPointer = null;
+          }
+
+          function _runTlDragAutoScroll(now) {
+            _tlDragScrollFrame = 0;
+            if (!_draggedCardId || !_tlDragPointer || now - _tlDragPointer.updatedAt > 300) return;
+
+            const { x, y } = _tlDragPointer;
+            const pointedEl = document.elementFromPoint(x, y);
+            const savedColBody = _tlDragPointer.colBody;
+            const colBody = savedColBody?.isConnected
+              ? savedColBody
+              : pointedEl?.closest('.kanban-col-body');
+
+            if (colBody && colBody.scrollHeight > colBody.clientHeight) {
+              const rect = colBody.getBoundingClientRect();
+              const deltaY = _tlDragScrollDelta(y, rect.top, rect.bottom);
+              if (deltaY) colBody.scrollTop += deltaY;
+            }
+
+            const board = document.getElementById('kanban-board');
+            if (board && board.scrollWidth > board.clientWidth) {
+              const rect = board.getBoundingClientRect();
+              const deltaX = _tlDragScrollDelta(x, rect.left, rect.right);
+              if (deltaX) board.scrollLeft += deltaX;
+            }
+
+            _tlDragScrollFrame = requestAnimationFrame(_runTlDragAutoScroll);
+          }
+
+          function _trackTlDragPointer(ev, colBody) {
+            if (!_draggedCardId) return;
+            _tlDragPointer = {
+              x: ev.clientX,
+              y: ev.clientY,
+              colBody: colBody || null,
+              updatedAt: performance.now(),
+            };
+            if (!_tlDragScrollFrame) {
+              _tlDragScrollFrame = requestAnimationFrame(_runTlDragAutoScroll);
+            }
+          }
 
           function _getCustomOrders() {
             try { return JSON.parse(localStorage.getItem('lacos_tl_card_order') || '{}'); } catch { return {}; }
@@ -130,6 +193,7 @@
           }
 
           function tlCardDragStart(ev, orderId, colKey, el) {
+            _stopTlDragAutoScroll();
             _draggedCardId = orderId;
             _draggedColKey = colKey;
             ev.dataTransfer.setData('text/plain', orderId);
@@ -150,6 +214,7 @@
 
               const colBody = el.closest('.kanban-col-body');
               if (colBody) {
+                _trackTlDragPointer(ev, colBody);
                 document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b !== colBody && b.classList.remove('col-over'));
                 colBody.classList.add('col-over');
               }
@@ -221,6 +286,7 @@
             if (_draggedCardId) {
               ev.preventDefault();
               ev.dataTransfer.dropEffect = 'move';
+              _trackTlDragPointer(ev, el);
               document.querySelectorAll('.kanban-col-body.col-over').forEach(b => b !== el && b.classList.remove('col-over'));
               el.classList.add('col-over');
 
@@ -246,6 +312,7 @@
             if (ev) ev.stopPropagation();
             const draggedId = _draggedCardId;
             const sourceColKey = _draggedColKey;
+            _stopTlDragAutoScroll();
             _clearDragOverEffects();
 
             // 1. File Upload Drop
@@ -327,6 +394,7 @@
           function tlCardDragEnd(ev, el) {
             _draggedCardId = null;
             _draggedColKey = null;
+            _stopTlDragAutoScroll();
             _clearDragOverEffects();
             document.querySelectorAll('.kcard').forEach(c => {
               c.classList.remove('dragging');
