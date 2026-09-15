@@ -326,6 +326,7 @@
             csSetOptions('of-coa', [
               ...COA_EXPENSE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama}` })),
               ...COA_REVENUE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (koreksi/retur pendapatan)` })),
+              ...COA_PRIVE.map(c => ({ val: c.kode, label: `${c.kode} — ${c.nama} (pengambilan pemilik, bukan beban)` })),
             ], '');
             csSetOptions('of-mat-id', M.map(m => ({ val: m.id, label: `${m.n}${m.u ? ' · ' + m.u : ''}` })), '');
             CSEL_ONCHANGE['of-mat-id'] = () => calcKerugianNominal();
@@ -336,7 +337,7 @@
             const nominal = parseFloat(document.getElementById('of-nominal').value) || 0;
             if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
             const coa_kode = csVal('of-coa') || null;
-            if (!coa_kode) { toast('Pilih akun beban'); return; }
+            if (!coa_kode) { toast('Pilih akun tujuan'); return; }
             const keterangan = document.getElementById('of-keterangan').value.trim() || null;
             const account_id = csVal('of-account') || null;
             const dateStr = document.getElementById('of-tanggal').value || new Date().toISOString().slice(0, 10);
@@ -404,12 +405,16 @@
           // ── COA ───────────────────────────────────────────────────────────────────
           let COA_EXPENSE = [];
           let COA_REVENUE = [];
+          let COA_PRIVE = [];
+          let _coaTreeLoaded = false;
           async function loadCoaTree() {
-            if (COA_EXPENSE.length && COA_REVENUE.length) return;
+            if (_coaTreeLoaded) return;
             const all = await api('GET', '/finance/coa');
             const list = Array.isArray(all) ? all : [];
             COA_EXPENSE = list.filter(c => c.tipe === 'expense' && !c.is_header);
             COA_REVENUE = list.filter(c => c.tipe === 'revenue' && !c.is_header);
+            COA_PRIVE = list.filter(c => c.kode === '3-2001' && c.tipe === 'equity' && !c.is_header);
+            _coaTreeLoaded = true;
           }
 
           // ── AKUN ──────────────────────────────────────────────────────────────────
