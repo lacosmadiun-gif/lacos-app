@@ -180,7 +180,7 @@
               const hasSource = r.ref_id;
               let keteranganCell = '';
               if (hasSource) {
-                const clickHandler = isInflow
+                const clickHandler = isInflow || r.source_type === 'manual'
                   ? `openOrdFromPembukuan('${r.ref_id}')`
                   : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`;
                 keteranganCell = `<a href="#" onclick="${clickHandler}; return false;" style="color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:4px">${esc(r.keterangan || '—')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
@@ -222,7 +222,7 @@
               const tipeBg = isInflow ? 'var(--success-dim)' : 'rgba(232,41,58,.12)';
               const hasSource = r.ref_id;
               const clickHandler = hasSource
-                ? (isInflow ? `openOrdFromPembukuan('${r.ref_id}')` : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`)
+                ? (isInflow || r.source_type === 'manual' ? `openOrdFromPembukuan('${r.ref_id}')` : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`)
                 : '';
               const _srcLbl = { order_payment: 'Penjualan', purchase: 'Pembelian', hutang_payment: 'Bayar Hutang', manual: 'Manual' };
               const srcLabel = _srcLbl[r.source_type] || r.source_type || 'Manual';
