@@ -300,10 +300,29 @@ async function fetchPLOrders(
     }
   }
 
+  // Refund/koreksi manual yang ditautkan ke order mengurangi/menambah pendapatan,
+  // tanpa mengubah histori pembayaran atau menjurnal kas untuk kedua kalinya.
+  const revenueAdjustmentMap = new Map<string, number>();
+  const { data: correctionJes, ok: correctionsOk } = await sbFetch(env,
+    `/journal_entries?source_type=eq.manual&source_id=in.(${ids})` +
+    `&tanggal=lte.${to}T23:59:59` +
+    `&select=source_id,journal_lines(debit,kredit,chart_of_accounts(tipe))&limit=5000`,
+  );
+  if (!correctionsOk) throw new Error('Gagal memuat koreksi pendapatan per order');
+  for (const je of asArray<{ source_id: string; journal_lines?: Array<{ debit: number | string; kredit: number | string; chart_of_accounts?: { tipe?: string } }> }>(correctionJes)) {
+    const net = (je.journal_lines ?? []).reduce((sum, line) =>
+      line.chart_of_accounts?.tipe === 'revenue'
+        ? sum + num(line.kredit) - num(line.debit)
+        : sum, 0);
+    revenueAdjustmentMap.set(je.source_id, (revenueAdjustmentMap.get(je.source_id) ?? 0) + net);
+  }
+
   return orders.map(o => {
     const pl = buildOrderPL(o, items, pays, materialMap, prodBomMap);
     const adj = auditMap.get(o.id) ?? 0;
-    if (adj) {
+    const revenueAdj = revenueAdjustmentMap.get(o.id) ?? 0;
+    if (adj || revenueAdj) {
+      pl.pendapatan += revenueAdj;
       pl.hpp += adj;
       pl.labaKotor = pl.pendapatan - pl.hpp;
       pl.marginPct = pl.pendapatan > 0 ? (pl.labaKotor / pl.pendapatan) * 100 : 0;
