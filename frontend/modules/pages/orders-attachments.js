@@ -18,8 +18,8 @@
                      <img src="${esc(attUrl)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">
                    </div>`
                 : `<div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>`;
-              const openControl = attUrl && !canPreviewImage
-                ? `<a class="btn btn-sm btn-ghost" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer">Buka</a>`
+              const openControl = attUrl && !canPreviewImage && canOpenOrderAttachmentInBrowser(a)
+                ? `<a class="btn-icon" href="${esc(attUrl)}" target="_blank" rel="noopener noreferrer" title="Buka di tab baru" aria-label="Buka di tab baru">${orderAttachmentOpenIcon()}</a>`
                 : '';
               const downloadControl = attUrl
                 ? `<button type="button" class="btn-icon" title="Unduh" onclick="downloadOrdAttachment(${attIdx})" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>`
@@ -193,6 +193,17 @@
             return a.trello_url || '';
           }
 
+          function canOpenOrderAttachmentInBrowser(a) {
+            const name = String(a?.file_name || a?.filename || a?.name || a?.url || a?.file_url || a?.trello_url || '');
+            const mime = String(a?.mime_type || a?.type || '');
+            return /^application\/pdf(?:;|$)/i.test(mime) || /^video\//i.test(mime) ||
+              /\.(pdf|mp4|webm|ogv|m4v)(?:[?#].*)?$/i.test(name);
+          }
+
+          function orderAttachmentOpenIcon() {
+            return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m10 14 11-11"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>';
+          }
+
           function ensureOrderAttachmentPreviewModal() {
             let el = document.getElementById('mo-ord-att-preview');
             if (el) return el;
@@ -207,7 +218,7 @@
                     <div class="mtitle" id="ord-att-preview-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lampiran</div>
                     <div id="ord-att-preview-sub" style="font-size:11px;color:var(--text3);margin-top:2px">Preview gambar</div>
                   </div>
-                  <a class="btn btn-sm btn-ghost" id="ord-att-preview-open" href="#" target="_blank" rel="noopener noreferrer">Buka tab</a>
+                  <a class="btn-icon" id="ord-att-preview-open" href="#" target="_blank" rel="noopener noreferrer" title="Buka di tab baru" aria-label="Buka di tab baru">${orderAttachmentOpenIcon()}</a>
                   <button class="btn-icon" onclick="cModal('mo-ord-att-preview')" title="Tutup" style="width:30px;height:30px">×</button>
                 </div>
                 <div style="padding:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;min-height:220px;overflow:auto">
