@@ -293,6 +293,7 @@
             });
           }
           function _renderOrdActivityLog() {
+            const stLabel = (s) => (s && ORD_ST[s]?.label) || s || '—';
             return _ojTimeline.length ? `<div class="act-timeline">${_ojTimeline.map(t => {
               const isRevisi = t.status_to === 'revision_requested';
               const isLunas = t.status_to === 'lunas' || t.status_to === 'selesai';

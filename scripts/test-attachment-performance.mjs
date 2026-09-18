@@ -41,6 +41,17 @@ const context = vm.createContext({
   renderOrdModal() { renders++; }, _renderOrdActivityLog: () => '',
 });
 vm.runInContext(fs.readFileSync('frontend/modules/pages/orders-attachments.js', 'utf8'), context);
+// Run the actual activity renderer with a status transition, not an empty log stub.
+vm.runInContext(fs.readFileSync('frontend/modules/pages/orders-detail-modal.js', 'utf8'), context);
+context.esc = value => String(value ?? '');
+context.ORD_ST = { confirmed: { label: 'Terkonfirmasi' }, design_in_progress: { label: 'Mulai Desain' } };
+context._ojTimeline = [{ status_from: 'confirmed', status_to: 'design_in_progress', user_nama: 'CS', created_at: '2026-09-18T00:00:00Z' }];
+const activityHtml = vm.runInContext('_renderOrdActivityLog()', context);
+assert.match(activityHtml, /Terkonfirmasi/);
+assert.match(activityHtml, /Mulai Desain/);
+context._ojTimeline = [{ status_from: 'unknown', status_to: 'revision_requested', catatan: 'Brief revisi', created_at: '2026-09-18T00:00:00Z' }];
+assert.match(vm.runInContext('_renderOrdActivityLog()', context), /Brief revisi/);
+context._ojTimeline = [];
 const bytes = new Uint8Array(24), header = new DataView(bytes.buffer);
 header.setUint32(0, 0x89504e47); header.setUint32(4, 0x0d0a1a0a);
 header.setUint32(16, 19880); header.setUint32(20, 14561);
