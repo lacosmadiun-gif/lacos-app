@@ -1,4 +1,5 @@
 import opentype from 'opentype.js';
+import { serveAttachmentThumbnail } from './modules/attachment-thumbnail.js';
 import { TIMELINE_ACTIVE_STATUSES } from './modules/workflow.js';
 import { createTimelineHandlers } from './modules/timeline-handlers.js';
 import { createOrderPaymentHandler } from './modules/order-payment-handler.js';
@@ -2477,6 +2478,9 @@ async function handleOrderAttachments(request, env, origin, orderId, attachmentI
 }
 
 async function handleAttachmentImage(request, env, origin, orderId, attachmentId) {
+  if (['1', 'preview'].includes(new URL(request.url).searchParams.get('thumbnail'))) {
+    return serveAttachmentThumbnail(request, env, orderId, attachmentId, sbFetch);
+  }
   const q = `/order_attachments?id=eq.${attachmentId}&order_id=eq.${orderId}&is_deleted=eq.false&select=trello_url,trello_attachment_id,mime_type,file_name&limit=1`;
   const res = await sbFetch(env, q);
   const att = res.ok && Array.isArray(res.data) ? res.data[0] : null;
