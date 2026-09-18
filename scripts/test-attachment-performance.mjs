@@ -13,7 +13,9 @@ globalThis.fetch = async () => { fetches++; return Response.json({ previews: [] 
 const response = await serveAttachmentThumbnail(new Request('https://worker.test/orders/o/attachments/a/image?thumbnail=1'),
   { TRELLO_API_KEY: 'key', TRELLO_API_TOKEN: 'token' }, 'o', 'a', async (_, path) =>
     ({ ok: true, data: [path.startsWith('/orders?') ? { trello_card_id: 'card' } : { trello_attachment_id: 'att' }] }));
-assert.equal(response.status, 404);
+assert.equal(response.status, 200);
+assert.equal(response.headers.get('X-Attachment-Preview'), 'unavailable');
+assert.match(await response.text(), /Pratinjau tidak tersedia/);
 assert.equal(fetches, 1, 'No original download fallback');
 globalThis.fetch = async (url, init) => {
   if (String(url).startsWith('https://api.trello.com/')) return Response.json({ previews: [small] });

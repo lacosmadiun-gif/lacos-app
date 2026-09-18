@@ -37,7 +37,18 @@ export async function serveAttachmentThumbnail(request, env, orderId, attachment
   if (!metaRes.ok) return new Response(null, { status: 502 });
   const metadata = await metaRes.json();
   const preview = selectAttachmentPreview(metadata.previews, edge);
-  if (!preview) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  if (!preview) {
+    // A valid attachment without a generated preview is not a missing resource.
+    // Serve a tiny, static placeholder rather than falling back to a huge original.
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160" viewBox="0 0 320 160"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="140" y="30" width="40" height="40" rx="4"/><circle cx="151" cy="41" r="3"/><path d="m140 63 12-12 9 9 8-8 11 11"/></g><text x="160" y="104" text-anchor="middle" font-family="sans-serif" font-size="13" fill="currentColor">Pratinjau tidak tersedia</text><text x="160" y="126" text-anchor="middle" font-family="sans-serif" font-size="11" fill="currentColor">File asli tersedia lewat tombol unduh</text></svg>';
+    const placeholder = new Response(svg, { headers: {
+      'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=300',
+      'Access-Control-Allow-Origin': '*', 'X-Content-Type-Options': 'nosniff',
+      'X-Attachment-Preview': 'unavailable',
+    } });
+    if (cache) await cache.put(cacheKey, placeholder.clone()).catch(() => {});
+    return placeholder;
+  }
   const image = await fetch(preview.url, {
     headers: { Authorization: `OAuth oauth_consumer_key="${env.TRELLO_API_KEY}", oauth_token="${env.TRELLO_API_TOKEN}"` },
   });
