@@ -496,8 +496,9 @@
             const taskDoneCount = Number(o.task_done_count || o.tasks_done_count || 0);
             const attachmentCount = Number(o.attachment_count || o.attachments_count || 0);
             const thumb = o.attachment_thumb || o.thumbnail || null;
-            const thumbUrl = thumb?.url                                                         // R2 URL — no auth needed
-              || (thumb?.id ? `${WORKER_URL}/orders/${o.id}/attachments/${thumb.id}/image` : ''); // proxy fallback for old attachments
+            const thumbUrl = thumb?.id
+              ? `${WORKER_URL}/orders/${o.id}/attachments/${thumb.id}/image?thumbnail=1`
+              : (thumb?.url || '');
             const thumbName = thumb?.file_name || thumb?.name || 'Lampiran gambar';
             const revisionBrief = o.latest_revision_brief?.text || '';
             const showRevisionBrief = revisionBrief && Number(o.revision_count || 0) > 0 &&

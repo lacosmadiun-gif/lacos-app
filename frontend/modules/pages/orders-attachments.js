@@ -1,4 +1,6 @@
           let _attDrag = null;
+          let _ordUploadBusy = false;
+          let _ordPastePreparing = false;
 
           function _renderOrdAttList() {
             if (!_ojAttachments.length) return '<div style="font-size:11px;color:var(--text3);padding:4px 0">Belum ada lampiran.</div>';
@@ -11,11 +13,12 @@
             const firstImgIdx = _ojAttachments.findIndex(a => isOrderImageAttachment(a) && orderAttachmentUrl(a));
             return _ojAttachments.map((a, attIdx) => {
               const attUrl = orderAttachmentUrl(a);
-              const canPreviewImage = isOrderImageAttachment(a) && attUrl;
+              const thumbUrl = orderAttachmentThumbnailUrl(a);
+              const canPreviewImage = isOrderImageAttachment(a) && thumbUrl;
               const isCover = attIdx === firstImgIdx;
               const thumbHtml = canPreviewImage
                 ? `<div style="width:40px;height:40px;border-radius:var(--r-sm);overflow:hidden;flex-shrink:0;cursor:pointer;background:var(--bg)" onclick="openOrderAttachmentPreview(${attIdx})" title="Lihat gambar">
-                     <img src="${esc(attUrl)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.style.display='none'">
+                     <img src="${esc(thumbUrl)}" alt="${esc(a.file_name || 'Lampiran')}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.parentElement.innerHTML=attTypeIcon('gambar.png','image/png')">
                    </div>`
                 : `<div style="flex-shrink:0;line-height:0">${attTypeIcon(a.file_name, a.mime_type)}</div>`;
               const openControl = attUrl && !canPreviewImage && canOpenOrderAttachmentInBrowser(a)
@@ -200,6 +203,10 @@
               /\.(pdf|mp4|webm|ogv|m4v)(?:[?#].*)?$/i.test(name);
           }
 
+          function orderAttachmentThumbnailUrl(a, mode = '1', orderId = _oj?.id) {
+            return a?.id && orderId ? `${WORKER_URL}/orders/${orderId}/attachments/${a.id}/image?thumbnail=${mode}` : '';
+          }
+
           function orderAttachmentOpenIcon() {
             return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="m10 14 11-11"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>';
           }
@@ -223,7 +230,7 @@
                 </div>
                 <div style="padding:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;min-height:220px;overflow:auto">
                   <img id="ord-att-preview-img" alt="" style="max-width:100%;max-height:calc(92vh - 112px);object-fit:contain;border-radius:var(--r-sm)">
-                  <div id="ord-att-preview-error" style="display:none;text-align:center;color:var(--text3);font-size:12px;padding:32px">Gambar tidak bisa dimuat. Coba buka di tab baru.</div>
+                  <div id="ord-att-preview-error" style="display:none;text-align:center;color:var(--text3);font-size:12px;padding:32px">Pratinjau ringan tidak tersedia. File asli tetap bisa diunduh dari daftar lampiran. Membuka gambar asli berukuran besar dapat membebani browser.</div>
                 </div>
               </div>`;
             document.body.appendChild(el);
@@ -266,7 +273,7 @@
               window.open(url, '_blank', 'noopener,noreferrer');
               return;
             }
-            showOrderAttachmentPreview(url, a.file_name || a.filename || a.name || 'Lampiran', a.trello_url || url);
+            showOrderAttachmentPreview(orderAttachmentThumbnailUrl(a, 'preview'), a.file_name || a.filename || a.name || 'Lampiran', url);
           }
 
           async function downloadOrdAttachment(idx) {
@@ -381,30 +388,46 @@
             pickOrdAttachment();
           }
 
-          async function _uploadOrdFiles(files) {
+          async function _uploadOrdFiles(files, orderId = _oj?.id) {
+            if (!orderId || !files.length) return;
+            if (_ordUploadBusy) { toast('Tunggu unggahan sebelumnya selesai'); return; }
+            _ordUploadBusy = true;
             // Progres ditulis ke judul akordeon, bukan ke kotak drop yang sudah
             // tidak ada. Judulnya tetap terlihat walau kartunya dilipat.
             const judul = document.getElementById('ord-att-title');
             let ok = 0, fail = 0;
+            try {
             for (let i = 0; i < files.length; i++) {
               const f = files[i];
               if (judul) judul.textContent = `Lampiran — mengunggah ${i + 1} dari ${files.length}`;
               try {
                 const fd = new FormData();
                 fd.append('file', f);
-                await apiForm('POST', `/orders/${_oj.id}/attachments`, fd);
+                await apiForm('POST', `/orders/${orderId}/attachments`, fd);
                 ok++;
               } catch { fail++; }
             }
-            // Refresh data — jangan biarkan kegagalan fetch timeline membatalkan render.
-            // (Jika throw sebelum renderOrdModal, modal nyangkut & tombol action hilang.)
-            try { await refreshOrdAttachments(); } catch {}
-            try { syncTimelineOrderSideData(); } catch {}
-            try { _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || []; } catch {}
-            renderOrdModal();
+            const [attachments, timeline] = await Promise.allSettled([
+              api('GET', `/orders/${orderId}/attachments`),
+              api('GET', `/orders/${orderId}/timeline`),
+            ]);
+            // User boleh pindah order saat upload. Jangan timpa modal/editor order lain.
+            if (_oj?.id !== orderId) return;
+            if (attachments.status === 'fulfilled') _ojAttachments = attachments.value || [];
+            if (timeline.status === 'fulfilled') _ojTimeline = timeline.value || [];
+            const list = document.getElementById('ord-att-list');
+            if (list) list.innerHTML = _renderOrdAttList();
+            const title = document.getElementById('ord-att-title');
+            if (title) title.textContent = `Lampiran (${_ojAttachments.length})`;
+            const activity = document.getElementById('ord-activity-list');
+            if (activity) activity.innerHTML = _renderOrdActivityLog();
+            const count = document.getElementById('ord-activity-count');
+            if (count) count.textContent = `${_ojTimeline.length} aktivitas`;
+            syncTimelineOrderSideData();
             const _accEl = document.getElementById('ord-att-acc');
             if (_accEl) _accEl.open = true;
             toast(fail ? `${ok} lampiran diupload, ${fail} gagal` : `${ok} lampiran diupload`);
+            } finally { _ordUploadBusy = false; }
           }
 
           function attTypeIcon(name, mime) {
@@ -590,6 +613,37 @@
             } catch { toast('Gagal ubah nama lampiran', 'error'); }
           }
 
+          // Bound clipboard screenshots before uploading; file-picker originals stay untouched.
+          async function prepareOrdPastedImage(file, name) {
+            const maxEdge = 2560;
+            const header = new DataView(await file.slice(0, 24).arrayBuffer());
+            const png = header.byteLength >= 24 && header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a;
+            const width = png ? header.getUint32(16) : 0;
+            const height = png ? header.getUint32(20) : 0;
+            if (width && height && Math.max(width, height) <= maxEdge) {
+              return new File([file], name, { type: file.type });
+            }
+            if (typeof createImageBitmap !== 'function') throw new Error('Browser belum mendukung optimasi gambar. Gunakan unggah file.');
+            const scale = width && height ? Math.min(1, maxEdge / Math.max(width, height)) : 1;
+            const options = width && height
+              ? { resizeWidth: Math.max(1, Math.round(width * scale)), resizeHeight: Math.max(1, Math.round(height * scale)), resizeQuality: 'high' }
+              : { resizeWidth: maxEdge, resizeQuality: 'high' };
+            const bitmap = await createImageBitmap(file, options);
+            const canvas = document.createElement('canvas');
+            try {
+              const ratio = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+              canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+              canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+              canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+              const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+              if (!blob) throw new Error('Gagal menyiapkan gambar');
+              return new File([blob], name.replace(/\.[^.]+$/, '.png'), { type: 'image/png' });
+            } finally {
+              bitmap.close();
+              canvas.width = canvas.height = 0;
+            }
+          }
+
           // Paste gambar dari clipboard (Ctrl+V) — ala Trello.
           // Aktif hanya saat modal order terbuka & lampiran bisa dikelola.
           async function onOrdPasteUpload(e) {
@@ -604,14 +658,21 @@
                 const f = it.getAsFile();
                 if (!f) continue;
                 const ext = ((f.type.split('/')[1]) || 'png').replace('jpeg', 'jpg');
-                files.push(new File([f], `paste-${Date.now()}.${ext}`, { type: f.type }));
+                files.push(new File([f], `paste-${Date.now()}-${files.length}.${ext}`, { type: f.type }));
               }
             }
             if (!files.length) return; // bukan gambar → biarkan paste default (teks ke textarea dll)
             e.preventDefault();
-            await _uploadOrdFiles(files);
-            const acc = document.getElementById('ord-att-acc');
-            if (acc) acc.open = true;
+            if (_ordUploadBusy || _ordPastePreparing) { toast('Tunggu upload sebelumnya selesai', 'warn'); return; }
+            const orderId = _oj.id;
+            _ordPastePreparing = true;
+            try {
+              const prepared = [];
+              for (const file of files) prepared.push(await prepareOrdPastedImage(file, file.name));
+              await _uploadOrdFiles(prepared, orderId);
+            } catch (err) {
+              toast(err.message || 'Gagal menyiapkan gambar paste', 'error');
+            } finally { _ordPastePreparing = false; }
           }
           if (!window.__ordPasteBound) {
             window.__ordPasteBound = true;
