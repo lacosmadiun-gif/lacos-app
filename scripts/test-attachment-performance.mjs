@@ -45,6 +45,9 @@ const context = vm.createContext({
 vm.runInContext(fs.readFileSync('frontend/modules/pages/orders-attachments.js', 'utf8'), context);
 // Run the actual activity renderer with a status transition, not an empty log stub.
 vm.runInContext(fs.readFileSync('frontend/modules/pages/orders-detail-modal.js', 'utf8'), context);
+assert.equal(vm.runInContext('canEditOrdBrief(false, false)', context), true, 'Sales brief stays editable after confirmation');
+assert.equal(vm.runInContext('canEditOrdBrief(true, true)', context), true, 'Timeline brief is editable');
+assert.equal(vm.runInContext('canEditOrdBrief(true, false)', context), false, 'Ledger snapshot stays read-only');
 context.esc = value => String(value ?? '');
 context.ORD_ST = { confirmed: { label: 'Terkonfirmasi' }, design_in_progress: { label: 'Mulai Desain' } };
 context._ojTimeline = [{ status_from: 'confirmed', status_to: 'design_in_progress', user_nama: 'CS', created_at: '2026-09-18T00:00:00Z' }];

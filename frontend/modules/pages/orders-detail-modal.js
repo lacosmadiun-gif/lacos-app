@@ -195,6 +195,11 @@
           // atas) — Quill cuma dipakai sebagai lapisan editing, bukan format penyimpanan baru.
           let _ordCatQuill = null;
           let _ordCatEditorGen = 0;
+          function canEditOrdBrief(isReadOnly, isTimelineSnapshot) {
+            // Buku besar tetap snapshot murni. Di Penjualan dan Timeline, brief utama
+            // boleh disempurnakan tanpa mengubah brief revisi yang sudah masuk riwayat.
+            return !isReadOnly || isTimelineSnapshot;
+          }
           async function initOrdCatEditor(catatanValue) {
             const gen = ++_ordCatEditorGen;
             if (!document.getElementById('ord-cat-editor-wrap')) return;
@@ -430,7 +435,7 @@
             const lockOrdItems = !canEditItems;
             const allowStatusAction = _ordModalSource !== 'pembukuan';
             const canManageAttachment = _ordModalSource !== 'pembukuan';
-            const canEditCatatan = !lockOrdEdits;
+            const canEditCatatan = canEditOrdBrief(isReadOnly, isTimelineSnapshot);
             const canEditChecklist = hasPermission('tasks') && (!lockOrdEdits || isTimelineSnapshot);
             const canShowDangerAction = _ordModalSource === 'penjualan';
             const hasDPPayment = _ojPays.some(p => p.tipe && p.tipe.toLowerCase() === 'dp');
