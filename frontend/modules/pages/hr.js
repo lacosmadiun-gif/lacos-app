@@ -557,6 +557,8 @@ function renderPayrollSlips(p) {
     const lembur      = Number(it.overtime_pay) || 0;
     const insentif    = Number(it.spk_incentives) || 0;
     const potongAbsen = Number(it.attendance_deduction) || 0;
+    const rewardHadir = Number(it.attendance_reward) || 0;
+    const potongTelat = Number(it.late_deduction) || 0;
     const potongKasbon = Number(it.loan_deduction) || 0;
 
     const earnings = [
@@ -565,9 +567,10 @@ function renderPayrollSlips(p) {
     ];
     if (lembur) earnings.push([`Lembur (${it.overtime_hours || 0} jam)`, idr(lembur)]);
     if (insentif) earnings.push(['Insentif SPK Produksi', idr(insentif)]);
+    if (rewardHadir) earnings.push(['Reward Kehadiran', idr(rewardHadir)]);
 
     const deductions = [];
-    if (potongAbsen) deductions.push([`Potongan Absen (${it.absent_days || 0} hari)`, '-' + idr(potongAbsen), true]);
+    if (potongAbsen) deductions.push([`Potongan Kehadiran (${it.unpaid_absent_days || 0} hari tanpa kuota, ${it.late_minutes || 0} menit telat)`, '-' + idr(potongAbsen), true]);
     if (potongKasbon) deductions.push(['Potongan Kasbon', '-' + idr(potongKasbon), true]);
     if (!deductions.length) deductions.push(['Tidak ada potongan', 'Rp 0', false]);
 
@@ -579,8 +582,8 @@ function renderPayrollSlips(p) {
       <div class="hr-slip-box">
         <div class="hr-slip-head">
           <div>
-            <div class="hr-slip-name">${esc(it.app_users?.nama || 'Karyawan')}</div>
-            ${kehadiran ? `<div class="hr-cell-sub">${kehadiran}</div>` : ''}
+            <div class="hr-slip-name">${esc(it.nama || it.app_users?.nama || 'Karyawan')}</div>
+            ${kehadiran ? `<div class="hr-cell-sub">${kehadiran}${it.leave_quota_used ? ` · kuota terpakai ${it.leave_quota_used} hari` : ''}${potongTelat ? ` · potongan telat ${idr(potongTelat)}` : ''}</div>` : ''}
           </div>
           <div class="hr-slip-net">${idr(it.net_salary)}</div>
         </div>
@@ -620,7 +623,7 @@ function renderPayrollSlips(p) {
 
 function renderLeavesTable(list) {
   const canManage = can('hr:leave_manage');
-  const rows = _hrLeaves.filter(l => hrStatusOk(l.status) && hrMatch(l.app_users?.nama));
+  const rows = _hrLeaves.filter(l => hrStatusOk(l.status) && hrMatch(l.employee_profiles?.nama || l.app_users?.nama));
 
   if (!_hrLeaves.length) return hrEmpty(list, 'Belum ada pengajuan cuti',
     'Cuti tahunan yang disetujui memotong kuota karyawan; cuti tanpa gaji memotong gajinya.',
@@ -645,7 +648,7 @@ function renderLeavesTable(list) {
           ${rows.map(l => `
             <tr>
               <td class="tdn">
-                <div class="u-fw700 u-t13">${esc(l.app_users?.nama || 'Karyawan')}</div>
+                <div class="u-fw700 u-t13">${esc(l.employee_profiles?.nama || l.app_users?.nama || 'Karyawan')}</div>
               </td>
               <td><span class="badge u-accent2">${esc(hrLabel(HR_LEAVE_TYPE, l.leave_type))}</span></td>
               <td>
@@ -677,7 +680,7 @@ function renderLeavesTable(list) {
 function renderOvertimeTable(list) {
   const canManage = can('hr:overtime_manage');
   const rows = _hrOvertimes.filter(o => hrStatusOk(o.status) &&
-    (hrMatch(o.app_users?.nama) || hrMatch(o.orders?.nomor_order)));
+    (hrMatch(o.employee_profiles?.nama || o.app_users?.nama) || hrMatch(o.orders?.nomor_order)));
 
   if (!_hrOvertimes.length) return hrEmpty(list, 'Belum ada pengajuan lembur',
     'Lembur yang disetujui otomatis menambah gaji di periode payroll yang memuat tanggalnya.',
@@ -703,7 +706,7 @@ function renderOvertimeTable(list) {
           ${rows.map(o => `
             <tr>
               <td class="tdn">
-                <div class="u-fw700 u-t13">${esc(o.app_users?.nama || 'Karyawan')}</div>
+                <div class="u-fw700 u-t13">${esc(o.employee_profiles?.nama || o.app_users?.nama || 'Karyawan')}</div>
               </td>
               <td>
                 ${o.orders?.nomor_order
@@ -735,7 +738,7 @@ function renderOvertimeTable(list) {
 // ── TAB 5: KASBON ─────────────────────────────────────────────────────────
 
 function renderLoansTable(list) {
-  const rows = _hrLoans.filter(l => hrStatusOk(l.status) && hrMatch(l.app_users?.nama));
+  const rows = _hrLoans.filter(l => hrStatusOk(l.status) && hrMatch(l.employee_profiles?.nama || l.app_users?.nama));
 
   if (!_hrLoans.length) return hrEmpty(list, 'Belum ada kasbon',
     'Kasbon mencatat uang keluar dari kas sebagai piutang, lalu dipotong otomatis dari gaji tiap periode.',
@@ -765,7 +768,7 @@ function renderLoansTable(list) {
             return `
             <tr>
               <td class="tdn">
-                <div class="u-fw700 u-t13">${esc(l.nama || l.app_users?.nama || 'Karyawan')}</div>
+                <div class="u-fw700 u-t13">${esc(l.nama || l.employee_profiles?.nama || l.app_users?.nama || 'Karyawan')}</div>
                 ${l.notes ? `<div class="hr-cell-sub">${esc(l.notes)}</div>` : ''}
               </td>
               <td class="tdr u-fw600">${idr(total)}</td>
@@ -1196,7 +1199,7 @@ async function submitOvertimeForm(ev) {
 function openAddLoanModal() {
   const empList = _hrEmployees.length ? _hrEmployees : [];
   const loanUserOpts = empList.length
-    ? empList.map(e => ({ val: e.user_id || e.id, label: `${e.nama || e.app_users?.nama || 'Karyawan'} (NIK: ${e.nik || '-'})` }))
+    ? empList.map(e => ({ val: e.id, label: `${e.nama || e.app_users?.nama || 'Karyawan'} (NIK: ${e.nik || '-'})` }))
     : _hrUsers.map(u => ({ val: u.id, label: u.nama || u.email }));
 
   const accOpts = [
@@ -1245,7 +1248,7 @@ function openAddLoanModal() {
 async function submitLoanForm(ev) {
   ev.preventDefault();
   const payload = {
-    user_id: document.getElementById('hr-loan-user').value,
+    employee_id: document.getElementById('hr-loan-user').value,
     total_amount: Number(document.getElementById('hr-loan-total').value) || 0,
     monthly_deduction: Number(document.getElementById('hr-loan-deduct').value) || 0,
     account_id: document.getElementById('hr-loan-account')?.value || null,
@@ -1341,7 +1344,7 @@ function _lastSaturdayRange() {
 function openPayrollCalcModal() {
   const now = new Date();
   const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+  const monthEnd = now.toISOString().slice(0, 10);
   const wk = _lastSaturdayRange();
 
   const nMonthly = _hrEmployees.filter(e => (e.pay_cycle || 'monthly') === 'monthly').length;
@@ -1440,7 +1443,8 @@ async function calculatePayroll(period) {
                 <th>Karyawan</th>
                 <th class="tdr">Pokok</th>
                 <th class="tdr">Lembur</th>
-                <th class="tdr">Absen</th>
+                <th class="tdr">Reward</th>
+                <th class="tdr">Kehadiran</th>
                 <th class="tdr">Kasbon</th>
                 <th class="tdr">Bersih</th>
               </tr>
@@ -1455,8 +1459,10 @@ async function calculatePayroll(period) {
                   <td class="tdr">${idr(it.basic_salary + it.allowance)}</td>
                   <td class="tdr">${it.overtime_hours
                     ? `${idr(it.overtime_pay)}<div class="hr-cell-sub">${it.overtime_hours} jam</div>` : '—'}</td>
+                  <td class="tdr ${it.attendance_reward ? 'u-success' : 'hr-cell-mut'}">${it.attendance_reward ? `+${idr(it.attendance_reward)}` : '—'}</td>
                   <td class="tdr ${it.attendance_deduction ? 'hr-cell-neg' : 'hr-cell-mut'}">${it.attendance_deduction
-                    ? `-${idr(it.attendance_deduction)}<div class="hr-cell-sub">${it.absent_days} hari</div>` : '—'}</td>
+                    ? `-${idr(it.attendance_deduction)}<div class="hr-cell-sub">${it.unpaid_absent_days || 0} hari · ${it.late_minutes || 0} menit telat</div>`
+                    : `<span>—</span>${it.leave_quota_used ? `<div class="hr-cell-sub">kuota ${it.leave_quota_used} hari</div>` : ''}`}</td>
                   <td class="tdr ${it.loan_deduction ? 'hr-cell-neg' : 'hr-cell-mut'}">${it.loan_deduction
                     ? `-${idr(it.loan_deduction)}` : '—'}</td>
                   <td class="tdr u-fw700">${idr(it.net_salary)}</td>
@@ -1466,7 +1472,7 @@ async function calculatePayroll(period) {
           </table>
         </div>
         <div class="hr-note">
-          Finalisasi mengakui beban gaji ke jurnal (5-4001) dan memotong sisa kasbon. Kas baru keluar saat ditekan "Bayar".
+          Finalisasi mengunci rincian kehadiran, memotong kuota cuti yang terpakai, mengakui beban gaji ke jurnal (5-4001), dan memotong sisa kasbon. Kas baru keluar saat ditekan "Bayar".
         </div>
         <div class="hr-foot">
           <button class="btn btn-ghost" onclick="cModal('m-hr-pay-calc')">Batal</button>

@@ -58,6 +58,15 @@ function attStatusBadge(status) {
   if (status === 'permission') {
     return `<span class="badge att-badge-perm">Izin Resmi</span>`;
   }
+  if (status === 'absent') {
+    return `<span class="badge att-badge-warn">Tidak Hadir</span>`;
+  }
+  if (status === 'duty') {
+    return `<span class="badge att-badge-ok">Dinas</span>`;
+  }
+  if (status === 'off') {
+    return `<span class="badge">Libur</span>`;
+  }
   return `<span class="badge">${esc(status || '—')}</span>`;
 }
 
@@ -162,7 +171,7 @@ async function loadAttendance() {
       renderAttendanceKPIs(ATT_DATA, 'mapping');
       renderAttendanceChips('mapping', ATT_DATA);
       if (summary) summary.textContent = `${ATT_DATA?.device_users?.length || 0} user mesin`;
-      renderAttendanceMapping(ATT_DATA?.device_users || [], ATT_DATA?.app_users || []);
+      renderAttendanceMapping(ATT_DATA?.device_users || [], ATT_DATA?.employees || []);
     } else {
       ATT_DATA = await api('GET', '/attendance/devices');
       renderAttendanceKPIs(ATT_DATA, 'devices');
@@ -187,7 +196,7 @@ function renderAttendanceCurrentTab() {
     renderAttendanceLogs(ATT_DATA || []);
   } else if (_attTab === 'mapping') {
     renderAttendanceChips('mapping', ATT_DATA);
-    renderAttendanceMapping(ATT_DATA.device_users || [], ATT_DATA.app_users || []);
+    renderAttendanceMapping(ATT_DATA.device_users || [], ATT_DATA.employees || []);
   } else {
     renderAttendanceDevices(ATT_DATA.devices || [], ATT_DATA.recent_runs || []);
   }
@@ -278,8 +287,8 @@ function renderAttendanceKPIs(data, tab) {
     `;
   } else if (tab === 'mapping') {
     const deviceUsers = data?.device_users || [];
-    const appUsers = data?.app_users || [];
-    const mapped = deviceUsers.filter(u => u.app_user_id).length;
+    const employees = data?.employees || [];
+    const mapped = deviceUsers.filter(u => u.employee_id).length;
     const unmapped = deviceUsers.length - mapped;
 
     container.innerHTML = `
@@ -301,8 +310,8 @@ function renderAttendanceKPIs(data, tab) {
         </div>
         <div class="att-kpi-tile mut">
           <div class="att-kpi-label">Total Akun ERP</div>
-          <div class="att-kpi-val">${appUsers.length} <span class="att-kpi-unit">Pengguna</span></div>
-          <div class="att-kpi-sub">Akun yang tersedia di sistem</div>
+          <div class="att-kpi-val">${employees.length} <span class="att-kpi-unit">Karyawan</span></div>
+          <div class="att-kpi-sub">Profil karyawan yang tersedia</div>
         </div>
       </div>
     `;
@@ -366,6 +375,7 @@ function renderAttendanceChips(tab, rawData) {
     const nPresent = rows.filter(r => r.status === 'present').length;
     const nLate = rows.filter(r => r.status === 'late').length;
     const nInc = rows.filter(r => r.status === 'incomplete').length;
+    const nAbsent = rows.filter(r => r.status === 'absent').length;
     const nLeave = rows.filter(r => r.status === 'leave' || r.status === 'sick' || r.status === 'permission').length;
 
     const chips = [
@@ -373,6 +383,7 @@ function renderAttendanceChips(tab, rawData) {
       ['present', 'Tepat Waktu', nPresent],
       ['late', 'Telat', nLate],
       ['incomplete', 'Belum Lengkap', nInc],
+      ['absent', 'Tidak Hadir', nAbsent],
       ['leave', 'Cuti & Izin', nLeave],
     ];
 
@@ -403,7 +414,7 @@ function renderAttendanceChips(tab, rawData) {
   } else if (tab === 'mapping') {
     const deviceUsers = rawData?.device_users || [];
     const nAll = deviceUsers.length;
-    const nMapped = deviceUsers.filter(u => u.app_user_id).length;
+    const nMapped = deviceUsers.filter(u => u.employee_id).length;
     const nUnmapped = nAll - nMapped;
 
     const chips = [
@@ -473,6 +484,7 @@ function renderAttendanceDaily(rows) {
             <th>Pulang (Check Out)</th>
             <th>Total Durasi</th>
             <th>Status</th>
+            <th class="tdr">Koreksi HR</th>
           </tr>
         </thead>
         <tbody>
@@ -506,6 +518,9 @@ function renderAttendanceDaily(rows) {
               </td>
               <td><span class="u-fw700">${attDuration(r.total_minutes)}</span></td>
               <td>${attStatusBadge(r.status)}</td>
+              <td class="tdr">
+                ${r.employee_id ? `<button class="btn btn-sm btn-ghost" onclick="openAttendanceAdjustment('${r.employee_id}','${r.date}','${r.status}')">Ubah</button>` : '—'}
+              </td>
             </tr>
           `).join('')}
         </tbody>
@@ -560,6 +575,7 @@ function renderAttendanceMonthly(rows) {
             <th>Karyawan</th>
             <th>ID Mesin</th>
             <th class="tdr">Hari Hadir</th>
+            <th class="tdr">Tidak Hadir</th>
             <th class="tdr">Telat</th>
             <th class="tdr">Belum Lengkap</th>
             <th class="tdr">Total Durasi</th>
@@ -582,7 +598,8 @@ function renderAttendanceMonthly(rows) {
               </td>
               <td><span class="att-device-pill">${esc(r.device_user_id)}</span></td>
               <td class="tdr u-fw700 u-accent">${Number(r.present_days) || 0} hari</td>
-              <td class="tdr u-fw600 ${late > 0 ? 'u-danger' : 'u-text3'}">${late} kali</td>
+              <td class="tdr u-fw600 ${Number(r.absent_days) > 0 ? 'u-danger' : 'u-text3'}">${Number(r.absent_days) || 0} hari</td>
+              <td class="tdr u-fw600 ${late > 0 ? 'u-danger' : 'u-text3'}">${late} kali${r.late_minutes ? `<div class="u-t11">${r.late_minutes} menit</div>` : ''}</td>
               <td class="tdr ${inc > 0 ? 'u-warning' : 'u-text3'}">${inc} hari</td>
               <td class="tdr u-fw700">${attDuration(r.total_minutes)}</td>
             </tr>`;
@@ -658,15 +675,15 @@ function renderAttendanceLogs(rows) {
 
 // ── 6. TAB 4: MAPPING KARYAWAN ───────────────────────────────────────────
 
-function renderAttendanceMapping(deviceUsers, appUsers) {
+function renderAttendanceMapping(deviceUsers, employees) {
   const body = document.getElementById('att-body');
   if (!body) return;
 
   let filtered = deviceUsers;
   if (_attStatusFilter === 'mapped') {
-    filtered = filtered.filter(u => u.app_user_id);
+    filtered = filtered.filter(u => u.employee_id);
   } else if (_attStatusFilter === 'unmapped') {
-    filtered = filtered.filter(u => !u.app_user_id);
+    filtered = filtered.filter(u => !u.employee_id);
   }
   if (_attSearchQuery) {
     filtered = filtered.filter(u =>
@@ -694,7 +711,14 @@ function renderAttendanceMapping(deviceUsers, appUsers) {
     return;
   }
 
+  const bootstrap = deviceUsers.some(u => !u.employee_id) ? `
+    <div class="hr-note u-mb12 u-dflex u-aic u-jcsb u-g8">
+      <span>Profil HR yang belum ada dapat dibuat dari nama di mesin. Gaji, NIK, status kerja, dan kuota tetap perlu diperiksa di modul HR.</span>
+      <button class="btn btn-sm btn-ghost" onclick="bootstrapAttendanceEmployees()">Buat &amp; Mapping Otomatis</button>
+    </div>` : '';
+
   body.innerHTML = `
+    ${bootstrap}
     <div class="tw">
       <table>
         <thead>
@@ -709,9 +733,9 @@ function renderAttendanceMapping(deviceUsers, appUsers) {
         <tbody>
           ${filtered.map(u => {
             const options = ['<option value="">— Belum dimapping —</option>'].concat(
-              appUsers.map(a => `<option value="${a.id}" ${a.id === u.app_user_id ? 'selected' : ''}>${esc(a.nama || a.email)} (${esc(a.role || '-')})</option>`)
+              employees.map(a => `<option value="${a.id}" ${a.id === u.employee_id ? 'selected' : ''}>${esc(a.nama || a.app_users?.nama || a.nik || 'Karyawan')} (${esc(a.nik || 'tanpa NIK')})</option>`)
             ).join('');
-            const isMapped = !!u.app_user_id;
+            const isMapped = !!u.employee_id;
 
             return `
             <tr>
@@ -744,13 +768,164 @@ function renderAttendanceMapping(deviceUsers, appUsers) {
   `;
 }
 
-async function saveAttendanceMapping(id, appUserId) {
+async function saveAttendanceMapping(id, employeeId) {
   try {
-    await api('PUT', '/attendance/mapping', { id, app_user_id: appUserId || null });
-    toast('Mapping absensi berhasil disimpan', 'success');
+    await api('PUT', '/attendance/mapping', { id, employee_id: employeeId || null });
+    toast('Mapping tersimpan dan log lama diperbarui', 'success');
+    await loadAttendance();
   } catch (e) {
     toast(e.message || 'Gagal simpan mapping', 'error');
   }
+}
+
+async function bootstrapAttendanceEmployees() {
+  try {
+    const result = await api('POST', '/attendance/bootstrap-employees', {});
+    toast(`${result.created} profil dibuat, ${result.mapped} ID mesin dimapping${result.skipped ? `, ${result.skipped} dilewati` : ''}`, result.skipped ? 'info' : 'success');
+    await loadAttendance();
+  } catch (e) { toast(e.message || 'Gagal membuat profil dari user mesin', 'error'); }
+}
+
+function _attendanceModal(id, html, size = 'att-modal-md') {
+  let modal = document.getElementById(id);
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = id;
+    modal.className = 'overlay';
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = `<div class="modal ${size}">${html}</div>`;
+  oModal(id);
+}
+
+function openAttendanceAdjustment(employeeId, date, currentStatus) {
+  const statuses = [
+    ['present', 'Tepat waktu'], ['late', 'Terlambat'], ['incomplete', 'Punch belum lengkap'],
+    ['leave', 'Cuti'], ['sick', 'Sakit'], ['permission', 'Izin'], ['duty', 'Dinas'],
+    ['absent', 'Tidak hadir'], ['off', 'Libur khusus karyawan'],
+  ];
+  const options = statuses.map(([value, label]) =>
+    `<option value="${value}" ${value === currentStatus ? 'selected' : ''}>${label}</option>`
+  ).join('');
+  _attendanceModal('m-att-adjustment', `
+    <div class="mhd"><div class="mtitle">Koreksi Kehadiran ${esc(date)}</div>${attCloseBtn('m-att-adjustment')}</div>
+    <form class="att-modal-body" onsubmit="saveAttendanceAdjustment(event,'${employeeId}','${date}')">
+      <div class="u-mb12"><label class="lbl">Status hasil verifikasi HR</label><select class="inp u-w100" id="att-adjust-status">${options}</select></div>
+      <div class="u-mb16"><label class="lbl">Catatan koreksi</label><textarea class="inp u-w100" id="att-adjust-note" rows="3" required placeholder="Contoh: dinas luar atau mesin gagal membaca sidik jari"></textarea></div>
+      <div class="att-foot">
+        <button type="button" class="btn btn-ghost" onclick="removeAttendanceAdjustment('${employeeId}','${date}')">Pakai Data Mesin</button>
+        <button type="submit" class="btn btn-acc">Simpan Koreksi</button>
+      </div>
+    </form>`);
+}
+
+async function saveAttendanceAdjustment(event, employeeId, date) {
+  event.preventDefault();
+  try {
+    await api('PUT', '/attendance/adjustments', {
+      employee_id: employeeId,
+      attendance_date: date,
+      status: document.getElementById('att-adjust-status').value,
+      note: document.getElementById('att-adjust-note').value,
+    });
+    cModal('m-att-adjustment');
+    toast('Koreksi kehadiran disimpan', 'success');
+    loadAttendance();
+  } catch (e) { toast(e.message || 'Gagal menyimpan koreksi', 'error'); }
+}
+
+async function removeAttendanceAdjustment(employeeId, date) {
+  try {
+    await api('DELETE', `/attendance/adjustments?employee_id=${encodeURIComponent(employeeId)}&date=${date}`);
+    cModal('m-att-adjustment');
+    toast('Koreksi dihapus; status kembali mengikuti mesin', 'success');
+    loadAttendance();
+  } catch (e) { toast(e.message || 'Gagal menghapus koreksi', 'error'); }
+}
+
+async function openAttendancePolicyModal() {
+  try {
+    const year = new Date().getFullYear();
+    const [policy, calendar] = await Promise.all([
+      api('GET', '/attendance/policy'),
+      api('GET', `/attendance/calendar?from=${year}-01-01&to=${year}-12-31`),
+    ]);
+    const calendarRows = (calendar || []).map(row => `
+      <div class="u-dflex u-aic u-jcsb u-g8 u-mb8">
+        <span><strong>${esc(row.calendar_date)}</strong> · ${row.day_type === 'holiday' ? 'Libur' : 'Hari kerja'}${row.name ? ` · ${esc(row.name)}` : ''}</span>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="removeAttendanceCalendarDay('${row.calendar_date}')">Hapus</button>
+      </div>`).join('') || '<div class="u-text3 u-t12">Belum ada pengecualian kalender tahun ini.</div>';
+    _attendanceModal('m-att-policy', `
+      <div class="mhd"><div class="mtitle">Kebijakan Kehadiran &amp; Payroll</div>${attCloseBtn('m-att-policy')}</div>
+      <form class="att-modal-body" onsubmit="saveAttendancePolicy(event)">
+        <div class="hr-form-grid">
+          <div><label class="lbl">Jam Masuk</label><input class="inp u-w100" id="att-policy-start" type="time" value="${esc(policy.attendance_start_time || '08:00')}"></div>
+          <div><label class="lbl">Toleransi Telat (menit)</label><input class="inp u-w100" id="att-policy-grace" type="number" min="0" max="240" value="${Number(policy.attendance_grace_minutes) || 0}"></div>
+        </div>
+        <div class="hr-form-grid">
+          <div><label class="lbl">Hari Kerja / Minggu</label><input class="inp u-w100" id="att-policy-workdays" type="number" min="1" max="7" value="${Number(policy.payroll_workdays_per_week) || 6}"></div>
+          <div><label class="lbl">Potongan / Menit Telat</label><input class="inp u-w100" id="att-policy-late-rate" type="number" min="0" value="${Number(policy.attendance_late_deduction_per_minute) || 0}"></div>
+        </div>
+        <div class="hr-form-grid">
+          <div><label class="lbl">Reward Bulanan Tanpa Telat</label><input class="inp u-w100" id="att-policy-reward" type="number" min="0" value="${Number(policy.attendance_punctual_reward) || 0}"></div>
+          <div><label class="lbl">Minimum Hari Hadir untuk Reward</label><input class="inp u-w100" id="att-policy-min-days" type="number" min="1" max="31" value="${Number(policy.attendance_punctual_min_days) || 1}"></div>
+        </div>
+        <label class="u-dflex u-aic u-g8 u-mb16"><input id="att-policy-use-leave" type="checkbox" ${policy.attendance_absence_consumes_leave !== false ? 'checked' : ''}><span>Ketidakhadiran tanpa alasan memakai kuota cuti sebelum memotong gaji</span></label>
+        <div class="hr-note u-mb16">Nominal nol berarti aturan tersebut belum aktif. Payroll hanya menerapkan aturan kepada profil yang sudah dimapping ke ID mesin.</div>
+        <div class="hr-section">Pengecualian Kalender Kerja</div>
+        <div class="hr-form-grid">
+          <div>
+            <label class="lbl">Tanggal</label>
+            <div class="dp-wrap u-w100" id="att-policy-date-wrap"><div class="dp-trigger u-w100" id="att-policy-date-trigger" onclick="dpToggle('att-policy-date')"><span class="dp-val ph" id="att-policy-date-label">Pilih tanggal</span></div><input type="hidden" id="att-policy-date"></div>
+          </div>
+          <div><label class="lbl">Jenis Hari</label><select class="inp u-w100" id="att-policy-day-type"><option value="holiday">Libur perusahaan</option><option value="workday">Hari kerja tambahan</option></select></div>
+        </div>
+        <div class="u-dflex u-g8 u-mb16"><input class="inp u-w100" id="att-policy-day-name" placeholder="Nama hari/libur"><button type="button" class="btn btn-ghost" onclick="saveAttendanceCalendarDay()">Tambahkan</button></div>
+        <div class="u-mb16">${calendarRows}</div>
+        <div class="att-foot"><button type="button" class="btn btn-ghost" onclick="cModal('m-att-policy')">Batal</button><button type="submit" class="btn btn-acc">Simpan Kebijakan</button></div>
+      </form>`, 'att-modal-lg');
+    if (typeof dpInitFromEl === 'function') dpInitFromEl('att-policy-date', { ph: 'Pilih tanggal' });
+  } catch (e) { toast(e.message || 'Gagal memuat kebijakan kehadiran', 'error'); }
+}
+
+async function saveAttendancePolicy(event) {
+  event.preventDefault();
+  try {
+    await api('PUT', '/attendance/policy', {
+      attendance_start_time: document.getElementById('att-policy-start').value,
+      attendance_grace_minutes: Number(document.getElementById('att-policy-grace').value),
+      payroll_workdays_per_week: Number(document.getElementById('att-policy-workdays').value),
+      attendance_late_deduction_per_minute: Number(document.getElementById('att-policy-late-rate').value),
+      attendance_punctual_reward: Number(document.getElementById('att-policy-reward').value),
+      attendance_punctual_min_days: Number(document.getElementById('att-policy-min-days').value),
+      attendance_absence_consumes_leave: document.getElementById('att-policy-use-leave').checked,
+    });
+    cModal('m-att-policy');
+    toast('Kebijakan kehadiran berhasil disimpan', 'success');
+    loadAttendance();
+  } catch (e) { toast(e.message || 'Gagal menyimpan kebijakan', 'error'); }
+}
+
+async function saveAttendanceCalendarDay() {
+  const date = document.getElementById('att-policy-date')?.value;
+  if (!date) return toast('Pilih tanggal kalender', 'error');
+  try {
+    await api('PUT', '/attendance/calendar', {
+      calendar_date: date,
+      day_type: document.getElementById('att-policy-day-type').value,
+      name: document.getElementById('att-policy-day-name').value,
+    });
+    toast('Kalender kerja diperbarui', 'success');
+    openAttendancePolicyModal();
+  } catch (e) { toast(e.message || 'Gagal menyimpan kalender', 'error'); }
+}
+
+async function removeAttendanceCalendarDay(date) {
+  try {
+    await api('DELETE', `/attendance/calendar?date=${date}`);
+    toast('Pengecualian kalender dihapus', 'success');
+    openAttendancePolicyModal();
+  } catch (e) { toast(e.message || 'Gagal menghapus kalender', 'error'); }
 }
 
 // ── 7. TAB 5: STATUS DEVICE & SYNC HISTORY ────────────────────────────────
@@ -829,8 +1004,8 @@ function currentAttendanceRowsForExport() {
       .concat((ATT_DATA?.rows || []).map(r => [r.employee_name, r.device_user_id, attDate(r.check_in), attDate(r.check_out), r.total_minutes, r.status]));
   }
   if (_attTab === 'monthly') {
-    return [['Karyawan', 'Device User', 'Hari Hadir', 'Telat', 'Belum Lengkap', 'Total Menit']]
-      .concat((ATT_DATA?.rows || []).map(r => [r.employee_name, r.device_user_id, r.present_days, r.late_days, r.incomplete_days, r.total_minutes]));
+    return [['Karyawan', 'Device User', 'Hari Hadir', 'Tidak Hadir', 'Telat', 'Menit Telat', 'Belum Lengkap', 'Cuti/Izin', 'Total Menit']]
+      .concat((ATT_DATA?.rows || []).map(r => [r.employee_name, r.device_user_id, r.present_days, r.absent_days, r.late_days, r.late_minutes, r.incomplete_days, r.leave_days, r.total_minutes]));
   }
   if (_attTab === 'logs') {
     return [['Waktu', 'Device', 'Device User', 'Punch', 'Status', 'Verify']]
@@ -870,6 +1045,64 @@ async function exportAttendanceExcel() {
 
 // ── 9. IMPORT XLS ZKTECO ──────────────────────────────────────────────────
 
+function parseZktecoAttendanceRows(rows) {
+  // Ekstrak rentang dari R3 col2: "2026-05-11 ~ 2026-05-16".
+  // Rentang boleh melintasi bulan; header hari tidak lagi dibatasi enam kolom.
+  const rangeStr = String(rows[2]?.[2] || '');
+  const rangeDates = rangeStr.match(/\d{4}-\d{2}-\d{2}/g) || [];
+  if (!rangeDates.length) throw new Error('Format tanggal tidak dikenali di sheet Lap. Log Absen');
+  const start = rangeDates[0];
+  const end = rangeDates[1] || rangeDates[0];
+  const startMs = new Date(`${start}T12:00:00Z`).getTime();
+  const endMs = new Date(`${end}T12:00:00Z`).getTime();
+
+  const dateColumns = [];
+  let cursor = startMs;
+  (rows[3] || []).forEach((raw, columnIndex) => {
+    const dayNumber = Number(raw);
+    if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 31) return;
+    while (cursor <= endMs && new Date(cursor).getUTCDate() !== dayNumber) cursor += 86400000;
+    if (cursor <= endMs) {
+      dateColumns.push({ columnIndex, date: new Date(cursor).toISOString().slice(0, 10) });
+      cursor += 86400000;
+    }
+  });
+  if (!dateColumns.length) throw new Error('Kolom tanggal tidak ditemukan di sheet Lap. Log Absen');
+
+  // Parse employee blocks: mulai R5 (index 4), berpasangan header+data
+  const logs = [];
+  for (let i = 4; i < rows.length - 1; i += 2) {
+    const hdr  = rows[i];
+    const data = rows[i + 1] || [];
+    if (hdr[0] !== 'ID:') continue;
+    const uid  = String(hdr[2] || '').trim();
+    const name = String(hdr[10] || '').trim();
+    if (!uid) continue;
+
+    for (const dateColumn of dateColumns) {
+      const cell  = String(data[dateColumn.columnIndex] || '').replace(/\s/g, '');
+      if (!cell) continue;
+      const punches = cell.match(/\d{1,2}:\d{2}/g) || [];
+      punches.forEach((p, pi) => {
+        const normalizedTime = p.padStart(5, '0');
+        if (!/^\d{2}:\d{2}$/.test(normalizedTime)) return;
+        const punchTime = `${dateColumn.date}T${normalizedTime}:00+07:00`;
+        logs.push({
+          device_user_id: uid,
+          employee_name:  name,
+          punch_time:     new Date(punchTime).toISOString(),
+          punch:          String(pi),
+          status:         '0',
+          verify_type:    '1', // fingerprint
+          raw:            { uid, name, date: dateColumn.date, time: normalizedTime, punch_index: pi },
+        });
+      });
+    }
+  }
+
+  return { logs, start, end, dateColumns: dateColumns.length };
+}
+
 async function importZktecoXls(input) {
   const file = input.files[0];
   input.value = '';
@@ -883,55 +1116,17 @@ async function importZktecoXls(input) {
   if (!ws) return toast('Sheet "Lap. Log Absen" tidak ditemukan. Pastikan file dari mesin ZKTeco.', 'error');
 
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-
-  // Ekstrak bulan/tahun dari R3 col2: "2026-05-11 ~ 2026-05-16"
-  const rangeStr = String(rows[2]?.[2] || '');
-  const rangeMatch = rangeStr.match(/(\d{4})-(\d{2})-(\d{2})/);
-  if (!rangeMatch) return toast('Format tanggal tidak dikenali di sheet Lap. Log Absen', 'error');
-  const year  = rangeMatch[1];
-  const month = rangeMatch[2];
-
-  // R4 = day numbers [11, 12, 13, 14, 15, 16]
-  const dayNums = (rows[3] || []).slice(0, 6).map(d => String(d).padStart(2, '0'));
-  const dates   = dayNums.map(d => `${year}-${month}-${d}`);
-
-  // Parse employee blocks: mulai R5 (index 4), berpasangan header+data
-  const logs = [];
-  for (let i = 4; i < rows.length - 1; i += 2) {
-    const hdr  = rows[i];
-    const data = rows[i + 1] || [];
-    if (hdr[0] !== 'ID:') continue;
-    const uid  = String(hdr[2] || '').trim();
-    const name = String(hdr[10] || '').trim();
-    if (!uid) continue;
-
-    for (let d = 0; d < dates.length; d++) {
-      const cell  = String(data[d] || '').replace(/\s/g, '');
-      if (!cell) continue;
-      // Split per 5 karakter: "08:5017:10" → ["08:50","17:10"]
-      const punches = cell.match(/.{1,5}/g) || [];
-      punches.forEach((p, pi) => {
-        if (!/^\d{2}:\d{2}$/.test(p)) return;
-        const punchTime = `${dates[d]}T${p}:00+07:00`;
-        logs.push({
-          device_user_id: uid,
-          employee_name:  name,
-          punch_time:     new Date(punchTime).toISOString(),
-          punch:          String(pi),
-          status:         '0',
-          verify_type:    '1', // fingerprint
-          raw:            { uid, name, date: dates[d], time: p, punch_index: pi },
-        });
-      });
-    }
-  }
+  let parsed;
+  try { parsed = parseZktecoAttendanceRows(rows); }
+  catch (e) { return toast(e.message || 'Format XLS ZKTeco tidak dikenali', 'error'); }
+  const { logs } = parsed;
 
   if (!logs.length) return toast('Tidak ada data punch ditemukan di file', 'error');
 
-  openImportConfirmModal(logs);
+  openImportConfirmModal(logs, parsed);
 }
 
-function openImportConfirmModal(logs) {
+function openImportConfirmModal(logs, meta = {}) {
   const uniqueUsers = new Set(logs.map(l => l.device_user_id)).size;
   const html = `
     <div class="mhd">
@@ -943,6 +1138,7 @@ function openImportConfirmModal(logs) {
       <div class="att-code-box">
         <div>• Total Record: <strong class="u-accent">${logs.length} tap</strong></div>
         <div>• Jumlah Karyawan: <strong class="u-text">${uniqueUsers} orang</strong></div>
+        ${meta.start ? `<div>• Periode: <strong class="u-text">${esc(meta.start)} s/d ${esc(meta.end)}</strong> (${meta.dateColumns} kolom hari)</div>` : ''}
       </div>
       <p class="u-t12 u-text3 u-mb16">Data yang sudah ada (duplikat) otomatis dilewati dan tidak akan disimpan ganda.</p>
       <div class="att-foot">
@@ -1026,3 +1222,12 @@ window.showLocalAgentInfoModal = showLocalAgentInfoModal;
 window.onAttendanceSearch = onAttendanceSearch;
 window.setAttendanceStatusFilter = setAttendanceStatusFilter;
 window.executeImportZkteco = executeImportZkteco;
+window.openAttendancePolicyModal = openAttendancePolicyModal;
+window.bootstrapAttendanceEmployees = bootstrapAttendanceEmployees;
+window.openAttendanceAdjustment = openAttendanceAdjustment;
+window.saveAttendanceAdjustment = saveAttendanceAdjustment;
+window.removeAttendanceAdjustment = removeAttendanceAdjustment;
+window.saveAttendancePolicy = saveAttendancePolicy;
+window.saveAttendanceCalendarDay = saveAttendanceCalendarDay;
+window.removeAttendanceCalendarDay = removeAttendanceCalendarDay;
+window.parseZktecoAttendanceRows = parseZktecoAttendanceRows;

@@ -38,6 +38,14 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
 
   const deny = (origin, perm) => err(`Forbidden — butuh izin ${perm}`, 403, origin);
 
+  async function resolveEmployee(env, employeeId, appUserId) {
+    const filter = employeeId
+      ? `id=eq.${employeeId}`
+      : `user_id=eq.${appUserId}`;
+    const { data } = await sbFetch(env, `/employee_profiles?${filter}&select=id,user_id,nama&limit=1`);
+    return Array.isArray(data) ? data[0] || null : null;
+  }
+
   /** Pencairan kasbon = uang perusahaan berpindah ke karyawan → piutang, bukan beban */
   async function journalLoanDisbursement(env, loan, user, accountId) {
     const { data: coaData } = await sbFetch(
@@ -195,8 +203,8 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
         if (scope === null) return deny(origin, 'hr:view');
 
         const query = leaveId
-          ? `/leave_requests?id=eq.${leaveId}${scope}&select=*,app_users!user_id(id,nama)`
-          : `/leave_requests?select=*,app_users!user_id(id,nama)${scope}&order=created_at.desc`;
+          ? `/leave_requests?id=eq.${leaveId}${scope}&select=*,app_users!user_id(id,nama),employee_profiles!employee_id(id,nama,nik)`
+          : `/leave_requests?select=*,app_users!user_id(id,nama),employee_profiles!employee_id(id,nama,nik)${scope}&order=created_at.desc`;
         const { ok: o, data } = await sbFetch(env, query);
         if (!o) {
           const fb = await sbFetch(env, `/leave_requests?order=created_at.desc${scope}`);
@@ -213,14 +221,16 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
         if (!leave_type || !start_date || !end_date) return err('Tipe dan tanggal cuti wajib diisi', 400, origin);
         if (end_date < start_date) return err('Tanggal selesai tidak boleh sebelum tanggal mulai', 400, origin);
 
-        const targetUser = canManage ? (body.user_id || selfId) : selfId;
-        if (!targetUser) return err('Sesi tidak mengenali user — tidak bisa ajukan cuti', 400, origin);
+        const targetUser = canManage ? (body.user_id || null) : selfId;
+        const employee = await resolveEmployee(env, canManage ? body.employee_id : null, targetUser);
+        if (!employee) return err('Profil karyawan tidak ditemukan', 400, origin);
 
         const { ok: o, data, status } = await sbFetch(env, '/leave_requests', {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify({
-            user_id: targetUser,
+            user_id: employee.user_id || null,
+            employee_id: employee.id,
             leave_type, start_date, end_date,
             duration_days: Number(duration_days) || 1,
             reason, attachment_url, status: 'pending',
@@ -238,7 +248,7 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
 
         const { data: curRows } = await sbFetch(
           env,
-          `/leave_requests?id=eq.${leaveId}&select=id,user_id,leave_type,duration_days,status,quota_deducted&limit=1`,
+          `/leave_requests?id=eq.${leaveId}&select=id,user_id,employee_id,leave_type,duration_days,status,quota_deducted&limit=1`,
         );
         const cur = Array.isArray(curRows) && curRows.length ? curRows[0] : null;
         if (!cur) return err('Pengajuan cuti tidak ditemukan', 404, origin);
@@ -258,14 +268,18 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           if (shouldDeduct && !cur.quota_deducted && days > 0) {
             const { data: profRows } = await sbFetch(
               env,
-              `/employee_profiles?user_id=eq.${cur.user_id}&select=id,leave_quota&limit=1`,
+              cur.employee_id
+                ? `/employee_profiles?id=eq.${cur.employee_id}&select=id,leave_quota&limit=1`
+                : `/employee_profiles?user_id=eq.${cur.user_id}&select=id,leave_quota&limit=1`,
             );
             const prof = Array.isArray(profRows) && profRows.length ? profRows[0] : null;
             if (!prof) {
               warnings.push('Profil karyawan tidak ditemukan — kuota cuti tidak dipotong');
             } else {
               const sisa = Number(prof.leave_quota) || 0;
-              if (sisa < days) warnings.push(`Kuota cuti tersisa ${sisa} hari, diambil ${days} hari — saldo menjadi minus`);
+              if (sisa < days) {
+                return err(`Kuota cuti hanya tersisa ${sisa} hari. Ubah pengajuan menjadi cuti tanpa gaji atau kurangi durasinya.`, 422, origin);
+              }
               const patched = await sbFetch(env, `/employee_profiles?id=eq.${prof.id}`, {
                 method: 'PATCH',
                 body: JSON.stringify({ leave_quota: sisa - days, updated_at: new Date().toISOString() }),
@@ -279,7 +293,9 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           if (!shouldDeduct && cur.quota_deducted && days > 0) {
             const { data: profRows } = await sbFetch(
               env,
-              `/employee_profiles?user_id=eq.${cur.user_id}&select=id,leave_quota&limit=1`,
+              cur.employee_id
+                ? `/employee_profiles?id=eq.${cur.employee_id}&select=id,leave_quota&limit=1`
+                : `/employee_profiles?user_id=eq.${cur.user_id}&select=id,leave_quota&limit=1`,
             );
             const prof = Array.isArray(profRows) && profRows.length ? profRows[0] : null;
             if (prof) {
@@ -328,7 +344,7 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
 
         const { ok: o, data } = await sbFetch(
           env,
-          `/overtime_requests?select=*,app_users!user_id(id,nama),orders(nomor_order)${scope}&order=created_at.desc`,
+          `/overtime_requests?select=*,app_users!user_id(id,nama),employee_profiles!employee_id(id,nama,nik),orders(nomor_order)${scope}&order=created_at.desc`,
         );
         if (!o) {
           const fb = await sbFetch(env, `/overtime_requests?order=created_at.desc${scope}`);
@@ -343,14 +359,16 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
         const { order_id, date, duration_hours, reason } = body;
         if (!date || !duration_hours) return err('Tanggal dan durasi lembur wajib diisi', 400, origin);
 
-        const targetUser = canManage ? (body.user_id || selfId) : selfId;
-        if (!targetUser) return err('Sesi tidak mengenali user — tidak bisa ajukan lembur', 400, origin);
+        const targetUser = canManage ? (body.user_id || null) : selfId;
+        const employee = await resolveEmployee(env, canManage ? body.employee_id : null, targetUser);
+        if (!employee) return err('Profil karyawan tidak ditemukan', 400, origin);
 
         const { ok: o, data, status } = await sbFetch(env, '/overtime_requests', {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify({
-            user_id: targetUser,
+            user_id: employee.user_id || null,
+            employee_id: employee.id,
             order_id: order_id || null,
             date,
             duration_hours: Number(duration_hours) || 1,
@@ -397,7 +415,7 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
 
         const { ok: o, data } = await sbFetch(
           env,
-          `/employee_loans?select=*,app_users!user_id(id,nama)${scope}&order=created_at.desc`,
+          `/employee_loans?select=*,app_users!user_id(id,nama),employee_profiles!employee_id(id,nama,nik)${scope}&order=created_at.desc`,
         );
         if (!o) {
           const fb = await sbFetch(env, `/employee_loans?order=created_at.desc${scope}`);
@@ -411,8 +429,10 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
         if (!canManage) return deny(origin, 'hr:loan_manage');
         let body;
         try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
-        const { user_id, total_amount, monthly_deduction, notes, account_id } = body;
-        if (!user_id || !total_amount) return err('User & nominal kasbon wajib diisi', 400, origin);
+        const { user_id, employee_id, total_amount, monthly_deduction, notes, account_id } = body;
+        if ((!employee_id && !user_id) || !total_amount) return err('Karyawan & nominal kasbon wajib diisi', 400, origin);
+        const employee = await resolveEmployee(env, employee_id, user_id);
+        if (!employee) return err('Profil karyawan tidak ditemukan', 400, origin);
 
         const amt = Number(total_amount) || 0;
         if (amt <= 0) return err('Nominal kasbon harus lebih dari nol', 400, origin);
@@ -422,7 +442,8 @@ export function createHrHandler({ sbFetch, ok, err, respond, hasPermission }) {
           method: 'POST',
           headers: { Prefer: 'return=representation' },
           body: JSON.stringify({
-            user_id,
+            user_id: employee.user_id || null,
+            employee_id: employee.id,
             total_amount: amt,
             monthly_deduction: ded,
             remaining_amount: amt,

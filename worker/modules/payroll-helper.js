@@ -150,16 +150,31 @@ export function paidLeaveDaysByUser(leaves, from, to, workdaysPerWeek = 6) {
 
 /** Ambil parameter payroll dari settings, dengan fallback aman */
 export async function getPayrollSettings(sbFetch, env) {
-  const fallback = { overtimeRate: 25000, workdaysPerWeek: 6 };
+  const fallback = {
+    overtimeRate: 25000,
+    workdaysPerWeek: 6,
+    startTime: '08:00',
+    graceMinutes: 0,
+    lateRate: 0,
+    absenceConsumesLeave: true,
+    punctualReward: 0,
+    punctualMinDays: 1,
+  };
   try {
     const { ok, data } = await sbFetch(
       env,
-      '/settings?id=eq.1&select=overtime_rate_per_hour,payroll_workdays_per_week',
+      '/settings?id=eq.1&select=overtime_rate_per_hour,payroll_workdays_per_week,attendance_start_time,attendance_grace_minutes,attendance_late_deduction_per_minute,attendance_absence_consumes_leave,attendance_punctual_reward,attendance_punctual_min_days',
     );
     if (!ok || !Array.isArray(data) || !data.length) return fallback;
     return {
       overtimeRate:    Number(data[0].overtime_rate_per_hour)    || fallback.overtimeRate,
       workdaysPerWeek: Number(data[0].payroll_workdays_per_week) || fallback.workdaysPerWeek,
+      startTime: String(data[0].attendance_start_time || fallback.startTime).slice(0, 5),
+      graceMinutes: Number(data[0].attendance_grace_minutes) || 0,
+      lateRate: Number(data[0].attendance_late_deduction_per_minute) || 0,
+      absenceConsumesLeave: data[0].attendance_absence_consumes_leave !== false,
+      punctualReward: Number(data[0].attendance_punctual_reward) || 0,
+      punctualMinDays: Number(data[0].attendance_punctual_min_days) || 1,
     };
   } catch {
     return fallback;

@@ -2,12 +2,15 @@ import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import {
   resolvePeriod,
-  countWorkdays,
-  presentDaysByUser,
-  paidLeaveDaysByUser,
   getPayrollSettings,
   prorateForPeriod,
 } from './payroll-helper.js';
+import {
+  buildAttendanceLedger,
+  calculateAttendanceCompensation,
+  summarizeAttendance,
+  workDates,
+} from './attendance-policy.js';
 
 /**
  * Payroll — hitung, finalisasi (akui beban), bayar (keluarkan kas).
@@ -36,6 +39,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
 
   const deny = (origin, perm) =>
     err(`Forbidden — butuh izin ${perm}`, 403, origin);
+  const todayWib = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 
   /** Tolak posting ke periode yang sudah ditutup (sejalan dengan order done) */
   async function assertPeriodOpen(env, tanggal, origin) {
@@ -79,12 +83,17 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
     const settings = await getPayrollSettings(sbFetch, env);
     const warnings = [];
 
-    const [empRes, loanRes, otRes, leaveRes, logRes] = await Promise.all([
+    const fromUtc = new Date(`${from}T00:00:00+07:00`).toISOString();
+    const toExclusive = new Date(new Date(`${to}T00:00:00+07:00`).getTime() + 86400000).toISOString();
+    const [empRes, loanRes, otRes, leaveRes, logRes, adjustmentRes, calendarRes, mappingRes] = await Promise.all([
       sbFetch(env, '/employee_profiles?select=*,app_users!user_id(id,nama)'),
-      sbFetch(env, '/employee_loans?status=eq.active&select=id,user_id,monthly_deduction,remaining_amount'),
-      sbFetch(env, `/overtime_requests?status=eq.approved&date=gte.${from}&date=lte.${to}&select=user_id,duration_hours`),
-      sbFetch(env, `/leave_requests?status=eq.approved&start_date=lte.${to}&end_date=gte.${from}&select=user_id,leave_type,start_date,end_date,status`),
-      sbFetch(env, `/attendance_logs?punch_time=gte.${from}T00:00:00&punch_time=lte.${to}T23:59:59&select=app_user_id,punch_time&limit=20000`),
+      sbFetch(env, '/employee_loans?status=eq.active&select=id,user_id,employee_id,monthly_deduction,remaining_amount'),
+      sbFetch(env, `/overtime_requests?status=eq.approved&date=gte.${from}&date=lte.${to}&select=user_id,employee_id,duration_hours`),
+      sbFetch(env, `/leave_requests?status=eq.approved&start_date=lte.${to}&end_date=gte.${from}&select=user_id,employee_id,leave_type,start_date,end_date,status,reason`),
+      sbFetch(env, `/attendance_logs?punch_time=gte.${encodeURIComponent(fromUtc)}&punch_time=lt.${encodeURIComponent(toExclusive)}&select=employee_id,app_user_id,punch_time&limit=20000`),
+      sbFetch(env, `/attendance_day_adjustments?attendance_date=gte.${from}&attendance_date=lte.${to}&select=*&limit=10000`),
+      sbFetch(env, `/attendance_calendar?calendar_date=gte.${from}&calendar_date=lte.${to}&select=*&limit=1000`),
+      sbFetch(env, '/attendance_device_users?employee_id=not.is.null&select=employee_id&limit=10000'),
     ]);
 
     const employees = Array.isArray(empRes.data) ? empRes.data : [];
@@ -92,6 +101,9 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
     const overtimes = Array.isArray(otRes.data) ? otRes.data : [];
     const leaves    = Array.isArray(leaveRes.data) ? leaveRes.data : [];
     const logs      = Array.isArray(logRes.data) ? logRes.data : [];
+    const adjustments = Array.isArray(adjustmentRes.data) ? adjustmentRes.data : [];
+    const calendar = Array.isArray(calendarRes.data) ? calendarRes.data : [];
+    const mappings = Array.isArray(mappingRes.data) ? mappingRes.data : [];
 
     // Karyawan hanya ikut run yang cocok dengan siklus bayarnya
     const scoped = employees.filter(e => (e.pay_cycle || 'monthly') === pay_cycle);
@@ -100,21 +112,26 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
     }
 
     // Kasbon: satu karyawan bisa punya lebih dari satu pinjaman aktif
-    const loansByUser = new Map();
+    const loansByEmployee = new Map();
     for (const l of loans) {
-      if (!loansByUser.has(l.user_id)) loansByUser.set(l.user_id, []);
-      loansByUser.get(l.user_id).push(l);
+      const emp = l.employee_id || employees.find(e => e.user_id && e.user_id === l.user_id)?.id;
+      if (!emp) continue;
+      if (!loansByEmployee.has(emp)) loansByEmployee.set(emp, []);
+      loansByEmployee.get(emp).push(l);
     }
 
-    const otHoursByUser = new Map();
+    const otHoursByEmployee = new Map();
     for (const ot of overtimes) {
-      otHoursByUser.set(ot.user_id, (otHoursByUser.get(ot.user_id) || 0) + (Number(ot.duration_hours) || 0));
+      const emp = ot.employee_id || employees.find(e => e.user_id && e.user_id === ot.user_id)?.id;
+      if (!emp) continue;
+      otHoursByEmployee.set(emp, (otHoursByEmployee.get(emp) || 0) + (Number(ot.duration_hours) || 0));
     }
 
-    const presentBy = presentDaysByUser(logs);
-    const leaveBy   = paidLeaveDaysByUser(leaves, from, to, settings.workdaysPerWeek);
-    const workdays  = countWorkdays(from, to, settings.workdaysPerWeek);
-    const hasAttendanceData = logs.length > 0;
+    const ledger = buildAttendanceLedger({ employees: scoped, logs, leaves, adjustments, calendar, settings, from, to });
+    const attendanceByEmployee = summarizeAttendance(ledger, scoped, settings, { rewardEnabled: pay_cycle === 'monthly' });
+    const workdays = workDates(from, to, settings, calendar).length;
+    const mappedEmployees = new Set(mappings.map(m => m.employee_id).filter(Boolean));
+    const adjustedEmployees = new Set(adjustments.map(a => a.employee_id).filter(Boolean));
 
     const items = scoped.map(emp => {
       const uid = emp.user_id;
@@ -126,35 +143,37 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
         ? prorateForPeriod(emp.allowance, from, to, settings.workdaysPerWeek)
         : Number(emp.allowance) || 0;
 
-      const otHours = otHoursByUser.get(uid) || 0;
+      const otHours = otHoursByEmployee.get(emp.id) || 0;
       const otPay   = otHours * settings.overtimeRate;
 
-      // Potongan absen hanya dihitung kalau mesin absensi memang mengirim data
-      // untuk periode ini. Tanpa penjaga ini, satu hari agent mati akan
-      // memotong gaji semua orang.
-      const presentDays = (presentBy.get(uid) || new Set()).size;
-      const leaveDays   = (leaveBy.get(uid) || new Set()).size;
-      let absentDays = 0;
-      let attendanceDeduction = 0;
-
-      if (hasAttendanceData && workdays > 0) {
-        absentDays = Math.max(0, workdays - presentDays - leaveDays);
-        if (absentDays > 0) {
-          attendanceDeduction = ((basic + allow) / workdays) * absentDays;
-        }
-        if (presentDays === 0 && leaveDays === 0) {
-          warnings.push(`${emp.app_users?.nama || uid}: tidak ada satu pun rekam absensi di periode ini — cek mapping mesin absensi sebelum finalisasi`);
-        }
+      const attendance = attendanceByEmployee.get(emp.id) || {};
+      const attendanceConfigured = mappedEmployees.has(emp.id) || adjustedEmployees.has(emp.id);
+      const presentDays = Number(attendance.present_days) || 0;
+      const leaveDays = Number(attendance.leave_days) || 0;
+      const compensation = calculateAttendanceCompensation({
+        summary: attendance,
+        settings,
+        grossSalary: basic + allow,
+        workdays,
+        leaveQuota: emp.leave_quota,
+        configured: attendanceConfigured,
+      });
+      const {
+        absentDays, leaveQuotaUsed, unpaidAbsentDays, lateMinutes,
+        lateDeduction, attendanceDeduction, attendanceReward,
+      } = compensation;
+      if (!attendanceConfigured) {
+        warnings.push(`${emp.nama || emp.app_users?.nama || emp.nik || uid || 'Karyawan'}: belum dimapping ke ID mesin — potongan/reward kehadiran dilewati`);
       }
 
-      const earnings = basic + allow + otPay;
+      const earnings = basic + allow + otPay + attendanceReward;
       const afterAbsence = Math.max(0, earnings - attendanceDeduction);
 
       // Potongan kasbon tidak boleh melebihi sisa pinjaman maupun sisa gaji
       let loanDeduction = 0;
       const loanPlan = [];
       let budget = afterAbsence;
-      for (const loan of (loansByUser.get(uid) || [])) {
+      for (const loan of (loansByEmployee.get(emp.id) || [])) {
         if (budget <= 0) break;
         const want = Math.min(
           Number(loan.monthly_deduction) || 0,
@@ -178,13 +197,20 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
         overtime_hours: otHours,
         overtime_pay: Math.round(otPay),
         spk_incentives: 0,
-        expected_workdays: workdays,
+        expected_workdays: attendance?.details?.length || workdays,
         present_days: presentDays,
         absent_days: absentDays,
+        leave_quota_used: leaveQuotaUsed,
+        unpaid_absent_days: unpaidAbsentDays,
+        late_minutes: lateMinutes,
+        late_deduction: Math.round(lateDeduction),
+        attendance_reward: Math.round(attendanceReward),
+        attendance_details: { days: attendance.details || [] },
         attendance_deduction: Math.round(attendanceDeduction),
         loan_deduction: Math.round(loanDeduction),
         net_salary: Math.round(net),
         _loan_plan: loanPlan,
+        _leave_quota_days: leaveQuotaUsed,
       };
     });
 
@@ -206,6 +232,12 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
         return ok({
           overtime_rate_per_hour: s.overtimeRate,
           payroll_workdays_per_week: s.workdaysPerWeek,
+          attendance_start_time: s.startTime,
+          attendance_grace_minutes: s.graceMinutes,
+          attendance_late_deduction_per_minute: s.lateRate,
+          attendance_absence_consumes_leave: s.absenceConsumesLeave,
+          attendance_punctual_reward: s.punctualReward,
+          attendance_punctual_min_days: s.punctualMinDays,
         }, origin);
       }
       if (method === 'PUT') {
@@ -224,6 +256,34 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
           if (!Number.isInteger(wd) || wd < 1 || wd > 7) return err('Hari kerja per minggu harus 1–7', 400, origin);
           patch.payroll_workdays_per_week = wd;
         }
+        if (body.attendance_start_time !== undefined) {
+          const start = String(body.attendance_start_time || '');
+          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) return err('Jam masuk tidak valid', 400, origin);
+          patch.attendance_start_time = start;
+        }
+        if (body.attendance_grace_minutes !== undefined) {
+          const grace = Number(body.attendance_grace_minutes);
+          if (!Number.isInteger(grace) || grace < 0 || grace > 240) return err('Toleransi telat harus 0–240 menit', 400, origin);
+          patch.attendance_grace_minutes = grace;
+        }
+        if (body.attendance_late_deduction_per_minute !== undefined) {
+          const rate = Number(body.attendance_late_deduction_per_minute);
+          if (!Number.isFinite(rate) || rate < 0) return err('Potongan telat tidak valid', 400, origin);
+          patch.attendance_late_deduction_per_minute = Math.round(rate);
+        }
+        if (body.attendance_absence_consumes_leave !== undefined) {
+          patch.attendance_absence_consumes_leave = Boolean(body.attendance_absence_consumes_leave);
+        }
+        if (body.attendance_punctual_reward !== undefined) {
+          const reward = Number(body.attendance_punctual_reward);
+          if (!Number.isFinite(reward) || reward < 0) return err('Reward kehadiran tidak valid', 400, origin);
+          patch.attendance_punctual_reward = Math.round(reward);
+        }
+        if (body.attendance_punctual_min_days !== undefined) {
+          const minDays = Number(body.attendance_punctual_min_days);
+          if (!Number.isInteger(minDays) || minDays < 1 || minDays > 31) return err('Minimum hari hadir harus 1–31', 400, origin);
+          patch.attendance_punctual_min_days = minDays;
+        }
         if (!Object.keys(patch).length) return err('Tidak ada perubahan', 400, origin);
 
         const { ok: saved } = await sbFetch(env, '/settings?id=eq.1', {
@@ -235,6 +295,12 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
         return ok({
           overtime_rate_per_hour: s.overtimeRate,
           payroll_workdays_per_week: s.workdaysPerWeek,
+          attendance_start_time: s.startTime,
+          attendance_grace_minutes: s.graceMinutes,
+          attendance_late_deduction_per_minute: s.lateRate,
+          attendance_absence_consumes_leave: s.absenceConsumesLeave,
+          attendance_punctual_reward: s.punctualReward,
+          attendance_punctual_min_days: s.punctualMinDays,
         }, origin);
       }
       return err('Method tidak diizinkan', 405, origin);
@@ -263,6 +329,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
 
       let period;
       try { period = resolvePeriod(body); } catch (e) { return err(e.message, 400, origin); }
+      if (period.period_end > todayWib()) return err('Periode payroll tidak boleh melewati hari ini', 400, origin);
 
       const { items, total, warnings, settings, workdays } = await buildPayrollItems(env, period);
 
@@ -273,7 +340,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
         total_amount: total,
         expected_workdays: workdays,
         overtime_rate: settings.overtimeRate,
-        items: items.map(({ _loan_plan, ...rest }) => rest),
+        items: items.map(({ _loan_plan, _leave_quota_days, ...rest }) => rest),
         warnings,
       }, origin);
     }
@@ -287,6 +354,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
 
       let period;
       try { period = resolvePeriod(body); } catch (e) { return err(e.message, 400, origin); }
+      if (period.period_end > todayWib()) return err('Periode payroll tidak boleh melewati hari ini', 400, origin);
 
       const closed = await assertPeriodOpen(env, period.period_end, origin);
       if (closed) return closed;
@@ -331,6 +399,27 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
           }).catch(() => {});
         }
         await sbFetch(env, `/employee_loan_deductions?payroll_id=eq.${prev.id}`, { method: 'DELETE' }).catch(() => {});
+
+        const { data: previousLeaveDeductions } = await sbFetch(
+          env,
+          `/payroll_attendance_leave_deductions?payroll_id=eq.${prev.id}&select=employee_id,days`,
+        );
+        for (const deduction of (Array.isArray(previousLeaveDeductions) ? previousLeaveDeductions : [])) {
+          const { data: employeeRows } = await sbFetch(
+            env,
+            `/employee_profiles?id=eq.${deduction.employee_id}&select=leave_quota&limit=1`,
+          );
+          const employee = Array.isArray(employeeRows) ? employeeRows[0] : null;
+          if (!employee) continue;
+          await sbFetch(env, `/employee_profiles?id=eq.${deduction.employee_id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              leave_quota: Math.max(0, Number(employee.leave_quota) || 0) + (Number(deduction.days) || 0),
+              updated_at: new Date().toISOString(),
+            }),
+          }).catch(() => {});
+        }
+        await sbFetch(env, `/payroll_attendance_leave_deductions?payroll_id=eq.${prev.id}`, { method: 'DELETE' }).catch(() => {});
       }
 
       // Angka dihitung ulang di server — payload client hanya menentukan periode.
@@ -394,12 +483,50 @@ export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission 
           expected_workdays:    it.expected_workdays,
           present_days:         it.present_days,
           absent_days:          it.absent_days,
+          leave_quota_used:     it.leave_quota_used,
+          unpaid_absent_days:   it.unpaid_absent_days,
+          late_minutes:         it.late_minutes,
+          late_deduction:       it.late_deduction,
+          attendance_reward:    it.attendance_reward,
+          attendance_details:   it.attendance_details,
           attendance_deduction: it.attendance_deduction,
           loan_deduction:       it.loan_deduction,
           net_salary:           it.net_salary,
         }))),
       });
       if (!oIt) return err('Gagal simpan rincian item payroll', 500, origin);
+
+      // Ketidakhadiran tanpa alasan memakai sisa kuota lebih dulu. Ledger ini
+      // membuat finalisasi ulang idempoten karena kuota lama dipulihkan di atas.
+      for (const it of items) {
+        if (!it._leave_quota_days) continue;
+        const { data: employeeRows } = await sbFetch(
+          env,
+          `/employee_profiles?id=eq.${it.employee_id}&select=leave_quota&limit=1`,
+        );
+        const employee = Array.isArray(employeeRows) ? employeeRows[0] : null;
+        if (!employee) {
+          warnings.push(`Profil karyawan ${it.nama} tidak ditemukan saat memotong kuota`);
+          continue;
+        }
+        const days = Math.min(it._leave_quota_days, Math.max(0, Number(employee.leave_quota) || 0));
+        if (!days) continue;
+        const quotaUpdate = await sbFetch(env, `/employee_profiles?id=eq.${it.employee_id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            leave_quota: Math.max(0, Number(employee.leave_quota) - days),
+            updated_at: new Date().toISOString(),
+          }),
+        });
+        if (!quotaUpdate.ok) {
+          warnings.push(`Kuota cuti ${it.nama} gagal dipotong`);
+          continue;
+        }
+        await sbFetch(env, '/payroll_attendance_leave_deductions', {
+          method: 'POST',
+          body: JSON.stringify({ payroll_id: header.id, employee_id: it.employee_id, days }),
+        }).catch(() => warnings.push(`Jejak potongan kuota ${it.nama} gagal disimpan`));
+      }
 
       // ── Potongan kasbon: kurangi sisa pinjaman + catat jejaknya ─────────────
       const totalLoanDeduction = items.reduce((s, it) => s + it.loan_deduction, 0);

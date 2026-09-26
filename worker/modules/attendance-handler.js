@@ -1,6 +1,6 @@
 import { validateDeps } from './contracts.js';
-
-const DEFAULT_START_TIME = '09:00';
+import { getPayrollSettings } from './payroll-helper.js';
+import { buildAttendanceLedger, summarizeAttendance, workDates } from './attendance-policy.js';
 
 function asArray(value) {
   return Array.isArray(value) ? value : [];
@@ -8,11 +8,6 @@ function asArray(value) {
 
 function text(value) {
   return value == null ? '' : String(value).trim();
-}
-
-function dayKey(value) {
-  if (!value) return '';
-  return new Date(value).toISOString().slice(0, 10);
 }
 
 function monthRange(month) {
@@ -29,89 +24,20 @@ function minutesBetween(a, b) {
   return Math.max(0, Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000));
 }
 
-function isLate(punchTime, startTime = DEFAULT_START_TIME) {
-  if (!punchTime) return false;
-  const date = dayKey(punchTime);
-  const threshold = new Date(`${date}T${startTime}:00+07:00`);
-  return new Date(punchTime).getTime() > threshold.getTime();
-}
-
-function normalizeLog(log, device, mappedUserId) {
+function normalizeLog(log, device, mapping) {
   const punchTime = log.punch_time || log.timestamp || log.recordTime || log.time;
   return {
     device_id: device.id,
     agent_device_id: device.agent_device_id,
     device_user_id: text(log.device_user_id || log.user_id || log.userId || log.id),
-    app_user_id: mappedUserId || null,
+    app_user_id: mapping?.app_user_id || null,
+    employee_id: mapping?.employee_id || null,
     punch_time: punchTime ? new Date(punchTime).toISOString() : null,
     punch: text(log.punch || log.punch_state || log.type),
     status: text(log.status || log.state),
     verify_type: text(log.verify_type || log.verifyType) || null,
     raw: log.raw || log,
   };
-}
-
-function buildDailyRows(logs, users, appUsers, targetDate, leaves = []) {
-  const userByDevice = new Map(users.map((u) => [`${u.agent_device_id}:${u.device_user_id}`, u]));
-  const appById = new Map(appUsers.map((u) => [u.id, u]));
-  const grouped = new Map();
-  const loggedAppUsers = new Set();
-
-  for (const log of logs) {
-    const key = `${log.agent_device_id}:${log.device_user_id}`;
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(log);
-    if (log.app_user_id) loggedAppUsers.add(log.app_user_id);
-  }
-
-  const rows = [...grouped.entries()].map(([key, itemRows]) => {
-    const sorted = itemRows.sort((a, b) => new Date(a.punch_time) - new Date(b.punch_time));
-    const first = sorted[0];
-    const last = sorted[sorted.length - 1];
-    const deviceUser = userByDevice.get(key) || {};
-    const appUser = first.app_user_id ? appById.get(first.app_user_id) : null;
-    const incomplete = sorted.length < 2;
-    return {
-      date: targetDate,
-      agent_device_id: first.agent_device_id,
-      device_user_id: first.device_user_id,
-      employee_id: first.app_user_id || null,
-      employee_name: appUser?.nama || deviceUser.name || `User ${first.device_user_id}`,
-      device_user_name: deviceUser.name || null,
-      check_in: first.punch_time,
-      check_out: incomplete ? null : last.punch_time,
-      total_minutes: incomplete ? 0 : minutesBetween(first.punch_time, last.punch_time),
-      punch_count: sorted.length,
-      status: incomplete ? 'incomplete' : (isLate(first.punch_time) ? 'late' : 'present'),
-    };
-  });
-
-  // Inject approved leaves for users who did not punch today
-  for (const leave of leaves) {
-    if (leave.start_date <= targetDate && leave.end_date >= targetDate) {
-      if (!loggedAppUsers.has(leave.user_id)) {
-        const appUser = appById.get(leave.user_id);
-        const leaveStatus = leave.leave_type === 'sick' ? 'sick' : (leave.leave_type === 'permission' ? 'permission' : 'leave');
-        rows.push({
-          date: targetDate,
-          agent_device_id: 'izin-cuti',
-          device_user_id: '—',
-          employee_id: leave.user_id,
-          employee_name: appUser?.nama || 'Karyawan',
-          device_user_name: null,
-          check_in: null,
-          check_out: null,
-          total_minutes: 0,
-          punch_count: 0,
-          status: leaveStatus,
-          leave_reason: leave.reason || null,
-        });
-        loggedAppUsers.add(leave.user_id);
-      }
-    }
-  }
-
-  return rows.sort((a, b) => (a.employee_name || '').localeCompare(b.employee_name || ''));
 }
 
 async function safeJson(request) {
@@ -165,9 +91,12 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
   }
 
   async function fetchMappings(env, agentDeviceId) {
-    const { data } = await sbFetch(env, `/attendance_device_users?agent_device_id=eq.${encodeURIComponent(agentDeviceId)}&select=device_user_id,app_user_id&limit=10000`);
+    const { data } = await sbFetch(env, `/attendance_device_users?agent_device_id=eq.${encodeURIComponent(agentDeviceId)}&select=device_user_id,app_user_id,employee_id&limit=10000`);
     const map = new Map();
-    for (const row of asArray(data)) map.set(String(row.device_user_id), row.app_user_id || null);
+    for (const row of asArray(data)) map.set(String(row.device_user_id), {
+      app_user_id: row.app_user_id || null,
+      employee_id: row.employee_id || null,
+    });
     return map;
   }
 
@@ -293,21 +222,214 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
 
     if (sub === 'mapping') {
       if (method === 'GET') {
-        const [{ data: users }, { data: appUsers }] = await Promise.all([
+        const [{ data: users }, { data: appUsers }, { data: employees }] = await Promise.all([
           sbFetch(env, '/attendance_device_users?order=name.asc&limit=10000'),
           sbFetch(env, '/app_users?order=nama.asc&select=id,nama,role'),
+          sbFetch(env, '/employee_profiles?order=nama.asc&select=id,user_id,nama,nik,app_users!user_id(id,nama,role)&limit=10000'),
         ]);
-        return ok({ device_users: asArray(users), app_users: asArray(appUsers) }, origin);
+        return ok({ device_users: asArray(users), app_users: asArray(appUsers), employees: asArray(employees) }, origin);
       }
       if (method === 'PUT') {
         const body = await safeJson(request);
         if (!body.id) return err('id mapping wajib diisi', 400, origin);
+        const { data: mappingRows } = await sbFetch(
+          env,
+          `/attendance_device_users?id=eq.${body.id}&select=id,agent_device_id,device_user_id&limit=1`,
+        );
+        const mapping = asArray(mappingRows)[0];
+        if (!mapping) return err('User mesin tidak ditemukan', 404, origin);
+
+        let employeeId = body.employee_id || null;
+        let appUserId = body.app_user_id || null;
+        if (employeeId) {
+          const { data: employeeRows } = await sbFetch(
+            env,
+            `/employee_profiles?id=eq.${employeeId}&select=id,user_id&limit=1`,
+          );
+          const employee = asArray(employeeRows)[0];
+          if (!employee) return err('Profil karyawan tidak ditemukan', 404, origin);
+          appUserId = employee.user_id || null;
+        } else if (appUserId) {
+          const { data: employeeRows } = await sbFetch(
+            env,
+            `/employee_profiles?user_id=eq.${appUserId}&select=id,user_id&limit=1`,
+          );
+          employeeId = asArray(employeeRows)[0]?.id || null;
+        }
         const { ok: patchOk, data } = await sbFetch(env, `/attendance_device_users?id=eq.${body.id}`, {
           method: 'PATCH',
-          body: JSON.stringify({ app_user_id: body.app_user_id || null, updated_at: new Date().toISOString() }),
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ employee_id: employeeId, app_user_id: appUserId, updated_at: new Date().toISOString() }),
         });
         if (!patchOk) return err('Gagal update mapping', 500, origin);
-        return ok(Array.isArray(data) ? data[0] : data, origin);
+
+        // Mapping yang dibuat setelah import juga berlaku ke seluruh log lama.
+        const logPatch = await sbFetch(
+          env,
+          `/attendance_logs?agent_device_id=eq.${encodeURIComponent(mapping.agent_device_id)}&device_user_id=eq.${encodeURIComponent(mapping.device_user_id)}`,
+          { method: 'PATCH', body: JSON.stringify({ employee_id: employeeId, app_user_id: appUserId }) },
+        );
+        if (!logPatch.ok) return err('Mapping tersimpan, tetapi backfill log lama gagal', 500, origin);
+        return ok({ mapping: Array.isArray(data) ? data[0] : data, logs_backfilled: true }, origin);
+      }
+      return err('Method tidak diizinkan', 405, origin);
+    }
+
+    if (sub === 'bootstrap-employees') {
+      if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+      const [{ data: deviceUsers }, { data: existingProfiles }] = await Promise.all([
+        sbFetch(env, '/attendance_device_users?employee_id=is.null&select=id,agent_device_id,device_user_id,name&order=name.asc&limit=10000'),
+        sbFetch(env, '/employee_profiles?select=id,user_id,nama&limit=10000'),
+      ]);
+      const profilesByName = new Map(asArray(existingProfiles)
+        .filter(profile => text(profile.nama))
+        .map(profile => [text(profile.nama).toLocaleLowerCase('id-ID'), profile]));
+      let created = 0;
+      let mapped = 0;
+      let skipped = 0;
+
+      for (const deviceUser of asArray(deviceUsers)) {
+        const name = text(deviceUser.name);
+        if (!name || /^user\s+\d+$/i.test(name)) { skipped += 1; continue; }
+        const key = name.toLocaleLowerCase('id-ID');
+        let profile = profilesByName.get(key);
+        if (!profile) {
+          const inserted = await sbFetch(env, '/employee_profiles', {
+            method: 'POST',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify({ nama: name, leave_quota: 12, basic_salary: 0, allowance: 0, pay_cycle: 'monthly' }),
+          });
+          profile = asArray(inserted.data)[0];
+          if (!inserted.ok || !profile?.id) { skipped += 1; continue; }
+          profilesByName.set(key, profile);
+          created += 1;
+        }
+        const patched = await sbFetch(env, `/attendance_device_users?id=eq.${deviceUser.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ employee_id: profile.id, app_user_id: profile.user_id || null, updated_at: new Date().toISOString() }),
+        });
+        if (!patched.ok) { skipped += 1; continue; }
+        await sbFetch(
+          env,
+          `/attendance_logs?agent_device_id=eq.${encodeURIComponent(deviceUser.agent_device_id)}&device_user_id=eq.${encodeURIComponent(deviceUser.device_user_id)}`,
+          { method: 'PATCH', body: JSON.stringify({ employee_id: profile.id, app_user_id: profile.user_id || null }) },
+        ).catch(() => {});
+        mapped += 1;
+      }
+      return ok({ created, mapped, skipped }, origin);
+    }
+
+    if (sub === 'policy') {
+      if (method === 'GET') {
+        const settings = await getPayrollSettings(sbFetch, env);
+        return ok({
+          attendance_start_time: settings.startTime,
+          attendance_grace_minutes: settings.graceMinutes,
+          attendance_late_deduction_per_minute: settings.lateRate,
+          attendance_absence_consumes_leave: settings.absenceConsumesLeave,
+          attendance_punctual_reward: settings.punctualReward,
+          attendance_punctual_min_days: settings.punctualMinDays,
+          payroll_workdays_per_week: settings.workdaysPerWeek,
+        }, origin);
+      }
+      if (method === 'PUT') {
+        const body = await safeJson(request);
+        const start = String(body.attendance_start_time || '');
+        const grace = Number(body.attendance_grace_minutes);
+        const lateRate = Number(body.attendance_late_deduction_per_minute);
+        const reward = Number(body.attendance_punctual_reward);
+        const minDays = Number(body.attendance_punctual_min_days);
+        const workdays = Number(body.payroll_workdays_per_week);
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) return err('Jam masuk tidak valid', 400, origin);
+        if (!Number.isInteger(grace) || grace < 0 || grace > 240) return err('Toleransi harus 0–240 menit', 400, origin);
+        if (!Number.isFinite(lateRate) || lateRate < 0) return err('Potongan telat tidak valid', 400, origin);
+        if (!Number.isFinite(reward) || reward < 0) return err('Reward tidak valid', 400, origin);
+        if (!Number.isInteger(minDays) || minDays < 1 || minDays > 31) return err('Minimum hadir harus 1–31 hari', 400, origin);
+        if (!Number.isInteger(workdays) || workdays < 1 || workdays > 7) return err('Hari kerja harus 1–7', 400, origin);
+        const patch = {
+          attendance_start_time: start,
+          attendance_grace_minutes: grace,
+          attendance_late_deduction_per_minute: Math.round(lateRate),
+          attendance_absence_consumes_leave: body.attendance_absence_consumes_leave !== false,
+          attendance_punctual_reward: Math.round(reward),
+          attendance_punctual_min_days: minDays,
+          payroll_workdays_per_week: workdays,
+        };
+        const saved = await sbFetch(env, '/settings?id=eq.1', { method: 'PATCH', body: JSON.stringify(patch) });
+        if (!saved.ok) return err('Gagal menyimpan kebijakan absensi', 500, origin);
+        return ok(patch, origin);
+      }
+      return err('Method tidak diizinkan', 405, origin);
+    }
+
+    if (sub === 'adjustments') {
+      if (method === 'PUT') {
+        const body = await safeJson(request);
+        if (!body.employee_id || !/^\d{4}-\d{2}-\d{2}$/.test(body.attendance_date || '')) {
+          return err('Karyawan dan tanggal wajib diisi', 400, origin);
+        }
+        const allowed = new Set(['present', 'late', 'incomplete', 'leave', 'sick', 'permission', 'duty', 'absent', 'holiday', 'off']);
+        if (!allowed.has(body.status)) return err('Status koreksi tidak valid', 400, origin);
+        const payload = {
+          employee_id: body.employee_id,
+          attendance_date: body.attendance_date,
+          status: body.status,
+          check_in: body.check_in || null,
+          check_out: body.check_out || null,
+          note: text(body.note) || null,
+          created_by: user?.userId || null,
+          updated_at: new Date().toISOString(),
+        };
+        const saved = await sbFetch(env, '/attendance_day_adjustments?on_conflict=employee_id,attendance_date', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify(payload),
+        });
+        if (!saved.ok) return err('Gagal menyimpan koreksi absensi', 500, origin);
+        return ok(asArray(saved.data)[0] || payload, origin);
+      }
+      if (method === 'DELETE') {
+        const employeeId = url.searchParams.get('employee_id');
+        const date = url.searchParams.get('date');
+        if (!employeeId || !date) return err('Karyawan dan tanggal wajib diisi', 400, origin);
+        const deleted = await sbFetch(env, `/attendance_day_adjustments?employee_id=eq.${employeeId}&attendance_date=eq.${date}`, { method: 'DELETE' });
+        if (!deleted.ok) return err('Gagal menghapus koreksi absensi', 500, origin);
+        return ok({ deleted: true }, origin);
+      }
+      return err('Method tidak diizinkan', 405, origin);
+    }
+
+    if (sub === 'calendar') {
+      if (method === 'GET') {
+        const from = url.searchParams.get('from') || `${new Date().getFullYear()}-01-01`;
+        const to = url.searchParams.get('to') || `${new Date().getFullYear()}-12-31`;
+        const { data } = await sbFetch(env, `/attendance_calendar?calendar_date=gte.${from}&calendar_date=lte.${to}&order=calendar_date.asc`);
+        return ok(asArray(data), origin);
+      }
+      if (method === 'PUT') {
+        const body = await safeJson(request);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(body.calendar_date || '')) return err('Tanggal kalender wajib diisi', 400, origin);
+        if (!['holiday', 'workday'].includes(body.day_type)) return err('Tipe hari tidak valid', 400, origin);
+        const payload = {
+          calendar_date: body.calendar_date,
+          day_type: body.day_type,
+          name: text(body.name) || null,
+          created_by: user?.userId || null,
+        };
+        const saved = await sbFetch(env, '/attendance_calendar?on_conflict=calendar_date', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify(payload),
+        });
+        if (!saved.ok) return err('Gagal menyimpan kalender kerja', 500, origin);
+        return ok(asArray(saved.data)[0] || payload, origin);
+      }
+      if (method === 'DELETE') {
+        const date = url.searchParams.get('date');
+        if (!date) return err('Tanggal wajib diisi', 400, origin);
+        const deleted = await sbFetch(env, `/attendance_calendar?calendar_date=eq.${date}`, { method: 'DELETE' });
+        if (!deleted.ok) return err('Gagal menghapus kalender kerja', 500, origin);
+        return ok({ deleted: true }, origin);
       }
       return err('Method tidak diizinkan', 405, origin);
     }
@@ -325,46 +447,76 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     if (sub === 'report/daily') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const date = url.searchParams.get('date') || new Date().toISOString().slice(0, 10);
-      const [{ data: logs }, { data: users }, { data: appUsers }, { data: leaves }] = await Promise.all([
-        sbFetch(env, `/attendance_logs?punch_time=gte.${date}&punch_time=lte.${date}T23:59:59&order=punch_time.asc&limit=5000`),
-        sbFetch(env, '/attendance_device_users?select=agent_device_id,device_user_id,name,app_user_id&limit=10000'),
-        sbFetch(env, '/app_users?select=id,nama,role&limit=1000'),
-        sbFetch(env, `/leave_requests?status=eq.approved&start_date=lte.${date}&end_date=gte.${date}&select=user_id,leave_type,reason,start_date,end_date`),
+      const fromUtc = new Date(`${date}T00:00:00+07:00`).toISOString();
+      const toUtc = new Date(new Date(fromUtc).getTime() + 86400000).toISOString();
+      const [{ data: logs }, { data: users }, { data: employees }, { data: leaves }, { data: adjustments }, { data: calendar }, settings] = await Promise.all([
+        sbFetch(env, `/attendance_logs?punch_time=gte.${encodeURIComponent(fromUtc)}&punch_time=lt.${encodeURIComponent(toUtc)}&order=punch_time.asc&limit=5000`),
+        sbFetch(env, '/attendance_device_users?select=agent_device_id,device_user_id,name,app_user_id,employee_id&limit=10000'),
+        sbFetch(env, '/employee_profiles?select=id,user_id,nama,nik,app_users!user_id(id,nama)&limit=10000'),
+        sbFetch(env, `/leave_requests?status=eq.approved&start_date=lte.${date}&end_date=gte.${date}&select=user_id,employee_id,leave_type,reason,start_date,end_date,status`),
+        sbFetch(env, `/attendance_day_adjustments?attendance_date=eq.${date}&select=*`),
+        sbFetch(env, `/attendance_calendar?calendar_date=eq.${date}&select=*`),
+        getPayrollSettings(sbFetch, env),
       ]);
-      return ok({ date, rows: buildDailyRows(asArray(logs), asArray(users), asArray(appUsers), date, asArray(leaves)) }, origin);
+      const employeeRows = asArray(employees);
+      const ledger = buildAttendanceLedger({ employees: employeeRows, logs: asArray(logs), leaves: asArray(leaves), adjustments: asArray(adjustments), calendar: asArray(calendar), settings, from: date, to: date });
+      const userByEmployee = new Map(asArray(users).filter(u => u.employee_id).map(u => [u.employee_id, u]));
+      const rows = ledger.map(row => {
+        const deviceUser = userByEmployee.get(row.employee_id) || {};
+        return {
+          ...row,
+          agent_device_id: deviceUser.agent_device_id || null,
+          device_user_id: deviceUser.device_user_id || '—',
+          device_user_name: deviceUser.name || null,
+          total_minutes: row.check_in && row.check_out ? minutesBetween(row.check_in, row.check_out) : 0,
+        };
+      });
+      return ok({ date, workday: workDates(date, date, settings, asArray(calendar)).length > 0, rows }, origin);
     }
 
     if (sub === 'report/monthly') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
       const range = monthRange(url.searchParams.get('month'));
-      const [{ data: logs }, { data: users }, { data: appUsers }, { data: leaves }] = await Promise.all([
-        sbFetch(env, `/attendance_logs?punch_time=gte.${range.from}&punch_time=lt.${range.to}&order=punch_time.asc&limit=10000`),
-        sbFetch(env, '/attendance_device_users?select=agent_device_id,device_user_id,name,app_user_id&limit=10000'),
-        sbFetch(env, '/app_users?select=id,nama,role&limit=1000'),
-        sbFetch(env, `/leave_requests?status=eq.approved&start_date=lt.${range.to}&end_date=gte.${range.from}&select=user_id,leave_type,reason,start_date,end_date`),
+      const lastDay = new Date(new Date(`${range.to}T12:00:00Z`).getTime() - 86400000).toISOString().slice(0, 10);
+      const todayWib = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+      const reportEnd = range.from > todayWib ? null : (lastDay > todayWib ? todayWib : lastDay);
+      const fromUtc = new Date(`${range.from}T00:00:00+07:00`).toISOString();
+      const toUtc = new Date(`${range.to}T00:00:00+07:00`).toISOString();
+      const [{ data: logs }, { data: users }, { data: employees }, { data: leaves }, { data: adjustments }, { data: calendar }, settings] = await Promise.all([
+        sbFetch(env, `/attendance_logs?punch_time=gte.${encodeURIComponent(fromUtc)}&punch_time=lt.${encodeURIComponent(toUtc)}&order=punch_time.asc&limit=20000`),
+        sbFetch(env, '/attendance_device_users?select=agent_device_id,device_user_id,name,app_user_id,employee_id&limit=10000'),
+        sbFetch(env, '/employee_profiles?select=id,user_id,nama,nik,app_users!user_id(id,nama)&limit=10000'),
+        sbFetch(env, `/leave_requests?status=eq.approved&start_date=lt.${range.to}&end_date=gte.${range.from}&select=user_id,employee_id,leave_type,reason,start_date,end_date,status`),
+        sbFetch(env, `/attendance_day_adjustments?attendance_date=gte.${range.from}&attendance_date=lt.${range.to}&select=*&limit=10000`),
+        sbFetch(env, `/attendance_calendar?calendar_date=gte.${range.from}&calendar_date=lt.${range.to}&select=*&limit=1000`),
+        getPayrollSettings(sbFetch, env),
       ]);
-      const byDate = new Map();
-      for (const log of asArray(logs)) {
-        const d = dayKey(log.punch_time);
-        if (!byDate.has(d)) byDate.set(d, []);
-        byDate.get(d).push(log);
-      }
-      const totals = new Map();
-      for (const [date, dayLogs] of byDate) {
-        for (const row of buildDailyRows(dayLogs, asArray(users), asArray(appUsers), date, asArray(leaves))) {
-          const key = `${row.agent_device_id}:${row.device_user_id}:${row.employee_id || ''}`;
-          const current = totals.get(key) || { ...row, month: range.month, present_days: 0, late_days: 0, incomplete_days: 0, leave_days: 0, total_minutes: 0 };
-          current.employee_name = row.employee_name;
-          current.employee_id = row.employee_id;
-          current.present_days += row.status === 'present' || row.status === 'late' ? 1 : 0;
-          current.late_days += row.status === 'late' ? 1 : 0;
-          current.incomplete_days += row.status === 'incomplete' ? 1 : 0;
-          current.leave_days += row.status === 'leave' || row.status === 'sick' || row.status === 'permission' ? 1 : 0;
-          current.total_minutes += row.total_minutes || 0;
-          totals.set(key, current);
-        }
-      }
-      return ok({ month: range.month, rows: [...totals.values()].sort((a, b) => (a.employee_name || '').localeCompare(b.employee_name || '')) }, origin);
+      const employeeRows = asArray(employees);
+      const ledger = reportEnd
+        ? buildAttendanceLedger({ employees: employeeRows, logs: asArray(logs), leaves: asArray(leaves), adjustments: asArray(adjustments), calendar: asArray(calendar), settings, from: range.from, to: reportEnd })
+        : [];
+      const summaries = summarizeAttendance(ledger, employeeRows, settings);
+      const userByEmployee = new Map(asArray(users).filter(u => u.employee_id).map(u => [u.employee_id, u]));
+      const rows = employeeRows.map(employee => {
+        const summary = summaries.get(employee.id) || {};
+        const deviceUser = userByEmployee.get(employee.id) || {};
+        const details = summary.details || [];
+        return {
+          month: range.month,
+          employee_id: employee.id,
+          employee_name: employee.nama || employee.app_users?.nama || employee.nik || 'Karyawan',
+          agent_device_id: deviceUser.agent_device_id || null,
+          device_user_id: deviceUser.device_user_id || '—',
+          present_days: summary.present_days || 0,
+          absent_days: summary.absent_days || 0,
+          late_days: summary.late_days || 0,
+          late_minutes: summary.late_minutes || 0,
+          incomplete_days: details.filter(d => d.status === 'incomplete').length,
+          leave_days: summary.leave_days || 0,
+          total_minutes: details.reduce((total, d) => total + (d.check_in && d.check_out ? minutesBetween(d.check_in, d.check_out) : 0), 0),
+        };
+      });
+      return ok({ month: range.month, workdays: reportEnd ? workDates(range.from, reportEnd, settings, asArray(calendar)).length : 0, rows: rows.sort((a, b) => a.employee_name.localeCompare(b.employee_name)) }, origin);
     }
 
     if (sub === 'import-xls') {
@@ -412,9 +564,9 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
 
       // Fetch mappings
       const { data: mappings } = await sbFetch(env,
-        `/attendance_device_users?agent_device_id=eq.${encodeURIComponent(devId)}&select=device_user_id,app_user_id&limit=10000`
+        `/attendance_device_users?agent_device_id=eq.${encodeURIComponent(devId)}&select=device_user_id,app_user_id,employee_id&limit=10000`
       );
-      const pinMap = new Map(asArray(mappings).map(m => [String(m.device_user_id), m.app_user_id || null]));
+      const pinMap = new Map(asArray(mappings).map(m => [String(m.device_user_id), m]));
 
       const { data: devRow } = await sbFetch(env,
         `/attendance_devices?agent_device_id=eq.${encodeURIComponent(devId)}&select=id&limit=1`
@@ -425,7 +577,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         device_id:       deviceId,
         agent_device_id: devId,
         device_user_id:  l.device_user_id,
-        app_user_id:     pinMap.get(String(l.device_user_id)) || null,
+        app_user_id:     pinMap.get(String(l.device_user_id))?.app_user_id || null,
+        employee_id:     pinMap.get(String(l.device_user_id))?.employee_id || null,
         punch_time:      l.punch_time,
         punch:           l.punch || '0',
         status:          l.status || '0',
@@ -569,11 +722,11 @@ export function createAdmsPushHandler({ sbFetch }) {
       // Pastikan device terdaftar
       const device = await upsertAdmsDevice(env, sn).catch(() => null);
 
-      // Ambil mapping PIN → app_user_id
+      // Ambil mapping PIN → profil karyawan / akun aplikasi
       const { data: mappings } = await sbFetch(env,
-        `/attendance_device_users?agent_device_id=eq.${encodeURIComponent(sn)}&select=device_user_id,app_user_id&limit=10000`
+        `/attendance_device_users?agent_device_id=eq.${encodeURIComponent(sn)}&select=device_user_id,app_user_id,employee_id&limit=10000`
       );
-      const pinMap = new Map(asArray(mappings).map(m => [String(m.device_user_id), m.app_user_id || null]));
+      const pinMap = new Map(asArray(mappings).map(m => [String(m.device_user_id), m]));
 
       // Upsert device_users dari PIN yang ada
       const userPayloads = [...new Set(parsed.map(r => r.pin))].map(pin => ({
@@ -599,7 +752,8 @@ export function createAdmsPushHandler({ sbFetch }) {
         device_id:       device?.id || null,
         agent_device_id: sn,
         device_user_id:  r.pin,
-        app_user_id:     pinMap.get(r.pin) || null,
+        app_user_id:     pinMap.get(r.pin)?.app_user_id || null,
+        employee_id:     pinMap.get(r.pin)?.employee_id || null,
         punch_time:      r.punchTime,
         punch:           r.status,
         status:          r.status,
