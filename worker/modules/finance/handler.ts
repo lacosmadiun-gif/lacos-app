@@ -22,6 +22,7 @@ import type {
   AkunSaldo,
 } from './types.js';
 import { createJournalEntry } from '../journal-helper.js';
+import { fetchSalesExpensesReport, validScreeningPeriod } from './sales-expenses.js';
 import { postTransferJournal, findMissingJournals, postOrderPaymentJournal, postPurchaseJournal } from '../journal-repost.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -355,6 +356,13 @@ export function createFinanceHandler({
     const sub2   = parts[2] ?? null;
 
     // ── Report endpoints (GET only) ───────────────────────────────────────────
+
+    if (sub0 === 'sales-expenses') {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      const period = ensurePeriod(url);
+      if (!period || !validScreeningPeriod(period)) return err('Periode from & to tidak valid (YYYY-MM-DD)', 400, origin);
+      return ok(await fetchSalesExpensesReport(sbFetch, env, period), origin);
+    }
 
     if (sub0 === 'pl') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);

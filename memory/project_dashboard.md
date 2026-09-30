@@ -1,5 +1,9 @@
 # Dashboard — Arsitektur & Dokumentasi
 
+## Update 2026-09-18
+
+Omzet dan kartu `Neto Tanpa HPP` menggunakan `/finance/sales-expenses`, sama dengan summary Keuangan dan laporan screening. Material, vendor, serta pembelian bahan baku tunai digabung; HPP dikecualikan. Laporan akuntansi dan jurnal sumber tidak diubah. Grafik arus kas tetap menggunakan `/finance/cashflow`.
+
 > Status: SELESAI 2026-06-06 (commit f943db9)
 > File utama: `frontend/index.html` — section `#page-dash`
 > Mockup referensi: `design-system/dashboard-mockup.html`

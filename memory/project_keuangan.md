@@ -1,5 +1,15 @@
 # Modul Keuangan — Audit & Implementasi (2026-05-20)
 
+## Screening Penjualan & Expenses (2026-09-18)
+
+- Laporan default dan summary keuangan menggunakan `/finance/sales-expenses`, bukan P&L akuntansi.
+- `BB-MAT Bahan Baku dan Material` menggabungkan biaya sumber `5-1002`, vendor `5-2004`, dan pembelian bahan baku tunai `1-1300` pada jurnal `purchase` yang memiliki mutasi kas/bank. Reversal tetap diperhitungkan.
+- Seluruh jurnal penjualan `4-1*` masuk omzet neto; pendapatan/koreksi di luar penjualan dipisahkan sebagai penyesuaian.
+- `5-1001 HPP Penjualan` dikecualikan seluruhnya. Perubahan stok, uang muka, transfer, opening balance, closing, dan pembayaran hutang tidak menjadi expenses screening.
+- Nilai debit/kredit, jurnal historis, COA sumber, dan mekanisme stok tidak diubah. Ini laporan manajemen dengan pembelian bahan baku tunai, bukan pengganti neraca/closing/P&L akuntansi.
+- Pencarian rincian dan export Excel memakai kategori laporan yang sama; kode dan nama akun sumber tetap tersedia untuk audit.
+- Jurnal dipaginasi; kegagalan query tidak boleh berubah menjadi laporan kosong yang tampak valid.
+
 ## Arsitektur
 
 - **Page HTML**: `id="page-keuangan"`
