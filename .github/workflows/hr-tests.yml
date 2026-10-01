@@ -1,0 +1,64 @@
+# Tes modul HR, payroll, dan absensi.
+#
+# KENAPA INI ADA: angka payroll dihitung ulang di server dari log mesin, cuti,
+# lembur, kasbon, dan kebijakan — kesalahan kecil di sana langsung menjadi gaji
+# yang salah dan jurnal yang salah. Audit 30 Sep 2026 menemukan beberapa yang
+# sudah terjadi (satu tap dianggap telat 540 menit, kasbon mingguan terpotong
+# 4–5 kali sebulan, finalisasi "sukses" tanpa jurnal). Tes di scripts/ adalah
+# satu-satunya bukti perilaku itu tanpa database; workflow ini memastikan
+# tes-nya benar-benar dijalankan.
+#
+# Worker juga menjalankan tes yang sama di job gate-nya (worker.yml), sehingga
+# deploy Worker terhenti kalau tes gagal. Workflow ini menangkap perubahan yang
+# tidak menyentuh worker/ — parser XLS di frontend/modules/pages/attendance.js
+# dan file tes itu sendiri.
+
+name: HR tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/modules/**'
+      - 'frontend/modules/pages/attendance.js'
+      - 'scripts/test-attendance-policy.mjs'
+      - 'scripts/test-payroll-compute.mjs'
+      - 'scripts/test-hr-permissions.mjs'
+      - 'scripts/test-hr-handlers.mjs'
+      - '.github/workflows/hr-tests.yml'
+  pull_request:
+    paths:
+      - 'worker/modules/**'
+      - 'frontend/modules/pages/attendance.js'
+      - 'scripts/test-attendance-policy.mjs'
+      - 'scripts/test-payroll-compute.mjs'
+      - 'scripts/test-hr-permissions.mjs'
+      - 'scripts/test-hr-handlers.mjs'
+      - '.github/workflows/hr-tests.yml'
+  workflow_dispatch:
+
+jobs:
+  tes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 22: modul worker memakai sintaks ESM tanpa "type": "module" di
+      # worker/package.json — Node 22 mendeteksinya otomatis.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Tanpa npm install: tes hanya memakai modul bawaan Node dan modul worker
+      # yang tidak punya dependensi.
+      - name: Kebijakan absensi & parser XLS
+        run: node scripts/test-attendance-policy.mjs
+
+      - name: Perhitungan payroll
+        run: node scripts/test-payroll-compute.mjs
+
+      - name: Izin HR, validator, parser mesin
+        run: node scripts/test-hr-permissions.mjs
+
+      - name: Handler HR, payroll, absensi
+        run: node scripts/test-hr-handlers.mjs

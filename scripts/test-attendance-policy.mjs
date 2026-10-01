@@ -4,9 +4,14 @@ import vm from 'node:vm';
 import {
   buildAttendanceLedger,
   calculateAttendanceCompensation,
+  effectiveTaps,
+  employmentRange,
   summarizeAttendance,
+  wibDay,
   workDates,
 } from '../worker/modules/attendance-policy.js';
+
+// ── Skenario dasar (sebelum audit 30 Sep 2026) ───────────────────────────
 
 const employee = { id: 'employee-1', user_id: null, nama: 'Tester' };
 const settings = {
@@ -23,6 +28,7 @@ const ledger = buildAttendanceLedger({
   from: '2026-09-21',
   to: '2026-09-25',
   settings,
+  today: '2026-09-30',
   logs: [
     { employee_id: employee.id, punch_time: '2026-09-21T01:05:00.000Z' },
     { employee_id: employee.id, punch_time: '2026-09-21T10:00:00.000Z' },
@@ -45,12 +51,204 @@ const compensation = calculateAttendanceCompensation({
   grossSalary: 2200000,
   workdays: 22,
   leaveQuota: 0,
-  configured: true,
 });
 assert.equal(compensation.unpaidAbsentDays, 1);
 assert.equal(compensation.absenceDeduction, 100000);
 assert.equal(compensation.lateDeduction, 5000);
 assert.equal(compensation.attendanceDeduction, 105000);
+
+// ── Aturan baru (audit HR 30 Sep 2026) ───────────────────────────────────
+
+const S6 = { workdaysPerWeek: 6, startTime: '08:00', graceMinutes: 10, lateRate: 1000, punctualReward: 100000, punctualMinDays: 1 };
+const TODAY = '2026-09-30';
+const wib = (date, hhmm) => new Date(`${date}T${hhmm}:00+07:00`).toISOString();
+const emp = (over = {}) => ({ id: 'e1', user_id: null, nama: 'Uji', ...over });
+const day = (rows, date) => rows.find(r => r.date === date);
+const ledgerOf = (opts) => buildAttendanceLedger({ employees: [emp()], settings: S6, today: TODAY, ...opts });
+
+// 21 Sep 2026 = Senin, 26 = Sabtu, 27 = Minggu.
+
+// Hari kerja per minggu = N hari pertama mulai Senin (dulu 1–4 dianggap 5)
+assert.deepEqual(workDates('2026-09-21', '2026-09-27', { workdaysPerWeek: 4 }),
+  ['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24']);
+assert.equal(workDates('2026-09-21', '2026-09-27', { workdaysPerWeek: 6 }).length, 6);
+assert.equal(workDates('2026-09-21', '2026-09-27', { workdaysPerWeek: 7 }).length, 7);
+assert.deepEqual(
+  workDates('2026-09-26', '2026-09-27', S6, [
+    { calendar_date: '2026-09-26', day_type: 'holiday' },
+    { calendar_date: '2026-09-27', day_type: 'workday' },
+  ]),
+  ['2026-09-27'],
+  'kalender perusahaan menimpa minggu kerja',
+);
+
+// Satu tap sore = tap pulang. Dulu tercatat telat 540 menit.
+{
+  const [r] = ledgerOf({ from: '2026-09-21', to: '2026-09-21', logs: [{ employee_id: 'e1', punch_time: wib('2026-09-21', '17:00') }] });
+  assert.equal(r.status, 'incomplete');
+  assert.equal(r.late_minutes, 0);
+  assert.equal(r.check_in, null);
+  assert.ok(r.check_out);
+}
+
+// Satu tap pagi yang terlambat tetap dihitung telat dari tap itu (batas 08:10)
+{
+  const [r] = ledgerOf({ from: '2026-09-21', to: '2026-09-21', logs: [{ employee_id: 'e1', punch_time: wib('2026-09-21', '08:25') }] });
+  assert.equal(r.status, 'incomplete');
+  assert.equal(r.late_minutes, 15);
+}
+
+// Dua tap berdekatan (≤ 5 menit) = satu tap, bukan masuk + pulang
+{
+  assert.equal(effectiveTaps([{ punch_time: wib('2026-09-21', '07:55') }, { punch_time: wib('2026-09-21', '07:57') }]).length, 1);
+  const [r] = ledgerOf({ from: '2026-09-21', to: '2026-09-21', logs: [
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '07:55') },
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '07:57') },
+  ] });
+  assert.equal(r.status, 'incomplete', 'tap ganda tidak menutupi lupa tap pulang');
+}
+
+// Tap berselang < 60 menit juga belum dianggap shift lengkap
+{
+  const [r] = ledgerOf({ from: '2026-09-21', to: '2026-09-21', logs: [
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '07:55') },
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '08:30') },
+  ] });
+  assert.equal(r.status, 'incomplete');
+}
+
+// Masuk + pulang normal, dengan toleransi 10 menit
+{
+  const tepat = ledgerOf({ from: '2026-09-21', to: '2026-09-21', logs: [
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '08:09') },
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '17:00') },
+  ] })[0];
+  assert.equal(tepat.status, 'present');
+  const telat = ledgerOf({ from: '2026-09-21', to: '2026-09-21', logs: [
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '08:12') },
+    { employee_id: 'e1', punch_time: wib('2026-09-21', '17:00') },
+  ] })[0];
+  assert.equal(telat.status, 'late');
+  assert.equal(telat.late_minutes, 2);
+}
+
+// Batas hari WIB: tap 23:30 WIB tetap di hari itu, 00:30 WIB masuk hari berikutnya
+assert.equal(wibDay(wib('2026-09-21', '23:30')), '2026-09-21');
+assert.equal(wibDay('2026-09-21T17:30:00.000Z'), '2026-09-22');
+
+// Masa kerja: hari sebelum masuk / sesudah keluar tidak punya baris (bukan mangkir)
+{
+  const rows = buildAttendanceLedger({
+    employees: [emp({ join_date: '2026-09-23', exit_date: '2026-09-24' })],
+    from: '2026-09-21', to: '2026-09-25', settings: S6, today: TODAY,
+  });
+  assert.deepEqual(rows.map(r => r.date), ['2026-09-23', '2026-09-24']);
+  assert.equal(employmentRange({ exit_date: '2026-08-31' }, '2026-09-01', '2026-09-30'), null);
+  assert.deepEqual(employmentRange({ join_date: '2026-09-15' }, '2026-09-01', '2026-09-30'), { start: '2026-09-15', end: '2026-09-30' });
+}
+
+// Karyawan belum dimapping ke mesin: bukan mangkir, tidak dapat reward otomatis
+{
+  const rows = ledgerOf({ from: '2026-09-21', to: '2026-09-22', trackedEmployeeIds: new Set() });
+  assert.ok(rows.every(r => r.status === 'untracked'));
+  const s = summarizeAttendance(rows, [emp()], S6).get('e1');
+  assert.equal(s.absent_days, 0);
+  assert.equal(s.attendance_reward, 0);
+
+  // Satu koreksi HR tidak lagi menyalakan mangkir di hari lain
+  const rows2 = ledgerOf({
+    from: '2026-09-21', to: '2026-09-22', trackedEmployeeIds: new Set(),
+    adjustments: [{ employee_id: 'e1', attendance_date: '2026-09-21', status: 'sick' }],
+  });
+  assert.equal(day(rows2, '2026-09-21').status, 'sick');
+  assert.equal(day(rows2, '2026-09-22').status, 'untracked');
+}
+
+// Hari ini / hari depan tanpa tap = belum tap, bukan mangkir
+assert.deepEqual(ledgerOf({ from: '2026-09-29', to: '2026-10-01' }).map(r => r.status), ['absent', 'upcoming', 'upcoming']);
+
+// Cuti di luar tanggungan: dipotong dari gaji tanpa memakan kuota
+{
+  const rows = ledgerOf({
+    from: '2026-09-21', to: '2026-09-22',
+    leaves: [{ employee_id: 'e1', status: 'approved', leave_type: 'unpaid', start_date: '2026-09-21', end_date: '2026-09-22' }],
+  });
+  const s = summarizeAttendance(rows, [emp()], S6).get('e1');
+  assert.equal(s.unpaid_leave_days, 2);
+  assert.equal(s.absent_days, 0);
+  const c = calculateAttendanceCompensation({ summary: s, settings: S6, grossSalary: 2600000, workdays: 26, leaveQuota: 12 });
+  assert.equal(c.leaveQuotaUsed, 0);
+  assert.equal(c.absenceDeduction, 200000);
+}
+
+// Cuti yang belum disetujui tidak dihitung
+{
+  const rows = ledgerOf({
+    from: '2026-09-21', to: '2026-09-21',
+    leaves: [{ employee_id: 'e1', status: 'pending', leave_type: 'annual', start_date: '2026-09-21', end_date: '2026-09-21' }],
+  });
+  assert.equal(rows[0].status, 'absent');
+}
+
+// Mangkir memakai kuota lebih dulu; kebijakan itu bisa dimatikan
+{
+  const a = calculateAttendanceCompensation({ summary: { absent_days: 3 }, settings: S6, grossSalary: 2600000, workdays: 26, leaveQuota: 2 });
+  assert.equal(a.leaveQuotaUsed, 2);
+  assert.equal(a.unpaidAbsentDays, 1);
+  assert.equal(a.absenceDeduction, 100000);
+  const b = calculateAttendanceCompensation({
+    summary: { absent_days: 3 }, settings: { ...S6, absenceConsumesLeave: false }, grossSalary: 2600000, workdays: 26, leaveQuota: 2,
+  });
+  assert.equal(b.leaveQuotaUsed, 0);
+  assert.equal(b.absenceDeduction, 300000);
+}
+
+// Reward: hadir lengkap & tepat waktu dapat; tap belum lengkap menggugurkan
+{
+  const full = ['2026-09-21', '2026-09-22'].flatMap(d => [
+    { employee_id: 'e1', punch_time: wib(d, '07:55') },
+    { employee_id: 'e1', punch_time: wib(d, '17:00') },
+  ]);
+  const ok = summarizeAttendance(ledgerOf({ from: '2026-09-21', to: '2026-09-22', logs: full }), [emp()], S6).get('e1');
+  assert.equal(ok.attendance_reward, 100000);
+  const noReward = summarizeAttendance(ledgerOf({ from: '2026-09-21', to: '2026-09-22', logs: full }), [emp()], S6, { rewardEnabled: false }).get('e1');
+  assert.equal(noReward.attendance_reward, 0, 'reward hanya untuk payroll bulanan');
+  const partial = summarizeAttendance(ledgerOf({
+    from: '2026-09-21', to: '2026-09-23',
+    logs: [...full, { employee_id: 'e1', punch_time: wib('2026-09-23', '07:50') }],
+  }), [emp()], S6).get('e1');
+  assert.equal(partial.incomplete_days, 1);
+  assert.equal(partial.attendance_reward, 0);
+}
+
+// Log tanpa employee_id dicocokkan lewat app_user_id
+{
+  const rows = buildAttendanceLedger({
+    employees: [emp({ user_id: 'u1' })], from: '2026-09-21', to: '2026-09-21', settings: S6, today: TODAY,
+    logs: [
+      { app_user_id: 'u1', punch_time: wib('2026-09-21', '07:58') },
+      { app_user_id: 'u1', punch_time: wib('2026-09-21', '16:05') },
+    ],
+  });
+  assert.equal(rows[0].status, 'present');
+}
+
+// Koreksi: 'late' dengan jam masuk dihitung telat; 'off' dan 'holiday' dilewati
+{
+  const rows = ledgerOf({
+    from: '2026-09-21', to: '2026-09-23',
+    adjustments: [
+      { employee_id: 'e1', attendance_date: '2026-09-21', status: 'late', check_in: wib('2026-09-21', '08:40') },
+      { employee_id: 'e1', attendance_date: '2026-09-22', status: 'off' },
+      { employee_id: 'e1', attendance_date: '2026-09-23', status: 'holiday' },
+    ],
+  });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].late_minutes, 30);
+  assert.equal(rows[0].source, 'adjustment');
+}
+
+// ── Parser XLS ZKTeco (frontend) ─────────────────────────────────────────
 
 const attendanceSource = fs.readFileSync(new URL('../frontend/modules/pages/attendance.js', import.meta.url), 'utf8');
 const browserContext = vm.createContext({ window: {}, console, Date, Set, Map, Blob, URL });
@@ -66,5 +264,24 @@ synthetic[5] = Array.from({ length: 26 }, () => '07:5017:00');
 const syntheticResult = browserContext.parseZktecoAttendanceRows(synthetic);
 assert.equal(syntheticResult.dateColumns, 26);
 assert.equal(syntheticResult.logs.length, 52);
+
+// Rentang lintas bulan: 29 Sep – 2 Okt
+{
+  const rows = Array.from({ length: 6 }, () => []);
+  rows[2][2] = '2026-09-29 ~ 2026-10-02';
+  rows[3] = [29, 30, 1, 2];
+  rows[4][0] = 'ID:';
+  rows[4][2] = '7';
+  rows[4][10] = 'Lintas';
+  rows[5] = ['08:00', '', '7:5516:30', '08:10'];
+  const result = browserContext.parseZktecoAttendanceRows(rows);
+  assert.equal(result.dateColumns, 4);
+  assert.deepEqual(
+    [...new Set(result.logs.map(l => l.raw.date))],
+    ['2026-09-29', '2026-10-01', '2026-10-02'],
+  );
+  // Jam satu digit dinormalkan ke WIB yang benar
+  assert.ok(result.logs.some(l => l.punch_time === '2026-10-01T00:55:00.000Z'));
+}
 
 console.log('Attendance policy and ZKTeco XLS parser tests passed.');

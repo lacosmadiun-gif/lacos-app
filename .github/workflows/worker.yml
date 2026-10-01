@@ -61,6 +61,16 @@ jobs:
         working-directory: worker
         run: npm ci
 
+      # Tes HR/payroll/absensi ikut menggerbangi deploy: job deploy `needs: gate`,
+      # jadi perhitungan gaji yang rusak tidak bisa online. Workflow hr-tests.yml
+      # menjalankan tes yang sama untuk perubahan di luar worker/.
+      - name: Tes HR, payroll, absensi
+        run: |
+          node scripts/test-attendance-policy.mjs
+          node scripts/test-payroll-compute.mjs
+          node scripts/test-hr-permissions.mjs
+          node scripts/test-hr-handlers.mjs
+
       - name: Worker harus bisa di-bundle
         working-directory: worker
         run: npx wrangler@${{ env.WRANGLER_VERSION }} deploy --dry-run --outdir /tmp/worker-bundle
