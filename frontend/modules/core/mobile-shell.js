@@ -58,6 +58,7 @@
     'm-hr-emp',
     'm-hr-pay-calc',
     'm-hr-history',
+    'm-hr-piece-rates',
     'mo-ord',
     'mo-po-detail',
     'mo-master-detail',

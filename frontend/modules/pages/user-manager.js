@@ -294,6 +294,7 @@
                 { key: 'hr:leave_manage', label: 'Setujui / Tolak Cuti & Izin' },
                 { key: 'hr:overtime_manage', label: 'Setujui / Tolak SPKL Lembur' },
                 { key: 'hr:loan_manage', label: 'Cairkan & Kelola Kasbon Karyawan' },
+                { key: 'hr:piece_manage', label: 'Catat, Setujui & Atur Tarif Pekerjaan Borongan' },
               ]
             },
             {

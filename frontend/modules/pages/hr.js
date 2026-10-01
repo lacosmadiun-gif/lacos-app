@@ -11,6 +11,8 @@
 let _hrEmployees = [];
 let _hrLeaves = [];
 let _hrOvertimes = [];
+let _hrPieceWorks = [];
+let _hrPieceRates = null;
 let _hrLoans = [];
 let _hrPayrolls = [];
 let _hrMySlips = [];
@@ -151,6 +153,7 @@ function hrCaps() {
   const leaveManage = hrHas('hr:leave_manage');
   const overtimeManage = hrHas('hr:overtime_manage');
   const loanManage = hrHas('hr:loan_manage');
+  const pieceManage = hrHas('hr:piece_manage');
   const view = employeeManage || hrHas('hr:view');
   return {
     admin: hrPerms().includes('all'),
@@ -160,8 +163,9 @@ function hrCaps() {
     leaveManage,
     overtimeManage,
     loanManage,
+    pieceManage,
     view,
-    manager: view || payrollView || leaveManage || overtimeManage || loanManage,
+    manager: view || payrollView || leaveManage || overtimeManage || loanManage || pieceManage,
   };
 }
 
@@ -246,6 +250,7 @@ const HR_ICONS = {
   card:     '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
   calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
   bag:      '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  list:     '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
 };
 
 function hrIcon(name, size = 14) {
@@ -266,7 +271,7 @@ function hrTabs() {
   const tabs = [];
   tabs.push(c.view ? ['employees', 'Karyawan'] : ['profile', 'Profil Saya']);
   tabs.push(c.payrollView ? ['payroll', 'Payroll & Gaji'] : ['myslips', 'Slip Gaji Saya']);
-  tabs.push(['leaves', 'Cuti & Izin'], ['overtime', 'SPKL Lembur'], ['loans', 'Kasbon']);
+  tabs.push(['leaves', 'Cuti & Izin'], ['overtime', 'SPKL Lembur'], ['piece', 'Borongan'], ['loans', 'Kasbon']);
   return tabs;
 }
 
@@ -325,6 +330,7 @@ async function loadHrData() {
     employees: hrApi('GET', '/hr/employees'),
     leaves: hrApi('GET', '/hr/leaves'),
     overtime: hrApi('GET', '/hr/overtime'),
+    piece: hrApi('GET', '/hr/piece-works'),
     loans: hrApi('GET', '/hr/loans'),
     payroll: c.payrollView ? hrApi('GET', '/hr/payroll') : Promise.resolve([]),
     myslips: c.payrollView ? Promise.resolve({ slips: [] }) : hrApi('GET', '/hr/payroll/my'),
@@ -341,6 +347,7 @@ async function loadHrData() {
   _hrEmployees = Array.isArray(val.employees) ? val.employees : [];
   _hrLeaves    = Array.isArray(val.leaves) ? val.leaves : [];
   _hrOvertimes = Array.isArray(val.overtime) ? val.overtime : [];
+  _hrPieceWorks = Array.isArray(val.piece) ? val.piece : [];
   _hrLoans     = Array.isArray(val.loans) ? val.loans : [];
   _hrPayrolls  = Array.isArray(val.payroll) ? val.payroll : [];
   _hrMySlips   = Array.isArray(val.myslips?.slips) ? val.myslips.slips : [];
@@ -392,13 +399,18 @@ function hrManagerTiles(c) {
     });
   }
 
-  if (c.leaveManage || c.overtimeManage) {
+  if (c.leaveManage || c.overtimeManage || c.pieceManage) {
     const pLeaves = c.leaveManage ? _hrLeaves.filter(l => l.status === 'pending').length : 0;
     const pOt = c.overtimeManage ? _hrOvertimes.filter(o => o.status === 'pending').length : 0;
+    const pPiece = c.pieceManage ? _hrPieceWorks.filter(w => w.status === 'pending').length : 0;
+    const sub = [];
+    if (c.leaveManage) sub.push(`<span>${pLeaves} Cuti</span>`);
+    if (c.overtimeManage) sub.push(`<span>${pOt} SPKL Lembur</span>`);
+    if (c.pieceManage) sub.push(`<span>${pPiece} Borongan</span>`);
     tiles.push({
-      label: 'Persetujuan Tertunda', icon: 'clock', cls: pLeaves + pOt > 0 ? 'warn' : 'ok',
-      value: `${pLeaves + pOt} <span class="hr-kpi-unit">pengajuan</span>`,
-      sub: `<span>${pLeaves} Cuti</span> · <span>${pOt} SPKL Lembur</span>`,
+      label: 'Persetujuan Tertunda', icon: 'clock', cls: pLeaves + pOt + pPiece > 0 ? 'warn' : 'ok',
+      value: `${pLeaves + pOt + pPiece} <span class="hr-kpi-unit">pengajuan</span>`,
+      sub: sub.join(' · '),
     });
   }
 
@@ -414,7 +426,8 @@ function hrManagerTiles(c) {
 function hrStaffTiles() {
   const me = hrMyProfile();
   const pending = _hrLeaves.filter(l => l.status === 'pending').length
-    + _hrOvertimes.filter(o => o.status === 'pending').length;
+    + _hrOvertimes.filter(o => o.status === 'pending').length
+    + _hrPieceWorks.filter(w => w.status === 'pending').length;
   const last = _hrMySlips[0];
   const loans = hrSumActiveLoans();
   const quota = me ? Number(me.leave_quota) || 0 : null;
@@ -432,7 +445,7 @@ function hrStaffTiles() {
     {
       label: 'Pengajuan Menunggu', icon: 'clock', cls: pending ? 'warn' : 'ok',
       value: `${pending} <span class="hr-kpi-unit">pengajuan</span>`,
-      sub: '<span>Cuti &amp; SPKL lembur</span>',
+      sub: '<span>Cuti, SPKL lembur &amp; borongan</span>',
     },
     {
       label: 'Sisa Kasbon', icon: 'card',
@@ -465,6 +478,7 @@ function hrPendingCount(tab) {
   const c = hrCaps();
   if (tab === 'leaves')   return _hrLeaves.filter(l => l.status === 'pending').length;
   if (tab === 'overtime') return _hrOvertimes.filter(o => o.status === 'pending').length;
+  if (tab === 'piece')    return _hrPieceWorks.filter(w => w.status === 'pending').length;
   if (tab === 'payroll')  return c.payrollProcess ? _hrPayrolls.filter(p => p.status !== 'paid').length : 0;
   return 0;
 }
@@ -496,6 +510,7 @@ const HR_FILTERS = {
   payroll:   [['all', 'Semua'], ['finalized', 'Menunggu Pembayaran'], ['paid', 'Sudah Dibayar'], ['draft', 'Belum Final']],
   leaves:    [['all', 'Semua'], ['pending', 'Menunggu'], ['approved', 'Disetujui'], ['rejected', 'Ditolak']],
   overtime:  [['all', 'Semua'], ['pending', 'Menunggu'], ['approved', 'Disetujui'], ['rejected', 'Ditolak']],
+  piece:     [['all', 'Semua'], ['pending', 'Menunggu'], ['unpaid', 'Belum Dibayar'], ['paid', 'Sudah Dibayar'], ['rejected', 'Ditolak']],
   loans:     [['all', 'Semua'], ['active', 'Aktif'], ['paid_off', 'Lunas'], ['cancelled', 'Dibatalkan']],
 };
 
@@ -505,13 +520,14 @@ const HR_SEARCH_PLACEHOLDER = {
   myslips:   'Cari periode...',
   leaves:    'Cari nama karyawan...',
   overtime:  'Cari nama atau nomor order...',
+  piece:     'Cari nama, pekerjaan, atau nomor order...',
   loans:     'Cari nama karyawan...',
 };
 
 /** Sumber data tiap tab — dipakai untuk menampilkan error muat per tab */
 const HR_TAB_SOURCE = {
   employees: 'employees', profile: 'employees', payroll: 'payroll', myslips: 'myslips',
-  leaves: 'leaves', overtime: 'overtime', loans: 'loans',
+  leaves: 'leaves', overtime: 'overtime', piece: 'piece', loans: 'loans',
 };
 
 // Toolbar dirender sekali per tab dan daftar dirender ke #hr-list. Kalau
@@ -576,13 +592,20 @@ function hrEmployeeMatchesFilter(e, val) {
 function hrTabRows() {
   return {
     employees: _hrEmployees, payroll: _hrPayrolls,
-    leaves: _hrLeaves, overtime: _hrOvertimes, loans: _hrLoans,
+    leaves: _hrLeaves, overtime: _hrOvertimes, piece: _hrPieceWorks, loans: _hrLoans,
   }[_hrActiveTab] || [];
+}
+
+/** Status tampilan borongan: disetujui dipecah jadi belum/sudah dibayar */
+function hrPieceState(w) {
+  if (w.status !== 'approved') return w.status;
+  return w.payrolls?.status === 'paid' ? 'paid' : 'unpaid';
 }
 
 function hrFilterCount(val) {
   const rows = hrTabRows();
   if (_hrActiveTab === 'employees') return rows.filter(e => hrEmployeeMatchesFilter(e, val)).length;
+  if (_hrActiveTab === 'piece') return val === 'all' ? rows.length : rows.filter(w => hrPieceState(w) === val).length;
   if (val === 'all') return rows.length;
   return rows.filter(r => r.status === val).length;
 }
@@ -611,6 +634,7 @@ function renderHrList() {
     myslips:   renderMySlips,
     leaves:    renderLeavesTable,
     overtime:  renderOvertimeTable,
+    piece:     renderPieceTable,
     loans:     renderLoansTable,
   };
   (renderers[_hrActiveTab] || renderMyProfile)(list);
@@ -627,6 +651,12 @@ function renderHrTabActionBtn() {
   }
   if (_hrActiveTab === 'overtime' && (c.overtimeManage || me)) {
     return `<button class="btn btn-acc" onclick="openAddOvertimeModal()">${hrIcon('plus')} Ajukan SPKL Lembur</button>`;
+  }
+  if (_hrActiveTab === 'piece') {
+    const btns = [];
+    if (c.pieceManage) btns.push(`<button class="btn btn-ghost" onclick="openPieceRatesModal()">${hrIcon('list')} Tarif Borongan</button>`);
+    if (c.pieceManage || me) btns.push(`<button class="btn btn-acc" onclick="openPieceWorkModal()">${hrIcon('plus')} ${c.pieceManage ? 'Catat Pekerjaan' : 'Laporkan Pekerjaan'}</button>`);
+    return btns.join('');
   }
   if (_hrActiveTab === 'loans' && c.loanManage) {
     return `<button class="btn btn-acc" onclick="openAddLoanModal()">${hrIcon('plus')} Cairkan Kasbon</button>`;
@@ -702,7 +732,7 @@ function renderEmployeesTable(list) {
         </td>
         <td>
           ${hrStatusBadge(e.employment_status)}
-          <div class="hr-cell-sub">${e.pay_cycle === 'weekly' ? 'Bayar mingguan' : 'Bayar bulanan'}</div>
+          <div class="hr-cell-sub">${e.pay_basis === 'piece' ? 'Borongan · ' : ''}${e.pay_cycle === 'weekly' ? 'Bayar mingguan' : 'Bayar bulanan'}</div>
         </td>
         ${sensitive ? `
         <td>
@@ -784,6 +814,7 @@ function renderMyProfile(list) {
     ['Tanggal Masuk', hrDate(me.join_date)],
     ['Kontrak Berakhir', me.contract_end_date ? hrDate(me.contract_end_date) : 'Tidak ada'],
     ['Siklus Bayar', me.pay_cycle === 'weekly' ? 'Mingguan' : 'Bulanan'],
+    ['Dasar Upah', me.pay_basis === 'piece' ? 'Borongan (per pekerjaan)' : 'Gaji pokok'],
     ['Sisa Kuota Cuti Tahunan', `${Number(me.leave_quota) || 0} hari`],
   ];
   if (me.bank_name || me.bank_account) rows.push(['Rekening Gaji', `${me.bank_name || ''} ${hrMask(me.bank_account)}`.trim()]);
@@ -809,13 +840,16 @@ const HR_FIELD_LABEL = {
   monthly_deduction: 'Cicilan/bln', remaining_amount: 'Sisa kasbon', total_amount: 'Total', amount: 'Nominal',
   tanggal: 'Tanggal', notes: 'Catatan', check_in: 'Jam masuk', check_out: 'Jam pulang', note: 'Catatan',
   employee_id: 'Karyawan', backfill: 'Log lama', backfill_from: 'Berlaku sejak',
+  pay_basis: 'Dasar upah', work_date: 'Tanggal kerja', pekerjaan: 'Pekerjaan', qty: 'Volume', tarif: 'Tarif',
+  total: 'Total', payroll_id: 'Payroll',
 };
 
-const HR_MONEY_FIELDS = new Set(['basic_salary', 'allowance', 'monthly_deduction', 'remaining_amount', 'total_amount', 'amount', 'nominal']);
+const HR_MONEY_FIELDS = new Set(['basic_salary', 'allowance', 'monthly_deduction', 'remaining_amount', 'total_amount', 'amount', 'nominal', 'tarif', 'total']);
 
 const HR_ENTITY_LABEL = {
   employee: 'Data karyawan', leave_quota: 'Kuota cuti', leave: 'Cuti', overtime: 'SPKL lembur', loan: 'Kasbon',
   attendance_adjustment: 'Koreksi absensi', attendance_mapping: 'Mapping mesin', payroll: 'Payroll',
+  piece_work: 'Pekerjaan borongan', piece_rate: 'Tarif borongan',
 };
 
 const HR_ACTION_LABEL = {
@@ -985,9 +1019,10 @@ function hrSlipParts(it) {
   const absen = Number(it.absence_deduction) || Math.max(0, (Number(it.attendance_deduction) || 0) - telat);
   const kasbon = Number(it.loan_deduction) || 0;
 
-  const earnings = [['Gaji Pokok', pokok], ['Tunjangan', tunjangan]];
+  // Slip pekerja borongan tidak menampilkan baris gaji pokok/tunjangan nol.
+  const earnings = hrIsPieceSlip(it) ? [] : [['Gaji Pokok', pokok], ['Tunjangan', tunjangan]];
   if (lembur) earnings.push([`Lembur (${Number(it.overtime_hours) || 0} jam)`, lembur]);
-  if (insentif) earnings.push(['Insentif SPK Produksi', insentif]);
+  if (insentif) earnings.push(['Upah Borongan', insentif]);
   if (reward) earnings.push(['Reward Kehadiran', reward]);
 
   const deductions = [];
@@ -1004,8 +1039,14 @@ function hrSlipParts(it) {
   };
 }
 
+function hrIsPieceSlip(it) {
+  if (it?.attendance_details?.pay_basis) return it.attendance_details.pay_basis === 'piece';
+  return !(Number(it?.basic_salary) || 0) && !(Number(it?.allowance) || 0) && (Number(it?.spk_incentives) || 0) > 0;
+}
+
 function hrSlipSummary(it) {
   const parts = [];
+  if (hrIsPieceSlip(it)) parts.push('Tenaga borongan — dibayar per pekerjaan');
   if (it.expected_workdays) parts.push(`Hadir ${Number(it.present_days) || 0} dari ${it.expected_workdays} hari kerja`);
   if (it.leave_quota_used) parts.push(`kuota cuti terpakai ${it.leave_quota_used} hari`);
   const ratio = Number(it.prorate_ratio);
@@ -1295,10 +1336,10 @@ function showPayrollCalcResult(res) {
       <tr>
         <td class="tdn">
           <div>${esc(it.nama)}</div>
-          <div class="hr-cell-sub">hadir ${Number(it.present_days) || 0}/${Number(it.expected_workdays) || 0} hari</div>
+          <div class="hr-cell-sub">${hrIsPieceSlip(it) ? 'tenaga borongan' : `hadir ${Number(it.present_days) || 0}/${Number(it.expected_workdays) || 0} hari`}</div>
           ${notes.map(n => `<div class="hr-cell-sub">${esc(n)}</div>`).join('')}
         </td>
-        <td class="tdr">${idr((Number(it.basic_salary) || 0) + (Number(it.allowance) || 0))}</td>
+        <td class="tdr">${idr((Number(it.basic_salary) || 0) + (Number(it.allowance) || 0) + (Number(it.spk_incentives) || 0))}${Number(it.spk_incentives) ? `<div class="hr-cell-sub">borongan ${idr(it.spk_incentives)}</div>` : ''}</td>
         <td class="tdr">${it.overtime_hours ? `${idr(it.overtime_pay)}<div class="hr-cell-sub">${esc(it.overtime_hours)} jam</div>` : '—'}</td>
         <td class="tdr ${it.attendance_reward ? 'hr-cell-pos' : 'hr-cell-mut'}">${it.attendance_reward ? `+${idr(it.attendance_reward)}` : '—'}</td>
         <td class="tdr ${potHadir ? 'hr-cell-neg' : 'hr-cell-mut'}">${potHadir
@@ -1568,7 +1609,7 @@ function hrDecisionActions(kind, r, canManage) {
   if (hrIsOwnRequest(r) && !c.admin) {
     return r.status === 'pending' ? '<span class="hr-cell-sub">Milik sendiri — diputuskan pengelola lain</span>' : '';
   }
-  const approveFn = kind === 'leave' ? 'approveLeave' : 'approveOvertime';
+  const approveFn = { leave: 'approveLeave', overtime: 'approveOvertime', piece: 'approvePieceWork' }[kind];
   if (r.status === 'pending') {
     return `<div class="hr-row-actions">
       <button class="btn btn-sm btn-acc" onclick="event.stopPropagation();${approveFn}('${id}', this)">Setujui</button>
@@ -1717,6 +1758,394 @@ function renderOvertimeTable(list) {
       </div>
     </div>
   `;
+}
+
+// ── TAB: BORONGAN ─────────────────────────────────────────────────────────
+// Upah tenaga borongan = volume × tarif per pekerjaan. Yang disetujui masuk
+// payroll berikutnya sebagai "Upah Borongan" (termasuk susulan); payroll yang
+// memasukkannya tercatat di payroll_id, jadi tidak bisa dibayar dua kali.
+
+function hrQty(n) {
+  return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+}
+
+function hrPieceStatusHtml(w) {
+  if (w.status !== 'approved') return hrStatusBadge(w.status);
+  const p = w.payrolls;
+  if (p?.status === 'paid') {
+    return `<span class="badge hr-badge-ok">Sudah Dibayar</span><div class="hr-cell-sub">${esc(hrPeriodText(p))}</div>`;
+  }
+  if (p) return `<span class="badge hr-badge-warn">Masuk Payroll</span><div class="hr-cell-sub">${esc(hrLabel(HR_STATUS, p.status))} · ${esc(hrPeriodText(p))}</div>`;
+  return '<span class="badge hr-badge-warn">Disetujui</span><div class="hr-cell-sub">Ikut payroll berikutnya</div>';
+}
+
+function hrPieceActions(w) {
+  const c = hrCaps();
+  const id = hrArg(w.id);
+  const own = hrIsOwnRequest(w);
+  const creator = Boolean(w.created_by && w.created_by === hrMe());
+  const btns = [];
+  const edit = `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openPieceWorkModal('${id}')">Ubah</button>`;
+  const del = `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();deletePieceWork('${id}', this)">Hapus</button>`;
+  if (c.pieceManage && (!own || c.admin)) {
+    if (w.status === 'pending') {
+      btns.push(`<button class="btn btn-sm btn-acc" onclick="event.stopPropagation();approvePieceWork('${id}', this)">Setujui</button>`);
+      btns.push(`<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openRejectModal('piece','${id}')">Tolak</button>`);
+      btns.push(edit, del);
+    } else if (w.status === 'approved' && w.payrolls?.status !== 'paid') {
+      btns.push(`<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();openRejectModal('piece','${id}', true)">Batalkan</button>`);
+    } else if (w.status === 'rejected') {
+      btns.push(del);
+    }
+  } else if (own && creator && w.status === 'pending') {
+    btns.push(edit, del);
+  } else if (own && c.pieceManage && w.status === 'pending') {
+    return '<span class="hr-cell-sub">Milik sendiri — diputuskan pengelola lain</span>';
+  }
+  return btns.length ? `<div class="hr-row-actions">${btns.join('')}</div>` : '';
+}
+
+function renderPieceTable(list) {
+  const c = hrCaps();
+  const me = hrMyProfile();
+  const rows = _hrPieceWorks.filter(w => (_hrStatusFilter === 'all' || hrPieceState(w) === _hrStatusFilter)
+    && (hrMatch(hrRequestName(w)) || hrMatch(w.pekerjaan) || hrMatch(w.orders?.nomor_order)));
+
+  if (!_hrPieceWorks.length) {
+    return hrEmpty(list, 'Belum ada pekerjaan borongan',
+      'Catat pekerjaan tenaga borongan (volume × tarif). Yang disetujui otomatis masuk payroll berikutnya sebagai Upah Borongan.',
+      (c.pieceManage || me) ? `<button class="btn btn-acc" onclick="openPieceWorkModal()">${hrIcon('plus')} ${c.pieceManage ? 'Catat Pekerjaan' : 'Laporkan Pekerjaan'}</button>` : '');
+  }
+  if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok', 'Coba ubah kata kunci atau pilih filter "Semua".');
+
+  const sum = rows.filter(w => w.status !== 'rejected').reduce((s, w) => s + (Number(w.total) || 0), 0);
+  const unpaid = rows.filter(w => hrPieceState(w) === 'unpaid').reduce((s, w) => s + (Number(w.total) || 0), 0);
+  const orderHtml = (w) => w.orders?.nomor_order
+    ? `<span class="hr-order-pill">${hrIcon('bag', 11)}${esc(w.orders.nomor_order)}</span>` : '';
+  const workHtml = (w) => `
+    <div class="u-fw600">${esc(w.pekerjaan)}</div>
+    ${orderHtml(w) ? `<div class="hr-cell-sub">${orderHtml(w)}</div>` : ''}
+    ${w.notes ? `<div class="hr-cell-sub">${esc(w.notes)}</div>` : ''}
+    ${w.rejection_note ? `<div class="hr-cell-sub hr-cell-neg">Ditolak: ${esc(w.rejection_note)}</div>` : ''}`;
+  const volHtml = (w) => `${esc(hrQty(w.qty))} ${esc(w.satuan)} × ${idr(w.tarif)}`;
+
+  list.innerHTML = `
+    <div class="hr-calc-sum">Total terlihat: <strong class="u-accent">${idr(sum)}</strong> · disetujui belum dibayar ${idr(unpaid)}</div>
+    <div class="has-mcards">
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Karyawan</th>
+              <th>Tanggal</th>
+              <th>Pekerjaan</th>
+              <th class="tdr">Volume × Tarif</th>
+              <th class="tdr">Total</th>
+              <th>Status</th>
+              <th class="tdr">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(w => `
+              <tr>
+                <td class="tdn"><div class="u-fw700 u-t13">${esc(hrRequestName(w))}</div></td>
+                <td>${esc(hrDate(w.work_date))}</td>
+                <td>${workHtml(w)}</td>
+                <td class="tdr">${volHtml(w)}</td>
+                <td class="tdr u-fw700">${idr(w.total)}</td>
+                <td>${hrPieceStatusHtml(w)}</td>
+                <td class="tdr">${hrPieceActions(w) || '—'}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="mcard-list">
+        ${rows.map(w => `
+          <div class="mcard ${hrToneFor(w.status)}">
+            <div class="mcard-row1">
+              <div class="mcard-cust">${esc(hrRequestName(w))}<span class="mcard-ono">${esc(hrDate(w.work_date))}</span></div>
+              <span class="u-fw700">${idr(w.total)}</span>
+            </div>
+            <div class="hr-mcard-note">${workHtml(w)}</div>
+            <div class="mcard-kv"><span class="k">Volume</span><span class="v">${volHtml(w)}</span></div>
+            <div class="mcard-kv"><span class="k">Status</span><span class="v">${hrPieceStatusHtml(w)}</span></div>
+            ${hrPieceActions(w) ? `<div class="mcard-foot">${hrPieceActions(w)}</div>` : ''}
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+async function hrLoadPieceRates(force = false) {
+  if (_hrPieceRates && !force) return _hrPieceRates;
+  const res = await hrApi('GET', '/hr/piece-rates');
+  _hrPieceRates = Array.isArray(res) ? res : [];
+  return _hrPieceRates;
+}
+
+async function openPieceWorkModal(id = null) {
+  const c = hrCaps();
+  const me = hrMyProfile();
+  const work = id ? _hrPieceWorks.find(w => w.id === id) : null;
+  if (id && !work) return toast('Pekerjaan tidak ditemukan — muat ulang halaman', 'error');
+  if (!c.pieceManage && !me) return toast('Akun kamu belum terhubung ke profil karyawan. Hubungi HR.', 'error');
+
+  // Pekerjaan untuk diri sendiri tetap boleh dicatat, tapi disetujui pengelola lain.
+  const empOpts = c.pieceManage && !work ? hrEmployeeOptions() : [];
+  if (c.pieceManage && !work && !empOpts.length) return toast('Belum ada karyawan aktif', 'error');
+  const defaultEmp = empOpts.find(o => _hrEmployees.find(e => e.id === o.val)?.pay_basis === 'piece')?.val || empOpts[0]?.val || '';
+
+  let rates = [];
+  try { rates = (await hrLoadPieceRates()).filter(r => r.active || r.id === work?.rate_id); } catch { rates = []; }
+  const rateOpts = [{ val: '', label: 'Tanpa katalog (isi manual)' },
+    ...rates.map(r => ({ val: r.id, label: `${r.nama} — ${idr(r.tarif)}/${r.satuan}` }))];
+  const orderOpts = await hrActiveOrderOptions();
+  if (work?.order_id && !orderOpts.some(o => o.val === work.order_id)) {
+    orderOpts.unshift({ val: work.order_id, label: work.orders?.nomor_order || 'Order terkait' });
+  }
+  const v = (x) => esc(x ?? '');
+
+  const html = `
+    <div class="mhd">
+      <div class="mtitle">${work ? 'Ubah Pekerjaan Borongan' : (c.pieceManage ? 'Catat Pekerjaan Borongan' : 'Laporkan Pekerjaan Borongan')}</div>
+      ${hrCloseBtn('m-hr-piece')}
+    </div>
+    <form class="hr-form" onsubmit="submitPieceWork(event, ${work ? `'${hrArg(work.id)}'` : 'null'})">
+      ${work ? `<div class="hr-quota"><span>Karyawan</span><span class="hr-quota-num">${esc(hrRequestName(work))}</span></div>` : (c.pieceManage ? `
+      <div class="hr-form-row">
+        <label class="lbl">Karyawan</label>
+        ${hrCsel('hr-pw-emp', empOpts, defaultEmp, '— Pilih karyawan —')}
+      </div>` : '')}
+      <div class="hr-form-row">
+        <label class="lbl">Tarif dari katalog</label>
+        ${hrCsel('hr-pw-rate', rateOpts, work?.rate_id || '', 'Tanpa katalog (isi manual)', 'onPieceRatePick')}
+      </div>
+      <div class="hr-form-row">
+        <label class="lbl">Pekerjaan</label>
+        <input type="text" id="hr-pw-job" class="inp" maxlength="160" placeholder="Pasang neonbox / las rangka / potong akrilik..." value="${v(work?.pekerjaan)}" required>
+      </div>
+      <div class="hr-form-grid">
+        <div>
+          <label class="lbl">Volume</label>
+          <input type="number" id="hr-pw-qty" class="inp" min="0.01" step="0.01" inputmode="decimal" placeholder="10" value="${work ? Number(work.qty) || '' : ''}" oninput="onPieceCalc()" required>
+        </div>
+        <div>
+          <label class="lbl">Satuan</label>
+          <input type="text" id="hr-pw-unit" class="inp" maxlength="30" placeholder="m² / unit / titik / paket" value="${v(work?.satuan)}" oninput="onPieceCalc()" required>
+        </div>
+      </div>
+      <div class="hr-form-grid">
+        <div>
+          <label class="lbl">Tarif per satuan (Rp)</label>
+          <input type="number" id="hr-pw-rate-amt" class="inp" min="0" step="1" inputmode="numeric" placeholder="25000" value="${work ? Number(work.tarif) || 0 : ''}" oninput="onPieceCalc()" required>
+        </div>
+        <div>
+          <label class="lbl">Tanggal Pekerjaan</label>
+          ${hrDpHtml('hr-pw-date', work?.work_date || hrTodayWib(), 'Pilih tanggal')}
+        </div>
+      </div>
+      <div class="hr-quota"><span>Total upah pekerjaan ini</span><span class="hr-quota-num" id="hr-pw-total">${idr(work?.total || 0)}</span></div>
+      ${orderOpts.length ? `
+      <div class="hr-form-row">
+        <label class="lbl">Untuk Order (opsional)</label>
+        ${hrCsel('hr-pw-order', [{ val: '', label: 'Tidak terkait order' }, ...orderOpts], work?.order_id || '', 'Tidak terkait order')}
+      </div>` : ''}
+      <div class="hr-form-row">
+        <label class="lbl">Catatan</label>
+        <input type="text" id="hr-pw-notes" class="inp" maxlength="500" placeholder="Lokasi, ukuran, dsb." value="${v(work?.notes)}">
+      </div>
+      <div class="hr-hint">Tarif disalin ke catatan ini — mengubah katalog nanti tidak mengubah pekerjaan yang sudah tercatat. Setelah disetujui, upahnya masuk payroll berikutnya sesuai siklus bayar karyawan.</div>
+      <div class="hr-foot">
+        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-piece')">Batal</button>
+        <button type="submit" class="btn btn-acc">${work ? 'Simpan Perubahan' : 'Simpan'}</button>
+      </div>
+    </form>
+  `;
+  createOrShowModal('m-hr-piece', html);
+  dpInitFromEl('hr-pw-date', { ph: 'Pilih tanggal' });
+  onPieceCalc();
+}
+
+function onPieceRatePick(itemEl) {
+  const rate = (_hrPieceRates || []).find(r => r.id === itemEl?.dataset?.val);
+  if (!rate) return;
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+  set('hr-pw-job', rate.nama);
+  set('hr-pw-unit', rate.satuan);
+  set('hr-pw-rate-amt', Number(rate.tarif) || 0);
+  onPieceCalc();
+}
+
+function onPieceCalc() {
+  const qty = Number(document.getElementById('hr-pw-qty')?.value) || 0;
+  const tarif = Number(document.getElementById('hr-pw-rate-amt')?.value) || 0;
+  const el = document.getElementById('hr-pw-total');
+  if (el) el.textContent = idr(Math.round(qty * tarif));
+}
+
+async function submitPieceWork(ev, id) {
+  ev.preventDefault();
+  await hrRun(`piece:${id || 'new'}`, hrSubmitBtn(ev), async () => {
+    const g = (k) => (document.getElementById(k)?.value ?? '').trim();
+    const qty = Number(g('hr-pw-qty'));
+    const tarif = Number(g('hr-pw-rate-amt'));
+    const date = g('hr-pw-date');
+    if (!g('hr-pw-job')) throw hrFail('Nama pekerjaan wajib diisi');
+    if (!g('hr-pw-unit')) throw hrFail('Satuan wajib diisi');
+    if (!(qty > 0) || Math.round(qty * 100) / 100 !== qty) throw hrFail('Volume harus lebih dari 0 (maksimal dua desimal)');
+    if (!Number.isFinite(tarif) || tarif < 0) throw hrFail('Tarif harus angka ≥ 0 (tanpa titik ribuan)');
+    if (!date) throw hrFail('Pilih tanggal pekerjaan');
+    if (date > hrTodayWib()) throw hrFail('Tanggal pekerjaan tidak boleh di masa depan');
+    const payload = {
+      rate_id: g('hr-pw-rate') || null,
+      pekerjaan: g('hr-pw-job'),
+      satuan: g('hr-pw-unit'),
+      qty,
+      tarif: Math.round(tarif),
+      work_date: date,
+      notes: g('hr-pw-notes'),
+    };
+    if (document.getElementById('hr-pw-order')) payload.order_id = g('hr-pw-order') || null;
+    if (!id && document.getElementById('hr-pw-emp')) {
+      if (!g('hr-pw-emp')) throw hrFail('Pilih karyawan');
+      payload.employee_id = g('hr-pw-emp');
+    }
+    const res = id
+      ? await hrApi('PUT', `/hr/piece-works/${encodeURIComponent(id)}`, payload)
+      : await hrApi('POST', '/hr/piece-works', payload);
+    cModal('m-hr-piece');
+    hrToastWarnings(res?.warnings, id ? 'Pekerjaan borongan diperbarui' : 'Pekerjaan borongan tercatat — menunggu persetujuan');
+    await loadHrData();
+  });
+}
+
+async function approvePieceWork(id, btn) {
+  await hrRun(`piece:${id}`, btn, async () => {
+    const res = await hrApi('PUT', `/hr/piece-works/${encodeURIComponent(id)}`, { status: 'approved' });
+    hrToastWarnings(res?.warnings, 'Pekerjaan borongan disetujui — ikut payroll berikutnya');
+    await loadHrData();
+  });
+}
+
+function deletePieceWork(id, btn) {
+  const w = _hrPieceWorks.find(x => x.id === id);
+  if (!w) return;
+  showConfirm(
+    'Hapus Pekerjaan Borongan',
+    `Hapus catatan "${w.pekerjaan}" (${hrRequestName(w)}, ${idr(w.total)})? Riwayatnya tetap tercatat.`,
+    () => hrRun(`piece:${id}`, btn, async () => {
+      await hrApi('DELETE', `/hr/piece-works/${encodeURIComponent(id)}`);
+      toast('Pekerjaan borongan dihapus', 'success');
+      await loadHrData();
+    }),
+    'Hapus',
+  );
+}
+
+// ── MODAL: KATALOG TARIF BORONGAN ─────────────────────────────────────────
+
+async function openPieceRatesModal() {
+  const c = hrCaps();
+  if (!c.pieceManage) return;
+  await hrRun('piece-rates:open', null, async () => {
+    const rates = await hrLoadPieceRates(true);
+    const rowsHtml = rates.length ? rates.map(r => `
+      <tr class="${r.active ? '' : 'hr-cell-mut'}">
+        <td class="tdn"><div class="u-fw600">${esc(r.nama)}</div>${r.catatan ? `<div class="hr-cell-sub">${esc(r.catatan)}</div>` : ''}</td>
+        <td>${esc(r.satuan)}</td>
+        <td class="tdr u-fw700">${idr(r.tarif)}</td>
+        <td>${r.active ? '<span class="badge hr-badge-ok">Aktif</span>' : '<span class="badge">Nonaktif</span>'}</td>
+        <td class="tdr"><div class="hr-row-actions">
+          <button type="button" class="btn btn-sm btn-ghost" onclick="editPieceRate('${hrArg(r.id)}')">Ubah</button>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="togglePieceRate('${hrArg(r.id)}', this)">${r.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+        </div></td>
+      </tr>`).join('') : '<tr><td colspan="5" class="hr-cell-mut u-tc">Belum ada tarif. Tambahkan pekerjaan yang sering diborongkan.</td></tr>';
+
+    const html = `
+      <div class="mhd">
+        <div class="mtitle">Katalog Tarif Borongan</div>
+        ${hrCloseBtn('m-hr-piece-rates')}
+      </div>
+      <div class="hr-form">
+        <form onsubmit="submitPieceRate(event)">
+          <input type="hidden" id="hr-pr-id" value="">
+          <div class="hr-section" id="hr-pr-title">Tambah Tarif</div>
+          <div class="hr-form-grid">
+            <div>
+              <label class="lbl">Nama Pekerjaan</label>
+              <input type="text" id="hr-pr-name" class="inp" maxlength="120" placeholder="Pasang neonbox" required>
+            </div>
+            <div>
+              <label class="lbl">Satuan</label>
+              <input type="text" id="hr-pr-unit" class="inp" maxlength="30" placeholder="m² / unit / titik" required>
+            </div>
+          </div>
+          <div class="hr-form-grid">
+            <div>
+              <label class="lbl">Tarif per Satuan (Rp)</label>
+              <input type="number" id="hr-pr-rate" class="inp" min="0" step="1" inputmode="numeric" placeholder="25000" required>
+            </div>
+            <div>
+              <label class="lbl">Catatan</label>
+              <input type="text" id="hr-pr-note" class="inp" maxlength="300" placeholder="Opsional">
+            </div>
+          </div>
+          <div class="hr-foot">
+            <button type="submit" class="btn btn-acc" id="hr-pr-submit">Tambah Tarif</button>
+          </div>
+        </form>
+        <div class="hr-hint">Mengubah tarif hanya berlaku untuk pekerjaan yang dicatat sesudahnya.</div>
+        <div class="tw hr-scroll">
+          <table>
+            <thead><tr><th>Pekerjaan</th><th>Satuan</th><th class="tdr">Tarif</th><th>Status</th><th class="tdr">Aksi</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>`;
+    createOrShowModal('m-hr-piece-rates', html, 'width:720px;max-width:95vw');
+  });
+}
+
+function editPieceRate(id) {
+  const r = (_hrPieceRates || []).find(x => x.id === id);
+  if (!r) return;
+  const set = (k, val) => { const el = document.getElementById(k); if (el) el.value = val; };
+  set('hr-pr-id', r.id);
+  set('hr-pr-name', r.nama);
+  set('hr-pr-unit', r.satuan);
+  set('hr-pr-rate', Number(r.tarif) || 0);
+  set('hr-pr-note', r.catatan || '');
+  const title = document.getElementById('hr-pr-title');
+  if (title) title.textContent = `Ubah Tarif: ${r.nama}`;
+  const btn = document.getElementById('hr-pr-submit');
+  if (btn) btn.textContent = 'Simpan Perubahan';
+  document.getElementById('hr-pr-name')?.focus();
+}
+
+async function submitPieceRate(ev) {
+  ev.preventDefault();
+  const g = (k) => (document.getElementById(k)?.value ?? '').trim();
+  const id = g('hr-pr-id');
+  await hrRun(`piece-rate:${id || 'new'}`, hrSubmitBtn(ev), async () => {
+    const tarif = Number(g('hr-pr-rate'));
+    if (!g('hr-pr-name') || !g('hr-pr-unit')) throw hrFail('Nama pekerjaan dan satuan wajib diisi');
+    if (!Number.isFinite(tarif) || tarif < 0) throw hrFail('Tarif harus angka ≥ 0 (tanpa titik ribuan)');
+    const payload = { nama: g('hr-pr-name'), satuan: g('hr-pr-unit'), tarif: Math.round(tarif), catatan: g('hr-pr-note') };
+    if (id) await hrApi('PUT', `/hr/piece-rates/${encodeURIComponent(id)}`, payload);
+    else await hrApi('POST', '/hr/piece-rates', payload);
+    toast(id ? 'Tarif diperbarui' : 'Tarif ditambahkan', 'success');
+    await openPieceRatesModal();
+  });
+}
+
+async function togglePieceRate(id, btn) {
+  const r = (_hrPieceRates || []).find(x => x.id === id);
+  if (!r) return;
+  await hrRun(`piece-rate:${id}`, btn, async () => {
+    await hrApi('PUT', `/hr/piece-rates/${encodeURIComponent(id)}`, { active: !r.active });
+    toast(r.active ? 'Tarif dinonaktifkan' : 'Tarif diaktifkan', 'success');
+    await openPieceRatesModal();
+  });
 }
 
 // ── TAB: KASBON ───────────────────────────────────────────────────────────
@@ -2003,11 +2432,20 @@ async function openEmployeeModal(empId = null) {
           <div class="hr-hint">Karyawan yang sudah keluar tidak ikut payroll setelah tanggal keluarnya. Profil tidak dihapus supaya slip dan kasbonnya tetap bisa ditelusuri.</div>` : ''}
 
           <div class="hr-section">Gaji &amp; Pembayaran</div>
+          ${own ? locked('Dasar Upah', emp.pay_basis === 'piece' ? 'Borongan (per pekerjaan)' : 'Gaji pokok') : `
+          <div class="hr-form-row">
+            <label class="lbl">Dasar Upah</label>
+            ${hrCsel('hr-emp-basis', [
+              { val: 'salary', label: 'Gaji pokok (bulanan, ikut aturan kehadiran)' },
+              { val: 'piece', label: 'Borongan (dibayar per pekerjaan)' },
+            ], emp?.pay_basis || 'salary')}
+            <div class="hr-hint">Borongan: gaji pokok & tunjangan diabaikan, tanpa potongan maupun reward kehadiran. Upahnya dari pekerjaan borongan yang disetujui + lembur.</div>
+          </div>`}
           ${own ? `<div class="hr-form-grid">${locked('Gaji Pokok', idr(emp.basic_salary))}${locked('Tunjangan', idr(emp.allowance))}</div>` : `
           <div class="hr-form-grid">
             <div>
               <label class="lbl">Gaji Pokok (Rp/bln)</label>
-              <input type="number" id="hr-emp-basic" class="inp" min="0" step="1" inputmode="numeric" placeholder="0" value="${emp?.basic_salary == null ? '' : Number(emp.basic_salary) || 0}" required>
+              <input type="number" id="hr-emp-basic" class="inp" min="0" step="1" inputmode="numeric" placeholder="0" value="${emp?.basic_salary == null ? '' : Number(emp.basic_salary) || 0}">
             </div>
             <div>
               <label class="lbl">Tunjangan (Rp/bln)</label>
@@ -2083,6 +2521,7 @@ async function submitEmployeeForm(ev, empId) {
       payload[key] = Math.round(n);
     }
     if (el('hr-emp-cycle')) payload.pay_cycle = g('hr-emp-cycle');
+    if (el('hr-emp-basis')) payload.pay_basis = g('hr-emp-basis') || 'salary';
     if (el('hr-emp-bank-name')) payload.bank_name = g('hr-emp-bank-name');
     if (el('hr-emp-bank-acc')) payload.bank_account = g('hr-emp-bank-acc');
 
@@ -2596,19 +3035,26 @@ async function approveOvertime(id, btn) {
 
 /** Penolakan selalu disertai alasan — status merah tanpa keterangan
     memaksa karyawan bertanya lisan, dan jejaknya hilang. */
+const HR_REJECT_KIND = {
+  leave:    { label: 'Pengajuan Cuti', path: '/hr/leaves/', lock: 'leave' },
+  overtime: { label: 'SPKL Lembur', path: '/hr/overtime/', lock: 'ot' },
+  piece:    { label: 'Pekerjaan Borongan', path: '/hr/piece-works/', lock: 'piece' },
+};
+
 function openRejectModal(kind, id, revoke = false) {
-  const label = kind === 'leave' ? 'Pengajuan Cuti' : 'SPKL Lembur';
+  if (!HR_REJECT_KIND[kind]) kind = 'overtime';
+  const label = HR_REJECT_KIND[kind].label;
   const html = `
     <div class="mhd">
       <div class="mtitle">${revoke ? `Batalkan Persetujuan ${label}` : `Tolak ${label}`}</div>
       ${hrCloseBtn('m-hr-reject')}
     </div>
-    <form class="hr-form" onsubmit="submitReject(event,'${kind === 'leave' ? 'leave' : 'overtime'}','${hrArg(id)}')">
+    <form class="hr-form" onsubmit="submitReject(event,'${kind}','${hrArg(id)}')">
       <div class="hr-form-row">
         <label class="lbl">Alasan</label>
         <textarea id="hr-reject-note" class="inp" rows="3" maxlength="500"
           placeholder="Contoh: bentrok dengan deadline order INV-..., ajukan ulang minggu depan" required></textarea>
-        <div class="hr-hint">Alasan ini ditampilkan ke karyawan pada daftar pengajuannya.${revoke && kind === 'leave' ? ' Kuota cuti tahunan dikembalikan otomatis.' : ''}${revoke ? ' Tidak bisa dilakukan kalau periodenya sudah dibayar.' : ''}</div>
+        <div class="hr-hint">Alasan ini ditampilkan ke karyawan pada daftar pengajuannya.${revoke && kind === 'leave' ? ' Kuota cuti tahunan dikembalikan otomatis.' : ''}${revoke ? ' Tidak bisa dilakukan kalau periodenya sudah dibayar.' : ''}${revoke && kind === 'piece' ? ' Kalau sudah masuk payroll yang difinalisasi, finalisasi ulang payroll itu.' : ''}</div>
       </div>
       <div class="hr-foot">
         <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-reject')">Batal</button>
@@ -2621,10 +3067,11 @@ function openRejectModal(kind, id, revoke = false) {
 
 async function submitReject(ev, kind, id) {
   ev.preventDefault();
-  await hrRun(`${kind === 'leave' ? 'leave' : 'ot'}:${id}`, hrSubmitBtn(ev), async () => {
+  const k = HR_REJECT_KIND[kind] || HR_REJECT_KIND.overtime;
+  await hrRun(`${k.lock}:${id}`, hrSubmitBtn(ev), async () => {
     const note = document.getElementById('hr-reject-note').value.trim();
     if (!note) throw hrFail('Alasan wajib diisi');
-    const path = kind === 'leave' ? `/hr/leaves/${encodeURIComponent(id)}` : `/hr/overtime/${encodeURIComponent(id)}`;
+    const path = `${k.path}${encodeURIComponent(id)}`;
     const res = await hrApi('PUT', path, { status: 'rejected', rejection_note: note });
     cModal('m-hr-reject');
     hrToastWarnings(res?.warnings, 'Pengajuan ditolak');
@@ -2658,4 +3105,6 @@ Object.assign(window, {
   recalcPayroll, finalizePayroll, openPayPayrollModal, submitPayPayroll,
   unpayPayroll, deletePayroll, openPayrollSettingsModal, submitPayrollSettings, printHrSlip,
   approveLeave, approveOvertime, openRejectModal, submitReject,
+  openPieceWorkModal, submitPieceWork, onPieceRatePick, onPieceCalc, approvePieceWork, deletePieceWork,
+  openPieceRatesModal, submitPieceRate, editPieceRate, togglePieceRate,
 });
