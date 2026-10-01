@@ -408,10 +408,13 @@ const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err,
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
 const handleLabels    = createLabelsHandler({ sbFetch, ok, err });
 const { handleNotifications, handleNotificationRead } = createNotificationsHandler({ sbFetch, ok, err, corsHeaders });
-// hasPermission dioper masuk: data HR memuat gaji, KTP, dan rekening bank, jadi
-// tiap rute di dalamnya menjaga izinnya sendiri (bukan sekadar "sudah login").
-const { handleHr }      = createHrHandler({ sbFetch, ok, err, respond, hasPermission });
-const { handlePayroll } = createPayrollHandler({ sbFetch, ok, err, respond, hasPermission });
+// Data HR memuat gaji, KTP, dan rekening bank, jadi tiap rute di dalamnya
+// menjaga izinnya sendiri. Modul HR/payroll/absensi memakai pengecekan izin
+// EKSAK dari modules/hr-common.js, bukan hasPermission di bawah: hasPermission
+// memberi izin anak kepada pemegang izin induk, dan untuk HR itu berarti
+// "lihat rekap gaji" ikut bisa mengunci & membayar gaji.
+const { handleHr }      = createHrHandler({ sbFetch, ok, err, respond });
+const { handlePayroll } = createPayrollHandler({ sbFetch, ok, err, respond });
 const handleTools       = createToolsHandler({ sbFetch, ok, err, respond, hasPermission });
 
 async function sbSignIn(env, email, password) {
@@ -890,10 +893,15 @@ const CHILD_IMPLIES_PARENT = {
   'pelanggan:manage': 'pelanggan:view',
   'pelanggan:export': 'pelanggan:view',
   'pelanggan:piutang_aging': 'pelanggan:view',
+  // Absensi & HR: semua kunci langsung di bawah modulnya (tidak berjenjang).
+  // hasPermission memberi izin anak kepada pemegang izin induk; dengan jenjang
+  // lama, "lihat absensi diri" ikut memberi "kelola absensi semua orang" dan
+  // "lihat rekap gaji" ikut memberi "kunci & bayar gaji". Harus sinkron dengan
+  // CHILD_IMPLIES_PARENT di frontend/modules/core/app-runtime.js.
   'absensi:view': 'absensi',
-  'absensi:manage_all': 'absensi:view',
-  'absensi:view_payroll': 'absensi:view',
-  'absensi:edit_clock': 'absensi:manage_all',
+  'absensi:manage_all': 'absensi',
+  'absensi:view_payroll': 'absensi',
+  'absensi:edit_clock': 'absensi',
   'user_manager:manage': 'user_manager',
   'user_manager:roles': 'user_manager:manage',
   'settings:manage': 'settings',
@@ -917,13 +925,13 @@ const CHILD_IMPLIES_PARENT = {
   'leads': 'marketing',
   'leads:view': 'marketing',
   'hr:view': 'hr',
-  'hr:employee_manage': 'hr:view',
-  'hr:payroll_view': 'hr:view',
-  'hr:payroll_process': 'hr:payroll_view',
-  'hr:leave_manage': 'hr:view',
-  'hr:overtime_manage': 'hr:view',
-  'hr:loan_manage': 'hr:view',
-  'hr:kpi_view': 'hr:view',
+  'hr:employee_manage': 'hr',
+  'hr:payroll_view': 'hr',
+  'hr:payroll_process': 'hr',
+  'hr:leave_manage': 'hr',
+  'hr:overtime_manage': 'hr',
+  'hr:loan_manage': 'hr',
+  'hr:kpi_view': 'hr',
 };
 
 /** Cek apakah payload punya permission tertentu */
@@ -2930,8 +2938,10 @@ ${portfolioUrls}
       });
     }
 
-    // ── ZKBio / ADMS PUSH (ZKTeco device → server, no auth) ─────────────────
+    // ── ZKBio / ADMS PUSH (ZKTeco device → server) ─────────────────────────
     // Device panggil: GET/POST /iclock/cdata, GET /iclock/getrequest, POST /iclock/deviceinfo
+    // Protokol ADMS tidak punya autentikasi; SN baru masuk sebagai 'pending' dan
+    // lognya ditolak sampai disetujui admin (lihat createAdmsPushHandler).
     if (path.startsWith('/iclock/')) return handleAdmsPush(request, env);
 
     // ── PUBLIC AUTH ROUTES ────────────────────────────────────────────────────
@@ -2955,12 +2965,13 @@ ${portfolioUrls}
     const attendanceAgentMatch = path.match(/^\/attendance\/agent\/(.+)$/);
     if (attendanceAgentMatch) return handleAttendance(request, env, origin, `agent/${attendanceAgentMatch[1]}`, null);
 
-    // Import XLS — butuh auth user biasa (bukan agent token)
+    // Import XLS — butuh auth user biasa (bukan agent token). Izinnya
+    // (absensi:manage_all) dicek di dalam handler, sama dengan rute absensi lain.
+    // Dulu di sini `u.role === 'cs'` meloloskan akun mana pun yang nama role-nya
+    // cs, termasuk akun tanpa role.
     if (path === '/attendance/import-xls') {
       const u = await requireAuth(request, env);
       if (!u) return err('Unauthorized', 401, origin);
-      const canAccess = Array.isArray(u.permissions) && (u.permissions.includes('all') || u.permissions.includes('absensi')) || u.role === 'cs';
-      if (!canAccess) return err('Akses ditolak', 403, origin);
       return handleAttendance(request, env, origin, 'import-xls', u);
     }
 

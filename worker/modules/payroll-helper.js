@@ -1,7 +1,7 @@
 /**
  * payroll-helper.js
  *
- * Perhitungan murni untuk payroll — periode, hari kerja, absensi, kuota cuti.
+ * Perhitungan murni untuk payroll — periode, hari kerja, parameter, proporsi.
  * Dipisah dari handler supaya logikanya bisa diuji tanpa DB dan tidak
  * terduplikasi antara `calculate` (preview) dan `finalize` (posting).
  *
@@ -11,7 +11,11 @@
  * untuk zona UTC+7 — cukup untuk salah hitung hari kerja di awal/akhir bulan.
  */
 
+import { isIsoDate, todayWib } from './hr-common.js';
+
 const MS_PER_DAY = 86400000;
+/** Periode payroll terpanjang yang diterima — mencegah run setahun penuh tak sengaja */
+export const MAX_PERIOD_DAYS = 62;
 
 /** 'YYYY-MM-DD' → epoch ms pada tengah hari UTC (aman dari pergeseran zona) */
 function dayToMs(iso) {
@@ -36,21 +40,25 @@ export function eachDay(from, to) {
   return out;
 }
 
+export function daysBetweenInclusive(from, to) {
+  return Math.round((dayToMs(to) - dayToMs(from)) / MS_PER_DAY) + 1;
+}
+
 /**
- * Hari kerja dalam rentang.
- * workdaysPerWeek 6 → Senin–Sabtu (libur Minggu)
- *                 5 → Senin–Jumat
- *                 7 → setiap hari
+ * Apakah hari-dalam-minggu termasuk hari kerja rutin.
+ * N hari kerja per minggu = N hari pertama mulai Senin:
+ *   7 → setiap hari, 6 → Senin–Sabtu, 5 → Senin–Jumat, 4 → Senin–Kamis, dst.
+ * Dulu nilai 1–4 lolos validasi tapi diperlakukan sama dengan 5.
  */
+export function isRoutineWorkday(dow, workdaysPerWeek = 6) {
+  const n = Math.min(7, Math.max(1, Math.round(Number(workdaysPerWeek) || 6)));
+  const index = dow === 0 ? 6 : dow - 1; // Senin=0 … Minggu=6
+  return index < n;
+}
+
+/** Jumlah hari kerja rutin dalam rentang (tanpa kalender perusahaan) */
 export function countWorkdays(from, to, workdaysPerWeek = 6) {
-  const wpw = Math.min(7, Math.max(1, Number(workdaysPerWeek) || 6));
-  return eachDay(from, to).filter(d => {
-    const dow = dayOfWeek(d);
-    if (wpw >= 7) return true;
-    if (dow === 0) return false;               // Minggu selalu libur kecuali wpw=7
-    if (wpw <= 5 && dow === 6) return false;   // Sabtu libur kalau 5 hari kerja
-    return true;
-  }).length;
+  return eachDay(from, to).filter(d => isRoutineWorkday(dayOfWeek(d), workdaysPerWeek)).length;
 }
 
 /**
@@ -58,24 +66,31 @@ export function countWorkdays(from, to, workdaysPerWeek = 6) {
  *
  * Menerima bentuk lama {month, year} maupun bentuk baru
  * {pay_cycle, period_start, period_end} supaya request frontend versi lama
- * tetap dilayani selama masa transisi.
+ * tetap dilayani selama masa transisi. Bulan default dihitung dalam WIB.
  */
 export function resolvePeriod(body = {}) {
   const cycle = body.pay_cycle === 'weekly' ? 'weekly' : 'monthly';
 
-  if (body.period_start && body.period_end) {
-    const start = String(body.period_start).slice(0, 10);
-    const end   = String(body.period_end).slice(0, 10);
+  if (body.period_start || body.period_end) {
+    const start = String(body.period_start || '').slice(0, 10);
+    const end   = String(body.period_end || '').slice(0, 10);
+    if (!isIsoDate(start) || !isIsoDate(end)) {
+      throw new Error('Tanggal periode tidak valid (format YYYY-MM-DD)');
+    }
     if (dayToMs(end) < dayToMs(start)) {
       throw new Error('period_end tidak boleh sebelum period_start');
+    }
+    if (daysBetweenInclusive(start, end) > MAX_PERIOD_DAYS) {
+      throw new Error(`Periode payroll maksimal ${MAX_PERIOD_DAYS} hari`);
     }
     return { pay_cycle: cycle, period_start: start, period_end: end };
   }
 
-  const now   = new Date();
-  const month = Number(body.month) || now.getMonth() + 1;
-  const year  = Number(body.year)  || now.getFullYear();
-  if (month < 1 || month > 12) throw new Error('Bulan tidak valid');
+  const [curYear, curMonth] = todayWib().split('-').map(Number);
+  const month = body.month == null || body.month === '' ? curMonth : Number(body.month);
+  const year  = body.year == null || body.year === '' ? curYear : Number(body.year);
+  if (!Number.isInteger(month) || month < 1 || month > 12) throw new Error('Bulan tidak valid');
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new Error('Tahun tidak valid');
 
   const start = `${year}-${String(month).padStart(2, '0')}-01`;
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -84,121 +99,169 @@ export function resolvePeriod(body = {}) {
   return { pay_cycle: cycle, period_start: start, period_end: end };
 }
 
-/** Rentang Sabtu–Jumat yang memuat `iso` — periode mingguan default (bayaran Sabtu) */
-export function weekOf(iso) {
-  const dow = dayOfWeek(iso);
-  // Sabtu (6) adalah hari bayar → periode berakhir di Sabtu itu
-  const daysSinceSat = (dow + 1) % 7;
-  const start = msToDay(dayToMs(iso) - daysSinceSat * MS_PER_DAY);
-  const end   = msToDay(dayToMs(start) + 6 * MS_PER_DAY);
-  return { pay_cycle: 'weekly', period_start: start, period_end: end };
+function finiteOr(value, fallback) {
+  if (value === null || value === undefined || value === '') return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
 }
 
-/**
- * Hari hadir per karyawan dari raw punch log.
- * Satu hari dihitung hadir kalau ada MINIMAL satu punch — sengaja longgar:
- * memotong gaji karena karyawan lupa tap pulang bukan keputusan yang boleh
- * diambil diam-diam oleh sistem.
- */
-export function presentDaysByUser(logs) {
-  const byUser = new Map();
-  for (const log of (logs || [])) {
-    const uid = log.app_user_id;
-    if (!uid || !log.punch_time) continue;
-    // punch_time disimpan UTC; konversi ke hari WIB sebelum dikelompokkan
-    const wib = new Date(new Date(log.punch_time).getTime() + 7 * 3600000);
-    const day = wib.toISOString().slice(0, 10);
-    if (!byUser.has(uid)) byUser.set(uid, new Set());
-    byUser.get(uid).add(day);
-  }
-  return byUser;
-}
+export const PAYROLL_SETTINGS_FALLBACK = Object.freeze({
+  overtimeRate: 25000,
+  workdaysPerWeek: 6,
+  startTime: '08:00',
+  graceMinutes: 0,
+  lateRate: 0,
+  absenceConsumesLeave: true,
+  punctualReward: 0,
+  punctualMinDays: 1,
+  maxDeductionPct: 50,
+  overtimeMaxHoursPerDay: 4,
+});
 
-/** Tipe cuti yang tetap dibayar — hanya 'unpaid' yang memotong gaji */
-const PAID_LEAVE_TYPES = new Set(['annual', 'sick', 'permission']);
-
-/**
- * Hari cuti berbayar per karyawan yang beririsan dengan periode.
- * Dipakai untuk menahan potongan absen: karyawan cuti disetujui bukan mangkir.
- */
-export function paidLeaveDaysByUser(leaves, from, to, workdaysPerWeek = 6) {
-  const byUser = new Map();
-  const inRange = new Set(eachDay(from, to));
-
-  for (const lv of (leaves || [])) {
-    if (lv.status !== 'approved') continue;
-    if (!PAID_LEAVE_TYPES.has(lv.leave_type)) continue;
-    if (!lv.start_date || !lv.end_date) continue;
-
-    const days = eachDay(String(lv.start_date).slice(0, 10), String(lv.end_date).slice(0, 10))
-      .filter(d => inRange.has(d))
-      .filter(d => {
-        const dow = dayOfWeek(d);
-        const wpw = Number(workdaysPerWeek) || 6;
-        if (wpw >= 7) return true;
-        if (dow === 0) return false;
-        if (wpw <= 5 && dow === 6) return false;
-        return true;
-      });
-
-    if (!days.length) continue;
-    if (!byUser.has(lv.user_id)) byUser.set(lv.user_id, new Set());
-    for (const d of days) byUser.get(lv.user_id).add(d);
-  }
-  return byUser;
-}
-
-/** Ambil parameter payroll dari settings, dengan fallback aman */
-export async function getPayrollSettings(sbFetch, env) {
-  const fallback = {
-    overtimeRate: 25000,
-    workdaysPerWeek: 6,
-    startTime: '08:00',
-    graceMinutes: 0,
-    lateRate: 0,
-    absenceConsumesLeave: true,
-    punctualReward: 0,
-    punctualMinDays: 1,
+/** Baris `settings` mentah → parameter payroll */
+export function mapPayrollSettings(row = {}) {
+  const f = PAYROLL_SETTINGS_FALLBACK;
+  return {
+    // `|| fallback` dulu mengubah tarif 0 yang disengaja menjadi Rp25.000.
+    overtimeRate: Math.max(0, finiteOr(row.overtime_rate_per_hour, f.overtimeRate)),
+    workdaysPerWeek: Math.min(7, Math.max(1, Math.round(finiteOr(row.payroll_workdays_per_week, f.workdaysPerWeek)))),
+    startTime: String(row.attendance_start_time || f.startTime).slice(0, 5),
+    graceMinutes: Math.max(0, finiteOr(row.attendance_grace_minutes, f.graceMinutes)),
+    lateRate: Math.max(0, finiteOr(row.attendance_late_deduction_per_minute, f.lateRate)),
+    absenceConsumesLeave: row.attendance_absence_consumes_leave !== false,
+    punctualReward: Math.max(0, finiteOr(row.attendance_punctual_reward, f.punctualReward)),
+    punctualMinDays: Math.max(1, finiteOr(row.attendance_punctual_min_days, f.punctualMinDays)),
+    maxDeductionPct: Math.min(100, Math.max(0, finiteOr(row.payroll_max_deduction_pct, f.maxDeductionPct))),
+    overtimeMaxHoursPerDay: Math.min(24, Math.max(0, finiteOr(row.overtime_max_hours_per_day, f.overtimeMaxHoursPerDay))),
   };
-  try {
-    const { ok, data } = await sbFetch(
-      env,
-      '/settings?id=eq.1&select=overtime_rate_per_hour,payroll_workdays_per_week,attendance_start_time,attendance_grace_minutes,attendance_late_deduction_per_minute,attendance_absence_consumes_leave,attendance_punctual_reward,attendance_punctual_min_days',
-    );
-    if (!ok || !Array.isArray(data) || !data.length) return fallback;
-    return {
-      overtimeRate:    Number(data[0].overtime_rate_per_hour)    || fallback.overtimeRate,
-      workdaysPerWeek: Number(data[0].payroll_workdays_per_week) || fallback.workdaysPerWeek,
-      startTime: String(data[0].attendance_start_time || fallback.startTime).slice(0, 5),
-      graceMinutes: Number(data[0].attendance_grace_minutes) || 0,
-      lateRate: Number(data[0].attendance_late_deduction_per_minute) || 0,
-      absenceConsumesLeave: data[0].attendance_absence_consumes_leave !== false,
-      punctualReward: Number(data[0].attendance_punctual_reward) || 0,
-      punctualMinDays: Number(data[0].attendance_punctual_min_days) || 1,
-    };
-  } catch {
-    return fallback;
-  }
 }
 
 /**
- * Proporsi gaji untuk karyawan bersiklus mingguan.
- * basic_salary/allowance disimpan sebagai angka BULANAN, jadi run mingguan
- * membayar sebagiannya — dibagi rata berdasar hari kerja, bukan dibagi 4
- * (jumlah minggu per bulan tidak selalu 4).
+ * Ambil parameter payroll dari settings.
+ *
+ * `select=*`, bukan daftar kolom: kalau satu kolom belum ada (migrasi belum
+ * diterapkan), daftar kolom membuat SELURUH query gagal lalu jatuh ke nilai
+ * default — kebijakan telat/reward yang sudah diisi HR ikut hilang diam-diam.
  */
-export function prorateForPeriod(monthlyAmount, from, to, workdaysPerWeek = 6) {
+export async function getPayrollSettings(sbFetch, env) {
+  try {
+    const { ok, data } = await sbFetch(env, '/settings?id=eq.1&select=*');
+    if (!ok || !Array.isArray(data) || !data.length) return { ...PAYROLL_SETTINGS_FALLBACK, fallback: true };
+    return mapPayrollSettings(data[0]);
+  } catch {
+    return { ...PAYROLL_SETTINGS_FALLBACK, fallback: true };
+  }
+}
+
+/** Parameter payroll → bentuk respons API (nama kolom settings) */
+export function payrollSettingsResponse(s) {
+  return {
+    overtime_rate_per_hour: s.overtimeRate,
+    payroll_workdays_per_week: s.workdaysPerWeek,
+    attendance_start_time: s.startTime,
+    attendance_grace_minutes: s.graceMinutes,
+    attendance_late_deduction_per_minute: s.lateRate,
+    attendance_absence_consumes_leave: s.absenceConsumesLeave,
+    attendance_punctual_reward: s.punctualReward,
+    attendance_punctual_min_days: s.punctualMinDays,
+    payroll_max_deduction_pct: s.maxDeductionPct,
+    overtime_max_hours_per_day: s.overtimeMaxHoursPerDay,
+  };
+}
+
+/**
+ * Validasi PATCH parameter payroll/absensi. Hanya field yang dikirim yang
+ * diubah — dulu rute absensi menulis semua field sekaligus, sehingga boolean
+ * yang tidak dikirim diam-diam menjadi `true`.
+ * @returns {{patch?: object, error?: string}}
+ */
+export function buildPayrollSettingsPatch(body = {}) {
+  const patch = {};
+  const has = (k) => body[k] !== undefined;
+
+  if (has('overtime_rate_per_hour')) {
+    const v = Number(body.overtime_rate_per_hour);
+    if (!Number.isFinite(v) || v < 0) return { error: 'Tarif lembur tidak valid' };
+    patch.overtime_rate_per_hour = Math.round(v);
+  }
+  if (has('payroll_workdays_per_week')) {
+    const v = Number(body.payroll_workdays_per_week);
+    if (!Number.isInteger(v) || v < 1 || v > 7) return { error: 'Hari kerja per minggu harus 1–7' };
+    patch.payroll_workdays_per_week = v;
+  }
+  if (has('attendance_start_time')) {
+    const v = String(body.attendance_start_time || '');
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return { error: 'Jam masuk tidak valid' };
+    patch.attendance_start_time = v;
+  }
+  if (has('attendance_grace_minutes')) {
+    const v = Number(body.attendance_grace_minutes);
+    if (!Number.isInteger(v) || v < 0 || v > 240) return { error: 'Toleransi telat harus 0–240 menit' };
+    patch.attendance_grace_minutes = v;
+  }
+  if (has('attendance_late_deduction_per_minute')) {
+    const v = Number(body.attendance_late_deduction_per_minute);
+    if (!Number.isFinite(v) || v < 0) return { error: 'Potongan telat tidak valid' };
+    patch.attendance_late_deduction_per_minute = Math.round(v);
+  }
+  if (has('attendance_absence_consumes_leave')) {
+    if (typeof body.attendance_absence_consumes_leave !== 'boolean') return { error: 'Pilihan kuota untuk mangkir harus ya/tidak' };
+    patch.attendance_absence_consumes_leave = body.attendance_absence_consumes_leave;
+  }
+  if (has('attendance_punctual_reward')) {
+    const v = Number(body.attendance_punctual_reward);
+    if (!Number.isFinite(v) || v < 0) return { error: 'Reward kehadiran tidak valid' };
+    patch.attendance_punctual_reward = Math.round(v);
+  }
+  if (has('attendance_punctual_min_days')) {
+    const v = Number(body.attendance_punctual_min_days);
+    if (!Number.isInteger(v) || v < 1 || v > 31) return { error: 'Minimum hari hadir harus 1–31' };
+    patch.attendance_punctual_min_days = v;
+  }
+  if (has('payroll_max_deduction_pct')) {
+    const v = Number(body.payroll_max_deduction_pct);
+    if (!Number.isInteger(v) || v < 0 || v > 100) return { error: 'Batas potongan harus 0–100%' };
+    patch.payroll_max_deduction_pct = v;
+  }
+  if (has('overtime_max_hours_per_day')) {
+    const v = Number(body.overtime_max_hours_per_day);
+    if (!Number.isFinite(v) || v < 0 || v > 24) return { error: 'Batas jam lembur harus 0–24 jam' };
+    patch.overtime_max_hours_per_day = Math.round(v * 10) / 10;
+  }
+  if (!Object.keys(patch).length) return { error: 'Tidak ada perubahan' };
+  return { patch };
+}
+
+/**
+ * Proporsi nominal BULANAN untuk sebuah rentang tanggal.
+ *
+ * Dipakai untuk siklus mingguan dan untuk karyawan yang masuk/keluar di tengah
+ * periode. Rentang yang melintasi dua bulan dihitung per bulan — dulu hanya
+ * bulan tanggal awal yang dipakai sebagai pembagi. Hari libur kalender
+ * perusahaan ikut dikecualikan.
+ *
+ * @param {number}   monthlyAmount
+ * @param {string}   from, to             rentang yang dibayar (inklusif)
+ * @param {Function} workdayCount         (from, to) → jumlah hari kerja
+ */
+export function prorateMonthly(monthlyAmount, from, to, workdayCount) {
   const amount = Number(monthlyAmount) || 0;
-  if (amount <= 0) return 0;
+  if (amount <= 0 || !from || !to || to < from) return 0;
 
-  const [y, m] = from.split('-').map(Number);
-  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const monthFrom = `${y}-${String(m).padStart(2, '0')}-01`;
-  const monthTo   = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+  let total = 0;
+  let cursor = from;
+  while (cursor <= to) {
+    const [y, m] = cursor.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const monthFrom = `${y}-${String(m).padStart(2, '0')}-01`;
+    const monthTo   = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    const segEnd = to < monthTo ? to : monthTo;
 
-  const monthWorkdays  = countWorkdays(monthFrom, monthTo, workdaysPerWeek);
-  const periodWorkdays = countWorkdays(from, to, workdaysPerWeek);
-  if (monthWorkdays <= 0) return 0;
+    const monthDays = workdayCount(monthFrom, monthTo);
+    if (monthDays > 0) total += amount * (workdayCount(cursor, segEnd) / monthDays);
 
-  return amount * (periodWorkdays / monthWorkdays);
+    const next = new Date(dayToMs(monthTo) + MS_PER_DAY);
+    cursor = next.toISOString().slice(0, 10);
+  }
+  return total;
 }

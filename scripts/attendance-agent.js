@@ -12,6 +12,8 @@ const http = require('http');
 const https = require('https');
 const net = require('net');
 const dgram = require('dgram');
+const fs = require('fs');
+const path = require('path');
 
 const cliIp = process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null;
 
@@ -21,9 +23,32 @@ const CONFIG = {
   DEVICE_SN: process.env.DEVICE_SN || 'ZKT-LOCAL-01',
   DEVICE_NAME: process.env.DEVICE_NAME || 'ZKTeco Wi-Fi Kantor',
   SERVER_URL: process.env.SERVER_URL || 'https://db-app-worker.lacosmadiun.workers.dev',
-  AGENT_SECRET: process.env.AGENT_SECRET || 'lacos-attendance-agent-secret',
+  // WAJIB diisi dan sama dengan secret ATTENDANCE_AGENT_TOKEN di Worker. Dulu ada
+  // nilai default yang tertulis di repo ini dan selalu diterima server.
+  AGENT_SECRET: process.env.AGENT_SECRET || '',
   INTERVAL_SECONDS: Number(process.env.INTERVAL_SECONDS) || 30,
+  // Log terakhir yang sudah terkirim — supaya tiap siklus hanya mengirim log baru.
+  STATE_FILE: process.env.STATE_FILE || path.join(__dirname, '.attendance-agent-state.json'),
 };
+
+if (!CONFIG.AGENT_SECRET || CONFIG.AGENT_SECRET.length < 16) {
+  console.error('AGENT_SECRET belum di-set (minimal 16 karakter, sama dengan ATTENDANCE_AGENT_TOKEN di Worker).');
+  process.exit(1);
+}
+
+// Log yang dikirim ulang: 1 hari sebelum log terakhir yang tercatat, untuk
+// berjaga kalau jam mesin sempat mundur. Duplikat dilewati server.
+const RESEND_OVERLAP_MS = 24 * 60 * 60 * 1000;
+
+function loadState() {
+  try { return JSON.parse(fs.readFileSync(CONFIG.STATE_FILE, 'utf8')); } catch { return {}; }
+}
+
+function saveState(state) {
+  try { fs.writeFileSync(CONFIG.STATE_FILE, JSON.stringify(state)); } catch (e) {
+    console.error(`Gagal menyimpan state agent: ${e.message}`);
+  }
+}
 
 console.log('====================================================');
 console.log('🚀 LACOS ERP - Local Wi-Fi Attendance Agent Running');
@@ -253,12 +278,16 @@ async function syncCycle() {
 
   console.log(`📡 Log ditarik dari mesin (${CONFIG.DEVICE_IP}): ${logs.length} record.`);
 
-  // Ekstrak unique device users dari log
-  const deviceUsers = [...new Set(logs.map(l => l.device_user_id))].map(uid => ({
-    device_user_id: uid,
-    name: `User ${uid}`,
-  }));
+  // Kirim hanya log baru (sinkronisasi inkremental). Mesin menyimpan seluruh
+  // riwayat, dan dulu seluruhnya dikirim ulang tiap 30 detik.
+  const state = loadState();
+  const lastMs = state.lastPunchTime ? Date.parse(state.lastPunchTime) : NaN;
+  const sinceMs = Number.isFinite(lastMs) ? lastMs - RESEND_OVERLAP_MS : -Infinity;
+  const fresh = logs.filter(l => l.punch_time && Date.parse(l.punch_time) >= sinceMs);
+  const newest = logs.reduce((max, l) => (l.punch_time && l.punch_time > max ? l.punch_time : max), state.lastPunchTime || '');
 
+  // Nama user mesin sengaja tidak dikirim di sini: agent tidak membaca nama
+  // dari mesin, dan nama placeholder "User 12" dulu menimpa nama asli.
   const payload = {
     device: {
       agent_device_id: CONFIG.DEVICE_SN,
@@ -270,13 +299,13 @@ async function syncCycle() {
     },
     sync_started_at: now,
     sync_finished_at: new Date().toISOString(),
-    logs: logs,
-    device_users: deviceUsers,
+    logs: fresh,
   };
 
   try {
     const result = await postToErp('/attendance/agent/sync-logs', payload);
-    console.log(`🎉 Sync berhasil! ${logs.length} log dikirim, ${result.inserted || 0} log baru tersimpan di ERP.`);
+    if (newest) saveState({ ...state, lastPunchTime: newest });
+    console.log(`🎉 Sync berhasil! ${fresh.length} log dikirim, ${result.inserted || 0} log baru tersimpan di ERP${result.rejected ? `, ${result.rejected} ditolak (waktu tidak wajar)` : ''}.`);
   } catch (err) {
     console.error(`❌ Gagal kirim data ke ERP Server: ${err.message}`);
   }

@@ -1,8 +1,16 @@
-import { eachDay, dayOfWeek } from './payroll-helper.js';
+import { eachDay, dayOfWeek, isRoutineWorkday } from './payroll-helper.js';
+import { todayWib, WIB_OFFSET_MS } from './hr-common.js';
 
-const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 const PRESENT_STATUSES = new Set(['present', 'late', 'incomplete', 'duty']);
+/** Cuti/izin berbayar — tidak memotong gaji */
 const LEAVE_STATUSES = new Set(['leave', 'sick', 'permission']);
+
+/** Tap berselang ≤ 5 menit dianggap satu tap (jari ditempel dua kali, sync ganda) */
+export const TAP_DEDUP_MINUTES = 5;
+/** Tap pertama & terakhir harus berjarak ≥ 60 menit untuk dianggap masuk + pulang */
+export const MIN_SHIFT_MINUTES = 60;
+/** Satu-satunya tap dianggap tap MASUK hanya bila terjadi ≤ 4 jam setelah batas telat */
+export const SINGLE_TAP_CHECKIN_WINDOW_MINUTES = 240;
 
 export function wibDay(value) {
   if (!value) return '';
@@ -15,20 +23,24 @@ function wibMinuteOfDay(value) {
 }
 
 function timeToMinutes(value, fallback = '08:00') {
-  const match = String(value || fallback).match(/^(\d{1,2}):(\d{2})/);
+  const match = String(value || '').match(/^(\d{1,2}):(\d{2})/) || String(fallback).match(/^(\d{1,2}):(\d{2})/);
   return match ? Number(match[1]) * 60 + Number(match[2]) : 480;
 }
 
 function leaveStatus(type) {
   if (type === 'sick') return 'sick';
   if (type === 'permission') return 'permission';
-  if (type === 'unpaid') return 'absent';
+  // Cuti di luar tanggungan: bukan mangkir. Dipotong langsung dari gaji dan
+  // TIDAK memakan kuota cuti (dulu diperlakukan sebagai mangkir sehingga
+  // kuota habis dulu sebelum gaji dipotong).
+  if (type === 'unpaid') return 'unpaid';
   return 'leave';
 }
 
 export function attendancePolicyDefaults(settings = {}) {
+  const wpw = Math.round(Number(settings.workdaysPerWeek ?? settings.payroll_workdays_per_week) || 6);
   return {
-    workdaysPerWeek: Number(settings.workdaysPerWeek ?? settings.payroll_workdays_per_week) || 6,
+    workdaysPerWeek: Math.min(7, Math.max(1, wpw)),
     startTime: String(settings.startTime ?? settings.attendance_start_time ?? '08:00').slice(0, 5),
     graceMinutes: Math.max(0, Number(settings.graceMinutes ?? settings.attendance_grace_minutes) || 0),
     lateRate: Math.max(0, Number(settings.lateRate ?? settings.attendance_late_deduction_per_minute) || 0),
@@ -45,30 +57,67 @@ export function workDates(from, to, settings = {}, calendar = []) {
     const override = overrides.get(date);
     if (override === 'holiday') return false;
     if (override === 'workday') return true;
-    const dow = dayOfWeek(date);
-    if (policy.workdaysPerWeek >= 7) return true;
-    if (dow === 0) return false;
-    if (policy.workdaysPerWeek <= 5 && dow === 6) return false;
-    return true;
+    return isRoutineWorkday(dayOfWeek(date), policy.workdaysPerWeek);
   });
 }
 
 /**
- * Build one auditable row per employee/day. Raw logs stay immutable; approved
- * leave and HR adjustments only affect the derived ledger.
+ * Irisan periode dengan masa kerja karyawan (join_date … exit_date).
+ * null = karyawan tidak bekerja sama sekali di periode ini.
+ */
+export function employmentRange(employee, from, to) {
+  const join = employee?.join_date ? String(employee.join_date).slice(0, 10) : null;
+  const exit = employee?.exit_date ? String(employee.exit_date).slice(0, 10) : null;
+  const start = join && join > from ? join : from;
+  const end = exit && exit < to ? exit : to;
+  return start <= end ? { start, end } : null;
+}
+
+/** Waktu tap (ms) terurut, tap yang berdekatan digabung */
+export function effectiveTaps(dayLogs = []) {
+  const times = dayLogs
+    .map(l => new Date(l.punch_time).getTime())
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  const out = [];
+  for (const t of times) {
+    if (!out.length || t - out[out.length - 1] > TAP_DEDUP_MINUTES * 60000) out.push(t);
+  }
+  return out;
+}
+
+/**
+ * Satu baris per karyawan per hari kerja. Log mentah tetap utuh; cuti yang
+ * disetujui dan koreksi HR hanya mengubah ledger turunan.
+ *
+ * Status:
+ *   present / late    — tap masuk & pulang
+ *   incomplete        — hanya satu tap efektif (lupa tap masuk atau pulang)
+ *   duty              — dinas (koreksi HR)
+ *   leave/sick/permission — cuti/izin berbayar
+ *   unpaid            — cuti di luar tanggungan (dipotong, tidak memakan kuota)
+ *   absent            — tidak ada tap & tidak ada alasan
+ *   untracked         — karyawan belum dimapping ke mesin, jadi tidak bisa
+ *                       dibuktikan mangkir (dulu dihitung mangkir penuh begitu
+ *                       ada satu koreksi di periode itu)
+ *   upcoming          — hari ini / hari depan yang belum ada tap-nya
+ *
+ * @param {Set<string>|null} trackedEmployeeIds  karyawan yang punya mapping PIN.
+ *   null = anggap semua ter-track (dipakai tes).
  */
 export function buildAttendanceLedger({
   employees = [], logs = [], leaves = [], adjustments = [], calendar = [],
-  settings = {}, from, to,
+  settings = {}, from, to, today = todayWib(), trackedEmployeeIds = null,
 }) {
   const policy = attendancePolicyDefaults(settings);
   const dates = workDates(from, to, policy, calendar);
+  const byId = new Map(employees.map(e => [e.id, e]));
   const employeeByUser = new Map(employees.filter(e => e.user_id).map(e => [e.user_id, e]));
   const logsBy = new Map();
 
   for (const log of logs) {
-    const direct = log.employee_id ? employees.find(e => e.id === log.employee_id) : null;
-    const employee = direct || employeeByUser.get(log.app_user_id);
+    const employee = (log.employee_id && byId.get(log.employee_id))
+      || (log.app_user_id && employeeByUser.get(log.app_user_id));
     if (!employee || !log.punch_time) continue;
     const key = `${employee.id}:${wibDay(log.punch_time)}`;
     if (!logsBy.has(key)) logsBy.set(key, []);
@@ -82,19 +131,26 @@ export function buildAttendanceLedger({
 
   const rows = [];
   const threshold = timeToMinutes(policy.startTime) + policy.graceMinutes;
+  const checkinCutoff = threshold + SINGLE_TAP_CHECKIN_WINDOW_MINUTES;
+
   for (const employee of employees) {
+    const range = employmentRange(employee, from, to);
+    if (!range) continue;
+    const tracked = !trackedEmployeeIds || trackedEmployeeIds.has(employee.id);
+
     for (const date of dates) {
+      if (date < range.start || date > range.end) continue;
       const key = `${employee.id}:${date}`;
       const adjustment = adjustmentsBy.get(key);
       if (adjustment?.status === 'holiday' || adjustment?.status === 'off') continue;
 
-      const dayLogs = (logsBy.get(key) || []).slice().sort(
-        (a, b) => new Date(a.punch_time) - new Date(b.punch_time),
-      );
+      const dayLogs = logsBy.get(key) || [];
+      const taps = effectiveTaps(dayLogs);
       const leave = leaves.find(l => {
         if (l.status !== 'approved') return false;
-        const matches = l.employee_id === employee.id || (!l.employee_id && employee.user_id && l.user_id === employee.user_id);
-        return matches && l.start_date <= date && l.end_date >= date;
+        const matches = l.employee_id === employee.id
+          || (!l.employee_id && employee.user_id && l.user_id === employee.user_id);
+        return matches && String(l.start_date).slice(0, 10) <= date && String(l.end_date).slice(0, 10) >= date;
       });
 
       let status = 'absent';
@@ -103,15 +159,37 @@ export function buildAttendanceLedger({
       let lateMinutes = 0;
       let source = 'system';
 
-      if (dayLogs.length) {
-        checkIn = dayLogs[0].punch_time;
-        checkOut = dayLogs.length > 1 ? dayLogs[dayLogs.length - 1].punch_time : null;
-        lateMinutes = Math.max(0, wibMinuteOfDay(checkIn) - threshold);
-        status = dayLogs.length < 2 ? 'incomplete' : (lateMinutes > 0 ? 'late' : 'present');
+      if (taps.length) {
         source = 'machine';
+        const first = taps[0];
+        const last = taps[taps.length - 1];
+        if (taps.length >= 2 && last - first >= MIN_SHIFT_MINUTES * 60000) {
+          checkIn = new Date(first).toISOString();
+          checkOut = new Date(last).toISOString();
+          lateMinutes = Math.max(0, wibMinuteOfDay(checkIn) - threshold);
+          status = lateMinutes > 0 ? 'late' : 'present';
+        } else {
+          // Satu tap efektif. Tap pagi = tap masuk (telat dihitung darinya);
+          // tap sore = tap pulang, jam masuk tidak diketahui. Dulu satu tap
+          // pulang pukul 17:00 tercatat telat 540 menit.
+          status = 'incomplete';
+          const minute = wibMinuteOfDay(first);
+          if (minute <= checkinCutoff) {
+            checkIn = new Date(first).toISOString();
+            lateMinutes = Math.max(0, minute - threshold);
+          } else {
+            checkOut = new Date(last).toISOString();
+          }
+        }
       } else if (leave) {
         status = leaveStatus(leave.leave_type);
         source = 'leave';
+      } else if (!tracked) {
+        status = 'untracked';
+        source = 'none';
+      } else if (date >= today) {
+        status = 'upcoming';
+        source = 'none';
       }
 
       if (adjustment) {
@@ -135,6 +213,7 @@ export function buildAttendanceLedger({
         punch_count: dayLogs.length,
         late_minutes: lateMinutes,
         source,
+        tracked,
         note: adjustment?.note || leave?.reason || null,
       });
     }
@@ -146,9 +225,14 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
   const policy = attendancePolicyDefaults(settings);
   const byEmployee = new Map(employees.map(e => [e.id, {
     employee_id: e.id,
+    expected_days: 0,
     present_days: 0,
     absent_days: 0,
     leave_days: 0,
+    unpaid_leave_days: 0,
+    incomplete_days: 0,
+    untracked_days: 0,
+    upcoming_days: 0,
     late_days: 0,
     late_minutes: 0,
     attendance_reward: 0,
@@ -159,48 +243,63 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     const summary = byEmployee.get(row.employee_id);
     if (!summary) continue;
     summary.details.push(row);
+    summary.expected_days += 1;
     if (PRESENT_STATUSES.has(row.status)) summary.present_days += 1;
+    if (row.status === 'incomplete') summary.incomplete_days += 1;
     if (row.status === 'absent') summary.absent_days += 1;
     if (LEAVE_STATUSES.has(row.status)) summary.leave_days += 1;
+    if (row.status === 'unpaid') summary.unpaid_leave_days += 1;
+    if (row.status === 'untracked') summary.untracked_days += 1;
+    if (row.status === 'upcoming') summary.upcoming_days += 1;
     if (row.status === 'late' || Number(row.late_minutes) > 0) summary.late_days += 1;
     summary.late_minutes += Number(row.late_minutes) || 0;
   }
 
   for (const summary of byEmployee.values()) {
+    // Reward = hadir lengkap & tepat waktu yang BISA dibuktikan. Hari
+    // incomplete ikut menggugurkan: kalau tidak, lupa tap masuk saat telat
+    // justru menyelamatkan reward. Karyawan tanpa mapping mesin tidak bisa
+    // dibuktikan tepat waktu, jadi tidak otomatis dapat reward.
     const eligible = options.rewardEnabled !== false
+      && summary.expected_days > 0
       && summary.present_days >= policy.punctualMinDays
       && summary.late_days === 0
-      && summary.absent_days === 0;
+      && summary.absent_days === 0
+      && summary.incomplete_days === 0
+      && summary.untracked_days === 0;
     summary.attendance_reward = eligible ? policy.punctualReward : 0;
   }
   return byEmployee;
 }
 
+/**
+ * Potongan kehadiran.
+ *
+ * Mangkir memakai sisa kuota cuti lebih dulu (kalau kebijakannya begitu),
+ * sisanya dipotong per hari = gaji periode ÷ hari kerja periode. Cuti di luar
+ * tanggungan langsung dipotong tanpa menyentuh kuota. Telat dipotong per menit.
+ */
 export function calculateAttendanceCompensation({
-  summary = {}, settings = {}, grossSalary = 0, workdays = 0,
-  leaveQuota = 0, configured = false,
+  summary = {}, settings = {}, grossSalary = 0, workdays = 0, leaveQuota = 0,
 }) {
   const policy = attendancePolicyDefaults(settings);
-  if (!configured || workdays <= 0) {
-    return {
-      absentDays: 0, leaveQuotaUsed: 0, unpaidAbsentDays: 0,
-      lateMinutes: 0, lateDeduction: 0, absenceDeduction: 0,
-      attendanceDeduction: 0, attendanceReward: 0,
-    };
-  }
   const absentDays = Math.max(0, Number(summary.absent_days) || 0);
+  const unpaidLeaveDays = Math.max(0, Number(summary.unpaid_leave_days) || 0);
   const lateMinutes = Math.max(0, Number(summary.late_minutes) || 0);
   const leaveQuotaUsed = policy.absenceConsumesLeave
     ? Math.min(absentDays, Math.max(0, Number(leaveQuota) || 0))
     : 0;
   const unpaidAbsentDays = Math.max(0, absentDays - leaveQuotaUsed);
-  const absenceDeduction = (Math.max(0, Number(grossSalary) || 0) / workdays) * unpaidAbsentDays;
+  const dailyRate = workdays > 0 ? Math.max(0, Number(grossSalary) || 0) / workdays : 0;
+  const absenceDeduction = dailyRate * (unpaidAbsentDays + unpaidLeaveDays);
   const lateDeduction = lateMinutes * policy.lateRate;
   return {
     absentDays,
+    unpaidLeaveDays,
     leaveQuotaUsed,
     unpaidAbsentDays,
     lateMinutes,
+    dailyRate,
     lateDeduction,
     absenceDeduction,
     attendanceDeduction: absenceDeduction + lateDeduction,
