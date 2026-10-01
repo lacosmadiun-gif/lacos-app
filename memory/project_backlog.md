@@ -40,16 +40,18 @@ Belum dikerjakan dari sesi audit:
 
 ---
 
-## ZKTeco Absensi Integration — Planned (belum dimulai)
+## ZKTeco Absensi Integration — Sudah berjalan (catatan rencana awal)
 
-Arsitektur: **ZKTeco LAN/WLAN → Local Desktop Agent (Electron/Node) → Cloudflare Worker → Supabase → Webapp laporan**
+> Status terkini ada di `project_hr_attendance_payroll.md`. Bagian ini catatan desain awal; yang berbeda dari implementasi sudah dikoreksi.
+
+Arsitektur: **ZKTeco LAN/WLAN → Local Agent (Node/Python) atau ADMS push → Cloudflare Worker → Supabase → Webapp laporan**
 
 Key decisions:
-- Agent Windows terpisah di folder `attendance-agent/`, auto-sync tiap 5 menit
+- Agent ada di `scripts/attendance-agent.js` / `.py`, auto-sync tiap 30 detik, wajib `AGENT_SECRET`
 - Worker endpoints: `POST /attendance/agent/sync`, `GET /attendance/logs`, `GET /attendance/report/daily|monthly`, `GET/PUT /attendance/mapping`
 - Auth agent pakai header `Authorization: Bearer <ATTENDANCE_AGENT_TOKEN>` (bukan cookie)
 - Tabel Supabase: `attendance_devices`, `attendance_device_users`, `attendance_logs`, `attendance_sync_runs`
-- Modul webapp `Absensi` khusus role `cs`, tab: Log, Laporan Harian, Bulanan, Mapping, Device
+- Modul webapp `Absensi` diatur izin `absensi:*` (bukan nama role), tab: Absensi Saya, Harian, Bulanan, Log, Mapping, Device
 - Laporan: punch pertama = jam masuk, punch terakhir = jam pulang. Default jam masuk `09:00`
 - Deduplicate di Worker via unique key `device_id + device_user_id + timestamp`
 

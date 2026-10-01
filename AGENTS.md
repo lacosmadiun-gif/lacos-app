@@ -48,6 +48,8 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Supabase active migrations in `supabase/migrations/` are production-history aligned; local-only legacy migrations live in `supabase/local-only-migrations/`.
 - Production RLS hardening is already applied for backend-owned public tables; browser Supabase roles should not be reopened unless a direct browser Supabase client requirement is proven.
 - Production DB cleanup has removed duplicate task/deadline indexes, fixed `update_updated_at_column` function search path, fixed finance RLS initplan policies, and removed permissive backend-owned table policies from linked advisor. Linked advisor currently only reports `auth_leaked_password_protection`, which is a Supabase Auth dashboard setting.
+- Exception found by the 2026-09-30 HR audit: the `*_arsip_*` snapshot tables (created with `CREATE TABLE ... AS`) never had RLS enabled. Migration `20260930100000_rls_tabel_arsip.sql` fixes this; until it is applied to production, the "advisor is clean" claim above is not true. Re-run the linked advisor after applying it.
+- HR / payroll / absensi use EXACT permission checks (`worker/modules/hr-common.js`), not `hasPermission`, and never role names. Read `memory/project_hr_attendance_payroll.md` before touching them.
 - The working tree currently contains mixed uncommitted work across docs, Supabase local dev, Worker correctness, and frontend UI.
 
 
