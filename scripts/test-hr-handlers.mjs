@@ -830,4 +830,198 @@ const admsReq = (query, { method = 'GET', body, path = '/iclock/cdata' } = {}) =
   assert.ok(res.data && typeof res.data === 'object');
 }
 
+// ── Borongan ─────────────────────────────────────────────────────────────
+
+const PIECE_MGR = { userId: uid(15), permissions: ['hr:piece_manage'] };
+const W = uid(880);
+const RATE = uid(881);
+const workRow = (owner, extra = {}) => ({
+  id: W, employee_id: EMP, user_id: owner, work_date: '2020-01-06', pekerjaan: 'Pasang neonbox', satuan: 'unit',
+  qty: '2.00', tarif: '150000.00', total: '300000.00', status: 'pending', payroll_id: null, created_by: owner,
+  employee_profiles: { id: EMP, user_id: owner, nama: 'Tukang', pay_basis: 'piece' }, payrolls: null, ...extra,
+});
+
+{
+  // Finalisasi menandai pekerjaan borongan milik payroll ini
+  const db = fakeDb([
+    ...payrollInputRoutes(),
+    ['GET', '/hr_piece_works?status=eq.approved', { data: [{ id: W, employee_id: EMP, work_date: '2020-01-10', pekerjaan: 'Las', satuan: 'titik', qty: 4, tarif: 50000, total: 200000, status: 'approved' }] }],
+    ['POST', '/payrolls', { data: [{ id: P, status: 'draft' }] }],
+    ['POST', '/rpc/hr_payroll_claim_piece_works', { data: 1 }],
+    ['POST', '/journal_entries', { data: [{ id: JE_NEW }] }],
+    ['PATCH', `/payrolls?id=eq.${P}&status=eq.draft`, { data: [{ id: P, status: 'finalized', je_id: JE_NEW }] }],
+  ]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await handlePayroll(req('POST', JAN_2020), ENV, ORIGIN, 'finalize', PAYROLL_MGR);
+  assert.equal(res.status, 201, res.message);
+  const claim = db.find('POST', '/rpc/hr_payroll_claim_piece_works')[0].body;
+  assert.deepEqual(claim, { p_payroll_id: P, p_work_ids: [W] });
+  const saved = db.find('POST', '/payroll_items')[0].body[0];
+  assert.equal(saved.spk_incentives, 200000);
+  assert.equal(saved.net_salary, 3200000, 'gaji pokok + borongan');
+  assert.ok(!('_piece_work_ids' in res.data.items[0]), 'field internal tidak bocor');
+  const workQuery = db.find('GET', '/hr_piece_works?status=eq.approved')[0].path;
+  assert.match(workQuery, new RegExp(`or=\\(payroll_id\\.is\\.null,payroll_id\\.eq\\.${P}\\)`));
+}
+
+{
+  // Pekerjaan berubah di tengah proses (klaim kurang) → 409, potongan dipulihkan, tanpa jurnal
+  const db = fakeDb([
+    ...payrollInputRoutes(),
+    ['GET', '/hr_piece_works?status=eq.approved', { data: [{ id: W, employee_id: EMP, work_date: '2020-01-10', pekerjaan: 'Las', satuan: 'titik', qty: 4, tarif: 50000, total: 200000, status: 'approved' }] }],
+    ['POST', '/payrolls', { data: [{ id: P, status: 'draft' }] }],
+    ['POST', '/rpc/hr_payroll_claim_piece_works', { data: 0 }],
+  ]);
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const res = await handlePayroll(req('POST', JAN_2020), ENV, ORIGIN, 'finalize', PAYROLL_MGR);
+  assert.equal(res.status, 409);
+  assert.equal(db.find('POST', '/journal_entries').length, 0);
+  assert.equal(db.find('POST', '/rpc/hr_payroll_restore_deductions').length, 1, 'tanda pekerjaan & potongan dilepas');
+  assert.equal(db.exact('DELETE', `/payrolls?id=eq.${P}`).length, 1);
+}
+
+{
+  // Karyawan melaporkan pekerjaannya sendiri: selalu pending, total dihitung server, target = profil sendiri
+  const db = fakeDb([
+    ['GET', `/employee_profiles?user_id=eq.${STAFF.userId}`, { data: [{ id: EMP, user_id: STAFF.userId, nama: 'Tukang', join_date: '2019-01-01', exit_date: null, pay_cycle: 'weekly', pay_basis: 'piece' }] }],
+    ['POST', '/hr_piece_works', ({ body }) => ({ data: [{ id: W, ...body }] })],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', {
+    employee_id: EMP_2, pekerjaan: 'Pasang neonbox', satuan: 'unit', qty: 2.5, tarif: 100000, total: 9999999,
+    work_date: '2020-01-06', status: 'approved',
+  }), ENV, ORIGIN, 'piece-works', STAFF);
+  assert.equal(res.status, 201, res.message);
+  const saved = db.find('POST', '/hr_piece_works')[0].body;
+  assert.equal(saved.employee_id, EMP, 'tidak bisa mencatat atas nama orang lain');
+  assert.equal(saved.total, 250000, 'total dari volume × tarif, bukan dari klien');
+  assert.equal(saved.status, 'pending');
+  assert.deepEqual(res.data.warnings, []);
+}
+
+{
+  // Validasi: volume 0, tiga desimal, tanggal masa depan
+  const db = fakeDb([
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [{ id: EMP, user_id: null, nama: 'Tukang', join_date: '2019-01-01', exit_date: null, pay_basis: 'piece' }] }],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const base = { employee_id: EMP, pekerjaan: 'Las', satuan: 'titik', tarif: 10000, work_date: '2020-01-06' };
+  for (const bad of [{ qty: 0 }, { qty: 1.234 }, { qty: 1, work_date: '2999-01-01' }, { qty: 1, tarif: -5 }, { qty: 1, pekerjaan: '  ' }]) {
+    const res = await handleHr(req('POST', { ...base, ...bad }), ENV, ORIGIN, 'piece-works', PIECE_MGR);
+    assert.equal(res.status, 400, JSON.stringify(bad));
+  }
+  assert.equal(db.find('POST', '/hr_piece_works').length, 0);
+}
+
+{
+  // Tarif dari katalog disalin ke catatan
+  const db = fakeDb([
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [{ id: EMP, user_id: null, nama: 'Tukang', join_date: '2019-01-01', exit_date: null, pay_basis: 'piece' }] }],
+    ['GET', `/hr_piece_rates?id=eq.${RATE}`, { data: [{ id: RATE, nama: 'Potong akrilik', satuan: 'm²', tarif: '35000.00', active: true }] }],
+    ['POST', '/hr_piece_works', ({ body }) => ({ data: [{ id: W, ...body }] })],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('POST', { employee_id: EMP, rate_id: RATE, qty: 3, work_date: '2020-01-06' }), ENV, ORIGIN, 'piece-works', PIECE_MGR);
+  assert.equal(res.status, 201, res.message);
+  const saved = db.find('POST', '/hr_piece_works')[0].body;
+  assert.deepEqual([saved.pekerjaan, saved.satuan, saved.tarif, saved.total], ['Potong akrilik', 'm²', 35000, 105000]);
+}
+
+{
+  // Pemisahan tugas & izin keputusan
+  const db = fakeDb([['GET', `/hr_piece_works?id=eq.${W}`, { data: [workRow(PIECE_MGR.userId)] }]]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  assert.equal((await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `piece-works/${W}`, PIECE_MGR)).status, 403,
+    'pengelola tidak bisa menyetujui borongan miliknya sendiri');
+  assert.equal((await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `piece-works/${W}`, STAFF)).status, 403,
+    'karyawan tanpa izin tidak bisa menyetujui');
+  assert.equal(db.find('PATCH', '/hr_piece_works').length, 0);
+}
+
+{
+  // Disetujui pengelola lain → klaim status bersyarat
+  const db = fakeDb([
+    ['GET', `/hr_piece_works?id=eq.${W}`, { data: [workRow(STAFF.userId)] }],
+    ['PATCH', `/hr_piece_works?id=eq.${W}&status=eq.pending`, ({ body }) => ({ data: [{ ...workRow(STAFF.userId), ...body }] })],
+  ]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  const res = await handleHr(req('PUT', { status: 'approved' }), ENV, ORIGIN, `piece-works/${W}`, PIECE_MGR);
+  assert.equal(res.status, 200, res.message);
+  const patch = db.find('PATCH', `/hr_piece_works?id=eq.${W}&status=eq.pending`)[0].body;
+  assert.equal(patch.status, 'approved');
+  assert.equal(patch.approved_by, PIECE_MGR.userId);
+}
+
+{
+  // Sudah dibayar → tidak bisa dicabut; masuk payroll final → bisa dicabut dengan warning, tandanya dilepas
+  const paidRow = workRow(STAFF.userId, { status: 'approved', payroll_id: P, payrolls: { id: P, status: 'paid', pay_cycle: 'weekly', period_start: '2020-01-05', period_end: '2020-01-11' } });
+  let db = fakeDb([['GET', `/hr_piece_works?id=eq.${W}`, { data: [paidRow] }]]);
+  let res = await createHrHandler(deps(db.sbFetch)).handleHr(req('PUT', { status: 'rejected', rejection_note: 'salah' }), ENV, ORIGIN, `piece-works/${W}`, PIECE_MGR);
+  assert.equal(res.status, 409);
+  assert.equal(db.find('PATCH', '/hr_piece_works').length, 0);
+
+  const finRow = { ...paidRow, payrolls: { ...paidRow.payrolls, status: 'finalized' } };
+  db = fakeDb([
+    ['GET', `/hr_piece_works?id=eq.${W}`, { data: [finRow] }],
+    ['PATCH', `/hr_piece_works?id=eq.${W}&status=eq.approved`, ({ body }) => ({ data: [{ ...finRow, ...body }] })],
+  ]);
+  res = await createHrHandler(deps(db.sbFetch)).handleHr(req('PUT', { status: 'rejected', rejection_note: 'salah' }), ENV, ORIGIN, `piece-works/${W}`, PIECE_MGR);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(db.find('PATCH', '/hr_piece_works')[0].body.payroll_id, null);
+  assert.ok(res.data.warnings.some(w => /finalisasi ulang/.test(w)));
+}
+
+{
+  // Ubah isi hanya saat pending; pelapor boleh mengubah laporannya sendiri, orang lain tidak
+  let db = fakeDb([['GET', `/hr_piece_works?id=eq.${W}`, { data: [workRow(STAFF.userId, { status: 'approved' })] }]]);
+  let res = await createHrHandler(deps(db.sbFetch)).handleHr(req('PUT', { qty: 3 }), ENV, ORIGIN, `piece-works/${W}`, PIECE_MGR);
+  assert.equal(res.status, 409);
+
+  db = fakeDb([
+    ['GET', `/hr_piece_works?id=eq.${W}`, { data: [workRow(STAFF.userId)] }],
+    ['GET', `/employee_profiles?id=eq.${EMP}`, { data: [{ id: EMP, user_id: STAFF.userId, join_date: '2019-01-01', exit_date: null }] }],
+    ['PATCH', `/hr_piece_works?id=eq.${W}&status=eq.pending`, ({ body }) => ({ data: [{ ...workRow(STAFF.userId), ...body }] })],
+  ]);
+  res = await createHrHandler(deps(db.sbFetch)).handleHr(req('PUT', { qty: 3 }), ENV, ORIGIN, `piece-works/${W}`, STAFF);
+  assert.equal(res.status, 200, res.message);
+  assert.equal(db.find('PATCH', '/hr_piece_works')[0].body.total, 450000, 'total dihitung ulang dari tarif yang tersimpan');
+
+  const OTHER = { userId: uid(77), permissions: [] };
+  db = fakeDb([['GET', `/hr_piece_works?id=eq.${W}`, { data: [workRow(STAFF.userId)] }]]);
+  res = await createHrHandler(deps(db.sbFetch)).handleHr(req('PUT', { qty: 3 }), ENV, ORIGIN, `piece-works/${W}`, OTHER);
+  assert.equal(res.status, 403);
+}
+
+{
+  // Hapus: yang disetujui harus dicabut dulu
+  const db = fakeDb([['GET', `/hr_piece_works?id=eq.${W}`, { data: [workRow(STAFF.userId, { status: 'approved' })] }]]);
+  const res = await createHrHandler(deps(db.sbFetch)).handleHr(req('DELETE'), ENV, ORIGIN, `piece-works/${W}`, PIECE_MGR);
+  assert.equal(res.status, 409);
+  assert.equal(db.find('DELETE', '/').length, 0);
+}
+
+{
+  // Katalog tarif: baca untuk semua (aktif saja), ubah hanya pengelola borongan
+  const db = fakeDb([['POST', '/hr_piece_rates', ({ body }) => ({ data: [{ id: RATE, ...body }] })]]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  assert.equal((await handleHr(req('POST', { nama: 'Las', satuan: 'titik', tarif: 10000 }), ENV, ORIGIN, 'piece-rates', STAFF)).status, 403);
+  const created = await handleHr(req('POST', { nama: 'Las', satuan: 'titik', tarif: 10000.4 }), ENV, ORIGIN, 'piece-rates', PIECE_MGR);
+  assert.equal(created.status, 201);
+  assert.equal(db.find('POST', '/hr_piece_rates')[0].body.tarif, 10000);
+  assert.equal((await handleHr(req('POST', { nama: 'Las', satuan: 'titik', tarif: -1 }), ENV, ORIGIN, 'piece-rates', PIECE_MGR)).status, 400);
+  await handleHr(req('GET'), ENV, ORIGIN, 'piece-rates', STAFF);
+  assert.match(db.find('GET', '/hr_piece_rates').at(-1).path, /active=eq\.true/);
+}
+
+{
+  // Profil sendiri: dasar upah ikut terkunci
+  const db = fakeDb([['GET', `/employee_profiles?id=eq.${EMP}&select=*`, { data: [{ id: EMP, user_id: PIECE_MGR.userId, nama: 'Saya', pay_basis: 'salary' }] }]]);
+  const mgr = { userId: PIECE_MGR.userId, permissions: ['hr:employee_manage'] };
+  const res = await createHrHandler(deps(db.sbFetch)).handleHr(req('PUT', { pay_basis: 'piece' }), ENV, ORIGIN, `employees/${EMP}`, mgr);
+  assert.equal(res.status, 403);
+  const bad = await createHrHandler(deps(fakeDb([['GET', `/employee_profiles?id=eq.${EMP}&select=*`, { data: [{ id: EMP, user_id: null, nama: 'X', pay_basis: 'salary' }] }]]).sbFetch))
+    .handleHr(req('PUT', { pay_basis: 'harian' }), ENV, ORIGIN, `employees/${EMP}`, mgr);
+  assert.equal(bad.status, 400);
+}
+
 console.log('HR, payroll, and attendance handler tests passed.');

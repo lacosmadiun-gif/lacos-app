@@ -210,6 +210,72 @@ assert.throws(
   assert.ok(res.warnings.some(w => w.includes('belum dimapping')));
 }
 
+// ── Tenaga borongan ──────────────────────────────────────────────────────
+{
+  const pw = (id, emp, date, qty, tarif, extra = {}) => ({
+    id, employee_id: emp, work_date: date, pekerjaan: 'Pasang neonbox', satuan: 'unit',
+    qty, tarif, total: Math.round(qty * tarif), status: 'approved', ...extra,
+  });
+  const piece = (id, over = {}) => staff(id, { pay_basis: 'piece', basic_salary: 5000000, allowance: 300000, ...over });
+  const res = run({
+    employees: [piece('p'), piece('q'), staff('s')],
+    pieceWorks: [
+      pw('W1', 'p', '2026-09-03', 4, 150000),
+      pw('W2', 'p', '2026-08-28', 2.5, 100000), // susulan periode lalu
+      pw('W3', 'p', '2026-10-02', 1, 999999),   // setelah periode: tidak ikut
+      pw('W4', 's', '2026-09-10', 1, 200000),   // karyawan bergaji: ditambahkan
+      pw('W5', 'p', '2026-09-05', 1, 50000, { status: 'pending' }),
+    ],
+    pendingPieceWorks: 1,
+    logs: attend('s', '2026-09-01', '2026-09-30'),
+    overtimes: [{ employee_id: 'p', duration_hours: 2 }],
+    loans: [{ id: 'LP', employee_id: 'p', monthly_deduction: 1000000, remaining_amount: 1000000 }],
+    tracked: ['s'],
+  });
+  const p = item(res, 'p');
+  assert.equal(p.basic_salary, 0, 'pekerja borongan tidak dibayar gaji pokok');
+  assert.equal(p.allowance, 0);
+  assert.equal(p.spk_incentives, 850000, '4×150rb + 2,5×100rb; pending & sesudah periode tidak ikut');
+  assert.equal(p.overtime_pay, 40000);
+  assert.equal(p.absent_days, 0, 'tidak ada mangkir untuk borongan walau tanpa log');
+  assert.equal(p.absence_deduction, 0);
+  assert.equal(p.attendance_reward, 0);
+  assert.deepEqual(p._piece_work_ids, ['W2', 'W1']);
+  assert.equal(p.loan_deduction, 445000, 'kasbon tetap kena batas potongan 50% dari upah borongan');
+  assert.equal(p.net_salary, 445000);
+  assert.match(p.notes, /Borongan 2 pekerjaan Rp850\.000 \(1 susulan sebelum 2026-09-01\)/);
+  assert.match(p.notes, /2026-08-28 Pasang neonbox — 2,5 unit × Rp100\.000 = Rp250\.000/);
+  assert.equal(p.attendance_details.pay_basis, 'piece');
+  assert.equal(p.attendance_details.piece_works.length, 2);
+  assert.equal(item(res, 'q'), undefined, 'pekerja borongan tanpa pekerjaan tidak dibuatkan slip');
+  const s = item(res, 's');
+  assert.equal(s.basic_salary, 2600000);
+  assert.equal(s.spk_incentives, 200000);
+  assert.equal(s.net_salary, 2800000);
+  assert.ok(res.warnings.some(w => /1 pekerjaan borongan .* menunggu persetujuan/.test(w)));
+
+  const jurnal = payrollAccrualLines(res.items, SEP);
+  assert.equal(jurnal.reduce((t, l) => t + l.debit, 0), jurnal.reduce((t, l) => t + l.kredit, 0));
+}
+{
+  // Bergaji 0 + punya borongan → diingatkan mengubah dasar upah
+  const res = run({
+    employees: [staff('z', { basic_salary: 0 })],
+    pieceWorks: [{ id: 'WZ', employee_id: 'z', work_date: '2026-09-02', pekerjaan: 'Las', satuan: 'titik', qty: 3, tarif: 10000, total: 30000, status: 'approved' }],
+  });
+  assert.equal(res.items.length, 0);
+  assert.ok(res.warnings.some(w => w.includes('Ubah dasar upah ke Borongan')));
+}
+{
+  // Sudah keluar sebelum periode tapi masih punya borongan disetujui → diperingatkan
+  const res = run({
+    employees: [staff('k', { pay_basis: 'piece', exit_date: '2026-08-20' })],
+    pieceWorks: [{ id: 'WK', employee_id: 'k', work_date: '2026-08-15', pekerjaan: 'Las', satuan: 'titik', qty: 1, tarif: 10000, total: 10000, status: 'approved' }],
+  });
+  assert.equal(res.items.length, 0);
+  assert.ok(res.warnings.some(w => w.includes('belum terbayar')));
+}
+
 // ── Jurnal pengakuan beban selalu seimbang ───────────────────────────────
 {
   const lines = payrollAccrualLines([
