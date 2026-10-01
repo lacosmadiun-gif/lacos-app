@@ -1,16 +1,14 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import {
-  resolvePeriod,
-  getPayrollSettings,
-  prorateForPeriod,
+  resolvePeriod, getPayrollSettings, payrollSettingsResponse, buildPayrollSettingsPatch,
 } from './payroll-helper.js';
+import { computePayrollItems, payrollAccrualLines } from './payroll-compute.js';
 import {
-  buildAttendanceLedger,
-  calculateAttendanceCompensation,
-  summarizeAttendance,
-  workDates,
-} from './attendance-policy.js';
+  asArray, hrCaps, isUuid, isIsoDate, todayWib, wibDayStartUtc, addDays, monthBounds,
+  sbFetchAll, sbRpc, sbErrorMessage, logHrAudit, findClosedPeriod, closedPeriodMessage,
+  resolveCashCoa, payrollPeriodLabel,
+} from './hr-common.js';
 
 /**
  * Payroll — hitung, finalisasi (akui beban), bayar (keluarkan kas).
@@ -23,660 +21,616 @@ import {
  *                Cr 2-1004 Hutang Gaji               (sisa yang harus dibayar)
  *
  *   pay      → Dr 2-1004 Hutang Gaji
- *                Cr 1-1101/1-1102 Kas/Bank
+ *                Cr kas/bank yang DIPILIH (tanpa fallback "akun pertama")
  *
  * Beban gaji WAJIB masuk jurnal: modul order sengaja tidak membebankan jasa
- * in-house ke HPP karena biayanya dianggap sudah tercakup di payroll. Kalau
- * payroll tidak menjurnal, biaya tenaga kerja hilang dari laba rugi dan laba
- * jadi terlalu tinggi.
+ * in-house ke HPP karena biayanya dianggap sudah tercakup di payroll. Karena
+ * itu finalisasi sekarang GAGAL (dan seluruh potongannya dibatalkan) kalau
+ * jurnalnya gagal — dulu hanya jadi warning dan status tetap 'finalized'.
+ *
+ * Konkurensi: status 'draft' dipakai sebagai kunci selama finalisasi berjalan.
+ * Klaim status dilakukan dengan PATCH bersyarat (`status=eq.<lama>`), jadi dua
+ * klik/request paralel tidak bisa memproses periode yang sama bersamaan. Semua
+ * mutasi saldo (kuota cuti, sisa kasbon) lewat RPC atomik di database.
  */
-export function createPayrollHandler({ sbFetch, ok, err, respond, hasPermission }) {
-  validateDeps(
-    'createPayrollHandler',
-    { sbFetch, ok, err, respond, hasPermission },
-    ['sbFetch', 'ok', 'err', 'respond', 'hasPermission'],
-  );
 
-  const deny = (origin, perm) =>
-    err(`Forbidden — butuh izin ${perm}`, 403, origin);
-  const todayWib = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+const LOCK_STALE_MS = 5 * 60 * 1000;
 
-  /** Tolak posting ke periode yang sudah ditutup (sejalan dengan order done) */
-  async function assertPeriodOpen(env, tanggal, origin) {
-    const { data } = await sbFetch(
-      env,
-      `/closed_periods?period_start=lte.${tanggal}&period_end=gte.${tanggal}&select=period_start,period_end&limit=1`,
-    );
-    if (Array.isArray(data) && data.length > 0) {
-      const cp = data[0];
-      return err(
-        `Periode ${cp.period_start} s/d ${cp.period_end} sudah ditutup — tidak bisa posting payroll ke dalamnya. Buka kembali periode dulu dari menu Tutup Buku.`,
-        422,
-        origin,
-      );
-    }
-    return null;
+const ITEM_COLUMNS = [
+  'id', 'payroll_id', 'employee_id', 'user_id', 'nama', 'basic_salary', 'allowance',
+  'overtime_hours', 'overtime_pay', 'spk_incentives', 'attendance_deduction', 'absence_deduction',
+  'late_deduction', 'loan_deduction', 'net_salary', 'expected_workdays', 'present_days', 'absent_days',
+  'leave_quota_used', 'unpaid_absent_days', 'unpaid_leave_days', 'late_minutes', 'attendance_reward',
+  'prorate_ratio', 'deduction_cap_waived', 'notes', 'created_at',
+].join(',');
+
+const DB_ITEM_FIELDS = [
+  'employee_id', 'user_id', 'nama', 'basic_salary', 'allowance', 'overtime_hours', 'overtime_pay',
+  'spk_incentives', 'expected_workdays', 'present_days', 'absent_days', 'leave_quota_used',
+  'unpaid_absent_days', 'unpaid_leave_days', 'late_minutes', 'late_deduction', 'absence_deduction',
+  'attendance_reward', 'attendance_details', 'attendance_deduction', 'loan_deduction', 'net_salary',
+  'prorate_ratio', 'deduction_cap_waived', 'notes',
+];
+
+export function createPayrollHandler({ sbFetch, ok, err, respond }) {
+  validateDeps('createPayrollHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
+
+  const deny = (origin, perm) => err(`Forbidden — butuh izin ${perm}`, 403, origin);
+  const fail = (message, status = 500) => Object.assign(new Error(message), { status });
+
+  async function deleteJournal(env, jeId) {
+    if (!jeId) return true;
+    const lines = await sbFetch(env, `/journal_lines?journal_entry_id=eq.${jeId}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    if (!lines.ok) return false;
+    const entry = await sbFetch(env, `/journal_entries?id=eq.${jeId}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    return entry.ok;
   }
 
-  /** account_id (tabel accounts) → COA kas/bank yang tertaut */
-  async function resolvePaymentCoa(env, accountId) {
-    const { data } = await sbFetch(
+  async function findPayroll(env, period) {
+    const { ok: found, data } = await sbFetch(
       env,
-      '/chart_of_accounts?kode=like.1-11*&is_header=eq.false&select=id,kode,linked_account_id&limit=50',
+      `/payrolls?pay_cycle=eq.${period.pay_cycle}&period_start=eq.${period.period_start}&period_end=eq.${period.period_end}`
+        + '&select=id,status,je_id,paid_je_id,updated_at&limit=1',
     );
-    const coas = Array.isArray(data) ? data : [];
-    if (accountId) {
-      const match = coas.find(c => c.linked_account_id === accountId);
-      if (match) return match.kode;
-    }
-    const fallback = coas.find(c => c.linked_account_id) || coas[0];
-    return fallback?.kode || '1-1101';
+    if (!found) throw fail('Gagal memeriksa payroll periode ini');
+    return asArray(data)[0] || null;
   }
 
   /**
-   * Susun rincian payroll untuk satu periode.
-   * Dipakai bersama oleh `calculate` (preview) dan `finalize` (posting) supaya
-   * angka yang ditampilkan dan angka yang dibukukan tidak bisa berbeda.
+   * Muat semua input satu periode. Setiap query WAJIB berhasil: dulu kegagalan
+   * query log dianggap "tidak ada log", sehingga semua orang terhitung mangkir.
    */
-  async function buildPayrollItems(env, period) {
-    const { period_start: from, period_end: to, pay_cycle } = period;
-    const settings = await getPayrollSettings(sbFetch, env);
-    const warnings = [];
+  async function loadInputs(env, period, { excludePayrollId = null, previewRestore = null } = {}) {
+    const { period_start: from, period_end: to } = period;
+    const calFrom = monthBounds(from.slice(0, 7)).from;
+    const calTo = monthBounds(to.slice(0, 7)).to;
 
-    const fromUtc = new Date(`${from}T00:00:00+07:00`).toISOString();
-    const toExclusive = new Date(new Date(`${to}T00:00:00+07:00`).getTime() + 86400000).toISOString();
-    const [empRes, loanRes, otRes, leaveRes, logRes, adjustmentRes, calendarRes, mappingRes] = await Promise.all([
-      sbFetch(env, '/employee_profiles?select=*,app_users!user_id(id,nama)'),
-      sbFetch(env, '/employee_loans?status=eq.active&select=id,user_id,employee_id,monthly_deduction,remaining_amount'),
-      sbFetch(env, `/overtime_requests?status=eq.approved&date=gte.${from}&date=lte.${to}&select=user_id,employee_id,duration_hours`),
-      sbFetch(env, `/leave_requests?status=eq.approved&start_date=lte.${to}&end_date=gte.${from}&select=user_id,employee_id,leave_type,start_date,end_date,status,reason`),
-      sbFetch(env, `/attendance_logs?punch_time=gte.${encodeURIComponent(fromUtc)}&punch_time=lt.${encodeURIComponent(toExclusive)}&select=employee_id,app_user_id,punch_time&limit=20000`),
-      sbFetch(env, `/attendance_day_adjustments?attendance_date=gte.${from}&attendance_date=lte.${to}&select=*&limit=10000`),
-      sbFetch(env, `/attendance_calendar?calendar_date=gte.${from}&calendar_date=lte.${to}&select=*&limit=1000`),
-      sbFetch(env, '/attendance_device_users?employee_id=not.is.null&select=employee_id&limit=10000'),
+    const [settings, empRes, loanRes, otRes, leaveRes, logRes, adjRes, calRes, mapRes, overlapRes] = await Promise.all([
+      getPayrollSettings(sbFetch, env),
+      sbFetchAll(sbFetch, env, '/employee_profiles?select=*,app_users!user_id(id,nama)&order=id.asc'),
+      sbFetchAll(sbFetch, env, '/employee_loans?status=eq.active&select=id,user_id,employee_id,monthly_deduction,remaining_amount,created_at&order=created_at.asc,id.asc'),
+      sbFetchAll(sbFetch, env, `/overtime_requests?status=eq.approved&date=gte.${from}&date=lte.${to}&select=id,user_id,employee_id,duration_hours,date&order=id.asc`),
+      sbFetchAll(sbFetch, env, `/leave_requests?status=eq.approved&start_date=lte.${to}&end_date=gte.${from}&select=id,user_id,employee_id,leave_type,start_date,end_date,status,reason&order=id.asc`),
+      sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(addDays(to, 1)))}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
+      sbFetchAll(sbFetch, env, `/attendance_day_adjustments?attendance_date=gte.${from}&attendance_date=lte.${to}&select=*&order=id.asc`),
+      sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=gte.${calFrom}&calendar_date=lte.${calTo}&select=*&order=calendar_date.asc`),
+      sbFetchAll(sbFetch, env, '/attendance_device_users?employee_id=not.is.null&select=employee_id&order=id.asc'),
+      sbFetch(env, `/payrolls?period_start=lte.${to}&period_end=gte.${from}&select=id,status,pay_cycle,period_start,period_end,payroll_items(employee_id)&order=period_start.asc`),
     ]);
+    for (const r of [empRes, loanRes, otRes, leaveRes, logRes, adjRes, calRes, mapRes]) {
+      if (!r.ok) throw fail(r.error || 'Gagal memuat data payroll');
+    }
+    if (!overlapRes.ok) throw fail('Gagal memeriksa payroll yang periodenya beririsan');
+    if (settings.fallback) throw fail('Gagal membaca parameter payroll');
 
-    const employees = Array.isArray(empRes.data) ? empRes.data : [];
-    const loans     = Array.isArray(loanRes.data) ? loanRes.data : [];
-    const overtimes = Array.isArray(otRes.data) ? otRes.data : [];
-    const leaves    = Array.isArray(leaveRes.data) ? leaveRes.data : [];
-    const logs      = Array.isArray(logRes.data) ? logRes.data : [];
-    const adjustments = Array.isArray(adjustmentRes.data) ? adjustmentRes.data : [];
-    const calendar = Array.isArray(calendarRes.data) ? calendarRes.data : [];
-    const mappings = Array.isArray(mappingRes.data) ? mappingRes.data : [];
-
-    // Karyawan hanya ikut run yang cocok dengan siklus bayarnya
-    const scoped = employees.filter(e => (e.pay_cycle || 'monthly') === pay_cycle);
-    if (!scoped.length) {
-      warnings.push(`Tidak ada karyawan dengan siklus bayar "${pay_cycle}"`);
+    let loans = loanRes.data;
+    const restoredQuota = new Map();
+    const restoredLoan = new Map();
+    // Preview periode yang sudah difinalisasi: tambahkan kembali potongan run
+    // sebelumnya, supaya angka preview sama dengan angka finalisasi ulang
+    // (finalisasi memulihkan saldo dulu sebelum menghitung).
+    if (previewRestore) {
+      const [quotaRes, loanDedRes] = await Promise.all([
+        sbFetch(env, `/payroll_attendance_leave_deductions?payroll_id=eq.${previewRestore}&select=employee_id,days`),
+        sbFetch(env, `/employee_loan_deductions?payroll_id=eq.${previewRestore}&select=loan_id,amount,employee_loans(id,user_id,employee_id,monthly_deduction,remaining_amount,status,created_at)`),
+      ]);
+      for (const q of asArray(quotaRes.data)) restoredQuota.set(q.employee_id, (restoredQuota.get(q.employee_id) || 0) + (Number(q.days) || 0));
+      const known = new Set(loans.map(l => l.id));
+      for (const d of asArray(loanDedRes.data)) {
+        restoredLoan.set(d.loan_id, (restoredLoan.get(d.loan_id) || 0) + (Number(d.amount) || 0));
+        const loan = d.employee_loans;
+        if (loan && !known.has(loan.id) && loan.status !== 'cancelled') { loans = [...loans, loan]; known.add(loan.id); }
+      }
     }
 
-    // Kasbon: satu karyawan bisa punya lebih dari satu pinjaman aktif
-    const loansByEmployee = new Map();
-    for (const l of loans) {
-      const emp = l.employee_id || employees.find(e => e.user_id && e.user_id === l.user_id)?.id;
-      if (!emp) continue;
-      if (!loansByEmployee.has(emp)) loansByEmployee.set(emp, []);
-      loansByEmployee.get(emp).push(l);
-    }
+    return {
+      settings,
+      employees: empRes.data,
+      loans,
+      overtimes: otRes.data,
+      leaves: leaveRes.data,
+      logs: logRes.data,
+      adjustments: adjRes.data,
+      calendar: calRes.data,
+      trackedEmployeeIds: new Set(mapRes.data.map(m => m.employee_id).filter(Boolean)),
+      overlapping: asArray(overlapRes.data).filter(p => p.id !== excludePayrollId),
+      restoredQuota,
+      restoredLoan,
+    };
+  }
 
-    const otHoursByEmployee = new Map();
-    for (const ot of overtimes) {
-      const emp = ot.employee_id || employees.find(e => e.user_id && e.user_id === ot.user_id)?.id;
-      if (!emp) continue;
-      otHoursByEmployee.set(emp, (otHoursByEmployee.get(emp) || 0) + (Number(ot.duration_hours) || 0));
-    }
+  async function buildPayrollItems(env, period, opts) {
+    const inputs = await loadInputs(env, period, opts);
+    const result = computePayrollItems({ period, today: todayWib(), ...inputs });
+    return { ...result, settings: inputs.settings };
+  }
 
-    const ledger = buildAttendanceLedger({ employees: scoped, logs, leaves, adjustments, calendar, settings, from, to });
-    const attendanceByEmployee = summarizeAttendance(ledger, scoped, settings, { rewardEnabled: pay_cycle === 'monthly' });
-    const workdays = workDates(from, to, settings, calendar).length;
-    const mappedEmployees = new Set(mappings.map(m => m.employee_id).filter(Boolean));
-    const adjustedEmployees = new Set(adjustments.map(a => a.employee_id).filter(Boolean));
-
-    const items = scoped.map(emp => {
-      const uid = emp.user_id;
-
-      const basic = pay_cycle === 'weekly'
-        ? prorateForPeriod(emp.basic_salary, from, to, settings.workdaysPerWeek)
-        : Number(emp.basic_salary) || 0;
-      const allow = pay_cycle === 'weekly'
-        ? prorateForPeriod(emp.allowance, from, to, settings.workdaysPerWeek)
-        : Number(emp.allowance) || 0;
-
-      const otHours = otHoursByEmployee.get(emp.id) || 0;
-      const otPay   = otHours * settings.overtimeRate;
-
-      const attendance = attendanceByEmployee.get(emp.id) || {};
-      const attendanceConfigured = mappedEmployees.has(emp.id) || adjustedEmployees.has(emp.id);
-      const presentDays = Number(attendance.present_days) || 0;
-      const leaveDays = Number(attendance.leave_days) || 0;
-      const compensation = calculateAttendanceCompensation({
-        summary: attendance,
-        settings,
-        grossSalary: basic + allow,
-        workdays,
-        leaveQuota: emp.leave_quota,
-        configured: attendanceConfigured,
+  /**
+   * Klaim kunci proses untuk satu periode. Mengembalikan header yang
+   * statusnya sudah 'draft' milik request ini.
+   */
+  async function claimPeriod(env, period, prev, user) {
+    const now = new Date().toISOString();
+    if (!prev) {
+      const ins = await sbFetch(env, '/payrolls', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          period_month: Number(period.period_start.slice(5, 7)),
+          period_year: Number(period.period_start.slice(0, 4)),
+          period_start: period.period_start,
+          period_end: period.period_end,
+          pay_cycle: period.pay_cycle,
+          status: 'draft',
+          total_amount: 0,
+          created_by: user?.userId || null,
+          updated_at: now,
+        }),
       });
-      const {
-        absentDays, leaveQuotaUsed, unpaidAbsentDays, lateMinutes,
-        lateDeduction, attendanceDeduction, attendanceReward,
-      } = compensation;
-      if (!attendanceConfigured) {
-        warnings.push(`${emp.nama || emp.app_users?.nama || emp.nik || uid || 'Karyawan'}: belum dimapping ke ID mesin — potongan/reward kehadiran dilewati`);
-      }
+      // UNIQUE (pay_cycle, period_start, period_end): request lain lebih dulu.
+      if (!ins.ok) throw fail(ins.status === 409 ? 'Periode ini sedang diproses oleh request lain — tunggu sebentar lalu muat ulang' : sbErrorMessage(ins, 'Gagal membuat header payroll'), ins.status === 409 ? 409 : 500);
+      return { header: asArray(ins.data)[0], isNew: true };
+    }
 
-      const earnings = basic + allow + otPay + attendanceReward;
-      const afterAbsence = Math.max(0, earnings - attendanceDeduction);
-
-      // Potongan kasbon tidak boleh melebihi sisa pinjaman maupun sisa gaji
-      let loanDeduction = 0;
-      const loanPlan = [];
-      let budget = afterAbsence;
-      for (const loan of (loansByEmployee.get(emp.id) || [])) {
-        if (budget <= 0) break;
-        const want = Math.min(
-          Number(loan.monthly_deduction) || 0,
-          Number(loan.remaining_amount) || 0,
-          budget,
-        );
-        if (want <= 0) continue;
-        loanPlan.push({ loan_id: loan.id, amount: Math.round(want) });
-        loanDeduction += want;
-        budget -= want;
-      }
-
-      const net = Math.max(0, afterAbsence - loanDeduction);
-
-      return {
-        employee_id: emp.id,
-        user_id: uid || null,
-        nama: emp.nama || emp.app_users?.nama || emp.nik || 'Karyawan',
-        basic_salary: Math.round(basic),
-        allowance: Math.round(allow),
-        overtime_hours: otHours,
-        overtime_pay: Math.round(otPay),
-        spk_incentives: 0,
-        expected_workdays: attendance?.details?.length || workdays,
-        present_days: presentDays,
-        absent_days: absentDays,
-        leave_quota_used: leaveQuotaUsed,
-        unpaid_absent_days: unpaidAbsentDays,
-        late_minutes: lateMinutes,
-        late_deduction: Math.round(lateDeduction),
-        attendance_reward: Math.round(attendanceReward),
-        attendance_details: { days: attendance.details || [] },
-        attendance_deduction: Math.round(attendanceDeduction),
-        loan_deduction: Math.round(loanDeduction),
-        net_salary: Math.round(net),
-        _loan_plan: loanPlan,
-        _leave_quota_days: leaveQuotaUsed,
-      };
+    if (prev.status === 'draft') {
+      const age = Date.now() - new Date(prev.updated_at || 0).getTime();
+      if (age < LOCK_STALE_MS) throw fail('Periode ini sedang diproses — tunggu sebentar lalu muat ulang', 409);
+    }
+    const cond = prev.status === 'draft'
+      ? `status=eq.draft&updated_at=lt.${encodeURIComponent(new Date(Date.now() - LOCK_STALE_MS).toISOString())}`
+      : `status=eq.${prev.status}`;
+    const claimed = await sbFetch(env, `/payrolls?id=eq.${prev.id}&${cond}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({ status: 'draft', updated_at: now }),
     });
-
-    const total = items.reduce((s, it) => s + it.net_salary, 0);
-    return { items, total, warnings, settings, workdays };
+    const header = claimed.ok ? asArray(claimed.data)[0] : null;
+    if (!header) throw fail('Periode ini baru saja diubah oleh request lain — muat ulang lalu coba lagi', 409);
+    return { header, isNew: false };
   }
 
   async function handlePayroll(request, env, origin, subPath, user) {
     const method = request.method;
     const sub = String(subPath || '').replace(/\/+$/, '');
+    const hr = hrCaps(user);
+    const actor = isUuid(user?.userId) ? user.userId : null;
 
     // ── PARAMETER PAYROLL ─────────────────────────────────────────────────────
-    // Tarif lembur dulu hardcode Rp 25.000/jam di file ini; naik UMR berarti
-    // edit kode + deploy. Sekarang jadi setting yang bisa diubah dari aplikasi.
     if (sub === 'settings') {
       if (method === 'GET') {
-        if (!hasPermission(user, 'hr:payroll_view')) return deny(origin, 'hr:payroll_view');
-        const s = await getPayrollSettings(sbFetch, env);
-        return ok({
-          overtime_rate_per_hour: s.overtimeRate,
-          payroll_workdays_per_week: s.workdaysPerWeek,
-          attendance_start_time: s.startTime,
-          attendance_grace_minutes: s.graceMinutes,
-          attendance_late_deduction_per_minute: s.lateRate,
-          attendance_absence_consumes_leave: s.absenceConsumesLeave,
-          attendance_punctual_reward: s.punctualReward,
-          attendance_punctual_min_days: s.punctualMinDays,
-        }, origin);
+        if (!hr.payrollView) return deny(origin, 'hr:payroll_view');
+        return ok({ ...payrollSettingsResponse(await getPayrollSettings(sbFetch, env)), can_edit: hr.payrollProcess }, origin);
       }
       if (method === 'PUT') {
-        if (!hasPermission(user, 'hr:payroll_process')) return deny(origin, 'hr:payroll_process');
+        if (!hr.payrollProcess) return deny(origin, 'hr:payroll_process');
         let body;
         try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
-
-        const patch = {};
-        if (body.overtime_rate_per_hour !== undefined) {
-          const rate = Number(body.overtime_rate_per_hour);
-          if (!Number.isFinite(rate) || rate < 0) return err('Tarif lembur tidak valid', 400, origin);
-          patch.overtime_rate_per_hour = Math.round(rate);
-        }
-        if (body.payroll_workdays_per_week !== undefined) {
-          const wd = Number(body.payroll_workdays_per_week);
-          if (!Number.isInteger(wd) || wd < 1 || wd > 7) return err('Hari kerja per minggu harus 1–7', 400, origin);
-          patch.payroll_workdays_per_week = wd;
-        }
-        if (body.attendance_start_time !== undefined) {
-          const start = String(body.attendance_start_time || '');
-          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) return err('Jam masuk tidak valid', 400, origin);
-          patch.attendance_start_time = start;
-        }
-        if (body.attendance_grace_minutes !== undefined) {
-          const grace = Number(body.attendance_grace_minutes);
-          if (!Number.isInteger(grace) || grace < 0 || grace > 240) return err('Toleransi telat harus 0–240 menit', 400, origin);
-          patch.attendance_grace_minutes = grace;
-        }
-        if (body.attendance_late_deduction_per_minute !== undefined) {
-          const rate = Number(body.attendance_late_deduction_per_minute);
-          if (!Number.isFinite(rate) || rate < 0) return err('Potongan telat tidak valid', 400, origin);
-          patch.attendance_late_deduction_per_minute = Math.round(rate);
-        }
-        if (body.attendance_absence_consumes_leave !== undefined) {
-          patch.attendance_absence_consumes_leave = Boolean(body.attendance_absence_consumes_leave);
-        }
-        if (body.attendance_punctual_reward !== undefined) {
-          const reward = Number(body.attendance_punctual_reward);
-          if (!Number.isFinite(reward) || reward < 0) return err('Reward kehadiran tidak valid', 400, origin);
-          patch.attendance_punctual_reward = Math.round(reward);
-        }
-        if (body.attendance_punctual_min_days !== undefined) {
-          const minDays = Number(body.attendance_punctual_min_days);
-          if (!Number.isInteger(minDays) || minDays < 1 || minDays > 31) return err('Minimum hari hadir harus 1–31', 400, origin);
-          patch.attendance_punctual_min_days = minDays;
-        }
-        if (!Object.keys(patch).length) return err('Tidak ada perubahan', 400, origin);
-
-        const { ok: saved } = await sbFetch(env, '/settings?id=eq.1', {
-          method: 'PATCH',
-          body: JSON.stringify(patch),
-        });
-        if (!saved) return err('Gagal simpan parameter payroll', 500, origin);
-        const s = await getPayrollSettings(sbFetch, env);
-        return ok({
-          overtime_rate_per_hour: s.overtimeRate,
-          payroll_workdays_per_week: s.workdaysPerWeek,
-          attendance_start_time: s.startTime,
-          attendance_grace_minutes: s.graceMinutes,
-          attendance_late_deduction_per_minute: s.lateRate,
-          attendance_absence_consumes_leave: s.absenceConsumesLeave,
-          attendance_punctual_reward: s.punctualReward,
-          attendance_punctual_min_days: s.punctualMinDays,
-        }, origin);
+        const { patch, error } = buildPayrollSettingsPatch(body);
+        if (error) return err(error, 400, origin);
+        const before = payrollSettingsResponse(await getPayrollSettings(sbFetch, env));
+        const saved = await sbFetch(env, '/settings?id=eq.1', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
+        if (!saved.ok) return err('Gagal simpan parameter payroll', 500, origin);
+        await logHrAudit(sbFetch, env, { entity: 'payroll_settings', action: 'update', actorId: actor, before, after: patch });
+        return ok({ ...payrollSettingsResponse(await getPayrollSettings(sbFetch, env)), can_edit: true }, origin);
       }
       return err('Method tidak diizinkan', 405, origin);
     }
 
+    // ── SLIP SAYA (self-service) ──────────────────────────────────────────────
+    if (method === 'GET' && sub === 'my') {
+      if (!actor) return err('Unauthorized', 401, origin);
+      const { data: profRows } = await sbFetch(env, `/employee_profiles?user_id=eq.${actor}&select=id,nama&limit=1`);
+      const profile = asArray(profRows)[0];
+      if (!profile) return ok({ employee: null, slips: [] }, origin);
+      const res = await sbFetch(
+        env,
+        `/payroll_items?employee_id=eq.${profile.id}&select=${ITEM_COLUMNS},payrolls!inner(id,status,pay_cycle,period_start,period_end,paid_at)`
+          + '&payrolls.status=in.(finalized,paid)&order=created_at.desc&limit=36',
+      );
+      if (!res.ok) return err('Gagal memuat slip gaji', 500, origin);
+      return ok({ employee: profile, slips: asArray(res.data) }, origin);
+    }
+
     // ── LIST PERIODE ──────────────────────────────────────────────────────────
     if (method === 'GET' && (!sub || sub === 'periods')) {
-      if (!hasPermission(user, 'hr:payroll_view')) return deny(origin, 'hr:payroll_view');
-      const { ok: o, data } = await sbFetch(
-        env,
-        '/payrolls?select=*,payroll_items(*,app_users!user_id(id,nama))&order=period_start.desc',
-      );
-      if (!o) {
-        const fb = await sbFetch(env, '/payrolls?order=period_start.desc');
-        return ok(fb.data || [], origin);
-      }
-      return ok(data || [], origin);
+      if (!hr.payrollView) return deny(origin, 'hr:payroll_view');
+      const res = await sbFetch(env, `/payrolls?select=*,payroll_items(${ITEM_COLUMNS})&order=period_start.desc&limit=36`);
+      if (res.ok) return ok(asArray(res.data), origin);
+      // Skema belum dimigrasi (kolom rincian baru belum ada) — tetap tampilkan.
+      const fb = await sbFetch(env, '/payrolls?select=*,payroll_items(*)&order=period_start.desc&limit=36');
+      if (!fb.ok) return err('Gagal memuat payroll', 500, origin);
+      return ok(asArray(fb.data), origin);
     }
 
     // ── HITUNG (preview, tidak menulis apa pun) ───────────────────────────────
     if (method === 'POST' && sub === 'calculate') {
-      if (!hasPermission(user, 'hr:payroll_view')) return deny(origin, 'hr:payroll_view');
-
+      if (!hr.payrollView) return deny(origin, 'hr:payroll_view');
       let body;
       try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
-
       let period;
       try { period = resolvePeriod(body); } catch (e) { return err(e.message, 400, origin); }
       if (period.period_end > todayWib()) return err('Periode payroll tidak boleh melewati hari ini', 400, origin);
 
-      const { items, total, warnings, settings, workdays } = await buildPayrollItems(env, period);
-
-      return ok({
-        ...period,
-        month: Number(period.period_start.slice(5, 7)),
-        year:  Number(period.period_start.slice(0, 4)),
-        total_amount: total,
-        expected_workdays: workdays,
-        overtime_rate: settings.overtimeRate,
-        items: items.map(({ _loan_plan, _leave_quota_days, ...rest }) => rest),
-        warnings,
-      }, origin);
+      try {
+        const prev = await findPayroll(env, period);
+        const { items, total, warnings, settings, workdays } = await buildPayrollItems(env, period, {
+          excludePayrollId: prev?.id || null,
+          previewRestore: prev && prev.status !== 'paid' ? prev.id : null,
+        });
+        if (prev?.status === 'paid') warnings.unshift('Periode ini sudah dibayar — angka di bawah hanya pembanding, tidak bisa difinalisasi ulang.');
+        return ok({
+          ...period,
+          month: Number(period.period_start.slice(5, 7)),
+          year: Number(period.period_start.slice(0, 4)),
+          existing_status: prev?.status || null,
+          total_amount: total,
+          expected_workdays: workdays,
+          overtime_rate: settings.overtimeRate,
+          max_deduction_pct: settings.maxDeductionPct,
+          items: items.map(({ _loan_plan, _leave_quota_days, _tracked, ...rest }) => rest),
+          warnings,
+        }, origin);
+      } catch (e) {
+        return err(e.message, e.status || 500, origin);
+      }
     }
 
     // ── FINALISASI — kunci periode + akui beban gaji ──────────────────────────
     if (method === 'POST' && sub === 'finalize') {
-      if (!hasPermission(user, 'hr:payroll_process')) return deny(origin, 'hr:payroll_process');
-
+      if (!hr.payrollProcess) return deny(origin, 'hr:payroll_process');
       let body;
       try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
-
       let period;
       try { period = resolvePeriod(body); } catch (e) { return err(e.message, 400, origin); }
       if (period.period_end > todayWib()) return err('Periode payroll tidak boleh melewati hari ini', 400, origin);
 
-      const closed = await assertPeriodOpen(env, period.period_end, origin);
-      if (closed) return closed;
+      const closed = await findClosedPeriod(sbFetch, env, period.period_end);
+      if (closed) return err(closedPeriodMessage(closed, 'posting payroll'), 422, origin);
 
-      // Periode yang sudah dibayar tidak boleh ditimpa diam-diam
-      const { data: existing } = await sbFetch(
-        env,
-        `/payrolls?pay_cycle=eq.${period.pay_cycle}&period_start=eq.${period.period_start}&period_end=eq.${period.period_end}&select=id,status,je_id&limit=1`,
-      );
-      const prev = Array.isArray(existing) && existing.length ? existing[0] : null;
-      if (prev && prev.status === 'paid') {
-        return err('Periode payroll ini sudah dibayar — tidak bisa difinalisasi ulang.', 422, origin);
-      }
-
-      // Finalisasi ulang: KEMBALIKAN dulu sisa kasbon yang dipotong run sebelumnya.
-      // Tanpa langkah ini, perhitungan berikutnya membaca saldo yang sudah
-      // berkurang lalu memotongnya lagi — kasbon terpotong dua kali untuk satu
-      // periode yang sama.
-      if (prev) {
-        const { data: prevDeds } = await sbFetch(
-          env,
-          `/employee_loan_deductions?payroll_id=eq.${prev.id}&select=loan_id,amount`,
-        );
-        for (const ded of (Array.isArray(prevDeds) ? prevDeds : [])) {
-          const { data: loanRow } = await sbFetch(
-            env,
-            `/employee_loans?id=eq.${ded.loan_id}&select=remaining_amount,total_amount&limit=1`,
-          );
-          const row = Array.isArray(loanRow) ? loanRow[0] : null;
-          if (!row) continue;
-          const pulih = Math.min(
-            Number(row.total_amount) || 0,
-            (Number(row.remaining_amount) || 0) + (Number(ded.amount) || 0),
-          );
-          await sbFetch(env, `/employee_loans?id=eq.${ded.loan_id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-              remaining_amount: pulih,
-              status: pulih > 0 ? 'active' : 'paid_off',
-              updated_at: new Date().toISOString(),
-            }),
-          }).catch(() => {});
-        }
-        await sbFetch(env, `/employee_loan_deductions?payroll_id=eq.${prev.id}`, { method: 'DELETE' }).catch(() => {});
-
-        const { data: previousLeaveDeductions } = await sbFetch(
-          env,
-          `/payroll_attendance_leave_deductions?payroll_id=eq.${prev.id}&select=employee_id,days`,
-        );
-        for (const deduction of (Array.isArray(previousLeaveDeductions) ? previousLeaveDeductions : [])) {
-          const { data: employeeRows } = await sbFetch(
-            env,
-            `/employee_profiles?id=eq.${deduction.employee_id}&select=leave_quota&limit=1`,
-          );
-          const employee = Array.isArray(employeeRows) ? employeeRows[0] : null;
-          if (!employee) continue;
-          await sbFetch(env, `/employee_profiles?id=eq.${deduction.employee_id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-              leave_quota: Math.max(0, Number(employee.leave_quota) || 0) + (Number(deduction.days) || 0),
-              updated_at: new Date().toISOString(),
-            }),
-          }).catch(() => {});
-        }
-        await sbFetch(env, `/payroll_attendance_leave_deductions?payroll_id=eq.${prev.id}`, { method: 'DELETE' }).catch(() => {});
-      }
-
-      // Angka dihitung ulang di server — payload client hanya menentukan periode.
-      // Menerima nominal dari client berarti gaji bisa dikarang dari sisi browser.
-      const { items, total, warnings } = await buildPayrollItems(env, period);
-      if (!items.length) return err('Tidak ada karyawan untuk periode ini', 422, origin);
-
-      const headerPayload = {
-        period_month: Number(period.period_start.slice(5, 7)),
-        period_year:  Number(period.period_start.slice(0, 4)),
-        period_start: period.period_start,
-        period_end:   period.period_end,
-        pay_cycle:    period.pay_cycle,
-        status:       'finalized',
-        total_amount: total,
-        created_by:   user?.userId || null,
-        updated_at:   new Date().toISOString(),
-      };
+      let prev;
+      try { prev = await findPayroll(env, period); } catch (e) { return err(e.message, e.status || 500, origin); }
+      if (prev?.status === 'paid') return err('Periode payroll ini sudah dibayar — batalkan pembayarannya dulu kalau perlu dihitung ulang.', 422, origin);
 
       let header;
-      if (prev) {
-        const { ok: oU, data: upd } = await sbFetch(env, `/payrolls?id=eq.${prev.id}`, {
-          method: 'PATCH',
-          headers: { Prefer: 'return=representation' },
-          body: JSON.stringify(headerPayload),
-        });
-        if (!oU) return err('Gagal update header payroll', 500, origin);
-        header = Array.isArray(upd) ? upd[0] : upd;
-
-        // Jurnal & item lama dibuang; jejak potongan kasbon sudah dibersihkan
-        // di atas bersamaan dengan pemulihan saldonya.
-        if (prev.je_id) {
-          await sbFetch(env, `/journal_lines?journal_entry_id=eq.${prev.je_id}`, { method: 'DELETE' }).catch(() => {});
-          await sbFetch(env, `/journal_entries?id=eq.${prev.je_id}`, { method: 'DELETE' }).catch(() => {});
-        }
-        await sbFetch(env, `/payroll_items?payroll_id=eq.${prev.id}`, { method: 'DELETE' }).catch(() => {});
-      } else {
-        const { ok: oH, data: ins } = await sbFetch(env, '/payrolls', {
-          method: 'POST',
-          headers: { Prefer: 'return=representation' },
-          body: JSON.stringify(headerPayload),
-        });
-        if (!oH) return err('Gagal simpan header payroll', 500, origin);
-        header = Array.isArray(ins) ? ins[0] : ins;
-      }
-      if (!header?.id) return err('Header payroll tidak terbentuk', 500, origin);
-
-      const { ok: oIt, data: savedItems } = await sbFetch(env, '/payroll_items', {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(items.map(it => ({
-          payroll_id:           header.id,
-          employee_id:          it.employee_id || null,
-          user_id:              it.user_id || null,
-          nama:                 it.nama || null,
-          basic_salary:         it.basic_salary,
-          allowance:            it.allowance,
-          overtime_hours:       it.overtime_hours,
-          overtime_pay:         it.overtime_pay,
-          spk_incentives:       it.spk_incentives,
-          expected_workdays:    it.expected_workdays,
-          present_days:         it.present_days,
-          absent_days:          it.absent_days,
-          leave_quota_used:     it.leave_quota_used,
-          unpaid_absent_days:   it.unpaid_absent_days,
-          late_minutes:         it.late_minutes,
-          late_deduction:       it.late_deduction,
-          attendance_reward:    it.attendance_reward,
-          attendance_details:   it.attendance_details,
-          attendance_deduction: it.attendance_deduction,
-          loan_deduction:       it.loan_deduction,
-          net_salary:           it.net_salary,
-        }))),
-      });
-      if (!oIt) return err('Gagal simpan rincian item payroll', 500, origin);
-
-      // Ketidakhadiran tanpa alasan memakai sisa kuota lebih dulu. Ledger ini
-      // membuat finalisasi ulang idempoten karena kuota lama dipulihkan di atas.
-      for (const it of items) {
-        if (!it._leave_quota_days) continue;
-        const { data: employeeRows } = await sbFetch(
-          env,
-          `/employee_profiles?id=eq.${it.employee_id}&select=leave_quota&limit=1`,
-        );
-        const employee = Array.isArray(employeeRows) ? employeeRows[0] : null;
-        if (!employee) {
-          warnings.push(`Profil karyawan ${it.nama} tidak ditemukan saat memotong kuota`);
-          continue;
-        }
-        const days = Math.min(it._leave_quota_days, Math.max(0, Number(employee.leave_quota) || 0));
-        if (!days) continue;
-        const quotaUpdate = await sbFetch(env, `/employee_profiles?id=eq.${it.employee_id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            leave_quota: Math.max(0, Number(employee.leave_quota) - days),
-            updated_at: new Date().toISOString(),
-          }),
-        });
-        if (!quotaUpdate.ok) {
-          warnings.push(`Kuota cuti ${it.nama} gagal dipotong`);
-          continue;
-        }
-        await sbFetch(env, '/payroll_attendance_leave_deductions', {
-          method: 'POST',
-          body: JSON.stringify({ payroll_id: header.id, employee_id: it.employee_id, days }),
-        }).catch(() => warnings.push(`Jejak potongan kuota ${it.nama} gagal disimpan`));
-      }
-
-      // ── Potongan kasbon: kurangi sisa pinjaman + catat jejaknya ─────────────
-      const totalLoanDeduction = items.reduce((s, it) => s + it.loan_deduction, 0);
-      for (const it of items) {
-        for (const plan of it._loan_plan) {
-          const { data: loanRow } = await sbFetch(
-            env,
-            `/employee_loans?id=eq.${plan.loan_id}&select=remaining_amount&limit=1`,
-          );
-          const remaining = Number(
-            (Array.isArray(loanRow) ? loanRow[0]?.remaining_amount : 0) || 0,
-          );
-          const sisa = Math.max(0, remaining - plan.amount);
-
-          await sbFetch(env, `/employee_loans?id=eq.${plan.loan_id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({
-              remaining_amount: sisa,
-              status: sisa <= 0 ? 'paid_off' : 'active',
-              updated_at: new Date().toISOString(),
-            }),
-          }).catch(() => warnings.push(`Gagal update sisa kasbon ${plan.loan_id}`));
-
-          await sbFetch(env, '/employee_loan_deductions', {
-            method: 'POST',
-            body: JSON.stringify({
-              loan_id: plan.loan_id,
-              payroll_id: header.id,
-              amount: plan.amount,
-            }),
-          }).catch(() => {});
-        }
-      }
-
-      // ── Jurnal pengakuan beban ─────────────────────────────────────────────
-      const totalNet   = items.reduce((s, it) => s + it.net_salary, 0);
-      const bebanGaji  = totalNet + totalLoanDeduction;
+      let isNew;
+      try { ({ header, isNew } = await claimPeriod(env, period, prev, user)); } catch (e) { return err(e.message, e.status || 500, origin); }
 
       let jeId = null;
-      if (bebanGaji > 0) {
-        const lines = [
-          {
-            coa_kode: '5-4001',
-            debit: bebanGaji,
-            kredit: 0,
-            keterangan: `Beban gaji ${period.period_start} s/d ${period.period_end}`,
-          },
-        ];
-        if (totalLoanDeduction > 0) {
-          lines.push({
-            coa_kode: '1-1500',
-            debit: 0,
-            kredit: totalLoanDeduction,
-            keterangan: 'Pelunasan kasbon via potong gaji',
-          });
-        }
-        if (totalNet > 0) {
-          lines.push({
-            coa_kode: '2-1004',
-            debit: 0,
-            kredit: totalNet,
-            keterangan: 'Gaji terutang — belum dibayar',
-          });
+      let itemsInserted = false;
+      // Tahap pembongkaran run lama (finalisasi ulang). Kompensasi memakainya
+      // supaya kegagalan di tengah jalan tidak meninggalkan jurnal lama tanpa
+      // tautan — jurnal yatim = beban gaji terhitung dua kali saat diulang.
+      let oldRestored = isNew;
+      let oldJournalGone = isNew || !prev?.je_id;
+      try {
+        if (!isNew) {
+          // Pulihkan kuota & kasbon yang dipotong run sebelumnya — atomik di DB.
+          await sbRpc(sbFetch, env, 'hr_payroll_restore_deductions', { p_payroll_id: header.id, p_actor: actor });
+          oldRestored = true;
+          if (prev.je_id) {
+            if (!await deleteJournal(env, prev.je_id)) throw fail('Gagal menghapus jurnal payroll lama — finalisasi dibatalkan');
+            oldJournalGone = true;
+          }
+          const delItems = await sbFetch(env, `/payroll_items?payroll_id=eq.${header.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          if (!delItems.ok) throw fail('Gagal menghapus rincian payroll lama — finalisasi dibatalkan');
         }
 
-        try {
-          jeId = await createJournalEntry(sbFetch, env, {
-            tanggal: period.period_end,
-            memo: `Payroll ${period.pay_cycle === 'weekly' ? 'mingguan' : 'bulanan'} ${period.period_start} s/d ${period.period_end}`,
-            source_type: 'payroll',
-            source_id: header.id,
-            created_by: user?.userId || null,
-            lines,
-          });
-          await sbFetch(env, `/payrolls?id=eq.${header.id}`, {
+        // Angka dihitung ulang di server — payload client hanya menentukan periode.
+        const { items, warnings } = await buildPayrollItems(env, period, { excludePayrollId: header.id });
+        if (!items.length) throw fail('Tidak ada karyawan yang bisa dibayar untuk periode ini', 422);
+
+        const savedItems = await sbFetch(env, '/payroll_items?select=id,employee_id', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify(items.map(it => {
+            const row = { payroll_id: header.id };
+            for (const f of DB_ITEM_FIELDS) row[f] = it[f];
+            return row;
+          })),
+        });
+        if (!savedItems.ok) throw fail(sbErrorMessage(savedItems, 'Gagal simpan rincian payroll'));
+        itemsInserted = true;
+        const itemIdByEmployee = new Map(asArray(savedItems.data).map(r => [r.employee_id, r.id]));
+
+        // Mangkir memakai kuota cuti — atomik & idempoten per payroll.
+        for (const it of items) {
+          if (!it._leave_quota_days) continue;
+          const applied = Number(await sbRpc(sbFetch, env, 'hr_payroll_apply_leave_deduction', {
+            p_payroll_id: header.id, p_employee_id: it.employee_id, p_days: it._leave_quota_days, p_actor: actor,
+          })) || 0;
+          if (applied !== it._leave_quota_days) {
+            warnings.push(`${it.nama}: kuota cuti berubah saat diproses — terpakai ${applied} dari ${it._leave_quota_days} hari. Finalisasi ulang untuk menghitung ulang potongannya.`);
+          }
+        }
+
+        // Potongan kasbon — atomik & idempoten per payroll.
+        for (const it of items) {
+          let applied = 0;
+          for (const plan of it._loan_plan) {
+            applied += Number(await sbRpc(sbFetch, env, 'hr_payroll_apply_loan_deduction', {
+              p_payroll_id: header.id, p_loan_id: plan.loan_id, p_amount: plan.amount,
+            })) || 0;
+          }
+          if (applied !== it.loan_deduction) {
+            // Sisa kasbon berubah di tengah proses: slip & jurnal mengikuti yang
+            // benar-benar terpotong.
+            it.net_salary += it.loan_deduction - applied;
+            it.loan_deduction = applied;
+            const id = itemIdByEmployee.get(it.employee_id);
+            const upd = await sbFetch(env, `/payroll_items?id=eq.${id}`, {
+              method: 'PATCH', headers: { Prefer: 'return=minimal' },
+              body: JSON.stringify({ loan_deduction: it.loan_deduction, net_salary: it.net_salary }),
+            });
+            if (!upd.ok) throw fail('Gagal menyesuaikan potongan kasbon');
+            warnings.push(`${it.nama}: potongan kasbon disesuaikan dengan sisa pinjaman terbaru`);
+          }
+        }
+
+        const total = items.reduce((s, it) => s + it.net_salary, 0);
+        const lines = payrollAccrualLines(items, period);
+        if (lines.length) {
+          try {
+            jeId = await createJournalEntry(sbFetch, env, {
+              tanggal: period.period_end,
+              memo: `Payroll ${period.pay_cycle === 'weekly' ? 'mingguan' : 'bulanan'} ${period.period_start} s/d ${period.period_end}`,
+              source_type: 'payroll',
+              source_id: header.id,
+              created_by: actor,
+              lines,
+            });
+          } catch (e) {
+            throw fail(`Jurnal payroll gagal dibuat (${e.message}) — finalisasi dibatalkan, tidak ada potongan yang diterapkan`);
+          }
+        }
+
+        const nowIso = new Date().toISOString();
+        const fin = await sbFetch(env, `/payrolls?id=eq.${header.id}&status=eq.draft`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            status: 'finalized',
+            total_amount: total,
+            je_id: jeId,
+            finalized_by: actor,
+            finalized_at: nowIso,
+            warnings,
+            updated_at: nowIso,
+          }),
+        });
+        if (!fin.ok || !asArray(fin.data).length) throw fail('Gagal mengunci status payroll');
+
+        await logHrAudit(sbFetch, env, {
+          entity: 'payroll', entityId: header.id, action: isNew ? 'finalize' : 'refinalize', actorId: actor,
+          after: { period, total, items: items.length, je_id: jeId, warnings: warnings.length },
+        });
+
+        return respond({
+          payroll: asArray(fin.data)[0],
+          items: items.map(({ _loan_plan, _leave_quota_days, _tracked, attendance_details, ...rest }) => rest),
+          journal_entry_id: jeId,
+          warnings,
+        }, 201, origin);
+      } catch (e) {
+        // Kompensasi: batalkan semua yang sudah diterapkan request ini.
+        const cleanup = [];
+        const released = new Date(Date.now() - LOCK_STALE_MS - 1000).toISOString();
+        // Restore hanya boleh jalan setelah potongan run lama dipulihkan. Kalau
+        // pemulihan awal itu yang gagal, memanggilnya di sini justru membongkar
+        // potongan run lama yang masih sah padahal statusnya dikembalikan.
+        if (oldRestored) {
+          try { await sbRpc(sbFetch, env, 'hr_payroll_restore_deductions', { p_payroll_id: header.id, p_actor: actor }); }
+          catch (x) { cleanup.push(`pemulihan saldo: ${x.message}`); }
+        }
+        let leftoverJe = oldJournalGone ? null : prev.je_id;
+        if (jeId && !await deleteJournal(env, jeId)) {
+          cleanup.push('hapus jurnal baru');
+          leftoverJe = jeId;
+        }
+        if (itemsInserted) {
+          const del = await sbFetch(env, `/payroll_items?payroll_id=eq.${header.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          if (!del.ok) cleanup.push('hapus rincian');
+        }
+        if (isNew && !leftoverJe) {
+          const delHeader = await sbFetch(env, `/payrolls?id=eq.${header.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          if (!delHeader.ok) cleanup.push('hapus header');
+        } else if (!oldRestored) {
+          // Gagal sebelum apa pun dibongkar: run lama masih utuh, kembalikan statusnya.
+          const back = await sbFetch(env, `/payrolls?id=eq.${header.id}&status=eq.draft`, {
             method: 'PATCH',
-            body: JSON.stringify({ je_id: jeId }),
-          }).catch(() => {});
-        } catch (e) {
-          warnings.push(`Jurnal payroll gagal dibuat: ${e.message}`);
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ status: prev.status, updated_at: prev.status === 'draft' ? released : new Date().toISOString() }),
+          });
+          if (!back.ok) cleanup.push('kembalikan status');
+        } else {
+          // Run lama sudah (sebagian) dibongkar: periode ditandai belum final dan
+          // kuncinya dilepas supaya bisa langsung diulang. Jurnal yang belum
+          // terhapus tetap ditautkan — percobaan berikutnya yang menghapusnya.
+          // Tanpa tautan itu jurnalnya yatim dan beban gaji tercatat dua kali.
+          const mark = await sbFetch(env, `/payrolls?id=eq.${header.id}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({
+              status: 'draft', je_id: leftoverJe, total_amount: 0,
+              warnings: [`Finalisasi gagal: ${e.message}`],
+              updated_at: released,
+            }),
+          });
+          if (!mark.ok) cleanup.push('tandai status');
         }
+        const suffix = cleanup.length ? ` Pembersihan tidak tuntas (${cleanup.join(', ')}) — periksa payroll periode ini.` : '';
+        return err(`${e.message}${suffix}`, e.status || 500, origin);
       }
-
-      return respond({
-        payroll: { ...header, je_id: jeId },
-        items: savedItems,
-        journal_entry_id: jeId,
-        warnings,
-      }, 201, origin);
     }
 
-    // ── BAYAR — keluarkan kas, lunasi hutang gaji ─────────────────────────────
-    const payMatch = sub.match(/^([0-9a-f-]{36})\/pay$/i);
-    if (method === 'POST' && payMatch) {
-      if (!hasPermission(user, 'hr:payroll_process')) return deny(origin, 'hr:payroll_process');
+    // ── Rute per payroll: :id/pay, :id/unpay, DELETE :id ─────────────────────
+    const idMatch = sub.match(/^([0-9a-f-]{36})(?:\/(pay|unpay))?$/i);
+    if (!idMatch) return err('Endpoint payroll tidak ditemukan', 404, origin);
+    const payrollId = idMatch[1];
+    const action = idMatch[2] || null;
+    if (!isUuid(payrollId)) return err('ID payroll tidak valid', 400, origin);
+    if (!hr.payrollProcess) return deny(origin, 'hr:payroll_process');
 
-      const payrollId = payMatch[1];
+    const { data: rows } = await sbFetch(
+      env,
+      `/payrolls?id=eq.${payrollId}&select=id,status,total_amount,period_start,period_end,pay_cycle,je_id,paid_je_id,paid_at,updated_at&limit=1`,
+    );
+    const pr = asArray(rows)[0];
+    if (!pr) return err('Periode payroll tidak ditemukan', 404, origin);
+
+    // ── BAYAR — keluarkan kas, lunasi hutang gaji ─────────────────────────────
+    if (method === 'POST' && action === 'pay') {
       let body;
       try { body = await request.json(); } catch { body = {}; }
-
-      const { data: rows } = await sbFetch(
-        env,
-        `/payrolls?id=eq.${payrollId}&select=id,status,total_amount,period_start,period_end,pay_cycle&limit=1`,
-      );
-      const pr = Array.isArray(rows) && rows.length ? rows[0] : null;
-      if (!pr) return err('Periode payroll tidak ditemukan', 404, origin);
       if (pr.status === 'paid') return err('Payroll ini sudah dibayar', 422, origin);
       if (pr.status !== 'finalized') return err('Payroll harus difinalisasi dulu sebelum dibayar', 422, origin);
+      if (!pr.je_id) return err('Payroll ini belum terjurnal — finalisasi ulang dulu supaya beban gajinya tercatat', 422, origin);
 
-      const tanggal = String(body.tanggal || new Date().toISOString().slice(0, 10)).slice(0, 10);
-      const closed = await assertPeriodOpen(env, tanggal, origin);
-      if (closed) return closed;
+      const tanggal = String(body.tanggal || todayWib()).slice(0, 10);
+      if (!isIsoDate(tanggal)) return err('Tanggal bayar tidak valid', 400, origin);
+      if (tanggal > todayWib()) return err('Tanggal bayar tidak boleh di masa depan', 400, origin);
+      if (tanggal < pr.period_start) return err('Tanggal bayar tidak boleh sebelum awal periode', 400, origin);
+      const closed = await findClosedPeriod(sbFetch, env, tanggal);
+      if (closed) return err(closedPeriodMessage(closed, 'posting pembayaran gaji'), 422, origin);
 
       const nominal = Number(pr.total_amount) || 0;
       if (nominal <= 0) return err('Nominal payroll nol — tidak ada yang dibayarkan', 422, origin);
 
-      const coaKode = await resolvePaymentCoa(env, body.account_id || null);
+      let coaKode;
+      try { coaKode = await resolveCashCoa(sbFetch, env, body.account_id); } catch (e) { return err(e.message, 400, origin); }
 
-      let jeId = null;
+      // Klaim atomik: hanya satu request yang bisa mengubah finalized → paid.
+      const nowIso = new Date().toISOString();
+      const claim = await sbFetch(env, `/payrolls?id=eq.${pr.id}&status=eq.finalized`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ status: 'paid', paid_at: nowIso, paid_by: actor, paid_account_id: body.account_id, updated_at: nowIso }),
+      });
+      if (!claim.ok || !asArray(claim.data).length) return err('Payroll ini sedang/sudah dibayar oleh request lain', 409, origin);
+
+      let jeId;
       try {
         jeId = await createJournalEntry(sbFetch, env, {
           tanggal,
           memo: `Pembayaran gaji ${pr.period_start} s/d ${pr.period_end}`,
           source_type: 'payroll',
           source_id: pr.id,
-          created_by: user?.userId || null,
+          created_by: actor,
           lines: [
             { coa_kode: '2-1004', debit: nominal, kredit: 0, keterangan: 'Pelunasan hutang gaji' },
-            { coa_kode: coaKode,  debit: 0, kredit: nominal, keterangan: `Pembayaran gaji ${pr.period_start}..${pr.period_end}` },
+            { coa_kode: coaKode, debit: 0, kredit: nominal, keterangan: `Pembayaran gaji ${pr.period_start}..${pr.period_end}` },
           ],
         });
       } catch (e) {
+        await sbFetch(env, `/payrolls?id=eq.${pr.id}&status=eq.paid`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ status: 'finalized', paid_at: null, paid_by: null, paid_account_id: null, updated_at: new Date().toISOString() }),
+        });
         return err(`Jurnal pembayaran gaji gagal: ${e.message}`, 500, origin);
       }
 
-      const { ok: oU, data: upd } = await sbFetch(env, `/payrolls?id=eq.${pr.id}`, {
+      const warnings = [];
+      const link = await sbFetch(env, `/payrolls?id=eq.${pr.id}`, {
+        method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ paid_je_id: jeId }),
+      });
+      if (!link.ok) warnings.push('Jurnal pembayaran terbentuk tetapi belum tertaut ke payroll');
+      await logHrAudit(sbFetch, env, {
+        entity: 'payroll', entityId: pr.id, action: 'pay', actorId: actor,
+        after: { tanggal, account_id: body.account_id, coa: coaKode, nominal, je_id: jeId },
+      });
+      return ok({ payroll: asArray(link.data)[0] || asArray(claim.data)[0], journal_entry_id: jeId, warnings }, origin);
+    }
+
+    // ── BATAL BAYAR — hapus jurnal pembayaran, kembali ke 'finalized' ─────────
+    if (method === 'POST' && action === 'unpay') {
+      if (pr.status !== 'paid') return err('Payroll ini belum dibayar', 422, origin);
+      let paidJe = pr.paid_je_id;
+      if (!paidJe) {
+        // Pembayaran sebelum perubahan ini (atau yang tautannya gagal disimpan)
+        // belum punya paid_je_id. Lookup yang GAGAL tidak boleh dibaca "tidak
+        // ada jurnal": status kembali finalized tanpa jurnalnya dihapus, lalu
+        // bayar ulang mencatat kas keluar dua kali.
+        const found = await sbFetch(env, `/journal_entries?source_type=eq.payroll&source_id=eq.${pr.id}&memo=like.Pembayaran%20gaji*&select=id&order=created_at.desc&limit=1`);
+        if (!found.ok) return err('Gagal mencari jurnal pembayaran — pembayaran tidak dibatalkan, coba lagi', 500, origin);
+        paidJe = asArray(found.data)[0]?.id || null;
+      }
+      if (paidJe) {
+        const jeRes = await sbFetch(env, `/journal_entries?id=eq.${paidJe}&select=id,tanggal&limit=1`);
+        if (!jeRes.ok) return err('Gagal membaca jurnal pembayaran — pembayaran tidak dibatalkan, coba lagi', 500, origin);
+        const tanggal = String(asArray(jeRes.data)[0]?.tanggal || '').slice(0, 10);
+        const closed = tanggal ? await findClosedPeriod(sbFetch, env, tanggal) : null;
+        if (closed) return err(closedPeriodMessage(closed, 'membatalkan pembayaran'), 422, origin);
+      }
+      const claim = await sbFetch(env, `/payrolls?id=eq.${pr.id}&status=eq.paid`, {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({
-          status: 'paid',
-          paid_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }),
+        body: JSON.stringify({ status: 'finalized', paid_at: null, paid_by: null, paid_account_id: null, paid_je_id: null, updated_at: new Date().toISOString() }),
       });
-      if (!oU) return err('Jurnal terbentuk tapi status payroll gagal diupdate', 500, origin);
+      if (!claim.ok || !asArray(claim.data).length) return err('Payroll ini baru saja diubah oleh request lain', 409, origin);
+      if (paidJe && !await deleteJournal(env, paidJe)) {
+        await sbFetch(env, `/payrolls?id=eq.${pr.id}`, {
+          method: 'PATCH', headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ status: 'paid', paid_at: pr.paid_at, paid_je_id: paidJe }),
+        });
+        return err('Gagal menghapus jurnal pembayaran — pembayaran tidak dibatalkan', 500, origin);
+      }
+      await logHrAudit(sbFetch, env, {
+        entity: 'payroll', entityId: pr.id, action: 'unpay', actorId: actor,
+        before: { paid_at: pr.paid_at, paid_je_id: paidJe },
+      });
+      return ok({ payroll: asArray(claim.data)[0], warnings: paidJe ? [] : ['Jurnal pembayaran lama tidak ditemukan — periksa manual di Keuangan'] }, origin);
+    }
 
-      return ok({
-        payroll: Array.isArray(upd) ? upd[0] : upd,
-        journal_entry_id: jeId,
-      }, origin);
+    // ── HAPUS / BATALKAN FINALISASI ───────────────────────────────────────────
+    if (method === 'DELETE' && !action) {
+      if (pr.status === 'paid') return err('Payroll yang sudah dibayar tidak bisa dihapus — batalkan pembayarannya dulu', 422, origin);
+      // 'draft' yang masih segar = finalisasi sedang berjalan. Menghapusnya
+      // sekarang berarti memulihkan potongan yang sedang diterapkan request itu.
+      const lockFresh = pr.status === 'draft' && Date.now() - new Date(pr.updated_at || 0).getTime() < LOCK_STALE_MS;
+      if (lockFresh) return err('Periode ini sedang diproses — tunggu sebentar lalu muat ulang', 409, origin);
+      const closed = await findClosedPeriod(sbFetch, env, pr.period_end);
+      if (closed) return err(closedPeriodMessage(closed, 'menghapus payroll'), 422, origin);
+      const cond = pr.status === 'draft'
+        ? `status=eq.draft&updated_at=lt.${encodeURIComponent(new Date(Date.now() - LOCK_STALE_MS).toISOString())}`
+        : `status=eq.${pr.status}`;
+      const claim = await sbFetch(env, `/payrolls?id=eq.${pr.id}&${cond}`, {
+        method: 'PATCH', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ status: 'draft', updated_at: new Date().toISOString() }),
+      });
+      if (!claim.ok || !asArray(claim.data).length) return err('Payroll ini baru saja diubah oleh request lain', 409, origin);
+      const released = () => new Date(Date.now() - LOCK_STALE_MS - 1000).toISOString();
+      try {
+        await sbRpc(sbFetch, env, 'hr_payroll_restore_deductions', { p_payroll_id: pr.id, p_actor: actor });
+      } catch (e) {
+        // Belum ada yang dibongkar — kembalikan status semula.
+        await sbFetch(env, `/payrolls?id=eq.${pr.id}&status=eq.draft`, {
+          method: 'PATCH', headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ status: pr.status, updated_at: pr.status === 'draft' ? released() : new Date().toISOString() }),
+        });
+        return err(`Gagal memulihkan kuota/kasbon: ${e.message}`, 500, origin);
+      }
+      // Potongan sudah dipulihkan. Kalau langkah berikut gagal, payroll tetap
+      // 'draft' (tidak bisa dibayar) dan kuncinya dilepas supaya bisa diulang.
+      if (pr.je_id && !await deleteJournal(env, pr.je_id)) {
+        await sbFetch(env, `/payrolls?id=eq.${pr.id}`, {
+          method: 'PATCH', headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ warnings: ['Penghapusan gagal: jurnal payroll belum terhapus — ulangi Hapus'], updated_at: released() }),
+        });
+        return err('Gagal menghapus jurnal payroll — ulangi', 500, origin);
+      }
+      const del = await sbFetch(env, `/payrolls?id=eq.${pr.id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      if (!del.ok) {
+        await sbFetch(env, `/payrolls?id=eq.${pr.id}`, {
+          method: 'PATCH', headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ warnings: ['Penghapusan gagal di langkah terakhir — ulangi Hapus'], updated_at: released() }),
+        });
+        return err(sbErrorMessage(del, 'Gagal menghapus payroll'), 500, origin);
+      }
+      await logHrAudit(sbFetch, env, {
+        entity: 'payroll', entityId: pr.id, action: 'delete', actorId: actor,
+        before: { period_start: pr.period_start, period_end: pr.period_end, pay_cycle: pr.pay_cycle, total_amount: pr.total_amount, status: pr.status },
+      });
+      return ok({ deleted: true, period: payrollPeriodLabel(pr) }, origin);
     }
 
     return err('Endpoint payroll tidak ditemukan', 404, origin);

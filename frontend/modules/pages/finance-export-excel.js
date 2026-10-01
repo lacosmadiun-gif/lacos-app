@@ -341,6 +341,49 @@
           // ── Penyusun per tab ─────────────────────────────────────────────────
 
           const _XLS_BUILDER = {
+            'sales-expenses'(wb, periode) {
+              const d = _finData || {};
+              if (d.basis !== 'sales-expenses') throw new Error('Data screening belum tersedia');
+              const ws = _xlsSheetBaru(wb, 'Ringkasan', 3);
+              const right = new Set([2]);
+              let r = _xlsKop(ws, 'LAPORAN PENJUALAN DAN EXPENSES', periode);
+              r = _xlsKepalaTabel(ws, r, ['KODE LAPORAN', 'URAIAN', 'NILAI (Rp)'], right);
+              for (const [group, title, total] of [
+                ['Penjualan', 'PENJUALAN', d.pendapatan],
+                ['Expenses', 'EXPENSES', d.totalBeban],
+              ]) {
+                r = _xlsBarisSeksiBanner(ws, r, title);
+                for (const a of d.akun.filter(a => a.kelompok === group)) {
+                  r = _xlsBaris(ws, r, [a.kode, a.nama, _xlsNum(a.nilai)], right, 'item');
+                }
+                r = _xlsBaris(ws, r, ['', group === 'Penjualan' ? 'OMZET PENJUALAN NETO' : 'TOTAL EXPENSES', _xlsNum(total)], right, 'subtotal');
+              }
+              r = _xlsBaris(ws, r, ['', 'HASIL NETO PENJUALAN - EXPENSES', _xlsNum(d.labaBersih)], right, 'total');
+              r = _xlsBarisSeksiBanner(ws, r, 'PENYESUAIAN DI LUAR PENJUALAN');
+              for (const a of d.akun.filter(a => a.kelompok === 'Nonpenjualan')) {
+                r = _xlsBaris(ws, r, [a.kode, a.nama, _xlsNum(a.nilai)], right, 'item');
+              }
+              r = _xlsBaris(ws, r, ['', 'HASIL NETO SETELAH PENYESUAIAN', _xlsNum(d.hasilSetelahPenyesuaian)], right, 'total');
+              r = _xlsBarisSpasi(ws, r, 8);
+              const note = _xlsGabung(ws, r++, 'Basis jurnal penjualan. Pembelian bahan baku tunai, biaya material, dan vendor digabung sebagai Bahan Baku dan Material. HPP dikecualikan. Stok tidak digunakan. Akun sumber tetap untuk audit.', { size: 9 }, 'left');
+              note.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+              ws.getRow(r - 1).height = 42;
+              _xlsTutup(ws, r, [18, 56, 23]);
+
+              const recap = _xlsSheetBaru(wb, 'Rekap Kategori', 7);
+              const recapRight = new Set([4, 5, 6]);
+              r = _xlsKop(recap, 'REKAP KATEGORI LAPORAN', periode);
+              r = _xlsKepalaTabel(recap, r, ['KODE LAPORAN', 'KATEGORI', 'KELOMPOK', 'AKUN SUMBER', 'DEBIT (Rp)', 'KREDIT (Rp)', 'NILAI NETO (Rp)'], recapRight);
+              for (const a of d.akun) r = _xlsBaris(recap, r, [a.kode, a.nama, a.kelompok, a.kodeSumber.join(', '), a.debit, a.kredit, a.nilai], recapRight, 'item');
+              _xlsTutup(recap, r, [18, 35, 18, 26, 21, 21, 21], { beku: true, filter: true });
+
+              const detail = _xlsSheetBaru(wb, 'Transaksi', 10);
+              const detailRight = new Set([7, 8, 9]);
+              r = _xlsKop(detail, 'RINCIAN JURNAL PENJUALAN DAN EXPENSES', periode);
+              r = _xlsKepalaTabel(detail, r, ['TANGGAL', 'NO. JURNAL', 'KATEGORI LAPORAN', 'KODE SUMBER', 'NAMA AKUN SUMBER', 'KETERANGAN', 'KELOMPOK', 'DEBIT (Rp)', 'KREDIT (Rp)', 'NILAI NETO (Rp)'], detailRight);
+              for (const t of d.transaksi) r = _xlsBaris(detail, r, [String(t.tanggal).slice(0, 10), t.nomor, t.nama, t.kodeSumber, t.namaSumber, t.keterangan, t.kelompok, t.debit, t.kredit, t.nilai], detailRight, 'item');
+              _xlsTutup(detail, r, [16, 23, 35, 17, 32, 65, 18, 21, 21, 21], { beku: true, filter: true });
+            },
             pl(wb, periode) {
               const d = _finData || {};
               const breakdown = d.bebanBreakdown || [];
@@ -957,10 +1000,27 @@
           function _xlsBisaExport(tab) { return typeof _XLS_BUILDER[tab] === 'function'; }
 
           async function exportLaporanExcel() {
+            const tab = _finTab;
             const builder = _XLS_BUILDER[_finTab];
             if (!builder) { toast('Tab ini belum punya export Excel'); return; }
 
             await AppModuleLoader.ensureLib(APP_CDN_LIBS.EXCELJS);
+
+            if (tab === 'sales-expenses') {
+              const from = document.getElementById('fin-from')?.value;
+              const to = document.getElementById('fin-to')?.value;
+              let report;
+              try {
+                report = await api('GET', `/finance/sales-expenses?from=${from}&to=${to}`);
+              } catch (error) {
+                toast('Export laporan gagal: ' + (error?.message || 'Data tidak tersedia'), 'err');
+                return;
+              }
+              if (_finTab !== tab) return;
+              _finData = report;
+              rKeuangan();
+              rKeuSummary(from, to);
+            }
 
             // Pre-fetch dependensi data & sinkronkan periode
             if (_finTab === 'pl') {
@@ -994,6 +1054,7 @@
             }
 
             const wb = new ExcelJS.Workbook();
+            if (tab === 'sales-expenses' && (_finTab !== tab || _finData?.basis !== tab)) return;
             wb.creator = _XLS_PERUSAHAAN.nama;
             wb.created = new Date();
             builder(wb, _xlsPeriodeAktif());

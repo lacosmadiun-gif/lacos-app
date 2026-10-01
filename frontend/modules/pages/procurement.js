@@ -14,7 +14,7 @@
           const PO_KATEGORI = {
             bahan_baku:     { label: 'Bahan Baku', color: 'var(--accent)', bg: 'rgba(59,130,246,.12)' },
             bahan_penolong: { label: 'Kimia & Penolong', color: '#a855f7', bg: 'rgba(168,85,247,.12)' },
-            subkon:         { label: 'Cetak Vendor', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
+            subkon:         { label: 'Cetak Vendor / Material', color: '#f59e0b', bg: 'rgba(245,158,11,.12)' },
             perlengkapan:   { label: 'Perlengkapan', color: '#10b981', bg: 'rgba(16,185,129,.12)' },
           };
 
@@ -580,7 +580,7 @@
               help: 'Bahan kimia, mata router, WD-40, pelumas (Akun COA 5-2003)',
             },
             subkon: {
-              help: 'Cetak & jasa vendor per-SPK (Akun COA 5-2004)',
+              help: 'Cetak vendor sebagai bahan baku/material (akun sumber 5-2004)',
             },
             perlengkapan: {
               help: 'Beban packing & kardus workshop (Akun COA 5-3003)',

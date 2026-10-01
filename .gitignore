@@ -57,4 +57,6 @@ supabase/local-only-migrations/20260614_seed_3months_operational.sql
 
 # Wrangler cache
 .wrangler/
+# State lokal agent absensi (log terakhir yang sudah terkirim)
+scripts/.attendance-agent-state.json
 mobile/src-capacitor/www/

@@ -262,7 +262,8 @@ Tabs: `transaksi | akun | rekap | pl | pl-orders | cashflow | neraca`
 - **`_userRole`**: `'cs' | 'design' | 'production' | 'admin'`
 - **`_userPermissions`**: array dari JWT payload. Cek via `hasPermission(perm)` — bukan langsung `_userRole ===`
 - **`_DEFAULT_PERMISSIONS`** dan **`resolveDefaultPermissionsClient`** harus selalu sinkron
-- CS default permissions: `dashboard, penjualan, timeline, timeline_cs_actions, pelanggan, keuangan, produk, calc, katalog, settings, absensi`
+- Fallback permission per role (token lama tanpa `permissions`) ada di `resolveDefaultPermissions` (Worker), `resolveDefaultPermissionsClient` (app-bootstrap.js), dan `_DEFAULT_PERMISSIONS` (app-runtime.js). CS: `dashboard, penjualan, timeline, timeline_cs_actions, pelanggan, produk, calc, katalog, tasks` — tanpa keuangan/settings/absensi. Izin nyata berasal dari tabel `roles.permissions`.
+- **HR, payroll, absensi memakai izin EKSAK** (`hrCaps`/`attendanceCaps` di `worker/modules/hr-common.js`): izin induk tidak memberi izin anak, nama role tidak pernah dipakai sebagai izin. Menu HR terbuka untuk semua user login sebagai self-service. Detail: `memory/project_hr_attendance_payroll.md`.
 - **`cs_direct`** key di `ORDER_NEXT_MAP` (`order-workflow.js`): shortcut workflow untuk order `order_type: 'direct'` — draft → confirmed → done (skip design/production)
 - `_ordRoleKey` di `renderOrdModal` dan `rTimeline`: `(_userRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _userRole`
 

@@ -40,7 +40,9 @@
             { perm: 'marketing',   page: 'blog' },
             { perm: 'marketing',   page: 'portfolio' },
             { perm: 'absensi',     page: 'absensi' },
-            { perm: 'hr',          page: 'hr' },
+            // HR terbuka untuk semua akun: tanpa izin HR, halamannya menjadi
+            // portal karyawan (cuti, SPKL, kasbon, slip gaji milik sendiri).
+            { perm: 'self_service', page: 'hr' },
             { perm: 'settings',    page: 'settings' },
             { perm: 'user_manager',page: 'user-manager' },
             { perm: 'template',    page: 'template' },

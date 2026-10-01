@@ -277,34 +277,23 @@
             {
               cat: 'HR & Kepegawaian (SDM)',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+              // Datar, bukan pohon: setiap izin bisa diberikan sendiri-sendiri.
+              // Dengan pohon lama, "Lihat Absensi Diri" tidak bisa dicentang
+              // tanpa ikut mencentang "Kelola Absensi Karyawan", dan preset role
+              // yang hanya berisi absensi:view kehilangan kuncinya saat disimpan.
+              // Cuti, lembur, kasbon, dan slip MILIK SENDIRI tidak butuh izin —
+              // halaman HR terbuka untuk semua akun, datanya dibatasi di Worker.
               items: [
-                {
-                  key: 'absensi:view',
-                  label: 'Lihat Absensi Diri',
-                  children: [
-                    {
-                      key: 'absensi:manage_all',
-                      label: 'Kelola Absensi Karyawan',
-                      children: [
-                        { key: 'absensi:edit_clock', label: 'Edit Jam Masuk / Pulang Karyawan' },
-                      ]
-                    },
-                    { key: 'absensi:view_payroll', label: 'Lihat Rekap Gaji & Insentif' },
-                  ]
-                },
-                {
-                  key: 'hr:view',
-                  label: 'Lihat Dashboard & Modul HR',
-                  children: [
-                    { key: 'hr:employee_manage', label: 'Kelola Master Data & Kontrak Karyawan' },
-                    { key: 'hr:payroll_view', label: 'Lihat Rekap Gaji Bulanan' },
-                    { key: 'hr:payroll_process', label: 'Hitung & Kunci Gaji Bulanan' },
-                    { key: 'hr:leave_manage', label: 'Approve / Reject Cuti & Izin' },
-                    { key: 'hr:overtime_manage', label: 'Approve SPKL Lembur' },
-                    { key: 'hr:loan_manage', label: 'Kelola Kasbon & Pinjaman Karyawan' },
-                    { key: 'hr:kpi_view', label: 'Lihat Rapor Kinerja & KPI Tim' },
-                  ]
-                },
+                { key: 'absensi:view', label: 'Lihat Absensi Diri Sendiri' },
+                { key: 'absensi:manage_all', label: 'Kelola Absensi Semua Karyawan (import, mapping, koreksi, kalender)' },
+                { key: 'absensi:edit_clock', label: 'Isi Jam Masuk / Pulang saat Koreksi Absensi' },
+                { key: 'hr:view', label: 'Lihat Modul HR (tanpa gaji, KTP, rekening)' },
+                { key: 'hr:employee_manage', label: 'Kelola Data Karyawan (termasuk gaji, KTP, rekening)' },
+                { key: 'hr:payroll_view', label: 'Lihat Payroll & Slip Gaji Semua Karyawan' },
+                { key: 'hr:payroll_process', label: 'Hitung, Kunci & Bayar Gaji (termasuk kebijakan potongan)' },
+                { key: 'hr:leave_manage', label: 'Setujui / Tolak Cuti & Izin' },
+                { key: 'hr:overtime_manage', label: 'Setujui / Tolak SPKL Lembur' },
+                { key: 'hr:loan_manage', label: 'Cairkan & Kelola Kasbon Karyawan' },
               ]
             },
             {

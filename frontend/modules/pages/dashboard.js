@@ -1,6 +1,6 @@
           // ── DASHBOARD ──
           // Period finance dikunci ke bulan ini — picker Bulan Ini/Lalu/30 Hari dihapus
-          // karena tiap ganti period nembak /finance/pl + /finance/cashflow (2 query
+          // karena tiap ganti period nembak screening + /finance/cashflow (2 query
           // berat) ke Supabase gratisan. Cukup 1x fetch bulan ini saat dashboard dibuka.
           const _dashPeriod = 'this_month';
 
@@ -100,7 +100,7 @@
             'attn-noprice': { col: 6, row: 3 }, 'stats-summary': { col: 6, row: 3 },
           };
           const DASH_BLOCK_LABELS = {
-            'kpi-1': 'Order Aktif', 'kpi-2': 'Omzet', 'kpi-3': 'Laba Bersih',
+            'kpi-1': 'Order Aktif', 'kpi-2': 'Omzet', 'kpi-3': 'Neto Tanpa HPP',
             'health-hutang': 'Hutang Belum Lunas', 'health-piutang': 'Piutang Outstanding', 'health-overdue': 'Deadline Terlewat',
             'chart-trend': 'Trend Revenue/Order', 'chart-pipeline': 'Order Pipeline',
             'chart-intake': 'Order Masuk vs Selesai', 'chart-piutang-aging': 'Piutang Aging', 'chart-cashflow': 'Cashflow Masuk/Keluar',
@@ -777,7 +777,7 @@
               setDashHtml('d-kpi-2-label', 'Omzet <span id="d-omzet-period-lbl">Bulan Ini</span>');
               setDashText('d-omzet', '—');
               setDashText('d-omzet-sub', 'memuat...');
-              setDashText('d-kpi-3-label', 'Laba Bersih');
+              setDashText('d-kpi-3-label', 'Neto Tanpa HPP');
               setDashText('d-laba', '—');
               setDashText('d-laba-sub', 'memuat...');
               document.getElementById('d-kpi-2-card')?.setAttribute('onclick', "go('keuangan')");
@@ -1294,7 +1294,7 @@
               // butuh titik per-hari beneran (dulu ke-default bulanan dari worker, makanya
               // sumbu-x cuma nunjukin 2 titik "Juni 2026"/"Juli 2026" walau judulnya 30 hari).
               const [plRes, cfRes] = await Promise.all([
-                api('GET', `/finance/pl?from=${from}&to=${to}`),
+                api('GET', `/finance/sales-expenses?from=${from}&to=${to}`),
                 api('GET', `/finance/cashflow?from=${cfFrom}&to=${today}&granularity=day`),
               ]);
 
@@ -1311,14 +1311,14 @@
               if (elOmzet) elOmzet.textContent = idrK(pendapatan);
               if (elOmzetSub) elOmzetSub.textContent = periodLabel;
               if (elLaba) {
-                elLaba.textContent = idrK(Math.abs(laba));
+                elLaba.textContent = idrK(laba);
                 elLaba.style.color = laba >= 0 ? 'var(--success-bright)' : 'var(--danger-soft)';
               }
-              if (elLabaSub) elLabaSub.textContent = laba >= 0 ? 'bulan ini' : 'rugi bersih';
+              if (elLabaSub) elLabaSub.textContent = 'penjualan - expenses; tanpa HPP';
               if (elLabaBadge && laba !== 0) {
                 elLabaBadge.innerHTML = `<span class="kpi-badge" style="background:${laba>=0?'var(--success-dim)':'var(--danger-dim)'};color:${laba>=0?'var(--success-bright)':'var(--danger-soft)'}">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="${laba>=0?'18 15 12 9 6 15':'6 9 12 15 18 9'}"/></svg>
-                  ${laba>=0?'laba':'rugi'} bersih
+                  neto ${laba>=0?'positif':'negatif'}
                 </span>`;
               }
               if (elProgWrap && pendapatan > 0) {

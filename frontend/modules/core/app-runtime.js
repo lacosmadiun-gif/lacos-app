@@ -77,10 +77,14 @@
             'pelanggan:manage': 'pelanggan:view',
             'pelanggan:export': 'pelanggan:view',
             'pelanggan:piutang_aging': 'pelanggan:view',
+            // Absensi & HR tidak berjenjang: setiap kunci langsung di bawah
+            // modulnya. Dengan jenjang lama, "lihat absensi diri" ikut memberi
+            // "kelola absensi semua orang" dan "lihat rekap gaji" ikut memberi
+            // "kunci & bayar gaji". Wajib sinkron dengan worker/index.js.
             'absensi:view': 'absensi',
-            'absensi:manage_all': 'absensi:view',
-            'absensi:view_payroll': 'absensi:view',
-            'absensi:edit_clock': 'absensi:manage_all',
+            'absensi:manage_all': 'absensi',
+            'absensi:view_payroll': 'absensi',
+            'absensi:edit_clock': 'absensi',
             'user_manager:manage': 'user_manager',
             'user_manager:roles': 'user_manager:manage',
             'settings:manage': 'settings',
@@ -104,17 +108,20 @@
             'leads': 'marketing',
             'leads:view': 'marketing',
             'hr:view': 'hr',
-            'hr:employee_manage': 'hr:view',
-            'hr:payroll_view': 'hr:view',
-            'hr:payroll_process': 'hr:payroll_view',
-            'hr:leave_manage': 'hr:view',
-            'hr:overtime_manage': 'hr:view',
-            'hr:loan_manage': 'hr:view',
-            'hr:kpi_view': 'hr:view',
+            'hr:employee_manage': 'hr',
+            'hr:payroll_view': 'hr',
+            'hr:payroll_process': 'hr',
+            'hr:leave_manage': 'hr',
+            'hr:overtime_manage': 'hr',
+            'hr:loan_manage': 'hr',
+            'hr:kpi_view': 'hr',
           };
 
           function hasPermission(perm) {
             if (!_userPermissions || !Array.isArray(_userPermissions)) return false;
+            // Halaman self-service (HR: cuti, lembur, kasbon, slip milik sendiri)
+            // terbuka untuk setiap akun yang login; datanya dibatasi di Worker.
+            if (perm === 'self_service') return true;
             if (_userPermissions.includes('all')) return true;
             if (_userPermissions.includes(perm)) return true;
 
@@ -238,7 +245,13 @@
               info:    `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`,
             };
             const icon = icons[type] || icons.info;
-            el.innerHTML = `${icon}<span>${msg}</span>`;
+            // Pesan dipasang sebagai TEKS. Isinya sering berasal dari server
+            // (pesan error, warning payroll berisi nama karyawan dari file XLS),
+            // jadi innerHTML di sini adalah celah XSS.
+            el.innerHTML = icon;
+            const textEl = document.createElement('span');
+            textEl.textContent = msg == null ? '' : String(msg);
+            el.appendChild(textEl);
             c.appendChild(el);
             setTimeout(() => {
               el.style.opacity = '0';

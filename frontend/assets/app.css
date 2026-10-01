@@ -7736,7 +7736,8 @@
   font-size: var(--fs-10);
   font-weight: 700;
   color: var(--danger);
-  background: var(--danger-soft);
+  /* --danger-soft adalah warna teks merah muda, bukan latar */
+  background: var(--danger-dim);
   padding: 1px var(--space-6);
   border-radius: var(--r2);
   margin-top: var(--space-2);
@@ -7826,8 +7827,15 @@
   gap: var(--space-10);
 }
 
-.hr-jurnal-ok   { font-size: var(--fs-11); color: var(--success); }
-.hr-jurnal-none { font-size: var(--fs-11); color: var(--danger); font-weight: 600; }
+.hr-jurnal-ok,
+.hr-jurnal-none {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--fs-11);
+}
+.hr-jurnal-ok   { color: var(--success); }
+.hr-jurnal-none { color: var(--danger); font-weight: 600; }
 
 @media (min-width: 768px) {
   .hr-pay-head {
@@ -8100,6 +8108,7 @@
 
 .hr-foot {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-8);
   justify-content: flex-end;
   margin-top: var(--space-18);
@@ -8130,7 +8139,7 @@
 .hr-warn {
   border: 1px solid var(--danger);
   border-radius: var(--r-sm);
-  background: var(--danger-soft);
+  background: var(--danger-dim);
   padding: var(--space-10) var(--space-12);
   margin-bottom: var(--space-12);
 }
@@ -8170,6 +8179,186 @@
   max-height: 320px;
   overflow-y: auto;
   margin-bottom: var(--space-14);
+}
+
+/* ── 9. Tambahan audit HR 30 Sep 2026 ──────────────────────────────────────
+   Mobile-first seperti bagian lain file ini: base = HP, min-width untuk naik. */
+
+/* Lima tab tidak muat di layar 360px — digeser, bukan dipotong */
+#hr-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#hr-tabs::-webkit-scrollbar { display: none; }
+
+.hr-ico {
+  flex-shrink: 0;
+  vertical-align: -2px;
+}
+.hr-kpi-lbl .hr-ico { color: var(--text3); }
+
+.hr-kpi-unit {
+  font-size: var(--fs-13);
+  font-weight: 400;
+  color: var(--text3);
+}
+
+/* Tombol yang sedang menunggu respons server */
+.btn.hr-busy {
+  opacity: .6;
+  cursor: progress;
+}
+
+/* Badge status. Dulu warnanya inline dengan token --success-soft /
+   --accent2-soft yang tidak pernah didefinisikan. */
+.badge.hr-badge-ok     { color: var(--success); background: transparent; border: 1px solid color-mix(in srgb, var(--success) 20%, transparent); }
+.badge.hr-badge-warn   { color: var(--accent2); background: transparent; border: 1px solid color-mix(in srgb, var(--accent2) 20%, transparent); }
+.badge.hr-badge-danger { color: var(--danger);  background: transparent; border: 1px solid color-mix(in srgb, var(--danger) 20%, transparent); }
+.badge.hr-badge-mut    { color: var(--text3);   background: var(--bg2);   border: 1px solid var(--border); }
+
+.hr-cell-pos { color: var(--success); }
+
+.hr-exit-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-10);
+  font-weight: 700;
+  color: var(--text3);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 1px var(--space-6);
+  border-radius: var(--r2);
+  margin-top: var(--space-2);
+}
+
+/* Kartu periode payroll */
+.hr-pay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  justify-content: flex-end;
+}
+.hr-pay-notes {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.hr-pay-head-static { cursor: default; }
+.hr-pay-body.hr-pay-body-single { grid-template-columns: 1fr; }
+
+/* Slip */
+.hr-slip-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-6);
+  flex-shrink: 0;
+}
+.hr-slip-notes {
+  margin: 0;
+  padding: var(--space-8) var(--space-14) var(--space-8) var(--space-24);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-10-5);
+  color: var(--text3);
+}
+
+/* Form: field terkunci (profil sendiri), tombol kosongkan tanggal, rentang cepat */
+.hr-locked {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-10);
+  border: 1px dashed var(--border2);
+  border-radius: var(--r-sm);
+  background: var(--bg2);
+  color: var(--text2);
+  font-size: var(--fs-12);
+}
+.hr-clear-btn { margin-top: var(--space-4); }
+.hr-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-12);
+}
+
+/* Profil Saya */
+.hr-profile { padding: var(--space-14); }
+.hr-profile-grid {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-bottom: var(--space-12);
+}
+.hr-dl-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-12);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-12);
+}
+.hr-dl-row:last-child { border-bottom: 0; }
+.hr-dl-k { color: var(--text3); }
+.hr-dl-v {
+  font-weight: 600;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Riwayat perubahan karyawan */
+.hr-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.hr-history-item {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: var(--space-8) var(--space-12);
+}
+.hr-history-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--fs-12);
+}
+.hr-history-meta span {
+  color: var(--text3);
+  font-size: var(--fs-10-5);
+}
+.hr-history-diff {
+  margin: var(--space-6) 0 0;
+  padding-left: var(--space-18);
+  font-size: var(--fs-11);
+  color: var(--text2);
+}
+.hr-history-k { color: var(--text3); }
+
+@media (min-width: 560.02px) {
+  .hr-history-meta {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+}
+
+/* Kartu HP (.mcard di _core): warna garis kiri mengikuti status */
+.mcard.hr-acc-ok     { --mcard-accent: var(--success); }
+.mcard.hr-acc-warn   { --mcard-accent: var(--accent2); }
+.mcard.hr-acc-danger { --mcard-accent: var(--danger); }
+.hr-mcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+}
+.hr-mcard-note {
+  font-size: var(--fs-11);
+  color: var(--text2);
+  margin-top: var(--space-4);
 }
 /* ── MODUL ABSENSI (ATTENDANCE) ───────────────────────────────────────────
    Mobile-first: aturan dasar untuk viewport tersempit (HP), lalu diperlebar
@@ -8647,6 +8836,46 @@
 .att-modal-lg {
   max-width: 560px;
 }
+
+/* ── Tambahan audit HR 30 Sep 2026 ─────────────────────────────────────── */
+
+/* Tab & tombol pengelolaan disembunyikan per izin lewat atribut `hidden`.
+   Tanpa aturan ini `display` dari .btn / .ord-tab mengalahkan [hidden]
+   bawaan browser. Spesifisitas id cukup — tidak perlu !important. */
+#page-absensi [hidden] { display: none; }
+
+.att-status-dot.pending { background: var(--warning); }
+.att-status-dot.blocked { background: var(--danger); }
+
+.att-badge-danger {
+  color: var(--danger);
+  border-color: rgba(232, 41, 58, 0.3);
+  background: var(--danger-dim);
+}
+
+.att-badge-mut {
+  color: var(--text3);
+  border-color: var(--border);
+  background: var(--bg2);
+}
+
+.att-dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: flex-end;
+}
+
+.att-map-backfill { margin-top: var(--space-4); }
+
+.att-spin {
+  vertical-align: middle;
+  margin-right: var(--space-8);
+}
+
+.att-num-ok   { color: var(--success); }
+.att-num-warn { color: var(--warning); }
+.att-strong   { color: var(--text); }
 /* ══════════════════════════════════════════════════════════════
    INVENTARIS ALAT & MESIN (TOOLS & EQUIPMENT)
    Mobile-first modular stylesheet for tools catalog, loans, and maintenances.

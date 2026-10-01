@@ -1,6 +1,7 @@
           // ── KEUANGAN CORE ─────────────────────────────────────────────────────────
           let _finTab = 'transaksi';
           let _finData = null;
+          let _finSummaryRequest = 0;
 
           function _legacyInitFinPeriod() {
             const now = new Date();
@@ -124,13 +125,15 @@
           }
 
           async function rKeuSummary(from, to) {
+            const requestId = ++_finSummaryRequest;
             initFinPeriod();
             const f = from || document.getElementById('fin-from')?.value;
             const t = to || document.getElementById('fin-to')?.value;
             const periodEl = document.getElementById('keu-sum-period');
             if (periodEl) periodEl.textContent = _keuDateRangeLabel(f, t);
             try {
-              const d = await api('GET', `/finance/pl?from=${f}&to=${t}`);
+              const d = await api('GET', `/finance/sales-expenses?from=${f}&to=${t}`);
+              if (requestId !== _finSummaryRequest) return;
               const masuk = Number(d.pendapatan || 0);
               const keluar = Number(d.totalBeban ?? d.bebanTotal ?? 0);
               const net = Number(d.labaBersih ?? (masuk - keluar));
@@ -143,7 +146,13 @@
                 netEl.textContent = idrK(net);
                 netEl.style.color = net < 0 ? 'var(--danger-soft)' : 'var(--info)';
               }
-            } catch { }
+            } catch {
+              if (requestId !== _finSummaryRequest) return;
+              ['keu-sum-in', 'keu-sum-out', 'keu-sum-net'].forEach(id => {
+                const element = document.getElementById(id);
+                if (element) element.textContent = '-';
+              });
+            }
           }
 
           function rKeuSummaryAkun() {
@@ -206,7 +215,7 @@
             } else if (view === 'coa') {
               loadCoa();
             } else {
-              const activeLapTab = document.querySelector('#laporan-tabs .laporan-tab.on')?.dataset.tab || 'pl';
+              const activeLapTab = document.querySelector('#laporan-tabs .laporan-tab.on')?.dataset.tab || 'sales-expenses';
               switchLaporanTab(activeLapTab, document.querySelector(`#laporan-tabs .laporan-tab[data-tab="${activeLapTab}"]`));
               if (!ACCOUNTS.length) loadAkun().then(rKeuSummaryAkun).catch(() => {});
               rKeuSummary(from, to);
@@ -223,7 +232,7 @@
 
           function switchLaporanTab(tab, btn) {
             _keuView = 'laporan';
-            _finTab = tab || 'pl';
+            _finTab = tab || 'sales-expenses';
             _finData = null;
             document.querySelectorAll('#laporan-tabs .laporan-tab').forEach(b => {
               b.classList.toggle('on', b.dataset.tab === _finTab);
@@ -268,7 +277,10 @@
             if (!body) return;
             body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3)">Memuat data...</div>';
             try {
-              if (_finTab === 'pl') {
+              if (_finTab === 'sales-expenses') {
+                _finData = await api('GET', `/finance/sales-expenses?from=${from}&to=${to}`);
+              }
+              else if (_finTab === 'pl') {
                 _finData = await api('GET', `/finance/pl?from=${from}&to=${to}`);
                 if (_plMode === 'bulanan') await loadFinPLAggregate(from, to);
               }
@@ -314,7 +326,8 @@
           function rKeuangan() {
             const body = document.getElementById('laporan-body');
             if (!body) return;
-            if (_finTab === 'pl') { if (_finData) body.innerHTML = rFinPL(_finData); }
+            if (_finTab === 'sales-expenses') { if (_finData) body.innerHTML = rFinSalesExpenses(_finData); }
+            else if (_finTab === 'pl') { if (_finData) body.innerHTML = rFinPL(_finData); }
             else if (_finTab === 'pl-orders') { if (_finData) body.innerHTML = rFinPLOrders(_finData); }
             else if (_finTab === 'cashflow') { if (_finData) body.innerHTML = rFinCashFlow(_finData); }
             else if (_finTab === 'neraca') { if (_finData) body.innerHTML = rFinNeraca(_finData); }

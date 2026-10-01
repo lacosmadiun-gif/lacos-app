@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20260926-attendance-payroll-policy';
+  globalScope.APP_MODULE_VERSION = '20260930-hr-audit-gaps';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -109,6 +109,7 @@
       'pages/finance-inventory-reconciliation.js',
       'pages/finance-pendapatan-kategori.js',
       'pages/finance-export-excel.js',
+      'pages/finance-sales-expenses.js',
       'pages/finance-keuangan.js',
       'pages/finance-jurnal-coa.js',
       'pages/finance-laporan.js',
