@@ -205,7 +205,7 @@
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="/assets/css/main.css?v=9">
+  <link rel="stylesheet" href="/assets/css/main.css?v=10">
 </head>
 
 <body>
@@ -699,7 +699,7 @@
     </div>
   </footer>
 
-  <script src="/assets/js/main.js?v=8"></script>
+  <script src="/assets/js/main.js?v=10"></script>
   <script>
     // =============================================================================
     // NAVIGATION
@@ -1069,44 +1069,6 @@
         showWaConfirm(name, wa, brief);
       }
     }
-
-    // =============================================================================
-    // LIGHTBOX (MULTI-IMAGE)
-    // =============================================================================
-    function openPfGallery(id) {
-      const imgs = window._pfGalleries?.[id];
-      if (!imgs || !imgs.length) return;
-      _lbImgs = imgs; _lbIdx = 0; lbShow();
-    }
-    function lbShow() {
-      const url = _lbImgs[_lbIdx];
-      const imgEl = document.getElementById('lightbox-img');
-      const vidEl = document.getElementById('lightbox-vid');
-      if (isVidUrl(url)) {
-        imgEl.style.display = 'none';
-        vidEl.src = url; vidEl.style.display = 'block'; vidEl.play().catch(() => { });
-      } else {
-        vidEl.pause(); vidEl.src = ''; vidEl.style.display = 'none';
-        imgEl.src = url; imgEl.style.display = 'block';
-      }
-      document.getElementById('lb-counter').textContent = _lbImgs.length > 1 ? `${_lbIdx + 1} / ${_lbImgs.length}` : '';
-      document.getElementById('lb-prev').classList.toggle('hidden', _lbIdx === 0);
-      document.getElementById('lb-next').classList.toggle('hidden', _lbIdx === _lbImgs.length - 1);
-      document.getElementById('lightbox').classList.add('active');
-    }
-    function lbNav(dir) { _lbIdx = Math.max(0, Math.min(_lbImgs.length - 1, _lbIdx + dir)); lbShow(); }
-    function closeLightbox() {
-      const vidEl = document.getElementById('lightbox-vid');
-      vidEl.pause(); vidEl.src = '';
-      document.getElementById('lightbox').classList.remove('active');
-      _lbImgs = []; _lbIdx = 0;
-    }
-    document.addEventListener('keydown', e => {
-      if (!document.getElementById('lightbox').classList.contains('active')) return;
-      if (e.key === 'ArrowLeft') lbNav(-1);
-      if (e.key === 'ArrowRight') lbNav(1);
-      if (e.key === 'Escape') closeLightbox();
-    });
 
     // =============================================================================
     // SHOP — Load & Functionality
@@ -3680,7 +3642,7 @@
     loadMedia();
     loadCatalog();
     initReveal();
-    // Reviews scroll: ditangani initReviewsScroll() di main.js?v=8 (dipanggil saat DOMContentLoaded)
+    // Reviews scroll: ditangani initReviewsScroll() di main.js?v=10 (dipanggil saat DOMContentLoaded)
   </script>
 
   <!-- Toast container -->
