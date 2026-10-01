@@ -1,6 +1,7 @@
           // ── PORTFOLIO CMS ──
           let PORTFOLIO = [], _portfolioFilter = '', _portfolioEditId = null;
           let _pfBrandSlugs = new Set(), _pfHighlightedBrands = new Set();
+          let _portfolioBrandLogos = [];
 
           async function loadPortfolio() {
             document.getElementById('portfolio-grid').innerHTML = '<div style="font-size:12px;color:var(--text3)">Memuat...</div>';
@@ -164,10 +165,13 @@
             // brand state
             _pfBrandSlugs = new Set(Array.isArray(p?.brand_slugs) ? p.brand_slugs : []);
             _pfHighlightedBrands = new Set(Array.isArray(p?.highlighted_brands) ? p.highlighted_brands : []);
-            // lazy-load brand logos if empty
-            if (!_brandLogos.length) {
-              try { const d = await api('GET', '/brand-logos'); _brandLogos = Array.isArray(d) ? d : []; } catch {}
-            }
+            // Portfolio is lazy-loaded independently from the Media page, so it
+            // must not rely on `_brandLogos` declared by pages/brand-logos.js.
+            // Refresh on every open so edits made in Media are reflected here.
+            try {
+              const d = await api('GET', '/brand-logos');
+              _portfolioBrandLogos = Array.isArray(d) ? d : [];
+            } catch {}
             rPortfolioBrandPicker();
             oModal('mo-portfolio');
           }
@@ -175,11 +179,11 @@
           function rPortfolioBrandPicker() {
             const wrap = document.getElementById('portfolio-brand-picker');
             if (!wrap) return;
-            if (!_brandLogos.length) {
+            if (!_portfolioBrandLogos.length) {
               wrap.innerHTML = '<span style="font-size:12px;color:var(--text3)">Belum ada brand logo. Tambahkan di Media → Website Config.</span>';
               return;
             }
-            wrap.innerHTML = _brandLogos.map(b => {
+            wrap.innerHTML = _portfolioBrandLogos.map(b => {
               const slug = b.portfolio_slug || b.id;
               const sel = _pfBrandSlugs.has(slug);
               const lit = _pfHighlightedBrands.has(slug);
