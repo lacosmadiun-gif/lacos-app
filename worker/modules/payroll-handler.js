@@ -36,6 +36,18 @@ import {
 
 const LOCK_STALE_MS = 5 * 60 * 1000;
 
+/** Jumlah baris dari header Content-Range (Prefer: count=exact), fallback panjang data */
+function countFromRange(res) {
+  const range = typeof res?.headers?.get === 'function' ? res.headers.get('content-range') : null;
+  const total = range && range.includes('/') ? Number(range.split('/')[1]) : NaN;
+  return Number.isFinite(total) ? total : asArray(res?.data).length;
+}
+
+/** Field internal hasil compute yang tidak boleh keluar ke respons */
+function publicItem({ _loan_plan, _leave_quota_days, _tracked, _piece_work_ids, ...rest }) {
+  return rest;
+}
+
 const ITEM_COLUMNS = [
   'id', 'payroll_id', 'employee_id', 'user_id', 'nama', 'basic_salary', 'allowance',
   'overtime_hours', 'overtime_pay', 'spk_incentives', 'attendance_deduction', 'absence_deduction',
@@ -97,9 +109,19 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       sbFetchAll(sbFetch, env, '/attendance_device_users?employee_id=not.is.null&select=employee_id&order=id.asc'),
       sbFetch(env, `/payrolls?period_start=lte.${to}&period_end=gte.${from}&select=id,status,pay_cycle,period_start,period_end,payroll_items(employee_id)&order=period_start.asc`),
     ]);
-    for (const r of [empRes, loanRes, otRes, leaveRes, logRes, adjRes, calRes, mapRes]) {
+    // Borongan: yang disetujui & belum dimiliki payroll lain (payroll ini boleh —
+    // preview periode yang sudah final memakai pekerjaan miliknya sendiri).
+    const ownerFilter = excludePayrollId
+      ? `or=(payroll_id.is.null,payroll_id.eq.${excludePayrollId})`
+      : 'payroll_id=is.null';
+    const [pieceRes, pendingPieceRes] = await Promise.all([
+      sbFetchAll(sbFetch, env, `/hr_piece_works?status=eq.approved&work_date=lte.${to}&${ownerFilter}&select=id,employee_id,work_date,pekerjaan,satuan,qty,tarif,total,status,order_id&order=work_date.asc,id.asc`),
+      sbFetch(env, `/hr_piece_works?status=eq.pending&work_date=lte.${to}&select=id`, { headers: { Prefer: 'count=exact' } }),
+    ]);
+    for (const r of [empRes, loanRes, otRes, leaveRes, logRes, adjRes, calRes, mapRes, pieceRes]) {
       if (!r.ok) throw fail(r.error || 'Gagal memuat data payroll');
     }
+    if (!pendingPieceRes.ok) throw fail('Gagal memeriksa pekerjaan borongan yang menunggu persetujuan');
     if (!overlapRes.ok) throw fail('Gagal memeriksa payroll yang periodenya beririsan');
     if (settings.fallback) throw fail('Gagal membaca parameter payroll');
 
@@ -136,6 +158,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       overlapping: asArray(overlapRes.data).filter(p => p.id !== excludePayrollId),
       restoredQuota,
       restoredLoan,
+      pieceWorks: pieceRes.data,
+      pendingPieceWorks: countFromRange(pendingPieceRes),
     };
   }
 
@@ -267,7 +291,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
           expected_workdays: workdays,
           overtime_rate: settings.overtimeRate,
           max_deduction_pct: settings.maxDeductionPct,
-          items: items.map(({ _loan_plan, _leave_quota_days, _tracked, ...rest }) => rest),
+          items: items.map(publicItem),
           warnings,
         }, origin);
       } catch (e) {
@@ -366,6 +390,19 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
           }
         }
 
+        // Pekerjaan borongan ditandai milik payroll ini — atomik. Jumlah yang
+        // berbeda = ada yang dicabut/diambil payroll lain di tengah proses;
+        // angka slip sudah tidak cocok, jadi finalisasi dibatalkan.
+        const pieceIds = items.flatMap(it => it._piece_work_ids || []);
+        if (pieceIds.length) {
+          const claimed = Number(await sbRpc(sbFetch, env, 'hr_payroll_claim_piece_works', {
+            p_payroll_id: header.id, p_work_ids: pieceIds,
+          })) || 0;
+          if (claimed !== pieceIds.length) {
+            throw fail(`Pekerjaan borongan berubah saat diproses (${claimed} dari ${pieceIds.length} tertandai) — hitung ulang lalu finalisasi lagi`, 409);
+          }
+        }
+
         const total = items.reduce((s, it) => s + it.net_salary, 0);
         const lines = payrollAccrualLines(items, period);
         if (lines.length) {
@@ -406,7 +443,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
 
         return respond({
           payroll: asArray(fin.data)[0],
-          items: items.map(({ _loan_plan, _leave_quota_days, _tracked, attendance_details, ...rest }) => rest),
+          items: items.map(it => { const { attendance_details, ...rest } = publicItem(it); return rest; }),
           journal_entry_id: jeId,
           warnings,
         }, 201, origin);

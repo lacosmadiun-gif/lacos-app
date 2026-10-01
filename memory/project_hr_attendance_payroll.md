@@ -12,7 +12,8 @@ utama: `worker/modules/{hr-common,hr-handler,payroll-handler,payroll-compute,pay
   Izin induk TIDAK memberi izin anak. `CHILD_IMPLIES_PARENT` untuk `hr:*` / `absensi:*` hanya memetakan ke modul polos (supaya menu tampil).
 - Kunci: `absensi:view` (absensi diri), `absensi:manage_all`, `absensi:edit_clock` (⇒ manage),
   `hr:view`, `hr:employee_manage` (⇒ view, satu-satunya yang melihat KTP/alamat/rekening/gaji),
-  `hr:payroll_view`, `hr:payroll_process` (⇒ payroll_view), `hr:leave_manage`, `hr:overtime_manage`, `hr:loan_manage`.
+  `hr:payroll_view`, `hr:payroll_process` (⇒ payroll_view), `hr:leave_manage`, `hr:overtime_manage`, `hr:loan_manage`,
+  `hr:piece_manage` (borongan).
 - Nama role BUKAN izin. Bypass `user.role === 'cs'` dihapus; migrasi `20260930100100` memberi role `cs` izin `absensi:manage_all` secara eksplisit.
 - Menu HR terbuka untuk semua user login (`self_service`). Tanpa izin HR, user hanya melihat profil, slip, cuti, SPKL, dan kasbon miliknya.
 - Pengelola dengan izin selain `employee_manage` melihat direktori nama tanpa data sensitif.
@@ -53,6 +54,22 @@ Perubahan yang menggerakkan uang/kuota tercatat di `hr_audit_log` (tab Riwayat d
   Lembur dibatasi per hari kerja (PP 35/2021). Keduanya kerangka hukum — konfirmasi ke Disnaker.
 - Mingguan: gaji dan cicilan kasbon bulanan diprorata per hari kerja.
 - Cek tutup buku (`findClosedPeriod`) fail-closed: gagal membaca = aksi ditolak.
+
+## Tenaga borongan (migrasi `20261001100000_hr_borongan`)
+
+- `employee_profiles.pay_basis`: `salary` (default) atau `piece`. Pekerja `piece` tidak memakai gaji pokok/tunjangan
+  dan tidak kena potongan/reward kehadiran; upahnya = borongan disetujui + lembur. Tanpa pekerjaan di periode itu = tanpa slip.
+  Pekerja `salary` boleh punya borongan; nilainya ditambahkan ke gaji.
+- `hr_piece_rates` = katalog tarif (nama, satuan, tarif). Tarif DISALIN ke tiap catatan; mengubah katalog tidak mengubah catatan lama.
+- `hr_piece_works` = catatan pekerjaan (karyawan, tanggal, order opsional, volume, satuan, tarif, total = round(qty × tarif) dihitung server).
+  Status `pending → approved | rejected`; `approved → rejected` = cabut persetujuan.
+- Masuk payroll sebagai `payroll_items.spk_incentives` ("Upah Borongan" di slip, rincian per pekerjaan di `notes` dan `attendance_details.piece_works`).
+  Finalisasi mengambil SEMUA pekerjaan disetujui yang `payroll_id` kosong dengan `work_date ≤ akhir periode` (termasuk susulan),
+  lalu menandainya lewat RPC `hr_payroll_claim_piece_works` (jumlah tidak cocok → 409 + rollback).
+  `hr_payroll_restore_deductions` melepas tandanya (finalisasi ulang / hapus payroll).
+- Izin `hr:piece_manage`: catat untuk siapa pun, setujui/tolak, kelola katalog. Karyawan tanpa izin bisa melaporkan pekerjaannya sendiri (pending).
+  Pengelola tidak bisa menyetujui borongan miliknya sendiri. Yang sudah dibayar tidak bisa diubah/dicabut.
+- Pajak (PPh 21 bukan pegawai) sengaja tidak dihitung (keputusan pemilik, 1 Okt 2026). Biaya borongan masuk beban gaji 5-4001, belum ke HPP per order.
 
 ## Belum diimplementasikan
 

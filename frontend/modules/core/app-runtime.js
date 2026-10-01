@@ -114,6 +114,7 @@
             'hr:leave_manage': 'hr',
             'hr:overtime_manage': 'hr',
             'hr:loan_manage': 'hr',
+            'hr:piece_manage': 'hr',
             'hr:kpi_view': 'hr',
           };
 

@@ -16,6 +16,15 @@
  *   - Batas total potongan per pembayaran (default 50% — PP 36/2021 ps. 65,
  *     cek ulang ke Disnaker). Denda telat didahulukan; kelebihannya dibebaskan.
  *     Cicilan kasbon yang tidak muat ditunda ke periode berikutnya.
+ *
+ * Tenaga borongan (migrasi 20261001100000):
+ *   - Pekerjaan borongan yang DISETUJUI dan belum masuk payroll mana pun,
+ *     bertanggal s/d akhir periode, masuk sebagai `spk_incentives` — termasuk
+ *     susulan dari periode lalu. Yang sudah ditandai payroll lain tidak ikut.
+ *   - pay_basis 'piece': tanpa gaji pokok/tunjangan, tanpa potongan maupun
+ *     reward kehadiran. Upahnya = borongan + lembur yang disetujui. Pekerja
+ *     borongan tanpa pekerjaan di periode itu tidak dibuatkan slip.
+ *   - pay_basis 'salary': borongan menambah gaji (ikut basis batas potongan).
  */
 
 import {
@@ -38,6 +47,17 @@ function formatIdr(n) {
   return `Rp${rupiah(n).toLocaleString('id-ID')}`;
 }
 
+/** Angka volume tanpa nol berlebih: 12, 12.5, 0.25 */
+function formatQty(n) {
+  return String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ',');
+}
+
+export const MAX_PIECE_NOTE_LINES = 20;
+
+export function isPieceWorker(emp) {
+  return emp?.pay_basis === 'piece';
+}
+
 export function computePayrollItems({
   period,
   settings,
@@ -53,9 +73,24 @@ export function computePayrollItems({
   today,
   restoredQuota = new Map(),
   restoredLoan = new Map(),
+  pieceWorks = [],
+  pendingPieceWorks = 0,
 }) {
   const { period_start: from, period_end: to, pay_cycle: cycle } = period;
   const warnings = [];
+
+  // Pekerjaan borongan per karyawan. Pemanggil hanya mengirim yang disetujui
+  // dan belum dimiliki payroll lain; pagar tanggal dijaga lagi di sini.
+  const piecesByEmployee = new Map();
+  for (const w of pieceWorks) {
+    if (!w?.employee_id || w.status !== 'approved' || String(w.work_date || '') > to) continue;
+    if (!piecesByEmployee.has(w.employee_id)) piecesByEmployee.set(w.employee_id, []);
+    piecesByEmployee.get(w.employee_id).push(w);
+  }
+  for (const list of piecesByEmployee.values()) {
+    list.sort((a, b) => String(a.work_date).localeCompare(String(b.work_date)) || String(a.id).localeCompare(String(b.id)));
+  }
+  const pieceTotalOf = (empId) => (piecesByEmployee.get(empId) || []).reduce((s, w) => s + rupiah(w.total), 0);
 
   const sameCycle = overlapping.find(p => p.pay_cycle === cycle);
   if (sameCycle) {
@@ -83,21 +118,36 @@ export function computePayrollItems({
   const scoped = [];
   for (const emp of employees) {
     if ((emp.pay_cycle || 'monthly') !== cycle) continue;
-    const range = employmentRange(emp, from, to);
-    if (!range) continue;
     const name = displayName(emp);
+    const pieceTotal = pieceTotalOf(emp.id);
+    const range = employmentRange(emp, from, to);
+    if (!range) {
+      if (pieceTotal > 0) warnings.push(`${name}: ada borongan disetujui ${formatIdr(pieceTotal)} tetapi tidak aktif di periode ini — belum terbayar`);
+      continue;
+    }
     if (paidElsewhere.has(emp.id)) {
       warnings.push(`${name}: sudah masuk payroll ${periodLabel(paidElsewhere.get(emp.id))} — dilewati supaya tidak dibayar dua kali`);
       continue;
     }
+    if (isPieceWorker(emp)) {
+      // Tanpa pekerjaan & tanpa lembur = tidak ada yang dibayar; bukan kesalahan.
+      scoped.push({ emp, range });
+      continue;
+    }
     if ((Number(emp.basic_salary) || 0) + (Number(emp.allowance) || 0) <= 0) {
-      warnings.push(`${name}: gaji pokok & tunjangan belum diisi — dilewati`);
+      warnings.push(pieceTotal > 0
+        ? `${name}: gaji pokok belum diisi — borongan ${formatIdr(pieceTotal)} tidak ikut. Ubah dasar upah ke Borongan di profil karyawan.`
+        : `${name}: gaji pokok & tunjangan belum diisi — dilewati`);
       continue;
     }
     scoped.push({ emp, range });
   }
+  if (pendingPieceWorks > 0) {
+    warnings.push(`${pendingPieceWorks} pekerjaan borongan s/d ${to} masih menunggu persetujuan — belum ikut dihitung`);
+  }
 
-  const scopedEmployees = scoped.map(s => s.emp);
+  // Kehadiran hanya relevan untuk pekerja bergaji.
+  const scopedEmployees = scoped.map(s => s.emp).filter(e => !isPieceWorker(e));
   const ledger = buildAttendanceLedger({
     employees: scopedEmployees, logs, leaves, adjustments, calendar, settings,
     from, to, today, trackedEmployeeIds,
@@ -119,23 +169,29 @@ export function computePayrollItems({
     otHoursByEmployee.set(emp, (otHoursByEmployee.get(emp) || 0) + (Number(ot.duration_hours) || 0));
   }
 
+  const NO_ATTENDANCE = {
+    absentDays: 0, leaveQuotaUsed: 0, unpaidAbsentDays: 0, unpaidLeaveDays: 0, lateMinutes: 0,
+    lateDeduction: 0, absenceDeduction: 0, attendanceReward: 0,
+  };
+
   const items = scoped.map(({ emp, range }) => {
     const name = displayName(emp);
     const notes = [];
-    const tracked = !trackedEmployeeIds || trackedEmployeeIds.has(emp.id);
+    const piece = isPieceWorker(emp);
+    const tracked = piece || !trackedEmployeeIds || trackedEmployeeIds.has(emp.id);
 
-    // Nominal di profil adalah angka BULANAN.
-    const fullBasic = cycle === 'weekly'
+    // Nominal di profil adalah angka BULANAN. Pekerja borongan tidak bergaji pokok.
+    const fullBasic = piece ? 0 : cycle === 'weekly'
       ? prorateMonthly(emp.basic_salary, from, to, workdayCount)
       : Number(emp.basic_salary) || 0;
-    const fullAllow = cycle === 'weekly'
+    const fullAllow = piece ? 0 : cycle === 'weekly'
       ? prorateMonthly(emp.allowance, from, to, workdayCount)
       : Number(emp.allowance) || 0;
 
     let basic = fullBasic;
     let allow = fullAllow;
     let ratio = 1;
-    if (range.start !== from || range.end !== to) {
+    if (!piece && (range.start !== from || range.end !== to)) {
       if (cycle === 'weekly') {
         basic = prorateMonthly(emp.basic_salary, range.start, range.end, workdayCount);
         allow = prorateMonthly(emp.allowance, range.start, range.end, workdayCount);
@@ -153,9 +209,20 @@ export function computePayrollItems({
     const quota = Math.max(0, Number(emp.leave_quota) || 0) + (restoredQuota.get(emp.id) || 0);
     // Tarif harian dari gaji PENUH periode ÷ hari kerja periode — sama untuk
     // karyawan penuh maupun proporsional, jadi potongan per hari konsisten.
-    const comp = calculateAttendanceCompensation({
+    const comp = piece ? NO_ATTENDANCE : calculateAttendanceCompensation({
       summary, settings, grossSalary: fullBasic + fullAllow, workdays: periodWorkdays, leaveQuota: quota,
     });
+
+    const works = piecesByEmployee.get(emp.id) || [];
+    const rPiece = works.reduce((s, w) => s + rupiah(w.total), 0);
+    if (works.length) {
+      const early = works.filter(w => String(w.work_date) < from).length;
+      notes.push(`Borongan ${works.length} pekerjaan ${formatIdr(rPiece)}${early ? ` (${early} susulan sebelum ${from})` : ''}:`);
+      for (const w of works.slice(0, MAX_PIECE_NOTE_LINES)) {
+        notes.push(`· ${w.work_date} ${w.pekerjaan} — ${formatQty(w.qty)} ${w.satuan} × ${formatIdr(w.tarif)} = ${formatIdr(w.total)}`);
+      }
+      if (works.length > MAX_PIECE_NOTE_LINES) notes.push(`· +${works.length - MAX_PIECE_NOTE_LINES} pekerjaan lainnya`);
+    }
 
     const otHours = otHoursByEmployee.get(emp.id) || 0;
     const rBasic = rupiah(basic);
@@ -164,7 +231,7 @@ export function computePayrollItems({
     const rReward = rupiah(comp.attendanceReward);
     // Potongan mangkir tidak boleh melebihi upah pokok periode itu sendiri.
     const rAbsence = Math.min(rupiah(comp.absenceDeduction), rBasic + rAllow);
-    const wage = Math.max(0, rBasic + rAllow + rOt + rReward - rAbsence);
+    const wage = Math.max(0, rBasic + rAllow + rOt + rPiece + rReward - rAbsence);
 
     const cap = Math.floor(wage * pct / 100);
     let late = rupiah(comp.lateDeduction);
@@ -213,9 +280,9 @@ export function computePayrollItems({
       allowance: rAllow,
       overtime_hours: otHours,
       overtime_pay: rOt,
-      spk_incentives: 0,
-      expected_workdays: summary.expected_days ?? 0,
-      present_days: summary.present_days || 0,
+      spk_incentives: rPiece,
+      expected_workdays: piece ? 0 : summary.expected_days ?? 0,
+      present_days: piece ? 0 : summary.present_days || 0,
       absent_days: comp.absentDays,
       leave_quota_used: comp.leaveQuotaUsed,
       unpaid_absent_days: comp.unpaidAbsentDays,
@@ -225,7 +292,14 @@ export function computePayrollItems({
       absence_deduction: rAbsence,
       attendance_reward: rReward,
       attendance_deduction: rAbsence + late,
-      attendance_details: { days: summary.details || [] },
+      attendance_details: {
+        days: piece ? [] : summary.details || [],
+        pay_basis: piece ? 'piece' : 'salary',
+        piece_works: works.map(w => ({
+          id: w.id, work_date: w.work_date, pekerjaan: w.pekerjaan, satuan: w.satuan,
+          qty: Number(w.qty) || 0, tarif: rupiah(w.tarif), total: rupiah(w.total), order_id: w.order_id || null,
+        })),
+      },
       loan_deduction: loanDeduction,
       net_salary: net,
       prorate_ratio: Math.round(ratio * 1e6) / 1e6,
@@ -234,8 +308,11 @@ export function computePayrollItems({
       _loan_plan: loanPlan,
       _leave_quota_days: comp.leaveQuotaUsed,
       _tracked: tracked,
+      _piece_work_ids: works.map(w => w.id),
+      _piece: piece,
+      _wage: wage,
     };
-  });
+  }).filter(it => !(it._piece && it._wage <= 0)).map(({ _piece, _wage, ...it }) => it);
 
   const total = items.reduce((s, it) => s + it.net_salary, 0);
   return { items, total, warnings, workdays: periodWorkdays };
