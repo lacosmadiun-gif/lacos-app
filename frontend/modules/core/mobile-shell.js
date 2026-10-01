@@ -55,6 +55,9 @@
   // Allowlist modal yang jadi full-screen SHEET di mobile — HANYA detail besar & preview.
   // Modal lain (konfirmasi, form kecil) tetap dialog terpusat biasa.
   var SHEET_MODAL_IDS = [
+    'm-hr-emp',
+    'm-hr-pay-calc',
+    'm-hr-history',
     'mo-ord',
     'mo-po-detail',
     'mo-master-detail',
