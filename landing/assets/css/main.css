@@ -466,11 +466,13 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
 .pf-pill img { width:18px;height:18px;object-fit:contain;border-radius:2px;flex-shrink:0; }
 
 .portfolio-grid { 
-  column-count: 2; 
-  column-gap: 16px; 
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
 }
 @media (min-width: 768px) {
-  .portfolio-grid { column-count: 3; column-gap: 24px; }
+  .portfolio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 }
 .portfolio-card { 
   position: relative; 
@@ -478,11 +480,7 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
   cursor: pointer; 
   border-radius: 8px; 
   background: var(--bg-panel); 
-  break-inside: avoid;
-  margin-bottom: 16px;
-}
-@media (min-width: 768px) {
-  .portfolio-card { margin-bottom: 24px; }
+  aspect-ratio: 4 / 5;
 }
 
 /* Skeleton Loading Shimmer */
@@ -495,14 +493,10 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
   overflow: hidden;
   border-radius: 8px;
   background: var(--bg-panel);
-  break-inside: avoid;
-  margin-bottom: 16px;
-  min-height: 200px;
+  aspect-ratio: 4 / 5;
 }
 @media (min-width: 768px) {
-  .skeleton-card { margin-bottom: 24px; min-height: 250px; }
-  .skeleton-card:nth-child(even) { min-height: 320px; }
-  .skeleton-card:nth-child(3n) { min-height: 280px; }
+  .skeleton-card { min-height: 250px; }
 }
 .skeleton-card::before {
   content: "";
@@ -515,7 +509,8 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
 .portfolio-card img, .portfolio-card video { 
   display: block;
   width: 100%; 
-  height: auto; 
+  height: 100%;
+  object-fit: cover;
   transition: transform 0.6s; 
 }
 @media (hover: hover) {
@@ -829,7 +824,7 @@ footer {
    ========================================================================== */
 @media (max-width: 1024px) {
   .sim-wrapper, .media-portal, .media-highlight-grid, .article-layout { grid-template-columns: 1fr; }
-  /* portfolio-grid masonry logic moved to mobile-first base */
+  /* Portfolio grid columns are defined in the mobile-first base. */
   .media-main-grid { grid-template-columns: 1fr; }
   .sim-result { position: relative; top: 0; }
   .media-sidebar { position: relative; top: 0; }
@@ -853,7 +848,7 @@ footer {
   .menu.active { left: 0; }
   .nav-link { font-size: 22px; }
 
-  /* portfolio-grid masonry logic moved to mobile-first base */
+  /* Portfolio grid columns are defined in the mobile-first base. */
   .grid-2 { grid-template-columns: 1fr; }
   .template-grid { grid-template-columns: repeat(2, 1fr); }
   .form-panel, .sim-result { padding: 28px 18px; }

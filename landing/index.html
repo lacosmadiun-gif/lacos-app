@@ -205,7 +205,7 @@
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap"
     rel="stylesheet">
 
-  <link rel="stylesheet" href="/assets/css/main.css?v=8">
+  <link rel="stylesheet" href="/assets/css/main.css?v=9">
 </head>
 
 <body>
@@ -1367,11 +1367,6 @@
       let filtered = pfData;
       if (_pfActiveBrand) {
         filtered = pfData.filter(p => (p.brand_slugs || []).includes(_pfActiveBrand));
-        // highlighted items pertama
-        filtered = [
-          ...filtered.filter(p => (p.highlighted_brands || []).includes(_pfActiveBrand)),
-          ...filtered.filter(p => !(p.highlighted_brands || []).includes(_pfActiveBrand)),
-        ];
       }
       if (!filtered.length) {
         g.innerHTML = '';
