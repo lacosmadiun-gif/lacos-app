@@ -1695,7 +1695,7 @@ async function handlePublic(request, env, path, pubCors) {
   if (path === '/public/portfolio' && method === 'GET') {
     const pUrl = new URL(request.url);
     const brandFilter = pUrl.searchParams.get('brand');
-    let sbPath = '/portfolio?published=eq.true&order=urutan.asc,created_at.desc&select=id,judul,deskripsi,foto_url,foto_urls,kategori,urutan,brand_slugs,highlighted_brands';
+    let sbPath = '/portfolio?published=eq.true&order=created_at.desc&select=id,judul,deskripsi,foto_url,foto_urls,kategori,urutan,created_at,brand_slugs,highlighted_brands';
     if (brandFilter) sbPath += `&brand_slugs=cs.{${brandFilter}}`;
     const { ok: o, data } = await sbFetch(env, sbPath);
     if (!o) return new Response(JSON.stringify({ error: 'Gagal ambil portfolio' }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
