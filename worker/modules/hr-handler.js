@@ -30,6 +30,19 @@ const EMPLOYMENT_STATUSES = ['permanent', 'contract', 'freelance', 'intern'];
 const LEAVE_TYPES = ['annual', 'sick', 'permission', 'unpaid'];
 const MAX_LEAVE_SPAN_DAYS = 90;
 const MAX_OVERTIME_AHEAD_DAYS = 31;
+const PAY_BASES = ['salary', 'piece'];
+const MAX_PIECE_QTY = 1000000;
+const MAX_PIECE_TARIF = 1000000000;
+/** Batas satu catatan borongan — angka di atas ini hampir pasti salah ketik */
+const MAX_PIECE_TOTAL = 1000000000;
+const PIECE_WORK_SELECT = '*,employee_profiles!employee_id(id,nama,nik,user_id,pay_basis,pay_cycle),orders(nomor_order),payrolls(id,status,pay_cycle,period_start,period_end)';
+
+/** Volume: angka > 0, maksimal dua desimal */
+function parsePieceQty(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0 || n > MAX_PIECE_QTY) return null;
+  return Math.round(n * 100) / 100 === n ? n : null;
+}
 
 /** Kolom sensitif yang hanya dilihat pengelola data karyawan (dan pemiliknya) */
 const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name', 'bank_account', 'basic_salary', 'allowance', 'exit_reason'];
@@ -38,12 +51,12 @@ const SENSITIVE_FIELDS = ['ktp_no', 'address', 'emergency_contact', 'bank_name',
  * ikut dikunci karena menentukan proporsi gaji di periode masuk/keluar.
  */
 const SELF_LOCKED_FIELDS = [
-  'basic_salary', 'allowance', 'bank_name', 'bank_account', 'leave_quota', 'pay_cycle',
+  'basic_salary', 'allowance', 'bank_name', 'bank_account', 'leave_quota', 'pay_cycle', 'pay_basis',
   'employment_status', 'join_date', 'contract_end_date', 'exit_date', 'user_id',
 ];
 
-const DIRECTORY_SELECT = 'id,user_id,nama,nik,employment_status,join_date,contract_end_date,exit_date,pay_cycle,leave_quota,created_at,app_users!user_id(id,nama,role)';
-const EMPLOYEE_CORE = 'id,user_id,nama,join_date,exit_date,pay_cycle,leave_quota';
+const DIRECTORY_SELECT = 'id,user_id,nama,nik,employment_status,join_date,contract_end_date,exit_date,pay_cycle,pay_basis,leave_quota,created_at,app_users!user_id(id,nama,role)';
+const EMPLOYEE_CORE = 'id,user_id,nama,join_date,exit_date,pay_cycle,pay_basis,leave_quota';
 
 function daysInclusive(from, to) {
   return Math.round((new Date(`${to}T12:00:00Z`) - new Date(`${from}T12:00:00Z`)) / 86400000) + 1;
@@ -104,6 +117,11 @@ function buildEmployeePatch(body, { partial }) {
     const c = body.pay_cycle || 'monthly';
     if (!['monthly', 'weekly'].includes(c)) return { error: 'pay_cycle harus "monthly" atau "weekly"' };
     patch.pay_cycle = c;
+  }
+  if (has('pay_basis') || !partial) {
+    const b = body.pay_basis || 'salary';
+    if (!PAY_BASES.includes(b)) return { error: 'Dasar upah harus "salary" (gaji) atau "piece" (borongan)' };
+    patch.pay_basis = b;
   }
   if (has('user_id')) {
     if (body.user_id && !isUuid(body.user_id)) return { error: 'ID akun tidak valid' };
@@ -593,6 +611,280 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
         return ok({ ...asArray(claim.data)[0], warnings: lock.warnings }, origin);
       }
       return err('Endpoint lembur tidak ditemukan', 404, origin);
+    }
+
+    // ── BORONGAN: KATALOG TARIF ──────────────────────────────────────────────
+    if (resource === 'piece-rates') {
+      if (method === 'GET' && !id) {
+        // Semua user login boleh membaca tarif aktif (dipakai form lapor
+        // pekerjaan sendiri). Pengelola melihat juga yang nonaktif.
+        if (!actor) return err('Unauthorized', 401, origin);
+        const filter = hr.pieceManage ? '' : '&active=eq.true';
+        const res = await sbFetchAll(sbFetch, env, `/hr_piece_rates?select=id,nama,satuan,tarif,catatan,active,updated_at${filter}&order=nama.asc,id.asc`, { maxRows: 2000 });
+        if (!res.ok) return err('Gagal memuat tarif borongan', 500, origin);
+        return ok(res.data, origin);
+      }
+      if (!hr.pieceManage) return deny(origin, 'hr:piece_manage');
+      if (!['POST', 'PUT'].includes(method) || (method === 'POST' && id) || (method === 'PUT' && !id)) {
+        return err('Endpoint tarif borongan tidak ditemukan', 404, origin);
+      }
+      if (id && !isUuid(id)) return err('ID tarif tidak valid', 400, origin);
+      const { body, error: bad } = await readJson(request);
+      if (bad) return err('Body tidak valid', 400, origin);
+
+      const patch = {};
+      const has = (k) => body[k] !== undefined;
+      if (method === 'POST' || has('nama')) {
+        patch.nama = cleanText(body.nama, 120);
+        if (!patch.nama) return err('Nama pekerjaan wajib diisi', 400, origin);
+      }
+      if (method === 'POST' || has('satuan')) {
+        patch.satuan = cleanText(body.satuan, 30);
+        if (!patch.satuan) return err('Satuan wajib diisi (mis. m², unit, titik)', 400, origin);
+      }
+      if (method === 'POST' || has('tarif')) {
+        const t = toAmount(body.tarif);
+        if (t === null || t > MAX_PIECE_TARIF) return err('Tarif harus angka ≥ 0', 400, origin);
+        patch.tarif = Math.round(t);
+      }
+      if (has('catatan')) patch.catatan = cleanText(body.catatan, 300);
+      if (has('active')) patch.active = body.active !== false;
+
+      if (method === 'POST') {
+        const res = await sbFetch(env, '/hr_piece_rates', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ ...patch, created_by: actor }),
+        });
+        if (!res.ok) return err(sbErrorMessage(res, 'Gagal menyimpan tarif'), 400, origin);
+        const row = asArray(res.data)[0];
+        await logHrAudit(sbFetch, env, { entity: 'piece_rate', entityId: row?.id, action: 'create', actorId: actor, after: patch });
+        return respond(row, 201, origin);
+      }
+
+      const { data: curRows } = await sbFetch(env, `/hr_piece_rates?id=eq.${id}&select=*&limit=1`);
+      const cur = asArray(curRows)[0];
+      if (!cur) return err('Tarif tidak ditemukan', 404, origin);
+      if (!Object.keys(patch).length) return ok(cur, origin);
+      const res = await sbFetch(env, `/hr_piece_rates?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+      });
+      if (!res.ok) return err(sbErrorMessage(res, 'Gagal mengubah tarif'), 400, origin);
+      // Mengubah tarif TIDAK mengubah pekerjaan yang sudah tercatat — tarifnya
+      // disalin ke tiap catatan saat dibuat.
+      await logHrAudit(sbFetch, env, {
+        entity: 'piece_rate', entityId: id, action: 'update', actorId: actor,
+        before: { nama: cur.nama, satuan: cur.satuan, tarif: cur.tarif, active: cur.active }, after: patch,
+      });
+      return ok(asArray(res.data)[0] || { ...cur, ...patch }, origin);
+    }
+
+    // ── BORONGAN: CATATAN PEKERJAAN ──────────────────────────────────────────
+    if (resource === 'piece-works') {
+      const canManage = hr.pieceManage;
+
+      /** Payroll pemilik catatan: dibayar → kunci; final → warning */
+      const pieceLock = async (work) => {
+        if (!work.payroll_id) return { warnings: [] };
+        const p = work.payrolls || null;
+        if (!p) return { error: 'Gagal memeriksa payroll pekerjaan ini', status: 500 };
+        if (p.status === 'paid') return { error: `Pekerjaan ini sudah dibayar di payroll ${payrollPeriodLabel(p)}`, status: 409 };
+        return { warnings: [`Pekerjaan ini sudah masuk payroll ${payrollPeriodLabel(p)} yang difinalisasi — finalisasi ulang supaya perubahannya ikut terhitung.`] };
+      };
+
+      const loadWork = async (workId) => {
+        const res = await sbFetch(env, `/hr_piece_works?id=eq.${workId}&select=${PIECE_WORK_SELECT}&limit=1`);
+        if (!res.ok) return { error: 'Gagal memuat pekerjaan borongan', status: 500 };
+        const work = asArray(res.data)[0];
+        return work ? { work } : { error: 'Pekerjaan borongan tidak ditemukan', status: 404 };
+      };
+
+      /** Validasi field pekerjaan; `base` = nilai lama untuk PUT */
+      const buildWork = async (body, base = {}) => {
+        const out = {};
+        let rate = null;
+        if (body.rate_id !== undefined && body.rate_id !== null && body.rate_id !== '') {
+          if (!isUuid(body.rate_id)) return { error: 'Tarif tidak valid' };
+          const { ok: o, data } = await sbFetch(env, `/hr_piece_rates?id=eq.${body.rate_id}&select=id,nama,satuan,tarif,active&limit=1`);
+          if (!o) return { error: 'Gagal membaca tarif borongan', status: 500 };
+          rate = asArray(data)[0];
+          if (!rate) return { error: 'Tarif borongan tidak ditemukan' };
+          if (!rate.active && rate.id !== base.rate_id) return { error: 'Tarif ini sudah nonaktif' };
+          out.rate_id = rate.id;
+        } else if (body.rate_id === null || body.rate_id === '') {
+          out.rate_id = null;
+        }
+
+        const pick = (k, fallback) => (body[k] !== undefined ? body[k] : fallback);
+        out.pekerjaan = cleanText(pick('pekerjaan', base.pekerjaan ?? rate?.nama), 160);
+        if (!out.pekerjaan) return { error: 'Nama pekerjaan wajib diisi' };
+        out.satuan = cleanText(pick('satuan', base.satuan ?? rate?.satuan), 30);
+        if (!out.satuan) return { error: 'Satuan wajib diisi (mis. m², unit, titik)' };
+        out.qty = parsePieceQty(pick('qty', base.qty));
+        if (out.qty === null) return { error: 'Volume harus lebih dari 0 (maksimal dua desimal)' };
+        // Tarif dari katalog kecuali diisi lain — angka disalin ke catatan supaya
+        // mengubah katalog tidak mengubah pekerjaan yang sudah tercatat.
+        const rawTarif = pick('tarif', base.tarif ?? rate?.tarif);
+        const tarif = toAmount(rawTarif);
+        if (tarif === null || tarif > MAX_PIECE_TARIF) return { error: 'Tarif harus angka ≥ 0' };
+        out.tarif = Math.round(tarif);
+        out.total = Math.round(out.qty * out.tarif);
+        if (out.total > MAX_PIECE_TOTAL) return { error: 'Total pekerjaan terlalu besar — periksa volume dan tarif' };
+
+        const date = pick('work_date', base.work_date);
+        if (!isIsoDate(date)) return { error: 'Tanggal pekerjaan wajib diisi (YYYY-MM-DD)' };
+        if (date > todayWib()) return { error: 'Tanggal pekerjaan tidak boleh di masa depan' };
+        out.work_date = date;
+
+        const orderId = pick('order_id', base.order_id ?? null);
+        if (orderId && !isUuid(orderId)) return { error: 'Order tidak valid' };
+        out.order_id = orderId || null;
+        if (body.notes !== undefined || base.notes === undefined) out.notes = cleanText(pick('notes', base.notes), 500);
+        return { out };
+      };
+
+      if (method === 'GET') {
+        let scope = '';
+        if (!canManage && !hr.view) {
+          scope = await selfScope(env, hr.selfId);
+          if (scope === null) return deny(origin, 'hr:view');
+        }
+        if (id) {
+          if (!isUuid(id)) return err('ID pekerjaan tidak valid', 400, origin);
+          const res = await sbFetch(env, `/hr_piece_works?id=eq.${id}${scope}&select=${PIECE_WORK_SELECT}&limit=1`);
+          if (!res.ok) return err('Gagal memuat pekerjaan borongan', 500, origin);
+          return ok(asArray(res.data)[0] || null, origin);
+        }
+        const res = await sbFetchAll(sbFetch, env, `/hr_piece_works?select=${PIECE_WORK_SELECT}${scope}&order=work_date.desc,created_at.desc,id.asc`, { maxRows: 5000 });
+        if (!res.ok) return err('Gagal memuat pekerjaan borongan', 500, origin);
+        return ok(res.data, origin);
+      }
+
+      if (method === 'POST' && !id) {
+        const { body, error: bad } = await readJson(request);
+        if (bad) return err('Body tidak valid', 400, origin);
+        // Pengelola mencatat untuk siapa pun; karyawan melaporkan pekerjaannya sendiri.
+        const target = await resolveTarget(env, body, canManage, hr);
+        if (target.error) return err(target.error, target.status, origin);
+        const employee = target.employee;
+        const built = await buildWork(body);
+        if (built.error) return err(built.error, built.status || 400, origin);
+        if (!employmentRange(employee, built.out.work_date, built.out.work_date)) {
+          return err('Tanggal pekerjaan di luar masa kerja karyawan ini', 400, origin);
+        }
+        const res = await sbFetch(env, '/hr_piece_works', {
+          method: 'POST',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({
+            ...built.out,
+            employee_id: employee.id,
+            user_id: employee.user_id || null,
+            status: 'pending',
+            created_by: actor,
+          }),
+        });
+        if (!res.ok) return err(sbErrorMessage(res, 'Gagal mencatat pekerjaan borongan'), 400, origin);
+        const row = asArray(res.data)[0];
+        await logHrAudit(sbFetch, env, {
+          entity: 'piece_work', entityId: row?.id, employeeId: employee.id, action: 'create', actorId: actor,
+          after: { work_date: built.out.work_date, pekerjaan: built.out.pekerjaan, qty: built.out.qty, tarif: built.out.tarif, total: built.out.total },
+        });
+        const warnings = [];
+        if (employee.pay_basis !== 'piece' && employee.pay_basis !== undefined) {
+          warnings.push('Karyawan ini bergaji pokok — borongan ditambahkan ke gajinya di payroll.');
+        }
+        return respond({ ...row, warnings }, 201, origin);
+      }
+
+      if (!id || !isUuid(id)) return err('ID pekerjaan tidak valid', 400, origin);
+      const loaded = await loadWork(id);
+      if (loaded.error) return err(loaded.error, loaded.status, origin);
+      const work = loaded.work;
+      const owner = work.employee_profiles || { user_id: work.user_id };
+      const own = isSelf(owner, hr) || (!owner.user_id && work.user_id && work.user_id === hr.selfId);
+      const isCreator = Boolean(actor && work.created_by === actor);
+
+      if (method === 'PUT') {
+        const { body, error: bad } = await readJson(request);
+        if (bad) return err('Body tidak valid', 400, origin);
+
+        // ── Keputusan: setujui / tolak / cabut persetujuan ──
+        if (body.status !== undefined) {
+          if (!canManage) return deny(origin, 'hr:piece_manage');
+          const next = body.status;
+          if (!['approved', 'rejected'].includes(next)) return err('Status harus approved atau rejected', 400, origin);
+          const allowed = work.status === 'pending' || (work.status === 'approved' && next === 'rejected');
+          if (!allowed) return err(`Pekerjaan berstatus ${work.status} tidak bisa diubah menjadi ${next}`, 409, origin);
+          if (own && !hr.admin) return err('Pekerjaan borongan milik sendiri harus diputuskan pengelola lain', 403, origin);
+          const lock = await pieceLock(work);
+          if (lock.error) return err(lock.error, lock.status, origin);
+          const nowIso = new Date().toISOString();
+          const claim = await sbFetch(env, `/hr_piece_works?id=eq.${id}&status=eq.${work.status}`, {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: JSON.stringify({
+              status: next,
+              rejection_note: next === 'rejected' ? cleanText(body.rejection_note, 500) : null,
+              approved_by: actor,
+              approved_at: next === 'approved' ? nowIso : null,
+              // Dicabut dari payroll final: lepas tandanya (CHECK DB mewajibkan
+              // payroll_id hanya pada yang disetujui). Payroll itu perlu
+              // difinalisasi ulang — warning dari pieceLock.
+              ...(next === 'rejected' ? { payroll_id: null } : {}),
+              updated_at: nowIso,
+            }),
+          });
+          if (!claim.ok || !asArray(claim.data).length) return err('Pekerjaan ini baru saja diubah orang lain — muat ulang', 409, origin);
+          await logHrAudit(sbFetch, env, {
+            entity: 'piece_work', entityId: id, employeeId: work.employee_id,
+            action: next === 'approved' ? 'approve' : (work.status === 'approved' ? 'revoke' : 'reject'), actorId: actor,
+            before: { status: work.status, payroll_id: work.payroll_id || null },
+            after: { status: next, total: work.total, note: next === 'rejected' ? cleanText(body.rejection_note, 500) : null },
+          });
+          return ok({ ...asArray(claim.data)[0], warnings: lock.warnings }, origin);
+        }
+
+        // ── Ubah isi: hanya yang masih menunggu ──
+        if (work.status !== 'pending') return err('Hanya pekerjaan yang masih menunggu persetujuan yang bisa diubah', 409, origin);
+        if (!canManage && !(own && isCreator)) return deny(origin, 'hr:piece_manage');
+        const built = await buildWork(body, work);
+        if (built.error) return err(built.error, built.status || 400, origin);
+        const employee = await getEmployee(env, work.employee_id);
+        if (!employee) return err('Profil karyawan tidak ditemukan', 404, origin);
+        if (!employmentRange(employee, built.out.work_date, built.out.work_date)) {
+          return err('Tanggal pekerjaan di luar masa kerja karyawan ini', 400, origin);
+        }
+        const res = await sbFetch(env, `/hr_piece_works?id=eq.${id}&status=eq.pending`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ ...built.out, updated_at: new Date().toISOString() }),
+        });
+        if (!res.ok || !asArray(res.data).length) return err('Pekerjaan ini baru saja diputuskan — muat ulang', 409, origin);
+        await logHrAudit(sbFetch, env, {
+          entity: 'piece_work', entityId: id, employeeId: work.employee_id, action: 'update', actorId: actor,
+          before: { work_date: work.work_date, pekerjaan: work.pekerjaan, qty: work.qty, tarif: work.tarif, total: work.total },
+          after: { work_date: built.out.work_date, pekerjaan: built.out.pekerjaan, qty: built.out.qty, tarif: built.out.tarif, total: built.out.total },
+        });
+        return ok(asArray(res.data)[0], origin);
+      }
+
+      if (method === 'DELETE') {
+        if (work.status === 'approved') return err('Pekerjaan yang sudah disetujui harus dicabut dulu (Batalkan) sebelum dihapus', 409, origin);
+        if (!canManage && !(own && isCreator && work.status === 'pending')) return deny(origin, 'hr:piece_manage');
+        const res = await sbFetch(env, `/hr_piece_works?id=eq.${id}&status=in.(pending,rejected)&payroll_id=is.null`, {
+          method: 'DELETE',
+          headers: { Prefer: 'return=representation' },
+        });
+        if (!res.ok || !asArray(res.data).length) return err('Pekerjaan ini baru saja diubah — muat ulang', 409, origin);
+        await logHrAudit(sbFetch, env, {
+          entity: 'piece_work', entityId: id, employeeId: work.employee_id, action: 'delete', actorId: actor,
+          before: { status: work.status, work_date: work.work_date, pekerjaan: work.pekerjaan, total: work.total },
+        });
+        return ok({ deleted: true }, origin);
+      }
+      return err('Endpoint borongan tidak ditemukan', 404, origin);
     }
 
     // ── LOANS (KASBON) ───────────────────────────────────────────────────────

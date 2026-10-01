@@ -49,6 +49,8 @@ export function hrCaps(user) {
   const leaveManage = hasExactPerm(user, 'hr:leave_manage');
   const overtimeManage = hasExactPerm(user, 'hr:overtime_manage');
   const loanManage = hasExactPerm(user, 'hr:loan_manage');
+  // Catat, setujui pekerjaan borongan & kelola katalog tarifnya.
+  const pieceManage = hasExactPerm(user, 'hr:piece_manage');
   const view = employeeManage || hasExactPerm(user, 'hr:view');
   return {
     admin: isAdmin(user),
@@ -62,9 +64,10 @@ export function hrCaps(user) {
     leaveManage,
     overtimeManage,
     loanManage,
+    pieceManage,
     // Daftar nama karyawan (tanpa data sensitif) dibutuhkan semua pengelola HR
-    // untuk memilih karyawan di form cuti, SPKL, kasbon.
-    directory: view || payrollView || leaveManage || overtimeManage || loanManage,
+    // untuk memilih karyawan di form cuti, SPKL, kasbon, borongan.
+    directory: view || payrollView || leaveManage || overtimeManage || loanManage || pieceManage,
   };
 }
 
