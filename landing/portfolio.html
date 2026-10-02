@@ -58,7 +58,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/main.css?v=11">
+  <link rel="stylesheet" href="/assets/css/main.css?v=12">
 </head>
 
 <body>
@@ -194,7 +194,7 @@
     </div>
   </footer>
 
-  <script src="/assets/js/main.js?v=11"></script>
+  <script src="/assets/js/main.js?v=12"></script>
   <script>
 
     // Portfolio state
@@ -243,6 +243,9 @@
     function buildPortfolioCard(p) {
       const imgs = window._pfGalleries[p.id] || [];
       const cover = imgs[0] || p.foto_url;
+      const galleryDots = imgs.length > 1
+        ? `<div class="pf-media-dots" role="img" aria-label="Koleksi ${imgs.length} media">${imgs.map(() => '<span class="pf-media-dot" aria-hidden="true"></span>').join('')}</div>`
+        : '';
       const vidBadge = isVidUrl(cover)
         ? `<span style="position:absolute;top:12px;left:12px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;letter-spacing:.05em;z-index:2;">VIDEO</span>`
         : '';
@@ -252,8 +255,8 @@
           : `<img src="${cover}" alt="${p.judul}" loading="lazy" decoding="async">`)
         : '';
       const isHighlighted = _pfActiveBrand && (p.highlighted_brands || []).includes(_pfActiveBrand);
-      return `<div class="portfolio-card${isHighlighted ? ' pf-highlighted' : ''}" onclick="openPfGallery('${p.id}')">
-        ${media}${vidBadge}
+      return `<div class="portfolio-card${imgs.length > 1 ? ' has-gallery' : ''}${isHighlighted ? ' pf-highlighted' : ''}" onclick="openPfGallery('${p.id}')">
+        ${media}${vidBadge}${galleryDots}
         <div class="portfolio-overlay">
           <span class="portfolio-tag">${p.kategori || 'Project'}</span>
           <h3>${p.judul}</h3>

@@ -482,6 +482,24 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
   background: var(--bg-panel); 
   aspect-ratio: 4 / 5;
 }
+.pf-media-dots {
+  position: absolute;
+  bottom: 11px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.pf-media-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.72);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+}
+.portfolio-card.has-gallery .portfolio-overlay { padding-bottom: 27px; }
 
 /* Skeleton Loading Shimmer */
 @keyframes shimmer {
@@ -531,6 +549,7 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
 }
 @media (min-width: 768px) {
   .portfolio-overlay { padding: 20px; }
+  .portfolio-card.has-gallery .portfolio-overlay { padding-bottom: 32px; }
 }
 @media (hover: hover) {
   /* On desktop, hide by default and show on hover */
