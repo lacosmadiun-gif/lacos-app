@@ -58,7 +58,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/main.css?v=10">
+  <link rel="stylesheet" href="/assets/css/main.css?v=11">
 </head>
 
 <body>
@@ -114,10 +114,10 @@
   <!-- LIGHTBOX -->
   <div class="modal" id="lightbox">
     <div class="modal-close" onclick="closeLightbox()" style="right:30px;top:30px;font-size:46px;color:#fff;z-index:10002;">×</div>
-    <button class="lb-nav hidden" id="lb-prev" onclick="lbNav(-1)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button class="lb-nav hidden" id="lb-prev" aria-label="Gambar sebelumnya" onpointerdown="lbNavButton(event,-1)" onclick="lbNavButton(event,-1)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
     <img id="lightbox-img" src="" style="max-width:90%;max-height:85vh;border-radius:6px;z-index:10001;position:relative;">
     <video id="lightbox-vid" src="" autoplay loop muted playsinline style="display:none;max-width:92%;max-height:88vh;border-radius:6px;z-index:10001;position:relative;background:#000;"></video>
-    <button class="lb-nav hidden" id="lb-next" onclick="lbNav(1)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button class="lb-nav hidden" id="lb-next" aria-label="Gambar berikutnya" onpointerdown="lbNavButton(event,1)" onclick="lbNavButton(event,1)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
     <div id="lb-counter"></div>
   </div>
 
@@ -194,7 +194,7 @@
     </div>
   </footer>
 
-  <script src="/assets/js/main.js?v=10"></script>
+  <script src="/assets/js/main.js?v=11"></script>
   <script>
 
     // Portfolio state

@@ -704,8 +704,9 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
 }
 #lightbox.is-loading #lightbox-img,
 #lightbox.is-loading #lightbox-vid { opacity: 0.35; transform: scale(0.985); }
-.lb-nav { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 32px; width: 52px; height: 52px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; z-index: 10001; }
+.lb-nav { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.1); border: none; color: #fff; font-size: 32px; width: 52px; height: 52px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; z-index: 10001; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
 .lb-nav:hover { background: var(--red); }
+.lb-nav:active { transform: translateY(-50%) scale(0.92); }
 .lb-nav.hidden { display: none; }
 #lb-prev { left: 20px; }
 #lb-next { right: 20px; }
