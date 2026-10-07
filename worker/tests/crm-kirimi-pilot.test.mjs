@@ -54,3 +54,58 @@ test('Kirimi webhook remains private quarantine and rejects unknown path',async(
   assert.equal((await handleCrmKirimiWebhook(request(base),env)).status,200);
   assert.equal(stored.size,1);
 });
+
+test('allowlisted Kirimi text event enters Inbox once and a retry repairs conversation activity',async()=>{
+  const token='kirimi-test-webhook-token-long-enough-12345';
+  const calls=[];
+  const env={...config,CRM_KIRIMI_WEBHOOK_PATH_TOKEN:token,CRM_PRIVATE_BUCKET:{put:async()=>{}}};
+  const endpoint=`https://api.lacosindonesia.com/crm/kirimi-webhook/${token}`;
+  const payload={event:'message',deviceId:'D-TEST',msgId:'3EB0A1B2C3D4E5F60718',from:config.CRM_KIRIMI_TEST_RECIPIENT,
+    name:'Budi',message:'Halo, saya mau tanya produk X',isFromGroup:false,isFromMe:false,messageType:'text',mediaUrl:''};
+  const request=()=>new Request(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  let messageSaved=false, activitySaved=false, failActivity=true;
+  const sbFetch=async(_env,path,options={})=>{
+    calls.push({path,options});
+    if (path.startsWith('/crm_conversations?on_conflict=')) return {ok:true,data:[]};
+    if (path.startsWith('/crm_conversations?phone_norm=')) return {ok:true,data:[{id:'conversation-1'}]};
+    if (path.startsWith('/crm_messages?on_conflict=')) {
+      if (messageSaved) return {ok:true,data:[]};
+      messageSaved=true;
+      return {ok:true,data:[{id:'message-1'}]};
+    }
+    if (path.startsWith('/crm_messages?conversation_id=')) return {ok:true,data:[{created_at:'2026-10-07T10:00:00Z'}]};
+    if (path.startsWith('/crm_conversations?id=')) {
+      if (failActivity) { failActivity=false; return {ok:false,data:{message:'temporary failure'}}; }
+      activitySaved=true;
+      return {ok:true,data:[{id:'conversation-1'}]};
+    }
+    throw new Error(`Unexpected DB call ${path}`);
+  };
+  assert.equal((await handleCrmKirimiWebhook(request(),env,sbFetch)).status,503);
+  assert.equal(messageSaved,true);
+  assert.equal(activitySaved,false);
+  assert.equal((await handleCrmKirimiWebhook(request(),env,sbFetch)).status,200);
+  assert.equal(activitySaved,true);
+  assert.equal(calls.filter(c=>c.path.startsWith('/crm_messages?on_conflict=')).length,2);
+  assert.deepEqual(JSON.parse(calls.find(c=>c.path.startsWith('/crm_messages?on_conflict=')).options.body),{
+    conversation_id:'conversation-1',provider_message_id:'kirimi:D-TEST:3EB0A1B2C3D4E5F60718',
+    direction:'inbound',kind:'text',body:'Halo, saya mau tanya produk X',status:'received',
+  });
+});
+
+test('Kirimi group, self, wrong device, wrong sender and media never enter Inbox',async()=>{
+  const token='kirimi-test-webhook-token-long-enough-12345';
+  const env={...config,CRM_KIRIMI_WEBHOOK_PATH_TOKEN:token,CRM_PRIVATE_BUCKET:{put:async()=>{}}};
+  const base={event:'message',deviceId:'D-TEST',msgId:'3EB0A1B2C3D4E5F60718',from:config.CRM_KIRIMI_TEST_RECIPIENT,
+    name:'Budi',message:'Halo',isFromGroup:false,isFromMe:false,messageType:'text',mediaUrl:''};
+  let dbCalls=0;
+  const sbFetch=async()=>{dbCalls++;throw new Error('must not write');};
+  for (const patch of [{isFromGroup:true},{isFromMe:true},{deviceId:'D-OTHER'},
+    {from:config.CRM_WHATSAPP_PRODUCTION_NUMBER},{messageType:'image',mediaUrl:'https://example.com/a.png'},
+    {event:'message.ack'},{msgId:'bad'}]) {
+    const request=new Request(`https://api.lacosindonesia.com/crm/kirimi-webhook/${token}`,
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...base,...patch})});
+    assert.equal((await handleCrmKirimiWebhook(request,env,sbFetch)).status,200);
+  }
+  assert.equal(dbCalls,0);
+});

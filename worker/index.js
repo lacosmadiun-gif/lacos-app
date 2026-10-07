@@ -2962,7 +2962,7 @@ ${portfolioUrls}
     // events remain private and quarantined until WABA/phone IDs are confirmed.
     if (path === '/crm/webhook') return err('Channel WhatsApp belum terhubung',503,origin);
     if (path.startsWith('/crm/webhook/')) return handleCrmDualhookWebhook(request, env);
-    if (path.startsWith('/crm/kirimi-webhook/')) return handleCrmKirimiWebhook(request, env);
+    if (path.startsWith('/crm/kirimi-webhook/')) return handleCrmKirimiWebhook(request, env, sbFetch);
 
     // Cookie-authenticated writes must originate from an allowed app origin.
     if (!['GET','HEAD','OPTIONS'].includes(request.method) &&

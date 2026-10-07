@@ -1,9 +1,59 @@
-// Kirimi's public docs do not specify an event signature or stable payload
-// schema. A high-entropy callback path is a bearer secret. Until a real test
-// payload is verified, all events are private quarantine data, never Inbox data.
+// Kirimi's public docs do not specify an event signature. The high-entropy
+// callback path is a bearer secret. Only the explicitly allowlisted text event
+// from the test device/recipient is eligible for Inbox; everything is archived
+// privately so unexpected payloads can be reviewed without guessing a schema.
+import { kirimiPilotReady } from './crm-kirimi-pilot.js';
 const MAX_BODY_BYTES = 256 * 1024;
 const PREFIX = 'crm-webhooks/kirimi-quarantine/';
 const plain = (message, status) => new Response(message, { status, headers: { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' } });
+
+function testTextMessage(payload, env) {
+  if (!kirimiPilotReady(env) || payload.event !== 'message' ||
+      payload.deviceId !== env.CRM_KIRIMI_DEVICE_ID ||
+      payload.from !== env.CRM_KIRIMI_TEST_RECIPIENT ||
+      payload.isFromGroup !== false || payload.isFromMe !== false ||
+      payload.messageType !== 'text' || payload.mediaUrl !== '') return null;
+  if (typeof payload.msgId !== 'string' || !/^[A-Za-z0-9_-]{8,160}$/.test(payload.msgId)) return null;
+  if (typeof payload.message !== 'string' || !payload.message.trim() || payload.message.length > 4096) return null;
+  return { phone:payload.from, providerId:`kirimi:${payload.deviceId}:${payload.msgId}`, body:payload.message.trim() };
+}
+
+async function db(env, sbFetch, path, options) {
+  const result = await sbFetch(env, path, options);
+  if (!result.ok || !Array.isArray(result.data)) throw new Error('CRM database unavailable');
+  return result.data;
+}
+
+async function ingestTestText(env, sbFetch, message) {
+  // Ignore duplicates without overwriting an existing assignment or status.
+  await db(env, sbFetch, '/crm_conversations?on_conflict=phone_norm', {
+    method:'POST', headers:{ Prefer:'resolution=ignore-duplicates,return=representation' },
+    body:JSON.stringify({ phone_norm:message.phone }),
+  });
+  const conversations = await db(env, sbFetch,
+    `/crm_conversations?phone_norm=eq.${message.phone}&select=id,updated_at&limit=1`);
+  const conversationId = conversations[0]?.id;
+  if (!conversationId) throw new Error('CRM conversation missing');
+  const inserted = await db(env, sbFetch, '/crm_messages?on_conflict=provider_message_id', {
+    method:'POST', headers:{ Prefer:'resolution=ignore-duplicates,return=representation' },
+    body:JSON.stringify({
+      conversation_id:conversationId, provider_message_id:message.providerId,
+      direction:'inbound', kind:'text', body:message.body, status:'received',
+    }),
+  });
+  // Also repairs a prior attempt that inserted the message but failed before
+  // updating the conversation. Use the newest stored message, not retry time.
+  const latest = await db(env, sbFetch,
+    `/crm_messages?conversation_id=eq.${conversationId}&select=created_at&order=created_at.desc&limit=1`);
+  if (!latest[0]?.created_at) throw new Error('CRM message missing');
+  const updatedAt = Date.parse(conversations[0].updated_at) > Date.parse(latest[0].created_at)
+    ? conversations[0].updated_at : latest[0].created_at;
+  await db(env, sbFetch,
+    `/crm_conversations?id=eq.${conversationId}&or=(last_message_at.is.null,last_message_at.lt.${encodeURIComponent(latest[0].created_at)})`, {
+    method:'PATCH', body:JSON.stringify({ last_message_at:latest[0].created_at, updated_at:updatedAt }),
+  });
+  return inserted.length > 0;
+}
 
 function equalSecret(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
@@ -13,7 +63,7 @@ function equalSecret(a, b) {
   return diff === 0;
 }
 
-export async function handleCrmKirimiWebhook(request, env) {
+export async function handleCrmKirimiWebhook(request, env, sbFetch) {
   const token = String(env.CRM_KIRIMI_WEBHOOK_PATH_TOKEN || '');
   if (env.CRM_KIRIMI_PILOT_ENABLED !== 'true' || token.length < 32 || !env.CRM_PRIVATE_BUCKET) return plain('Webhook belum siap', 503);
   const supplied = new URL(request.url).pathname.slice('/crm/kirimi-webhook/'.length);
@@ -34,8 +84,9 @@ export async function handleCrmKirimiWebhook(request, env) {
   } catch { return plain('Invalid body', 400); }
   const body = new Uint8Array(size); let offset = 0;
   for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
+  let payload;
   try {
-    const payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(body));
+    payload = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(body));
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return plain('Invalid JSON', 400);
   } catch { return plain('Invalid JSON', 400); }
   try {
@@ -46,5 +97,11 @@ export async function handleCrmKirimiWebhook(request, env) {
       customMetadata: { received_at:new Date().toISOString(), status:'quarantined' },
     });
   } catch { return plain('Storage unavailable', 503); }
+  const message = testTextMessage(payload, env);
+  if (message) {
+    if (typeof sbFetch !== 'function') return plain('CRM database unavailable', 503);
+    try { await ingestTestText(env, sbFetch, message); }
+    catch { return plain('CRM database unavailable', 503); }
+  }
   return plain('OK', 200);
 }
