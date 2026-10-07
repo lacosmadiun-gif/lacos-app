@@ -27,6 +27,7 @@ import { getTrelloStatusConfig } from './modules/trello-workflow.js';
 import { createCrmHandler } from './modules/crm-handler.js';
 import { disconnectedCrmProvider } from './modules/crm-provider.js';
 import { handleCrmDualhookWebhook } from './modules/crm-dualhook-webhook.js';
+import { handleCrmKirimiWebhook } from './modules/crm-kirimi-webhook.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -2961,6 +2962,7 @@ ${portfolioUrls}
     // events remain private and quarantined until WABA/phone IDs are confirmed.
     if (path === '/crm/webhook') return err('Channel WhatsApp belum terhubung',503,origin);
     if (path.startsWith('/crm/webhook/')) return handleCrmDualhookWebhook(request, env);
+    if (path.startsWith('/crm/kirimi-webhook/')) return handleCrmKirimiWebhook(request, env);
 
     // Cookie-authenticated writes must originate from an allowed app origin.
     if (!['GET','HEAD','OPTIONS'].includes(request.method) &&
