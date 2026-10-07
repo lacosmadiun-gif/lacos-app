@@ -39,7 +39,9 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Account ID bukan secret; nilai eksplisit menghindari newline tersembunyi
+          # pada secret lama yang pernah membuat route Cloudflare menjadi /accounts//.
+          accountId: '922532e958b28e467bd68aae79ad6829'
           workingDirectory: crm
           wranglerVersion: '4.87.0'
           command: pages deploy . --project-name lacos-crm --branch main
