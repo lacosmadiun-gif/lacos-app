@@ -26,6 +26,7 @@ import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
 import { createCrmHandler } from './modules/crm-handler.js';
 import { disconnectedCrmProvider } from './modules/crm-provider.js';
+import { handleCrmDualhookWebhook } from './modules/crm-dualhook-webhook.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -2956,9 +2957,10 @@ ${portfolioUrls}
     // lognya ditolak sampai disetujui admin (lihat createAdmsPushHandler).
     if (path.startsWith('/iclock/')) return handleAdmsPush(request, env);
 
-    // Reserved signed webhook endpoint. No provider configured; never accept
-    // or synthesize inbound messages until a verified adapter is installed.
+    // Dualhook/Meta verifies this public callback before Embedded Signup. Raw
+    // events remain private and quarantined until WABA/phone IDs are confirmed.
     if (path === '/crm/webhook') return err('Channel WhatsApp belum terhubung',503,origin);
+    if (path.startsWith('/crm/webhook/')) return handleCrmDualhookWebhook(request, env);
 
     // Cookie-authenticated writes must originate from an allowed app origin.
     if (!['GET','HEAD','OPTIONS'].includes(request.method) &&

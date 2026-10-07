@@ -8,16 +8,22 @@ export function normalizeCrmPhone(raw) {
 
 export function mergeCrmContacts(customers = [], leads = [], consents = []) {
   const byPhone = new Map();
+  const withoutPhone = [];
   const consentByPhone = new Map(consents.map(c => [c.phone_norm, c.status]));
   for (const [type, rows] of [['customer', customers], ['lead', leads]]) {
     for (const row of rows) {
       const phone = normalizeCrmPhone(type === 'customer' ? row.telepon : row.whatsapp);
-      if (!phone) continue;
-      if (!byPhone.has(phone)) byPhone.set(phone, { phone_norm: phone, customers: [], leads: [], marketing_consent: consentByPhone.get(phone) || 'unknown' });
+      if (!phone) {
+        const contact = { contact_key:`${type}-${row.id}`, phone_norm:null, customers:[], leads:[], marketing_consent:'unknown' };
+        contact[type === 'customer' ? 'customers' : 'leads'].push(row);
+        withoutPhone.push(contact);
+        continue;
+      }
+      if (!byPhone.has(phone)) byPhone.set(phone, { contact_key:phone, phone_norm: phone, customers: [], leads: [], marketing_consent: consentByPhone.get(phone) || 'unknown' });
       byPhone.get(phone)[type === 'customer' ? 'customers' : 'leads'].push(row);
     }
   }
-  return [...byPhone.values()].map(c => ({
+  return [...byPhone.values(),...withoutPhone].map(c => ({
     ...c,
     name: c.customers[0]?.nama || c.leads[0]?.nama || c.phone_norm,
     ambiguous: c.customers.length > 1 || c.leads.length > 1 ||
@@ -96,11 +102,14 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       if (path === '/crm/contacts' && method === 'GET') {
         const search = text(url.searchParams.get('search'),80).toLowerCase();
         const rows = await contacts(env);
-        return ok(rows.filter(c => !search || c.name.toLowerCase().includes(search) || c.phone_norm.includes(search)).slice(0,300), origin);
+        return ok(rows.filter(c => !search || c.name.toLowerCase().includes(search) ||
+          c.phone_norm?.includes(search) || String(c.customers[0]?.telepon || c.leads[0]?.whatsapp || '').toLowerCase().includes(search)).slice(0,300), origin);
       }
-      const contactMatch = path.match(/^\/crm\/contacts\/(62\d{8,13})$/);
+      const contactMatch = path.match(/^\/crm\/contacts\/([0-9a-z-]+)$/i);
       if (contactMatch && method === 'GET') {
-        const contact = (await contacts(env)).find(c => c.phone_norm === contactMatch[1]);
+        const key = contactMatch[1];
+        if (!/^62\d{8,13}$/.test(key) && !/^(?:customer|lead)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)) return err('Kontak tidak valid',422,origin);
+        const contact = (await contacts(env)).find(c => c.contact_key === key);
         if (!contact) return err('Kontak tidak ditemukan',404,origin);
         const ids = contact.customers.map(c => c.id);
         const orders = ids.length ? await api(env, `/orders?customer_id=in.(${ids.join(',')})&select=id,nomor_order,status,created_at,customer_nama&order=created_at.desc&limit=50`) : [];

@@ -32,6 +32,27 @@ test('normalization never merges invalid numbers; flags ambiguous identity',()=>
   assert.equal(result[0].marketing_consent,'opted_in');
 });
 
+test('ERP contacts without valid WhatsApp stay visible but never become campaign recipients',async()=>{
+  const rows=mergeCrmContacts(
+    [{id:USER_ID,nama:'Pelanggan tanpa nomor',telepon:null}],
+    [{id:ADMIN_ID,nama:'Lead nomor salah',whatsapp:'belum ada',status:'new'}],
+  );
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(c=>c.phone_norm===null && c.marketing_consent==='unknown'));
+  assert.ok(rows.some(c=>c.contact_key===`customer-${USER_ID}`));
+  const {handler}=setup(path=>{
+    if(path.startsWith('/customers?')) return [{id:USER_ID,nama:'Pelanggan tanpa nomor',telepon:null}];
+    if(path.startsWith('/leads?') || path.startsWith('/crm_marketing_consents?') || path.startsWith('/orders?')) return [];
+    return [];
+  });
+  const list=await handler(request('/crm/contacts'),{},'',user());
+  assert.equal(list.body.length,1);
+  const detail=await handler(request(`/crm/contacts/customer-${USER_ID}`),{},'',user());
+  assert.equal(detail.status,200);
+  assert.equal(detail.body.name,'Pelanggan tanpa nomor');
+  assert.equal(detail.body.orders.length,0);
+});
+
 test('CRM access requires exact CRM permission',async()=>{
   const {handler,writes}=setup(()=>[],{permissions:['marketing:view'],kind:'cs'});
   const result=await handler(request('/crm/health'),{},'',user(['crm:view']));
