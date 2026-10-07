@@ -24,6 +24,8 @@ import { createToolsHandler } from './modules/tools-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
+import { createCrmHandler } from './modules/crm-handler.js';
+import { disconnectedCrmProvider } from './modules/crm-provider.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -63,6 +65,7 @@ function getAllowedOrigin(request, env) {
     'https://database-app-csk-dt8.pages.dev',
     'https://staging.database-app-csk-dt8.pages.dev',
     'https://app.lacosindonesia.com',
+    'https://crm.lacosindonesia.com',
     'https://lacosindonesia.com',
     'https://www.lacosindonesia.com',
     'https://localhost',        // Capacitor Android (androidScheme: 'https')
@@ -75,7 +78,7 @@ function corsHeaders(allowedOrigin) {
   if (!allowedOrigin) return {};
   return {
     'Access-Control-Allow-Origin':      allowedOrigin,
-    'Access-Control-Allow-Methods':     'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods':     'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers':     'Content-Type, Authorization, X-Lacos-Auth-Fallback, X-Lacos-Refresh-Token',
     'Access-Control-Allow-Credentials': 'true',   // wajib untuk cookie
     'Access-Control-Max-Age':           '86400',
@@ -143,13 +146,14 @@ function wantsBearerAuth(request) {
   return (request.headers.get('X-Lacos-Auth-Fallback') || '').toLowerCase() === 'bearer';
 }
 
-function cookieSecurityAttrs(origin) {
+function cookieSecurityAttrs(origin, requestUrl = '') {
   const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '');
-  return isLocal ? 'SameSite=Lax' : 'Secure; SameSite=None';
+  const isSameSiteApi = /^https:\/\/api\.lacosindonesia\.com(?:\/|$)/.test(requestUrl);
+  return (isLocal || isSameSiteApi) ? (isLocal ? 'SameSite=Lax' : 'Secure; SameSite=Lax') : 'Secure; SameSite=None';
 }
 
-function makeCookieHeader(name, value, maxAge, clear = false, session = false, origin = '') {
-  const securityAttrs = cookieSecurityAttrs(origin);
+function makeCookieHeader(name, value, maxAge, clear = false, session = false, origin = '', requestUrl = '') {
+  const securityAttrs = cookieSecurityAttrs(origin, requestUrl);
   if (clear) {
     return `${name}=; Path=/; HttpOnly; ${securityAttrs}; Max-Age=0`;
   }
@@ -336,6 +340,8 @@ async function sbFetch(env, path, options = {}) {
   return { ok: res.ok, status: res.status, data, headers: res.headers };
 }
 
+const handleCrm = createCrmHandler({ sbFetch, ok, err, respond, provider: disconnectedCrmProvider });
+
 const { handleOrderTimeline, handleTimelineOrders } = createTimelineHandlers({
   sbFetch,
   ok,
@@ -521,8 +527,8 @@ async function handleLogin(request, env, origin) {
     origin,
     {
       'Set-Cookie': [
-        makeCookieHeader('access_token',  accessToken,  ACCESS_TOKEN_TTL, false, false, origin),
-        makeCookieHeader('refresh_token', refreshToken, REFRESH_TOKEN_TTL, false, false, origin),
+        makeCookieHeader('access_token',  accessToken,  ACCESS_TOKEN_TTL, false, false, origin, request.url),
+        makeCookieHeader('refresh_token', refreshToken, REFRESH_TOKEN_TTL, false, false, origin, request.url),
       ],
     }
   );
@@ -662,8 +668,8 @@ async function handleRefresh(request, env, origin) {
   if (!au || au.active === false) {
     return respond({ error: 'Akun dinonaktifkan' }, 403, origin, {
       'Set-Cookie': [
-        makeCookieHeader('access_token',  '', 0, true, false, origin),
-        makeCookieHeader('refresh_token', '', 0, true, false, origin),
+        makeCookieHeader('access_token',  '', 0, true, false, origin, request.url),
+        makeCookieHeader('refresh_token', '', 0, true, false, origin, request.url),
       ],
     });
   }
@@ -706,7 +712,7 @@ async function handleRefresh(request, env, origin) {
     body,
     200,
     origin,
-    { 'Set-Cookie': makeCookieHeader('access_token', newAccessToken, ACCESS_TOKEN_TTL, false, false, origin) }
+    { 'Set-Cookie': makeCookieHeader('access_token', newAccessToken, ACCESS_TOKEN_TTL, false, false, origin, request.url) }
   );
 }
 
@@ -733,8 +739,8 @@ async function handleLogout(request, env, origin) {
     origin,
     {
       'Set-Cookie': [
-        makeCookieHeader('access_token',  '', 0, true, false, origin),
-        makeCookieHeader('refresh_token', '', 0, true, false, origin),
+        makeCookieHeader('access_token',  '', 0, true, false, origin, request.url),
+        makeCookieHeader('refresh_token', '', 0, true, false, origin, request.url),
       ],
     }
   );
@@ -1726,10 +1732,14 @@ async function handlePublic(request, env, path, pubCors) {
     try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } }); }
     const { nama, whatsapp, brief } = body || {};
     if (!nama || !whatsapp) return new Response(JSON.stringify({ error: 'Nama dan WhatsApp wajib diisi' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    const phone = String(whatsapp).replace(/\D/g, '');
+    if (!/^(?:0|62)[0-9]{9,14}$/.test(phone)) return new Response(JSON.stringify({ error: 'Nomor WhatsApp tidak valid' }), { status: 422, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    if (String(nama).length > 160 || String(brief || '').length > 4000) return new Response(JSON.stringify({ error: 'Isian terlalu panjang' }), { status: 422, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    const marketingOptIn = body.marketing_opt_in === true;
     const { ok, data, error } = await sbFetch(env, '/leads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
-      body: JSON.stringify({ nama: nama.trim(), whatsapp: whatsapp.trim(), brief: brief?.trim() || null }),
+      body: JSON.stringify({ nama: nama.trim(), whatsapp: whatsapp.trim(), brief: brief?.trim() || null, marketing_opt_in: marketingOptIn, marketing_opt_in_source: marketingOptIn ? 'landing_order_form_v1_20261007' : null }),
     });
     if (!ok) return new Response(JSON.stringify({ error: error || 'Gagal menyimpan lead' }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
     return new Response(JSON.stringify({ success: true, id: data?.[0]?.id }), { status: 201, headers: { 'Content-Type': 'application/json', ...pubCors } });
@@ -2944,6 +2954,17 @@ ${portfolioUrls}
     // lognya ditolak sampai disetujui admin (lihat createAdmsPushHandler).
     if (path.startsWith('/iclock/')) return handleAdmsPush(request, env);
 
+    // Reserved signed webhook endpoint. No provider configured; never accept
+    // or synthesize inbound messages until a verified adapter is installed.
+    if (path === '/crm/webhook') return err('Channel WhatsApp belum terhubung',503,origin);
+
+    // Cookie-authenticated writes must originate from an allowed app origin.
+    if (!['GET','HEAD','OPTIONS'].includes(request.method) &&
+        ((getCookie(request,'access_token') || getCookie(request,'refresh_token')) || path.startsWith('/auth/')) &&
+        request.headers.get('Origin') && !origin) {
+      return err('Origin tidak diizinkan',403,'');
+    }
+
     // ── PUBLIC AUTH ROUTES ────────────────────────────────────────────────────
     if (path === '/auth/login'    && request.method === 'POST') return handleLogin(request, env, origin);
     if (path === '/auth/register' && request.method === 'POST') return handleRegister(request, env, origin);
@@ -3223,6 +3244,8 @@ ATURAN:
       // Coba auto-refresh dulu sebelum reject
       return err('Unauthorized', 401, origin);
     }
+
+    if (path.startsWith('/crm/')) return handleCrm(request, env, origin, user);
 
     const routed = composeProtectedRoutes({
       path,

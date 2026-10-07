@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test:crm": "node --test tests/crm-handler.test.mjs tests/crm-migration.test.mjs",
     "predeploy": "node scripts/guard-deploy.js",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
     "opentype.js": "^1.3.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8"
   }
 }
