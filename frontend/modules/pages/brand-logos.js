@@ -75,7 +75,7 @@
               fd.append('file', file);
               fd.append('folder', 'brand-logos');
               try {
-                const workerBase = (typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://db-app-worker.lacosmadiun.workers.dev');
+                const workerBase = (typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://api.lacosindonesia.com');
                 const res = await fetch(workerBase + '/media/upload', {
                   method: 'POST',
                   body: fd,

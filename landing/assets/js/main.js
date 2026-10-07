@@ -5,7 +5,7 @@
 // Hack iOS/Mobile: Force :active state to fire on touch devices
 document.addEventListener('touchstart', function() {}, {passive: true});
 
-const API = 'https://db-app-worker.lacosmadiun.workers.dev';
+const API = 'https://api.lacosindonesia.com';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 function rupiah(num) { return 'Rp ' + Math.round(num).toLocaleString('id-ID'); }
@@ -106,18 +106,26 @@ async function submitOrder() {
   const name = nameEl ? nameEl.value.trim() : '';
   const wa = waEl ? waEl.value.trim() : '';
   const brief = briefEl ? briefEl.value.trim() : '';
+  const marketingEl = document.getElementById('orderMarketingOptIn');
+  const marketingOptIn = marketingEl?.checked === true;
   if (!name || !wa) { showToast('Harap isi Nama dan Nomor WhatsApp.', 'warning'); return; }
   if (btn) { btn.textContent = 'Memproses...'; btn.disabled = true; }
   try {
-    await fetch(API + '/public/leads', {
+    const response = await fetch(API + '/public/leads', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nama: name, whatsapp: wa, catatan: brief })
+      body: JSON.stringify({ nama: name, whatsapp: wa, brief, marketing_opt_in: marketingOptIn })
     });
-  } catch (_) {}
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Gagal menyimpan permintaan');
+  } catch (error) {
+    showToast(error.message || 'Gagal mengirim permintaan. Silakan coba lagi.', 'warning');
+    if (btn) { btn.textContent = 'Kirim Permintaan'; btn.disabled = false; }
+    return;
+  }
   if (nameEl) nameEl.value = '';
   if (waEl) waEl.value = '';
   if (briefEl) briefEl.value = '';
+  if (marketingEl) marketingEl.checked = false;
   if (btn) { btn.textContent = 'Kirim Permintaan'; btn.disabled = false; }
   if (typeof gtag !== 'undefined') gtag('event', 'generate_lead', { method: 'order_form' });
   const doingBrief = _pendingBrief;
