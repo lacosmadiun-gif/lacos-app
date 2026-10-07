@@ -1,0 +1,44 @@
+name: CRM Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['crm/**', '.github/workflows/crm.yml']
+  pull_request:
+    paths: ['crm/**', '.github/workflows/crm.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: crm-pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Periksa token design system ERP dan JavaScript CRM
+        run: |
+          node crm/tools/sync-erp-tokens.mjs --check
+          node --check crm/app.js
+
+  deploy:
+    needs: gate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy CRM Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          workingDirectory: crm
+          wranglerVersion: '4.87.0'
+          command: pages deploy . --project-name lacos-crm --branch main

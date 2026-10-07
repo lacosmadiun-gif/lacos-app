@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e0e12">
+  <meta name="robots" content="noindex,nofollow">
+  <title>CRM | Lacos Indonesia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/tokens.css?v=20261007-erp">
+  <link rel="stylesheet" href="/styles.css?v=20261007-erp">
+  <script src="/app.js?v=20261007-erp" defer></script>
+</head>
+<body>
+  <script>try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.body.classList.add('light')}catch(e){}</script>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <main id="login" class="login-screen" hidden>
+    <form id="login-form" class="login-card">
+      <span class="eyebrow">LACOS INDONESIA</span>
+      <h1>Masuk ke CRM</h1>
+      <p>Gunakan akun ERP Lacos. Data pelanggan dan order tetap tersambung ke ERP.</p>
+      <label>Email<input id="login-email" type="email" autocomplete="username" required></label>
+      <label>Kata sandi<input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-acc" type="submit">Masuk</button>
+      <span id="login-error" class="error" role="alert"></span>
+    </form>
+  </main>
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">L</span><div><strong>LACOS CRM</strong><small>Customer workspace</small></div></div>
+      <nav class="nav" aria-label="Navigasi utama">
+        <button class="nav-item active" data-page="inbox" type="button">Inbox</button>
+        <button class="nav-item" data-page="pipeline" type="button">Pipeline</button>
+        <button class="nav-item" data-page="campaign" type="button">Campaign</button>
+        <button class="nav-item" data-page="contacts" type="button">Kontak</button>
+      </nav>
+      <div class="sidebar-bottom"><a href="https://app.lacosindonesia.com/" target="_blank" rel="noopener">Buka ERP</a><button id="logout" type="button">Keluar</button></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><div><small class="eyebrow">WORKSPACE / <span id="breadcrumb">INBOX</span></small><h1 id="page-title">Inbox</h1></div><div class="top-actions"><span id="channel-badge" class="badge disconnected">WhatsApp belum terhubung</span><span id="user-name" class="user-name"></span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Ganti tema" title="Ganti tema"><svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z"/></svg></button></div></header>
+      <section id="page-inbox" class="page">
+        <div class="page-intro"><div><h2>Percakapan bersama</h2><p>Semua CS dapat melihat percakapan; satu penanggung jawab per percakapan.</p></div></div>
+        <div class="inbox-layout"><div class="panel"><div class="panel-head"><input id="conversation-search" type="search" placeholder="Cari nomor atau nama" aria-label="Cari percakapan"><select id="conversation-filter" aria-label="Filter percakapan"><option value="all">Semua</option><option value="open">Terbuka</option><option value="closed">Selesai</option><option value="mine">Ditugaskan ke saya</option></select></div><div id="conversation-list" class="list"></div></div><div id="conversation-detail" class="panel detail empty-state"><h3>Belum ada percakapan</h3><p>Riwayat WhatsApp akan muncul setelah provider resmi terhubung dan webhook diuji. Tidak ada chat tiruan di sini.</p></div></div>
+      </section>
+      <section id="page-pipeline" class="page" hidden>
+        <div class="page-intro"><div><h2>Pipeline penjualan</h2><p>Peluang berhenti di deal atau gagal. Desain dan produksi tetap di Timeline ERP.</p></div><button id="new-opportunity" class="btn btn-acc" type="button">Buat peluang</button></div>
+        <div id="pipeline-board" class="pipeline-board"></div>
+      </section>
+      <section id="page-campaign" class="page" hidden>
+        <div class="page-intro"><div><h2>Campaign</h2><p>Hanya kontak dengan opt-in promosi. Pengiriman belum aktif sebelum channel dan tarif terverifikasi.</p></div><div class="button-group"><button id="new-template" class="btn btn-ghost" type="button">Buat template</button><button id="new-campaign" class="btn btn-acc" type="button">Buat campaign</button></div></div>
+        <div class="two-column"><div class="panel"><div class="section-head"><h3>Campaign</h3></div><div id="campaign-list" class="list"></div></div><div class="panel"><div class="section-head"><h3>Template</h3></div><div id="template-list" class="list"></div></div></div>
+      </section>
+      <section id="page-contacts" class="page" hidden>
+        <div class="page-intro"><div><h2>Kontak ERP</h2><p>Pelanggan dan leads ditampilkan bersama berdasarkan nomor WhatsApp yang dinormalisasi. Data asal tidak digandakan.</p></div></div>
+        <div class="panel"><div class="panel-head"><input id="contact-search" type="search" placeholder="Cari nama atau nomor" aria-label="Cari kontak"></div><div id="contact-list" class="list"></div></div>
+      </section>
+    </div>
+  </div>
+  <dialog id="dialog"><form method="dialog" class="dialog-shell"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="icon-button" type="button" id="dialog-close" aria-label="Tutup">×</button></div><div id="dialog-body"></div><div id="dialog-actions" class="dialog-actions"></div></form></dialog>
+</body>
+</html>
