@@ -15,6 +15,7 @@ If a task touches a specific area, also read the matching memory file:
 
 - `landing/`: `memory/landing_seo_indexing.md`
 - `frontend/`: `frontend/modules/README.md`, `memory/project_frontend_architecture.md`
+- `crm/`: `crm/README.md`, `memory/project_crm.md`
 - `worker/`: `PROJECT_CONTEXT.md`
 - `supabase/`: `memory/local_dev_supabase.md`, `memory/local_dummy_expected.md`
 
@@ -24,6 +25,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 
 - `landing/`: public website at `https://lacosindonesia.com`
 - `frontend/`: desktop webapp for `app.lacosindonesia.com` / Cloudflare Pages `database-app-csk`
+- `crm/`: responsive CRM for `crm.lacosindonesia.com` / Cloudflare Pages `lacos-crm`
 - `worker/`: Cloudflare Worker API `db-app-worker`
 - `supabase/`: local Supabase config, migrations, and dummy seed
 - `memory/`: detailed project notes and session history
@@ -36,6 +38,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Desktop webapp Pages project `database-app-csk` is also connected to GitHub auto deploy from `main`.
 - Landing SEO/article route fixes were pushed and verified on 2026-06-02.
 - Every layer auto-deploys from `main`: Pages for `frontend/` and `landing/`, GitHub Actions (`.github/workflows/worker.yml`) for the Worker. Manual Wrangler deploy is a fallback, not the normal path.
+- CRM Pages deploys from `main` through `.github/workflows/crm.yml`; its Worker API is shared with ERP at `api.lacosindonesia.com`. Keep `workers_dev = true` in `worker/wrangler.toml` while legacy clients still use the old Worker URL. WhatsApp is intentionally disconnected until a verified provider adapter is installed.
 - The separate **native mobile app** project was scrapped 2026-07-23. That is
   the only thing that was scrapped. This repo is one **responsive** web app —
   it is NOT desktop-only. The phone layout is first-class: sheet-style modals,
@@ -65,6 +68,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Do not reopen direct `anon`/`authenticated` table access on Worker-owned tables unless a browser Supabase client requirement is proven.
 - Do not deploy advanced `frontend/` without the matching Worker and DB schema.
 - Do not manually deploy `frontend/` or `landing/` with Wrangler unless it is an emergency; normal Pages deploy is GitHub push to `main`.
+- Do not publish CRM frontend before its matching DB migration and Worker are live. Keep CRM tables Worker-owned and private R2 objects inaccessible without CRM permission.
 - Do not revert user or previous-agent changes unless explicitly asked.
 - Keep landing, desktop webapp, Worker, and Supabase changes separated by commit/branch where possible.
 

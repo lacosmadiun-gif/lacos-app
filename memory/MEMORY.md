@@ -25,6 +25,7 @@
 - [Local Dummy Seed Expected](local_dummy_expected.md) — angka patokan audit seed 3 bulan untuk regression lokal; verifikasi ulang pasca accrual engine
 
 ## Webapp Desktop — Modul Utama
+- [CRM Lacos](project_crm.md) — Inbox bersama, Pipeline, Campaign opt-in/approval, integrasi sesi ERP, domain API, dan batas provider WhatsApp
 - [Transisi Manager & Reset Keuangan](project_manager_transition_finreset.md) — cutover 25 Agustus 2026, temuan trial balance, 2 bug jurnal/neraca yang sudah difix
 - [SDM & Kontrak Kerja](project_sdm_kontrak_kerja.md) — peta jabatan 7 orang, gap kepatuhan Disnaker/BPJS, status SOP, temuan corong SPH & rework dari ERP
 - [HR, Absensi & Payroll](project_hr_attendance_payroll.md) — model izin eksak + self-service, pemisahan tugas, ADMS pending approval & secret agent, finalisasi payroll atomik dengan jurnal wajib, batas potongan, urutan deploy audit 30 Sep 2026

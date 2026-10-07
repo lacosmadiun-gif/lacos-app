@@ -17,6 +17,7 @@ Current critical state:
 - Webapp frontend deploy is GitHub auto deploy from `main` to Cloudflare Pages `database-app-csk`.
 - Manual Pages deploy with Wrangler is emergency-only.
 - Worker deploy is GitHub Actions auto deploy from `main` (`.github/workflows/worker.yml`), gated by a `wrangler deploy --dry-run` bundle check. Manual `npm run deploy` from `worker/` is a fallback only.
+- CRM deploy is GitHub Actions auto deploy from `main` (`.github/workflows/crm.yml`) to `crm.lacosindonesia.com`. The canonical Worker API is `api.lacosindonesia.com`; the old `workers.dev` address stays enabled during migration.
 - Advanced desktop webapp must not be deployed without matching Worker and DB schema.
 - `supabase/seed.sql` and local dummy migration are local-only.
 
@@ -27,11 +28,14 @@ Current critical state:
 | Layer | File | Deploy |
 |---|---|---|
 | Webapp frontend | `frontend/index.html` | Cloudflare Pages `database-app-csk` |
+| CRM frontend | `crm/index.html` | Cloudflare Pages `lacos-crm` |
 | Landing page | `landing/index.html` | Cloudflare Pages `lacos-landing` |
 | Backend | `worker/index.js` | Cloudflare Worker `db-app-worker` |
 | Database | Supabase PostgreSQL | `bliujbwzqyhiedqmcdnl.supabase.co` |
 
 Worker pakai modular handlers di `worker/modules/`. Deploy worker wajib `npm install` dulu (ada dependency `opentype.js`).
+
+CRM memakai skema `20261007021037_crm_core.sql` yang hanya diakses Worker, modul `worker/modules/crm-handler.js`, dan private R2 `lacos-crm-private`. UI memakai token ERP yang disinkronkan lewat `node crm/tools/sync-erp-tokens.mjs`. Kanal WhatsApp sengaja nonaktif; jangan mengaktifkan send atau webhook tanpa adapter resmi dan uji nomor nyata. Detail di `memory/project_crm.md`.
 
 ---
 

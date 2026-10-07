@@ -3,7 +3,8 @@
 Monorepo for LACOS Indonesia:
 
 - Public landing website
-- Desktop webapp
+- Responsive ERP webapp
+- CRM workspace
 - Cloudflare Worker API
 - Supabase-backed database workflows
 
@@ -24,6 +25,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 |---|---|---|
 | `landing/` | Public website and SEO/article routes | Cloudflare Pages `lacos-landing` |
 | `frontend/` | Desktop webapp | Cloudflare Pages `database-app-csk` |
+| `crm/` | CRM Inbox, Pipeline, Campaign; ERP design system tokens | Cloudflare Pages `lacos-crm` |
 | `worker/` | Cloudflare Worker API | Worker `db-app-worker` |
 | `supabase/` | Supabase config, production-aligned migration history, local seed | DB workflow; seed is local only |
 | `memory/` | Detailed notes and audits | Documentation |
@@ -39,7 +41,10 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 | Desktop webapp (canonical) | `https://app.lacosindonesia.com` |
 | Desktop webapp (Pages domain) | `https://database-app-csk-dt8.pages.dev` |
 | Webapp Pages project | `database-app-csk` |
-| Worker | `https://db-app-worker.lacosmadiun.workers.dev` |
+| CRM | `https://crm.lacosindonesia.com` |
+| CRM Pages project | `lacos-crm` |
+| Worker API (canonical) | `https://api.lacosindonesia.com` |
+| Worker API (legacy, still enabled) | `https://db-app-worker.lacosmadiun.workers.dev` |
 | Supabase | `bliujbwzqyhiedqmcdnl.supabase.co` |
 | GitHub repo | `https://github.com/lacosmadiun-gif/lacos-app` |
 
@@ -51,6 +56,8 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Desktop webapp local source is advanced and not safe to deploy alone.
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
 - Worker auto-deploys from `main` via `.github/workflows/worker.yml` (push touching `worker/**`). Manual Wrangler deploy is a fallback only.
+- CRM auto-deploys from `main` via `.github/workflows/crm.yml` (push touching `crm/**`); its design tokens are generated from `frontend/styles/_core.css`.
+- CRM shares ERP auth and data through the canonical Worker API. WhatsApp sending/webhook remains disconnected until a provider and the Lacos number are verified; no demo chat or send queue is created.
 - Mobile project was scrapped 2026-07-23; `mobile/` no longer exists in this repo.
 - `supabase/migrations/` is now aligned with the linked production migration history.
 - `supabase/seed.sql` and `supabase/local-only-migrations/` are local-dev assets, not production migrations.
