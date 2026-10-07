@@ -79,6 +79,16 @@ test('campaign creator cannot approve own draft even as admin',async()=>{
   assert.equal(writes.length,0);
 });
 
+test('recipient status can be read without creating a send queue',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/crm_campaigns?')
+    ? [{id:CAMPAIGN_ID,status:'approved'}]
+    : path.startsWith('/crm_campaign_recipients?') ? [] : []);
+  const result=await handler(request(`/crm/campaigns/${CAMPAIGN_ID}/recipients`),{},'',user());
+  assert.equal(result.status,200);
+  assert.deepEqual(result.body,[]);
+  assert.equal(writes.length,0);
+});
+
 test('non-admin cannot approve another creator campaign',async()=>{
   const {handler,writes}=setup(path=>{
     if(path.startsWith('/crm_campaigns?')) return [{id:CAMPAIGN_ID,created_by:ADMIN_ID,status:'pending_approval'}];
@@ -87,4 +97,29 @@ test('non-admin cannot approve another creator campaign',async()=>{
   const result=await handler(request(`/crm/campaigns/${CAMPAIGN_ID}/approve`,'POST'),{},'',user(['crm:view','crm:campaign_approve']));
   assert.equal(result.status,403);
   assert.equal(writes.length,0);
+});
+
+test('unexpected database errors do not leak SQL details to CRM clients',async()=>{
+  const sbFetch=async(_env,path)=>path.startsWith('/app_users?')
+    ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view']}}]}
+    : {ok:false,data:{message:'relation public.secret_table does not exist'}};
+  const handler=createCrmHandler({sbFetch,...helpers});
+  const originalError=console.error;
+  let result;
+  try { console.error=()=>{}; result=await handler(request('/crm/contacts'),{},'',user()); }
+  finally { console.error=originalError; }
+  assert.equal(result.status,500);
+  assert.doesNotMatch(result.body.error,/secret_table|relation/i);
+});
+
+test('known order-conversion conflict is returned without creating a deal',async()=>{
+  const sbFetch=async(_env,path)=>path.startsWith('/app_users?')
+    ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view','crm:pipeline_manage']}}]}
+    : path==='/rpc/crm_convert_opportunity'
+      ? {ok:false,data:{message:'Nomor cocok ke beberapa pelanggan; tautkan pelanggan secara manual'}}
+      : {ok:true,data:[]};
+  const handler=createCrmHandler({sbFetch,...helpers});
+  const result=await handler(request(`/crm/opportunities/${CAMPAIGN_ID}/convert`,'POST'),{},'',user());
+  assert.equal(result.status,409);
+  assert.match(result.body.error,/beberapa pelanggan/);
 });

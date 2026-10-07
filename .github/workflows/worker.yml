@@ -71,6 +71,10 @@ jobs:
           node scripts/test-hr-permissions.mjs
           node scripts/test-hr-handlers.mjs
 
+      - name: Tes CRM dan migrasi
+        working-directory: worker
+        run: npm run test:crm
+
       - name: Worker harus bisa di-bundle
         working-directory: worker
         run: npx wrangler@${{ env.WRANGLER_VERSION }} deploy --dry-run --outdir /tmp/worker-bundle

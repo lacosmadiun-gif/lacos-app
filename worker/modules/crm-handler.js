@@ -222,8 +222,18 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (!uuid(id)) return err('ID tidak valid',422,origin);
         if (!can(user,'crm:pipeline_manage')) return err('Akses ditolak',403,origin);
         if (sub === 'convert' && method === 'POST') {
-          const result = await api(env,'/rpc/crm_convert_opportunity',{ method:'POST',body:JSON.stringify({ p_id:id,p_actor:user.userId }) });
-          return ok({ order_id:result },origin);
+          try {
+            const result = await api(env,'/rpc/crm_convert_opportunity',{ method:'POST',body:JSON.stringify({ p_id:id,p_actor:user.userId }) });
+            return ok({ order_id:result },origin);
+          } catch (e) {
+            const expected = ['Peluang tidak ditemukan','Peluang gagal tidak dapat dijadikan order',
+              'Nomor pelanggan berubah; periksa tautan kontak',
+              'Nomor cocok ke beberapa pelanggan; tautkan pelanggan secara manual',
+              'Pelanggan atau lead diperlukan'];
+            const message = expected.find(value => String(e.message).includes(value));
+            if (message) return err(message,409,origin);
+            throw e;
+          }
         }
         if (!sub && method === 'PATCH') {
           const body = await read(request);
@@ -256,7 +266,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         await audit(env,user,'campaign_created','campaign',rows[0].id);
         return respond(rows[0],201,origin);
       }
-      const campMatch = path.match(/^\/crm\/campaigns\/([0-9a-f-]+)(?:\/(preview|submit|approve|cancel|send))?$/i);
+      const campMatch = path.match(/^\/crm\/campaigns\/([0-9a-f-]+)(?:\/(preview|recipients|submit|approve|cancel|send))?$/i);
       if (campMatch) {
         const [,id,sub] = campMatch;
         if (!uuid(id)) return err('ID tidak valid',422,origin);
@@ -280,6 +290,9 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (sub === 'preview' && method === 'GET') {
           const audience = eligibleAudience(await contacts(env),campaign.audience_filter);
           return ok({ count:audience.length, estimated_cost:null, cost_note:'Tarif belum tersedia sebelum provider terhubung', recipients:audience.slice(0,50).map(c => ({ name:c.name,phone_norm:c.phone_norm })) },origin);
+        }
+        if (sub === 'recipients' && method === 'GET') {
+          return ok(await api(env,`/crm_campaign_recipients?campaign_id=eq.${id}&select=phone_norm,status,error,updated_at&order=updated_at.desc&limit=500`),origin);
         }
         if (sub === 'send' && method === 'POST') return disconnected(origin);
         if (sub === 'submit' && method === 'POST') {
@@ -315,7 +328,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       return err('Rute CRM tidak ditemukan',404,origin);
     } catch (e) {
       console.error('[crm] request failed',path,e);
-      return err('Operasi CRM gagal: ' + String(e.message || e),500,origin);
+      return err('Operasi CRM gagal. Coba lagi atau hubungi admin.',500,origin);
     }
   };
 }

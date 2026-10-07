@@ -1731,10 +1731,12 @@ async function handlePublic(request, env, path, pubCors) {
     let body;
     try { body = await request.json(); } catch { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } }); }
     const { nama, whatsapp, brief } = body || {};
-    if (!nama || !whatsapp) return new Response(JSON.stringify({ error: 'Nama dan WhatsApp wajib diisi' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
-    const phone = String(whatsapp).replace(/\D/g, '');
-    if (!/^(?:0|62)[0-9]{9,14}$/.test(phone)) return new Response(JSON.stringify({ error: 'Nomor WhatsApp tidak valid' }), { status: 422, headers: { 'Content-Type': 'application/json', ...pubCors } });
-    if (String(nama).length > 160 || String(brief || '').length > 4000) return new Response(JSON.stringify({ error: 'Isian terlalu panjang' }), { status: 422, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    if (typeof nama !== 'string' || !nama.trim() || typeof whatsapp !== 'string' || !whatsapp.trim()) return new Response(JSON.stringify({ error: 'Nama dan WhatsApp wajib diisi' }), { status: 400, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    if (brief != null && typeof brief !== 'string') return new Response(JSON.stringify({ error: 'Brief tidak valid' }), { status: 422, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    const digits = whatsapp.replace(/\D/g, '');
+    const phone = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+    if (!/^62\d{8,13}$/.test(phone)) return new Response(JSON.stringify({ error: 'Nomor WhatsApp tidak valid' }), { status: 422, headers: { 'Content-Type': 'application/json', ...pubCors } });
+    if (nama.length > 160 || String(brief || '').length > 4000) return new Response(JSON.stringify({ error: 'Isian terlalu panjang' }), { status: 422, headers: { 'Content-Type': 'application/json', ...pubCors } });
     const marketingOptIn = body.marketing_opt_in === true;
     const { ok, data, error } = await sbFetch(env, '/leads', {
       method: 'POST',
