@@ -1,6 +1,6 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
-import { sendPushToMany } from './web-push.js';
+import { notifyOrderStatus } from './order-notifications.js';
 import { getPpnRate } from './tax-settings-helper.js';
 import { normalizeWhatsapp } from './whatsapp-phone.js';
 
@@ -990,54 +990,9 @@ export function createOrdersCoreHandler({
 
       // Push + in-app notification ke user yang relevan saat status berubah
       if (newStatus && oldStatus !== newStatus) {
-        const NOTIF_TRIGGERS = {
-          confirmed:              { role: 'design',      title: 'Order Baru Perlu Didesain' },
-          revision_requested:     { role: 'design',      title: 'Revisi Diminta' },
-          ready_for_production:   { role: 'production',  title: 'File Siap Diproduksi' },
-          production_done:        { role: 'cs',          title: 'Produksi Selesai' },
-          installation_scheduled: { role: 'production',  title: 'Jadwal Pemasangan' },
-        };
-        const trigger = NOTIF_TRIGGERS[newStatus];
-        if (trigger) {
-          const notifTask = (async () => {
-            const orderNomor = updated?.nomor_order || id;
-            const custNama   = updated?.customer_nama || 'Walk-in';
-            const msgBody    = `${orderNomor} · ${custNama}`;
-            const assignedId = updated?.assigned_user_id || null;
-
-            // Resolve target: assigned user (jika role cocok) atau broadcast ke role
-            let targetUserIds = [];
-            let notifTarget   = { user_id: null, role_tag: trigger.role }; // default: role broadcast
-
-            if (assignedId) {
-              const { data: auData } = await sbFetch(env, `/app_users?id=eq.${assignedId}&select=role&limit=1`);
-              const au = Array.isArray(auData) ? auData[0] : null;
-              if (au?.role === trigger.role) {
-                targetUserIds = [assignedId];
-                notifTarget   = { user_id: assignedId, role_tag: null };
-              }
-            }
-            if (!targetUserIds.length) {
-              const { data: users } = await sbFetch(env, `/app_users?role=eq.${trigger.role}&active=eq.true&select=id`);
-              targetUserIds = (Array.isArray(users) ? users : []).map(u => u.id);
-            }
-
-            // Push notification
-            if (targetUserIds.length) {
-              const pushPayload = { title: trigger.title, body: msgBody, tag: `order-${id}`, url: `/?order=${id}` };
-              const { data: subData } = await sbFetch(env, `/push_subscriptions?user_id=in.(${targetUserIds.join(',')})&select=id,endpoint,p256dh,auth`);
-              const subs = Array.isArray(subData) ? subData : [];
-              if (subs.length) await sendPushToMany(subs, pushPayload, env, sbFetch);
-            }
-
-            // In-app notification
-            await sbFetch(env, '/notifications', {
-              method: 'POST',
-              body: JSON.stringify({ ...notifTarget, title: trigger.title, body: msgBody, type: 'order', ref_id: id, read: false }),
-            });
-          })().catch(e => console.warn('[notif] trigger error:', e.message));
-          if (ctx?.waitUntil) ctx.waitUntil(notifTask);
-        }
+        const notifTask = notifyOrderStatus({ sbFetch, env, orderId: id, order: updated, newStatus })
+          .catch(e => console.warn('[notif] trigger error:', e.message));
+        if (ctx?.waitUntil) ctx.waitUntil(notifTask);
       }
 
       // Broadcast ke Supabase Realtime agar semua klien langsung refresh timeline.

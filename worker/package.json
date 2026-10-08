@@ -5,6 +5,7 @@
   "scripts": {
     "test:crm": "node --test tests/crm-handler.test.mjs tests/crm-migration.test.mjs tests/crm-dualhook-webhook.test.mjs tests/crm-kirimi-pilot.test.mjs tests/crm-reminders.test.mjs tests/order-phone-guard.test.mjs",
     "test:langganan": "node --test tests/subscriptions-handler.test.mjs tests/subscriptions-migration.test.mjs",
+    "test:notif": "node --test tests/notifications.test.mjs tests/notifications-migration.test.mjs",
     "predeploy": "node scripts/guard-deploy.js",
     "deploy": "wrangler deploy"
   },
