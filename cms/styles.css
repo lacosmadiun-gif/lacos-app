@@ -918,8 +918,11 @@ box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   #mo-media-preview > div > div:nth-of-type(2) { min-width: 0; width: 92vw; }
 }
 
-/* ERP: `.page > .ph` — di CMS kontainernya .cms-page. */
-.cms-page > .ph { margin-bottom: var(--space-20); gap: var(--space-12); }
+/* Header halaman disamakan dengan .page-intro CRM: deskripsi 12px text2, aksi
+   rata kanan dan sejajar tengah, jarak bawah 16px. Judulnya sudah di topbar
+   (.ptitle disembunyikan), jadi margin-top .psub tidak lagi menggeser teks. */
+.cms-page > .ph { align-items: center; flex-wrap: wrap; gap: var(--space-12); margin-bottom: var(--space-16); }
+.cms-page > .ph .psub { margin-top: 0; font-size: var(--fs-12); line-height: 1.6; }
 /* Baris "Paste URL / + URL / Upload / Library" membungkus di HP. */
 div:has(> #portfolio-foto-url-input) { flex-wrap: wrap; }
 @media (max-width: 759.98px) {
