@@ -55,6 +55,7 @@
 - [Project Backlog](project_backlog.md) — fitur planned webapp & landing (K6-K8, TL4, ZKTeco, WA notif, security hardening)
 
 ## Landing Page
-- [Landing Multipage Rebuild](landing_multipage_rebuild.md) — peta fungsi main.js yang WAJIB di-override di index.html + konstanta NEON_FONTS/API
+- [Landing v2](landing_v2_redesign.md) — desain baru 2026-10: site.css/site.js, partials + apply-partials, atribut animasi, perilaku lead/GA/noindex/CMS yang wajib tetap
+- [Landing Multipage Rebuild](landing_multipage_rebuild.md) — (versi LAMA, sebelum v2) peta fungsi main.js yang di-override + konstanta NEON_FONTS/API
 - [Landing SEO Indexing](landing_seo_indexing.md) — GSC fixes, queue Request Indexing pending, histori fix SEO
 - [Landing Content Prompt](landing_content_prompt.md) — pointer ke CONTENT_PROMPT.md + aturan etika nama klien
