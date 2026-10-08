@@ -112,7 +112,24 @@ if (mode === 'banding') {
       }
       await page.evaluate(i => openProdDetail(i), (FINANCE['/products'] || [])[0]?.id); await page.waitForTimeout(1000);
       await rekam(page, `produk-rinci-${tag}`, ['.overlay.on']);
+      // panel bahan dibuka (state display/transform yang di-toggle JS)
+      await page.evaluate(() => typeof toggleProdBahan === 'function' && toggleProdBahan()); await settle(page);
+      await rekam(page, `produk-rinci-bahan-${tag}`, ['.overlay.on']);
+      await page.evaluate(() => typeof _startProdEdit === 'function' && _startProdEdit()); await page.waitForTimeout(800);
+      await rekam(page, `produk-edit-${tag}`, ['.overlay.on']);
       await tutupModal(page); await settle(page);
+      // modal bahan baku yang dirender products.js
+      const mat = (FINANCE['/materials'] || [])[0] || {};
+      for (const [nama, fn] of [['opname', 'showStokOpname'], ['mutasi', 'showStokMutasi'], ['riwayat', 'showMatHistory']]) {
+        await page.evaluate(([fn, m]) => {
+          if (typeof window[fn] !== 'function') return;
+          if (fn === 'showStokOpname') window[fn](m.id, m.nama, 12, 3, m.satuan || 'lembar');
+          else window[fn](m.id, m.nama);
+        }, [fn, mat]);
+        await page.waitForTimeout(900);
+        await rekam(page, `bahan-${nama}-${tag}`, ['.overlay.on']);
+        await tutupModal(page); await settle(page);
+      }
     }
     if (kelompok.has('order')) {
       await go(page, 'penjualan', 1200);
