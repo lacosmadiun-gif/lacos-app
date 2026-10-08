@@ -528,12 +528,11 @@
             <div><b>2–3 hari</b><p class="t-small">neon box kecil, desain siap</p></div>
             <div><b>3 produk</b><p class="t-small">bisa dihitung di kalkulator</p></div>
           </div>
-          <div class="field">
-            <label for="brief">Ceritakan kebutuhan Anda <i>*</i></label>
-            <textarea id="brief" name="brief" rows="3" placeholder="contoh: neon box 200×80 cm untuk kedai kopi di Madiun" required></textarea>
-          </div>
-          <label class="check"><input type="checkbox" required> Saya setuju dihubungi tim LACOS lewat WhatsApp untuk membahas kebutuhan di atas.</label>
-          <button class="btn btn--block" type="submit">Kirim via WhatsApp</button>
+          <div class="field"><label for="lead-home-nama">Nama / Instansi <i>*</i></label><input id="lead-home-nama" name="nama" autocomplete="name" placeholder="Contoh: Budi — PT Sejahtera" required></div>
+          <div class="field"><label for="lead-home-wa">Nomor WhatsApp <i>*</i></label><input id="lead-home-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 08123456789" required></div>
+          <div class="field"><label for="brief">Ceritakan kebutuhan Anda</label><textarea id="brief" name="brief" rows="3" placeholder="contoh: neon box 200×80 cm untuk kedai kopi di Madiun"></textarea></div>
+          <label class="check"><input type="checkbox" name="marketing_opt_in"> <span>Saya bersedia menerima info promo Lacos lewat WhatsApp. Opsional dan dapat dicabut kapan saja.</span></label>
+          <button class="btn btn--block" type="submit">Kirim permintaan</button>
         </form>
       </div>
     </div>
@@ -794,7 +793,7 @@
       </div>
       <div>
         <h4>Hubungi</h4>
-        <ul><li><a href="https://wa.me/6281803390888">WhatsApp</a></li><li><a href="mailto:admin@lacosindonesia.com">Email</a></li><li>Jl. Panti Karya No.11, Madiun</li><li>Senin–Sabtu 08.00–16.00</li></ul>
+        <ul><li><a href="https://wa.me/6281803390888" target="_blank" rel="noopener">WhatsApp</a></li><li><a href="mailto:admin@lacosindonesia.com">Email</a></li><li>Jl. Panti Karya No.11, Madiun</li><li>Senin–Sabtu 08.00–16.00</li></ul>
       </div>
       <a class="card" href="/estimasi">
         <img src="https://media.lacosindonesia.com/portfolio/pln-mobile-neon-box-lacos-madiun-985d4a.jpg" alt="Neon box bentuk logo PLN Mobile buatan LACOS" loading="lazy">
@@ -826,12 +825,23 @@
 <!-- /v2:scripts -->
 <script>
 (() => {
-  const { esc, waLink } = LACOS;
+  const { esc } = LACOS;
 
-  // Form estimasi → WhatsApp dengan teks terisi
-  document.getElementById('lead').addEventListener('submit', e => {
+  // Form estimasi → simpan lead (/public/leads, sama seperti modal situs lama) → lanjut ke WhatsApp
+  const leadForm = document.getElementById('lead');
+  leadForm.addEventListener('submit', async e => {
     e.preventDefault();
-    open(waLink('Halo LACOS, saya mau tanya estimasi: ' + document.getElementById('brief').value.trim()), '_blank', 'noopener');
+    const nama = leadForm.nama.value.trim(), whatsapp = leadForm.whatsapp.value.trim(), brief = leadForm.brief.value.trim();
+    if (!nama || !whatsapp) { LACOS.toast('Harap isi Nama dan Nomor WhatsApp.', 'error'); (nama ? leadForm.whatsapp : leadForm.nama).focus(); return; }
+    const btn = leadForm.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = 'Memproses…';
+    try {
+      await LACOS.lead.submit({ nama, whatsapp, brief, marketing_opt_in: leadForm.marketing_opt_in.checked });
+      leadForm.reset();
+      LACOS.lead.done(nama, brief);
+    } catch (err) {
+      LACOS.toast(err.message || 'Gagal mengirim permintaan. Silakan coba lagi.', 'error');
+    } finally { btn.disabled = false; btn.textContent = 'Kirim permintaan'; }
   });
 
   // Hotspot → laci samping

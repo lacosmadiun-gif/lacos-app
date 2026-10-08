@@ -34,6 +34,107 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms);
   };
   LACOS.refresh = () => { if (hasGsap && window.ScrollTrigger) ScrollTrigger.refresh(); };
+  LACOS.track = (name, params) => { if (typeof window.gtag === 'function') gtag('event', name, params); };
+
+  /* ── klik WhatsApp → event GA4 "contact" (meneruskan pelacakan situs lama, commit 18edb96) ──
+     Metode: data-track di tautan, atau posisi tautan (footer/nav/menu), atau jenis halaman. */
+  const pageKind = (() => { const p = location.pathname.replace(/\/$/, ''); return !p ? 'home' : p.split('/')[1]; })();
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
+    if (!a || a.hasAttribute('data-lead')) return; // data-lead → form lead, dicatat sebagai generate_lead
+    const method = a.dataset.track || (a.closest('footer') ? 'whatsapp_footer' : a.closest('.nav, .menu') ? 'whatsapp_nav' : 'whatsapp_' + pageKind);
+    LACOS.track('contact', { method });
+  });
+
+  /* ── form lead bersama: simpan ke /public/leads (CRM), lalu lanjut ke WhatsApp ──
+     Field, teks persetujuan, payload & event sama dengan modal "Mulai Project" situs lama.
+     Pakai: <a href="https://wa.me/..." data-lead data-lead-brief="Neon box">…</a>
+     (tanpa JS, tautan tetap membuka WhatsApp). Atau panggil LACOS.lead.open({...}). */
+  LACOS.lead = (() => {
+    let el = null;
+    const build = () => {
+      if (el) return el;
+      el = document.createElement('div');
+      el.innerHTML = `
+        <div class="drawer-bg" data-lead-close></div>
+        <aside class="drawer lead-drawer" role="dialog" aria-modal="true" aria-labelledby="lead-title" aria-hidden="true" data-lenis-prevent>
+          <div class="drawer-head"><span class="t-mono pill">Konsultasi gratis</span><button class="round" type="button" data-lead-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
+          <div class="drawer-body">
+            <form class="lead-form" novalidate>
+              <h2 class="t-h3" id="lead-title">Mulai project</h2>
+              <p class="t-body t-muted" style="margin-top:10px">Isi brief di bawah, tim kami akan segera merespon via WhatsApp.</p>
+              <div class="field"><label for="lead-nama">Nama / Instansi <i>*</i></label><input id="lead-nama" name="nama" autocomplete="name" placeholder="Contoh: Budi — PT Sejahtera" required></div>
+              <div class="field"><label for="lead-wa">Nomor WhatsApp <i>*</i></label><input id="lead-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 08123456789" required></div>
+              <div class="field"><label for="lead-brief">Brief project</label><textarea id="lead-brief" name="brief" rows="3" placeholder="Sebutkan jenis project (misal: neon box untuk kafe)"></textarea></div>
+              <label class="check"><input type="checkbox" name="marketing_opt_in"> <span>Saya bersedia menerima info promo Lacos lewat WhatsApp. Opsional dan dapat dicabut kapan saja.</span></label>
+              <button class="btn btn--block" type="submit" style="margin-top:24px">Kirim permintaan</button>
+            </form>
+            <div class="lead-done" hidden>
+              <h2 class="t-h3">Permintaan terkirim!</h2>
+              <p class="t-body t-muted" style="margin-top:10px">Data Anda sudah kami terima. Lanjutkan ke WhatsApp untuk konsultasi langsung?</p>
+              <a class="btn btn--block" target="_blank" rel="noopener" data-track="whatsapp_lead" style="margin-top:24px">Lanjut ke WhatsApp</a>
+              <button class="btn btn--ghost btn--block" type="button" data-lead-close style="margin-top:10px">Nanti saja</button>
+            </div>
+          </div>
+        </aside>`;
+      document.body.appendChild(el);
+      const form = el.querySelector('form');
+      el.querySelectorAll('[data-lead-close]').forEach(b => b.addEventListener('click', close));
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const nama = form.nama.value.trim(), whatsapp = form.whatsapp.value.trim(), brief = form.brief.value.trim();
+        if (!nama || !whatsapp) { LACOS.toast('Harap isi Nama dan Nomor WhatsApp.', 'error'); (nama ? form.whatsapp : form.nama).focus(); return; }
+        const btn = form.querySelector('button[type=submit]');
+        btn.disabled = true; btn.textContent = 'Memproses…';
+        try {
+          await submit({ nama, whatsapp, brief, marketing_opt_in: form.marketing_opt_in.checked });
+          form.reset(); done(nama, brief);
+        } catch (err) {
+          LACOS.toast(err.message || 'Gagal mengirim permintaan. Silakan coba lagi.', 'error');
+        } finally { btn.disabled = false; btn.textContent = 'Kirim permintaan'; }
+      });
+      return el;
+    };
+    async function submit(payload) {
+      const r = await fetch(LACOS.API + '/public/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Gagal menyimpan permintaan');
+      LACOS.track('generate_lead', { method: 'order_form' });
+    }
+    function show() {
+      const d = el.querySelector('.drawer'), bg = el.querySelector('.drawer-bg');
+      d.classList.add('open'); bg.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+      LACOS.lenis && LACOS.lenis.stop();
+    }
+    function close() {
+      if (!el) return;
+      const d = el.querySelector('.drawer'), bg = el.querySelector('.drawer-bg');
+      d.classList.remove('open'); bg.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
+      LACOS.lenis && LACOS.lenis.start();
+    }
+    function done(nama, brief) {
+      build();
+      el.querySelector('.lead-form').hidden = true;
+      const box = el.querySelector('.lead-done'); box.hidden = false;
+      box.querySelector('a').href = LACOS.waLink(`Halo, saya ${nama}. ${brief || 'Saya ingin konsultasi project.'}`);
+      show();
+    }
+    function open(opts = {}) {
+      build();
+      el.querySelector('.lead-form').hidden = false; el.querySelector('.lead-done').hidden = true;
+      el.querySelector('#lead-title').textContent = opts.title || 'Mulai project';
+      if (opts.brief && !el.querySelector('#lead-brief').value) el.querySelector('#lead-brief').value = opts.brief;
+      show();
+      setTimeout(() => el.querySelector('#lead-nama').focus(), 350);
+    }
+    addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    document.addEventListener('click', e => {
+      const t = e.target.closest && e.target.closest('[data-lead]');
+      if (!t) return;
+      e.preventDefault();
+      open({ brief: t.dataset.leadBrief, title: t.dataset.leadTitle });
+    });
+    return { open, close, submit, done };
+  })();
 
   /* ── menu mobile ── */
   const menu = $('#menu');
@@ -118,14 +219,16 @@
     heroSubs.forEach(el => tl.to(el, { autoAlpha: 1, duration: 0.8, ease: 'power3.out' }, '>-0.2'));
   }
 
-  /* ── reveal saat discroll: initTextRevealOnScroll ── */
+  /* ── reveal saat discroll: initTextRevealOnScroll ──
+     Referensi memakai start 'clamp(top 85%)'; di sini sengaja tanpa clamp: dengan clamp, elemen
+     yang sudah terlihat saat halaman dibuka (judul subhalaman) baru muncul setelah di-scroll 1px. */
   LACOS.reveal = (root = document) => {
     if (reduce) return;
     $$('[split-text]:not([data-rv])', root).forEach(h => {
       h.setAttribute('data-rv', '');
       const s = new SplitText(h, { type: 'chars,words,lines', mask: 'lines' });
       gsap.set(s.chars, { yPercent: 110, autoAlpha: 0 });
-      gsap.to(s.chars, { yPercent: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out', stagger: { each: 0.03 }, scrollTrigger: { trigger: h, start: 'clamp(top 85%)', once: true } });
+      gsap.to(s.chars, { yPercent: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out', stagger: { each: 0.03 }, scrollTrigger: { trigger: h, start: 'top 85%', once: true } });
     });
     $$('[fade-text]:not([data-rv])', root).forEach(el => {
       el.setAttribute('data-rv', '');
@@ -133,13 +236,13 @@
       const blocks = el.children.length && !el.matches('p') ? [...el.children] : [el];
       const lines = [];
       blocks.forEach(b => lines.push(...new SplitText(b, { type: 'lines', mask: 'lines' }).lines));
-      gsap.from(lines, { yPercent: 110, duration: 0.8, stagger: 0.08, ease: 'expo.out', delay, scrollTrigger: { trigger: el, start: 'clamp(top 85%)', once: true } });
+      gsap.from(lines, { yPercent: 110, duration: 0.8, stagger: 0.08, ease: 'expo.out', delay, scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
     });
     $$('[fade-block]:not([data-rv])', root).forEach(el => {
       el.setAttribute('data-rv', '');
       const delay = parseFloat(el.getAttribute('fade-delay')) || 0;
       gsap.set(el, { autoAlpha: 0 });
-      gsap.to(el, { autoAlpha: 1, duration: 0.6, ease: 'power3.out', delay, scrollTrigger: { trigger: el, start: 'clamp(top 85%)', once: true } });
+      gsap.to(el, { autoAlpha: 1, duration: 0.6, ease: 'power3.out', delay, scrollTrigger: { trigger: el, start: 'top 85%', once: true } });
     });
   };
 
