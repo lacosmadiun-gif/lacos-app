@@ -16,9 +16,6 @@
             absensi: 'Absensi',
             hr: 'HR & SDM',
             katalog: 'Katalog Publik',
-            portfolio: 'Portfolio',
-            blog: 'Blog & Artikel',
-            media: 'Media Library',
             'user-manager': 'User Manager',
             'template': 'Template Dokumen',
           };
@@ -36,9 +33,6 @@
             { perm: 'calc',        page: 'calc' },
             { perm: 'katalog',     page: 'katalog' },
             { perm: 'marketing',   page: 'leads' },
-            { perm: 'marketing',   page: 'media' },
-            { perm: 'marketing',   page: 'blog' },
-            { perm: 'marketing',   page: 'portfolio' },
             { perm: 'absensi',     page: 'absensi' },
             // HR terbuka untuk semua akun: tanpa izin HR, halamannya menjadi
             // portal karyawan (cuti, SPKL, kasbon, slip gaji milik sendiri).
@@ -48,7 +42,17 @@
             { perm: 'template',    page: 'template' },
           ];
 
+          // Portfolio, Blog & Artikel, dan Media Library pindah ke app CMS terpisah
+          // (cms/, 2026-10). Menu "CMS Konten" membuka tab baru; hash lama
+          // (#portfolio, #blog, #media) tidak punya halaman lagi dan jatuh ke
+          // halaman awal biasa lewat app-bootstrap.
+          const CMS_URL = 'https://cms.lacosindonesia.com/';
+
           async function go(p, _fromPop = false) {
+            if (p === 'cms') {
+              if (hasPermission('marketing')) window.open(CMS_URL, '_blank', 'noopener');
+              return;
+            }
             if (p !== 'timeline') document.body.classList.remove('tl-kanban-mode');
             const pageEl = document.getElementById('page-' + p);
             if (!pageEl) return;
@@ -98,9 +102,6 @@
             if (p === 'template') loadPdfTemplates();
             if (p === 'katalog') loadPublicCatalogSettings();
             if (p === 'user-manager') { loadUsers(); loadRoles(); }
-            if (p === 'portfolio') loadPortfolio();
-            if (p === 'blog') loadBlog();
-            if (p === 'media') { switchMediaTab('library'); }
             if (p === 'pelanggan') rCust();
             if (p === 'leads') loadLeads();
             if (p === 'penjualan') {
