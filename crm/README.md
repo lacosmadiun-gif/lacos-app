@@ -26,6 +26,8 @@ Jalankan Worker pada `localhost:8787`, lalu layani folder `crm/` secara statis, 
 - **Notifikasi** memakai tabel `notifications` dan push ERP. `sw.js` dan `site.webmanifest` di folder ini diperlukan supaya push bisa jalan dari `crm.lacosindonesia.com` (termasuk iPhone setelah "Tambah ke Layar Utama").
 - **Nilai pelanggan** dihitung dari order ERP dengan rumus total yang sama seperti daftar order ERP; penawaran dan order batal tidak dihitung.
 - **Izin** diatur di User Manager ERP, grup "CRM". `crm:view` wajib untuk izin CRM lain.
+- **Nomor WhatsApp** adalah kunci kontak CRM. ERP menolak konfirmasi order tanpa nomor WA; nomor pelanggan lama diisi dari daftar kerja "Nomor belum valid", profil, tautan chat, atau impor kontak HP (vCard/CSV, diproses di browser).
+- **Penawaran yang dibuat langsung di ERP** otomatis masuk Pipeline kalau pelanggannya bernomor; yang belum bisa masuk ditampilkan di atas Pipeline beserta alasannya.
 
 ## Migrasi yang ditahan
 
