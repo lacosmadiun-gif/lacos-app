@@ -12,8 +12,9 @@ npm run css:watch
 
 | file | isi |
 |---|---|
-| `app.css` | daftar isi — cuma tiga `@import`, urutannya bermakna |
+| `app.css` | daftar isi — cuma `@import`, urutannya bermakna |
 | `_media.css` | kosakata breakpoint (`@custom-media`), diterjemahkan saat build |
+| `_tokens.css` | **satu-satunya sumber token**: `:root` (gelap, kanonik) + `body.light`. Mockup di `design-system/` me-link file ini langsung |
 | `_core.css` | seluruh CSS aplikasi |
 | `_utilities.css` | utility berawalan `.u-`, **wajib di-import terakhir** |
 

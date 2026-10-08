@@ -1,3 +1,16 @@
+/* ════════════════════════════════════════════════════════════
+   ARSIP — JANGAN DIPAKAI. Disimpan hanya untuk ditelusuri balik.
+   Sumber token yang berlaku: frontend/styles/_tokens.css (GAP G6).
+
+   Kenapa diarsipkan: file ini sudah menyimpang dari produksi (border .08 vs
+   .09, --accent2 terang #d41f30 vs #c41e2e, masih punya skala --sp-* yang
+   sudah dihapus, tidak punya --st-*/--bdg-*/--z-*/--dur-*/--space-*/--fs-*/
+   --chart-*), dan selector temanya [data-theme] sementara aplikasi memakai
+   body.light — jadi file ini tidak pernah bisa men-theme aplikasi.
+   Nilai terangnya yang lebih benar (info, warning, bayangan) sudah dibawa ke
+   _tokens.css lewat GAP G1 dan G7.
+   ════════════════════════════════════════════════════════════ */
+
 /* ============================================================
    Lacos Design System — colors_and_type.css
    Source of truth: CSS variables + typography scale

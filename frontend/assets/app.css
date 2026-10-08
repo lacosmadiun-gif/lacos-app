@@ -6,6 +6,7 @@
    File ini sengaja cuma daftar isi. URUTANNYA BERMAKNA:
 
      _media      kosakata breakpoint (@custom-media, tak menghasilkan CSS)
+     _tokens     seluruh custom property global (:root + body.light)
      _core       seluruh CSS aplikasi
      _utilities  utility berawalan .u-, HARUS terakhir supaya menang
                  melawan aturan komponen di _core
@@ -61,14 +62,30 @@
 /* Pasangan min-width dari --sampai-560, untuk komponen yang ditulis
    mobile-first (baris nama bahan kalkulator). Epsilon .02 — alasannya
    sama seperti --dari-desktop di atas. */
-/**
- * Auth menggunakan httpOnly cookie.
- * JavaScript di halaman ini TIDAK BISA membaca token sama sekali.
- * Cookie di-set dan di-clear oleh Cloudflare Worker.
- *
- * Satu-satunya config di file ini:
- *   const WORKER_URL = '...'
- */
+/* ══════════════════════════════════════════════════════════════
+   TOKEN — SATU-SATUNYA SUMBER NILAI DESAIN
+   ══════════════════════════════════════════════════════════════
+
+   Semua custom property global aplikasi didefinisikan DI SINI, dan hanya di
+   sini. Tema gelap = :root (kanonik). Tema terang = body.light, yang hanya
+   menimpa token yang memang berbeda — token yang tidak ditimpa memakai nilai
+   gelapnya.
+
+   Dipakai oleh:
+     - styles/app.css         (di-import sebelum _core.css)
+     - design-system/*.html   (mockup me-link file ini langsung, tidak lagi
+                               menyalin :root sendiri)
+   Dicerminkan oleh Design System artifact (tokens.json) — kalau nilai di sini
+   berubah, perbarui juga artifact-nya.
+
+   Dulu ada tiga salinan yang sudah saling berbeda: blok ini di _core.css,
+   design-system/colors_and_type.css (selector [data-theme], tak bisa men-theme
+   aplikasi), dan :root di tiap mockup. GAP G6.
+
+   Komponen yang butuh variabel lokal (mis. --dash-row-h) tetap menulisnya di
+   _core.css; yang masuk sini hanya kosakata global.
+   ────────────────────────────────────────────────────────────── */
+
     :root {
       --bg: #0e0e12;
       --bg2: #13131a;
@@ -262,6 +279,72 @@
       --shadow-lg: 0 12px 40px rgba(0,0,0,.55);
     }
 
+    body.light {
+      --bg: #f2f2f7;
+      --bg2: #e8e8ef;
+      --card: #ffffff;
+      --card2: #f0f0f8;
+      --border: rgba(0, 0, 0, 0.07);
+      --border2: rgba(0, 0, 0, 0.12);
+      --accent: #e8293a;
+      --accent2: #c41e2e;
+      --accent-dim: rgba(232, 41, 58, 0.09);
+      --accent-glow: rgba(232, 41, 58, 0.18);
+      --text: #1a1a2e;
+      --text2: #5a5a78;
+      --text3: #686884;   /* 5.38:1 di card — dulu #9898b2 (2.81:1), GAP G3 */
+
+      /* Semantik terang — langkah lebih gelap dari keluarga warna yang sama, semua
+         >= 4.5:1 di --card #fff. Sebelumnya hanya --success yang ditimpa; info,
+         warning, success-bright, danger-soft memakai nilai gelapnya (1.9–2.8:1). GAP G1 */
+      --success: #15803d;
+      --success-dim: rgba(21, 128, 61, 0.11);
+      --success-bright: #047857;
+      --danger-soft: #b91c1c;
+      --danger: #c41e2e;   /* 5.88:1 di card; beda dari --accent. GAP G5 */
+      --info: #2563eb;
+      --info-dim: rgba(37, 99, 235, 0.11);
+      --warning: #b45309;
+      --warning-dim: rgba(180, 83, 9, 0.13);
+
+      /* Status order terang — tetap hex 6-digit (JS menempel alpha `${color}NN`).
+         Nilai gelap 1.9–2.8:1 di card putih; ini semua >= 4.9:1. GAP G2 */
+      --st-nego:    #a16207;
+      --st-blue:    #2563eb;
+      --st-purple:  #7c3aed;
+      --st-amber:   #b45309;
+      --st-orange:  #c2410c;
+      --st-green:   #047857;
+      --st-green2:  #15803d;
+      --st-teal:    #0f766e;
+      --st-emerald: #065f46;
+      --st-sky:     #0369a1;
+      --st-red:     #b91c1c;
+      --bdg-mint:   #0d9488;
+      --bdg-gray:   #475569;
+      --bdg-amber:  #a16207;
+      --bdg-red:    #c41e2e;
+      --bdg-purple: #7c3aed;
+      --bdg-blue:   #2563eb;
+      /* Chart categorical — light-mode step (dataviz skill), validated vs --card #ffffff */
+      --chart-1: #2a78d6;
+      --chart-2: #1baf7a;
+      --chart-3: #eda100;
+      --chart-4: #008300;
+      --chart-5: #4a3aa7;
+      --chart-6: #e34948;
+      --chart-7: #e87ba4;
+      --chart-8: #eb6834;
+      --chart-div-neutral: #f0efec;
+    }
+/**
+ * Auth menggunakan httpOnly cookie.
+ * JavaScript di halaman ini TIDAK BISA membaca token sama sekali.
+ * Cookie di-set dan di-clear oleh Cloudflare Worker.
+ *
+ * Satu-satunya config di file ini:
+ *   const WORKER_URL = '...'
+ */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -3300,65 +3383,6 @@
 
     .dev-role-label.on {
       display: flex;
-    }
-
-    body.light {
-      --bg: #f2f2f7;
-      --bg2: #e8e8ef;
-      --card: #ffffff;
-      --card2: #f0f0f8;
-      --border: rgba(0, 0, 0, 0.07);
-      --border2: rgba(0, 0, 0, 0.12);
-      --accent: #e8293a;
-      --accent2: #c41e2e;
-      --accent-dim: rgba(232, 41, 58, 0.09);
-      --accent-glow: rgba(232, 41, 58, 0.18);
-      --text: #1a1a2e;
-      --text2: #5a5a78;
-      --text3: #686884;   /* 5.38:1 di card — dulu #9898b2 (2.81:1), GAP G3 */
-
-      /* Semantik terang — langkah lebih gelap dari keluarga warna yang sama, semua
-         >= 4.5:1 di --card #fff. Sebelumnya hanya --success yang ditimpa; info,
-         warning, success-bright, danger-soft memakai nilai gelapnya (1.9–2.8:1). GAP G1 */
-      --success: #15803d;
-      --success-dim: rgba(21, 128, 61, 0.11);
-      --success-bright: #047857;
-      --danger-soft: #b91c1c;
-      --danger: #c41e2e;   /* 5.88:1 di card; beda dari --accent. GAP G5 */
-      --info: #2563eb;
-      --info-dim: rgba(37, 99, 235, 0.11);
-      --warning: #b45309;
-      --warning-dim: rgba(180, 83, 9, 0.13);
-
-      /* Status order terang — tetap hex 6-digit (JS menempel alpha `${color}NN`).
-         Nilai gelap 1.9–2.8:1 di card putih; ini semua >= 4.9:1. GAP G2 */
-      --st-nego:    #a16207;
-      --st-blue:    #2563eb;
-      --st-purple:  #7c3aed;
-      --st-amber:   #b45309;
-      --st-orange:  #c2410c;
-      --st-green:   #047857;
-      --st-green2:  #15803d;
-      --st-teal:    #0f766e;
-      --st-emerald: #065f46;
-      --st-sky:     #0369a1;
-      --st-red:     #b91c1c;
-      --bdg-mint:   #0d9488;
-      --bdg-gray:   #475569;
-      --bdg-amber:  #a16207;
-      --bdg-red:    #c41e2e;
-      --bdg-purple: #7c3aed;
-      --bdg-blue:   #2563eb;
-      /* Chart categorical — light-mode step (dataviz skill), validated vs --card #ffffff */
-      --chart-1: #2a78d6;
-      --chart-2: #1baf7a;
-      --chart-3: #eda100;
-      --chart-4: #008300;
-      --chart-5: #4a3aa7;
-      --chart-6: #e34948;
-      --chart-7: #e87ba4;
-      --chart-8: #eb6834;
-      --chart-div-neutral: #f0efec;
     }
 
     body.light input[type='number'] {
