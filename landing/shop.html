@@ -405,6 +405,7 @@
     $('pd-order').addEventListener('submit', e => {
       e.preventDefault();
       const qty = Math.max(1, parseInt($('pd-qty').value, 10) || 1);
+      LACOS.track('contact', { method: 'whatsapp_shop_order' });
       open(waLink(`Halo LACOS, saya tertarik memesan:\n\nProduk: *${name}*\nJumlah: ${qty} pcs\n\nBisa info ketersediaan dan cara pembayarannya?`), '_blank', 'noopener');
     });
     const rel = data.filter(x => x.kategori && x.kategori === p.kategori && String(x.id) !== String(p.id)).slice(0, 4);

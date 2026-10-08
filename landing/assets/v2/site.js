@@ -122,7 +122,9 @@
       build();
       el.querySelector('.lead-form').hidden = false; el.querySelector('.lead-done').hidden = true;
       el.querySelector('#lead-title').textContent = opts.title || 'Mulai project';
-      if (opts.brief && !el.querySelector('#lead-brief').value) el.querySelector('#lead-brief').value = opts.brief;
+      // ganti brief kalau masih kosong atau masih isian otomatis sebelumnya — ketikan pengunjung tidak ditimpa
+      const ta = el.querySelector('#lead-brief');
+      if (opts.brief && (!ta.value || ta.value === ta.dataset.prefill)) { ta.value = opts.brief; ta.dataset.prefill = opts.brief; }
       show();
       setTimeout(() => el.querySelector('#lead-nama').focus(), 350);
     }
