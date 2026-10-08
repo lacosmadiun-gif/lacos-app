@@ -15,6 +15,15 @@ node crm/tools/sync-erp-tokens.mjs --check
 
 Jangan mengedit `tokens.css` secara langsung. Tambahkan aturan layout dan komponen CRM di `styles.css` secara mobile-first.
 
+**Dropdown = `.csel` ERP, bukan `<select>` native.** `csel.js` (salinan identik di `crm/` dan
+`cms/`, CI menolak kalau berbeda) meng-upgrade otomatis tiap `<select>` di halaman — termasuk yang
+dibuat JS belakangan — menjadi `.csel-trigger` + panel `.csel-dd` seperti `frontend/design-system.html`
+§ Select. `<select>` aslinya tetap ada (tersembunyi, kelas `.csel-src`) dan tetap sumber nilai, jadi
+tulis kode seperti biasa: `select.value = …`, ganti opsi dengan `replaceChildren`, dengar `change`.
+Label ikut otomatis. Panel muncul di dalam `<dialog>` terdekat (top layer) atau di `<body>`. Kotak
+cari muncul kalau opsinya ≥ 8. Pengecualian: `<select multiple>`, `size>1`, atau atribut `data-native`.
+Di tes Playwright pilih lewat UI (klik `#id-trigger` → klik `.csel-item`), bukan `selectOption`.
+
 ## Pengembangan lokal
 
 Jalankan Worker pada `localhost:8787`, lalu layani folder `crm/` secara statis, misalnya `python -m http.server 8789 --directory crm`. URL API lokal dipilih otomatis jika hostname CRM `localhost` atau `127.0.0.1`.
