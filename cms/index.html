@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e0e12">
+  <meta name="robots" content="noindex,nofollow">
+  <title>CMS | Lacos Indonesia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/tokens.css?v=20261008-cms">
+  <link rel="stylesheet" href="/styles.css?v=20261008-cms">
+  <script src="/app.js?v=20261008-cms" defer></script>
+  <script src="/media-utils.js?v=20261008-cms" defer></script>
+  <script src="/pages/media.js?v=20261008-cms" defer></script>
+  <script src="/pages/portfolio.js?v=20261008-cms" defer></script>
+  <script src="/pages/blog.js?v=20261008-cms" defer></script>
+  <script src="/pages/site.js?v=20261008-cms" defer></script>
+</head>
+<body>
+  <script>try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.body.classList.add('light')}catch(e){}</script>
+
+  <div id="cms-boot" class="cms-boot" role="status" aria-live="polite"><span class="cms-spin"></span><span id="cms-boot-txt">Memeriksa sesi...</span></div>
+
+  <main id="cms-login" class="cms-login" hidden>
+    <form id="cms-login-form" class="cms-login-card">
+      <span class="cms-eyebrow">LACOS INDONESIA</span>
+      <h1>Masuk ke CMS</h1>
+      <p>Gunakan akun ERP Lacos. Konten di sini tampil di lacosindonesia.com.</p>
+      <label>Email<input class="inp" id="l-email" type="email" autocomplete="username" required></label>
+      <label>Kata sandi<input class="inp" id="l-pass" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-acc" id="l-btn" type="submit">Masuk</button>
+      <span id="login-err" class="cms-error" role="alert"></span>
+    </form>
+  </main>
+
+  <main id="cms-noperm" class="cms-login" hidden>
+    <div class="cms-login-card">
+      <span class="cms-eyebrow">LACOS INDONESIA</span>
+      <h1>Akun ini tidak punya izin konten</h1>
+      <p>CMS hanya untuk akun dengan izin <b>Marketing</b>. Minta admin menambahkan izin itu di ERP → Pengguna, lalu masuk lagi.</p>
+      <p class="cms-noperm-user" id="cms-noperm-user"></p>
+      <div class="cms-noperm-actions">
+        <a class="btn btn-ghost" href="https://app.lacosindonesia.com/">Buka ERP</a>
+        <button class="btn btn-acc" type="button" onclick="doLogout()">Keluar</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="cms-app" class="cms-app" hidden>
+    <aside class="cms-side">
+      <div class="cms-brand"><span class="cms-brand-mark">L</span><div><strong>LACOS CMS</strong><small>Konten website</small></div></div>
+      <nav class="cms-nav" aria-label="Navigasi utama">
+        <a class="cms-nav-item" href="#portofolio" data-route="portofolio">Portofolio</a>
+        <a class="cms-nav-item" href="#artikel" data-route="artikel">Artikel</a>
+        <a class="cms-nav-item" href="#media" data-route="media">Media</a>
+        <a class="cms-nav-item" href="#situs" data-route="situs">Situs</a>
+      </nav>
+      <div class="cms-side-bottom">
+        <a href="https://lacosindonesia.com/" target="_blank" rel="noopener">Buka landing</a>
+        <a href="https://app.lacosindonesia.com/" target="_blank" rel="noopener">Buka ERP</a>
+        <button type="button" onclick="doLogout()">Keluar</button>
+      </div>
+    </aside>
+    <div class="cms-main">
+      <header class="cms-top">
+        <div><small class="cms-eyebrow">KONTEN / <span id="cms-crumb">PORTOFOLIO</span></small><h1 id="cms-title" class="cms-title">Portofolio</h1></div>
+        <div class="cms-top-actions">
+          <span id="cms-user" class="cms-user"></span>
+          <button id="theme-toggle" class="cms-theme" type="button" aria-label="Ganti tema" title="Ganti tema"><svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z"/></svg></button>
+        </div>
+      </header>
+
+<div class="cms-page" id="page-portfolio" hidden>
+  <div class="ph">
+    <div>
+      <div class="ptitle">Portfolio</div>
+      <div class="psub">Kelola portofolio karya yang tampil di landing page</div>
+    </div>
+    <button class="btn btn-acc" onclick="openPortfolioModal()">+ Tambah</button>
+  </div>
+
+  <!-- Filter kategori -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="portfolio-filter-bar">
+    <button class="btn btn-sm btn-ghost pf-btn pf-active" onclick="filterPortfolio('')"
+      data-cat="">Semua</button>
+    <button class="btn btn-sm btn-ghost pf-btn" onclick="filterPortfolio('Neon Sign')" data-cat="Neon Sign">Neon
+      Sign</button>
+    <button class="btn btn-sm btn-ghost pf-btn" onclick="filterPortfolio('Signage')"
+      data-cat="Signage">Signage</button>
+    <button class="btn btn-sm btn-ghost pf-btn" onclick="filterPortfolio('CNC')" data-cat="CNC">CNC</button>
+    <button class="btn btn-sm btn-ghost pf-btn" onclick="filterPortfolio('Booth')"
+      data-cat="Booth">Booth</button>
+    <button class="btn btn-sm btn-ghost pf-btn" onclick="filterPortfolio('Interior')"
+      data-cat="Interior">Interior</button>
+    <button class="btn btn-sm btn-ghost pf-btn" onclick="filterPortfolio('Retail')"
+      data-cat="Retail">Retail</button>
+  </div>
+
+  <div id="portfolio-grid"
+    style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">
+    <div class="u-t12 u-text3">Memuat...</div>
+  </div>
+</div>
+
+<div class="cms-page" id="page-blog" hidden>
+  <div class="ph">
+    <div>
+      <div class="ptitle">Blog &amp; Artikel</div>
+      <div class="psub">Kelola konten artikel yang tampil di landing page</div>
+    </div>
+    <button class="btn btn-acc" onclick="openArticleModal()">+ Tulis Artikel</button>
+  </div>
+
+  <!-- Statistik = filter status (dirender di rBlogStats) -->
+  <div class="bl-statseg" id="blog-stats"></div>
+
+  <!-- Filter kategori + urutan + cari -->
+  <div class="bl-filter-bar">
+    <div id="blog-cats" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"></div>
+    <div class="u-f1"></div>
+    <select class="inp bl-sort" id="blog-sort" aria-label="Urutan artikel" onchange="rBlogList()">
+      <option value="terbaru">Terbaru</option>
+      <option value="diubah">Terakhir diubah</option>
+      <option value="judul">Judul A–Z</option>
+    </select>
+    <input type="text" class="inp" id="blog-search" placeholder="Cari judul atau isi..." style="width:200px;height:34px;font-size:12px" oninput="filterBlog(undefined,this.value)" />
+  </div>
+
+  <div id="blog-list" style="display:flex;flex-direction:column;gap:8px">
+    <div class="u-t12 u-text3">Memuat...</div>
+  </div>
+</div>
+
+<div class="cms-page" id="page-media" hidden>
+  <div class="ph">
+    <div>
+      <div class="ptitle">Media</div>
+      <div class="psub">Semua file di bucket media — dipakai portofolio, artikel, logo, dan foto produk ERP</div>
+    </div>
+  </div>
+
+  <!-- Tab: Library -->
+  <div id="media-tab-content-library">
+    <div class="master-toolbar">
+      <div class="master-search media-search-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" class="inp" id="media-search" placeholder="Cari nama file..." oninput="setMediaQ(this.value)" />
+      </div>
+      <div class="u-f1"></div>
+      <select class="inp media-folder" id="media-folder-filter" aria-label="Folder" onchange="loadMedia()">
+        <option value="">Semua folder</option>
+        <option value="portfolio">portfolio</option>
+        <option value="articles">articles</option>
+        <option value="uploads">uploads</option>
+        <option value="brand-logos">brand-logos</option>
+      </select>
+      <button class="btn btn-ghost" onclick="reindexMediaOcr()" title="Ekstrak OCR gambar lama di library">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        Scan OCR Lama
+      </button>
+      <label class="btn btn-acc media-upload-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Upload
+        <input type="file" id="media-upload-file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple
+          style="display:none" onchange="uploadToLibrary()" />
+      </label>
+    </div>
+    <div id="media-grid"
+      style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px">
+      <div class="empty media-grid-empty"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><div class="empty-txt">Memuat media library...</div></div>
+    </div>
+    <div id="media-load-more" style="display:none;text-align:center;margin-top:20px">
+      <button class="btn btn-ghost" onclick="loadMoreMedia()">Load More</button>
+    </div>
+  </div>
+
+  <div id="media-scrubber"></div>
+</div>
+
+<div class="cms-page" id="page-site" hidden>
+  <div class="ph">
+    <div>
+      <div class="ptitle">Situs</div>
+      <div class="psub">Media beranda lacosindonesia.com dan logo klien</div>
+    </div>
+  </div>
+  <div>
+    <!-- Hero Video -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div>
+          <div class="ctitle" style="font-size:14px;margin-bottom:2px">Hero Video Homepage</div>
+          <div class="csub">Video utama di halaman depan lacosindonesia.com</div>
+        </div>
+        <div id="s-hero-video-preview" style="display:none;flex-shrink:0">
+          <video id="s-hero-video-el" src="" muted playsinline preload="metadata"
+            style="width:120px;height:68px;border-radius:6px;object-fit:cover;background:#000"></video>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="openHeroVideoPicker()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+          Ganti Video
+        </button>
+        <button class="btn btn-ghost btn-sm u-danger" onclick="document.getElementById('s-hero-video').value='';svSiteMedia();_updateHeroVideoPreview('')">Hapus</button>
+      </div>
+      <input type="hidden" id="s-hero-video">
+    </div>
+
+    <!-- Hero Video Mobile -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div>
+          <div class="ctitle" style="font-size:14px;margin-bottom:2px">Hero Video Mobile</div>
+          <div class="csub">Video khusus layar HP (portrait/vertikal). Jika kosong, pakai video desktop.</div>
+        </div>
+        <div id="s-hero-video-mobile-preview" style="display:none;flex-shrink:0">
+          <video id="s-hero-video-mobile-el" src="" muted playsinline preload="metadata"
+            style="width:38px;height:68px;border-radius:6px;object-fit:cover;background:#000"></video>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="openHeroVideoMobilePicker()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+          Ganti Video Mobile
+        </button>
+        <button class="btn btn-ghost btn-sm u-danger" onclick="document.getElementById('s-hero-video-mobile').value='';svSiteMediaMobile();_updateHeroVideoMobilePreview('')">Hapus</button>
+      </div>
+      <input type="hidden" id="s-hero-video-mobile">
+    </div>
+
+    <!-- Hero Poster Image (LCP) -->
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div>
+          <div class="ctitle" style="font-size:14px;margin-bottom:2px">Hero Poster Image</div>
+          <div class="csub">Gambar yang muncul sebelum video load — penting untuk kecepatan halaman (LCP). Idealnya screenshot frame pertama video, ukuran 1920×1080.</div>
+        </div>
+        <div id="s-hero-poster-preview" style="display:none;flex-shrink:0">
+          <img id="s-hero-poster-el" src="" alt="poster"
+            style="width:120px;height:68px;border-radius:6px;object-fit:cover;background:#111">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="openHeroPosterPicker()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          Pilih Gambar
+        </button>
+        <button class="btn btn-ghost btn-sm u-danger" onclick="document.getElementById('s-hero-poster').value='';svHeroPoster();_updateHeroPosterPreview('')">Hapus</button>
+      </div>
+      <input type="hidden" id="s-hero-poster">
+    </div>
+
+    <!-- Brand Logos -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div>
+          <div class="ctitle" style="font-size:14px;margin-bottom:2px">Logo Klien</div>
+          <div class="csub">Tampil di dinding logo beranda (di atas ulasan). Isi slug supaya logo menaut ke portofolio brand itu. PNG, SVG, WebP.</div>
+        </div>
+        <label class="btn btn-ghost btn-sm u-pointer u-shrink0">
+          + Upload Logo
+          <input type="file" id="brand-logo-file-input" accept="image/*,.svg" multiple style="display:none" onchange="uploadBrandLogos(this.files)">
+        </label>
+      </div>
+      <div id="brand-logos-grid" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:60px">
+        <div class="u-t12 u-text3">Memuat...</div>
+      </div>
+    </div>
+  </div>
+</div>
+    </div>
+  </div>
+
+<div class="overlay" id="mo-media-preview" onclick="if(event.target===this)cModal('mo-media-preview')"
+  style="background:rgba(0,0,0,.85);z-index:1100">
+  <div
+    style="position:relative;max-width:90vw;max-height:90vh;display:flex;flex-direction:column;align-items:center;gap:12px">
+    <!-- Nav prev -->
+    <button id="mp-prev" onclick="mediaPreviewNav(-1)"
+      style="position:fixed;left:16px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.12);border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;transition:.15s"
+      onmouseover="this.style.background='rgba(255,255,255,.25)'"
+      onmouseout="this.style.background='rgba(255,255,255,.12)'">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <!-- Media display -->
+    <div id="mp-media"
+      style="max-width:85vw;max-height:72vh;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;background:var(--bg2)">
+    </div>
+    <!-- Info + actions -->
+    <div
+      style="background:rgba(30,30,30,.95);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:16px;min-width:320px;max-width:85vw;flex-wrap:wrap">
+      <div class="u-f1 u-min0">
+        <div id="mp-name"
+          style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+        </div>
+        <div id="mp-meta" style="font-size:11px;color:#aaa;margin-top:2px"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn btn-ghost btn-sm u-t12" onclick="mediaPreviewCopy()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            style="margin-right:4px"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy URL
+        </button>
+        <button class="btn btn-ghost btn-sm u-t12 u-danger" onclick="mediaPreviewDelete()"
+         >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            style="margin-right:4px"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Hapus
+        </button>
+        <button class="btn btn-ghost btn-sm u-t12" onclick="cModal('mo-media-preview')"
+         >Tutup</button>
+      </div>
+    </div>
+    <!-- Nav next -->
+    <button id="mp-next" onclick="mediaPreviewNav(1)"
+      style="position:fixed;right:16px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.12);border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;transition:.15s"
+      onmouseover="this.style.background='rgba(255,255,255,.25)'"
+      onmouseout="this.style.background='rgba(255,255,255,.12)'">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+    <!-- Counter -->
+    <div id="mp-counter"
+      style="position:fixed;top:16px;right:16px;background:rgba(0,0,0,.6);border-radius:6px;padding:4px 10px;font-size:12px;color:#ccc">
+    </div>
+    <!-- Close -->
+    <button onclick="cModal('mo-media-preview')"
+      style="position:fixed;top:16px;left:16px;background:rgba(255,255,255,.12);border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="overlay" id="mo-brand-logo" onclick="if(event.target===this)cModal('mo-brand-logo')">
+  <div class="modal" style="width:360px;max-width:96vw">
+    <div class="mhd">
+      <span class="mtitle" id="mo-brand-logo-title">Edit Logo</span>
+      <button class="btn-icon" onclick="cModal('mo-brand-logo')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="mbd">
+      <div style="display:flex;justify-content:center;padding:16px 0 20px;background:var(--card2);border-radius: var(--r-sm);margin-bottom:16px">
+        <img id="bl-preview" src="" alt="" style="max-height:60px;max-width:240px;object-fit:contain">
+      </div>
+      <div class="fld" style="margin-bottom:14px">
+        <label>Nama Perusahaan</label>
+        <input class="inp" id="bl-nama" placeholder="Contoh: Pertamina Patra Niaga">
+      </div>
+      <div class="fld" style="margin-bottom:6px">
+        <label>Slug Filter Portofolio <span style="font-weight:400;color:var(--text3)">(opsional)</span></label>
+        <input class="inp" id="bl-slug" placeholder="Contoh: pertamina" oninput="document.getElementById('bl-slug-preview').textContent=this.value">
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:16px">
+        lacosindonesia.com/portfolio → filter: <span class="u-accent" id="bl-slug-preview">—</span>
+      </div>
+    </div>
+    <div class="mft u-jsb">
+      <button class="btn btn-danger btn-sm" onclick="deleteBrandLogoFromModal()">Hapus Logo</button>
+      <button class="btn btn-acc" id="bl-save-btn" onclick="saveBrandLogo()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="mo-media-picker-cms">
+  <div class="modal" style="width:680px;max-width:96vw">
+    <div class="mhd">
+      <span class="mtitle">Pilih dari Media Library</span>
+      <button class="btn-icon" onclick="cModal('mo-media-picker-cms')"><svg width="16" height="16"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="mbd">
+      <div id="media-picker-grid"
+        style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:420px;overflow-y:auto">
+      </div>
+    </div>
+    <div class="mft"><button class="btn btn-ghost" onclick="cModal('mo-media-picker-cms')">Tutup</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="mo-portfolio">
+  <div style="display:flex;gap:12px;align-items:flex-start;max-height:92vh">
+
+    <!-- Form modal -->
+    <div class="modal" id="mo-portfolio-form"
+      style="width:500px;transition:width .25s ease;flex-shrink:0;max-height:92vh;overflow-y:auto">
+      <div class="mhd">
+        <span class="mtitle" id="mo-portfolio-title">Tambah Portfolio</span>
+        <button class="btn-icon" onclick="cModal('mo-portfolio')"><svg width="16" height="16"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
+        <input type="hidden" id="portfolio-edit-id" />
+        <div><label class="lbl">Judul *</label><input class="inp" id="portfolio-judul"
+            placeholder="Nama karya" /></div>
+        <div><label class="lbl">Kategori</label>
+          <select class="inp" id="portfolio-kategori">
+            <option value="">-- Pilih Kategori --</option>
+            <option value="Neon Sign">Neon Sign</option>
+            <option value="Signage">Signage</option>
+            <option value="CNC">CNC</option>
+            <option value="Booth">Booth</option>
+            <option value="Interior">Interior</option>
+            <option value="Retail">Retail</option>
+          </select>
+        </div>
+        <div><label class="lbl">Deskripsi</label><textarea class="inp" id="portfolio-deskripsi" rows="3"
+            placeholder="Deskripsi singkat karya..."></textarea></div>
+        <div>
+          <label class="lbl u-flex u-jsb u-ac">
+            <span>Foto Gallery</span>
+            <span class="u-t11 u-text3">Foto pertama = cover/thumbnail</span>
+          </label>
+          <div style="display:flex;gap:8px;margin-bottom:10px">
+            <input class="inp u-f1" id="portfolio-foto-url-input" placeholder="Paste URL lalu Enter"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();addPortfolioFotoUrl()}" />
+            <button class="btn btn-ghost btn-sm" onclick="addPortfolioFotoUrl()">+ URL</button>
+            <label class="btn btn-ghost btn-sm u-pointer u-nowrap">
+              Upload
+              <input type="file" id="portfolio-foto-file" accept="image/*,video/mp4,video/webm,video/quicktime"
+                multiple style="display:none" onchange="uploadPortfolioImgs()" />
+            </label>
+            <button class="btn btn-ghost btn-sm u-nowrap" onclick="togglePortfolioLibrary()"
+              id="btn-portfolio-library">Library</button>
+          </div>
+          <div id="portfolio-foto-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+        <!-- Brand Klien -->
+        <div>
+          <label class="lbl u-flex u-jsb u-ac">
+            <span>Brand Klien</span>
+            <span class="u-t11 u-text3">Pilih brand terkait, bintang = highlight</span>
+          </label>
+          <div id="portfolio-brand-picker" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;min-height:32px"></div>
+        </div>
+        <div><label class="lbl">Urutan</label><input class="inp" id="portfolio-urutan" type="number" value="0"
+            min="0" style="width:80px" /></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="portfolio-published" style="width:16px;height:16px" />
+          <label class="u-t13" for="portfolio-published">Published (tampil di landing page)</label>
+        </div>
+      </div>
+      <div class="mft">
+        <button class="btn btn-ghost" onclick="cModal('mo-portfolio')">Batal</button>
+        <button class="btn btn-acc" id="mo-portfolio-btn" onclick="savePortfolio()">Simpan</button>
+      </div>
+    </div>
+
+    <!-- Library side panel -->
+    <div id="mo-portfolio-library"
+      style="display:none;flex-direction:column;background:var(--card);border-radius:14px;width:480px;flex-shrink:0;overflow:hidden;max-height:92vh">
+      <div
+        style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)">
+        <span style="font-weight:600;font-size:14px">Media Library</span>
+        <button class="btn-icon" onclick="togglePortfolioLibrary()"><svg width="16" height="16"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div style="padding:10px;overflow-y:auto;flex:1">
+        <div id="portfolio-library-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
+        <div id="portfolio-library-empty"
+          style="display:none;font-size:12px;color:var(--text3);padding:20px;text-align:center">Belum ada file
+          di library</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="overlay" id="mo-article">
+  <div class="modal bla-modal" id="mo-article-form">
+    <div class="mhd" style="padding:13px 18px">
+      <span class="mtitle" id="mo-article-title">Tulis Artikel</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="bla-save" id="mo-article-status" style="display:none"></span>
+        <button class="btn btn-ghost btn-sm" onclick="openArticlePreview()"
+          style="display:flex;align-items:center;gap:5px">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          Pratinjau
+        </button>
+        <button class="btn-icon" onclick="closeArticleModal()"><svg width="16" height="16"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+    </div>
+
+    <div class="bla-cols">
+      <!-- ── Kolom kiri: menulis ── -->
+      <div class="bla-main">
+        <input type="hidden" id="article-edit-id" />
+
+        <!-- Pemulihan draft lokal (menggantikan confirm() browser) -->
+        <div class="bla-draft-banner" id="article-draft-banner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span class="u-f1" id="article-draft-msg"></span>
+          <button class="btn btn-sm" onclick="applyArticleDraft()">Pakai draft</button>
+          <button class="btn btn-ghost btn-sm" style="border-color:transparent"
+            onclick="discardArticleDraft()">Buang</button>
+        </div>
+
+        <div>
+          <input class="bla-title-inp" id="article-judul" placeholder="Judul artikel"
+            oninput="autoFillSlug()" />
+          <div class="bla-slugline">
+            <span>lacosindonesia.com/media/</span>
+            <input id="article-slug" placeholder="slug-artikel"
+              oninput="_slugEdited=true;document.getElementById('slug-auto-badge').textContent='manual';rSerpPreview()" />
+            <span class="bla-slug-tag" id="slug-auto-badge">auto</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="bla-tabs">
+            <button class="bla-tab" data-mode="write" onclick="setEditorMode('write')">Tulis</button>
+            <button class="bla-tab" data-mode="preview" onclick="setEditorMode('preview')">Pratinjau</button>
+            <button class="bla-tab on" data-mode="split" onclick="setEditorMode('split')">Terbelah</button>
+            <div class="u-f1"></div>
+            <button class="btn btn-ghost btn-sm" id="btn-ai-generate" onclick="generateArticleAI()"
+              style="display:flex;align-items:center;gap:5px;margin-bottom:4px">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+              Tulis dengan AI
+            </button>
+          </div>
+
+          <div class="bla-mdbar">
+            <button class="bla-mdbtn" onclick="mdTool('bold')" title="Tebal"><b>B</b></button>
+            <button class="bla-mdbtn" onclick="mdTool('italic')" title="Miring"><i>I</i></button>
+            <span class="bla-mdsep"></span>
+            <button class="bla-mdbtn" onclick="mdTool('h2')" title="Judul 2">H2</button>
+            <button class="bla-mdbtn" onclick="mdTool('h3')" title="Judul 3">H3</button>
+            <span class="bla-mdsep"></span>
+            <button class="bla-mdbtn" onclick="mdTool('link')" title="Tautan"><svg width="14" height="14"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
+            <button class="bla-mdbtn" onclick="mdTool('ul')" title="Daftar berpoin"><svg width="14"
+                height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></button>
+            <button class="bla-mdbtn" onclick="mdTool('quote')" title="Kutipan"><svg width="14" height="14"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 17h3l2-4V7H5v6h3Zm9 0h3l2-4V7h-6v6h3Z"/></svg></button>
+            <button class="bla-mdbtn" onclick="mdTool('img')" title="Sisipkan gambar"><svg width="14"
+                height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg></button>
+            <button class="bla-mdbtn" onclick="mdTool('hr')" title="Garis pemisah">&mdash;</button>
+          </div>
+
+          <div class="bla-editor mode-split" id="article-editor">
+            <textarea class="inp" id="article-konten"
+              placeholder="# Judul&#10;&#10;Tulis konten di sini..." oninput="renderMdPreview()"></textarea>
+            <div id="article-preview" class="md-preview"></div>
+          </div>
+
+          <div class="bla-edfoot" id="article-edstats" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <!-- ── Kolom kanan: pengaturan ── -->
+      <div class="bla-side">
+
+        <div class="bla-sec open">
+          <div class="bla-sec-hd">Publikasi</div>
+          <div class="bla-sec-body">
+            <div class="bla-seg" id="article-status-seg">
+              <button data-st="draft" onclick="setArticleStatus('draft')">Draft</button>
+              <button data-st="scheduled" class="warn" onclick="setArticleStatus('scheduled')">Terjadwal</button>
+              <button data-st="published" onclick="setArticleStatus('published')">Terbit</button>
+            </div>
+            <div class="bla-field" id="article-schedule-wrap" style="display:none">
+              <label class="bla-flbl">Tayang otomatis pada</label>
+              <div class="bla-sched-row">
+                <!-- Input tanggal & jam bawaan browser (ERP memakai datepicker + dial
+                     miliknya sendiri yang tidak ikut dipindah ke CMS) -->
+                <input class="inp" type="date" id="article-sched-date" aria-label="Tanggal tayang" oninput="rScheduleHint()" />
+                <input class="inp" type="time" id="article-sched-time" value="09:00" aria-label="Jam tayang" oninput="rScheduleHint()" />
+              </div>
+              <div class="bla-hint" id="article-schedule-hint">Dicek tiap 5 menit.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bla-sec open">
+          <div class="bla-sec-hd">Kategori</div>
+          <div class="bla-sec-body">
+            <input type="hidden" id="article-kategori" value="">
+            <div class="bla-seg bla-seg--wrap" id="article-kat-seg">
+              <button data-kat="Tips &amp; Trik" onclick="setArticleKategori('Tips &amp; Trik')">Tips &amp; Trik</button>
+              <button data-kat="Inspirasi" onclick="setArticleKategori('Inspirasi')">Inspirasi</button>
+              <button data-kat="News" onclick="setArticleKategori('News')">News</button>
+              <button data-kat="Behind the Scenes" onclick="setArticleKategori('Behind the Scenes')">BTS</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bla-sec open">
+          <div class="bla-sec-hd">Foto cover</div>
+          <div class="bla-sec-body">
+            <div class="bla-cover-drop">
+              <div class="bla-cover-thumb" id="article-cover-thumb">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L9 18"/></svg>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:0">
+                <label class="btn btn-ghost btn-sm u-pointer u-jc">
+                  Unggah
+                  <input type="file" id="article-foto-file"
+                    accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none"
+                    onchange="uploadArticleImg()" />
+                </label>
+                <button class="btn btn-ghost btn-sm u-jc" id="btn-article-library"
+                  onclick="toggleArticleLibrary()">Dari Library</button>
+                <button class="btn btn-ghost btn-sm" id="btn-article-cover-clear"
+                  onclick="clearArticleCover()"
+                  style="justify-content:center;border-color:transparent;color:var(--text3);display:none">Hapus cover</button>
+              </div>
+            </div>
+            <input type="hidden" id="article-foto" />
+          </div>
+        </div>
+
+        <div class="bla-sec open">
+          <div class="bla-sec-hd">
+            <span>Ringkasan</span>
+            <button class="bla-mdbtn" id="btn-ai-generate-ringkasan" onclick="generateRingkasanAI()"
+              title="Tulis dengan AI" style="height:20px;min-width:20px">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg>
+            </button>
+          </div>
+          <div class="bla-sec-body">
+            <textarea class="inp u-t12 u-w100" id="article-ringkasan" rows="3"
+              placeholder="Deskripsi singkat (tampil di card landing page)"
+              oninput="rSerpPreview()"></textarea>
+          </div>
+        </div>
+
+        <div class="bla-sec" id="article-seo-sec">
+          <div class="bla-sec-hd clickable" onclick="toggleSeoPanel()">
+            <span>SEO <span style="text-transform:none;letter-spacing:0">&mdash; untuk Google</span></span>
+            <svg class="bla-chev" width="12" height="12" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="bla-sec-body">
+            <div class="bla-field" style="margin-top:0">
+              <label class="bla-flbl" for="article-meta-title">Meta title
+                <span class="bla-cnt" id="seo-title-count">0/60</span></label>
+              <input class="inp u-t12 u-w100" id="article-meta-title" maxlength="60"
+                placeholder="Default pakai judul artikel"
+                oninput="onSeoInput()" />
+              <div class="bla-meter"><i id="seo-title-meter"></i></div>
+              <div class="bla-seo-warn" id="seo-title-warn">Jangan isi dengan daftar keyword &mdash; pakai
+                kalimat judul yang natural.</div>
+            </div>
+            <div class="bla-field">
+              <label class="bla-flbl" for="article-meta-desc">Meta description
+                <span class="bla-cnt" id="seo-desc-count">0/160</span></label>
+              <textarea class="inp u-t12 u-w100" id="article-meta-desc" rows="3"
+                maxlength="160" placeholder="Default pakai ringkasan"
+                oninput="onSeoInput()"></textarea>
+              <div class="bla-meter"><i id="seo-desc-meter"></i></div>
+              <div class="bla-seo-warn" id="seo-desc-warn">Jangan isi dengan daftar keyword &mdash; tulis
+                kalimat deskripsi yang natural.</div>
+            </div>
+
+            <div class="bla-serp">
+              <div class="bla-serp-lbl">Tampilan di Google</div>
+              <div class="bla-serp-url" id="serp-url">lacosindonesia.com &rsaquo; media</div>
+              <div class="bla-serp-title" id="serp-title">Judul artikel</div>
+              <div class="bla-serp-desc" id="serp-desc">Deskripsi akan muncul di sini.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="mft" style="padding:12px 18px">
+      <button class="btn btn-ghost" id="mo-article-del"
+        style="border-color:transparent;color:var(--danger-soft);display:none"
+        onclick="deleteArticleFromModal()">Hapus artikel</button>
+      <div class="u-f1"></div>
+      <button class="btn btn-ghost" onclick="closeArticleModal()">Batal</button>
+      <button class="btn btn-acc" id="mo-article-btn" onclick="saveArticle()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="mo-article-library">
+  <div class="modal" style="width:620px;display:flex;flex-direction:column;max-height:82vh">
+    <div class="mhd" style="padding:14px 18px">
+      <span class="mtitle">Media Library</span>
+      <button class="btn-icon" onclick="cModal('mo-article-library')"><svg width="16" height="16"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div style="padding:12px;overflow-y:auto;flex:1;min-height:0">
+      <div id="article-library-grid"
+        style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div>
+      <div id="article-library-empty"
+        style="display:none;font-size:12px;color:var(--text3);padding:24px;text-align:center">Belum ada file
+        di library</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="mo-confirm" style="z-index:1200">
+  <div class="modal" style="max-width: 360px; text-align: center; padding: 32px 28px">
+    <div style="
+    width: 56px;
+    height: 56px;
+    background: rgba(232, 41, 58, 0.13);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+  ">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    </div>
+    <div id="conf-title" style="
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    margin-bottom: 8px;
+  ">
+      Hapus item?
+    </div>
+    <div id="conf-msg" style="
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 26px;
+    line-height: 1.5;
+  ">
+      Tindakan ini tidak dapat dibatalkan.
+    </div>
+    <div style="display: flex; gap: 10px; justify-content: center">
+      <button class="btn btn-ghost" style="min-width: 90px" onclick="cModal('mo-confirm')">
+        Batal
+      </button>
+      <button class="btn btn-danger" style="min-width: 90px" id="conf-ok-btn">
+        Hapus
+      </button>
+    </div>
+  </div>
+</div>
+
+  <div class="toast-wrap" id="toast"></div>
+</body>
+</html>

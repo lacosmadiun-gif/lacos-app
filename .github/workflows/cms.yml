@@ -1,0 +1,52 @@
+name: CMS Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['cms/**', '.github/workflows/cms.yml']
+  pull_request:
+    paths: ['cms/**', '.github/workflows/cms.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: cms-pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Periksa token design system ERP dan JavaScript CMS
+        run: |
+          node cms/tools/sync-erp-tokens.mjs --check
+          for f in cms/app.js cms/media-utils.js cms/pages/*.js cms/tools/check-cms.cjs; do node --check "$f"; done
+          # Script klasik CMS berbagi satu scope global: deklarasi ganda antar
+          # file baru ketahuan kalau digabung.
+          cat cms/app.js cms/media-utils.js cms/pages/*.js > "$RUNNER_TEMP/cms-all.js"
+          node --check "$RUNNER_TEMP/cms-all.js"
+
+  deploy:
+    needs: gate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy CMS Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Account ID bukan secret; nilai eksplisit menghindari newline tersembunyi
+          # pada secret lama yang pernah membuat route Cloudflare menjadi /accounts//.
+          accountId: '922532e958b28e467bd68aae79ad6829'
+          workingDirectory: cms
+          wranglerVersion: '4.87.0'
+          # tools/ ikut terunggah sebagai file statis; isinya bukan rahasia.
+          command: pages deploy . --project-name lacos-cms --branch main
