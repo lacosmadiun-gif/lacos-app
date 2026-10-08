@@ -27,8 +27,9 @@
       ['Stiker Cutting', 'Stiker vinyl cutting presisi untuk kendaraan, etalase, dan kebutuhan promosi indoor-outdoor.'],
       ['Banner & Spanduk', 'Cetak banner, spanduk, dan X-banner full color dengan bahan flexi dan finishing rapi.'],
     ],
-    leadTime: '2–3 hari kerja',
-    leadTimeNote: 'Untuk neon box dan papan nama ukuran kecil dengan desain siap. Ukuran besar, bentuk khusus, atau pemasangan di lokasi butuh waktu lebih panjang.',
+    // jangan tulis angka hari kerja: jadwal tiap proyek ditetapkan di PO / perjanjian
+    schedule: 'Jadwal disepakati per proyek.',
+    scheduleNote: 'Waktu pengerjaan, termin pembayaran, dan pemasangan ditetapkan bersama dalam PO atau perjanjian kerja sama, menyesuaikan ukuran, material, dan lokasi.',
     contact: [
       ['WhatsApp', '+62 818-0339-0888', 'https://wa.me/6281803390888'],
       ['Email', 'admin@lacosindonesia.com', 'mailto:admin@lacosindonesia.com'],
@@ -160,7 +161,6 @@
       [String(projects.length), 'proyek terdokumentasi'],
       [String(logos.length), 'brand & instansi'],
       [String(PROFILE.services.length), 'lini layanan'],
-      [PROFILE.leadTime.split(' ')[0], 'hari kerja produksi'],
     ].filter(s => s[0] !== '0');
     y += 10; doc.setDrawColor(...C.line); doc.line(M, y, W - M, y); y += 8;
     const sw = (W - 2 * M) / stats.length;
@@ -169,9 +169,9 @@
       font(9); color(C.muted); doc.text(lines(l, sw - 6), M + i * sw, y + 13, { baseline: 'top' });
     });
     y += 32;
-    kicker('Waktu produksi', M, y);
-    y = para(PROFILE.leadTime + '.', M, y + 7, 150, 16, C.ink, 'bold') + 2;
-    para(PROFILE.leadTimeNote, M, y, 140, 10, [60, 60, 60]);
+    kicker('Jadwal & kerja sama', M, y);
+    y = para(PROFILE.schedule, M, y + 7, 150, 16, C.ink, 'bold') + 2;
+    para(PROFILE.scheduleNote, M, y, 140, 10, [60, 60, 60]);
 
     /* 3. layanan */
     y = newPage('Layanan');
