@@ -6,9 +6,9 @@
   Komponen khusus satu halaman ditulis di halaman itu, bukan di sini.
 */
 :root {
-  --accent: #c02428;
-  --accent-deep: #a61d21;
-  --accent-soft: rgba(192,36,40,.12);
+  --accent: #cd232c;        /* merah logo (diagonal kanan mark LACOS) — satu merah brand */
+  --accent-deep: #b11c24;   /* hover; kecerahan relatif sama dengan pasangan lama #c02428/#a61d21 */
+  --accent-soft: rgba(205,35,44,.12);
   --bg: #fbfbfb;
   --bg-grey: #f2f2f2;
   --ink: #121212;

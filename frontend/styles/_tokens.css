@@ -37,8 +37,8 @@
       /* Merah logo = #cd232c — diagonal kanan mark Lacos. --accent adalah versi UI
          aplikasi: lebih terang supaya tetap hidup di latar gelap (#cd232c hanya 3.55:1 di
          --bg, --accent 4.41:1). Jangan memakai #cd232c untuk UI aplikasi; jangan memakai
-         --accent untuk logo. Landing v2 punya aksennya sendiri (#c02428,
-         landing/assets/v2/site.css). GAP G13 */
+         --accent untuk logo. Landing memakai merah logo ini sebagai aksennya
+         (--accent di landing/assets/v2/site.css). GAP G13 */
       --accent: #e8293a;
       --accent2: #ff5566;
       --accent-dim: rgba(232, 41, 58, 0.13);
