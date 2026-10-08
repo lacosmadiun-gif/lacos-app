@@ -18,6 +18,7 @@ Current critical state:
 - Manual Pages deploy with Wrangler is emergency-only.
 - Worker deploy is GitHub Actions auto deploy from `main` (`.github/workflows/worker.yml`), gated by a `wrangler deploy --dry-run` bundle check. Manual `npm run deploy` from `worker/` is a fallback only.
 - CRM deploy is GitHub Actions auto deploy from `main` (`.github/workflows/crm.yml`) to `crm.lacosindonesia.com`. The canonical Worker API is `api.lacosindonesia.com`; the old `workers.dev` address stays enabled during migration.
+- CMS deploy is GitHub Actions auto deploy from `main` (`.github/workflows/cms.yml`) to `cms.lacosindonesia.com` (Pages `lacos-cms`). Same Worker API and session as ERP/CRM.
 - Advanced desktop webapp must not be deployed without matching Worker and DB schema.
 - `supabase/seed.sql` and local dummy migration are local-only.
 
@@ -29,6 +30,7 @@ Current critical state:
 |---|---|---|
 | Webapp frontend | `frontend/index.html` | Cloudflare Pages `database-app-csk` |
 | CRM frontend | `crm/index.html` | Cloudflare Pages `lacos-crm` |
+| CMS frontend | `cms/index.html` | Cloudflare Pages `lacos-cms` |
 | Landing page | `landing/index.html` | Cloudflare Pages `lacos-landing` |
 | Backend | `worker/index.js` | Cloudflare Worker `db-app-worker` |
 | Database | Supabase PostgreSQL | `bliujbwzqyhiedqmcdnl.supabase.co` |
@@ -37,16 +39,18 @@ Worker pakai modular handlers di `worker/modules/`. Deploy worker wajib `npm ins
 
 CRM memakai skema `20261007021037_crm_core.sql` yang hanya diakses Worker, modul `worker/modules/crm-handler.js`, dan private R2 `lacos-crm-private`. UI memakai token ERP yang disinkronkan lewat `node crm/tools/sync-erp-tokens.mjs`. Kanal WhatsApp sengaja nonaktif; jangan mengaktifkan send atau webhook tanpa adapter resmi dan uji nomor nyata. Detail di `memory/project_crm.md`.
 
+CMS konten (`cms/`) memindahkan Portofolio, Artikel, Media Library, hero beranda, dan logo klien dari menu ERP ke `cms.lacosindonesia.com`. Kode halaman di-port dari `frontend/modules/pages/*` (perbedaan ditandai `CMS:`), memakai rute Worker yang sama, tanpa tabel baru. Menu lama di ERP tetap ada selama transisi (Fase 2 mencabutnya). Rencana: `docs/CMS_SPLIT_PLAN.md`; catatan: `memory/project_cms.md`.
+
 ---
 
 ## 2. Auth
 
-- httpOnly cookie: `access_token` (15 min) + `refresh_token` (7 hari)
+- httpOnly cookie: `access_token` (8 jam) + `refresh_token` (30 hari) — `ACCESS_TOKEN_TTL`/`REFRESH_TOKEN_TTL` di `worker/index.js`. Cookie host-only di `api.lacosindonesia.com`, `Secure; SameSite=Lax` → dipakai bersama ERP, CRM, dan CMS
 - KV namespace `SESSIONS` untuk revocation
-- Auto-refresh tiap 13 menit (`startRefreshTimer()`)
+- Auto-refresh di jam ke-7 (`startRefreshTimer()`); refresh membaca ulang role & izin dari database
 - Login flow: `/auth/me` → gagal → `/auth/refresh` → `/auth/me` lagi → boot app
-- Rate limit: 5 gagal/15 menit per IP. TTL di-set sekali (attempt pertama), window tidak reset
-- Response 429: header `Retry-After: 900`. Response 401: "Sisa percobaan: N"
+- Rate limit: 5 gagal/5 menit per email, bukan IP (`LOGIN_WINDOW_SEC`). TTL di-set sekali (attempt pertama), window tidak reset
+- Response 429: header `Retry-After: 300`. Response 401: "Sisa percobaan: N"
 
 ---
 
