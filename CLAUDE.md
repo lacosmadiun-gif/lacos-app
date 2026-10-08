@@ -351,8 +351,13 @@ npm run css                  # styles/ -> assets/app.css
 ```
 
 `styles/app.css` cuma daftar isi. Urutan import-nya bermakna: `_media` (kosakata
-breakpoint) → `_core` (seluruh CSS aplikasi) → `_utilities` (kelas `.u-`, **harus
-terakhir** supaya menang atas aturan komponen di `_core`).
+breakpoint) → `_tokens` (**satu-satunya sumber token**: `:root` gelap + `body.light`)
+→ `_core` (seluruh CSS aplikasi) → `_utilities` (kelas `.u-`, **harus terakhir**
+supaya menang atas aturan komponen di `_core`).
+
+Token baru ditambahkan di `styles/_tokens.css`, bukan di `_core.css`. Mockup di
+`design-system/` me-link file itu langsung, dan Design System artifact
+(`tokens.json`) mencerminkannya — perbarui keduanya bersamaan.
 
 **Hasil build di-commit.** Cloudflare Pages menyajikan `frontend/` apa adanya
 tanpa build command, dan config Pages di project ini pernah bermasalah — jadi
@@ -449,6 +454,7 @@ turun.** Per 2026-08-06:
 | `!important` di `app.css` | 90 |
 | ambang breakpoint (min/max digabung) | 9 |
 | `var()` di template PDF | 9 |
+| `var(--x)` ke token yang tak ada | 0 — **harus tetap 0** (tiap rujukan = bug tampilan) |
 
 Migrasi ~2.300 inline style bukan pekerjaan sekali jalan; yang realistis adalah
 menahan angkanya lalu menurunkannya sambil merapikan modul satu per satu.
