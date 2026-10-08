@@ -102,6 +102,8 @@ textarea{min-height:90px;resize:vertical}
 .csel-search-inp:focus { border-color: var(--accent); }
 .csel-grp { padding: 6px 12px 3px; font-size: var(--fs-10); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); pointer-events: none; }
 body.light .csel-trigger:not(.open):hover { border-color: rgba(0, 0, 0, .18); }
+/* Latar disamakan dengan input (--card2), bukan --bg2 seperti ERP — keputusan 2026-10-08. */
+.csel-trigger { background: var(--card2); }
 /* Tambahan karena trigger di sini <button> (ERP: <div>) dan select asli tetap ada. */
 .csel-trigger { width: 100%; text-align: left; color: var(--text); font-size: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; margin: 0; }
 .csel-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
