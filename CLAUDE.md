@@ -470,8 +470,11 @@ Padanannya di app lain: `crm/tools/check-crm.mjs`, `cms/tools/check-cms.cjs`.
 
 Inilah tempat menjalankan perekam computed style untuk markup yang dirender JS
 (yang tidak tercakup `css-regression.html`). Fixture keuangan & produk di
-`frontend/tools/fixtures/erp-finance.json` — sintetis, bentuknya mengikuti
-builder Worker; kalau bentuk respons Worker berubah, perbarui juga di sana.
+`frontend/tools/fixtures/erp-finance.json` — sintetis, dan BUKAN tulisan tangan:
+`node --no-warnings scripts/gen-erp-fixtures.mjs` (Node ≥ 22.6) menjalankan
+`worker/modules/finance/handler.ts` yang asli di atas buku besar sintetis
+berimbang (Jun–Okt 2026) dengan emulator PostgREST di memori. Kalau bentuk
+respons Worker berubah, jalankan ulang generator itu, lalu `check-erp.mjs`.
 
 ## Ratchet utang CSS
 

@@ -1,1 +1,5811 @@
-{}
+{
+  "/finance/pl": {
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    },
+    "pendapatan": 76475000,
+    "bebanHPP": 18832954,
+    "bebanLain": 36580000,
+    "totalBeban": 55412954,
+    "labaBersih": 21062046,
+    "entries": {
+      "inflow": [],
+      "outflow": []
+    },
+    "bebanBreakdown": [
+      {
+        "kode": "5-4001",
+        "nama": "Biaya Gaji",
+        "nilai": 25800000
+      },
+      {
+        "kode": "5-1001",
+        "nama": "HPP Penjualan",
+        "nilai": 18832954
+      },
+      {
+        "kode": "5-3005",
+        "nama": "Biaya Sewa",
+        "nilai": 4000000
+      },
+      {
+        "kode": "5-3006",
+        "nama": "Listrik & PDAM",
+        "nilai": 1350000
+      },
+      {
+        "kode": "5-2002",
+        "nama": "Biaya Tenaga Kerja Lepas",
+        "nilai": 1200000
+      },
+      {
+        "kode": "5-3004",
+        "nama": "Biaya BBM, Tol & Parkir",
+        "nilai": 1200000
+      },
+      {
+        "kode": "5-2004",
+        "nama": "Biaya Jasa Vendor",
+        "nilai": 750000
+      },
+      {
+        "kode": "5-5003",
+        "nama": "Perawatan Kendaraan",
+        "nilai": 550000
+      },
+      {
+        "kode": "5-3007",
+        "nama": "Biaya Internet",
+        "nilai": 450000
+      },
+      {
+        "kode": "5-2003",
+        "nama": "Barang Habis Pakai",
+        "nilai": 420000
+      },
+      {
+        "kode": "5-3001",
+        "nama": "Konsumsi & Pengobatan",
+        "nilai": 380000
+      },
+      {
+        "kode": "5-3011",
+        "nama": "Biaya Pengiriman",
+        "nilai": 275000
+      },
+      {
+        "kode": "5-3009",
+        "nama": "Pemakaian ATK",
+        "nilai": 165000
+      },
+      {
+        "kode": "5-7001",
+        "nama": "Admin Bank",
+        "nilai": 40000
+      }
+    ],
+    "pendapatanBreakdown": [
+      {
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "nilai": 74600000
+      },
+      {
+        "kode": "4-1005",
+        "nama": "Pendapatan Jasa",
+        "nilai": 1050000
+      },
+      {
+        "kode": "4-1004",
+        "nama": "Penjualan Bahan",
+        "nilai": 650000
+      },
+      {
+        "kode": "4-9001",
+        "nama": "Pendapatan Lain-lain",
+        "nilai": 175000
+      }
+    ]
+  },
+  "/finance/pl-orders": {
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    },
+    "orders": [
+      {
+        "orderId": "00000000-0000-4000-8000-000000000911",
+        "nomorOrder": "LCS-2610-0061",
+        "customerNama": "Bengkel Motor Jaya Abadi",
+        "tanggalSelesai": "2026-10-30",
+        "pendapatan": 5950000,
+        "hpp": 1354685.8,
+        "labaKotor": 4595314.2,
+        "marginPct": 77.23217142857143
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000908",
+        "nomorOrder": "LCS-2610-0056",
+        "customerNama": "Toko Bangunan Sinar Abadi",
+        "tanggalSelesai": "2026-10-29",
+        "pendapatan": 4000000,
+        "hpp": 1840153.28,
+        "labaKotor": 2159846.7199999997,
+        "marginPct": 53.99616799999999
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000905",
+        "nomorOrder": "LCS-2610-0047",
+        "customerNama": "Hotel Merdeka Madiun",
+        "tanggalSelesai": "2026-10-28",
+        "pendapatan": 9250000,
+        "hpp": 3130000,
+        "labaKotor": 6120000,
+        "marginPct": 66.16216216216216
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000912",
+        "nomorOrder": "LCS-2608-0024",
+        "customerNama": "Perumahan Griya Asri",
+        "tanggalSelesai": "2026-10-27",
+        "pendapatan": 14050000,
+        "hpp": 3924413.74,
+        "labaKotor": 10125586.26,
+        "marginPct": 72.06822960854092
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000907",
+        "nomorOrder": "LCS-2610-0053",
+        "customerNama": "Apotek Waras Sejahtera",
+        "tanggalSelesai": "2026-10-24",
+        "pendapatan": 3150000,
+        "hpp": 677342.9,
+        "labaKotor": 2472657.1,
+        "marginPct": 78.49705079365079
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000901",
+        "nomorOrder": "LCS-2610-0042",
+        "customerNama": "Toko Kopi Senja",
+        "tanggalSelesai": "2026-10-22",
+        "pendapatan": 6450000,
+        "hpp": 1704804.58,
+        "labaKotor": 4745195.42,
+        "marginPct": 73.56892124031008
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000910",
+        "nomorOrder": "LCS-2610-0058",
+        "customerNama": "Kedai Teh Nusantara",
+        "tanggalSelesai": "2026-10-20",
+        "pendapatan": 3250000,
+        "hpp": 520772.64,
+        "labaKotor": 2729227.36,
+        "marginPct": 83.97622646153846
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000906",
+        "nomorOrder": "LCS-2610-0051",
+        "customerNama": "SMA Negeri 2 Madiun",
+        "tanggalSelesai": "2026-10-16",
+        "pendapatan": 2200000,
+        "hpp": 303819.6,
+        "labaKotor": 1896180.4,
+        "marginPct": 86.19001818181817
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000903",
+        "nomorOrder": "LCS-2607-0012",
+        "customerNama": "Klinik Sehat Madiun",
+        "tanggalSelesai": "2026-10-15",
+        "pendapatan": 15785000,
+        "hpp": 3609600.12,
+        "labaKotor": 12175399.879999999,
+        "marginPct": 77.13272017738359
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000902",
+        "nomorOrder": "LCS-2609-0031",
+        "customerNama": "CV Maju Jaya",
+        "tanggalSelesai": "2026-10-09",
+        "pendapatan": 3150000,
+        "hpp": 570114.96,
+        "labaKotor": 2579885.04,
+        "marginPct": 81.90111238095238
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000909",
+        "nomorOrder": "LCS-2609-0038",
+        "customerNama": "Bimbel Cerdas Ceria",
+        "tanggalSelesai": "2026-10-07",
+        "pendapatan": 4850000,
+        "hpp": 1645609.1600000001,
+        "labaKotor": 3204390.84,
+        "marginPct": 66.06991422680412
+      },
+      {
+        "orderId": "00000000-0000-4000-8000-000000000904",
+        "nomorOrder": "LCS-2610-0045",
+        "customerNama": "Warung Bakso Pak Kumis",
+        "tanggalSelesai": "2026-10-03",
+        "pendapatan": 1600000,
+        "hpp": 301636.32,
+        "labaKotor": 1298363.68,
+        "marginPct": 81.14773
+      }
+    ],
+    "totalPendapatan": 73685000,
+    "totalHpp": 19582953.1,
+    "totalLabaKotor": 54102046.9,
+    "avgMarginPct": 73.4234198276447
+  },
+  "/finance/order/:id/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000901",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000086",
+        "nomor": "JE-202610-011",
+        "tanggal": "2026-10-05",
+        "memo": "DP #1 - LCS-2610-0042",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000001",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-05T03:15:22.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000201",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000086",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 3225000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0042",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000202",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000086",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 3225000,
+            "keterangan": "DP #1 - LCS-2610-0042",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 3225000,
+        "totalKredit": 3225000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000119",
+        "nomor": "JE-202610-044",
+        "tanggal": "2026-10-21",
+        "memo": "Pelunasan - LCS-2610-0042",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000002",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-21T07:42:10.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000275",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000119",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 3225000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0042",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000276",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000119",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 3225000,
+            "keterangan": "Pelunasan - LCS-2610-0042",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 3225000,
+        "totalKredit": 3225000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000120",
+        "nomor": "JE-202610-045",
+        "tanggal": "2026-10-22",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000901",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-22T08:05:31.512+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000277",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000120",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 6450000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000278",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000120",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 4250000,
+            "keterangan": "Huruf Timbul",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000279",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000120",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 1850000,
+            "keterangan": "Neon Box",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000280",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000120",
+            "coa_id": "c0a00000-0000-4000-8000-000000041005",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "4-1005",
+              "nama": "Pendapatan Jasa"
+            }
+          }
+        ],
+        "totalDebit": 6450000,
+        "totalKredit": 6450000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000121",
+        "nomor": "JE-202610-046",
+        "tanggal": "2026-10-22",
+        "memo": "HPP Penjualan — LCS-2610-0042",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000901",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-22T08:05:31.513+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000281",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000121",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 1704805,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000282",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000121",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 1704805,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 1704805,
+        "totalKredit": 1704805,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 14604805,
+    "totalKredit": 14604805,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000911/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000911",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000103",
+        "nomor": "JE-202610-028",
+        "tanggal": "2026-10-15",
+        "memo": "DP #1 - LCS-2610-0061",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000017",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-15T02:40:00.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000238",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000103",
+            "coa_id": "c0a00000-0000-4000-8000-000000011101",
+            "debit": 3000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0061",
+            "chart_of_accounts": {
+              "kode": "1-1101",
+              "nama": "Kas Kecil"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000239",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000103",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 3000000,
+            "keterangan": "DP #1 - LCS-2610-0061",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 3000000,
+        "totalKredit": 3000000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000143",
+        "nomor": "JE-202610-068",
+        "tanggal": "2026-10-30",
+        "memo": "Pelunasan - LCS-2610-0061",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000018",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-30T06:15:22.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000331",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000143",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 2950000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0061",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000332",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000143",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 2950000,
+            "keterangan": "Pelunasan - LCS-2610-0061",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 2950000,
+        "totalKredit": 2950000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000144",
+        "nomor": "JE-202610-069",
+        "tanggal": "2026-10-30",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000911",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-30T09:02:47.606+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000333",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000144",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 5950000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000334",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000144",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 3700000,
+            "keterangan": "Neon Box",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000335",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000144",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 1900000,
+            "keterangan": "Signage",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000336",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000144",
+            "coa_id": "c0a00000-0000-4000-8000-000000041005",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "4-1005",
+              "nama": "Pendapatan Jasa"
+            }
+          }
+        ],
+        "totalDebit": 5950000,
+        "totalKredit": 5950000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000145",
+        "nomor": "JE-202610-070",
+        "tanggal": "2026-10-30",
+        "memo": "HPP Penjualan — LCS-2610-0061",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000911",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-30T09:02:47.607+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000337",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000145",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 1354686,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000338",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000145",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 1354686,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 1354686,
+        "totalKredit": 1354686,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 13254686,
+    "totalKredit": 13254686,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000908/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000908",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000100",
+        "nomor": "JE-202610-025",
+        "tanggal": "2026-10-13",
+        "memo": "DP #1 - LCS-2610-0056",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000013",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-13T06:44:09.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000232",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000100",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 4000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0056",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000233",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000100",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 4000000,
+            "keterangan": "DP #1 - LCS-2610-0056",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 4000000,
+        "totalKredit": 4000000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000139",
+        "nomor": "JE-202610-064",
+        "tanggal": "2026-10-29",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0056",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000908",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-29T08:36:27.915+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000321",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000139",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 4000000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000322",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000139",
+            "coa_id": "c0a00000-0000-4000-8000-000000011200",
+            "debit": 4050000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1200",
+              "nama": "Piutang Usaha"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000323",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000139",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 4250000,
+            "keterangan": "Huruf Timbul",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000324",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000139",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 3800000,
+            "keterangan": "Signage",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 8050000,
+        "totalKredit": 8050000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000140",
+        "nomor": "JE-202610-065",
+        "tanggal": "2026-10-29",
+        "memo": "HPP Penjualan — LCS-2610-0056",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000908",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-29T08:36:27.916+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000325",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000140",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 1840153,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000326",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000140",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 1840153,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 1840153,
+        "totalKredit": 1840153,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 13890153,
+    "totalKredit": 13890153,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000905/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000905",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000078",
+        "nomor": "JE-202610-003",
+        "tanggal": "2026-10-02",
+        "memo": "DP #1 - LCS-2610-0047",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000008",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-02T04:18:00.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000184",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000078",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 4000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0047",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000185",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000078",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 4000000,
+            "keterangan": "DP #1 - LCS-2610-0047",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 4000000,
+        "totalKredit": 4000000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000133",
+        "nomor": "JE-202610-058",
+        "tanggal": "2026-10-27",
+        "memo": "Pelunasan - LCS-2610-0047",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000009",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-27T08:02:16.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000308",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000133",
+            "coa_id": "c0a00000-0000-4000-8000-000000011103",
+            "debit": 5250000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0047",
+            "chart_of_accounts": {
+              "kode": "1-1103",
+              "nama": "Bank BRI"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000309",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000133",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 5250000,
+            "keterangan": "Pelunasan - LCS-2610-0047",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 5250000,
+        "totalKredit": 5250000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000134",
+        "nomor": "JE-202610-059",
+        "tanggal": "2026-10-28",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0047",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000905",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-28T02:57:44.120+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000310",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000134",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 9250000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000311",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000134",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 8500000,
+            "keterangan": "Huruf Timbul",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000312",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000134",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 750000,
+            "keterangan": "Jasa",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 9250000,
+        "totalKredit": 9250000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000135",
+        "nomor": "JE-202610-060",
+        "tanggal": "2026-10-28",
+        "memo": "HPP Penjualan — LCS-2610-0047",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000905",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-28T02:57:44.121+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000313",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000135",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 2380000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000314",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000135",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 2380000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 2380000,
+        "totalKredit": 2380000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000136",
+        "nomor": "JE-202610-061",
+        "tanggal": "2026-10-28",
+        "memo": "Biaya Jasa Vendor — LCS-2610-0047",
+        "source_type": "order_vendor_jasa",
+        "source_id": "00000000-0000-4000-8000-000000000905",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-28T02:57:44.122+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000315",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000136",
+            "coa_id": "c0a00000-0000-4000-8000-000000052004",
+            "debit": 750000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-2004",
+              "nama": "Biaya Jasa Vendor"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000316",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000136",
+            "coa_id": "c0a00000-0000-4000-8000-000000021002",
+            "debit": 0,
+            "kredit": 750000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1002",
+              "nama": "Hutang Usaha"
+            }
+          }
+        ],
+        "totalDebit": 750000,
+        "totalKredit": 750000,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 21630000,
+    "totalKredit": 21630000,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000912/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000912",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000048",
+        "nomor": "JE-202608-011",
+        "tanggal": "2026-08-20",
+        "memo": "DP #1 - LCS-2608-0024",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000019",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-08-20T04:25:00.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000111",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000048",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 7000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2608-0024",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000112",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000048",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 7000000,
+            "keterangan": "DP #1 - LCS-2608-0024",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 7000000,
+        "totalKredit": 7000000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000130",
+        "nomor": "JE-202610-055",
+        "tanggal": "2026-10-26",
+        "memo": "Pelunasan - LCS-2608-0024",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000020",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-26T03:58:19.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000301",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000130",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 7050000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2608-0024",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000302",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000130",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 7050000,
+            "keterangan": "Pelunasan - LCS-2608-0024",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 7050000,
+        "totalKredit": 7050000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000131",
+        "nomor": "JE-202610-056",
+        "tanggal": "2026-10-27",
+        "memo": "Pengakuan Pendapatan — LCS-2608-0024",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000912",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-27T07:13:36.284+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000303",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000131",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 14050000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000304",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000131",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 8500000,
+            "keterangan": "Huruf Timbul",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000305",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000131",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 5550000,
+            "keterangan": "Neon Box",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 14050000,
+        "totalKredit": 14050000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000132",
+        "nomor": "JE-202610-057",
+        "tanggal": "2026-10-27",
+        "memo": "HPP Penjualan — LCS-2608-0024",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000912",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-27T07:13:36.285+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000306",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000132",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 3924414,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000307",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000132",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 3924414,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 3924414,
+        "totalKredit": 3924414,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 32024414,
+    "totalKredit": 32024414,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000907/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000907",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000098",
+        "nomor": "JE-202610-023",
+        "tanggal": "2026-10-12",
+        "memo": "DP #1 - LCS-2610-0053",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000011",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-12T03:33:12.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000228",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000098",
+            "coa_id": "c0a00000-0000-4000-8000-000000011101",
+            "debit": 1500000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0053",
+            "chart_of_accounts": {
+              "kode": "1-1101",
+              "nama": "Kas Kecil"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000229",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000098",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 1500000,
+            "keterangan": "DP #1 - LCS-2610-0053",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 1500000,
+        "totalKredit": 1500000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000125",
+        "nomor": "JE-202610-050",
+        "tanggal": "2026-10-24",
+        "memo": "Pelunasan - LCS-2610-0053",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000012",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-24T04:10:00.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000289",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000125",
+            "coa_id": "c0a00000-0000-4000-8000-000000011101",
+            "debit": 1650000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0053",
+            "chart_of_accounts": {
+              "kode": "1-1101",
+              "nama": "Kas Kecil"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000290",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000125",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 1650000,
+            "keterangan": "Pelunasan - LCS-2610-0053",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 1650000,
+        "totalKredit": 1650000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000126",
+        "nomor": "JE-202610-051",
+        "tanggal": "2026-10-24",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000907",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-24T06:21:55.203+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000291",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000126",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 3150000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000292",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000126",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 1850000,
+            "keterangan": "Neon Box",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000293",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000126",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 950000,
+            "keterangan": "Signage",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000294",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000126",
+            "coa_id": "c0a00000-0000-4000-8000-000000041005",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "4-1005",
+              "nama": "Pendapatan Jasa"
+            }
+          }
+        ],
+        "totalDebit": 3150000,
+        "totalKredit": 3150000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000127",
+        "nomor": "JE-202610-052",
+        "tanggal": "2026-10-24",
+        "memo": "HPP Penjualan — LCS-2610-0053",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000907",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-24T06:21:55.204+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000295",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000127",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 677343,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000296",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000127",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 677343,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 677343,
+        "totalKredit": 677343,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 6977343,
+    "totalKredit": 6977343,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000901/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000901",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000086",
+        "nomor": "JE-202610-011",
+        "tanggal": "2026-10-05",
+        "memo": "DP #1 - LCS-2610-0042",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000001",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-05T03:15:22.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000201",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000086",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 3225000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2610-0042",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000202",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000086",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 3225000,
+            "keterangan": "DP #1 - LCS-2610-0042",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 3225000,
+        "totalKredit": 3225000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000119",
+        "nomor": "JE-202610-044",
+        "tanggal": "2026-10-21",
+        "memo": "Pelunasan - LCS-2610-0042",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000002",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-21T07:42:10.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000275",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000119",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 3225000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2610-0042",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000276",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000119",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 3225000,
+            "keterangan": "Pelunasan - LCS-2610-0042",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 3225000,
+        "totalKredit": 3225000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000120",
+        "nomor": "JE-202610-045",
+        "tanggal": "2026-10-22",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000901",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-22T08:05:31.512+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000277",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000120",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 6450000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000278",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000120",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 4250000,
+            "keterangan": "Huruf Timbul",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000279",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000120",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 1850000,
+            "keterangan": "Neon Box",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000280",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000120",
+            "coa_id": "c0a00000-0000-4000-8000-000000041005",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "4-1005",
+              "nama": "Pendapatan Jasa"
+            }
+          }
+        ],
+        "totalDebit": 6450000,
+        "totalKredit": 6450000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000121",
+        "nomor": "JE-202610-046",
+        "tanggal": "2026-10-22",
+        "memo": "HPP Penjualan — LCS-2610-0042",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000901",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-22T08:05:31.513+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000281",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000121",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 1704805,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000282",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000121",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 1704805,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 1704805,
+        "totalKredit": 1704805,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 14604805,
+    "totalKredit": 14604805,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000910/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000910",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000111",
+        "nomor": "JE-202610-036",
+        "tanggal": "2026-10-17",
+        "memo": "Lunas - LCS-2610-0058",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000016",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-17T03:26:37.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000258",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000111",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 3250000,
+            "kredit": 0,
+            "keterangan": "Lunas - LCS-2610-0058",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000259",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000111",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 3250000,
+            "keterangan": "Lunas - LCS-2610-0058",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 3250000,
+        "totalKredit": 3250000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000115",
+        "nomor": "JE-202610-040",
+        "tanggal": "2026-10-20",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0058",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000910",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-20T05:59:10.448+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000266",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000115",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 3250000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000267",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000115",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 2900000,
+            "keterangan": "Signage",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000268",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000115",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": "Jasa",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 3250000,
+        "totalKredit": 3250000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000116",
+        "nomor": "JE-202610-041",
+        "tanggal": "2026-10-20",
+        "memo": "HPP Penjualan — LCS-2610-0058",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000910",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-20T05:59:10.449+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000269",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000116",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 520773,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000270",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000116",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 520773,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 520773,
+        "totalKredit": 520773,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 7020773,
+    "totalKredit": 7020773,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000906/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000906",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000096",
+        "nomor": "JE-202610-021",
+        "tanggal": "2026-10-10",
+        "memo": "Lunas - LCS-2610-0051",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000010",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-10T02:48:30.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000224",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000096",
+            "coa_id": "c0a00000-0000-4000-8000-000000011103",
+            "debit": 2200000,
+            "kredit": 0,
+            "keterangan": "Lunas - LCS-2610-0051",
+            "chart_of_accounts": {
+              "kode": "1-1103",
+              "nama": "Bank BRI"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000225",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000096",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 2200000,
+            "keterangan": "Lunas - LCS-2610-0051",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 2200000,
+        "totalKredit": 2200000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000109",
+        "nomor": "JE-202610-034",
+        "tanggal": "2026-10-16",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0051",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000906",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-16T07:30:18.640+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000253",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000109",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 2200000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000254",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000109",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 1350000,
+            "keterangan": "Nametag",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000255",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000109",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 850000,
+            "keterangan": "Akrilik Custom",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 2200000,
+        "totalKredit": 2200000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000110",
+        "nomor": "JE-202610-035",
+        "tanggal": "2026-10-16",
+        "memo": "HPP Penjualan — LCS-2610-0051",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000906",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-16T07:30:18.641+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000256",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000110",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 303820,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000257",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000110",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 303820,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 303820,
+        "totalKredit": 303820,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 4703820,
+    "totalKredit": 4703820,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000903/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000903",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000027",
+        "nomor": "JE-202607-010",
+        "tanggal": "2026-07-18",
+        "memo": "DP #1 - LCS-2607-0012",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000005",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-07-18T03:20:00.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000065",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000027",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 5000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2607-0012",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000066",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000027",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 5000000,
+            "keterangan": "DP #1 - LCS-2607-0012",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 5000000,
+        "totalKredit": 5000000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000102",
+        "nomor": "JE-202610-027",
+        "tanggal": "2026-10-14",
+        "memo": "Pelunasan - LCS-2607-0012",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000006",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-14T07:05:44.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000236",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000102",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 10785000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2607-0012",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000237",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000102",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 10785000,
+            "keterangan": "Pelunasan - LCS-2607-0012",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 10785000,
+        "totalKredit": 10785000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000104",
+        "nomor": "JE-202610-029",
+        "tanggal": "2026-10-15",
+        "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000903",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-15T04:12:09.338+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000240",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000104",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 14350000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000241",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000104",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 11100000,
+            "keterangan": "Neon Box",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000242",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000104",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 2900000,
+            "keterangan": "Signage",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000243",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000104",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 350000,
+            "keterangan": "Jasa",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 14350000,
+        "totalKredit": 14350000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000105",
+        "nomor": "JE-202610-030",
+        "tanggal": "2026-10-15",
+        "memo": "HPP Penjualan — LCS-2607-0012",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000903",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-15T04:12:09.339+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000244",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000105",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 3609600,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000245",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000105",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 3609600,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 3609600,
+        "totalKredit": 3609600,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000106",
+        "nomor": "JE-202610-031",
+        "tanggal": "2026-10-15",
+        "memo": "PPN 12% — LCS-2607-0012",
+        "source_type": "order_ppn",
+        "source_id": "00000000-0000-4000-8000-000000000903",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-15T04:12:09.341+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000246",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000106",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 1435000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000247",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000106",
+            "coa_id": "c0a00000-0000-4000-8000-000000011200",
+            "debit": 287000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1200",
+              "nama": "Piutang Usaha"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000248",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000106",
+            "coa_id": "c0a00000-0000-4000-8000-000000021003",
+            "debit": 0,
+            "kredit": 1722000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1003",
+              "nama": "Hutang PPN"
+            }
+          }
+        ],
+        "totalDebit": 1722000,
+        "totalKredit": 1722000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000107",
+        "nomor": "JE-202610-032",
+        "tanggal": "2026-10-15",
+        "memo": "PPh 23 2% — LCS-2607-0012",
+        "source_type": "order_pph",
+        "source_id": "00000000-0000-4000-8000-000000000903",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-15T04:12:09.342+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000249",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000107",
+            "coa_id": "c0a00000-0000-4000-8000-000000011400",
+            "debit": 287000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1400",
+              "nama": "Kredit Pajak PPh 23"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000250",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000107",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 287000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 287000,
+        "totalKredit": 287000,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 35753600,
+    "totalKredit": 35753600,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000902/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000902",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000069",
+        "nomor": "JE-202609-013",
+        "tanggal": "2026-09-24",
+        "memo": "DP #1 - LCS-2609-0031",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000003",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-09-24T04:02:51.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000165",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000069",
+            "coa_id": "c0a00000-0000-4000-8000-000000011101",
+            "debit": 1500000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2609-0031",
+            "chart_of_accounts": {
+              "kode": "1-1101",
+              "nama": "Kas Kecil"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000166",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000069",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 1500000,
+            "keterangan": "DP #1 - LCS-2609-0031",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 1500000,
+        "totalKredit": 1500000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000091",
+        "nomor": "JE-202610-016",
+        "tanggal": "2026-10-08",
+        "memo": "Pelunasan - LCS-2609-0031",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000004",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-08T06:30:05.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000213",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000091",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 1650000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2609-0031",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000214",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000091",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 1650000,
+            "keterangan": "Pelunasan - LCS-2609-0031",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 1650000,
+        "totalKredit": 1650000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000093",
+        "nomor": "JE-202610-018",
+        "tanggal": "2026-10-09",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0031",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000902",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-09T03:44:12.090+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000217",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000093",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 3150000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000218",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000093",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 2850000,
+            "keterangan": "Signage",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000219",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000093",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 300000,
+            "keterangan": "Digital Printing",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 3150000,
+        "totalKredit": 3150000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000094",
+        "nomor": "JE-202610-019",
+        "tanggal": "2026-10-09",
+        "memo": "HPP Penjualan — LCS-2609-0031",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000902",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-09T03:44:12.091+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000220",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000094",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 570115,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000221",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000094",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 570115,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 570115,
+        "totalKredit": 570115,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 6870115,
+    "totalKredit": 6870115,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000909/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000909",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000072",
+        "nomor": "JE-202609-016",
+        "tanggal": "2026-09-26",
+        "memo": "DP #1 - LCS-2609-0038",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000014",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-09-26T03:05:00.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000171",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000072",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 2000000,
+            "kredit": 0,
+            "keterangan": "DP #1 - LCS-2609-0038",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000172",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000072",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 2000000,
+            "keterangan": "DP #1 - LCS-2609-0038",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 2000000,
+        "totalKredit": 2000000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000087",
+        "nomor": "JE-202610-012",
+        "tanggal": "2026-10-06",
+        "memo": "Pelunasan - LCS-2609-0038",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000015",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-06T05:12:41.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000203",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000087",
+            "coa_id": "c0a00000-0000-4000-8000-000000011102",
+            "debit": 2850000,
+            "kredit": 0,
+            "keterangan": "Pelunasan - LCS-2609-0038",
+            "chart_of_accounts": {
+              "kode": "1-1102",
+              "nama": "Bank BCA"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000204",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000087",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 2850000,
+            "keterangan": "Pelunasan - LCS-2609-0038",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 2850000,
+        "totalKredit": 2850000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000088",
+        "nomor": "JE-202610-013",
+        "tanggal": "2026-10-07",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000909",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-07T04:48:03.377+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000205",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000088",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 4850000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000206",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000088",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 3700000,
+            "keterangan": "Neon Box",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000207",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000088",
+            "coa_id": "c0a00000-0000-4000-8000-000000041004",
+            "debit": 0,
+            "kredit": 650000,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "4-1004",
+              "nama": "Penjualan Bahan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000208",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000088",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 500000,
+            "keterangan": "Digital Printing",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 4850000,
+        "totalKredit": 4850000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000089",
+        "nomor": "JE-202610-014",
+        "tanggal": "2026-10-07",
+        "memo": "HPP Penjualan — LCS-2609-0038",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000909",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-07T04:48:03.378+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000209",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000089",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 1645609,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000210",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000089",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 1645609,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 1645609,
+        "totalKredit": 1645609,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 11345609,
+    "totalKredit": 11345609,
+    "balanced": true
+  },
+  "/finance/order/00000000-0000-4000-8000-000000000904/journal-trail": {
+    "order_id": "00000000-0000-4000-8000-000000000904",
+    "entries": [
+      {
+        "id": "e1e00000-0000-4000-8000-000000000079",
+        "nomor": "JE-202610-004",
+        "tanggal": "2026-10-03",
+        "memo": "Lunas - LCS-2610-0045",
+        "source_type": "order_payment",
+        "source_id": "9a900000-0000-4000-8000-000000000007",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-03T02:31:40.000+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000186",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000079",
+            "coa_id": "c0a00000-0000-4000-8000-000000011101",
+            "debit": 1600000,
+            "kredit": 0,
+            "keterangan": "Lunas - LCS-2610-0045",
+            "chart_of_accounts": {
+              "kode": "1-1101",
+              "nama": "Kas Kecil"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000187",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000079",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 0,
+            "kredit": 1600000,
+            "keterangan": "Lunas - LCS-2610-0045",
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          }
+        ],
+        "totalDebit": 1600000,
+        "totalKredit": 1600000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000081",
+        "nomor": "JE-202610-006",
+        "tanggal": "2026-10-03",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0045",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000904",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-03T09:15:02.811+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000190",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000081",
+            "coa_id": "c0a00000-0000-4000-8000-000000021001",
+            "debit": 1600000,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "2-1001",
+              "nama": "Uang Muka Customer"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000191",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000081",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 1450000,
+            "keterangan": "Signage",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000192",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000081",
+            "coa_id": "c0a00000-0000-4000-8000-000000041003",
+            "debit": 0,
+            "kredit": 150000,
+            "keterangan": "Digital Printing",
+            "chart_of_accounts": {
+              "kode": "4-1003",
+              "nama": "Penjualan Produk"
+            }
+          }
+        ],
+        "totalDebit": 1600000,
+        "totalKredit": 1600000,
+        "balanced": true
+      },
+      {
+        "id": "e1e00000-0000-4000-8000-000000000082",
+        "nomor": "JE-202610-007",
+        "tanggal": "2026-10-03",
+        "memo": "HPP Penjualan — LCS-2610-0045",
+        "source_type": "order_done",
+        "source_id": "00000000-0000-4000-8000-000000000904",
+        "created_by": "7e700000-0000-4000-8000-000000000001",
+        "created_at": "2026-10-03T09:15:02.812+00:00",
+        "lines": [
+          {
+            "id": "f1f00000-0000-4000-8000-000000000193",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000082",
+            "coa_id": "c0a00000-0000-4000-8000-000000051001",
+            "debit": 301636,
+            "kredit": 0,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "5-1001",
+              "nama": "HPP Penjualan"
+            }
+          },
+          {
+            "id": "f1f00000-0000-4000-8000-000000000194",
+            "journal_entry_id": "e1e00000-0000-4000-8000-000000000082",
+            "coa_id": "c0a00000-0000-4000-8000-000000011300",
+            "debit": 0,
+            "kredit": 301636,
+            "keterangan": null,
+            "chart_of_accounts": {
+              "kode": "1-1300",
+              "nama": "Persediaan Bahan Baku"
+            }
+          }
+        ],
+        "totalDebit": 301636,
+        "totalKredit": 301636,
+        "balanced": true
+      }
+    ],
+    "totalDebit": 3501636,
+    "totalKredit": 3501636,
+    "balanced": true
+  },
+  "/finance/cashflow": {
+    "from": "2026-10-01",
+    "to": "2026-10-31",
+    "months": [
+      {
+        "period": "2026-10",
+        "label": "Oktober 2026",
+        "inflow": 70310000,
+        "outflow": 67655000,
+        "net": 2655000,
+        "runningBalance": 2655000
+      }
+    ],
+    "totalInflow": 70310000,
+    "totalOutflow": 67655000,
+    "totalNet": 2655000
+  },
+  "/finance/cashflow?granularity=day": {
+    "from": "2026-10-01",
+    "to": "2026-10-31",
+    "months": [
+      {
+        "period": "2026-10-01",
+        "label": "01 Okt",
+        "inflow": 0,
+        "outflow": 28600000,
+        "net": -28600000,
+        "runningBalance": -28600000
+      },
+      {
+        "period": "2026-10-02",
+        "label": "02 Okt",
+        "inflow": 4000000,
+        "outflow": 0,
+        "net": 4000000,
+        "runningBalance": -24600000
+      },
+      {
+        "period": "2026-10-03",
+        "label": "03 Okt",
+        "inflow": 1600000,
+        "outflow": 9570000,
+        "net": -7970000,
+        "runningBalance": -32570000
+      },
+      {
+        "period": "2026-10-04",
+        "label": "04 Okt",
+        "inflow": 0,
+        "outflow": 400000,
+        "net": -400000,
+        "runningBalance": -32970000
+      },
+      {
+        "period": "2026-10-05",
+        "label": "05 Okt",
+        "inflow": 3225000,
+        "outflow": 1800000,
+        "net": 1425000,
+        "runningBalance": -31545000
+      },
+      {
+        "period": "2026-10-06",
+        "label": "06 Okt",
+        "inflow": 2850000,
+        "outflow": 0,
+        "net": 2850000,
+        "runningBalance": -28695000
+      },
+      {
+        "period": "2026-10-07",
+        "label": "07 Okt",
+        "inflow": 0,
+        "outflow": 0,
+        "net": 0,
+        "runningBalance": -28695000
+      },
+      {
+        "period": "2026-10-08",
+        "label": "08 Okt",
+        "inflow": 1650000,
+        "outflow": 380000,
+        "net": 1270000,
+        "runningBalance": -27425000
+      },
+      {
+        "period": "2026-10-09",
+        "label": "09 Okt",
+        "inflow": 0,
+        "outflow": 1000000,
+        "net": -1000000,
+        "runningBalance": -28425000
+      },
+      {
+        "period": "2026-10-10",
+        "label": "10 Okt",
+        "inflow": 2200000,
+        "outflow": 0,
+        "net": 2200000,
+        "runningBalance": -26225000
+      },
+      {
+        "period": "2026-10-11",
+        "label": "11 Okt",
+        "inflow": 0,
+        "outflow": 275000,
+        "net": -275000,
+        "runningBalance": -26500000
+      },
+      {
+        "period": "2026-10-12",
+        "label": "12 Okt",
+        "inflow": 1500000,
+        "outflow": 2180000,
+        "net": -680000,
+        "runningBalance": -27180000
+      },
+      {
+        "period": "2026-10-13",
+        "label": "13 Okt",
+        "inflow": 4000000,
+        "outflow": 0,
+        "net": 4000000,
+        "runningBalance": -23180000
+      },
+      {
+        "period": "2026-10-14",
+        "label": "14 Okt",
+        "inflow": 10785000,
+        "outflow": 450000,
+        "net": 10335000,
+        "runningBalance": -12845000
+      },
+      {
+        "period": "2026-10-15",
+        "label": "15 Okt",
+        "inflow": 3000000,
+        "outflow": 0,
+        "net": 3000000,
+        "runningBalance": -9845000
+      },
+      {
+        "period": "2026-10-16",
+        "label": "16 Okt",
+        "inflow": 0,
+        "outflow": 165000,
+        "net": -165000,
+        "runningBalance": -10010000
+      },
+      {
+        "period": "2026-10-17",
+        "label": "17 Okt",
+        "inflow": 3250000,
+        "outflow": 0,
+        "net": 3250000,
+        "runningBalance": -6760000
+      },
+      {
+        "period": "2026-10-18",
+        "label": "18 Okt",
+        "inflow": 0,
+        "outflow": 550000,
+        "net": -550000,
+        "runningBalance": -7310000
+      },
+      {
+        "period": "2026-10-19",
+        "label": "19 Okt",
+        "inflow": 2250000,
+        "outflow": 3475000,
+        "net": -1225000,
+        "runningBalance": -8535000
+      },
+      {
+        "period": "2026-10-20",
+        "label": "20 Okt",
+        "inflow": 0,
+        "outflow": 6800000,
+        "net": -6800000,
+        "runningBalance": -15335000
+      },
+      {
+        "period": "2026-10-21",
+        "label": "21 Okt",
+        "inflow": 3225000,
+        "outflow": 420000,
+        "net": 2805000,
+        "runningBalance": -12530000
+      },
+      {
+        "period": "2026-10-22",
+        "label": "22 Okt",
+        "inflow": 175000,
+        "outflow": 0,
+        "net": 175000,
+        "runningBalance": -12355000
+      },
+      {
+        "period": "2026-10-23",
+        "label": "23 Okt",
+        "inflow": 3500000,
+        "outflow": 0,
+        "net": 3500000,
+        "runningBalance": -8855000
+      },
+      {
+        "period": "2026-10-24",
+        "label": "24 Okt",
+        "inflow": 1650000,
+        "outflow": 0,
+        "net": 1650000,
+        "runningBalance": -7205000
+      },
+      {
+        "period": "2026-10-25",
+        "label": "25 Okt",
+        "inflow": 0,
+        "outflow": 0,
+        "net": 0,
+        "runningBalance": -7205000
+      },
+      {
+        "period": "2026-10-26",
+        "label": "26 Okt",
+        "inflow": 7050000,
+        "outflow": 350000,
+        "net": 6700000,
+        "runningBalance": -505000
+      },
+      {
+        "period": "2026-10-27",
+        "label": "27 Okt",
+        "inflow": 5250000,
+        "outflow": 0,
+        "net": 5250000,
+        "runningBalance": 4745000
+      },
+      {
+        "period": "2026-10-28",
+        "label": "28 Okt",
+        "inflow": 1200000,
+        "outflow": 10000000,
+        "net": -8800000,
+        "runningBalance": -4055000
+      },
+      {
+        "period": "2026-10-29",
+        "label": "29 Okt",
+        "inflow": 0,
+        "outflow": 1200000,
+        "net": -1200000,
+        "runningBalance": -5255000
+      },
+      {
+        "period": "2026-10-30",
+        "label": "30 Okt",
+        "inflow": 7950000,
+        "outflow": 0,
+        "net": 7950000,
+        "runningBalance": 2695000
+      },
+      {
+        "period": "2026-10-31",
+        "label": "31 Okt",
+        "inflow": 0,
+        "outflow": 40000,
+        "net": -40000,
+        "runningBalance": 2655000
+      }
+    ],
+    "totalInflow": 70310000,
+    "totalOutflow": 67655000,
+    "totalNet": 2655000
+  },
+  "/finance/neraca": {
+    "tanggal": "2026-10-31",
+    "aset": [
+      {
+        "kode": "1-1101",
+        "nama": "Kas Kecil",
+        "saldo": 2600000
+      },
+      {
+        "kode": "1-1102",
+        "nama": "Bank BCA",
+        "saldo": 86760000
+      },
+      {
+        "kode": "1-1103",
+        "nama": "Bank BRI",
+        "saldo": 33135000
+      },
+      {
+        "kode": "1-1200",
+        "nama": "Piutang Usaha",
+        "saldo": 4337000
+      },
+      {
+        "kode": "1-1300",
+        "nama": "Persediaan Bahan Baku",
+        "saldo": 35317046
+      },
+      {
+        "kode": "1-1400",
+        "nama": "Kredit Pajak PPh 23",
+        "saldo": 287000
+      },
+      {
+        "kode": "1-1500",
+        "nama": "Piutang Kasbon Karyawan",
+        "saldo": 750000
+      }
+    ],
+    "liabilitas": [
+      {
+        "kode": "2-1001",
+        "nama": "Uang Muka Customer",
+        "saldo": 11237000
+      },
+      {
+        "kode": "2-1002",
+        "nama": "Hutang Usaha",
+        "saldo": 8725000
+      },
+      {
+        "kode": "2-1003",
+        "nama": "Hutang PPN",
+        "saldo": 1722000
+      },
+      {
+        "kode": "2-1004",
+        "nama": "Hutang Gaji",
+        "saldo": 25050000
+      }
+    ],
+    "ekuitas": [
+      {
+        "kode": "3-1001",
+        "nama": "Modal Pemilik",
+        "saldo": 50000000
+      },
+      {
+        "kode": "3-2001",
+        "nama": "Prive",
+        "saldo": -50000000
+      },
+      {
+        "kode": "3-3001",
+        "nama": "Laba Ditahan",
+        "saldo": 18750000
+      }
+    ],
+    "laba_periode": 97702046,
+    "total_aset": 163186046,
+    "total_liabilitas": 46734000,
+    "total_ekuitas": 18750000,
+    "total_liabilitas_ekuitas": 163186046,
+    "selisih": 0
+  },
+  "/finance/sales-expenses": {
+    "basis": "sales-expenses",
+    "period": {
+      "from": "2026-10-01",
+      "to": "2026-10-31"
+    },
+    "pendapatan": 76300000,
+    "totalBeban": 51805000,
+    "labaBersih": 24495000,
+    "nonpenjualan": 175000,
+    "hasilSetelahPenyesuaian": 24670000,
+    "hppDikecualikan": 18832954,
+    "akun": [
+      {
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 74600000,
+        "nilai": 74600000,
+        "kodeSumber": [
+          "4-1003"
+        ]
+      },
+      {
+        "kode": "4-1004",
+        "nama": "Penjualan Bahan",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 650000,
+        "nilai": 650000,
+        "kodeSumber": [
+          "4-1004"
+        ]
+      },
+      {
+        "kode": "4-1005",
+        "nama": "Pendapatan Jasa",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 1050000,
+        "nilai": 1050000,
+        "kodeSumber": [
+          "4-1005"
+        ]
+      },
+      {
+        "kode": "BB-MAT",
+        "nama": "Bahan Baku dan Material",
+        "kelompok": "Expenses",
+        "debit": 15975000,
+        "kredit": 0,
+        "nilai": 15975000,
+        "kodeSumber": [
+          "1-1300",
+          "5-2004"
+        ]
+      },
+      {
+        "kode": "5-2002",
+        "nama": "Biaya Tenaga Kerja Lepas",
+        "kelompok": "Expenses",
+        "debit": 1200000,
+        "kredit": 0,
+        "nilai": 1200000,
+        "kodeSumber": [
+          "5-2002"
+        ]
+      },
+      {
+        "kode": "5-2003",
+        "nama": "Barang Habis Pakai",
+        "kelompok": "Expenses",
+        "debit": 420000,
+        "kredit": 0,
+        "nilai": 420000,
+        "kodeSumber": [
+          "5-2003"
+        ]
+      },
+      {
+        "kode": "5-3001",
+        "nama": "Konsumsi & Pengobatan",
+        "kelompok": "Expenses",
+        "debit": 380000,
+        "kredit": 0,
+        "nilai": 380000,
+        "kodeSumber": [
+          "5-3001"
+        ]
+      },
+      {
+        "kode": "5-3004",
+        "nama": "Biaya BBM, Tol & Parkir",
+        "kelompok": "Expenses",
+        "debit": 1200000,
+        "kredit": 0,
+        "nilai": 1200000,
+        "kodeSumber": [
+          "5-3004"
+        ]
+      },
+      {
+        "kode": "5-3005",
+        "nama": "Biaya Sewa",
+        "kelompok": "Expenses",
+        "debit": 4000000,
+        "kredit": 0,
+        "nilai": 4000000,
+        "kodeSumber": [
+          "5-3005"
+        ]
+      },
+      {
+        "kode": "5-3006",
+        "nama": "Listrik & PDAM",
+        "kelompok": "Expenses",
+        "debit": 1350000,
+        "kredit": 0,
+        "nilai": 1350000,
+        "kodeSumber": [
+          "5-3006"
+        ]
+      },
+      {
+        "kode": "5-3007",
+        "nama": "Biaya Internet",
+        "kelompok": "Expenses",
+        "debit": 450000,
+        "kredit": 0,
+        "nilai": 450000,
+        "kodeSumber": [
+          "5-3007"
+        ]
+      },
+      {
+        "kode": "5-3009",
+        "nama": "Pemakaian ATK",
+        "kelompok": "Expenses",
+        "debit": 165000,
+        "kredit": 0,
+        "nilai": 165000,
+        "kodeSumber": [
+          "5-3009"
+        ]
+      },
+      {
+        "kode": "5-3011",
+        "nama": "Biaya Pengiriman",
+        "kelompok": "Expenses",
+        "debit": 275000,
+        "kredit": 0,
+        "nilai": 275000,
+        "kodeSumber": [
+          "5-3011"
+        ]
+      },
+      {
+        "kode": "5-4001",
+        "nama": "Biaya Gaji",
+        "kelompok": "Expenses",
+        "debit": 25800000,
+        "kredit": 0,
+        "nilai": 25800000,
+        "kodeSumber": [
+          "5-4001"
+        ]
+      },
+      {
+        "kode": "5-5003",
+        "nama": "Perawatan Kendaraan",
+        "kelompok": "Expenses",
+        "debit": 550000,
+        "kredit": 0,
+        "nilai": 550000,
+        "kodeSumber": [
+          "5-5003"
+        ]
+      },
+      {
+        "kode": "5-7001",
+        "nama": "Admin Bank",
+        "kelompok": "Expenses",
+        "debit": 40000,
+        "kredit": 0,
+        "nilai": 40000,
+        "kodeSumber": [
+          "5-7001"
+        ]
+      },
+      {
+        "kode": "4-9001",
+        "nama": "Pendapatan Lain-lain",
+        "kelompok": "Nonpenjualan",
+        "debit": 0,
+        "kredit": 175000,
+        "nilai": 175000,
+        "kodeSumber": [
+          "4-9001"
+        ]
+      }
+    ],
+    "transaksi": [
+      {
+        "id": "f1f00000-0000-4000-8000-000000000182",
+        "journalId": "e1e00000-0000-4000-8000-000000000077",
+        "nomor": "JE-202610-002",
+        "tanggal": "2026-10-01",
+        "memo": "Sewa ruko Oktober 2026",
+        "keterangan": "Sewa ruko Oktober 2026",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3005",
+        "namaSumber": "Biaya Sewa",
+        "kode": "5-3005",
+        "nama": "Biaya Sewa",
+        "kelompok": "Expenses",
+        "debit": 4000000,
+        "kredit": 0,
+        "nilai": 4000000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000188",
+        "journalId": "e1e00000-0000-4000-8000-000000000080",
+        "nomor": "JE-202610-005",
+        "tanggal": "2026-10-03",
+        "memo": "Pembelian Bahan Baku – CV Sinar Akrilik Surabaya",
+        "keterangan": "Pembelian Bahan Baku – CV Sinar Akrilik Surabaya",
+        "sourceType": "purchase",
+        "sourceId": "ab400000-0000-4000-8000-000000000001",
+        "kodeSumber": "1-1300",
+        "namaSumber": "Persediaan Bahan Baku",
+        "kode": "BB-MAT",
+        "nama": "Bahan Baku dan Material",
+        "kelompok": "Expenses",
+        "debit": 9570000,
+        "kredit": 0,
+        "nilai": 9570000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000191",
+        "journalId": "e1e00000-0000-4000-8000-000000000081",
+        "nomor": "JE-202610-006",
+        "tanggal": "2026-10-03",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0045",
+        "keterangan": "Signage",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000904",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 1450000,
+        "nilai": 1450000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000192",
+        "journalId": "e1e00000-0000-4000-8000-000000000081",
+        "nomor": "JE-202610-006",
+        "tanggal": "2026-10-03",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0045",
+        "keterangan": "Digital Printing",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000904",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 150000,
+        "nilai": 150000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000195",
+        "journalId": "e1e00000-0000-4000-8000-000000000083",
+        "nomor": "JE-202610-008",
+        "tanggal": "2026-10-04",
+        "memo": "BBM mobil pasang Ponorogo",
+        "keterangan": "BBM mobil pasang Ponorogo",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3004",
+        "namaSumber": "Biaya BBM, Tol & Parkir",
+        "kode": "5-3004",
+        "nama": "Biaya BBM, Tol & Parkir",
+        "kelompok": "Expenses",
+        "debit": 400000,
+        "kredit": 0,
+        "nilai": 400000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000197",
+        "journalId": "e1e00000-0000-4000-8000-000000000084",
+        "nomor": "JE-202610-009",
+        "tanggal": "2026-10-05",
+        "memo": "Listrik & PDAM Oktober 2026",
+        "keterangan": "Listrik & PDAM Oktober 2026",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3006",
+        "namaSumber": "Listrik & PDAM",
+        "kode": "5-3006",
+        "nama": "Listrik & PDAM",
+        "kelompok": "Expenses",
+        "debit": 1350000,
+        "kredit": 0,
+        "nilai": 1350000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000199",
+        "journalId": "e1e00000-0000-4000-8000-000000000085",
+        "nomor": "JE-202610-010",
+        "tanggal": "2026-10-05",
+        "memo": "Tagihan internet kantor Oktober 2026",
+        "keterangan": "Tagihan internet kantor Oktober 2026",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3007",
+        "namaSumber": "Biaya Internet",
+        "kode": "5-3007",
+        "nama": "Biaya Internet",
+        "kelompok": "Expenses",
+        "debit": 450000,
+        "kredit": 0,
+        "nilai": 450000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000206",
+        "journalId": "e1e00000-0000-4000-8000-000000000088",
+        "nomor": "JE-202610-013",
+        "tanggal": "2026-10-07",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+        "keterangan": "Neon Box",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000909",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 3700000,
+        "nilai": 3700000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000207",
+        "journalId": "e1e00000-0000-4000-8000-000000000088",
+        "nomor": "JE-202610-013",
+        "tanggal": "2026-10-07",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+        "keterangan": "Pengakuan Pendapatan — LCS-2609-0038",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000909",
+        "kodeSumber": "4-1004",
+        "namaSumber": "Penjualan Bahan",
+        "kode": "4-1004",
+        "nama": "Penjualan Bahan",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 650000,
+        "nilai": 650000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000208",
+        "journalId": "e1e00000-0000-4000-8000-000000000088",
+        "nomor": "JE-202610-013",
+        "tanggal": "2026-10-07",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0038",
+        "keterangan": "Digital Printing",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000909",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 500000,
+        "nilai": 500000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000215",
+        "journalId": "e1e00000-0000-4000-8000-000000000092",
+        "nomor": "JE-202610-017",
+        "tanggal": "2026-10-08",
+        "memo": "Konsumsi lembur produksi",
+        "keterangan": "Konsumsi lembur produksi",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3001",
+        "namaSumber": "Konsumsi & Pengobatan",
+        "kode": "5-3001",
+        "nama": "Konsumsi & Pengobatan",
+        "kelompok": "Expenses",
+        "debit": 380000,
+        "kredit": 0,
+        "nilai": 380000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000218",
+        "journalId": "e1e00000-0000-4000-8000-000000000093",
+        "nomor": "JE-202610-018",
+        "tanggal": "2026-10-09",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0031",
+        "keterangan": "Signage",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000902",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 2850000,
+        "nilai": 2850000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000219",
+        "journalId": "e1e00000-0000-4000-8000-000000000093",
+        "nomor": "JE-202610-018",
+        "tanggal": "2026-10-09",
+        "memo": "Pengakuan Pendapatan — LCS-2609-0031",
+        "keterangan": "Digital Printing",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000902",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 300000,
+        "nilai": 300000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000226",
+        "journalId": "e1e00000-0000-4000-8000-000000000097",
+        "nomor": "JE-202610-022",
+        "tanggal": "2026-10-11",
+        "memo": "Ongkir kirim neon box ke Ngawi",
+        "keterangan": "Ongkir kirim neon box ke Ngawi",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3011",
+        "namaSumber": "Biaya Pengiriman",
+        "kode": "5-3011",
+        "nama": "Biaya Pengiriman",
+        "kelompok": "Expenses",
+        "debit": 275000,
+        "kredit": 0,
+        "nilai": 275000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000230",
+        "journalId": "e1e00000-0000-4000-8000-000000000099",
+        "nomor": "JE-202610-024",
+        "tanggal": "2026-10-12",
+        "memo": "Pembelian Bahan Baku – Toko Listrik Terang",
+        "keterangan": "Pembelian Bahan Baku – Toko Listrik Terang",
+        "sourceType": "purchase",
+        "sourceId": "ab400000-0000-4000-8000-000000000003",
+        "kodeSumber": "1-1300",
+        "namaSumber": "Persediaan Bahan Baku",
+        "kode": "BB-MAT",
+        "nama": "Bahan Baku dan Material",
+        "kelompok": "Expenses",
+        "debit": 2180000,
+        "kredit": 0,
+        "nilai": 2180000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000234",
+        "journalId": "e1e00000-0000-4000-8000-000000000101",
+        "nomor": "JE-202610-026",
+        "tanggal": "2026-10-14",
+        "memo": "BBM & tol pengiriman Madiun–Nganjuk",
+        "keterangan": "BBM & tol pengiriman Madiun–Nganjuk",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3004",
+        "namaSumber": "Biaya BBM, Tol & Parkir",
+        "kode": "5-3004",
+        "nama": "Biaya BBM, Tol & Parkir",
+        "kelompok": "Expenses",
+        "debit": 450000,
+        "kredit": 0,
+        "nilai": 450000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000241",
+        "journalId": "e1e00000-0000-4000-8000-000000000104",
+        "nomor": "JE-202610-029",
+        "tanggal": "2026-10-15",
+        "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+        "keterangan": "Neon Box",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000903",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 11100000,
+        "nilai": 11100000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000242",
+        "journalId": "e1e00000-0000-4000-8000-000000000104",
+        "nomor": "JE-202610-029",
+        "tanggal": "2026-10-15",
+        "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+        "keterangan": "Signage",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000903",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 2900000,
+        "nilai": 2900000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000243",
+        "journalId": "e1e00000-0000-4000-8000-000000000104",
+        "nomor": "JE-202610-029",
+        "tanggal": "2026-10-15",
+        "memo": "Pengakuan Pendapatan — LCS-2607-0012",
+        "keterangan": "Jasa",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000903",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 350000,
+        "nilai": 350000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000251",
+        "journalId": "e1e00000-0000-4000-8000-000000000108",
+        "nomor": "JE-202610-033",
+        "tanggal": "2026-10-16",
+        "memo": "Pembelian ATK & tinta printer",
+        "keterangan": "Pembelian ATK & tinta printer",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3009",
+        "namaSumber": "Pemakaian ATK",
+        "kode": "5-3009",
+        "nama": "Pemakaian ATK",
+        "kelompok": "Expenses",
+        "debit": 165000,
+        "kredit": 0,
+        "nilai": 165000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000254",
+        "journalId": "e1e00000-0000-4000-8000-000000000109",
+        "nomor": "JE-202610-034",
+        "tanggal": "2026-10-16",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0051",
+        "keterangan": "Nametag",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000906",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 1350000,
+        "nilai": 1350000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000255",
+        "journalId": "e1e00000-0000-4000-8000-000000000109",
+        "nomor": "JE-202610-034",
+        "tanggal": "2026-10-16",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0051",
+        "keterangan": "Akrilik Custom",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000906",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 850000,
+        "nilai": 850000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000260",
+        "journalId": "e1e00000-0000-4000-8000-000000000112",
+        "nomor": "JE-202610-037",
+        "tanggal": "2026-10-18",
+        "memo": "Servis rutin mobil pick-up",
+        "keterangan": "Servis rutin mobil pick-up",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-5003",
+        "namaSumber": "Perawatan Kendaraan",
+        "kode": "5-5003",
+        "nama": "Perawatan Kendaraan",
+        "kelompok": "Expenses",
+        "debit": 550000,
+        "kredit": 0,
+        "nilai": 550000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000262",
+        "journalId": "e1e00000-0000-4000-8000-000000000113",
+        "nomor": "JE-202610-038",
+        "tanggal": "2026-10-19",
+        "memo": "Pembelian Bahan Baku – PT Media Grafika Nusantara",
+        "keterangan": "Pembelian Bahan Baku – PT Media Grafika Nusantara",
+        "sourceType": "purchase",
+        "sourceId": "ab400000-0000-4000-8000-000000000004",
+        "kodeSumber": "1-1300",
+        "namaSumber": "Persediaan Bahan Baku",
+        "kode": "BB-MAT",
+        "nama": "Bahan Baku dan Material",
+        "kelompok": "Expenses",
+        "debit": 3475000,
+        "kredit": 0,
+        "nilai": 3475000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000267",
+        "journalId": "e1e00000-0000-4000-8000-000000000115",
+        "nomor": "JE-202610-040",
+        "tanggal": "2026-10-20",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0058",
+        "keterangan": "Signage",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000910",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 2900000,
+        "nilai": 2900000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000268",
+        "journalId": "e1e00000-0000-4000-8000-000000000115",
+        "nomor": "JE-202610-040",
+        "tanggal": "2026-10-20",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0058",
+        "keterangan": "Jasa",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000910",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 350000,
+        "nilai": 350000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000273",
+        "journalId": "e1e00000-0000-4000-8000-000000000118",
+        "nomor": "JE-202610-043",
+        "tanggal": "2026-10-21",
+        "memo": "Pembelian Bahan Penolong & Kimia – Toko Baut Sumber Rejeki",
+        "keterangan": "Pembelian Bahan Penolong & Kimia – Toko Baut Sumber Rejeki",
+        "sourceType": "purchase",
+        "sourceId": "ab400000-0000-4000-8000-000000000005",
+        "kodeSumber": "5-2003",
+        "namaSumber": "Barang Habis Pakai",
+        "kode": "5-2003",
+        "nama": "Barang Habis Pakai",
+        "kelompok": "Expenses",
+        "debit": 420000,
+        "kredit": 0,
+        "nilai": 420000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000278",
+        "journalId": "e1e00000-0000-4000-8000-000000000120",
+        "nomor": "JE-202610-045",
+        "tanggal": "2026-10-22",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+        "keterangan": "Huruf Timbul",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000901",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 4250000,
+        "nilai": 4250000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000279",
+        "journalId": "e1e00000-0000-4000-8000-000000000120",
+        "nomor": "JE-202610-045",
+        "tanggal": "2026-10-22",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+        "keterangan": "Neon Box",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000901",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 1850000,
+        "nilai": 1850000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000280",
+        "journalId": "e1e00000-0000-4000-8000-000000000120",
+        "nomor": "JE-202610-045",
+        "tanggal": "2026-10-22",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0042",
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0042",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000901",
+        "kodeSumber": "4-1005",
+        "namaSumber": "Pendapatan Jasa",
+        "kode": "4-1005",
+        "nama": "Pendapatan Jasa",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 350000,
+        "nilai": 350000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000284",
+        "journalId": "e1e00000-0000-4000-8000-000000000122",
+        "nomor": "JE-202610-047",
+        "tanggal": "2026-10-22",
+        "memo": "Penjualan sisa potongan akrilik",
+        "keterangan": "Penjualan sisa potongan akrilik",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "4-9001",
+        "namaSumber": "Pendapatan Lain-lain",
+        "kode": "4-9001",
+        "nama": "Pendapatan Lain-lain",
+        "kelompok": "Nonpenjualan",
+        "debit": 0,
+        "kredit": 175000,
+        "nilai": 175000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000292",
+        "journalId": "e1e00000-0000-4000-8000-000000000126",
+        "nomor": "JE-202610-051",
+        "tanggal": "2026-10-24",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+        "keterangan": "Neon Box",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000907",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 1850000,
+        "nilai": 1850000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000293",
+        "journalId": "e1e00000-0000-4000-8000-000000000126",
+        "nomor": "JE-202610-051",
+        "tanggal": "2026-10-24",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+        "keterangan": "Signage",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000907",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 950000,
+        "nilai": 950000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000294",
+        "journalId": "e1e00000-0000-4000-8000-000000000126",
+        "nomor": "JE-202610-051",
+        "tanggal": "2026-10-24",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0053",
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0053",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000907",
+        "kodeSumber": "4-1005",
+        "namaSumber": "Pendapatan Jasa",
+        "kode": "4-1005",
+        "nama": "Pendapatan Jasa",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 350000,
+        "nilai": 350000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000299",
+        "journalId": "e1e00000-0000-4000-8000-000000000129",
+        "nomor": "JE-202610-054",
+        "tanggal": "2026-10-26",
+        "memo": "BBM operasional pasang Caruban",
+        "keterangan": "BBM operasional pasang Caruban",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-3004",
+        "namaSumber": "Biaya BBM, Tol & Parkir",
+        "kode": "5-3004",
+        "nama": "Biaya BBM, Tol & Parkir",
+        "kelompok": "Expenses",
+        "debit": 350000,
+        "kredit": 0,
+        "nilai": 350000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000304",
+        "journalId": "e1e00000-0000-4000-8000-000000000131",
+        "nomor": "JE-202610-056",
+        "tanggal": "2026-10-27",
+        "memo": "Pengakuan Pendapatan — LCS-2608-0024",
+        "keterangan": "Huruf Timbul",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000912",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 8500000,
+        "nilai": 8500000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000305",
+        "journalId": "e1e00000-0000-4000-8000-000000000131",
+        "nomor": "JE-202610-056",
+        "tanggal": "2026-10-27",
+        "memo": "Pengakuan Pendapatan — LCS-2608-0024",
+        "keterangan": "Neon Box",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000912",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 5550000,
+        "nilai": 5550000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000311",
+        "journalId": "e1e00000-0000-4000-8000-000000000134",
+        "nomor": "JE-202610-059",
+        "tanggal": "2026-10-28",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0047",
+        "keterangan": "Huruf Timbul",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000905",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 8500000,
+        "nilai": 8500000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000312",
+        "journalId": "e1e00000-0000-4000-8000-000000000134",
+        "nomor": "JE-202610-059",
+        "tanggal": "2026-10-28",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0047",
+        "keterangan": "Jasa",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000905",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 750000,
+        "nilai": 750000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000315",
+        "journalId": "e1e00000-0000-4000-8000-000000000136",
+        "nomor": "JE-202610-061",
+        "tanggal": "2026-10-28",
+        "memo": "Biaya Jasa Vendor — LCS-2610-0047",
+        "keterangan": "Biaya Jasa Vendor — LCS-2610-0047",
+        "sourceType": "order_vendor_jasa",
+        "sourceId": "00000000-0000-4000-8000-000000000905",
+        "kodeSumber": "5-2004",
+        "namaSumber": "Biaya Jasa Vendor",
+        "kode": "BB-MAT",
+        "nama": "Bahan Baku dan Material",
+        "kelompok": "Expenses",
+        "debit": 750000,
+        "kredit": 0,
+        "nilai": 750000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000323",
+        "journalId": "e1e00000-0000-4000-8000-000000000139",
+        "nomor": "JE-202610-064",
+        "tanggal": "2026-10-29",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0056",
+        "keterangan": "Huruf Timbul",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000908",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 4250000,
+        "nilai": 4250000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000324",
+        "journalId": "e1e00000-0000-4000-8000-000000000139",
+        "nomor": "JE-202610-064",
+        "tanggal": "2026-10-29",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0056",
+        "keterangan": "Signage",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000908",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 3800000,
+        "nilai": 3800000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000327",
+        "journalId": "e1e00000-0000-4000-8000-000000000141",
+        "nomor": "JE-202610-066",
+        "tanggal": "2026-10-29",
+        "memo": "Upah tukang lepas pasang huruf timbul Hotel Merdeka",
+        "keterangan": "Upah tukang lepas pasang huruf timbul Hotel Merdeka",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-2002",
+        "namaSumber": "Biaya Tenaga Kerja Lepas",
+        "kode": "5-2002",
+        "nama": "Biaya Tenaga Kerja Lepas",
+        "kelompok": "Expenses",
+        "debit": 1200000,
+        "kredit": 0,
+        "nilai": 1200000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000334",
+        "journalId": "e1e00000-0000-4000-8000-000000000144",
+        "nomor": "JE-202610-069",
+        "tanggal": "2026-10-30",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+        "keterangan": "Neon Box",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000911",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 3700000,
+        "nilai": 3700000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000335",
+        "journalId": "e1e00000-0000-4000-8000-000000000144",
+        "nomor": "JE-202610-069",
+        "tanggal": "2026-10-30",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+        "keterangan": "Signage",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000911",
+        "kodeSumber": "4-1003",
+        "namaSumber": "Penjualan Produk",
+        "kode": "4-1003",
+        "nama": "Penjualan Produk",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 1900000,
+        "nilai": 1900000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000336",
+        "journalId": "e1e00000-0000-4000-8000-000000000144",
+        "nomor": "JE-202610-069",
+        "tanggal": "2026-10-30",
+        "memo": "Pengakuan Pendapatan — LCS-2610-0061",
+        "keterangan": "Pengakuan Pendapatan — LCS-2610-0061",
+        "sourceType": "order_done",
+        "sourceId": "00000000-0000-4000-8000-000000000911",
+        "kodeSumber": "4-1005",
+        "namaSumber": "Pendapatan Jasa",
+        "kode": "4-1005",
+        "nama": "Pendapatan Jasa",
+        "kelompok": "Penjualan",
+        "debit": 0,
+        "kredit": 350000,
+        "nilai": 350000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000339",
+        "journalId": "e1e00000-0000-4000-8000-000000000146",
+        "nomor": "JE-202610-071",
+        "tanggal": "2026-10-31",
+        "memo": "Biaya admin rekening BCA Oktober",
+        "keterangan": "Biaya admin rekening BCA Oktober",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-7001",
+        "namaSumber": "Admin Bank",
+        "kode": "5-7001",
+        "nama": "Admin Bank",
+        "kelompok": "Expenses",
+        "debit": 25000,
+        "kredit": 0,
+        "nilai": 25000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000341",
+        "journalId": "e1e00000-0000-4000-8000-000000000147",
+        "nomor": "JE-202610-072",
+        "tanggal": "2026-10-31",
+        "memo": "Biaya admin rekening BRI Oktober",
+        "keterangan": "Biaya admin rekening BRI Oktober",
+        "sourceType": "manual",
+        "sourceId": null,
+        "kodeSumber": "5-7001",
+        "namaSumber": "Admin Bank",
+        "kode": "5-7001",
+        "nama": "Admin Bank",
+        "kelompok": "Expenses",
+        "debit": 15000,
+        "kredit": 0,
+        "nilai": 15000
+      },
+      {
+        "id": "f1f00000-0000-4000-8000-000000000343",
+        "journalId": "e1e00000-0000-4000-8000-000000000148",
+        "nomor": "JE-202610-073",
+        "tanggal": "2026-10-31",
+        "memo": "Payroll bulanan 2026-10-01 s/d 2026-10-31",
+        "keterangan": "Payroll bulanan 2026-10-01 s/d 2026-10-31",
+        "sourceType": "payroll",
+        "sourceId": "ab100000-0000-4000-8000-000000000010",
+        "kodeSumber": "5-4001",
+        "namaSumber": "Biaya Gaji",
+        "kode": "5-4001",
+        "nama": "Biaya Gaji",
+        "kelompok": "Expenses",
+        "debit": 25800000,
+        "kredit": 0,
+        "nilai": 25800000
+      }
+    ],
+    "scope": {
+      "pembelianBahanBaku": "tunai",
+      "hpp": "dikecualikan",
+      "stok": "tidak digunakan"
+    }
+  },
+  "/finance/coa": [
+    {
+      "id": "c0a00000-0000-4000-8000-000000010000",
+      "kode": "1-0000",
+      "nama": "Aset",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": null,
+      "linked_account_id": null,
+      "urutan": 100,
+      "is_system": true,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011000",
+      "kode": "1-1000",
+      "nama": "Aset Lancar",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000010000",
+      "linked_account_id": null,
+      "urutan": 110,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011100",
+      "kode": "1-1100",
+      "nama": "Kas & Setara Kas",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000011000",
+      "linked_account_id": null,
+      "urutan": 111,
+      "is_system": true,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011101",
+      "kode": "1-1101",
+      "nama": "Kas Kecil",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000011100",
+      "linked_account_id": "acc00000-0000-4000-8000-000000000001",
+      "urutan": 112,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011102",
+      "kode": "1-1102",
+      "nama": "Bank BCA",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000011100",
+      "linked_account_id": "acc00000-0000-4000-8000-000000000002",
+      "urutan": 113,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011103",
+      "kode": "1-1103",
+      "nama": "Bank BRI",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000011100",
+      "linked_account_id": "acc00000-0000-4000-8000-000000000003",
+      "urutan": 114,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011200",
+      "kode": "1-1200",
+      "nama": "Piutang Usaha",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000011000",
+      "linked_account_id": null,
+      "urutan": 120,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011300",
+      "kode": "1-1300",
+      "nama": "Persediaan Bahan Baku",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000011000",
+      "linked_account_id": null,
+      "urutan": 130,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011400",
+      "kode": "1-1400",
+      "nama": "Kredit Pajak PPh 23",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000011000",
+      "linked_account_id": null,
+      "urutan": 140,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-14T10:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000011500",
+      "kode": "1-1500",
+      "nama": "Piutang Kasbon Karyawan",
+      "tipe": "asset",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000011000",
+      "linked_account_id": null,
+      "urutan": 150,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-08-25T13:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000020000",
+      "kode": "2-0000",
+      "nama": "Liabilitas",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": null,
+      "linked_account_id": null,
+      "urutan": 200,
+      "is_system": true,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000021000",
+      "kode": "2-1000",
+      "nama": "Liabilitas Lancar",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000020000",
+      "linked_account_id": null,
+      "urutan": 210,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000021001",
+      "kode": "2-1001",
+      "nama": "Uang Muka Customer",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000021000",
+      "linked_account_id": null,
+      "urutan": 211,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000021002",
+      "kode": "2-1002",
+      "nama": "Hutang Usaha",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000021000",
+      "linked_account_id": null,
+      "urutan": 212,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000021003",
+      "kode": "2-1003",
+      "nama": "Hutang PPN",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000021000",
+      "linked_account_id": null,
+      "urutan": 213,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-14T10:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000021004",
+      "kode": "2-1004",
+      "nama": "Hutang Gaji",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000021000",
+      "linked_account_id": null,
+      "urutan": 214,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-08-25T13:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000022000",
+      "kode": "2-2000",
+      "nama": "Hutang Jangka Panjang",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000020000",
+      "linked_account_id": null,
+      "urutan": 220,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000022001",
+      "kode": "2-2001",
+      "nama": "Hutang Bank Jatim",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000022000",
+      "linked_account_id": null,
+      "urutan": 221,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000022002",
+      "kode": "2-2002",
+      "nama": "Hutang Bank BRI",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000022000",
+      "linked_account_id": null,
+      "urutan": 222,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000022003",
+      "kode": "2-2003",
+      "nama": "Hutang Leasing",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000022000",
+      "linked_account_id": null,
+      "urutan": 223,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000022004",
+      "kode": "2-2004",
+      "nama": "Hutang BPR Jatim",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000022000",
+      "linked_account_id": null,
+      "urutan": 224,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000022005",
+      "kode": "2-2005",
+      "nama": "Hutang Lain-lain",
+      "tipe": "liability",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000022000",
+      "linked_account_id": null,
+      "urutan": 225,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000030000",
+      "kode": "3-0000",
+      "nama": "Ekuitas",
+      "tipe": "equity",
+      "normal_balance": "kredit",
+      "parent_id": null,
+      "linked_account_id": null,
+      "urutan": 300,
+      "is_system": true,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000031001",
+      "kode": "3-1001",
+      "nama": "Modal Pemilik",
+      "tipe": "equity",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000030000",
+      "linked_account_id": null,
+      "urutan": 310,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000032001",
+      "kode": "3-2001",
+      "nama": "Prive",
+      "tipe": "equity",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000030000",
+      "linked_account_id": null,
+      "urutan": 320,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000033001",
+      "kode": "3-3001",
+      "nama": "Laba Ditahan",
+      "tipe": "equity",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000030000",
+      "linked_account_id": null,
+      "urutan": 330,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000040000",
+      "kode": "4-0000",
+      "nama": "Pendapatan",
+      "tipe": "revenue",
+      "normal_balance": "kredit",
+      "parent_id": null,
+      "linked_account_id": null,
+      "urutan": 400,
+      "is_system": true,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000041001",
+      "kode": "4-1001",
+      "nama": "Pendapatan Retail",
+      "tipe": "revenue",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000040000",
+      "linked_account_id": null,
+      "urutan": 410,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000041002",
+      "kode": "4-1002",
+      "nama": "Pendapatan Project",
+      "tipe": "revenue",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000040000",
+      "linked_account_id": null,
+      "urutan": 420,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000041003",
+      "kode": "4-1003",
+      "nama": "Penjualan Produk",
+      "tipe": "revenue",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000040000",
+      "linked_account_id": null,
+      "urutan": 430,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-08-25T00:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000041004",
+      "kode": "4-1004",
+      "nama": "Penjualan Bahan",
+      "tipe": "revenue",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000040000",
+      "linked_account_id": null,
+      "urutan": 440,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-08-25T00:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000041005",
+      "kode": "4-1005",
+      "nama": "Pendapatan Jasa",
+      "tipe": "revenue",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000040000",
+      "linked_account_id": null,
+      "urutan": 450,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-08-25T00:00:00.000+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000049001",
+      "kode": "4-9001",
+      "nama": "Pendapatan Lain-lain",
+      "tipe": "revenue",
+      "normal_balance": "kredit",
+      "parent_id": "c0a00000-0000-4000-8000-000000040000",
+      "linked_account_id": null,
+      "urutan": 490,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000050000",
+      "kode": "5-0000",
+      "nama": "Beban",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": null,
+      "linked_account_id": null,
+      "urutan": 500,
+      "is_system": true,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000051000",
+      "kode": "5-1000",
+      "nama": "Beban Pokok Penjualan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000050000",
+      "linked_account_id": null,
+      "urutan": 510,
+      "is_system": true,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000051001",
+      "kode": "5-1001",
+      "nama": "HPP Penjualan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000051000",
+      "linked_account_id": null,
+      "urutan": 511,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000051002",
+      "kode": "5-1002",
+      "nama": "Biaya Material Lacos",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000051000",
+      "linked_account_id": null,
+      "urutan": 512,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000052000",
+      "kode": "5-2000",
+      "nama": "Beban Operasional",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000050000",
+      "linked_account_id": null,
+      "urutan": 520,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000052001",
+      "kode": "5-2001",
+      "nama": "Biaya Tenaga Kerja Harian",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000052000",
+      "linked_account_id": null,
+      "urutan": 521,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000052002",
+      "kode": "5-2002",
+      "nama": "Biaya Tenaga Kerja Lepas",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000052000",
+      "linked_account_id": null,
+      "urutan": 522,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000052003",
+      "kode": "5-2003",
+      "nama": "Barang Habis Pakai",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000052000",
+      "linked_account_id": null,
+      "urutan": 523,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000052004",
+      "kode": "5-2004",
+      "nama": "Biaya Jasa Vendor",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000052000",
+      "linked_account_id": null,
+      "urutan": 524,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053000",
+      "kode": "5-3000",
+      "nama": "Beban Overhead",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000050000",
+      "linked_account_id": null,
+      "urutan": 530,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053001",
+      "kode": "5-3001",
+      "nama": "Konsumsi & Pengobatan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 531,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053002",
+      "kode": "5-3002",
+      "nama": "Keperluan Kantor",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 532,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053003",
+      "kode": "5-3003",
+      "nama": "Peralatan & Perlengkapan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 533,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053004",
+      "kode": "5-3004",
+      "nama": "Biaya BBM, Tol & Parkir",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 534,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053005",
+      "kode": "5-3005",
+      "nama": "Biaya Sewa",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 535,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053006",
+      "kode": "5-3006",
+      "nama": "Listrik & PDAM",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 536,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053007",
+      "kode": "5-3007",
+      "nama": "Biaya Internet",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 537,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053008",
+      "kode": "5-3008",
+      "nama": "Pulsa & Telepon",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 538,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053009",
+      "kode": "5-3009",
+      "nama": "Pemakaian ATK",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 539,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053010",
+      "kode": "5-3010",
+      "nama": "Biaya Komisi",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 540,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053011",
+      "kode": "5-3011",
+      "nama": "Biaya Pengiriman",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 541,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000053012",
+      "kode": "5-3012",
+      "nama": "Biaya Iuran & Sumbangan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 542,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000054000",
+      "kode": "5-4000",
+      "nama": "Beban SDM",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000050000",
+      "linked_account_id": null,
+      "urutan": 550,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000054001",
+      "kode": "5-4001",
+      "nama": "Biaya Gaji",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000054000",
+      "linked_account_id": null,
+      "urutan": 551,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000054002",
+      "kode": "5-4002",
+      "nama": "Tunjangan Hari Raya",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000054000",
+      "linked_account_id": null,
+      "urutan": 552,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000055000",
+      "kode": "5-5000",
+      "nama": "Beban Pemeliharaan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000050000",
+      "linked_account_id": null,
+      "urutan": 560,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000055001",
+      "kode": "5-5001",
+      "nama": "Perawatan Inventaris",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000055000",
+      "linked_account_id": null,
+      "urutan": 561,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000055002",
+      "kode": "5-5002",
+      "nama": "Perawatan Kantor",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000055000",
+      "linked_account_id": null,
+      "urutan": 562,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000055003",
+      "kode": "5-5003",
+      "nama": "Perawatan Kendaraan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000055000",
+      "linked_account_id": null,
+      "urutan": 563,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000056000",
+      "kode": "5-6000",
+      "nama": "Beban Perizinan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000050000",
+      "linked_account_id": null,
+      "urutan": 570,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000056001",
+      "kode": "5-6001",
+      "nama": "Biaya Perizinan & Legalitas",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000056000",
+      "linked_account_id": null,
+      "urutan": 571,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000057000",
+      "kode": "5-7000",
+      "nama": "Beban Keuangan",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000050000",
+      "linked_account_id": null,
+      "urutan": 580,
+      "is_system": false,
+      "is_header": true,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000057001",
+      "kode": "5-7001",
+      "nama": "Admin Bank",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000057000",
+      "linked_account_id": null,
+      "urutan": 581,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000057002",
+      "kode": "5-7002",
+      "nama": "PPN",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000057000",
+      "linked_account_id": null,
+      "urutan": 582,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000057003",
+      "kode": "5-7003",
+      "nama": "PPh 23/Final",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000057000",
+      "linked_account_id": null,
+      "urutan": 583,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-11T06:08:25.114+00:00"
+    },
+    {
+      "id": "c0a00000-0000-4000-8000-000000059001",
+      "kode": "5-9001",
+      "nama": "Beban PPh",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000057000",
+      "linked_account_id": null,
+      "urutan": 590,
+      "is_system": false,
+      "is_header": false,
+      "created_at": "2026-06-14T10:00:00.000+00:00"
+    }
+  ],
+  "/finance/accounts": [
+    {
+      "id": "acc00000-0000-4000-8000-000000000001",
+      "nama": "Kas Kecil",
+      "tipe": "kas",
+      "saldo_awal": 2500000,
+      "saldo": 2600000
+    },
+    {
+      "id": "acc00000-0000-4000-8000-000000000002",
+      "nama": "Bank BCA",
+      "tipe": "bank",
+      "saldo_awal": 38000000,
+      "saldo": 86760000
+    },
+    {
+      "id": "acc00000-0000-4000-8000-000000000003",
+      "nama": "Bank BRI",
+      "tipe": "bank",
+      "saldo_awal": 12000000,
+      "saldo": 33135000
+    }
+  ],
+  "/products": [
+    {
+      "id": "b2b00000-0000-4000-8000-000000000009",
+      "nama": "Jasa Pasang Crane (Vendor)",
+      "lebar": null,
+      "tinggi": null,
+      "hpp": 0,
+      "harga_jual": 750000,
+      "jumlah_pcs": 1,
+      "items": [],
+      "created_at": "2026-07-02T05:16:21.430+00:00",
+      "updated_at": "2026-07-02T05:16:21.430+00:00",
+      "satuan": "job",
+      "public_enabled": false,
+      "foto_url": null,
+      "shop_enabled": false,
+      "pricing_model": "pcs",
+      "kategori": "Jasa",
+      "layer_url": null,
+      "kode_produk": "JS-CRN",
+      "is_service": true,
+      "service_type": "vendor",
+      "diskon": 0,
+      "foto_urls": []
+    },
+    {
+      "id": "b2b00000-0000-4000-8000-000000000007",
+      "nama": "Cetak Banner Flexi 340gr",
+      "lebar": 1,
+      "tinggi": 1,
+      "hpp": 6875,
+      "harga_jual": 25000,
+      "jumlah_pcs": 1,
+      "items": [
+        {
+          "nama": "Flexi Frontlite 340gr 3.2m",
+          "satuan": "cm²",
+          "qty": "10000",
+          "mat_id": "a1a00000-0000-4000-8000-000000000011",
+          "grup": "",
+          "snap_prop": 6875,
+          "snap_beli": 1100000,
+          "snap_qty_beli": "1 roll"
+        }
+      ],
+      "created_at": "2026-06-20T08:13:56.660+00:00",
+      "updated_at": "2026-07-11T06:27:48.090+00:00",
+      "satuan": "m²",
+      "public_enabled": true,
+      "foto_url": null,
+      "shop_enabled": true,
+      "pricing_model": "area",
+      "kategori": "Digital Printing",
+      "layer_url": null,
+      "kode_produk": "DP-FLX-340",
+      "is_service": false,
+      "service_type": null,
+      "diskon": 0,
+      "foto_urls": []
+    },
+    {
+      "id": "b2b00000-0000-4000-8000-000000000006",
+      "nama": "Nametag Akrilik Hitam 7x2 cm",
+      "lebar": null,
+      "tinggi": null,
+      "hpp": 1765.02,
+      "harga_jual": 25000,
+      "jumlah_pcs": 1,
+      "items": [
+        {
+          "nama": "Akrilik Hitam 3mm",
+          "satuan": "cm²",
+          "qty": "14",
+          "mat_id": "a1a00000-0000-4000-8000-000000000002",
+          "grup": "",
+          "snap_prop": 232.8,
+          "snap_beli": 495000,
+          "snap_qty_beli": "1 lbr"
+        },
+        {
+          "nama": "Stiker Vinyl Oracal 651 Putih",
+          "satuan": "cm²",
+          "qty": "14",
+          "mat_id": "a1a00000-0000-4000-8000-000000000010",
+          "grup": "",
+          "snap_prop": 32.22,
+          "snap_beli": 1450000,
+          "snap_qty_beli": "1 roll"
+        },
+        {
+          "nama": "Magnet Nametag",
+          "satuan": "pcs",
+          "qty": "1",
+          "mat_id": "a1a00000-0000-4000-8000-000000000013",
+          "grup": "",
+          "snap_prop": 1500,
+          "snap_beli": 1500,
+          "snap_qty_beli": "—"
+        }
+      ],
+      "created_at": "2026-06-18T04:44:10.002+00:00",
+      "updated_at": "2026-09-21T02:10:33.517+00:00",
+      "satuan": "pcs",
+      "public_enabled": false,
+      "foto_url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'240'%3E%3Crect%20width%3D'320'%20height%3D'240'%20fill%3D'%23111827'%2F%3E%3Ctext%20x%3D'160'%20y%3D'128'%20font-family%3D'sans-serif'%20font-size%3D'22'%20text-anchor%3D'middle'%20fill%3D'%23ffffff'%3ENametag%3C%2Ftext%3E%3C%2Fsvg%3E",
+      "shop_enabled": true,
+      "pricing_model": "pcs",
+      "kategori": "Nametag",
+      "layer_url": null,
+      "kode_produk": "NT-HTM-72",
+      "is_service": false,
+      "service_type": null,
+      "diskon": 10,
+      "foto_urls": []
+    },
+    {
+      "id": "b2b00000-0000-4000-8000-000000000008",
+      "nama": "Jasa Desain Logo",
+      "lebar": null,
+      "tinggi": null,
+      "hpp": 0,
+      "harga_jual": 350000,
+      "jumlah_pcs": 1,
+      "items": [],
+      "created_at": "2026-06-14T13:30:00.000+00:00",
+      "updated_at": "2026-06-14T13:30:00.000+00:00",
+      "satuan": "job",
+      "public_enabled": false,
+      "foto_url": null,
+      "shop_enabled": false,
+      "pricing_model": "pcs",
+      "kategori": "Jasa",
+      "layer_url": null,
+      "kode_produk": "JS-DSN-LOGO",
+      "is_service": true,
+      "service_type": "in-house",
+      "diskon": 0,
+      "foto_urls": []
+    },
+    {
+      "id": "b2b00000-0000-4000-8000-000000000005",
+      "nama": "Akrilik Display Menu A4",
+      "lebar": null,
+      "tinggi": null,
+      "hpp": 19791.84,
+      "harga_jual": 85000,
+      "jumlah_pcs": 1,
+      "items": [
+        {
+          "nama": "Akrilik Bening 5mm",
+          "satuan": "cm²",
+          "qty": "700",
+          "mat_id": "a1a00000-0000-4000-8000-000000000003",
+          "grup": "",
+          "snap_prop": 18341.84,
+          "snap_beli": 780000,
+          "snap_qty_beli": "1 lbr"
+        },
+        {
+          "nama": "Stiker Vinyl Oracal 651 Putih",
+          "satuan": "cm²",
+          "qty": "630",
+          "mat_id": "a1a00000-0000-4000-8000-000000000010",
+          "grup": "",
+          "snap_prop": 1450,
+          "snap_beli": 1450000,
+          "snap_qty_beli": "1 roll"
+        }
+      ],
+      "created_at": "2026-06-10T03:02:27.845+00:00",
+      "updated_at": "2026-06-10T03:02:27.845+00:00",
+      "satuan": "pcs",
+      "public_enabled": false,
+      "foto_url": null,
+      "shop_enabled": true,
+      "pricing_model": "pcs",
+      "kategori": "Akrilik Custom",
+      "layer_url": null,
+      "kode_produk": "AKR-DSP-A4",
+      "is_service": false,
+      "service_type": null,
+      "diskon": 0,
+      "foto_urls": []
+    },
+    {
+      "id": "b2b00000-0000-4000-8000-000000000004",
+      "nama": "Papan Nama ACP + Stiker 120x60",
+      "lebar": 1.2,
+      "tinggi": 0.6,
+      "hpp": 162538.32,
+      "harga_jual": 950000,
+      "jumlah_pcs": 1,
+      "items": [
+        {
+          "nama": "ACP Seven 4mm Silver",
+          "satuan": "cm²",
+          "qty": "7200",
+          "mat_id": "a1a00000-0000-4000-8000-000000000004",
+          "grup": "",
+          "snap_prop": 99166.89,
+          "snap_beli": 410000,
+          "snap_qty_beli": "1 lbr"
+        },
+        {
+          "nama": "Stiker Vinyl Oracal 651 Putih",
+          "satuan": "cm²",
+          "qty": "7200",
+          "mat_id": "a1a00000-0000-4000-8000-000000000010",
+          "grup": "",
+          "snap_prop": 16571.43,
+          "snap_beli": 1450000,
+          "snap_qty_beli": "1 roll"
+        },
+        {
+          "nama": "Hollow Galvanis 2x4",
+          "satuan": "cm¹",
+          "qty": "360",
+          "mat_id": "a1a00000-0000-4000-8000-000000000005",
+          "grup": "",
+          "snap_prop": 46800,
+          "snap_beli": 78000,
+          "snap_qty_beli": "1 btg"
+        }
+      ],
+      "created_at": "2026-06-03T07:55:02.318+00:00",
+      "updated_at": "2026-08-14T09:21:40.640+00:00",
+      "satuan": "m²",
+      "public_enabled": false,
+      "foto_url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'240'%3E%3Crect%20width%3D'320'%20height%3D'240'%20fill%3D'%23155e75'%2F%3E%3Ctext%20x%3D'160'%20y%3D'128'%20font-family%3D'sans-serif'%20font-size%3D'22'%20text-anchor%3D'middle'%20fill%3D'%23ffffff'%3EPapan%20Nama%20ACP%3C%2Ftext%3E%3C%2Fsvg%3E",
+      "shop_enabled": true,
+      "pricing_model": "area",
+      "kategori": "Signage",
+      "layer_url": null,
+      "kode_produk": "PN-ACP-12060",
+      "is_service": false,
+      "service_type": null,
+      "diskon": 0,
+      "foto_urls": []
+    },
+    {
+      "id": "b2b00000-0000-4000-8000-000000000003",
+      "nama": "Neon Flex Custom Tulisan 60x40",
+      "lebar": 0.6,
+      "tinggi": 0.4,
+      "hpp": 260386.32,
+      "harga_jual": 1450000,
+      "jumlah_pcs": 1,
+      "items": [
+        {
+          "nama": "Neon Flex 12V Putih",
+          "satuan": "mtr¹",
+          "qty": "4.5",
+          "mat_id": "a1a00000-0000-4000-8000-000000000008",
+          "grup": "",
+          "snap_prop": 112500,
+          "snap_beli": 1250000,
+          "snap_qty_beli": "1 roll"
+        },
+        {
+          "nama": "Akrilik Bening 5mm",
+          "satuan": "cm²",
+          "qty": "2400",
+          "mat_id": "a1a00000-0000-4000-8000-000000000003",
+          "grup": "",
+          "snap_prop": 62886.32,
+          "snap_beli": 780000,
+          "snap_qty_beli": "1 lbr"
+        },
+        {
+          "nama": "Power Supply 12V 10A",
+          "satuan": "pcs",
+          "qty": "1",
+          "mat_id": "a1a00000-0000-4000-8000-000000000009",
+          "grup": "",
+          "snap_prop": 85000,
+          "snap_beli": 85000,
+          "snap_qty_beli": "1 pcs"
+        },
+        {
+          "nama": "Jasa Pasang Lokal",
+          "satuan": "job",
+          "qty": "1",
+          "mat_id": "a1a00000-0000-4000-8000-000000000012",
+          "grup": "",
+          "snap_prop": 0,
+          "snap_beli": 0,
+          "snap_qty_beli": "—"
+        }
+      ],
+      "created_at": "2026-05-25T02:47:31.009+00:00",
+      "updated_at": "2026-10-02T05:05:15.233+00:00",
+      "satuan": "pcs",
+      "public_enabled": true,
+      "foto_url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'240'%3E%3Crect%20width%3D'320'%20height%3D'240'%20fill%3D'%23581c87'%2F%3E%3Ctext%20x%3D'160'%20y%3D'128'%20font-family%3D'sans-serif'%20font-size%3D'22'%20text-anchor%3D'middle'%20fill%3D'%23ffffff'%3ENeon%20Flex%3C%2Ftext%3E%3C%2Fsvg%3E",
+      "shop_enabled": true,
+      "pricing_model": "neon",
+      "kategori": "Signage",
+      "layer_url": null,
+      "kode_produk": "NF-6040",
+      "is_service": false,
+      "service_type": null,
+      "diskon": 0,
+      "foto_urls": []
+    },
+    {
+      "id": "b2b00000-0000-4000-8000-000000000002",
+      "nama": "Huruf Timbul Akrilik Backlight 20cm",
+      "lebar": null,
+      "tinggi": null,
+      "hpp": 1190000,
+      "harga_jual": 4250000,
+      "jumlah_pcs": 1,
+      "items": [
+        {
+          "tipe": "calc_channel_letter",
+          "text": "KOPI SENJA",
+          "tinggi": 20,
+          "qty": 9,
+          "jenis": "Akrilik Backlight",
+          "snap_prop": 1190000,
+          "snap_beli": 1190000
+        }
+      ],
+      "created_at": "2026-05-23T06:30:44.120+00:00",
+      "updated_at": "2026-09-02T03:18:57.771+00:00",
+      "satuan": "pcs",
+      "public_enabled": true,
+      "foto_url": "data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'240'%3E%3Crect%20width%3D'320'%20height%3D'240'%20fill%3D'%237c2d12'%2F%3E%3Ctext%20x%3D'160'%20y%3D'128'%20font-family%3D'sans-serif'%20font-size%3D'22'%20text-anchor%3D'middle'%20fill%3D'%23ffffff'%3EHuruf%20Timbul%3C%2Ftext%3E%3C%2Fsvg%3E",
+      "shop_enabled": false,
+      "pricing_model": "letter",
+      "kategori": "Huruf Timbul",
+      "layer_url": null,
+      "kode_produk": "HT-AKR-20",
+      "is_service": false,
+      "service_type": null,
+      "diskon": 0,
+      "foto_urls": []
+    },
+    {
+      "id": "b2b00000-0000-4000-8000-000000000001",
+      "nama": "Neon Box Akrilik 100x60 1 Sisi",
+      "lebar": 1,
+      "tinggi": 0.6,
+      "hpp": 514804.58,
+      "harga_jual": 1850000,
+      "jumlah_pcs": 1,
+      "items": [
+        {
+          "nama": "Akrilik Susu 3mm",
+          "satuan": "cm²",
+          "qty": "6000",
+          "mat_id": "a1a00000-0000-4000-8000-000000000001",
+          "grup": "Neonbox",
+          "snap_prop": 97755.98,
+          "snap_beli": 485000,
+          "snap_qty_beli": "1 lbr"
+        },
+        {
+          "nama": "ACP Seven 4mm Silver",
+          "satuan": "cm²",
+          "qty": "6000",
+          "mat_id": "a1a00000-0000-4000-8000-000000000004",
+          "grup": "Neonbox",
+          "snap_prop": 82639.08,
+          "snap_beli": 410000,
+          "snap_qty_beli": "1 lbr"
+        },
+        {
+          "nama": "Stiker Vinyl Oracal 651 Putih",
+          "satuan": "cm²",
+          "qty": "6000",
+          "mat_id": "a1a00000-0000-4000-8000-000000000010",
+          "grup": "Neonbox",
+          "snap_prop": 13809.52,
+          "snap_beli": 1450000,
+          "snap_qty_beli": "1 roll"
+        },
+        {
+          "nama": "LED Modul 3 Mata Putih",
+          "satuan": "pcs",
+          "qty": "48",
+          "mat_id": "a1a00000-0000-4000-8000-000000000006",
+          "grup": "Neonbox",
+          "snap_prop": 168000,
+          "snap_beli": 168000,
+          "snap_qty_beli": "—"
+        },
+        {
+          "nama": "Power Supply 12V 10A",
+          "satuan": "pcs",
+          "qty": "1",
+          "mat_id": "a1a00000-0000-4000-8000-000000000009",
+          "grup": "Neonbox",
+          "snap_prop": 85000,
+          "snap_beli": 85000,
+          "snap_qty_beli": "1 pcs"
+        },
+        {
+          "nama": "Hollow Galvanis 2x4",
+          "satuan": "cm¹",
+          "qty": "520",
+          "mat_id": "a1a00000-0000-4000-8000-000000000005",
+          "grup": "Rangka",
+          "snap_prop": 67600,
+          "snap_beli": 78000,
+          "snap_qty_beli": "1 btg"
+        },
+        {
+          "nama": "Jasa Pasang Lokal",
+          "satuan": "job",
+          "qty": "1",
+          "mat_id": "a1a00000-0000-4000-8000-000000000012",
+          "grup": "",
+          "snap_prop": 0,
+          "snap_beli": 0,
+          "snap_qty_beli": "—"
+        }
+      ],
+      "created_at": "2026-05-21T04:12:09.551+00:00",
+      "updated_at": "2026-09-30T08:40:12.004+00:00",
+      "satuan": "m²",
+      "public_enabled": true,
+      "foto_url": "[\"data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'240'%3E%3Crect%20width%3D'320'%20height%3D'240'%20fill%3D'%231f2937'%2F%3E%3Ctext%20x%3D'160'%20y%3D'128'%20font-family%3D'sans-serif'%20font-size%3D'22'%20text-anchor%3D'middle'%20fill%3D'%23ffffff'%3ENeon%20Box%20100x60%3C%2Ftext%3E%3C%2Fsvg%3E\",\"data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'320'%20height%3D'240'%3E%3Crect%20width%3D'320'%20height%3D'240'%20fill%3D'%230f172a'%2F%3E%3Ctext%20x%3D'160'%20y%3D'128'%20font-family%3D'sans-serif'%20font-size%3D'22'%20text-anchor%3D'middle'%20fill%3D'%23ffffff'%3ENeon%20Box%20(malam)%3C%2Ftext%3E%3C%2Fsvg%3E\"]",
+      "shop_enabled": true,
+      "pricing_model": "area",
+      "kategori": "Neon Box",
+      "layer_url": null,
+      "kode_produk": "NB-001",
+      "is_service": false,
+      "service_type": null,
+      "diskon": 0,
+      "foto_urls": []
+    }
+  ],
+  "/materials": [
+    {
+      "id": "a1a00000-0000-4000-8000-000000000001",
+      "nama": "Akrilik Susu 3mm",
+      "supplier": "CV Sinar Akrilik Surabaya",
+      "jenis": "Akrilik",
+      "harga_beli": 485000,
+      "unit": "lbr",
+      "vol_1": 29768,
+      "unit_1": "cm²",
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-04T03:12:44.000+00:00",
+      "stok_qty": 21,
+      "stok_min": 5,
+      "harga_jual": 650000,
+      "harga_jual_1": 35,
+      "harga_jual_2": null,
+      "updated_at": "2026-10-03T04:10:12.000+00:00",
+      "kode_material": "AKR-SUS-3",
+      "avg_cost": 478500,
+      "warna": "Putih Solid",
+      "supplier_harga": 478500,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000001",
+          "supplier_nama": "CV Sinar Akrilik Surabaya",
+          "harga": 478500,
+          "is_default": true
+        },
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000002",
+          "supplier_nama": "UD Plastik Makmur",
+          "harga": 492000,
+          "is_default": false
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000002",
+      "nama": "Akrilik Hitam 3mm",
+      "supplier": "CV Sinar Akrilik Surabaya",
+      "jenis": "Akrilik",
+      "harga_beli": 495000,
+      "unit": "lbr",
+      "vol_1": 29768,
+      "unit_1": "cm²",
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-04T03:14:02.000+00:00",
+      "stok_qty": 4,
+      "stok_min": 3,
+      "harga_jual": 665000,
+      "harga_jual_1": 36,
+      "harga_jual_2": null,
+      "updated_at": "2026-09-12T02:41:55.000+00:00",
+      "kode_material": "AKR-HTM-3",
+      "avg_cost": 495000,
+      "warna": "Hitam",
+      "supplier_harga": 495000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000001",
+          "supplier_nama": "CV Sinar Akrilik Surabaya",
+          "harga": 495000,
+          "is_default": true
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000003",
+      "nama": "Akrilik Bening 5mm",
+      "supplier": "CV Sinar Akrilik Surabaya",
+      "jenis": "Akrilik",
+      "harga_beli": 780000,
+      "unit": "lbr",
+      "vol_1": 29768,
+      "unit_1": "cm²",
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-04T03:15:30.000+00:00",
+      "stok_qty": 5,
+      "stok_min": 2,
+      "harga_jual": 1050000,
+      "harga_jual_1": 55,
+      "harga_jual_2": null,
+      "updated_at": "2026-10-23T06:02:18.000+00:00",
+      "kode_material": "AKR-BNG-5",
+      "avg_cost": 765000,
+      "warna": null,
+      "supplier_harga": 765000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000001",
+          "supplier_nama": "CV Sinar Akrilik Surabaya",
+          "harga": 765000,
+          "is_default": true
+        },
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000002",
+          "supplier_nama": "UD Plastik Makmur",
+          "harga": 790000,
+          "is_default": false
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000004",
+      "nama": "ACP Seven 4mm Silver",
+      "supplier": "PT Media Grafika Nusantara",
+      "jenis": "ACP",
+      "harga_beli": 410000,
+      "unit": "lbr",
+      "vol_1": 29768,
+      "unit_1": "cm²",
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-04T03:20:11.000+00:00",
+      "stok_qty": 11,
+      "stok_min": 4,
+      "harga_jual": 560000,
+      "harga_jual_1": null,
+      "harga_jual_2": null,
+      "updated_at": "2026-10-19T05:30:40.000+00:00",
+      "kode_material": "ACP-SVN-4",
+      "avg_cost": 405000,
+      "warna": null,
+      "supplier_harga": 405000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000005",
+          "supplier_nama": "PT Media Grafika Nusantara",
+          "harga": 405000,
+          "is_default": true
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000005",
+      "nama": "Hollow Galvanis 2x4",
+      "supplier": "UD Logam Jaya Madiun",
+      "jenis": "Besi",
+      "harga_beli": 78000,
+      "unit": "btg",
+      "vol_1": 600,
+      "unit_1": "cm¹",
+      "vol_2": 6,
+      "unit_2": "mtr¹",
+      "created_at": "2026-05-04T03:25:47.000+00:00",
+      "stok_qty": 58,
+      "stok_min": 10,
+      "harga_jual": 105000,
+      "harga_jual_1": null,
+      "harga_jual_2": null,
+      "updated_at": "2026-10-07T07:15:03.000+00:00",
+      "kode_material": "BSI-HLW-24",
+      "avg_cost": 76500,
+      "warna": null,
+      "supplier_harga": 76500,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000003",
+          "supplier_nama": "UD Logam Jaya Madiun",
+          "harga": 76500,
+          "is_default": true
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000006",
+      "nama": "LED Modul 3 Mata Putih",
+      "supplier": "Toko Listrik Terang",
+      "jenis": "LED",
+      "harga_beli": 70000,
+      "unit": "pak",
+      "vol_1": 20,
+      "unit_1": "pcs",
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-04T03:31:09.000+00:00",
+      "stok_qty": 23,
+      "stok_min": 5,
+      "harga_jual": 95000,
+      "harga_jual_1": 5000,
+      "harga_jual_2": null,
+      "updated_at": "2026-10-12T03:48:27.000+00:00",
+      "kode_material": "LED-MDL-3",
+      "avg_cost": 68000,
+      "warna": null,
+      "supplier_harga": 68000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000004",
+          "supplier_nama": "Toko Listrik Terang",
+          "harga": 68000,
+          "is_default": true
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000007",
+      "nama": "LED Strip 5050 Putih",
+      "supplier": "Toko Listrik Terang",
+      "jenis": "LED",
+      "harga_beli": 95000,
+      "unit": "roll",
+      "vol_1": 500,
+      "unit_1": "cm¹",
+      "vol_2": 5,
+      "unit_2": "mtr¹",
+      "created_at": "2026-05-04T03:33:51.000+00:00",
+      "stok_qty": 6,
+      "stok_min": 2,
+      "harga_jual": 135000,
+      "harga_jual_1": null,
+      "harga_jual_2": 30000,
+      "updated_at": "2026-08-02T04:20:00.000+00:00",
+      "kode_material": "LED-STR-5050",
+      "avg_cost": 95000,
+      "warna": null,
+      "supplier_harga": 95000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000004",
+          "supplier_nama": "Toko Listrik Terang",
+          "harga": 95000,
+          "is_default": true
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000009",
+      "nama": "Power Supply 12V 10A",
+      "supplier": "Toko Listrik Terang",
+      "jenis": "Elektrikal",
+      "harga_beli": 85000,
+      "unit": "pcs",
+      "vol_1": null,
+      "unit_1": null,
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-04T03:36:18.000+00:00",
+      "stok_qty": 14,
+      "stok_min": 5,
+      "harga_jual": 125000,
+      "harga_jual_1": null,
+      "harga_jual_2": null,
+      "updated_at": "2026-10-12T03:48:27.000+00:00",
+      "kode_material": "ELK-PSU-10A",
+      "avg_cost": 82000,
+      "warna": null,
+      "supplier_harga": 82000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000004",
+          "supplier_nama": "Toko Listrik Terang",
+          "harga": 82000,
+          "is_default": true
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000010",
+      "nama": "Stiker Vinyl Oracal 651 Putih",
+      "supplier": "PT Media Grafika Nusantara",
+      "jenis": "Stiker",
+      "harga_beli": 1450000,
+      "unit": "roll",
+      "vol_1": 630000,
+      "unit_1": "cm²",
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-04T03:40:02.000+00:00",
+      "stok_qty": 3,
+      "stok_min": 1,
+      "harga_jual": 1900000,
+      "harga_jual_1": 4,
+      "harga_jual_2": null,
+      "updated_at": "2026-10-19T05:30:40.000+00:00",
+      "kode_material": "STK-ORC-651",
+      "avg_cost": 1450000,
+      "warna": null,
+      "supplier_harga": 1450000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000005",
+          "supplier_nama": "PT Media Grafika Nusantara",
+          "harga": 1450000,
+          "is_default": true
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000011",
+      "nama": "Flexi Frontlite 340gr 3.2m",
+      "supplier": "PT Media Grafika Nusantara",
+      "jenis": "Banner",
+      "harga_beli": 1100000,
+      "unit": "roll",
+      "vol_1": 1600000,
+      "unit_1": "cm²",
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-04T03:42:57.000+00:00",
+      "stok_qty": 2,
+      "stok_min": 1,
+      "harga_jual": 1400000,
+      "harga_jual_1": 2.5,
+      "harga_jual_2": null,
+      "updated_at": "2026-09-15T02:12:09.000+00:00",
+      "kode_material": "BNR-FLX-340",
+      "avg_cost": 1085000,
+      "warna": null,
+      "supplier_harga": 1085000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000005",
+          "supplier_nama": "PT Media Grafika Nusantara",
+          "harga": 1085000,
+          "is_default": true
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000008",
+      "nama": "Neon Flex 12V Putih",
+      "supplier": "Toko Listrik Terang",
+      "jenis": "LED",
+      "harga_beli": 1250000,
+      "unit": "roll",
+      "vol_1": 5000,
+      "unit_1": "cm¹",
+      "vol_2": 50,
+      "unit_2": "mtr¹",
+      "created_at": "2026-05-18T07:02:33.000+00:00",
+      "stok_qty": 3,
+      "stok_min": 1,
+      "harga_jual": 1650000,
+      "harga_jual_1": null,
+      "harga_jual_2": 45000,
+      "updated_at": "2026-10-23T06:02:18.000+00:00",
+      "kode_material": "LED-NFX-12",
+      "avg_cost": 1225000,
+      "warna": null,
+      "supplier_harga": 1225000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000004",
+          "supplier_nama": "Toko Listrik Terang",
+          "harga": 1225000,
+          "is_default": true
+        },
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000001",
+          "supplier_nama": "CV Sinar Akrilik Surabaya",
+          "harga": 1260000,
+          "is_default": false
+        }
+      ]
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000012",
+      "nama": "Jasa Pasang Lokal",
+      "supplier": null,
+      "jenis": "jasa",
+      "harga_beli": 150000,
+      "unit": "job",
+      "vol_1": null,
+      "unit_1": null,
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-05-20T09:11:45.000+00:00",
+      "stok_qty": 0,
+      "stok_min": 0,
+      "harga_jual": 350000,
+      "harga_jual_1": null,
+      "harga_jual_2": null,
+      "updated_at": "2026-05-20T09:11:45.000+00:00",
+      "kode_material": "JSA-PSG",
+      "avg_cost": null,
+      "warna": null,
+      "supplier_harga": null,
+      "suppliers": []
+    },
+    {
+      "id": "a1a00000-0000-4000-8000-000000000013",
+      "nama": "Magnet Nametag",
+      "supplier": "UD Plastik Makmur",
+      "jenis": "Aksesoris",
+      "harga_beli": 150000,
+      "unit": "pak",
+      "vol_1": 100,
+      "unit_1": "pcs",
+      "vol_2": null,
+      "unit_2": null,
+      "created_at": "2026-06-02T04:05:10.000+00:00",
+      "stok_qty": 4,
+      "stok_min": 2,
+      "harga_jual": 220000,
+      "harga_jual_1": 2500,
+      "harga_jual_2": null,
+      "updated_at": "2026-09-28T03:33:21.000+00:00",
+      "kode_material": "AKS-MGN-NT",
+      "avg_cost": 150000,
+      "warna": null,
+      "supplier_harga": 150000,
+      "suppliers": [
+        {
+          "supplier_id": "5e500000-0000-4000-8000-000000000002",
+          "supplier_nama": "UD Plastik Makmur",
+          "harga": 150000,
+          "is_default": true
+        }
+      ]
+    }
+  ]
+}
