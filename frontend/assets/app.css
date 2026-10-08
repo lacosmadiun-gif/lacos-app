@@ -102,7 +102,12 @@
       --info-dim: rgba(79, 163, 224, .13);
       --warning: #fb923c;
       --warning-dim: rgba(251, 146, 60, .15);
-      --danger: #e8293a;
+      /* --danger SENGAJA bukan --accent lagi (GAP G5): merah brand dan merah bahaya
+         dulu satu hex, sehingga "Simpan" dan "Hapus" tak bisa dibedakan dari warna.
+         Nilainya kini versi teks-aman: 5.72:1 di card gelap (dulu 4.08). Terang:
+         #c41e2e di body.light. Untuk latar ber-teks putih pakai .btn-danger, bukan
+         background: var(--danger). */
+      --danger: #ff5566;
       --danger-dim: rgba(232, 41, 58, .13);
 
       /* Status palette — SATU sumber warna status order.
@@ -246,8 +251,10 @@
       /* Diverging — blue (--chart-1) vs red (--chart-6), neutral midpoint below. */
       --chart-div-neutral: #383835;
 
-      /* Accent gradient */
-      --accent-grad: linear-gradient(135deg, #e8293a, #ff5566);
+      /* Accent gradient — tombol primer (.btn-acc, teks putih) & petak logo.
+         Dulu #e8293a -> #ff5566: teks putih hanya 3.11:1 di ujung terang. Sekarang
+         #d41f30 -> #e8293a: 5.20 -> 4.37:1. GAP G5 */
+      --accent-grad: linear-gradient(135deg, #d41f30, #e8293a);
 
       /* Elevation */
       --shadow-sm: 0 1px 4px rgba(0,0,0,.25);
@@ -3317,6 +3324,7 @@
       --success-dim: rgba(21, 128, 61, 0.11);
       --success-bright: #047857;
       --danger-soft: #b91c1c;
+      --danger: #c41e2e;   /* 5.88:1 di card; beda dari --accent. GAP G5 */
       --info: #2563eb;
       --info-dim: rgba(37, 99, 235, 0.11);
       --warning: #b45309;
