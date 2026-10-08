@@ -418,7 +418,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       }
       if (path === '/crm/conversations' && method === 'GET') {
         // Last message + per-user unread count. Falls back to the plain list while the
-        // 20261008060000 migration is not applied, so the Inbox never goes dark over it.
+        // 20261008103950 migration is not applied, so the Inbox never goes dark over it.
         try {
           const rows = await api(env, '/rpc/crm_inbox_list', { method:'POST', body:JSON.stringify({ p_user:user.userId }) });
           return ok(rows,origin);
@@ -669,7 +669,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         return respond(rows[0],201,origin);
       }
       if (path === '/crm/quick-replies' || path.startsWith('/crm/quick-replies/')) {
-        // Shared team snippets. Until 20261008070000 is applied the table is missing;
+        // Shared team snippets. Until 20261008104009 is applied the table is missing;
         // reads report "unavailable" instead of failing the Inbox.
         const missing = (e) => { const m = String(e?.message || ''); return /crm_quick_replies/.test(m) && /could not find the table|does not exist/i.test(m); };
         const unavailable = () => err('Balasan cepat belum tersedia: migrasi database belum diterapkan',503,origin);

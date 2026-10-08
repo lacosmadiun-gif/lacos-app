@@ -360,7 +360,7 @@
     const render=()=>{
       box.replaceChildren();
       const {available,items}=state.quickReplies;
-      if(available===false) { box.append(ce('p','warning','Balasan cepat butuh migrasi database 20261008070000 yang belum diterapkan. Setelah diterapkan, fitur ini langsung aktif tanpa deploy ulang.')); return; }
+      if(available===false) { box.append(ce('p','warning','Balasan cepat butuh migrasi database 20261008104009 yang belum diterapkan. Setelah diterapkan, fitur ini langsung aktif tanpa deploy ulang.')); return; }
       box.append(ce('p','muted','Ketik / di kolom pesan untuk memakai. Tulis {nama} untuk menyisipkan nama depan pelanggan.'));
       if(!items.length) box.append(ce('p','muted','Belum ada balasan cepat.'));
       items.forEach(item=>{
@@ -538,7 +538,7 @@
   // Seret kartu antar tahap (mouse). Di layar sentuh, pindah tahap lewat "Ubah".
   const canDrag=()=>window.matchMedia?.('(pointer:fine)').matches;
   let dragId=null;
-  // Kolom detail peluang aktif setelah migrasi 20261008080000; sebelum itu field-nya disembunyikan.
+  // Kolom detail peluang aktif setelah migrasi 20261008104036; sebelum itu field-nya disembunyikan.
   const details=()=>Boolean(state.health?.features?.opportunity_details);
   const sources={ whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',google:'Google',website:'Website',referral:'Rekomendasi',walk_in:'Datang langsung',repeat:'Pelanggan lama',other:'Lainnya' };
   const lostReasons=['Harga terlalu mahal','Memilih kompetitor','Tidak ada respons','Waktu pengerjaan tidak cocok','Budget ditunda','Kebutuhan berubah'];
@@ -922,7 +922,7 @@
     owners.forEach(o=>{ const tr=ce('tr'); [o.name,o.open,rupiahShort(o.open_value),o.won,rupiahShort(o.won_value),o.lost].forEach((v,i)=>tr.append(ce('td',i?'num':'',String(v)))); tbody.append(tr); });
     table.append(thead,tbody); scroll.append(table); return scroll;
   }
-  const migrationNote=(what)=>ce('p','muted',`${what} muncul setelah migrasi detail peluang (20261008080000) diterapkan.`);
+  const migrationNote=(what)=>ce('p','muted',`${what} muncul setelah migrasi detail peluang (20261008104036) diterapkan.`);
   async function loadReports() {
     const root=$('reports'); root.classList.add('refreshing');
     document.querySelectorAll('#report-range .chip').forEach(c=>{ const on=Number(c.dataset.days)===state.reportDays; c.classList.toggle('active',on); c.setAttribute('aria-pressed',String(on)); });

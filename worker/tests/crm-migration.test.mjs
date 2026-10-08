@@ -70,7 +70,7 @@ test('Inbox read markers: unread counts only inbound messages after the reader m
       CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
       CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
     `);
-    for (const file of ['20261007021037_crm_core.sql','20261008060000_crm_conversation_reads.sql'])
+    for (const file of ['20261007021037_crm_core.sql','20261008103950_crm_conversation_reads.sql'])
       await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'));
 
     const A='11111111-1111-4111-8111-111111111111', B='22222222-2222-4222-8222-222222222222';
@@ -116,7 +116,7 @@ test('Quick replies: shortcut format and uniqueness are enforced by the database
       CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
       CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
     `);
-    for (const file of ['20261007021037_crm_core.sql','20261008070000_crm_quick_replies.sql'])
+    for (const file of ['20261007021037_crm_core.sql','20261008104009_crm_quick_replies.sql'])
       await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'));
     await db.exec("INSERT INTO public.crm_quick_replies(shortcut,body) VALUES ('harga','Mulai Rp 1.450.000')");
     await assert.rejects(db.exec("INSERT INTO public.crm_quick_replies(shortcut,body) VALUES ('harga','lagi')"),/duplicate key/);
@@ -143,7 +143,7 @@ test('Opportunity details: nullable columns, source whitelist, idempotent re-run
     `);
     await db.exec(await readFile(new URL('../../supabase/migrations/20261007021037_crm_core.sql', import.meta.url), 'utf8'));
     await db.exec("INSERT INTO public.crm_opportunities(phone_norm,title) VALUES ('6281800000001','Lama')");
-    const details = await readFile(new URL('../../supabase/migrations/20261008080000_crm_opportunity_details.sql', import.meta.url), 'utf8');
+    const details = await readFile(new URL('../../supabase/migrations/20261008104036_crm_opportunity_details.sql', import.meta.url), 'utf8');
     await db.exec(details);
     const old = await db.query("SELECT source,lost_reason,expected_close_date FROM public.crm_opportunities WHERE title='Lama'");
     assert.deepEqual(old.rows[0],{source:null,lost_reason:null,expected_close_date:null});

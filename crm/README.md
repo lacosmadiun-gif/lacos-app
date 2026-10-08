@@ -29,9 +29,9 @@ Jalankan Worker pada `localhost:8787`, lalu layani folder `crm/` secara statis, 
 - **Nomor WhatsApp** adalah kunci kontak CRM. ERP menolak konfirmasi order tanpa nomor WA; nomor pelanggan lama diisi dari daftar kerja "Nomor belum valid", profil, tautan chat, atau impor kontak HP (vCard/CSV, diproses di browser).
 - **Penawaran yang dibuat langsung di ERP** otomatis masuk Pipeline kalau pelanggannya bernomor; yang belum bisa masuk ditampilkan di atas Pipeline beserta alasannya.
 
-## Migrasi yang ditahan
+## Migrasi CRM
 
-`20261008060000_crm_conversation_reads`, `20261008070000_crm_quick_replies`, dan `20261008080000_crm_opportunity_details` belum diterapkan ke produksi. Worker dan UI mendeteksinya lewat `/crm/health` → `features` dan berjalan tanpa fitur itu (badge belum dibaca, balasan cepat, target closing/sumber/alasan gagal) sampai migrasinya diterapkan.
+`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, dan `20261008104036_crm_opportunity_details` diterapkan ke produksi pada 2026-10-08 (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
 
 ## Rilis
 
