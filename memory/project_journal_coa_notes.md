@@ -32,7 +32,12 @@ langsung. Wajib ≥2 baris, sum debit harus sama sum kredit (toleransi 0.001) at
 ## `source_type` values (per 2026-08-10, sudah diverifikasi ke migration terbaru)
 
 `order_payment, purchase, hutang_payment, transfer, manual, order_done, order_ppn,
-order_pph, closing, order_vendor_jasa, opening_balance`
+order_pph, closing, order_vendor_jasa, opening_balance, payroll, employee_loan,
+subscription`
+
+(`subscription` ditambahkan 2026-10-08 — pembayaran tagihan langganan; `source_id` =
+`subscription_charges.id`. Label "Langganan" didaftarkan di peta label Transaksi, Jurnal,
+Buku Besar, dan export Excel.)
 
 (Daftar lama cuma sampai `order_done` — sudah bertambah beberapa kali lewat migration
 `DROP CONSTRAINT` + `ADD CONSTRAINT` di `journal_entries.source_type` check. Kalau nambah
