@@ -2188,10 +2188,15 @@
       }
       const finShorts = (params.get('fin') || '').split(',').filter(Boolean);
       if (finShorts.length) {
+        // Huruf timbul: satu finishing aktif di SEMUA grup (sama dengan handler klik
+        // di renderOptionGroups). Membersihkan grupnya sendiri saja membuat pilihan
+        // default grup pertama ikut aktif → harga dari link berbagi salah.
+        const isLetter = _currentPricingModel() === 'letter';
         document.querySelectorAll('#sim-option-groups .option-card').forEach(card => {
           if (!card.dataset.id || card.dataset.bbVal) return;
           if (finShorts.includes(_sid(card.dataset.id))) {
-            card.closest('.option-cards')?.querySelectorAll('.option-card').forEach(c => c.classList.remove('active'));
+            const scope = isLetter ? document.getElementById('sim-option-groups') : card.closest('.option-cards');
+            scope?.querySelectorAll('.option-card').forEach(c => c.classList.remove('active'));
             card.classList.add('active');
           }
         });
