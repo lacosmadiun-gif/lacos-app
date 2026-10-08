@@ -68,6 +68,20 @@ test('disconnected send never writes a message or recipient queue',async()=>{
   assert.equal(writes.length,0);
 });
 
+test('Kirimi pilot send is unavailable without configuration and is not a campaign bypass',async()=>{
+  const {handler,writes}=setup(()=>[],{permissions:['all'],kind:'admin'});
+  const result=await handler(request('/crm/pilot/send','POST',{message:'Halo'}),{},'',user(['all']));
+  assert.equal(result.status,503);
+  assert.equal(writes.length,0);
+});
+
+test('non-admin cannot send via Kirimi pilot even with CRM permissions',async()=>{
+  const {handler,writes}=setup(()=>[],{permissions:['crm:view','crm:campaign_approve'],kind:'cs'});
+  const result=await handler(request('/crm/pilot/send','POST',{message:'Halo'}),{},'',user());
+  assert.equal(result.status,403);
+  assert.equal(writes.length,0);
+});
+
 test('campaign preview includes only explicit opt-in and applies segment',async()=>{
   const {handler,writes}=setup(path=>{
     if(path.startsWith('/crm_campaigns?')) return [{id:CAMPAIGN_ID,audience_filter:{source:['lead'],lead_status:'new'}}];

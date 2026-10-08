@@ -1,5 +1,6 @@
 // Worker-only CRM API. No WhatsApp provider is configured in this release.
 import { disconnectedCrmProvider } from './crm-provider.js';
+import { kirimiPilotReady, sendKirimiPilotMessage } from './crm-kirimi-pilot.js';
 export function normalizeCrmPhone(raw) {
   let digits = String(raw || '').replace(/\D/g, '');
   if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
@@ -93,8 +94,28 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         return err('Akses CRM ditolak',403,origin);
       user = { ...user, role:currentUser[0].roles.kind || currentUser[0].role, permissions:currentUser[0].roles.permissions };
       if (!can(user, 'crm:view')) return err('Akses CRM ditolak',403,origin);
-      if (path === '/crm/health' && method === 'GET') return ok(await provider.health(), origin);
+      if (path === '/crm/health' && method === 'GET') {
+        const health = await provider.health();
+        if (user.role === 'admin' && can(user,'crm:campaign_approve'))
+          health.pilot = { provider:'kirimi_qr', ready:kirimiPilotReady(env), recipient:kirimiPilotReady(env) ? env.CRM_KIRIMI_TEST_RECIPIENT : null };
+        return ok(health, origin);
+      }
       if (path === '/crm/session' && method === 'GET') return ok({ user: { id: user.userId, name: user.nama || user.email, role: user.role, permissions: user.permissions || [] } }, origin);
+      if (path === '/crm/pilot/send' && method === 'POST') {
+        if (user.role !== 'admin' || !can(user,'crm:campaign_approve')) return err('Hanya admin CRM dapat mengirim pesan uji',403,origin);
+        if (!kirimiPilotReady(env)) return err('Pilot Kirimi belum siap',503,origin);
+        const body = await read(request);
+        const message = typeof body?.message === 'string' ? body.message.trim() : '';
+        if (!message || message.length > 1000) return err('Pesan uji wajib 1–1000 karakter',422,origin);
+        await audit(env,user,'kirimi_pilot_send_attempt','channel',null,{ recipient:env.CRM_KIRIMI_TEST_RECIPIENT });
+        try {
+          const result = await sendKirimiPilotMessage(env,message);
+          await audit(env,user,'kirimi_pilot_send_accepted','channel',null,{ provider_message_id:result.provider_message_id }).catch(() => {});
+          return ok(result,origin);
+        } catch {
+          return err('Kirimi menolak pesan uji atau hasilnya belum pasti. Periksa dashboard sebelum mencoba lagi.',502,origin);
+        }
+      }
       if (path === '/crm/users' && method === 'GET') {
         const rows = await api(env,'/app_users?select=id,nama,active,roles(kind)&active=eq.true&order=nama.asc');
         return ok(rows.filter(r => r.roles?.kind === 'cs' || r.id === user.userId).map(r => ({ id:r.id,nama:r.nama })),origin);

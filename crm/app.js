@@ -2,7 +2,7 @@
   'use strict';
   const API = ['localhost','127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://api.lacosindonesia.com';
   const $ = (id) => document.getElementById(id);
-  const state = { user:null, page:'inbox', conversations:[], opportunities:[], campaigns:[], templates:[], contacts:[], users:[], selectedConversation:null };
+  const state = { user:null, health:null, page:'inbox', conversations:[], opportunities:[], campaigns:[], templates:[], contacts:[], users:[], selectedConversation:null };
   const names = { inbox:'Inbox',pipeline:'Pipeline',campaign:'Campaign',contacts:'Kontak' };
   const stages = { prospect:'Prospek',quote:'Penawaran',negotiation:'Negosiasi',deal:'Deal',lost:'Gagal' };
   const campaignStatuses = { draft:'Draft',pending_approval:'Menunggu persetujuan',approved:'Disetujui',scheduled:'Terjadwal',sending:'Mengirim',completed:'Selesai',cancelled:'Dibatalkan',blocked:'Terblokir' };
@@ -115,6 +115,15 @@
   function labelDialog(id,current) { const f=field('Label, pisahkan dengan koma','text',current.join(', '));const box=ce('div');box.append(f.wrap);dialog('Label percakapan',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/conversations/${id}`,{labels:f.input.value.split(',').map(x=>x.trim()).filter(Boolean)});closeDialog();await loadInbox();await openConversation(id);notice('Label diperbarui');}),'primary')]); }
   function attachmentDialog(id) { const f=field('PDF, gambar, atau teks hingga 10 MB','file'); const box=ce('div'); box.append(f.wrap); dialog('Lampiran privat',box,[button('Batal',closeDialog),button('Unggah',()=>action(async()=>{ const file=f.input.files?.[0]; if(!file) throw new Error('Pilih berkas dulu'); const form=new FormData(); form.append('file',file); await api(`/crm/conversations/${id}/attachments`,{method:'POST',body:form}); closeDialog(); await openConversation(id); notice('Lampiran tersimpan'); }),'primary')]); }
   $('conversation-search').addEventListener('input',renderInbox); $('conversation-filter').addEventListener('change',renderInbox);
+  $('pilot-send').addEventListener('click',()=>{
+    const f=field('Isi pesan uji','textarea');
+    const box=ce('div');
+    box.append(ce('p','warning',`Hanya ke nomor uji ${state.health?.pilot?.recipient}. Jalur QR Kirimi tidak resmi; cek dashboard sebelum mengulang jika respons tidak pasti.`),f.wrap);
+    dialog('Pilot Kirimi',box,[button('Batal',closeDialog),button('Kirim satu pesan',()=>action(async()=>{
+      const result=await post('/crm/pilot/send',{message:f.input.value});
+      closeDialog(); notice(`Kirimi menerima pesan uji (${result.status}). Periksa penerimaan di HP.`);
+    }),'primary')]);
+  });
 
   async function loadPipeline() { state.opportunities=await api('/crm/opportunities'); renderPipeline(); }
   function renderPipeline() {
@@ -176,7 +185,9 @@
       try { session=await api('/crm/session'); }
       catch(e) { if(e.message.includes('Unauthorized')) { await post('/auth/refresh'); session=await api('/crm/session'); } else throw e; }
       state.user=session.user; $('user-name').textContent=session.user.name||''; $('login').hidden=true;$('app').hidden=false;
-      const health=await api('/crm/health'); $('channel-badge').textContent=health.channel==='disconnected'?'WhatsApp belum terhubung':'WhatsApp terhubung';
+      const health=await api('/crm/health'); state.health=health;
+      $('channel-badge').textContent=health.channel==='disconnected'?'WhatsApp belum terhubung':'WhatsApp terhubung';
+      $('pilot-send').hidden=!health.pilot?.ready;
       await loadPage(state.page);
     } catch(e) { $('app').hidden=true;$('login').hidden=false; if(!e.message.includes('Unauthorized')) $('login-error').textContent=e.message==='Failed to fetch'?'API CRM tidak dapat dijangkau. Coba lagi nanti.':e.message; }
   }

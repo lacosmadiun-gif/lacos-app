@@ -22,3 +22,11 @@ Jalankan Worker pada `localhost:8787`, lalu layani folder `crm/` secara statis, 
 ## Rilis
 
 Urutan aman: migrasi Supabase → Worker pada domain API → penyesuaian ERP/landing → Pages CRM. Jangan mempublikasikan frontend CRM sebelum skema dan Worker yang cocok aktif. Kredensial dan webhook WhatsApp hanya boleh berada di Worker setelah provider dan nomor tervalidasi.
+
+## Pilot Kirimi QR (nomor uji saja)
+
+Jalur QR Kirimi adalah **unofficial**, terpisah dari WABA resmi. Pilot ini tidak mengaktifkan pengiriman Inbox, campaign, broadcast, maupun pengiriman ke kontak ERP. Hanya admin ERP dengan izin approval campaign CRM yang dapat mengirim **satu pesan** ke satu penerima uji yang ditentukan di Worker. Respons yang tidak pasti tidak diulang otomatis. Aktifkan hanya setelah nomor uji (bukan nomor operasional) dipasangkan lewat QR di dashboard Kirimi dan `device_id`-nya dicocokkan manual.
+
+Konfigurasi Worker (semua nilai sensitif lewat Cloudflare secrets, jangan masuk repo): `CRM_KIRIMI_USER_CODE`, `CRM_KIRIMI_SECRET`, `CRM_KIRIMI_DEVICE_ID`, `CRM_KIRIMI_TEST_SENDER`, `CRM_KIRIMI_TEST_RECIPIENT`, `CRM_WHATSAPP_PRODUCTION_NUMBER`, lalu `CRM_KIRIMI_PILOT_ENABLED=true` terakhir. Ketiga nomor memakai format `62...`; sender dan recipient harus berbeda satu sama lain dan dari nomor operasional. Flag mati secara default. Endpoint Kirimi terdokumentasi di [kirimi.id/docs](https://kirimi.id/docs).
+
+Isi kolom **Webhook URL** di Kirimi dengan `https://api.lacosindonesia.com/crm/kirimi-webhook/<token>`, dengan `CRM_KIRIMI_WEBHOOK_PATH_TOKEN` acak minimal 32 karakter. **Webhook Masuk** Kirimi (`/wb/...`) adalah arah sebaliknya dan tidak dipakai CRM; jika URL itu pernah dibagikan, buat ulang. Dokumentasi publik Kirimi belum menyebut signature callback; token path ini adalah kredensial dan tidak boleh masuk log, tiket, atau repo. Semua payload masuk arsip R2 privat. Hanya event `message` teks dengan `deviceId` persis perangkat uji, `from` persis penerima uji, `isFromGroup=false`, `isFromMe=false`, `messageType=text`, `mediaUrl=''`, serta `msgId` valid yang juga masuk Inbox. `msgId` menjadi kunci deduplikasi. Event lain tetap diarsipkan, tidak membuat percakapan. Ini didasarkan pada **contoh payload**, belum dikonfirmasi oleh pengiriman nyata dari nomor uji; cocokkan hasilnya sebelum mengandalkan Inbox. Jangan menyalin payload pelanggan ke log atau tiket.
