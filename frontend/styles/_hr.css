@@ -30,7 +30,7 @@
 }
 
 .hr-kpi-lbl {
-  font-size: var(--fs-9-5);
+  font-size: var(--fs-10);
   font-weight: 700;
   color: var(--text3);
   text-transform: uppercase;
@@ -94,7 +94,7 @@
   background: var(--accent);
   color: #fff;
   font-family: var(--mono);
-  font-size: var(--fs-9-5);
+  font-size: var(--fs-10);
   font-weight: 700;
   line-height: 1;
 }
@@ -130,7 +130,7 @@
 
 .hr-chips .keu-fchip .bl-fchip-n {
   font-family: var(--mono);
-  font-size: var(--fs-9-5);
+  font-size: var(--fs-10);
   color: var(--text3);
   background: var(--card2);
   padding: 1px var(--space-6);
@@ -370,7 +370,7 @@
 }
 
 .hr-slip-col-title {
-  font-size: var(--fs-9-5);
+  font-size: var(--fs-10);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .5px;
@@ -445,7 +445,7 @@
 }
 
 .hr-loan-bar-txt {
-  font-size: var(--fs-9-5);
+  font-size: var(--fs-10);
   color: var(--text3);
   display: flex;
   justify-content: space-between;

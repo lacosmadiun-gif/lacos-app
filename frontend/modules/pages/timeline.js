@@ -839,7 +839,7 @@
                 <div class="tl-cal-row-info" style="cursor:pointer" onclick="openOrdFromTimeline('${o.id}')">
                   <div style="font-size:11px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.nomor_order)}</div>
                   <div style="font-size:10px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama||'—')}</div>
-                  <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;color:${sm.color};background:${sm.bg};margin-top:1px;display:inline-block">${sm.label}</span>
+                  <span style="font-size:10px;font-weight:700;padding:1px 5px;border-radius:8px;color:${sm.color};background:${sm.bg};margin-top:1px;display:inline-block">${sm.label}</span>
                 </div>
                 <div class="tl-cal-row-track" style="width:${DAYS * DAY_W}px">${barHtml}</div>
               </div>`;

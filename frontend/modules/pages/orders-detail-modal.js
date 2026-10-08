@@ -532,7 +532,7 @@
                 const saveSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>`;
                 return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid}">
                   <span style="display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden">
-                    <span style="font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
+                    <span style="font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1">${esc(it.nama)}<span style="font-size:10px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
                     <button class="btn-icon" style="flex-shrink:0;width:18px;height:18px;color:var(--text3);font-size:15px;line-height:1" onclick="cancelEditOrdItem()" title="Batal">×</button>
                   </span>
                   ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span class="u-t11 u-text3 u-tc">—</span><span class="u-t11 u-text3 u-tc">—</span>`) : ''}
@@ -556,15 +556,15 @@
               const _isJasa = _itProd?.is_service === true;
               const _jasaSvcType = _itProd?.service_type || null;
               const _jasaBadge = _isJasa
-                ? `<span style="font-size:9px;background:${_jasaSvcType === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${_jasaSvcType === 'vendor' ? 'var(--info)' : 'var(--success)'};padding:1px 5px;border-radius:3px;margin-left:4px;font-weight:600">${_jasaSvcType === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>`
+                ? `<span style="font-size:10px;background:${_jasaSvcType === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${_jasaSvcType === 'vendor' ? 'var(--info)' : 'var(--success)'};padding:1px 5px;border-radius:3px;margin-left:4px;font-weight:600">${_jasaSvcType === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>`
                 : '';
               return `<div class="od-item-row" style="grid-template-columns:${grid}">
-                <span style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
+                <span style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:10px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
                 ${_hasDim ? `<span class="u-tc u-t11">${itDim ? it.panjang : '—'}</span><span class="u-tc u-t11">${itDim ? it.lebar : '—'}</span>` : ''}
                 <span class="u-tc">${qtyVal}</span>
                 <span class="u-tc u-t10 u-text3">${esc(unitVal)}</span>
                 ${showFinanceValues ? `<span class="u-tr u-fw600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
-                ${showFinanceValues && _showFinanceInfo ? `<span class="u-tr u-t11 u-text3">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
+                ${showFinanceValues && _showFinanceInfo ? `<span class="u-tr u-t11 u-text3">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:10px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
                 <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdItems ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
               </div>`;
             }).join('');

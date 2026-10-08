@@ -613,7 +613,7 @@
                 <div class="u-f1 u-min0">
                   <div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px">
                     <span>${esc(u.nama || '—')}</span>
-                    ${isMe ? '<span style="font-size:9px;padding:1px 5px;border-radius:4px;background:var(--accent-dim);color:var(--accent);font-weight:700">YOU</span>' : ''}
+                    ${isMe ? '<span style="font-size:10px;padding:1px 5px;border-radius:4px;background:var(--accent-dim);color:var(--accent);font-weight:700">YOU</span>' : ''}
                   </div>
                   <div style="font-size:11px;color:var(--text3);margin-top:2px;display:flex;align-items:center;gap:6px">
                     <span class="u-ellipsis">${esc(u.email || '—')}</span>
@@ -661,7 +661,7 @@
               return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
                 <div style="display:flex;align-items:center;gap:8px">
                   <span style="font-size:13px;font-weight:600;color:var(--text)">${esc(r.nama)}</span>
-                  ${r.is_system ? '<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:var(--card2);color:var(--text3);border:1px solid var(--border);font-weight:700">SYSTEM</span>' : ''}
+                  ${r.is_system ? '<span style="font-size:10px;padding:1px 6px;border-radius:4px;background:var(--card2);color:var(--text3);border:1px solid var(--border);font-weight:700">SYSTEM</span>' : ''}
                 </div>
                 <button class="btn btn-ghost btn-xs" onclick="openEditRole('${r.id}')" style="display:inline-flex;align-items:center;gap:4px">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>

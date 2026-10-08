@@ -23,7 +23,7 @@
                 style="position:relative;background:var(--card2);border-radius: var(--r-sm);padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:120px;height:80px;border:1px solid var(--border);cursor:pointer;gap:6px;transition:border-color .15s"
                 onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
                 <img src="${esc(f.url)}" alt="" style="max-width:100px;max-height:44px;object-fit:contain">
-                <div style="font-size:9px;color:var(--text3);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:108px">${esc(f.nama || '— belum diisi —')}</div>
+                <div style="font-size:10px;color:var(--text3);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:108px">${esc(f.nama || '— belum diisi —')}</div>
               </div>`).join('');
           }
 

@@ -84,16 +84,16 @@
                   return `<div class="card u-pointer" onclick="openProdDetail('${p.id}')">
         <div style="font-size:13px;font-weight:700;line-height:1.4;margin-bottom:4px">${esc(p.nama)}</div>
         <div style="display:flex;gap:5px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
-          ${p.kategori ? `<span style="font-size:9.5px;font-weight:600;color:var(--text3);background:var(--card2);padding:2px 7px;border-radius:10px">${esc(p.kategori)}</span>` : ''}
+          ${p.kategori ? `<span style="font-size:10px;font-weight:600;color:var(--text3);background:var(--card2);padding:2px 7px;border-radius:10px">${esc(p.kategori)}</span>` : ''}
           <span style="font-size:10.5px;color:var(--text3)">${dim} · ${(p.items || []).filter(r => r.nama).length} bahan · ${tgl}</span>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
           <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
-            <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">HPP</div>
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">HPP</div>
             <div style="font-size:14px;font-weight:800">${idr(p.hpp)}</div>
           </div>
           <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
-            <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Harga Jual</div>
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Harga Jual</div>
             <div style="font-size:14px;font-weight:800;color:var(--accent2)">${idr(p.harga_jual)}</div>
           </div>
         </div>
@@ -1008,29 +1008,29 @@
     ${p.kategori ? `<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);background:var(--card2);padding:3px 8px;border-radius:20px">${esc(p.kategori)}</span>${p.diskon ? `<span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span>` : ''}</div>` : p.diskon ? `<div style="margin-bottom:10px"><span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span></div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px">
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Dimensi</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Dimensi</div>
         <div style="font-size:14px;font-weight:700">${dim}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">HPP</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">HPP</div>
         <div style="font-size:15px;font-weight:800">${idr(p.hpp)}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Harga Jual</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Harga Jual</div>
         <div style="font-size:15px;font-weight:800;color:var(--accent2)">${idr(p.harga_jual)}</div>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Shop</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Shop</div>
         <div style="font-size:12px;font-weight:600;color:${p.shop_enabled ? 'var(--success)' : 'var(--text3)'}">${p.shop_enabled ? 'Tampil' : 'Tersembunyi'}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Simulator</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Simulator</div>
         <div style="font-size:12px;font-weight:600;color:${p.public_enabled ? 'var(--success)' : 'var(--text3)'}">${p.public_enabled ? 'Aktif' : 'Nonaktif'}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Diskon</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Diskon</div>
         <div style="font-size:12px;font-weight:600;color:${p.diskon ? 'var(--accent2)' : 'var(--text3)'}">${p.diskon ? p.diskon + '%' : '—'}</div>
       </div>
     </div>
@@ -1165,11 +1165,11 @@
     <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px;margin-bottom:14px">
       <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px">
         <div>
-          <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">HPP (otomatis)</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">HPP (otomatis)</div>
           <div class="u-t13 u-fw700" id="prod-edit-hpp-display" data-hpp="${p.hpp || 0}">${idr(p.hpp)}</div>
         </div>
         <div>
-          <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Margin</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Margin</div>
           <div class="u-t13 u-fw700 u-accent2" id="prod-edit-margin-display">${p.harga_jual > p.hpp ? ((p.harga_jual - p.hpp) / p.harga_jual * 100).toFixed(1) + '%' : '—'}</div>
         </div>
       </div>

@@ -76,7 +76,7 @@
               return;
             }
             const jenisOpts = calcCfgByType('neonbox').map((c) => ({ val: c.id, label: c.nama }));
-            const headHtml = `<div style="display:grid;grid-template-columns:${NB_ROW_COLS};gap:8px;padding:0 0 8px;border-bottom:1px solid var(--border);color:var(--text3);font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
+            const headHtml = `<div style="display:grid;grid-template-columns:${NB_ROW_COLS};gap:8px;padding:0 0 8px;border-bottom:1px solid var(--border);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
       <span>Panjang</span><span>Lebar</span><span>Jenis Finishing</span><span>Qty</span><span style="text-align:right">Harga Jual</span><span></span>
     </div>`;
             const rowsHtml = nbRows.map((r) => {

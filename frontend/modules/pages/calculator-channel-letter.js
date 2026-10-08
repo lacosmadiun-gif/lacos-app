@@ -94,7 +94,7 @@
               return;
             }
             const jenisOpts = calcCfgByType('channel_letter').map((c) => ({ val: c.id, label: c.nama }));
-            const headHtml = `<div style="display:grid;grid-template-columns:${CL_ROW_COLS};gap:8px;padding:0 0 8px;border-bottom:1px solid var(--border);color:var(--text3);font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
+            const headHtml = `<div style="display:grid;grid-template-columns:${CL_ROW_COLS};gap:8px;padding:0 0 8px;border-bottom:1px solid var(--border);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
       <span>Teks</span><span>Tinggi</span><span>Jenis Huruf</span><span>Qty</span><span style="text-align:right">Harga Jual</span><span></span>
     </div>`;
             const rowsHtml = clRows.map((r) => {

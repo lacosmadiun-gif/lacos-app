@@ -160,9 +160,9 @@
          cth --fs-10-5 = 10.5px). Cuma nilai dengan reuse tinggi (>=8x) yang ditoken;
          nilai langka (hero number, KPI besar, dll) sengaja tetap literal. Exact-value
          preservation — TIDAK menyatukan 10px dgn 10.5px meski cuma beda setengah pixel,
-         karena itu keputusan hierarki visual, bukan hal teknis yang aman diputuskan sendiri. */
-      --fs-9: 9px;
-      --fs-9-5: 9.5px;
+         karena itu keputusan hierarki visual, bukan hal teknis yang aman diputuskan sendiri.
+         Lantai 10px (GAP G12): --fs-9 / --fs-9-5 dihapus, 29 pemakaiannya kini --fs-10 —
+         semuanya teks yang dibaca (label, badge, hitungan), bukan penanda. */
       --fs-10: 10px;
       --fs-10-5: 10.5px;
       --fs-11: 11px;

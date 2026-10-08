@@ -238,9 +238,9 @@
               const poNomor = p.nomor_purchase || '-';
               const poArg = esc(JSON.stringify(poNomor));
               const tipeBadge = p.tipe === 'cash'
-                ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
-                : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
-              const katBadge = `<span class="badge" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
+                ? `<span class="badge peng-tipe-cash" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
+                : `<span class="badge peng-tipe-kredit" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
+              const katBadge = `<span class="badge" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
               return `<tr class="u-pointer" onclick="openPODetail('${p.id}')">
           <td class="u-t10 u-text3 u-tc">${i + 1}</td>
           <td class="u-fw700 u-accent u-nowrap u-t11">${esc(poNomor)}</td>
@@ -251,7 +251,7 @@
           </td>
           <td>${tipeBadge}</td>
           <td class="tdr">${total}</td>
-          <td><span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
+          <td><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
           <td class="u-text3 u-nowrap">${tgl}</td>
           <td class="u-tc">
             <div style="display:flex;gap:4px;align-items:center;justify-content:center">
@@ -270,13 +270,13 @@
               const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : '-';
               const poNomor = p.nomor_purchase || '-';
               const tipeBadge = p.tipe === 'cash'
-                ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
-                : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
-              const katBadge = `<span class="badge" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
+                ? `<span class="badge peng-tipe-cash" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
+                : `<span class="badge peng-tipe-kredit" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
+              const katBadge = `<span class="badge" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
               return `<div class="mcard" style="--mcard-accent:${st.color}" onclick="openPODetail('${p.id}')">
                 <div class="mcard-row1">
                   <div class="mcard-cust">${esc(sup)}<span class="mcard-ono">${esc(poNomor)}</span></div>
-                  <span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span>
+                  <span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span>
                 </div>
                 <div class="mcard-kv"><span class="k">Kategori</span><span class="v">${katBadge}</span></div>
                 <div class="mcard-kv"><span class="k">Tipe</span><span class="v">${tipeBadge}</span></div>

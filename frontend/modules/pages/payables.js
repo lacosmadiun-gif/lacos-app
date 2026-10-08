@@ -158,7 +158,7 @@
               <div class="peng-pay-bar"><div class="peng-pay-fill" style="width:${pct}%;background:${barFill}"></div></div>
             </div>
           </td>
-          <td><span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
+          <td><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
           <td class="u-tc">${bayarBtn}</td>
         </tr>`;
             }).join('')}</tbody></table></div>`;

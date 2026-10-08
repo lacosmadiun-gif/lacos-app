@@ -283,7 +283,7 @@
             <td class="tdr">${idr(r.harga)}</td>
             <td style="text-align:center">
               ${r.is_default
-                ? '<span class="tag" style="font-size:9px;padding:2px 7px;background:rgba(34,197,94,.15);color:var(--success)">Default</span>'
+                ? '<span class="tag" style="font-size:10px;padding:2px 7px;background:rgba(34,197,94,.15);color:var(--success)">Default</span>'
                 : `<button class="btn-ghost" style="font-size:11px;padding:2px 8px" onclick="setDefaultSupplierPrice('${r.id}')">Jadikan Default</button>`}
             </td>
             <td style="text-align:right">

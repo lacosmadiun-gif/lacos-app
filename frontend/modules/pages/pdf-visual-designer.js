@@ -853,7 +853,7 @@
             } else if (el.type === 'image') {
               inner = el.src ? `<img src="${el.src}" style="width:100%;height:100%;object-fit:contain;">` : `<div style="width:100%;height:100%;background:#eee;display:flex;align-items:center;justify-content:center;font-size:10px;color:#aaa;">Gambar</div>`;
             } else if (el.type === 'qr') {
-              inner = `<div style="width:100%;height:100%;background:#eee;border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:9px;color:#aaa;">QR</div>`;
+              inner = `<div style="width:100%;height:100%;background:#eee;border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:10px;color:#aaa;">QR</div>`;
             }
             const lockBadge = isLocked ? `<div style="position:absolute;top:1px;right:2px;font-size:7px;color:#aaa;pointer-events:none;line-height:1;">kunci</div>` : '';
             return `<div id="dse-${el.id}" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;box-sizing:border-box;overflow:visible;outline:${outl};cursor:${cursor};z-index:5;" onmousedown="_dsElMdown('${el.id}','${bandId}',event)">${inner}${lockBadge}</div>`;

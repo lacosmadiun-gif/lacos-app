@@ -237,7 +237,7 @@
 
 .att-chips .keu-fchip .bl-fchip-n {
   font-family: var(--mono);
-  font-size: var(--fs-9-5);
+  font-size: var(--fs-10);
   color: var(--text3);
   background: var(--card2);
   padding: 1px var(--space-6);

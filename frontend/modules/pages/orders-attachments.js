@@ -33,7 +33,7 @@
                 <div class="ord-att-meta">
                   <div style="display:flex;align-items:center;gap:4px">
                     <span style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</span>
-                    ${isCover ? `<span style="font-size:9px;font-weight:700;color:var(--info);background:var(--info-dim);border-radius:3px;padding:1px 5px;flex-shrink:0;white-space:nowrap">Cover</span>` : ''}
+                    ${isCover ? `<span style="font-size:10px;font-weight:700;color:var(--info);background:var(--info-dim);border-radius:3px;padding:1px 5px;flex-shrink:0;white-space:nowrap">Cover</span>` : ''}
                   </div>
                   <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
                 </div>

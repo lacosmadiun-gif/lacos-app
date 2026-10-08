@@ -184,8 +184,8 @@
                 stokColor = isNeg ? '#ef4444' : isLow ? 'var(--danger-soft)' : m.sq === 0 ? 'var(--text3)' : 'var(--text)';
               }
               const tags = [];
-              if (!isJasa && m.sq != null && m.sq < 0) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(239,68,68,.18);color:#ef4444;font-weight:700">Minus</span>`);
-              else if (isLow) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
+              if (!isJasa && m.sq != null && m.sq < 0) tags.push(`<span class="tag" style="font-size:10px;padding:1px 6px;background:rgba(239,68,68,.18);color:#ef4444;font-weight:700">Minus</span>`);
+              else if (isLow) tags.push(`<span class="tag" style="font-size:10px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
               if (ageBadge) tags.push(ageBadge);
               const nameHtml = dbSrch ? hl(m.n, dbSrch) : esc(m.n);
               return `<div class="mcard" onclick="openCtx(event,${idx},'mat')">
@@ -219,7 +219,7 @@
                 : '';
               const subRow = expandable(m)
                 ? `<tr id="${rid}" style="display:none;background:var(--card2)"><td></td><td colspan="8" style="padding:7px 10px 9px;font-size:11px;color:var(--text3);line-height:1.9">
-                    ${supHtml ? `<div><span style="color:var(--text2);font-weight:700;text-transform:uppercase;font-size:9.5px;letter-spacing:.4px">Harga Supplier</span> &nbsp; ${supHtml}</div>` : ''}
+                    ${supHtml ? `<div><span style="color:var(--text2);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.4px">Harga Supplier</span> &nbsp; ${supHtml}</div>` : ''}
                     ${konvHtml ? `<div>${konvHtml}</div>` : ''}
                   </td></tr>`
                 : '';
@@ -239,8 +239,8 @@
                 const isNeg = m.sq != null && m.sq < 0;
                 const qtyColor = isNeg ? '#ef4444' : isLow ? 'var(--danger-soft)' : m.sq === 0 ? 'var(--text3)' : 'var(--text)';
                 const tags = [];
-                if (isNeg) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(239,68,68,.18);color:#ef4444;font-weight:700">Minus</span>`);
-                else if (isLow) tags.push(`<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
+                if (isNeg) tags.push(`<span class="tag" style="font-size:10px;padding:1px 6px;background:rgba(239,68,68,.18);color:#ef4444;font-weight:700">Minus</span>`);
+                else if (isLow) tags.push(`<span class="tag" style="font-size:10px;padding:1px 6px;background:rgba(248,113,113,.12);color:var(--danger-soft)">LOW</span>`);
                 if (ageBadge) tags.push(ageBadge);
                 stokCell = `<td class="tdr">
                   <div style="display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px">
@@ -292,9 +292,9 @@
             const daysOld = Math.floor((Date.now() - new Date(ref)) / (1000 * 60 * 60 * 24));
             const highStok = material.sm && material.sq > material.sm * 1.5;
             if (daysOld > 365) {
-              return `<span class="tag" style="font-size:9px;padding:1px 6px;background:rgba(239,68,68,.15);color:#ef4444" title="Tidak ada pergerakan stok (${daysOld} hari)">Lama</span>`;
+              return `<span class="tag" style="font-size:10px;padding:1px 6px;background:rgba(239,68,68,.15);color:#ef4444" title="Tidak ada pergerakan stok (${daysOld} hari)">Lama</span>`;
             } else if (daysOld > 180 || highStok) {
-              return `<span class="tag" style="font-size:9px;padding:1px 6px;background:var(--warning-dim);color:var(--warning)" title="Perlu perhatian">Tua</span>`;
+              return `<span class="tag" style="font-size:10px;padding:1px 6px;background:var(--warning-dim);color:var(--warning)" title="Perlu perhatian">Tua</span>`;
             }
             return '';
           }
