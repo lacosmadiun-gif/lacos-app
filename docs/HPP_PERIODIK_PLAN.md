@@ -17,6 +17,13 @@
 >
 > **Urutan rilis:** migrasi `20261008160000` → Worker → frontend. Worker baru tahan kalau
 > migrasinya belum ada (fitur opname gagal, sisanya jalan), tapi jangan dibalik.
+> - **Migrasi `20261008160000` SUDAH di produksi** (2026-10-08 16:48 UTC), ikut
+>   `20261008140500_keuangan_hapus_policy_mati` (16:46 UTC). Keduanya dijalankan manual di
+>   SQL Editor — alat MCP Supabase menahan `DROP POLICY`/blok `DO` sampai dikonfirmasi — lalu
+>   dicatat ke `supabase_migrations.schema_migrations` (kolom `statements` berisi rujukan ke
+>   file, bukan salinan SQL). Diverifikasi: tabel + RLS tanpa hak anon/authenticated, 4 fungsi
+>   hanya `service_role`, `source_type` memuat `stock_count`, `hpp_method='perpetual'`, log
+>   Postgres tanpa error. Tinggal Worker + frontend (merge PR).
 >
 > **Bug lain yang ketemu saat implementasi (belum diperbaiki):**
 > - Void penerimaan barang (GR) memasang `status='voided'`, padahal `goods_receipts_status_check`
