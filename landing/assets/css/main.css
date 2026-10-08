@@ -13,7 +13,7 @@ button:active, .btn:active, a:active, .portfolio-card:active, .media-card:active
 }
 
 :root {
-  --red: #cd232c;
+  --red: #c02428;
   --bg-base: #070707;
   --bg-panel: #121212;
   --bg-panel-2: #1a1a1a;
@@ -219,10 +219,10 @@ section { padding: 100px 0; }
 }
 .hero-content { position: relative; z-index: 2; max-width: 800px; }
 .hero-tag {
-  display: inline-block; padding: 6px 14px; background: rgba(205,35,44,0.15);
+  display: inline-block; padding: 6px 14px; background: rgba(192,36,40,0.15);
   color: var(--red); font-weight: 700; font-size: 12px; letter-spacing: 2px;
   text-transform: uppercase; margin-bottom: 24px;
-  border: 1px solid rgba(205,35,44,0.3); border-radius: 4px;
+  border: 1px solid rgba(192,36,40,0.3); border-radius: 4px;
 }
 .hero-content h1 { font-size: clamp(50px, calc(8vw - 10px), 120px); letter-spacing: 0; margin-bottom: 20px; line-height: 0.94; }
 .hero-content p { font-size: clamp(16px, 2vw, 20px); color: var(--gray-light); margin-bottom: 40px; font-weight: 400; line-height: 1.8; max-width: 600px; }
@@ -248,10 +248,10 @@ section { padding: 100px 0; }
    SIMULATOR & UPLOAD
    ========================================================================== */
 @keyframes simPulse {
-  0%   { box-shadow: 0 0 0 0 rgba(205,35,44,0); border-color: var(--border); }
-  30%  { box-shadow: 0 0 0 8px rgba(205,35,44,0.25); border-color: var(--red); }
-  70%  { box-shadow: 0 0 0 4px rgba(205,35,44,0.1); border-color: var(--red); }
-  100% { box-shadow: 0 0 0 0 rgba(205,35,44,0); border-color: var(--border); }
+  0%   { box-shadow: 0 0 0 0 rgba(192,36,40,0); border-color: var(--border); }
+  30%  { box-shadow: 0 0 0 8px rgba(192,36,40,0.25); border-color: var(--red); }
+  70%  { box-shadow: 0 0 0 4px rgba(192,36,40,0.1); border-color: var(--red); }
+  100% { box-shadow: 0 0 0 0 rgba(192,36,40,0); border-color: var(--border); }
 }
 .sim-highlight { animation: simPulse 1.2s ease-out forwards; }
 
@@ -305,7 +305,7 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
   padding: 14px; border-radius: 8px; cursor: pointer; transition: 0.2s; text-align: left;
 }
 .template-card:hover { border-color: var(--white); background: rgba(255,255,255,0.05); }
-.template-card.active { background: var(--red); border-color: var(--red); box-shadow: 0 0 12px 4px rgba(205,35,44,.35); }
+.template-card.active { background: var(--red); border-color: var(--red); box-shadow: 0 0 12px 4px rgba(192,36,40,.35); }
 .template-card.active h4 { color: #fff; }
 .template-card h4 { font-size: 13px; margin: 0; font-family: var(--font-main); text-transform: none; color: var(--gray-light); line-height: 1.3; }
 .template-card p { font-size: 12px; color: var(--gray-muted); margin-top: 4px; }
@@ -780,7 +780,7 @@ input[type=number] { -webkit-appearance: textfield; -moz-appearance: textfield; 
 .neon-logo-preview { background:#080808; border-radius:12px; margin:10px 0; min-height:90px; display:flex; align-items:center; justify-content:center; position:relative; overflow:visible; padding:20px; }
 .neon-logo-preview img, .neon-logo-preview svg { max-width:100%; max-height:160px; object-fit:contain; }
 .neon-est-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(255,160,0,.12); border:1px solid rgba(255,160,0,.3); border-radius:20px; padding:3px 10px; font-size:11px; color:#ffa000; font-weight:600; margin-top:6px; }
-.neon-calc-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(205,35,44,.12); border:1px solid rgba(205,35,44,.3); border-radius:20px; padding:3px 12px; font-size:12px; color:var(--red); font-weight:600; margin-top:6px; }
+.neon-calc-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(192,36,40,.12); border:1px solid rgba(192,36,40,.3); border-radius:20px; padding:3px 12px; font-size:12px; color:var(--red); font-weight:600; margin-top:6px; }
 
 /* ==========================================================================
    LAYANAN (SERVICE PAGES)

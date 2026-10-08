@@ -1,12 +1,12 @@
 # Artikel — jangan di-cache, selalu fresh
+# (X-Robots-Tag sengaja tidak di sini: diatur functions/[[catchall]].js per host —
+#  aturan di file ini menimpa header Function, sehingga preview ikut ter-index.)
 /media/*
   Cache-Control: no-store
-  X-Robots-Tag: index, follow
 
 # Portfolio
 /portfolio
   Cache-Control: no-store
-  X-Robots-Tag: index, follow
 
 # Static assets — 1 hari cache (tanpa hash di filename, immutable tidak aman)
 /*.js

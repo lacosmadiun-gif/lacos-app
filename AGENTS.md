@@ -13,7 +13,7 @@ Before changing code, read these root files in this order:
 
 If a task touches a specific area, also read the matching memory file:
 
-- `landing/`: `memory/landing_seo_indexing.md`
+- `landing/`: `memory/landing_v2_redesign.md`, `memory/landing_seo_indexing.md`
 - `frontend/`: `frontend/modules/README.md`, `memory/project_frontend_architecture.md`
 - `crm/`: `crm/README.md`, `memory/project_crm.md`
 - `cms/`: `cms/README.md`, `memory/project_cms.md`, `docs/CMS_SPLIT_PLAN.md`
