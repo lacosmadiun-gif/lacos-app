@@ -81,3 +81,15 @@ jobs:
       - name: Versi aset bootstrap
         working-directory: frontend
         run: node tools/asset-version.js
+
+      # ── Penjaga 4: uji asap UI ERP tetap bisa dijalankan ──
+      #
+      # tools/check-erp.mjs butuh Playwright + Chromium, jadi tidak dijalankan
+      # penuh di sini. Yang dijaga: skripnya tidak rusak sintaks dan fixture-nya
+      # JSON valid — supaya siapa pun yang menjalankannya lokal tidak menemukan
+      # alatnya sudah lapuk.
+      - name: Harness UI ERP utuh
+        working-directory: frontend
+        run: |
+          for f in tools/erp-harness.mjs tools/check-erp.mjs tools/erp-style-dump.mjs; do node --check "$f"; done
+          for f in tools/fixtures/*.json; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || { echo "::error file=frontend/$f::JSON tidak valid"; exit 1; }; done

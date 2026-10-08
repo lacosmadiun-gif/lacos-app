@@ -486,6 +486,27 @@ tidak ada. Salin format dari fungsi yang merendernya.
 order, tabel laporan, kartu timeline) TIDAK tercakup — untuk itu buktikan
 langsung di browser, bandingkan computed style versi lama vs baru.
 
+## Uji asap UI ERP — `frontend/tools/check-erp.mjs`
+
+```bash
+PW=$(npm root -g)/playwright node frontend/tools/check-erp.mjs [folder-screenshot]
+```
+
+ERP utuh (login, 18 halaman × 390/1440 × dua tema, order + penjaga nomor WA,
+laporan keuangan, produk, gerbang izin HR) dengan SELURUH `api.lacosindonesia.com`
+dicegat fixture. `frontend/` disajikan dari disk di `https://erp.test`; Supabase
+diputus; request ke host selain CDN pustaka = error. Jam browser dikunci ke
+2026-10-08 supaya "bulan ini" dan tenggat order tidak bergeser per hari.
+Padanannya di app lain: `crm/tools/check-crm.mjs`, `cms/tools/check-cms.cjs`.
+
+Inilah tempat menjalankan perekam computed style untuk markup yang dirender JS
+(yang tidak tercakup `css-regression.html`). Fixture keuangan & produk di
+`frontend/tools/fixtures/erp-finance.json` — sintetis, dan BUKAN tulisan tangan:
+`node --no-warnings scripts/gen-erp-fixtures.mjs` (Node ≥ 22.6) menjalankan
+`worker/modules/finance/handler.ts` yang asli di atas buku besar sintetis
+berimbang (Jun–Okt 2026) dengan emulator PostgREST di memori. Kalau bentuk
+respons Worker berubah, jalankan ulang generator itu, lalu `check-erp.mjs`.
+
 ## Ratchet utang CSS
 
 ```bash
