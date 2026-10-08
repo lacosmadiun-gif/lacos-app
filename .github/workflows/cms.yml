@@ -28,6 +28,17 @@ jobs:
           # file baru ketahuan kalau digabung.
           cat cms/app.js cms/media-utils.js cms/pages/*.js > "$RUNNER_TEMP/cms-all.js"
           node --check "$RUNNER_TEMP/cms-all.js"
+      - name: Ratchet style= inline (angkanya hanya boleh turun)
+        # Sisa 16 = display:none yang di-toggle JS (state) + nilai dinamis ${...}.
+        # Gaya baru masuk cms/styles.css bagian 4 sebagai kelas cms-*.
+        run: |
+          BATAS=16
+          n=$(cat cms/index.html cms/app.js cms/media-utils.js cms/pages/*.js | grep -o 'style="' | wc -l)
+          echo "style= inline: $n (batas $BATAS)"
+          if [ "$n" -gt "$BATAS" ]; then
+            echo "::error::style= inline bertambah ($n > $BATAS). Tulis kelas di cms/styles.css, bukan atribut style=."
+            exit 1
+          fi
 
   deploy:
     needs: gate

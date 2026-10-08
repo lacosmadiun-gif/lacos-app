@@ -26,7 +26,7 @@ async function _openHeroPicker(target, wantVideo, emptyMsg) {
   const grid = document.getElementById('media-picker-grid');
   const files = _mediaFiles.filter(f => isVideoFile(f.url) === wantVideo);
   if (!files.length) {
-    grid.innerHTML = `<div style="font-size:12px;color:var(--text3);padding:20px;text-align:center">${emptyMsg}</div>`;
+    grid.innerHTML = `<div class="cms-empty">${emptyMsg}</div>`;
   } else {
     const prev = _mediaFiles;
     _mediaFiles = files;
@@ -140,22 +140,21 @@ async function loadBrandLogos() {
     const data = await api('GET', '/brand-logos');
     _brandLogos = Array.isArray(data) ? data : [];
     rBrandLogosGrid();
-  } catch { grid.innerHTML = '<div style="font-size:12px;color:var(--text3)">Gagal memuat.</div>'; }
+  } catch { grid.innerHTML = '<div class="cms-note">Gagal memuat.</div>'; }
 }
 
 function rBrandLogosGrid() {
   const grid = document.getElementById('brand-logos-grid');
   if (!grid) return;
   if (!_brandLogos.length) {
-    grid.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px 0">Belum ada logo. Klik "+ Upload Logo" untuk menambahkan.</div>';
+    grid.innerHTML = '<div class="cms-note-8">Belum ada logo. Klik "+ Upload Logo" untuk menambahkan.</div>';
     return;
   }
   grid.innerHTML = _brandLogos.map(f => `
-    <div onclick="openBrandLogoModal('${f.id}')" title="${esc(f.nama || 'Klik untuk edit')}"
-      style="position:relative;background:var(--card2);border-radius: var(--r-sm);padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;width:120px;height:80px;border:1px solid var(--border);cursor:pointer;gap:6px;transition:border-color .15s"
+    <div onclick="openBrandLogoModal('${f.id}')" title="${esc(f.nama || 'Klik untuk edit')}" class="cms-logo-tile"
       onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
-      <img src="${esc(f.url)}" alt="" style="max-width:100px;max-height:44px;object-fit:contain">
-      <div style="font-size:9px;color:var(--text3);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:108px">${esc(f.nama || '— belum diisi —')}</div>
+      <img src="${esc(f.url)}" alt="" class="cms-logo-img">
+      <div class="cms-logo-name">${esc(f.nama || '— belum diisi —')}</div>
     </div>`).join('');
 }
 

@@ -19,7 +19,7 @@ async function loadMarked() {
 }
 
 async function loadBlog() {
-  document.getElementById('blog-list').innerHTML = '<div style="font-size:12px;color:var(--text3)">Memuat...</div>';
+  document.getElementById('blog-list').innerHTML = '<div class="cms-note">Memuat...</div>';
   document.getElementById('blog-stats').innerHTML = '';
   try {
     const data = await api('GET', '/articles');
@@ -197,7 +197,7 @@ function rBlogList() {
       <div class="bl-body">
         <div class="bl-title">${escapeHtml(a.judul || '(tanpa judul)')}</div>
         <div class="bl-meta">${meta.join('<span class="bl-sep">&middot;</span>')}</div>
-        <div class="bl-sum">${a.ringkasan ? escapeHtml(a.ringkasan) : '<span style="color:var(--text3)">Belum ada ringkasan.</span>'}</div>
+        <div class="bl-sum">${a.ringkasan ? escapeHtml(a.ringkasan) : '<span class="cms-text3">Belum ada ringkasan.</span>'}</div>
       </div>
       <div class="bl-actions">
         <button class="bl-sw${a.published ? ' on' : ''}" role="switch" aria-checked="${!!a.published}"

@@ -53,6 +53,12 @@ CSS komponen di `styles.css` bagian 2 adalah salinan aturan `frontend/assets/app
 selektornya dipakai CMS. Kalau tampilan komponen itu diubah di ERP dan CMS harus ikut, salin ulang
 aturannya — jangan menulis versi sendiri.
 
+**Jangan menulis atribut `style=` baru.** Bagian 4 `styles.css` berisi kelas `cms-*` yang
+menggantikan 129 dari 145 `style=` sisa salinan ERP — tiap kelas berisi deklarasi persis sama dengan atribut
+yang digantikannya (dibuktikan nol selisih computed style di 46 keadaan layar). Yang tetap inline
+hanya `style="display:none"` yang di-toggle JS lewat `el.style.display` (state, bukan gaya) dan
+nilai dinamis `${...}`. CI `cms.yml` menolak kalau jumlah `style="` naik dari 16.
+
 ## Uji
 
 ```sh
