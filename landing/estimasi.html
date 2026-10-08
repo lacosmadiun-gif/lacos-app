@@ -212,11 +212,11 @@
   .neon-field > label small { font-size: 13px; color: var(--ink-2); }
   .sim-form .neon-field input[type=number] { max-width: 140px; }
   .neon-font-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  @media (min-width: 600.02px) { .neon-font-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 600.02px) { .neon-font-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .neon-font-card .nfc-sample { font-size: 26px; } }
   .neon-font-card { min-width: 0; padding: 14px 8px 12px; border: 0; border-radius: 8px; background: var(--bg-grey); color: var(--ink); text-align: center; cursor: pointer; overflow: hidden; transition: background .2s, color .2s; }
   .neon-font-card:hover { background: #e7e7e7; }
   .neon-font-card.active { background: var(--ink); color: #fff; }
-  .neon-font-card .nfc-sample { display: block; margin-bottom: 6px; font-size: 26px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .neon-font-card .nfc-sample { display: block; margin-bottom: 6px; font-size: 22px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .neon-font-card .nfc-name { font-family: var(--mono); font-size: 10px; line-height: 12px; text-transform: uppercase; letter-spacing: .02em; opacity: .6; }
   .neon-logo-drop { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; margin-bottom: 10px; border: 1.5px dashed rgba(18,18,18,.2); border-radius: 8px; background: var(--bg); color: var(--ink-2); text-align: center; cursor: pointer; transition: border-color .2s, color .2s; }
   .neon-logo-drop:hover, .neon-logo-drop.dragover { border-color: var(--ink); color: var(--ink); }
@@ -250,7 +250,7 @@
   #bd-row-total { border-bottom: 0; border-top: 1.5px solid var(--ink); margin-top: -1px; font-weight: 500; }
   #bd-row-total strong { font-size: 15px; }
   #sim-error { margin-top: 14px; padding: 12px 14px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 14px; line-height: 18px; }
-  .sum-cta { display: grid; gap: 8px; margin-top: 20px; }
+  .sum-cta { display: grid; gap: 8px; margin-top: 16px; }
   .sum-cta .btn { width: 100%; }
   .sum-note { margin-top: 14px; font-size: 13px; line-height: 17px; color: var(--ink-2); }
   .sim:not([data-step="4"]) .total-price,
@@ -514,6 +514,12 @@
             <p class="sum-wait">Total dihitung di langkah 04 — Hasil.</p>
             <div id="sim-rate-hint" style="display:none;"></div>
           </div>
+          <div id="sim-error" style="display:none;"></div>
+          <div class="sum-cta">
+            <button type="button" class="btn" onclick="downloadBriefAndOrder()">Download Brief &amp; Pesan</button>
+            <button type="button" id="btn-wa-estimate" class="btn btn--ink" style="display:none;" onclick="openWaEstimate()">Chat WhatsApp Sekarang</button>
+          </div>
+          <p class="sum-note">Klik <strong>Download Brief</strong> untuk PDF ringkasan siap kirim ke workshop.</p>
           <p id="sim-disclaimer">Berdasarkan harga standar material. Harga final dikonfirmasi setelah survey &amp; konsultasi.</p>
           <div class="sum-rows">
             <div class="breakdown-row" id="bd-row-luas"><span>Luas Area</span><strong id="bd-luas">—</strong></div>
@@ -526,12 +532,6 @@
             <div id="bd-finishing-list"></div>
             <div id="bd-row-total" class="breakdown-row"><span>Total</span><strong id="bd-sub">—</strong></div>
           </div>
-          <div id="sim-error" style="display:none;"></div>
-          <div class="sum-cta">
-            <button type="button" class="btn" onclick="downloadBriefAndOrder()">Download Brief &amp; Pesan</button>
-            <button type="button" id="btn-wa-estimate" class="btn btn--ink" style="display:none;" onclick="openWaEstimate()">Chat WhatsApp Sekarang</button>
-          </div>
-          <p class="sum-note">Klik <strong>Download Brief</strong> untuk PDF ringkasan siap kirim ke workshop.</p>
         </div>
       </aside>
     </div>
@@ -2432,7 +2432,8 @@
       if (!el) return;
       const top = el.getBoundingClientRect().top;
       if (top > -8 && top < innerHeight * 0.4) return;
-      if (window.LACOS && LACOS.lenis) LACOS.lenis.scrollTo(el);
+      // target absolut: setelah langkah berganti tinggi halaman berubah dan posisi internal Lenis bisa basi
+      if (window.LACOS && LACOS.lenis) { LACOS.lenis.resize(); LACOS.lenis.scrollTo(top + scrollY); }
       else el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
 
@@ -2461,7 +2462,7 @@
       }
       document.getElementById('sum-bar-btn').addEventListener('click', () => {
         const target = document.getElementById('sim-result');
-        if (window.LACOS && LACOS.lenis) LACOS.lenis.scrollTo(target, { offset: -16 });
+        if (window.LACOS && LACOS.lenis) LACOS.lenis.scrollTo(target.getBoundingClientRect().top + scrollY - 16);
         else target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     })();
