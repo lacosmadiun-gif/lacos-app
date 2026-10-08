@@ -50,8 +50,15 @@ terbiasa dengan ERP/CRM.
 
 ## Transisi
 
-Fase 1: ERP **tidak diubah**, menu lama tetap jalan. Edit bersamaan ERP vs CMS = last-write-wins.
-Fase 2 (setelah 1–2 minggu stabil): cabut menu konten dari ERP, ganti tautan "Buka CMS".
+Fase 1 (rilis 2026-10-08): CMS live, menu lama ERP masih ada.
+Fase 2 (2026-10-08, hari yang sama atas permintaan user): halaman Portfolio, Blog & Artikel,
+Media Library (termasuk hero & logo klien) **dicabut dari ERP**. Sidebar, flyout, dan menu "Lainnya"
+mobile kini hanya punya "CMS Konten" → `go('cms')` membuka `https://cms.lacosindonesia.com/` di tab
+baru (izin `marketing`). Hash lama `#portfolio`/`#blog`/`#media` jatuh ke halaman awal biasa.
+Yang sengaja dipertahankan di ERP: `core/media-utils.js`, `pages/media.js` (hanya `_mediaFiles` +
+library finishing — dipakai foto produk & modal finishing), entri izin `portfolio/blog/media` di
+`CHILD_IMPLIES_PARENT` (masih dipakai role lama). CSS komponen lama (`.pf-*`, `.bl-*`, `.bla-*`,
+`.media-thumb*`, `.mscr-*`) masih ada di `_core.css` — menghapusnya wajib lewat harness regresi CSS.
 Fase 3: konten landing yang masih hardcoded (FAQ, ulasan, spesifikasi, Tentang, hotspot) jadi
 editable lewat tabel generik `site_sections`.
 
