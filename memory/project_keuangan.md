@@ -17,7 +17,8 @@
 - Laporan default dan summary keuangan menggunakan `/finance/sales-expenses`, bukan P&L akuntansi.
 - `BB-MAT Bahan Baku dan Material` menggabungkan biaya sumber `5-1002`, vendor `5-2004`, dan pembelian bahan baku tunai `1-1300` pada jurnal `purchase` yang memiliki mutasi kas/bank. Reversal tetap diperhitungkan.
 - Seluruh jurnal penjualan `4-1*` masuk omzet neto; pendapatan/koreksi di luar penjualan dipisahkan sebagai penyesuaian.
-- `5-1001 HPP Penjualan` dikecualikan seluruhnya. Perubahan stok, uang muka, transfer, opening balance, closing, dan pembayaran hutang tidak menjadi expenses screening.
+- `5-1001 HPP Penjualan` dari resep (`order_done`, `order_material_audit`) dikecualikan. **Sejak 2026-10-08** jurnal MANUAL ke 5-1001 dihitung sebagai BB-MAT — isinya belanja tunai nyata (cetak stiker, box, print UV; Sep 2026 Rp 698 rb) yang dulu ikut terbuang. Perubahan stok, uang muka, transfer, opening balance, closing, dan pembayaran hutang tidak menjadi expenses screening.
+- **Metode HPP periodik** (`settings.hpp_method`, docs/HPP_PERIODIK_PLAN.md): untuk jurnal bertanggal ≥ `hpp_periodic_since`, biaya bahan = seluruh 5-1001 (HPP dari opname) dan pembelian 1-1300 tidak dihitung lagi. Bulan periodik tanpa opname terposting dikembalikan di `bulanTanpaOpname` dan ditampilkan sebagai peringatan.
 - Nilai debit/kredit, jurnal historis, COA sumber, dan mekanisme stok tidak diubah. Ini laporan manajemen dengan pembelian bahan baku tunai, bukan pengganti neraca/closing/P&L akuntansi.
 - Pencarian rincian dan export Excel memakai kategori laporan yang sama; kode dan nama akun sumber tetap tersedia untuk audit.
 - Jurnal dipaginasi; kegagalan query tidak boleh berubah menjadi laporan kosong yang tampak valid.

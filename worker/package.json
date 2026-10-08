@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test:crm": "node --test tests/crm-handler.test.mjs tests/crm-migration.test.mjs tests/crm-dualhook-webhook.test.mjs tests/crm-kirimi-pilot.test.mjs tests/crm-reminders.test.mjs tests/order-phone-guard.test.mjs",
+    "test:hpp": "node --test tests/bom-cost.test.mjs tests/stock-count-migration.test.mjs tests/stock-count-handler.test.mjs tests/hpp-periodik.test.mjs && node ../scripts/test-sales-expenses.mjs",
     "test:langganan": "node --test tests/subscriptions-handler.test.mjs tests/subscriptions-migration.test.mjs",
     "test:notif": "node --test tests/notifications.test.mjs tests/notifications-migration.test.mjs",
     "predeploy": "node scripts/guard-deploy.js",

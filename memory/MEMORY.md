@@ -44,6 +44,7 @@
 - [Dashboard](project_dashboard.md) — peta widget→data source, fungsi render
 - [Sidebar Navbar](project_sidebar.md) — arsitektur flyout portal, permission integration
 - [Order Cost Model](project_order_cost_model.md) — 3 model bisnis Lacos, keputusan skip financial reporting diferensiasi
+- [Rencana HPP Periodik](../docs/HPP_PERIODIK_PLAN.md) — RANCANGAN (belum dikerjakan): biaya bahan dari opname bulanan, HPP resep jadi anggaran; memuat bug B1 (lookup BOM `mat_id` → jasa masuk HPP) dan B2 (`order_material_audit` hilang dari constraint)
 - [PDF Visual Designer](project_pdf_designer.md) — cara tambah variabel, custom fonts, batasan produksi; perlu refresh untuk nota/SPH/SPK terbaru
 - [User Manager Permission Plan](project_user_manager_permission_plan.md) — desain RBAC target (pending implementasi)
 

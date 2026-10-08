@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261008-notif-bell">
-  <script src="./modules/order-workflow.js?v=20261008-notif-bell"></script>
-  <script src="./modules/core/app-state.js?v=20261008-notif-bell"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261008-notif-bell2">
+  <script src="./modules/order-workflow.js?v=20261008-notif-bell2"></script>
+  <script src="./modules/core/app-state.js?v=20261008-notif-bell2"></script>
 </head>
 
 <body>
@@ -163,6 +163,10 @@
         <div class="ni" data-perm="pengadaan" onclick="go('pengadaan')" title="Pengadaan">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
           <span class="ni-label">Pengadaan</span>
+        </div>
+        <div class="ni" data-perm="database" onclick="go('opname')" title="Stok Opname">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="6" height="4" x="9" y="3" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+          <span class="ni-label">Stok Opname</span>
         </div>
         <div class="ni" data-perm="tools" onclick="go('tools')" title="Inventaris Alat">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
@@ -1529,6 +1533,17 @@
             </div>
             <div id="task-body" style="padding:8px 0"></div>
           </div>
+        </div>
+
+        <!-- STOK OPNAME — isi dirender modules/pages/stock-count.js -->
+        <div class="page" id="page-opname">
+          <div class="ph stagger">
+            <div>
+              <div class="ptitle">Stok Opname</div>
+              <div class="psub">Hitung fisik bahan utama di akhir bulan — dasar biaya bahan yang sebenarnya</div>
+            </div>
+          </div>
+          <div id="opn-root"></div>
         </div>
 
         <!-- INVENTARIS ALAT & MESIN -->
@@ -4108,6 +4123,7 @@
           <div class="more-menu-title">Menu Lainnya</div>
           <div class="more-menu-grid">
             <div class="more-item" data-perm="pengadaan" onclick="go('pengadaan');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg></div><span>Pengadaan</span></div>
+            <div class="more-item" data-perm="database" onclick="go('opname');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="6" height="4" x="9" y="3" rx="1"/><path d="m9 14 2 2 4-4"/></svg></div><span>Stok Opname</span></div>
             <div class="more-item" data-perm="keuangan" onclick="go('keuangan');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></div><span>Keuangan</span></div>
             <div class="more-item" data-perm="produk" onclick="go('produk');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg></div><span>Produk</span></div>
             <div class="more-item" data-perm="settings" onclick="go('settings');closeMoreMenu()"><div class="more-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg></div><span>Settings</span></div>
@@ -4190,8 +4206,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261008-notif-bell"></script>
-        <script src="./modules/module-loader.js?v=20261008-notif-bell"></script>
+        <script src="./modules/module-manifest.js?v=20261008-notif-bell2"></script>
+        <script src="./modules/module-loader.js?v=20261008-notif-bell2"></script>
 
 </body>
 

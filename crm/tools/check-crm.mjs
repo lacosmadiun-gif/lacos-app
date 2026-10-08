@@ -38,6 +38,8 @@ const ALLOWED_ERRORS = [
   /status of 404 .*\/crm\/contacts\/6289900011122$/,
   // nomor yang sudah dipakai pelanggan lain ditolak
   /status of 409 .*\/crm\/customers\/[0-9a-f-]+\/phone$/,
+  // deep link #inbox?c= ke chat yang tidak ada
+  /status of 404 .*\/crm\/conversations\/00000000-0000-4000-8000-000000009999$/,
 ];
 const ME='11111111-1111-4111-8111-111111111111', OTHER='22222222-2222-4222-8222-222222222222';
 const id=(n)=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -171,9 +173,17 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
         if(seg==='repeat') rows=rows.filter(c=>c.value?.repeat); if(seg==='dormant') rows=rows.filter(c=>c.value?.orders>0&&c.value.days_since_last_order>=180);
         if(seg) rows.sort((a,b)=>b.value.lifetime_total-a.value.lifetime_total); }
       return json(rows); }
-    if(p.startsWith('/crm/contacts/')) { const c=contacts.find(x=>x.contact_key===decodeURIComponent(p.split('/').pop())); return c?json({...c,orders:c.customers.length&&valueOf[c.contact_key]?.orders?orders:(valueOf[c.contact_key]?.quotes_in_erp?[{id:id(990),nomor_order:'LCS-2610-0060',status:'negotiation',created_at:ago(48),total:2750000,paid:0}]:[]),value:c.customers.length?valueOf[c.contact_key]||null:null}):json({error:'Kontak tidak ditemukan'},404); }
+    if(p.startsWith('/crm/contacts/')) { const c=contacts.find(x=>x.contact_key===decodeURIComponent(p.split('/').pop())); return c?json({...c,orders:c.customers.length&&valueOf[c.contact_key]?.orders?orders:(valueOf[c.contact_key]?.quotes_in_erp?[{id:id(990),nomor_order:'LCS-2610-0060',status:'negotiation',created_at:ago(48),total:2750000,paid:0}]:[]),value:c.customers.length?valueOf[c.contact_key]||null:null,
+      opportunities:opps.filter(o=>c.phone_norm&&o.phone_norm===c.phone_norm&&!['deal','lost'].includes(o.stage))}):json({error:'Kontak tidak ditemukan'},404); }
     if(p==='/crm/conversations') return json(conversations);
-    if(p.startsWith('/crm/conversations/') && m==='GET') return json(details[p.split('/')[3]]);
+    if(p.startsWith('/crm/conversations/') && m==='GET') { const d=details[p.split('/')[3]]; if(!d) return json({error:'Percakapan tidak ditemukan'},404);
+      const before=u.searchParams.get('before'); if(before) log.push(`DETAIL before ${before}`);
+      // Sama dengan threadPage Worker: 200 item terbaru (pesan + catatan) sebelum kursor, urut naik.
+      const all=[...d.messages.map(x=>['m',x]),...d.notes.map(x=>['n',x])].filter(([,x])=>!before||x.created_at<before).sort((a,b)=>b[1].created_at.localeCompare(a[1].created_at));
+      const win=all.slice(0,200), more=all.length>200, pick=k=>win.filter(x=>x[0]===k).map(x=>x[1]).reverse();
+      return json({conversation:d.conversation,messages:pick('m'),notes:pick('n'),has_more:more,before:more?win.at(-1)[1].created_at:null,...(before?{}:{attachments:d.attachments})}); }
+    if(p==='/crm/opportunities' && m==='POST') { const b=JSON.parse(req.postData()); const o={id:id(306),title:b.title,stage:'prospect',phone_norm:b.phone,amount_estimate:Number(b.amount_estimate)||0,order_id:null,updated_at:at(0),owner_id:ME,owner:{nama:'Sari CS'},customer:null,lead:null,erp_order:null};
+      opps.push(o); return json(o,201); }
     if(p.endsWith('/read') && m==='POST') return json({read:true});
     if(p==='/crm/opportunities' && m==='GET') return json(opps);
     if(p.startsWith('/crm/opportunities/') && m==='PATCH') { await new Promise(r=>setTimeout(r,400)); return json({}); }
@@ -823,6 +833,83 @@ for (const [width,theme] of [[1280,'dark'],[375,'light']]) {
   check(`[csel ${width}] closing the dialog leaves no stray panel`, await page.locator('.csel-dd').count()===0);
   const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
   check(`[csel ${width}] no sideways scroll (${sw})`, sw<=width);
+  await ctx.close();
+}
+// ── Inbox Fase 0: chat panjang, konteks pelanggan, peluang → draft order, deep link ──
+{
+  // Chat panjang: 260 pesan + 2 catatan. Dulu Worker mengirim 200 item TERTUA.
+  const long=Array.from({length:260},(_,i)=>msg(2000+i,i%3?'inbound':'outbound',`Pesan ke-${i+1}`,(260-i)*0.5));
+  details[id(602)]={...details[id(602)],messages:long,notes:[{id:id(811),body:'Catatan lama dari minggu lalu',author:{nama:'Sari CS'},created_at:ago(125)},{id:id(812),body:'Sudah ditelepon, minta revisi warna',author:{nama:'Sari CS'},created_at:ago(2.25)}]};
+  const {ctx,page}=await newContext({width:1280,label:'inbox-fase0'}); const log=[];
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage'],log});
+  await page.goto(`${BASE}#inbox?c=${id(602)}`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  const texts=()=>page.locator('#wa-thread .wa-text').allTextContents();
+  const items=()=>page.locator('#wa-thread .wa-msg, #wa-thread .wa-note').count();
+  check('deep link #inbox?c= opens that chat', (await page.locator('.wa-chat-head').textContent()).includes('Toko Kopi Senja'));
+  check('first page = 200 newest items, ascending', await items()===200 && (await texts()).at(-1)==='Pesan ke-260' && (await texts())[0]!=='Pesan ke-1');
+  check('newest note is in the first page', (await page.locator('#wa-thread').textContent()).includes('Sudah ditelepon'));
+  check('older history offered', await page.locator('.wa-load-older').isVisible());
+  check('chat opens at the bottom', await page.evaluate(()=>{const t=document.getElementById('wa-thread');return t.scrollHeight-t.scrollTop-t.clientHeight<4;}));
+  check('hash keeps the open chat', await page.evaluate(()=>location.hash)===`#inbox?c=${id(602)}`);
+  await page.evaluate(()=>{ document.getElementById('wa-thread').scrollTop=0; });
+  await shot(page,'inbox-load-older-1280-dark.png');
+  const anchor=(await texts())[0];
+  await page.click('.wa-load-older'); await page.waitForTimeout(500);
+  check('older page requested with the cursor', log.some(l=>l.startsWith('DETAIL before ')));
+  check('all 262 items after loading older, oldest first', await items()===262 && (await texts())[0]==='Pesan ke-1');
+  check('no more "load older" once history is complete', await page.locator('.wa-load-older').count()===0);
+  check('reading position kept (no jump to top or bottom)', await page.evaluate(a=>{ const t=document.getElementById('wa-thread'); const el=[...t.querySelectorAll('.wa-text')].find(x=>x.textContent===a); const r=el.getBoundingClientRect(), b=t.getBoundingClientRect(); return t.scrollTop>0 && r.bottom>b.top && r.top<b.bottom; },anchor));
+  // Pesan baru mendorong item lama keluar dari halaman terbaru; yang sudah dimuat tidak boleh hilang.
+  details[id(602)].messages=[...long,msg(2300,'inbound','Pesan baru setelah dimuat',0.05)];
+  await page.locator('.wa-composer textarea').fill('catatan uji'); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+  check('refresh merges by id: new message shown, older pages kept', await items()===263 && (await texts())[0]==='Pesan ke-1' && (await texts()).at(-1)==='Pesan baru setelah dimuat');
+
+  // Konteks pelanggan di panel info
+  await page.click('.wa-chat-who'); await page.waitForTimeout(300);
+  const info=page.locator('#conversation-info');
+  check('context: customer value tiles', await info.locator('.wa-value .stat-tile').count()===4 && (await info.textContent()).includes('Sisa tagihan'));
+  check('context: open opportunities only (deal hidden)', await info.locator('.wa-info-section',{hasText:'Peluang terbuka (1)'}).count()===1 && !(await info.textContent()).includes('Neon flex menu board'));
+  check('context: last 3 orders + link to the rest', await info.locator('.wa-info-section',{hasText:'Order terakhir'}).locator('.profile-row').count()===3 && (await info.textContent()).includes('Lihat 5 order di profil'));
+  await shot(page,'inbox-context-1280-dark.png');
+  log.length=0;
+  await info.locator('.profile-link',{hasText:'Huruf timbul akrilik fasad'}).click(); await page.waitForTimeout(500);
+  check('opportunity from the panel opens its detail', (await page.locator('#dialog-title').textContent())==='Huruf timbul akrilik fasad');
+  await page.click('#dialog-close'); await page.waitForTimeout(150);
+
+  // Peluang baru dari chat → langsung susun draft order
+  await info.locator('button',{hasText:'Buat peluang'}).click(); await page.waitForTimeout(600);
+  check('new opportunity from chat preselects the chat contact', await page.locator('#dialog-body select >> nth=0').inputValue()==='6281234567001');
+  await page.fill('#dialog-body input[type=text] >> nth=1','Papan nama cabang 2'); await page.fill('#dialog-body input[type=number] >> nth=0','3500000');
+  await page.click('#dialog-actions button:has-text("Buat peluang")'); await page.waitForTimeout(600);
+  check('after creating: offer to continue to a draft order', (await page.locator('#dialog-title').textContent())==='Lanjut ke penawaran?');
+  check('panel refreshed with the new opportunity', await info.locator('.wa-info-section',{hasText:'Peluang terbuka (2)'}).count()===1);
+  await page.click('#dialog-actions button:has-text("Lanjut buat draft order")'); await page.waitForTimeout(500);
+  check('continue opens the ERP draft order editor for it', (await page.locator('#dialog-title').textContent())==='Penawaran · Papan nama cabang 2');
+  await page.click('#dialog-body button:has-text("Tambah item kustom")'); await page.waitForTimeout(150);
+  await page.fill('.quote-item input[type=text] >> nth=0','Papan nama akrilik'); await page.fill('.quote-item input[type=number] >> nth=1','3500000');
+  await page.click('#dialog-actions button:has-text("Buat draft order ERP")'); await page.waitForTimeout(800);
+  check('draft order posted for the new opportunity', log.includes(`POST /crm/opportunities/${id(306)}/erp-order`));
+  check('then its detail opens', (await page.locator('#dialog-title').textContent())==='Papan nama cabang 2');
+  check('whole flow from Inbox never runs the ERP sync list', !log.includes('GET /crm/opportunities'));
+  await page.click('#dialog-close'); await page.waitForTimeout(150);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  check('closing the chat drops ?c= from the hash', await page.evaluate(()=>location.hash)==='#inbox');
+  await ctx.close();
+}
+{
+  const {ctx,page}=await newContext({width:375,theme:'light',label:'inbox-fase0-375'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage'],log:[]});
+  await page.goto(`${BASE}#inbox?c=00000000-0000-4000-8000-000000009999`); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+  check('unknown chat in deep link: list stays, hash cleaned', await page.locator('#conversation-list .wa-row').count()>0 && await page.evaluate(()=>location.hash)==='#inbox' && await page.locator('#notice').isVisible());
+  await page.goto(`${BASE}#inbox?c=${id(602)}`); await page.reload(); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(800);
+  check('[375] deep link opens the chat full screen', await page.locator('.wa.chat-open').count()===1 && await page.locator('.wa-load-older').isVisible());
+  await page.click('.wa-chat-who'); await page.waitForTimeout(300);
+  await shot(page,'inbox-context-375-light.png',{fullPage:false});
+  const sw=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.getElementById('conversation-info').scrollWidth));
+  check(`[375] context panel fits without sideways scroll (${sw})`, sw<=375);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  await page.goBack(); await page.waitForTimeout(300);
+  check('[375] back button returns to the list', await page.locator('.wa.chat-open').count()===0 && await page.evaluate(()=>location.hash)==='#inbox');
   await ctx.close();
 }
 await browser.close();
