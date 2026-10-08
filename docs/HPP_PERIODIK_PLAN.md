@@ -88,7 +88,7 @@ mengeluarkan jasa yang berupa baris order `tipe='material'`, bukan jasa di dalam
 **B2 — Jurnal audit material selalu ditolak DB.** Constraint `journal_entries_source_type_check` di
 produksi tidak memuat `order_material_audit`. Nilai itu ditambahkan `20260626100000_add_material_audit.sql`,
 lalu hilang saat `20260825130000_hr_payroll_hardening.sql` menulis ulang daftarnya. Sebaliknya,
-`subscription` ada di produksi tapi **tidak ada di file migrasi mana pun** (drift).
+(`subscription` di produksi berasal dari `20261008140852_langganan.sql`, yang masuk `main` belakangan — bukan drift.)
 
 **B3 — Kerugian material mengurangi kas.** Centang "kerugian" di form Pengeluaran
 (`finance-transactions.js:355`) memposting `/pembukuan` outflow: `Dr beban / Cr Kas`. Tidak ada uang
@@ -209,7 +209,7 @@ CREATE TABLE stock_count_lines (
 -- RLS: ENABLE + policy service_role ALL (pola closed_periods). Diakses hanya lewat Worker.
 
 -- 4.6 source_type: tambah 'stock_count', PULIHKAN 'order_material_audit' (B2),
---     PERTAHANKAN 'subscription' (ada di produksi, tidak ada di file).
+--     PERTAHANKAN 'subscription' (dari 20261008140852_langganan).
 ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS journal_entries_source_type_check;
 ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_type_check CHECK (source_type IN (
   'order_payment','purchase','hutang_payment','transfer','manual','order_done','order_ppn','order_pph',

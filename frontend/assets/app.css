@@ -7722,7 +7722,63 @@
    ratchet inline index.html sudah mentok di 601 dan satu atribut baru saja
    memblokir commit. Visibilitasnya lewat properti `hidden`, bukan display
    inline, dengan alasan yang sama. */
-.keu-export-btn { font-size: 11px; padding: 6px 12px; }
+.keu-export-btn,
+.keu-act-btn { font-size: 11px; padding: 6px 12px; }
+
+/* ── Langganan (Keuangan → tab Langganan) ──
+   Pengeluaran berulang: daftar langganan, tagihan yang menunggu konfirmasi,
+   riwayat per langganan. Mobile-first: base = HP (aksi turun ke baris
+   sendiri), --dari-tablet = satu baris. Disembunyikan lewat atribut `hidden`,
+   jadi aturan [hidden] di bawah wajib ada — `.keu-nav-actions` punya
+   display: flex yang mengalahkan [hidden] bawaan browser. */
+#view-langganan[hidden],
+.keu-nav-actions[hidden],
+.lg-modal [hidden] { display: none; }
+
+.lg-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10); margin-bottom: var(--space-12); }
+.lg-summary .keu-chip:first-child { grid-column: 1 / -1; }
+
+.lg-card { padding: 0; overflow: hidden; margin-bottom: var(--space-12); }
+.lg-card-hd { padding: var(--space-14) var(--space-16); border-bottom: 1px solid var(--border); }
+.lg-card-hd .csub { margin-top: var(--space-2); }
+
+.lg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-8) var(--space-12); align-items: center; padding: var(--space-12) var(--space-16); }
+.lg-row + .lg-row { border-top: 1px solid var(--border); }
+.lg-row-main { min-width: 0; }
+.lg-row-nama { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); font-size: var(--fs-13); font-weight: 700; color: var(--text); }
+.lg-row.is-off .lg-row-nama { color: var(--text3); }
+.lg-row-meta { margin-top: var(--space-2); font-size: var(--fs-11); line-height: 1.5; color: var(--text3); }
+.lg-row-amt { text-align: right; font-size: var(--fs-13); font-weight: 700; white-space: nowrap; color: var(--text); }
+.lg-row-amt small { display: block; font-size: var(--fs-10-5); font-weight: 500; color: var(--text3); }
+.lg-row-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-6); }
+.lg-telat { color: var(--danger-soft); font-weight: 600; }
+
+.lg-tag { padding: 1px 8px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--card2); font-size: var(--fs-10); font-weight: 700; color: var(--text2); }
+.lg-tag--tunggu { border-color: transparent; background: var(--warning-dim); color: var(--warning); }
+.lg-tag--lunas { border-color: transparent; background: var(--success-dim); color: var(--success); }
+
+.lg-modal .dp-wrap { display: block; }
+.lg-modal .dp-trigger { width: 100%; }
+.lg-modal .mft .lg-hapus { margin-right: auto; }
+.lg-opt { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text3); }
+.lg-2col { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--space-10); }
+.lg-info { margin-bottom: var(--space-14); padding: var(--space-8) var(--space-10); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card2); font-size: var(--fs-12); line-height: 1.5; color: var(--text2); }
+.fld .lg-check { display: flex; align-items: center; gap: var(--space-6); font-weight: 400; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.lg-check input { width: auto; margin: 0; }
+
+.lg-hist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6) var(--space-10); align-items: center; padding: var(--space-10) 0; }
+.lg-hist-row + .lg-hist-row { border-top: 1px solid var(--border); }
+.lg-hist-act { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: var(--space-6); }
+
+@media (min-width: 768px) {
+  .lg-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lg-summary .keu-chip:first-child { grid-column: auto; }
+  .lg-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .lg-row-act { grid-column: auto; }
+  .lg-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lg-hist-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .lg-hist-act { grid-column: auto; }
+}
 
     /* ── Gerak dikurangi — GAP G11 ──
        Durasi yang bertoken (--dur-*) sudah dinolkan di _tokens.css. Yang tersisa di
@@ -10171,6 +10227,99 @@
   line-height: 1.55;
   white-space: pre-wrap;
 }
+/* ══════════════════════════════════════════════════════════════
+   LAPORAN KEUANGAN (modules/pages/finance-laporan.js)
+   Pengganti style= inline. Satu kelas = deklarasi PERSIS sama dengan
+   atribut yang digantikannya (menamai ≠ menyatukan) — dibuktikan nol
+   selisih computed style dengan tools/erp-style-dump.mjs.
+
+   Di <td>/<th>, `color` & `background` SENGAJA tetap inline:
+   `tbody tr:hover td` (0,1,3) dan `body.light tbody tr:hover td` (0,2,3)
+   mengubah keduanya saat hover. Inline memblokirnya, kelas tunggal tidak.
+
+   Sel tabel: fin-c{padding}{-r kanan}{-b 600}{-s11 11px}{-tot 12px/700},
+   c10 = 10px 14px, c8 = 8px 14px, c7 = 7px 14px, c8n/c10n = …px 12px,
+   c6 = 6px 10px.
+   ══════════════════════════════════════════════════════════════ */
+.fin-head-actions { display: flex; gap: 4px; align-items: center; }
+.fin-ml6 { margin-left: 6px; }
+.fin-card-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 0; }
+.fin-empty-28 { padding: 28px; text-align: center; color: var(--text3); }
+.fin-empty-24 { padding: 24px; text-align: center; color: var(--text3); }
+.fin-empty-err { padding: 24px; text-align: center; color: var(--danger); }
+.fin-row { border-bottom: 1px solid var(--border); }
+.fin-row-head { background: var(--card2); border-bottom: 2px solid var(--border2); }
+.fin-row-link { border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s; }
+.fin-row-total { border-top: 2px solid var(--border); background: var(--bg2); }
+.fin-c10-b { padding: 10px 14px; font-weight: 600; }
+.fin-c10-r-b { padding: 10px 14px; text-align: right; font-weight: 600; }
+.fin-c10-r { padding: 10px 14px; text-align: right; }
+.fin-c10-r-cap { padding: 10px 14px; text-align: right; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.fin-c10-s11 { padding: 10px 14px; font-size: 11px; }
+.fin-c10-tot { padding: 10px 14px; font-size: 12px; font-weight: 700; }
+.fin-c10-r-tot { padding: 10px 14px; text-align: right; font-size: 12px; font-weight: 700; }
+.fin-c8-s11 { padding: 8px 14px; font-size: 11px; }
+.fin-c8-r-s11 { padding: 8px 14px; text-align: right; font-size: 11px; }
+.fin-c8-b { padding: 8px 14px; font-weight: 600; }
+.fin-c8-r { padding: 8px 14px; text-align: right; }
+.fin-c7-nw { padding: 7px 14px; white-space: nowrap; }
+.fin-c7 { padding: 7px 14px; }
+.fin-c7-r { padding: 7px 14px; text-align: right; }
+.fin-c8n-s11 { padding: 8px 12px; font-size: 11px; }
+.fin-c8n-r-s11 { padding: 8px 12px; text-align: right; font-size: 11px; }
+.fin-c8n-b { padding: 8px 12px; font-weight: 600; }
+.fin-c8n { padding: 8px 12px; }
+.fin-c8n-r { padding: 8px 12px; text-align: right; }
+.fin-c10n-tot { padding: 10px 12px; font-size: 12px; font-weight: 700; }
+.fin-c10n-r-tot { padding: 10px 12px; text-align: right; font-size: 12px; font-weight: 700; }
+.fin-c6-mono { padding: 6px 10px; font-size: 11px; font-family: monospace; }
+.fin-c6 { padding: 6px 10px; }
+.fin-c6-r { padding: 6px 10px; text-align: right; }
+.fin-c-group { padding: 6px 16px 2px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; border-top: 1px solid var(--border); }
+.fin-scroll { overflow-x: auto; }
+.fin-scroll-pt { overflow-x: auto; padding-top: 12px; }
+.fin-tbl-500 { min-width: 500px; }
+.fin-tbl-600 { min-width: 600px; }
+.fin-tbl-700 { min-width: 700px; }
+.fin-tiles-3 { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; padding: 14px 16px; }
+.fin-tile { background: var(--card2); border-radius: 10px; padding: 12px; }
+.fin-tile-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.fin-mb9 { margin-bottom: 9px; }
+.fin-bar-head { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.fin-bar-val { font-size: 12px; font-weight: 600; white-space: nowrap; margin-left: 8px; }
+.fin-bar-pct { font-size: 10px; color: var(--text3); font-weight: 400; }
+.fin-bar { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.fin-section { padding: 14px 16px; border-top: 1px solid var(--border); }
+.fin-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text3); margin-bottom: 12px; }
+.fin-subtotal { display: flex; justify-content: space-between; padding: 6px 0; margin-top: 2px; border-top: 1px solid var(--border); font-size: 12.5px; font-weight: 700; }
+.fin-note { font-size: 11.5px; color: var(--text3); padding: 4px 0; }
+.fin-gross { display: flex; justify-content: space-between; padding: 9px 8px; margin: 8px 0; border-top: 1px solid var(--border2); border-bottom: 1px solid var(--border2); font-size: 13px; font-weight: 800; background: var(--card2); border-radius: 6px; }
+.fin-net { display: flex; justify-content: space-between; padding: 10px 8px; margin-top: 10px; border-radius: 6px; background: var(--accent-dim); font-size: 13.5px; font-weight: 800; }
+.fin-stats { display: flex; gap: 20px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 10px; }
+.fin-stat { font-size: 15px; font-weight: 700; }
+.fin-stat-acc { font-size: 15px; font-weight: 700; color: var(--accent); }
+.fin-stat-neg { font-size: 15px; font-weight: 700; color: var(--danger); }
+/* .modal.* supaya tetap menang atas `.overlay .modal` di media query HP (dulu inline yang menang) */
+.modal.fin-modal-680 { width: 680px; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; }
+.fin-modal-body { flex: 1; overflow-y: auto; }
+.fin-kpi4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 0; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; margin-bottom: 14px; }
+.fin-kpi { padding: 10px 12px; border-right: 1px solid var(--border); }
+.fin-kpi-last { padding: 10px 12px; }
+.fin-kpi-val { font-size: 14px; font-weight: 700; }
+.fin-kpi-acc { font-size: 14px; font-weight: 700; color: var(--accent); }
+.fin-trail { margin-bottom: 12px; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; }
+.fin-trail-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--bg2); }
+.fin-trail-memo { font-size: 11px; color: var(--text3); margin-left: 8px; }
+.fin-trail-mono { font-size: 10px; font-family: monospace; color: var(--text3); }
+.fin-trail-desc { padding: 6px 12px; font-size: 11px; color: var(--text2); border-bottom: 1px solid var(--border); }
+.fin-p16 { padding: 16px; }
+.fin-cf-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+.fin-nr-title { padding: 10px 16px 4px; font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; }
+.fin-nr-ok { padding: 8px 16px; font-size: 12px; color: var(--success); font-weight: 600; }
+.fin-nr-bad { padding: 8px 16px; font-size: 12px; color: var(--danger); font-weight: 600; }
+.fin-nr-date { font-size: 12px; color: var(--text3); text-align: right; margin-bottom: 6px; }
+.fin-nr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.fin-mb10 { margin-bottom: 10px; }
 /* ══════════════════════════════════════════════════════════════
    LAPISAN UTILITY
    ══════════════════════════════════════════════════════════════

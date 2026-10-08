@@ -23,12 +23,14 @@ const SOURCE_BADGE = {
   order_payment: 'Penjualan',
   purchase:      'Pembelian',
   hutang_payment: 'Bayar Hutang',
+  subscription:  'Langganan',
   manual:        'Manual',
 };
 
 const SOURCE_KATEGORI = {
   purchase:       'pembelian_bahan_baku',
   hutang_payment: 'bayar_hutang',
+  subscription:   'langganan',
 };
 
 export function createPembukuanHandler({ sbFetch, ok, err, respond }) {

@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20261008-stok-opname';
+  globalScope.APP_MODULE_VERSION = '20261008-stok-opname-langganan';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -93,6 +93,7 @@
     ],
     keuangan: [
       'pages/finance-transactions.js',
+      'pages/finance-langganan.js',
       'pages/finance-trial-balance.js',
       'pages/finance-pl-aggregate.js',
       'pages/finance-general-ledger.js',

@@ -1,0 +1,191 @@
+// Kerangka bersama uji UI ERP: ERP utuh di browser dengan SELURUH
+// https://api.lacosindonesia.com/** dicegat fixture — tidak ada request ke API
+// produksi, tidak ada data nyata yang berubah. Dipakai oleh:
+//   check-erp.mjs        uji asap (skenario + PASS/FAIL)
+//   erp-style-dump.mjs   perekam computed style untuk bukti nol-selisih
+//
+// frontend/ disajikan dari disk lewat ctx.route di https://erp.test (tanpa server
+// lokal). Di host selain localhost, WORKER_URL = api.lacosindonesia.com
+// (modules/core/runtime-config.js), jadi semua panggilan API pasti lewat mock di
+// bawah. *.supabase.co (realtime timeline) di-abort. Pustaka CDN (cdnjs, jsdelivr)
+// dibiarkan lewat — hanya file statis. Host lain = error.
+//
+// Jam browser dikunci ke 2026-10-08 10:00 WIB (page.clock.setFixedTime) supaya
+// filter "bulan ini" dan tenggat order tidak bergeser tergantung hari CI jalan.
+//
+// Fixture keuangan & produk di fixtures/erp-finance.json — sintetis, bentuknya
+// mengikuti builder Worker (worker/modules/finance/engine.ts) dan konsumennya.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PW || 'playwright');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const ORIGIN = 'https://erp.test';
+const API = 'https://api.lacosindonesia.com';
+export const NOW = new Date('2026-10-08T03:00:00Z');
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
+export const PAGES = ['dash', 'penjualan', 'timeline', 'pengadaan', 'tools', 'keuangan', 'pelanggan', 'database', 'supplier', 'produk', 'calc', 'katalog', 'leads', 'absensi', 'hr', 'settings', 'user-manager', 'template'];
+export const FINANCE = JSON.parse(fs.readFileSync(path.join(HERE, 'fixtures', 'erp-finance.json'), 'utf8'));
+// Respons gagal yang memang bagian skenario. Error console lain = gagal.
+const ALLOWED_ERRORS = [
+  // sesi awal sebelum login: /auth/me & /auth/refresh 401
+  /status of 401 .*\/auth\/(me|refresh)$/,
+  // realtime timeline (supabase-js) sengaja diputus harness — produksi tidak disentuh
+  /^WebSocket connection to 'wss:\/\/[a-z0-9]+\.supabase\.co\/realtime\//,
+];
+const ALLOWED_HOSTS = /^(erp\.test|api\.lacosindonesia\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)$/;
+
+export const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const day = d => `2026-10-${String(d).padStart(2, '0')}`;
+
+function fixtures() {
+  const customers = [
+    { id: id(101), nama: 'Toko Kopi Senja', telepon: '6281234567001', email: null, alamat: 'Jl. Pahlawan 12, Madiun', created_at: '2026-07-02T03:00:00Z' },
+    { id: id(102), nama: 'CV Maju Jaya', telepon: '6281234567003', email: 'admin@majujaya.test', alamat: 'Jl. Diponegoro 8, Madiun', created_at: '2026-05-11T03:00:00Z' },
+    { id: id(103), nama: 'Rumah Makan Pecel Bu Darmi', telepon: '6281234567005', email: null, alamat: null, created_at: '2026-06-20T03:00:00Z' },
+    { id: id(104), nama: 'Klinik Sehat Madiun', telepon: null, email: null, alamat: 'Jl. Salak 3, Madiun', created_at: '2026-10-05T03:00:00Z' },
+  ];
+  const order = (n, nomor, status, cust, type, created, extra = {}) => ({
+    id: id(n), nomor_order: nomor, customer_id: cust?.id || null, customer_nama: cust?.nama || '', status, diskon: 0, diskon_flat: 0,
+    catatan: null, created_at: created, updated_at: created, order_type: type, revision_count: 0, trello_card_id: null,
+    deadline: null, deadline_time: null, customer_telp: cust?.telepon || null, customer_email: cust?.email || null,
+    tax_ppn: false, tax_pph: false, dpp_nominal: null, material_audited_at: null, assigned_user_id: null, ...extra,
+  });
+  const orders = [
+    order(901, 'LCS-2610-0042', 'design_in_progress', customers[0], 'design_prod', `${day(2)}T02:15:00Z`, { deadline: day(15) }),
+    order(905, 'LCS-2610-0051', 'negotiation', customers[0], 'direct', `${day(6)}T04:00:00Z`),
+    order(904, 'LCS-2610-0050', 'draft', customers[3], 'design_prod', `${day(5)}T07:30:00Z`, { deadline: day(7) }),
+    order(907, 'LCS-2610-0047', 'in_production', customers[2], 'design_prod', `${day(4)}T01:00:00Z`, { deadline: day(12), tax_ppn: true }),
+    order(902, 'LCS-2609-0031', 'done', customers[1], 'direct', '2026-09-03T03:00:00Z'),
+    order(903, 'LCS-2607-0012', 'done', customers[2], 'design_prod', '2026-07-10T03:00:00Z'),
+    order(906, 'LCS-2608-0020', 'cancelled', customers[1], 'direct', '2026-08-14T03:00:00Z'),
+  ];
+  const item = (n, orderId, tipe, nama, qty, harga, satuan, extra = {}) => ({
+    id: id(n), order_id: id(orderId), tipe, ref_id: null, nama, qty, harga_satuan: harga, satuan, hpp: Math.round(harga * 0.55),
+    panjang: null, lebar: null, jumlah: null, material_id: null, h: null, created_at: '2026-10-02T03:00:00Z', ...extra,
+  });
+  const items = [
+    item(1901, 901, 'produk', 'Neon flex custom "Senja Coffee"', 1, 4500000, 'unit', { panjang: 120, lebar: 40 }),
+    item(1902, 901, 'custom', 'Pemasangan area Madiun', 1, 1500000, 'paket'),
+    item(1905, 905, 'produk', 'Neon box 2 sisi 60x60', 2, 1350000, 'unit', { panjang: 60, lebar: 60 }),
+    item(1904, 904, 'produk', 'Huruf timbul akrilik 3 mm', 12, 250000, 'huruf'),
+    item(1906, 904, 'custom', 'Desain & mockup', 1, 300000, 'paket'),
+    item(1907, 907, 'produk', 'Signage indoor menu board', 3, 1900000, 'unit'),
+    item(1908, 902, 'produk', 'Billboard frame 4x2 m', 1, 8450000, 'unit'),
+    item(1909, 903, 'produk', 'Neon box logo', 1, 4000000, 'unit'),
+    item(1910, 906, 'produk', 'Stiker kaca', 5, 500000, 'm²'),
+  ];
+  const pay = (n, orderId, tipe, nominal, tanggal) => ({ id: id(n), order_id: id(orderId), tipe, nominal, catatan: null, created_at: tanggal, tanggal, inflow_id: null, nomor_seq: 1 });
+  const payments = [pay(2901, 901, 'dp', 3000000, `${day(2)}T03:00:00Z`), pay(2902, 902, 'pelunasan', 8450000, '2026-09-20T03:00:00Z'), pay(2907, 907, 'dp', 2850000, `${day(4)}T03:00:00Z`)];
+  const enrich = o => {
+    const sub = items.filter(i => i.order_id === o.id).reduce((s, i) => s + i.qty * i.harga_satuan, 0);
+    return { ...o, _total: sub * (1 - (o.diskon || 0) / 100), _paid: payments.filter(p => p.order_id === o.id).reduce((s, p) => s + p.nominal, 0) };
+  };
+  const employees = [
+    { id: id(301), user_id: 'u-admin', nama: 'Admin Uji', nik: '3577010101900001', jabatan: 'Owner', status_karyawan: 'permanent', pay_cycle: 'monthly', basic_salary: 6500000, join_date: '2024-01-02', exit_date: null, contract_end_date: null },
+    { id: id(302), user_id: 'u-staf', nama: 'Dewi Produksi', nik: '3577010101950002', jabatan: 'Operator CNC', status_karyawan: 'contract', pay_cycle: 'weekly', basic_salary: 3200000, join_date: '2025-03-01', exit_date: null, contract_end_date: '2026-10-30' },
+  ];
+  return { customers, orders: orders.map(enrich), items, payments, employees };
+}
+
+const STATUS_TAB = {
+  aktif: s => !['done', 'cancelled'].includes(s), draft: s => s === 'draft', negotiation: s => s === 'negotiation', confirmed: s => s === 'confirmed',
+  design: s => ['design_in_progress', 'design_review', 'revision_requested', 'design_approved'].includes(s),
+  produksi: s => ['ready_for_production', 'in_production', 'production_done'].includes(s),
+  serah: s => ['handover_pending', 'picked_up', 'installation_scheduled', 'installation_done'].includes(s),
+  done: s => s === 'done', cancelled: s => s === 'cancelled', all: () => true,
+};
+
+export const USERS = {
+  admin: { userId: 'u-admin', email: 'admin@lacos.test', nama: 'Admin Uji', role: 'admin', permissions: ['all'] },
+  // Staf produksi tanpa izin HR: halaman HR jadi portal karyawan
+  staf: { userId: 'u-staf', email: 'dewi@lacos.test', nama: 'Dewi Produksi', role: 'production', permissions: ['dashboard', 'timeline', 'self_service'] },
+  // Bagian gaji: boleh lihat payroll, tidak boleh kelola data karyawan
+  gaji: { userId: 'u-gaji', email: 'gaji@lacos.test', nama: 'Rina Keuangan', role: 'cs', permissions: ['dashboard', 'keuangan', 'self_service', 'hr:payroll_view'] },
+};
+
+export const launch = () => chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+
+function serve(route) {
+  const u = decodeURIComponent(new URL(route.request().url()).pathname);
+  let f = path.join(ROOT, u);
+  if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(ROOT, 'index.html');
+  return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': TYPES[path.extname(f)] || 'text/plain' } });
+}
+
+function mockApi(ctx, { user, loggedIn = true, log, bodies }) {
+  const db = fixtures();
+  let session = loggedIn;
+  return ctx.route(`${API}/**`, async route => {
+    const req = route.request(), u = new URL(req.url()), p = u.pathname, m = req.method(), q = u.searchParams;
+    const cors = { 'access-control-allow-origin': ORIGIN, 'access-control-allow-credentials': 'true' };
+    if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE', 'access-control-allow-headers': 'Content-Type,Authorization,X-Requested-With' } });
+    log.push(`${m} ${p}`);
+    if (m !== 'GET' && req.postData()) { try { bodies.push({ m, p, body: JSON.parse(req.postData()) }); } catch { } }
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+    if (p === '/auth/me') return session ? json(user) : json({ error: 'Unauthorized' }, 401);
+    if (p === '/auth/refresh') return json({ error: 'Unauthorized' }, 401);
+    if (p === '/auth/login') { session = true; return json({ ...user, id: user.userId }); }
+    if (!session) return json({ error: 'Unauthorized' }, 401);
+    // ── order ──
+    if (p === '/orders' && m === 'GET') {
+      if (![...q.keys()].length) return json(db.orders);
+      const base = db.orders.filter(o =>
+        (!q.get('tipe') || o.order_type === q.get('tipe'))
+        && (!q.get('from') || o.created_at.slice(0, 10) >= q.get('from'))
+        && (!q.get('to') || o.created_at.slice(0, 10) <= q.get('to'))
+        && (!q.get('search') || `${o.nomor_order} ${o.customer_nama}`.toLowerCase().includes(q.get('search').toLowerCase())));
+      const rows = base.filter(o => (STATUS_TAB[q.get('tab') || 'aktif'] || STATUS_TAB.aktif)(o.status));
+      const counts = q.get('counts') === '0' ? null : Object.fromEntries(Object.entries(STATUS_TAB).map(([t, f]) => [t, base.filter(o => f(o.status)).length]));
+      return json({ data: rows, total: rows.length, page: 1, limit: Number(q.get('limit')) || 25, counts });
+    }
+    const om = p.match(/^\/orders\/([^/]+)(?:\/([a-z-]+))?$/);
+    if (om && m === 'GET') {
+      const [, oid, sub] = om;
+      if (!sub) return json(db.orders.find(o => o.id === oid) || null, db.orders.some(o => o.id === oid) ? 200 : 404);
+      if (sub === 'items') return json(db.items.filter(i => i.order_id === oid));
+      if (sub === 'payments') return json(db.payments.filter(x => x.order_id === oid));
+      return json([]);
+    }
+    if (p === '/customers') return json(db.customers);
+    // ── HR ──
+    if (p === '/hr/employees') return json(user.permissions.includes('all') || user.permissions.includes('hr:view') ? db.employees : db.employees.filter(e => e.user_id === user.userId));
+    if (p.startsWith('/hr/')) return json([]);
+    // ── keuangan & produk (fixture sintetis) ──
+    if (p === '/finance/cashflow' && q.get('granularity') === 'day' && FINANCE['/finance/cashflow?granularity=day']) return json(FINANCE['/finance/cashflow?granularity=day']);
+    if (/^\/finance\/order\/[^/]+\/journal-trail$/.test(p) && FINANCE['/finance/order/:id/journal-trail']) return json(FINANCE['/finance/order/:id/journal-trail']);
+    if (FINANCE[p] !== undefined && m === 'GET') return json(FINANCE[p]);
+    if (p === '/settings') return json([]);
+    if (m === 'GET') return json([]);
+    return json({});
+  });
+}
+
+// Satu pintu untuk SEMUA context: file ERP dari disk, Supabase diblok, jam dikunci,
+// service worker diblok, error console & request keluar dicatat per skenario.
+// `errors` menampung error console & request keluar dari semua context.
+export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label } = {}) {
+  label = label || `${width}/${theme}`;
+  const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta' });
+  await ctx.route(`${ORIGIN}/**`, serve);
+  await ctx.route(/supabase\.co/, r => r.abort());
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); } catch { } }, theme);
+  const log = [], bodies = [];
+  await mockApi(ctx, { user, loggedIn, log, bodies });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(NOW);
+  page.on('console', msg => { if (msg.type() !== 'error') return; const line = `${msg.text()} ${msg.location().url}`; if (!ALLOWED_ERRORS.some(re => re.test(line))) errors.push(`${label}: ${line.slice(0, 300)}`); });
+  page.on('pageerror', e => errors.push(`${label}: ${e.message}`));
+  page.on('request', r => { const u = r.url(); if (u.startsWith('data:') || u.startsWith('blob:')) return; const h = new URL(u).host; if (!ALLOWED_HOSTS.test(h) && !/supabase\.co$/.test(h)) errors.push(`${label}: request keluar ke ${u}`); });
+  await page.goto(`${ORIGIN}/`);
+  if (loggedIn) await page.waitForSelector('#app-loader.hide', { state: 'attached', timeout: 20000 });
+  await page.waitForTimeout(600);
+  return { ctx, page, log, bodies };
+}
+export const go = async (page, name, wait = 900) => { await page.evaluate(n => go(n), name); await page.waitForTimeout(wait); };
+export const overflowX = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+export const text = (page, sel) => page.locator(sel).first().textContent().then(t => (t || '').replace(/\s+/g, ' ').trim()).catch(() => '');

@@ -152,7 +152,7 @@ async function openPortfolioModal(id) {
   document.getElementById('mo-portfolio-title').textContent = id ? 'Edit Portfolio' : 'Tambah Portfolio';
   document.getElementById('portfolio-edit-id').value = id || '';
   document.getElementById('portfolio-judul').value = p?.judul || '';
-  document.getElementById('portfolio-kategori').value = p?.kategori || ''; // CMS: <select> native
+  document.getElementById('portfolio-kategori').value = p?.kategori || ''; // CMS: <select> di-upgrade csel.js
   document.getElementById('portfolio-deskripsi').value = p?.deskripsi || '';
   document.getElementById('portfolio-urutan').value = p?.urutan ?? 0;
   document.getElementById('portfolio-published').checked = p?.published ?? false;

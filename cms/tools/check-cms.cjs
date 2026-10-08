@@ -107,6 +107,13 @@ function check(name, cond, extra = '') {
 }
 const last = (calls, m, p) => [...calls].reverse().find(c => c.m === m && (typeof p === 'string' ? c.p === p : p.test(c.p)));
 const overflowX = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+// Dropdown = .csel (csel.js); <select> asli tersembunyi tapi tetap sumber nilai.
+// Pilih lewat UI seperti user: klik trigger, klik item yang teksnya persis sama.
+async function pick(page, id, text) {
+  await page.click(`#${id}-trigger`);
+  await page.locator('.csel-dd.open .csel-item').filter({ hasText: new RegExp(`^${text}$`) }).click();
+}
+const cselLabel = (page, id) => page.textContent(`#${id}-trigger .csel-val`);
 const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await page.screenshot({ path: path.join(OUT, name + '.png'), fullPage: true }); } };
 
 (async () => {
@@ -153,7 +160,8 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     await page.click('#page-portfolio .ph .btn-acc');
     await page.waitForSelector('#mo-portfolio.on');
     await page.fill('#portfolio-judul', 'Booth Pameran Uji');
-    await page.selectOption('#portfolio-kategori', 'Booth');
+    await pick(page, 'portfolio-kategori', 'Booth');
+    check('kategori: label dropdown ikut pilihan', (await cselLabel(page, 'portfolio-kategori')) === 'Booth');
     await page.fill('#portfolio-foto-url-input', IMG('portfolio/a.png'));
     await page.press('#portfolio-foto-url-input', 'Enter');
     await page.click('#btn-portfolio-library');
@@ -173,6 +181,7 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     await page.click('.pf-card:has-text("Neon Kafe Senja") >> text=Edit');
     await page.waitForSelector('#mo-portfolio.on');
     check('edit portofolio: select kategori terisi', (await page.inputValue('#portfolio-kategori')) === 'Neon Sign');
+    check('edit portofolio: .value dari kode tampil di label', (await cselLabel(page, 'portfolio-kategori')) === 'Neon Sign');
     check('edit portofolio: 2 foto dimuat', (await page.$$('#portfolio-foto-list > div')).length === 2);
     await page.click('#mo-portfolio .mft .btn-ghost');
     // Hapus
@@ -185,7 +194,7 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     await page.click('a[data-route="artikel"]');
     await page.waitForSelector('.bl-row');
     check('artikel: 3 baris + statistik', (await page.$$('.bl-row')).length === 3 && (await page.textContent('#blog-stats')).includes('Terjadwal'));
-    await page.selectOption('#blog-sort', 'judul');
+    await pick(page, 'blog-sort', 'Judul A–Z');
     check('urut judul A–Z', (await page.textContent('.bl-row .bl-title')) === 'Cara Merawat Neon Flex');
     await page.click('#page-blog .ph .btn-acc');
     await page.waitForSelector('#mo-article.on');
@@ -220,6 +229,14 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     await page.setInputFiles('#media-upload-file', { name: 'baru.png', mimeType: 'image/png', buffer: PNG });
     await page.waitForFunction(() => document.querySelectorAll('.media-thumb').length === 5);
     check('upload media → multipart /media/upload', !!calls.find(c => c.p === '/media/upload' && c.m === 'POST'));
+    // Filter folder lewat keyboard: ↓ buka, ↓ ↓ sorot "articles", Enter → onchange inline loadMedia().
+    const nMedia = calls.filter(c => c.p.startsWith('/media/list')).length;
+    await page.focus('#media-folder-filter-trigger');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    check('folder media via keyboard → muat ulang', (await page.inputValue('#media-folder-filter')) === 'articles'
+      && calls.filter(c => c.p.startsWith('/media/list')).length > nMedia && (await cselLabel(page, 'media-folder-filter')) === 'articles');
+    await pick(page, 'media-folder-filter', 'Semua folder');
     await page.click('.media-thumb:has-text("foto-produk.png") .act-del', { force: true });
     check('hapus file di luar folder konten → peringatan', (await page.textContent('#conf-msg')).includes('PERHATIAN'));
     await page.click('#conf-ok-btn');
@@ -260,6 +277,8 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     for (const route of ['portofolio', 'artikel', 'media', 'situs']) {
       await page.evaluate(r => { location.hash = r; }, route);
       await page.waitForTimeout(500);
+      const native = await page.evaluate(() => [...document.querySelectorAll('select')].filter(x => { const r = x.getBoundingClientRect(); return !x.classList.contains('csel-src') && r.width > 2 && r.height > 2; }).length);
+      check(`${route} @${W}: tanpa <select> native terlihat`, native === 0);
       const ox = await overflowX(page);
       check(`${route} @${W}: tanpa scroll samping`, ox <= 0, `lebih ${ox}px`);
       await shot(page, `${route}_${n}`);
@@ -276,6 +295,20 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     });
     check(`modal portofolio + library @${W}: muat di layar`, modalOverflow <= 0, `lebih ${Math.round(modalOverflow)}px`);
     await shot(page, `portfolio_modal_${n}`);
+    await page.click('#portfolio-kategori-trigger');
+    const dd = await page.evaluate(() => {
+      const d = document.querySelector('.csel-dd.open'), it = d?.querySelector('.csel-item:last-child');
+      if (!it) return null;
+      const r = d.getBoundingClientRect(), ir = it.getBoundingClientRect();
+      it.scrollIntoView({ block: 'nearest' });
+      const jr = it.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: document.elementFromPoint(jr.left + jr.width / 2, jr.top + jr.height / 2) === it, n: d.querySelectorAll('.csel-item').length };
+    });
+    check(`dropdown kategori @${W}: di dalam layar & di atas modal`, dd && dd.left >= 0 && dd.right <= W && dd.top && dd.n >= 2, JSON.stringify(dd));
+    await page.waitForTimeout(250); // tunggu putaran chevron selesai
+    await shot(page, `csel_kategori_${n}`);
+    await page.keyboard.press('Escape');
+    check(`dropdown kategori @${W}: Escape menutup panel saja`, !(await page.$('.csel-dd.open')) && await page.isVisible('#mo-portfolio.on'));
     await page.click('#mo-portfolio .mft .btn-ghost');
     await page.evaluate(() => { location.hash = 'artikel'; });
     await page.waitForSelector('.bl-row');

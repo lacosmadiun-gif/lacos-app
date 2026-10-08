@@ -188,6 +188,13 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
 const browser=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
 const errors=[]; const checks=[];
 const check=(name,cond)=>{ checks.push(`${cond?'PASS':'FAIL'} ${name}`); };
+// Dropdown = .csel (csel.js); <select> asli tersembunyi tapi tetap sumber nilai.
+// Pilih lewat UI seperti user: klik trigger, klik item yang teksnya persis sama.
+async function pick(page,selectSel,text){
+  await page.locator(selectSel).first().locator('xpath=..').locator(':scope > .csel-trigger').click();
+  await page.locator('.csel-dd.open .csel-item').filter({hasText:new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}$`)}).click();
+}
+const cselLabel=(page,selectSel)=>page.locator(selectSel).first().locator('xpath=..').locator('.csel-val').textContent();
 const shot=(page,name,opts={})=>OUT?page.screenshot({path:path.join(OUT,name),...opts}):null;
 function serve(route) {
   const u=decodeURIComponent(new URL(route.request().url()).pathname);
@@ -322,6 +329,7 @@ for (const width of [375,1280]) for (const theme of ['dark','light']) {
   await shot(page,`contact-page-1280-dark.png`,{fullPage:true});
   await page.click('#contact-page >> text=Buat peluang'); await page.waitForTimeout(700);
   check('Buat peluang from contact preselects that contact', await page.locator('#dialog-body select >> nth=0').inputValue()==='6281234567001');
+  check('preselected contact shown on the dropdown label', (await cselLabel(page,'#dialog-body select')).includes('6281234567001'));
   await shot(page,`opportunity-prefill-1280-dark.png`);
   await page.click('#dialog-close');
   await page.click('#contact-page .profile-back'); await page.waitForTimeout(400);
@@ -338,9 +346,10 @@ for (const width of [375,1280]) for (const theme of ['dark','light']) {
   check('converted card is not draggable', await page.locator('.pipeline-card',{hasText:'LCS-2610-0042'}).getAttribute('draggable')===null);
   await page.fill('#pipeline-search','kopi'); await page.waitForTimeout(300);
   check('pipeline search filters cards', await page.locator('.pipeline-card').count()===2);
-  await page.fill('#pipeline-search',''); await page.selectOption('#pipeline-owner','none'); await page.waitForTimeout(200);
+  await page.fill('#pipeline-search',''); await pick(page,'#pipeline-owner','Tanpa owner'); await page.waitForTimeout(200);
   check('owner filter "Tanpa owner"', await page.locator('.pipeline-card').count()===2);
-  await page.selectOption('#pipeline-owner','all');
+  check('owner dropdown label follows the pick', (await cselLabel(page,'#pipeline-owner'))==='Tanpa owner');
+  await pick(page,'#pipeline-owner','Semua owner');
   await shot(page,`pipeline-toolbar-1280-dark.png`);
   await page.click('.pipeline-card >> nth=0 >> .pipeline-contact'); await page.waitForTimeout(500);
   check('pipeline contact name opens profile', await page.locator('#page-contact').isVisible());
@@ -452,7 +461,7 @@ for (const width of [1024,1440]) {
   check('overdue row is marked overdue', await page.locator('#task-list .task-row.overdue').count()===1);
   log.length=0; await page.click('#task-list .task-check'); await page.waitForTimeout(500);
   check('checking a follow-up PATCHes status done', log.includes('PATCH /crm/tasks/'+id(1001)));
-  await page.selectOption('#task-scope','all'); await page.click('#task-filters [data-filter="upcoming"]'); await page.waitForTimeout(300);
+  await pick(page,'#task-scope','Semua tim'); await page.click('#task-filters [data-filter="upcoming"]'); await page.waitForTimeout(300);
   check('team scope shows colleague follow-ups', (await page.locator('#task-list').textContent()).includes('Dewi CS'));
   await page.click('#task-filters [data-filter="done"]'); await page.waitForTimeout(300);
   check('done tab loads completed follow-ups', (await page.locator('#task-list').textContent()).includes('Kirim daftar harga'));
@@ -481,7 +490,7 @@ for (const width of [1024,1440]) {
   check('drop on Gagal asks for a reason', (await page.locator('#dialog-title').textContent())==='Tandai gagal');
   log.length=0; await page.click('#dialog-actions >> text=Tandai gagal'); await page.waitForTimeout(200);
   check('reason is required before saving', await page.evaluate(()=>document.getElementById('dialog').open) && !log.some(l=>l.startsWith('PATCH')));
-  await page.selectOption('#dialog-body select >> nth=0','Harga terlalu mahal'); await page.click('#dialog-actions >> text=Tandai gagal'); await page.waitForTimeout(500);
+  await pick(page,'#dialog-body select','Harga terlalu mahal'); await page.click('#dialog-actions >> text=Tandai gagal'); await page.waitForTimeout(500);
   check('lost with reason PATCHes once', log.filter(l=>l.startsWith('PATCH /crm/opportunities/')).length===1);
   await page.click('.pipeline-card .pipeline-title >> text=Huruf timbul akrilik fasad'); await page.waitForTimeout(400);
   check('opportunity detail shows activity timeline', (await page.locator('#dialog-body .timeline').textContent()).includes('Follow-up dibuat'));
@@ -549,10 +558,10 @@ for (const width of [1024,1440]) {
   await shot(page,`lead-profile-1280-dark.png`,{fullPage:true});
   await goto(page,'pipeline');
   check('quiet opportunity flagged "Diam N hari"', await page.locator('.pipeline-card .due-chip',{hasText:/^Diam \d+ hari$/}).count()>=1);
-  await page.selectOption('#pipeline-focus','quiet'); await page.waitForTimeout(200);
+  await pick(page,'#pipeline-focus','Terbengkalai (diam ≥ 7 hari)'); await page.waitForTimeout(200);
   const quietCards=await page.locator('.pipeline-card').count();
   check('Terbengkalai focus keeps only quiet cards', quietCards>=1 && quietCards<5);
-  await page.selectOption('#pipeline-focus','all');
+  await pick(page,'#pipeline-focus','Semua peluang');
   await goto(page,'reports'); await page.waitForTimeout(300);
   check('reports show Peluang terbengkalai tile', (await page.locator('#reports').textContent()).includes('Peluang terbengkalai'));
   await ctx.close();
@@ -768,6 +777,52 @@ for (const theme of ['dark','light']) {
   check(`[${theme}] mobile: picking a menu item navigates and closes`, await page.locator('#page-reports').isVisible() && await page.locator('#sidebar').isHidden());
   const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
   check(`[${theme}] mobile: no sideways scroll (${sw})`, sw<=375);
+  await ctx.close();
+}
+// Dropdown design system (.csel) menggantikan <select> native.
+for (const [width,theme] of [[1280,'dark'],[375,'light']]) {
+  const {page,ctx}=await open(width,theme); await page.waitForTimeout(400);
+  const nativeVisible=async()=>page.evaluate(()=>[...document.querySelectorAll('select')].filter(s=>{ const r=s.getBoundingClientRect(); return !s.classList.contains('csel-src') && r.width>2 && r.height>2; }).length);
+  for (const name of ['pipeline','tasks']) { await goto(page,name); await page.waitForTimeout(200); }
+  check(`[csel ${width}] no visible native select on pages`, await nativeVisible()===0 && await page.locator('.csel-trigger').count()>=3);
+  await goto(page,'pipeline'); await page.waitForTimeout(200);
+  const trig=page.locator('#pipeline-focus-trigger');
+  check(`[csel ${width}] trigger is a labelled combobox`, (await trig.getAttribute('role'))==='combobox' && (await trig.getAttribute('aria-label'))==='Fokus' && (await trig.getAttribute('aria-expanded'))==='false');
+  await trig.click(); await page.waitForTimeout(100);
+  const dd=page.locator('.csel-dd.open');
+  const box=await dd.boundingBox();
+  check(`[csel ${width}] panel opens inside the viewport`, box && box.x>=0 && box.x+box.width<=width && (await dd.locator('.csel-item').count())===4);
+  check(`[csel ${width}] current option marked active`, (await dd.locator('.csel-item.active').textContent())==='Semua peluang');
+  await shot(page,`csel-pipeline-${width}-${theme}.png`);
+  await page.mouse.click(5,5); await page.waitForTimeout(100);
+  check(`[csel ${width}] click outside closes`, await page.locator('.csel-dd.open').count()===0 && (await trig.getAttribute('aria-expanded'))==='false');
+  // Keyboard: ↓ buka, ↓ sorot berikutnya, Enter pilih → event change sampai ke app.js.
+  await trig.focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+  check(`[csel ${width}] keyboard picks and fires change`, await page.locator('#pipeline-focus').inputValue()==='quiet' && (await cselLabel(page,'#pipeline-focus')).startsWith('Terbengkalai') && await page.locator('.pipeline-card').count()<5 && await page.evaluate(()=>document.activeElement?.classList.contains('csel-trigger')));
+  await pick(page,'#pipeline-focus','Semua peluang');
+  // Kode yang menulis select.value langsung → label ikut.
+  await page.evaluate(()=>{ document.getElementById('pipeline-focus').value='late_task'; });
+  check(`[csel ${width}] programmatic .value updates label`, (await cselLabel(page,'#pipeline-focus'))==='Follow-up terlambat');
+  await page.evaluate(()=>{ const s=document.getElementById('pipeline-focus'); s.value='all'; s.dispatchEvent(new Event('change')); });
+  // Dialog <dialog> (top layer): panel harus ikut di dalamnya dan bisa diklik.
+  await page.click('#new-opportunity'); await page.waitForTimeout(500);
+  const ctrig=page.locator('#dialog-body .csel-trigger').first();
+  await ctrig.click(); await page.waitForTimeout(100);
+  const inDialog=await page.evaluate(()=>{ const dd=document.querySelector('.csel-dd.open'); const it=dd?.querySelector('.csel-item:not([aria-disabled])'); if(!it) return false; const r=it.getBoundingClientRect(); return dd.parentElement.id==='dialog' && document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===it; });
+  check(`[csel ${width}] panel inside <dialog> is on top and clickable`, inDialog);
+  await shot(page,`csel-dialog-${width}-${theme}.png`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  check(`[csel ${width}] Escape closes only the panel, not the dialog`, await page.locator('.csel-dd.open').count()===0 && await page.evaluate(()=>document.getElementById('dialog').open));
+  // Opsi kontak dibangun ulang saat mengetik → panel ikut berubah.
+  await page.fill('#dialog-body input[type=text] >> nth=0','Budi'); await page.waitForTimeout(500);
+  await ctrig.click(); await page.waitForTimeout(100);
+  const names=await page.locator('.csel-dd.open .csel-item').allTextContents();
+  check(`[csel ${width}] rebuilt options show in the panel (${names.length})`, names.length>=1 && names.slice(1).every(n=>/budi/i.test(n)));
+  if(names.length>1){ await page.locator('.csel-dd.open .csel-item').nth(1).click(); check(`[csel ${width}] picking a contact sets the select`, (await page.locator('#dialog-body select').first().inputValue())!==''); }
+  await page.click('#dialog-close'); await page.waitForTimeout(150);
+  check(`[csel ${width}] closing the dialog leaves no stray panel`, await page.locator('.csel-dd').count()===0);
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`[csel ${width}] no sideways scroll (${sw})`, sw<=width);
   await ctx.close();
 }
 await browser.close();

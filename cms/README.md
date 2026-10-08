@@ -19,11 +19,12 @@ katalog & harga, template PDF, leads (di CRM). Rencana lengkap: `docs/CMS_SPLIT_
 | `pages/portfolio.js` | port `pages/portfolio.js` |
 | `pages/blog.js` | port `pages/blog.js` |
 | `pages/site.js` | port `pages/hero-media-settings.js` + `pages/brand-logos.js` + picker hero |
+| `csel.js` | dropdown `.csel` ERP untuk `<select>` — salinan identik `crm/csel.js` |
 | `styles.css` | dasar & kerangka CMS + **salinan CSS komponen ERP** + penyesuaian CMS |
 | `tokens.css` | HASIL GENERATE dari `frontend/styles/_tokens.css` — jangan diedit |
 
 Perbedaan dari kode ERP ditandai komentar `CMS:` supaya port mudah dibandingkan dengan aslinya.
-Yang diganti: custom select ERP → `<select>` native, datepicker + dial jam → `<input type="date">`
+Yang diganti: datepicker + dial jam → `<input type="date">`
 dan `<input type="time">`, objek `cfg` → `SITE`, scroll `.content` → `window`.
 
 Router: `#portofolio`, `#artikel`, `#media`, `#situs`.
@@ -52,6 +53,15 @@ node cms/tools/sync-erp-tokens.mjs --check
 CSS komponen di `styles.css` bagian 2 adalah salinan aturan `frontend/assets/app.css` yang
 selektornya dipakai CMS. Kalau tampilan komponen itu diubah di ERP dan CMS harus ikut, salin ulang
 aturannya — jangan menulis versi sendiri.
+
+**Dropdown = `.csel` ERP, bukan `<select>` native.** `csel.js` (salinan identik di `crm/` dan
+`cms/`, CI menolak kalau berbeda) meng-upgrade otomatis tiap `<select>` di halaman — termasuk yang
+dibuat JS belakangan — menjadi `.csel-trigger` + panel `.csel-dd` seperti `frontend/design-system.html`
+§ Select. `<select>` aslinya tetap ada (tersembunyi, kelas `.csel-src`) dan tetap sumber nilai, jadi
+tulis kode seperti biasa: `select.value = …`, ganti opsi dengan `replaceChildren`, dengar `change`.
+Label ikut otomatis. Panel muncul di dalam `<dialog>` terdekat (top layer) atau di `<body>`. Kotak
+cari muncul kalau opsinya ≥ 8. Pengecualian: `<select multiple>`, `size>1`, atau atribut `data-native`.
+Di tes Playwright pilih lewat UI (klik `#id-trigger` → klik `.csel-item`), bukan `selectOption`.
 
 **Jangan menulis atribut `style=` baru.** Bagian 4 `styles.css` berisi kelas `cms-*` yang
 menggantikan 129 dari 145 `style=` sisa salinan ERP — tiap kelas berisi deklarasi persis sama dengan atribut

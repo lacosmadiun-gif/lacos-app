@@ -883,12 +883,50 @@ box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     transform: translateX(0);
   }
 }
+/* Custom select (.csel) — disalin dari frontend/assets/app.css; dipasang oleh csel.js. */
+.csel { position: relative; width: 100%; min-width: 0; }
+.csel-trigger { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-8) var(--space-11); background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--r-sm); cursor: pointer; min-height: 36px; transition: border-color var(--dur-150); user-select: none; font-family: var(--font); }
+.csel-trigger:hover { border-color: rgba(255,255,255,0.18); }
+.csel-trigger.open { border-color: var(--accent); }
+.csel-val { flex: 1; font-size: var(--fs-12-5); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csel-val.ph { color: var(--text3); margin-bottom: 0; }
+.csel-chev { flex-shrink: 0; color: var(--text3); transition: transform var(--dur-200); }
+.csel-trigger.open .csel-chev { transform: rotate(180deg); color: var(--accent); }
+.csel-dd { display: none; position: absolute; top: 100%; left: 0; min-width: 160px; background: var(--card); border: 1px solid var(--border2); border-radius: var(--r); box-shadow: var(--shadow-md); z-index: var(--z-float); overflow-y: auto; max-height: 260px; scrollbar-width: none; -ms-overflow-style: none; }
+.csel-dd.open { display: block; }
+.csel-dd::-webkit-scrollbar { display: none; }
+.csel-item { padding: var(--space-9) var(--space-14); font-size: var(--fs-12-5); color: var(--text); cursor: pointer; transition: background var(--dur-100); }
+.csel-item:hover { background: var(--bg2); }
+.csel-item.active { background: var(--accent-dim); color: var(--accent); font-weight: 500; }
+.csel-search-wrap { padding: var(--space-8) var(--space-10); border-bottom: 1px solid var(--border2); position: sticky; top: 0; background: var(--card); z-index: 1; }
+.csel-search-inp { width: 100%; box-sizing: border-box; background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--r-xs); padding: var(--space-6) var(--space-10); color: var(--text); font-size: var(--fs-12); font-family: var(--font); outline: none; }
+.csel-search-inp::placeholder { color: var(--text3); }
+.csel-search-inp:focus { border-color: var(--accent); }
+.csel-grp { padding: 6px 12px 3px; font-size: var(--fs-10); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); pointer-events: none; }
+body.light .csel-trigger:not(.open):hover { border-color: rgba(0, 0, 0, .18); }
+/* Latar disamakan dengan input (--card2), bukan --bg2 seperti ERP — keputusan 2026-10-08. */
+.csel-trigger { background: var(--card2); }
+/* Tambahan karena trigger di sini <button> (ERP: <div>) dan select asli tetap ada. */
+.csel-trigger { width: 100%; text-align: left; color: var(--text); font-size: inherit; font-weight: 400; letter-spacing: normal; text-transform: none; margin: 0; }
+.csel-trigger:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+.csel-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.csel-dd { letter-spacing: normal; text-transform: none; font-weight: 400; overscroll-behavior: contain; }
+.csel-item.kbd:not(.active) { background: var(--bg2); }
+.csel-item.active.kbd { box-shadow: inset 2px 0 0 var(--accent); }
+.csel-item[aria-disabled] { color: var(--text3); cursor: not-allowed; }
+.csel-item[aria-disabled]:hover { background: none; }
+.csel-item[hidden] { display: none; }
+.csel-src { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; border: 0 !important; opacity: 0 !important; pointer-events: none !important; }
+
 /* ── 3. Penyesuaian CMS ── */
 /* ERP tidak punya @keyframes indeterminate; bar progres kompres jadi diam. */
 @keyframes indeterminate { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
-/* Select & input native pengganti custom select / datepicker ERP. */
+/* Dropdown = .csel (csel.js menyalin kelas select ke pembungkus); input native
+   tetap pengganti datepicker ERP. */
 .bl-sort, .media-folder { width: 150px; height: 34px; font-size: 12px; }
+.csel.bl-sort, .csel.media-folder { height: auto; }
+.csel.bl-sort .csel-trigger, .csel.media-folder .csel-trigger { min-height: 34px; padding-block: var(--space-6); }
 .bla-sched-row .inp { width: auto; flex: 1 1 140px; height: 36px; color-scheme: light dark; }
 .bla-sched-row input[type="time"] { flex: 0 1 110px; }
 /* Tombol toggle library aktif (ERP memasang .btn-primary tanpa gaya). */

@@ -3,9 +3,9 @@ name: CRM Pages
 on:
   push:
     branches: [main]
-    paths: ['crm/**', '.github/workflows/crm.yml']
+    paths: ['crm/**', 'cms/csel.js', '.github/workflows/crm.yml']
   pull_request:
-    paths: ['crm/**', '.github/workflows/crm.yml']
+    paths: ['crm/**', 'cms/csel.js', '.github/workflows/crm.yml']
   workflow_dispatch:
 
 concurrency:
@@ -23,7 +23,10 @@ jobs:
       - name: Periksa token design system ERP dan JavaScript CRM
         run: |
           node crm/tools/sync-erp-tokens.mjs --check
+          node --check crm/csel.js
           node --check crm/app.js
+          # Dropdown .csel dipakai bersama CMS — salinannya harus identik.
+          cmp crm/csel.js cms/csel.js || { echo "::error::crm/csel.js dan cms/csel.js berbeda — ubah keduanya bersamaan."; exit 1; }
           node --check crm/tools/check-crm.mjs
 
   deploy:

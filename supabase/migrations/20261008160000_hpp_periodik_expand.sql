@@ -98,7 +98,7 @@ END $$;
 -- + 'order_material_audit' DIPULIHKAN: ditambahkan 20260626100000, lalu hilang saat
 --   20260825130000_hr_payroll_hardening menulis ulang daftarnya — sejak itu jurnal
 --   audit material selalu ditolak.
--- + 'subscription' DIPERTAHANKAN: ada di produksi, tidak ada di file migrasi mana pun.
+-- + 'subscription' DIPERTAHANKAN: dari 20261008140852_langganan.
 ALTER TABLE public.journal_entries DROP CONSTRAINT IF EXISTS journal_entries_source_type_check;
 ALTER TABLE public.journal_entries ADD CONSTRAINT journal_entries_source_type_check
   CHECK (source_type IN (

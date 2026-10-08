@@ -3,9 +3,9 @@ name: CMS Pages
 on:
   push:
     branches: [main]
-    paths: ['cms/**', '.github/workflows/cms.yml']
+    paths: ['cms/**', 'crm/csel.js', '.github/workflows/cms.yml']
   pull_request:
-    paths: ['cms/**', '.github/workflows/cms.yml']
+    paths: ['cms/**', 'crm/csel.js', '.github/workflows/cms.yml']
   workflow_dispatch:
 
 concurrency:
@@ -23,11 +23,13 @@ jobs:
       - name: Periksa token design system ERP dan JavaScript CMS
         run: |
           node cms/tools/sync-erp-tokens.mjs --check
-          for f in cms/app.js cms/media-utils.js cms/pages/*.js cms/tools/check-cms.cjs; do node --check "$f"; done
+          for f in cms/csel.js cms/app.js cms/media-utils.js cms/pages/*.js cms/tools/check-cms.cjs; do node --check "$f"; done
           # Script klasik CMS berbagi satu scope global: deklarasi ganda antar
           # file baru ketahuan kalau digabung.
-          cat cms/app.js cms/media-utils.js cms/pages/*.js > "$RUNNER_TEMP/cms-all.js"
+          cat cms/csel.js cms/app.js cms/media-utils.js cms/pages/*.js > "$RUNNER_TEMP/cms-all.js"
           node --check "$RUNNER_TEMP/cms-all.js"
+          # Dropdown .csel dipakai bersama CRM — salinannya harus identik.
+          cmp cms/csel.js crm/csel.js || { echo "::error::cms/csel.js dan crm/csel.js berbeda — ubah keduanya bersamaan."; exit 1; }
       - name: Ratchet style= inline (angkanya hanya boleh turun)
         # Sisa 16 = display:none yang di-toggle JS (state) + nilai dinamis ${...}.
         # Gaya baru masuk cms/styles.css bagian 4 sebagai kelas cms-*.

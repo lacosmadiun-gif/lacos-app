@@ -82,6 +82,10 @@ jobs:
         working-directory: worker
         run: npm run test:hpp
 
+      - name: Tes langganan dan migrasinya
+        working-directory: worker
+        run: npm run test:langganan
+
       - name: Worker harus bisa di-bundle
         working-directory: worker
         run: npx wrangler@${{ env.WRANGLER_VERSION }} deploy --dry-run --outdir /tmp/worker-bundle
