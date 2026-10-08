@@ -837,7 +837,8 @@
         io.disconnect();
         settings.then(s => {
           const hero = heroSrc(s);
-          sectionVid.src = [sectionVid.dataset.src, s.hero_video_url, s.hero_video_mobile_url].find(u => u && u !== hero) || sectionVid.dataset.src;
+          // video CMS dulu (yang bukan video hero); data-src hanya cadangan bila CMS kosong/gagal
+          sectionVid.src = [s.hero_video_url, s.hero_video_mobile_url].find(u => u && u !== hero) || sectionVid.dataset.src;
           sectionVid.play().catch(() => {});
         });
       }, { rootMargin: '300px 0px' });
