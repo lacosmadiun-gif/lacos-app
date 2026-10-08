@@ -148,16 +148,29 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         return ok({ status:'opted_out' },origin);
       }
       if (path === '/crm/conversations' && method === 'GET') {
+        // Last message + per-user unread count. Falls back to the plain list while the
+        // 20261008060000 migration is not applied, so the Inbox never goes dark over it.
+        try {
+          const rows = await api(env, '/rpc/crm_inbox_list', { method:'POST', body:JSON.stringify({ p_user:user.userId }) });
+          return ok(rows,origin);
+        } catch (e) {
+          console.warn('[crm] crm_inbox_list unavailable, using plain list', String(e?.message || e).slice(0,200));
+        }
         const rows = await api(env, '/crm_conversations?select=*&order=updated_at.desc&limit=200');
         return ok(rows,origin);
       }
-      const convMatch = path.match(/^\/crm\/conversations\/([0-9a-f-]+)(?:\/(notes|attachments|send))?$/i);
+      const convMatch = path.match(/^\/crm\/conversations\/([0-9a-f-]+)(?:\/(notes|attachments|send|read))?$/i);
       if (convMatch) {
         const [, id, sub] = convMatch;
         if (!uuid(id)) return err('ID tidak valid',422,origin);
         const found = await api(env, `/crm_conversations?id=eq.${id}&limit=1`);
         if (!found.length) return err('Percakapan tidak ditemukan',404,origin);
         if (sub === 'send' && method === 'POST') return disconnected(origin);
+        if (sub === 'read' && method === 'POST') {
+          // Personal marker, so viewing is enough; no audit row for every chat opened.
+          await api(env, '/crm_conversation_reads?on_conflict=conversation_id,user_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify({ conversation_id:id, user_id:user.userId, last_read_at:new Date().toISOString() }) });
+          return ok({ read:true },origin);
+        }
         if (sub === 'attachments' && method === 'POST') {
           if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
           if (!env.CRM_PRIVATE_BUCKET) return err('Penyimpanan privat belum dikonfigurasi',503,origin);

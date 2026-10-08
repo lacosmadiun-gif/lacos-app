@@ -222,3 +222,37 @@ test('template used by a submitted campaign cannot be edited',async()=>{
   assert.equal(result.status,409);
   assert.equal(writes.length,0);
 });
+
+test('inbox list uses the read-aware RPC for the current user',async()=>{
+  let rpcBody=null;
+  const {handler}=setup((path,options)=>{ if(path==='/rpc/crm_inbox_list'){ rpcBody=JSON.parse(options.body); return [{id:CONVERSATION_ID,unread:2}]; } return []; });
+  const result=await handler(request('/crm/conversations'),{},'',user());
+  assert.equal(result.status,200);
+  assert.deepEqual(rpcBody,{p_user:USER_ID});
+  assert.equal(result.body[0].unread,2);
+});
+
+test('inbox list falls back to the plain list while the read migration is missing',async()=>{
+  const sbFetch=async(_env,path)=>path.startsWith('/app_users?')
+    ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view']}}]}
+    : path==='/rpc/crm_inbox_list'
+      ? {ok:false,data:{message:'Could not find the function public.crm_inbox_list'}}
+      : {ok:true,data:[{id:CONVERSATION_ID,status:'open'}]};
+  const handler=createCrmHandler({sbFetch,...helpers});
+  const originalWarn=console.warn; let result;
+  try { console.warn=()=>{}; result=await handler(request('/crm/conversations'),{},'',user()); }
+  finally { console.warn=originalWarn; }
+  assert.equal(result.status,200);
+  assert.equal(result.body[0].id,CONVERSATION_ID);
+});
+
+test('marking a conversation read upserts only the caller marker',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/crm_conversations?')?[{id:CONVERSATION_ID}]:[]);
+  const result=await handler(request(`/crm/conversations/${CONVERSATION_ID}/read`,'POST'),{},'',user());
+  assert.equal(result.status,200);
+  assert.equal(writes.length,1);
+  assert.match(writes[0].path,/^\/crm_conversation_reads\?on_conflict=conversation_id,user_id$/);
+  const body=JSON.parse(writes[0].options.body);
+  assert.equal(body.user_id,USER_ID);
+  assert.equal(body.conversation_id,CONVERSATION_ID);
+});
