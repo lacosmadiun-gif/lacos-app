@@ -223,6 +223,7 @@
             order_payment:        { label: 'Pembayaran Order',   cta: 'Buka Order' },
             purchase:             { label: 'Pembelian',          cta: 'Buka Pengadaan' },
             hutang_payment:       { label: 'Bayar Hutang',       cta: 'Buka Keuangan' },
+            subscription:         { label: 'Langganan',          cta: 'Buka Keuangan' },
             transfer:             { label: 'Transfer Kas/Bank',  cta: 'Buka Keuangan' },
             manual:               { label: 'Jurnal Manual',      cta: 'Buka Jurnal' },
             opening_balance:      { label: 'Saldo Awal',         cta: null },
@@ -359,11 +360,16 @@
               return;
             }
             if (sourceType === 'purchase') {
-              nav('pengadaan');
+              go('pengadaan');
+              return;
+            }
+            if (sourceType === 'subscription') {
+              _keuView = 'langganan';   // dibaca go('keuangan') → switchKeuTab
+              go('keuangan');
               return;
             }
             if (sourceType === 'hutang_payment' || sourceType === 'transfer' || sourceType === 'manual') {
-              nav('keuangan');
+              go('keuangan');
               return;
             }
           }

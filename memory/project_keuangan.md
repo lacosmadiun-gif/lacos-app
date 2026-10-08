@@ -1,5 +1,17 @@
 # Modul Keuangan — Audit & Implementasi (2026-05-20)
 
+## Langganan (2026-10-08)
+
+- Tab Keuangan → Langganan (`finance-langganan.js`, worker `subscriptions-handler.js`).
+  Detail desain: bagian "Langganan" di CLAUDE.md.
+- COA baru `5-3013 Biaya Langganan Software` di bawah `5-3000`. Dua jurnal manual lama
+  dipindah ke sana (CapCut Agu Rp144.000 dari 5-3002; Google Drive & ChatGPT Sep
+  Rp416.000 dari 5-3007) — arsip `journal_langganan_arsip_20261008`.
+- Tab baru disembunyikan lewat atribut `hidden` (bukan style inline). `switchKeuTab`
+  kini men-set `hidden` dan `style.display` sekaligus; elemen ber-`display` di CSS butuh
+  aturan `[hidden] { display: none }` sendiri (lihat `.keu-nav-actions[hidden]`).
+- Notifikasi/push membuka tab lewat `window.__keuTabAwal` (dibaca `go('keuangan')`).
+
 ## Screening Penjualan & Expenses (2026-09-18)
 
 - Laporan default dan summary keuangan menggunakan `/finance/sales-expenses`, bukan P&L akuntansi.

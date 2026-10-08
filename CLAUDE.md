@@ -31,7 +31,7 @@
 - `2-1001` Uang Muka Customer, `2-1002` Hutang Usaha, `2-1003` PPN Keluaran
 - `3-3001` Laba Ditahan
 - `4-1001` Pendapatan Retail (direct orders), `4-1002` Pendapatan Project (design_prod/file_prod)
-- `5-1001` HPP Penjualan, `5-1002` Biaya Material, `5-3004` Beban Operasional, `5-9001` Beban PPh
+- `5-1001` HPP Penjualan, `5-1002` Biaya Material, `5-3004` Beban Operasional, `5-3013` Biaya Langganan Software, `5-9001` Beban PPh
 
 ### HPP Calculation & COGS Accuracy
 - **HPP is snapshot** — `order_items.hpp` copied from product/material master saat item ditambah
@@ -88,6 +88,37 @@ menahan potongan; hanya `unpaid` yang memotong.
 `employee_loan_deductions` sebelum menghitung ulang — tanpa itu, kasbon terpotong
 lagi dari saldo yang sudah berkurang. Periode berstatus `paid` tidak bisa
 difinalisasi ulang.
+
+### Langganan — pengeluaran berulang (2026-10-08)
+
+Keuangan → tab **Langganan**: Google Drive, ChatGPT, Claude, CapCut, domain, dsb.
+Worker `worker/modules/subscriptions-handler.js`, UI `frontend/modules/pages/finance-langganan.js`,
+skema `supabase/migrations/20261008140852_langganan.sql`.
+
+- `subscriptions` (jadwal: `siklus` monthly/yearly, `tanggal_tagih` jangkar 1–31,
+  `next_due`) → saat jatuh tempo terbentuk **tagihan** `subscription_charges` berstatus
+  `pending`. Pembentuknya fungsi DB `subscription_generate_due(hari_ini)` — dipanggil
+  cron worker tiap 5 menit DAN saat `GET /subscriptions`; idempoten lewat
+  `UNIQUE(subscription_id, jatuh_tempo)`.
+- **Tagihan tidak dijurnal otomatis.** Langganan berdolar (ChatGPT/Claude) beda rupiahnya
+  tiap bulan (kurs + biaya kartu), jadi jurnal baru dibentuk saat tagihan dibayar dengan
+  nominal yang benar-benar terpotong: `Dr 5-3013 (atau coa_kode langganan) / Cr kas-bank`,
+  `source_type='subscription'`, `source_id` = id tagihan. Jurnalnya **sinkron** — kalau
+  gagal, tagihan tidak ditandai lunas (bukan `ctx.waitUntil` + catch yang diam-diam).
+- Jurnal `subscription` tidak bisa dihapus dari menu Jurnal; batalkan lewat Riwayat
+  (`POST /subscription-charges/:id/reset` — hapus jurnal dulu, baru tagihan dibuka lagi).
+  Periode tutup buku ditolak untuk bayar maupun batal.
+- Pengingat: notifikasi `type='subscription_due'` + push ke admin & pemegang izin
+  `keuangan`, hanya 08.00–20.59 WIB dan hanya tagihan ≤ 3 hari (tagihan susulan dari
+  tanggal mulai di masa lalu tidak diingatkan).
+- Rute butuh izin modul `keuangan`. Langganan yang pernah dibayar tidak bisa dihapus
+  (409) — nonaktifkan.
+
+| Rute | Fungsi |
+|---|---|
+| `GET/POST /subscriptions`, `PUT/DELETE /subscriptions/:id` | daftar + tagihan + ringkasan / kelola |
+| `POST /subscriptions/:id/pay` | bayar tagihan (`charge_id`) atau catat pembayaran di luar jadwal |
+| `POST /subscription-charges/:id/skip` · `/reset` | lewati / batalkan bayar-lewati |
 
 ### RLS & Permissions
 - Finance endpoints memerlukan auth (diperlindungi)

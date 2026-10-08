@@ -407,6 +407,7 @@
           function getNotifLink(n) {
             if (!n || !n.ref_id) return '#';
             if (n.type === 'order') return `#timeline&id=${n.ref_id}`;
+            if (n.type === 'subscription_due') return '#keuangan&tab=langganan';
             return '#timeline';
           }
           // Ikon + warna badge per-intent, diturunkan dari judul (event order).
@@ -426,6 +427,7 @@
             if (t.includes('selesai')) return { icon: I.selesai, color: 'var(--st-green)' };
             if (t.includes('produksi')) return { icon: I.produksi, color: 'var(--st-purple)' };
             if (t.includes('jadwal') || t.includes('pemasangan')) return { icon: I.jadwal, color: 'var(--st-sky)' };
+            if (n && n.type === 'subscription_due') return { icon: I.jadwal, color: 'var(--warning)' };
             return { icon: I.bell, color: 'var(--accent)' };
           }
           async function refreshNotifications() {
@@ -471,7 +473,12 @@
                 if (href && href !== '#') {
                   const target = href.replace(/^#/, '');
                   if (target.startsWith('timeline')) go('timeline');
-                  else go(target.split('&')[0]);
+                  else {
+                    const [page, ...params] = target.split('&');
+                    const tab = params.find(x => x.startsWith('tab='));
+                    if (page === 'keuangan' && tab) window.__keuTabAwal = tab.slice(4);
+                    go(page);
+                  }
                 }
               });
             });

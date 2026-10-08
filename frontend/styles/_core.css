@@ -7331,7 +7331,63 @@
    ratchet inline index.html sudah mentok di 601 dan satu atribut baru saja
    memblokir commit. Visibilitasnya lewat properti `hidden`, bukan display
    inline, dengan alasan yang sama. */
-.keu-export-btn { font-size: 11px; padding: 6px 12px; }
+.keu-export-btn,
+.keu-act-btn { font-size: 11px; padding: 6px 12px; }
+
+/* ── Langganan (Keuangan → tab Langganan) ──
+   Pengeluaran berulang: daftar langganan, tagihan yang menunggu konfirmasi,
+   riwayat per langganan. Mobile-first: base = HP (aksi turun ke baris
+   sendiri), --dari-tablet = satu baris. Disembunyikan lewat atribut `hidden`,
+   jadi aturan [hidden] di bawah wajib ada — `.keu-nav-actions` punya
+   display: flex yang mengalahkan [hidden] bawaan browser. */
+#view-langganan[hidden],
+.keu-nav-actions[hidden],
+.lg-modal [hidden] { display: none; }
+
+.lg-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10); margin-bottom: var(--space-12); }
+.lg-summary .keu-chip:first-child { grid-column: 1 / -1; }
+
+.lg-card { padding: 0; overflow: hidden; margin-bottom: var(--space-12); }
+.lg-card-hd { padding: var(--space-14) var(--space-16); border-bottom: 1px solid var(--border); }
+.lg-card-hd .csub { margin-top: var(--space-2); }
+
+.lg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-8) var(--space-12); align-items: center; padding: var(--space-12) var(--space-16); }
+.lg-row + .lg-row { border-top: 1px solid var(--border); }
+.lg-row-main { min-width: 0; }
+.lg-row-nama { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); font-size: var(--fs-13); font-weight: 700; color: var(--text); }
+.lg-row.is-off .lg-row-nama { color: var(--text3); }
+.lg-row-meta { margin-top: var(--space-2); font-size: var(--fs-11); line-height: 1.5; color: var(--text3); }
+.lg-row-amt { text-align: right; font-size: var(--fs-13); font-weight: 700; white-space: nowrap; color: var(--text); }
+.lg-row-amt small { display: block; font-size: var(--fs-10-5); font-weight: 500; color: var(--text3); }
+.lg-row-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-6); }
+.lg-telat { color: var(--danger-soft); font-weight: 600; }
+
+.lg-tag { padding: 1px 8px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--card2); font-size: var(--fs-10); font-weight: 700; color: var(--text2); }
+.lg-tag--tunggu { border-color: transparent; background: var(--warning-dim); color: var(--warning); }
+.lg-tag--lunas { border-color: transparent; background: var(--success-dim); color: var(--success); }
+
+.lg-modal .dp-wrap { display: block; }
+.lg-modal .dp-trigger { width: 100%; }
+.lg-modal .mft .lg-hapus { margin-right: auto; }
+.lg-opt { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text3); }
+.lg-2col { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--space-10); }
+.lg-info { margin-bottom: var(--space-14); padding: var(--space-8) var(--space-10); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card2); font-size: var(--fs-12); line-height: 1.5; color: var(--text2); }
+.fld .lg-check { display: flex; align-items: center; gap: var(--space-6); font-weight: 400; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.lg-check input { width: auto; margin: 0; }
+
+.lg-hist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6) var(--space-10); align-items: center; padding: var(--space-10) 0; }
+.lg-hist-row + .lg-hist-row { border-top: 1px solid var(--border); }
+.lg-hist-act { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: var(--space-6); }
+
+@media (--dari-tablet) {
+  .lg-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lg-summary .keu-chip:first-child { grid-column: auto; }
+  .lg-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .lg-row-act { grid-column: auto; }
+  .lg-2col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lg-hist-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .lg-hist-act { grid-column: auto; }
+}
 
     /* ── Gerak dikurangi — GAP G11 ──
        Durasi yang bertoken (--dur-*) sudah dinolkan di _tokens.css. Yang tersisa di

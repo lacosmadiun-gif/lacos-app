@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261008-merah-brand">
-  <script src="./modules/order-workflow.js?v=20261008-merah-brand"></script>
-  <script src="./modules/core/app-state.js?v=20261008-merah-brand"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261008-langganan">
+  <script src="./modules/order-workflow.js?v=20261008-langganan"></script>
+  <script src="./modules/core/app-state.js?v=20261008-langganan"></script>
 </head>
 
 <body>
@@ -683,6 +683,7 @@
           <div class="keu-nav stagger" id="keu-tabs">
             <button class="keu-tab on" data-view="transaksi" onclick="switchKeuTab('transaksi',this)">Transaksi</button>
             <button class="keu-tab" data-view="akun" onclick="switchKeuTab('akun',this)">Akun</button>
+            <button class="keu-tab" data-view="langganan" onclick="switchKeuTab('langganan',this)">Langganan</button>
             <button class="keu-tab" data-view="jurnal" onclick="switchKeuTab('jurnal',this)">Jurnal</button>
             <button class="keu-tab" data-view="coa" onclick="switchKeuTab('coa',this)">COA</button>
             <div class="keu-nav-sep"></div>
@@ -694,6 +695,9 @@
             </div>
             <div class="keu-nav-actions" id="nav-act-akun" style="display:none">
               <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="openTransfer()">Transfer</button>
+            </div>
+            <div class="keu-nav-actions" id="nav-act-langganan" hidden>
+              <button class="btn btn-acc keu-act-btn" onclick="openLanggananForm()">+ Langganan</button>
             </div>
             <div class="keu-nav-actions" id="nav-act-jurnal" style="display:none">
               <button class="btn btn-ghost keu-export-btn" onclick="_finTab='jurnal';exportLaporanExcel()">Export Excel</button>
@@ -788,6 +792,11 @@
           </div>
 
           <!-- Akun content -->
+          <!-- Langganan (pengeluaran berulang) — isi dirender finance-langganan.js -->
+          <div id="view-langganan" hidden>
+            <div id="lg-root"><div class="empty-sm">Memuat langganan…</div></div>
+          </div>
+
           <div id="view-akun" style="display:none">
             <div id="keu-akun"></div>
           </div>
@@ -3492,6 +3501,154 @@
           </div>
         </div>
 
+        <!-- MODAL LANGGANAN — tambah/ubah (finance-langganan.js) -->
+        <div class="overlay lg-modal" id="mo-langganan">
+          <div class="modal">
+            <div class="mhd">
+              <span class="mtitle" id="lg-form-title">Tambah Langganan</span>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-langganan')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="mbd">
+              <div class="fld">
+                <label for="lg-nama">Nama langganan *</label>
+                <input class="inp" id="lg-nama" maxlength="100" placeholder="mis. ChatGPT Plus, Google One 2 TB" />
+              </div>
+              <div class="lg-2col">
+                <div class="fld">
+                  <label>Siklus</label>
+                  <div class="csel">
+                  <input type="hidden" id="lg-siklus" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">Bulanan</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+                </div>
+                <div class="fld">
+                  <label>Tagihan berikutnya *</label>
+                  <div class="dp-wrap" id="lg-next-due-wrap"><div class="dp-trigger" id="lg-next-due-trigger" onclick="dpToggle('lg-next-due')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="lg-next-due-label">Pilih tanggal</span></div><input type="hidden" id="lg-next-due"></div>
+                </div>
+              </div>
+              <div class="lg-2col">
+                <div class="fld">
+                  <label>Ditagih dalam</label>
+                  <div class="csel">
+                  <input type="hidden" id="lg-mata-uang" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">Rupiah</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+                </div>
+                <div class="fld" id="lg-valas-fld" hidden>
+                  <label for="lg-harga-valas">Harga (USD)</label>
+                  <input class="inp" id="lg-harga-valas" type="number" min="0" step="0.01" placeholder="20" />
+                </div>
+              </div>
+              <div class="fld">
+                <label for="lg-nominal">Perkiraan per tagihan *</label>
+                <div class="rp-wrap"><span class="rp-prefix">Rp</span><input class="inp" id="lg-nominal" type="number" min="0" placeholder="0" /></div>
+                <div class="fld-help" id="lg-nominal-help">Nominal sebenarnya diisi saat tagihan dibayar.</div>
+              </div>
+              <div class="fld">
+                <label>Dibayar dari</label>
+                <div class="csel">
+                  <input type="hidden" id="lg-account" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih saat bayar —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+              </div>
+              <div class="fld">
+                <label>Akun beban</label>
+                <div class="csel">
+                  <input type="hidden" id="lg-coa" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">5-3013 — Biaya Langganan Software</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+              </div>
+              <div class="fld">
+                <label for="lg-catatan">Catatan <span class="lg-opt">(opsional)</span></label>
+                <input class="inp" id="lg-catatan" maxlength="500" placeholder="mis. akun email, kartu yang dipakai" />
+              </div>
+              <div class="fld" id="lg-aktif-fld" hidden>
+                <label class="lg-check"><input type="checkbox" id="lg-aktif" /> Aktif — tagihan tetap dibuat tiap jatuh tempo</label>
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost lg-hapus" id="lg-hapus-btn" hidden onclick="hapusLangganan()">Hapus</button>
+              <button class="btn btn-ghost" onclick="cModal('mo-langganan')">Batal</button>
+              <button class="btn btn-acc" onclick="saveLangganan()">Simpan</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL BAYAR TAGIHAN LANGGANAN -->
+        <div class="overlay lg-modal" id="mo-langganan-bayar">
+          <div class="modal">
+            <div class="mhd">
+              <span class="mtitle" id="lgb-title">Bayar Tagihan</span>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-langganan-bayar')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="mbd">
+              <div class="lg-info" id="lgb-info"></div>
+              <div class="fld">
+                <label for="lgb-nominal">Nominal yang terpotong *</label>
+                <div class="rp-wrap"><span class="rp-prefix">Rp</span><input class="inp" id="lgb-nominal" type="number" min="0" placeholder="0" /></div>
+              </div>
+              <div class="lg-2col">
+                <div class="fld">
+                  <label>Tanggal bayar</label>
+                  <div class="dp-wrap" id="lgb-tanggal-wrap"><div class="dp-trigger" id="lgb-tanggal-trigger" onclick="dpToggle('lgb-tanggal')"><svg class="dp-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="dp-val ph" id="lgb-tanggal-label">Pilih tanggal</span></div><input type="hidden" id="lgb-tanggal"></div>
+                </div>
+                <div class="fld">
+                  <label>Dibayar dari *</label>
+                  <div class="csel">
+                  <input type="hidden" id="lgb-account" value="">
+                  <div class="csel-trigger" onclick="csToggle(this)">
+                    <span class="csel-val ph">— Pilih akun —</span>
+                    <svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                  <div class="csel-dd"></div>
+                </div>
+                </div>
+              </div>
+              <div class="fld">
+                <label for="lgb-catatan">Catatan <span class="lg-opt">(opsional)</span></label>
+                <input class="inp" id="lgb-catatan" maxlength="500" placeholder="mis. kurs, nomor invoice" />
+              </div>
+            </div>
+            <div class="mft">
+              <button class="btn btn-ghost" onclick="cModal('mo-langganan-bayar')">Batal</button>
+              <button class="btn btn-acc" id="lgb-simpan" onclick="saveBayarLangganan()">Catat Pembayaran</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL RIWAYAT TAGIHAN LANGGANAN -->
+        <div class="overlay lg-modal" id="mo-langganan-riwayat">
+          <div class="modal">
+            <div class="mhd">
+              <span class="mtitle" id="lgr-title">Riwayat Tagihan</span>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-langganan-riwayat')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="mbd" id="lgr-body"></div>
+          </div>
+        </div>
+
         <!-- MODAL CATAT PEMASUKAN (INFLOW) -->
         <div class="overlay" id="mo-inflow">
           <div class="modal" style="width:420px">
@@ -4032,8 +4189,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261008-merah-brand"></script>
-        <script src="./modules/module-loader.js?v=20261008-merah-brand"></script>
+        <script src="./modules/module-manifest.js?v=20261008-langganan"></script>
+        <script src="./modules/module-loader.js?v=20261008-langganan"></script>
 
 </body>
 
