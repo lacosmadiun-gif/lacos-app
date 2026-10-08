@@ -3226,8 +3226,18 @@
       --text: #1a1a2e;
       --text2: #5a5a78;
       --text3: #9898b2;
-      --success: #16a34a;
-      --success-dim: rgba(22, 163, 74, 0.11);
+
+      /* Semantik terang — langkah lebih gelap dari keluarga warna yang sama, semua
+         >= 4.5:1 di --card #fff. Sebelumnya hanya --success yang ditimpa; info,
+         warning, success-bright, danger-soft memakai nilai gelapnya (1.9–2.8:1). GAP G1 */
+      --success: #15803d;
+      --success-dim: rgba(21, 128, 61, 0.11);
+      --success-bright: #047857;
+      --danger-soft: #b91c1c;
+      --info: #2563eb;
+      --info-dim: rgba(37, 99, 235, 0.11);
+      --warning: #b45309;
+      --warning-dim: rgba(180, 83, 9, 0.13);
       --bdg-mint:   #0d9488;
       --bdg-gray:   #475569;
       --bdg-amber:  #a16207;
@@ -3252,7 +3262,7 @@
 
     body.light .tg {
       background: rgba(22, 163, 74, 0.12);
-      color: #16a34a;
+      color: var(--success);
     }
 
     /* .ba–.bj light-mode kini lewat token --bdg-* di body.light (atas) — tak perlu override per-badge. */
@@ -3262,7 +3272,7 @@
     }
 
     body.light .pos {
-      color: #16a34a;
+      color: var(--success);
     }
 
     body.light .neg {
