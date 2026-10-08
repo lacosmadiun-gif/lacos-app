@@ -49,6 +49,7 @@
     });
   }
   const fmtDate = (value) => value ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)) : '—';
+  const fmtDay = (value) => value ? new Intl.DateTimeFormat('id-ID',{dateStyle:'medium'}).format(new Date(value)) : '—';
   const rupiah = (value) => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(value)||0);
   let toastTimer;
   function notice(message, error=false) { const n=$('notice'); n.textContent=message; n.classList.toggle('error',error); n.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>n.hidden=true,6000); }
@@ -1136,22 +1137,36 @@
   function editCampaign(c) { const box=ce('div'),name=field('Nama campaign','text',c.name),segment=field('Segmentasi','select',segmentValue(c.audience_filter),segmentOptions),schedule=field('Rencana waktu kirim (opsional)','datetime-local',c.scheduled_at?new Date(c.scheduled_at).toISOString().slice(0,16):'');box.append(name.wrap,segment.wrap,schedule.wrap,ce('p','warning','Jadwal hanya disimpan sebagai rencana. Pengiriman belum aktif.'));dialog('Edit draft campaign',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/campaigns/${c.id}`,{name:name.input.value,audience_filter:segmentFilter(segment.input.value),scheduled_at:schedule.input.value?new Date(schedule.input.value).toISOString():null});closeDialog();await loadCampaigns();}),'primary')]); }
   $('new-campaign').addEventListener('click',()=>{const box=ce('div'),name=field('Nama campaign'),template=field('Template','select','',state.templates.map(t=>[t.id,t.name])),segment=field('Segmentasi','select','all',segmentOptions),schedule=field('Rencana waktu kirim (opsional)','datetime-local');box.append(name.wrap,template.wrap,segment.wrap,schedule.wrap,ce('p','warning','Jadwal hanya disimpan sebagai rencana. Pengiriman belum aktif.'));dialog('Buat draft campaign',box,[button('Batal',closeDialog),button('Simpan draft',()=>action(async()=>{await post('/crm/campaigns',{name:name.input.value,template_id:template.input.value,audience_filter:segmentFilter(segment.input.value),scheduled_at:schedule.input.value?new Date(schedule.input.value).toISOString():null});closeDialog();await loadCampaigns();}),'primary')]); });
 
-  async function loadContacts() {state.contacts=await api(`/crm/contacts?search=${encodeURIComponent($('contact-search').value)}`);renderContacts();}
+  // Segmen nilai (repeat/dorman) dihitung server dari seluruh order ERP; daftar biasa tidak menyentuhnya.
+  const VALUE_SEGMENTS=['repeat','dormant'], DORMANT_DAYS=180;
+  const valueSegment=()=>VALUE_SEGMENTS.includes(state.contactFilter)?state.contactFilter:null;
+  async function loadContacts() {
+    const segment=valueSegment();
+    const rows=await api(`/crm/contacts?search=${encodeURIComponent($('contact-search').value)}${segment?`&with=value&segment=${segment}`:''}`);
+    if(segment!==valueSegment()) return;
+    state.contacts=rows; state.contactsSegment=segment; renderContacts();
+  }
+  const sinceText=(days)=>days==null?'—':days<1?'hari ini':days<2?'kemarin':days<60?`${days} hari lalu`:days<365?`${Math.floor(days/30)} bulan lalu`:`${Math.floor(days/365)} tahun lalu`;
   const LEAD_STALE_MS=24*3600e3;
   const leadStatuses={ new:'Baru', contacted:'Sudah dihubungi', converted:'Jadi pelanggan', closed:'Ditutup' };
   const newLead=(c)=>c.leads.find(l=>l.status==='new');
   const staleLead=(l)=>l?.status==='new' && l.created_at && Date.now()-Date.parse(l.created_at)>LEAD_STALE_MS;
-  const contactFilters={ all:()=>true, new:c=>Boolean(newLead(c)), opted_in:c=>c.marketing_consent==='opted_in', review:c=>c.phone_norm&&c.ambiguous, invalid:c=>!c.phone_norm };
+  const contactFilters={ all:()=>true, new:c=>Boolean(newLead(c)), repeat:c=>Boolean(c.value?.repeat), dormant:c=>c.value?.orders>0 && c.value.days_since_last_order>=DORMANT_DAYS,
+    opted_in:c=>c.marketing_consent==='opted_in', review:c=>c.phone_norm&&c.ambiguous, invalid:c=>!c.phone_norm };
+  const segmentEmpty={ repeat:'Belum ada pelanggan dengan 2 order atau lebih.', dormant:'Tidak ada pelanggan yang berhenti order lebih dari 6 bulan.' };
   function renderContacts() {
     const list=$('contact-list'); let rows=state.contacts.filter(contactFilters[state.contactFilter]||contactFilters.all);
     if(state.contactFilter==='new') rows=[...rows].sort((a,b)=>String(newLead(a)?.created_at).localeCompare(String(newLead(b)?.created_at)));
     document.querySelectorAll('#contact-filters .chip').forEach(chip=>{ const active=chip.dataset.filter===state.contactFilter; chip.classList.toggle('active',active); chip.setAttribute('aria-pressed',String(active)); });
-    const count=$('contact-count'); count.replaceChildren(ce('span','',`Menampilkan ${rows.length} kontak`));
+    const count=$('contact-count'); count.replaceChildren(ce('span','',valueSegment()?`Menampilkan ${rows.length} pelanggan · urut nilai order terbesar`:`Menampilkan ${rows.length} kontak`));
     if(state.contacts.length>=CONTACT_LIMIT) count.append(ce('span','warning',` · hanya ${CONTACT_LIMIT} kontak pertama yang dimuat, persempit pencarian`));
-    if(!rows.length) return empty(list,'Kontak tidak ditemukan',state.contacts.length?'Tidak ada kontak di filter ini.':'');
-    list.replaceChildren(...rows.map(c=>{const row=ce('button','row row-button');row.type='button';const main=ce('span','row-main');const rawPhone=c.customers[0]?.telepon||c.leads[0]?.whatsapp;main.append(ce('strong','',c.name),ce('small','',`${c.phone_norm||rawPhone||'Nomor belum diisi'} · ${c.customers.length} pelanggan · ${c.leads.length} lead`));const badges=ce('span','row-badges');badges.append(ce('span',`badge ${c.marketing_consent==='opted_in'?'ok':'neutral'}`,consentLabels[c.marketing_consent]||c.marketing_consent));if(!c.phone_norm) badges.append(ce('span','badge disconnected','Nomor belum valid'));else if(c.ambiguous) badges.append(ce('span','badge disconnected','Perlu tinjau'));const fresh=newLead(c);if(fresh){main.append(ce('small','',`Lead baru · masuk ${fmtDate(fresh.created_at)}`));if(staleLead(fresh)) badges.append(ce('span','badge disconnected','Belum dihubungi > 24 jam'));}row.append(main,badges);row.addEventListener('click',()=>action(()=>openContactPage(c.contact_key)));return row;}));
+    if(!rows.length) return empty(list,'Kontak tidak ditemukan',segmentEmpty[state.contactFilter]||(state.contacts.length?'Tidak ada kontak di filter ini.':''));
+    list.replaceChildren(...rows.map(c=>{const row=ce('button','row row-button');row.type='button';const main=ce('span','row-main');const rawPhone=c.customers[0]?.telepon||c.leads[0]?.whatsapp;main.append(ce('strong','',c.name),ce('small','',`${c.phone_norm||rawPhone||'Nomor belum diisi'} · ${c.customers.length} pelanggan · ${c.leads.length} lead`));const badges=ce('span','row-badges');badges.append(ce('span',`badge ${c.marketing_consent==='opted_in'?'ok':'neutral'}`,consentLabels[c.marketing_consent]||c.marketing_consent));if(!c.phone_norm) badges.append(ce('span','badge disconnected','Nomor belum valid'));else if(c.ambiguous) badges.append(ce('span','badge disconnected','Perlu tinjau'));const fresh=newLead(c);if(fresh){main.append(ce('small','',`Lead baru · masuk ${fmtDate(fresh.created_at)}`));if(staleLead(fresh)) badges.append(ce('span','badge disconnected','Belum dihubungi > 24 jam'));}const v=c.value;if(v?.orders){main.append(ce('small','contact-value',`${rupiahShort(v.lifetime_total)} · ${v.orders} order · terakhir ${sinceText(v.days_since_last_order)}`));if(v.outstanding>0) badges.append(ce('span','badge disconnected',`Sisa ${rupiahShort(v.outstanding)}`));}row.append(main,badges);row.addEventListener('click',()=>action(()=>openContactPage(c.contact_key)));return row;}));
   }
-  document.querySelectorAll('#contact-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{ state.contactFilter=chip.dataset.filter; renderContacts(); }));
+  document.querySelectorAll('#contact-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{
+    state.contactFilter=chip.dataset.filter;
+    if(valueSegment()!==(state.contactsSegment??null)) action(loadContacts); else renderContacts();
+  }));
   async function setLeadStatus(lead,status,catatan) {
     await patch(`/crm/leads/${lead.id}`,{status,...(catatan?{catatan}:{})});
     notice({contacted:'Lead ditandai sudah dihubungi',closed:'Lead ditutup',new:'Lead dibuka lagi'}[status]);
@@ -1169,6 +1184,42 @@
   }
   const stageBadge={ prospect:'neutral',quote:'neutral',negotiation:'disconnected',deal:'ok',lost:'neutral' };
   function profileCard(title,...children) { const card=ce('section','panel profile-card'); card.append(ce('h3','',title),...children); return card; }
+  // Nilai pelanggan: hanya order berjalan/selesai. Penawaran (draft/negosiasi) dan order batal dikeluarkan.
+  function valueCard(v) {
+    const card=profileCard('Nilai pelanggan');
+    if(!v.orders) { card.append(ce('p','muted',v.quotes_in_erp?`Belum ada order berjalan. ${v.quotes_in_erp} penawaran masih draft/negosiasi di ERP.`:'Belum ada order berjalan atau selesai di ERP.')); return card; }
+    const tiles=ce('div','stat-row value-row');
+    const pct=v.lifetime_total>0?Math.round(v.paid/v.lifetime_total*100):0, dormant=v.days_since_last_order>=DORMANT_DAYS;
+    tiles.append(
+      statTile('Total order',rupiahShort(v.lifetime_total),`${v.orders} order${v.repeat?' · repeat':''}`),
+      statTile('Sudah dibayar',rupiahShort(v.paid),`${pct}% dari total`),
+      statTile('Sisa tagihan',rupiahShort(v.outstanding),v.outstanding>0?'Belum lunas':'Semua lunas',v.outstanding>0?'attention':''),
+      statTile('Order terakhir',sinceText(v.days_since_last_order),dormant?'Tidak order > 6 bulan':fmtDay(v.last_order_at),dormant?'attention':''),
+    );
+    tiles.querySelectorAll('.stat-value').forEach((el,i)=>{ const full=[v.lifetime_total,v.paid,v.outstanding][i]; if(full!=null) el.title=rupiah(full); });
+    card.append(tiles);
+    const skipped=[v.quotes_in_erp?`${v.quotes_in_erp} penawaran (draft/negosiasi)`:null,v.cancelled?`${v.cancelled} order batal`:null].filter(Boolean);
+    if(skipped.length) card.append(ce('p','muted value-note',`${skipped.join(' dan ')} tidak dihitung.`));
+    return card;
+  }
+  function payBadge(o) {
+    if(o.status==='cancelled' || ['draft','negotiation'].includes(o.status)) return null;
+    if(o.total>0 && o.paid>=o.total) return ce('span','badge ok','Lunas');
+    if(o.paid>0) return ce('span','badge neutral',`DP ${Math.min(99,Math.floor(o.paid/o.total*100))}%`);
+    return ce('span',`badge ${o.status==='done'?'disconnected':'neutral'}`,'Belum bayar');
+  }
+  function orderRow(o) {
+    const row=ce('div','profile-row'), main=ce('div','row-main');
+    const quote=['draft','negotiation'].includes(o.status);
+    const link=ce('a','profile-link',o.nomor_order||'Order'); link.href=erpOrderUrl(o.id); link.target='_blank'; link.rel='noopener';
+    main.append(link,ce('small','',`${fmtDay(o.created_at)} · ${quote?'penawaran ':''}${rupiah(o.total)}`));
+    const badges=ce('span','row-badges');
+    badges.append(ce('span',`badge ${o.status==='done'?'ok':'neutral'}`,erpLabel(o.status)));
+    const pay=payBadge(o); if(pay) badges.append(pay);
+    row.append(main,badges);
+    if(o.status==='cancelled') row.classList.add('is-cancelled');
+    return row;
+  }
   async function renderContactPage() {
     const key=state.contactKey, root=$('contact-page');
     const back=button(`← ${names[state.contactFrom]||'Kontak'}`,()=>action(()=>loadPage(state.contactFrom||'contacts'))); back.classList.add('profile-back');
@@ -1227,7 +1278,9 @@
     // Order ERP
     const orderList=ce('div','profile-list');
     if(!c.orders.length) orderList.append(ce('p','muted','Belum ada order di ERP.'));
-    c.orders.forEach(o=>{ const row=ce('div','profile-row'); const main=ce('div','row-main'); main.append(ce('strong','',o.nomor_order),ce('small','',fmtDate(o.created_at))); row.append(main,ce('span','badge neutral',orderStatus(o.status))); orderList.append(row); });
+    c.orders.forEach(o=>orderList.append(orderRow(o)));
+    const v=c.value, orderCount=v?v.orders+v.quotes_in_erp+v.cancelled:c.orders.length;
+    if(orderCount>c.orders.length) orderList.append(ce('p','muted',`Menampilkan ${c.orders.length} order terbaru dari ${orderCount}.`));
     if(c.orders.length){ const a=ce('a','muted','Buka menu Penjualan di ERP'); a.href=ERP_ORDERS_URL; a.target='_blank'; a.rel='noopener'; orderList.append(a); }
     // Identitas ERP
     const ident=ce('div','profile-list');
@@ -1268,7 +1321,8 @@
     if(followEntity && canWork()) followCard.append(button('Tambah follow-up',()=>taskDialog({...followEntity,label:c.name},renderContactPage)));
     const grid=ce('div','profile-grid');
     const left=ce('div','profile-col'), right=ce('div','profile-col');
-    left.append(profileCard(`Peluang (${mine.length})`,oppList),profileCard(`Order ERP (${c.orders.length})`,orderList));
+    if(v) left.append(valueCard(v));
+    left.append(profileCard(`Peluang (${mine.length})`,oppList),profileCard(`Order ERP (${orderCount})`,orderList));
     right.append(followCard,profileCard('Percakapan WhatsApp',chat),profileCard('Identitas di ERP',ident));
     grid.append(left,right);
     root.replaceChildren(back,hero,...warnings,grid);
