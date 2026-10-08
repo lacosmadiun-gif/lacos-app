@@ -315,6 +315,67 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         await audit(env,user,'template_created','template',rows[0].id);
         return respond(rows[0],201,origin);
       }
+      if (path === '/crm/quick-replies' || path.startsWith('/crm/quick-replies/')) {
+        // Shared team snippets. Until 20261008070000 is applied the table is missing;
+        // reads report "unavailable" instead of failing the Inbox.
+        const missing = (e) => { const m = String(e?.message || ''); return /crm_quick_replies/.test(m) && /could not find the table|does not exist/i.test(m); };
+        const unavailable = () => err('Balasan cepat belum tersedia: migrasi database belum diterapkan',503,origin);
+        const fields = (body, partial) => {
+          const out = {};
+          if (body?.shortcut !== undefined || !partial) {
+            out.shortcut = text(body?.shortcut,40).toLowerCase().replace(/^\/+/,'');
+            if (!/^[a-z0-9_-]{1,32}$/.test(out.shortcut)) return { error:'Pintasan 1–32 karakter: huruf kecil, angka, - atau _' };
+          }
+          if (body?.body !== undefined || !partial) {
+            out.body = text(body?.body,4096);
+            if (!out.body) return { error:'Isi balasan wajib diisi' };
+          }
+          if (!Object.keys(out).length) return { error:'Tidak ada perubahan' };
+          return { out };
+        };
+        const write = async (task) => {
+          try { return await task(); }
+          catch (e) {
+            if (missing(e)) return unavailable();
+            if (/duplicate key|23505/.test(String(e?.message || ''))) return err('Pintasan sudah dipakai balasan lain',409,origin);
+            throw e;
+          }
+        };
+        if (path === '/crm/quick-replies' && method === 'GET') {
+          try { return ok({ available:true, items:await api(env,'/crm_quick_replies?select=id,shortcut,body,updated_at&order=shortcut.asc&limit=500') },origin); }
+          catch (e) { if (missing(e)) return ok({ available:false, items:[] },origin); throw e; }
+        }
+        if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
+        if (path === '/crm/quick-replies' && method === 'POST') {
+          const { out, error } = fields(await read(request), false);
+          if (error) return err(error,422,origin);
+          return write(async () => {
+            const rows = await insert(env,'crm_quick_replies',{ ...out, created_by:user.userId });
+            await audit(env,user,'quick_reply_created','quick_reply',rows[0].id,{ shortcut:out.shortcut });
+            return respond(rows[0],201,origin);
+          });
+        }
+        const qrId = path.slice('/crm/quick-replies/'.length);
+        if (!uuid(qrId)) return err('ID tidak valid',422,origin);
+        if (method === 'PATCH') {
+          const { out, error } = fields(await read(request), true);
+          if (error) return err(error,422,origin);
+          return write(async () => {
+            const rows = await patch(env,'crm_quick_replies',qrId,{ ...out, updated_at:new Date().toISOString() });
+            if (!rows.length) return err('Balasan cepat tidak ditemukan',404,origin);
+            await audit(env,user,'quick_reply_updated','quick_reply',qrId,out.shortcut ? { shortcut:out.shortcut } : {});
+            return ok(rows[0],origin);
+          });
+        }
+        if (method === 'DELETE') {
+          return write(async () => {
+            const rows = await api(env,`/crm_quick_replies?id=eq.${qrId}`,{ method:'DELETE' });
+            if (!rows.length) return err('Balasan cepat tidak ditemukan',404,origin);
+            await audit(env,user,'quick_reply_deleted','quick_reply',qrId,{ shortcut:rows[0].shortcut });
+            return ok({ deleted:true },origin);
+          });
+        }
+      }
       const tmplMatch = path.match(/^\/crm\/templates\/([0-9a-f-]+)$/i);
       if (tmplMatch && method === 'PATCH') {
         if (!can(user,'crm:campaign_manage')) return err('Akses ditolak',403,origin);

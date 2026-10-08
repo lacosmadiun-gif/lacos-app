@@ -256,3 +256,50 @@ test('marking a conversation read upserts only the caller marker',async()=>{
   assert.equal(body.user_id,USER_ID);
   assert.equal(body.conversation_id,CONVERSATION_ID);
 });
+
+const QR_ID='77777777-7777-4777-8777-777777777777';
+const inboxManager={permissions:['crm:view','crm:inbox_manage'],kind:'cs'};
+
+test('quick replies report unavailable instead of failing while the migration is missing',async()=>{
+  const sbFetch=async(_env,path)=>path.startsWith('/app_users?')
+    ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view','crm:inbox_manage']}}]}
+    : {ok:false,data:{code:'PGRST205',message:"Could not find the table 'public.crm_quick_replies' in the schema cache"}};
+  const handler=createCrmHandler({sbFetch,...helpers});
+  const list=await handler(request('/crm/quick-replies'),{},'',user());
+  assert.equal(list.status,200);
+  assert.deepEqual(list.body,{available:false,items:[]});
+  const create=await handler(request('/crm/quick-replies','POST',{shortcut:'harga',body:'Mulai Rp 1 jt'}),{},'',user());
+  assert.equal(create.status,503);
+});
+
+test('quick reply create normalizes the shortcut and validates input',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/crm_quick_replies')?[{id:QR_ID,shortcut:'harga'}]:[],inboxManager);
+  const ok1=await handler(request('/crm/quick-replies','POST',{shortcut:' /Harga ',body:'Neon flex mulai Rp 1.450.000'}),{},'',user());
+  assert.equal(ok1.status,201);
+  assert.equal(JSON.parse(writes[0].options.body).shortcut,'harga');
+  for (const bad of [{shortcut:'ada spasi',body:'x'},{shortcut:'',body:'x'},{shortcut:'ok',body:'   '},{shortcut:'x'.repeat(33),body:'x'}]) {
+    const r=await handler(request('/crm/quick-replies','POST',bad),{},'',user());
+    assert.equal(r.status,422,JSON.stringify(bad));
+  }
+});
+
+test('quick reply writes need inbox permission; duplicate shortcut is a 409',async()=>{
+  const viewer=setup(()=>[]);
+  const denied=await viewer.handler(request('/crm/quick-replies','POST',{shortcut:'a',body:'b'}),{},'',user());
+  assert.equal(denied.status,403);
+  assert.equal(viewer.writes.length,0);
+  const sbFetch=async(_env,path)=>path.startsWith('/app_users?')
+    ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view','crm:inbox_manage']}}]}
+    : {ok:false,data:{code:'23505',message:'duplicate key value violates unique constraint "crm_quick_replies_shortcut_key"'}};
+  const dup=await createCrmHandler({sbFetch,...helpers})(request('/crm/quick-replies','POST',{shortcut:'harga',body:'x'}),{},'',user());
+  assert.equal(dup.status,409);
+});
+
+test('quick reply delete removes one row and audits it',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/crm_quick_replies?')?[{id:QR_ID,shortcut:'harga'}]:[],inboxManager);
+  const result=await handler(request(`/crm/quick-replies/${QR_ID}`,'DELETE'),{},'',user());
+  assert.equal(result.status,200);
+  assert.equal(writes[0].options.method,'DELETE');
+  assert.match(writes[0].path,new RegExp(`id=eq\\.${QR_ID}`));
+  assert.ok(writes.some(w=>w.path==='/crm_audit'));
+});

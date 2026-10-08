@@ -103,3 +103,28 @@ test('Inbox read markers: unread counts only inbound messages after the reader m
     await db.close();
   }
 });
+
+test('Quick replies: shortcut format and uniqueness are enforced by the database',async()=>{
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE TABLE public.customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, telepon text, email text, created_at timestamptz DEFAULT now());
+      CREATE TABLE public.leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, whatsapp text NOT NULL, brief text, status text DEFAULT 'new', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      CREATE TABLE public.orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nomor_order text UNIQUE NOT NULL, customer_id uuid, customer_nama text, status text, order_type text, catatan text);
+      CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
+      CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
+    `);
+    for (const file of ['20261007021037_crm_core.sql','20261008070000_crm_quick_replies.sql'])
+      await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'));
+    await db.exec("INSERT INTO public.crm_quick_replies(shortcut,body) VALUES ('harga','Mulai Rp 1.450.000')");
+    await assert.rejects(db.exec("INSERT INTO public.crm_quick_replies(shortcut,body) VALUES ('harga','lagi')"),/duplicate key/);
+    await assert.rejects(db.exec("INSERT INTO public.crm_quick_replies(shortcut,body) VALUES ('Ada Spasi','x')"),/check constraint/);
+    await assert.rejects(db.exec("INSERT INTO public.crm_quick_replies(shortcut,body) VALUES ('kosong','   ')"),/check constraint/);
+    const access=await db.query("SELECT has_table_privilege('authenticated','public.crm_quick_replies','SELECT') AS t");
+    assert.equal(access.rows[0].t,false);
+  } finally {
+    await db.close();
+  }
+});

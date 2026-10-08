@@ -119,13 +119,39 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .pipeline-head h3{padding:0}
 .pipeline-head small{font-size:var(--fs-11);color:var(--text2);font-family:var(--mono);white-space:nowrap}
 .pipeline-empty{font-size:var(--fs-11);color:var(--text3);padding:var(--space-8)}
-.pipeline-card p.pipeline-contact{margin:var(--space-4) 0 0}
+.pipeline-card .pipeline-contact{display:block;margin:var(--space-4) 0 0;font-size:var(--fs-11);color:var(--text2);text-align:left}
 .pipeline-card p.pipeline-amount{color:var(--text);font-weight:700;font-size:var(--fs-12-5);margin:var(--space-6) 0 var(--space-4)}
 .pipeline-card p.pipeline-order{color:var(--text);margin:var(--space-8) 0 var(--space-2)}
 .pipeline-card small{display:block;font-size:var(--fs-10-5);color:var(--text3);line-height:1.45}
 .pipeline-card a{font-size:var(--fs-11)}
 .card-actions{display:flex;flex-wrap:wrap;gap:var(--space-6);margin-top:var(--space-6)}
 .card-actions .btn{margin-top:0}
+.link-button{border:0;background:none;padding:0;color:var(--info);font:inherit;font-size:var(--fs-12);cursor:pointer;text-align:left}
+.link-button:hover{text-decoration:underline}
+.pipeline-toolbar{display:grid;gap:var(--space-8);margin-bottom:var(--space-12)}
+.pipeline-toolbar .wa-search{background:var(--card)}
+.pipeline-card.draggable{cursor:grab}
+.pipeline-card.dragging{opacity:.45}
+.pipeline-board.dragging .pipeline-column{transition:background var(--dur-120),border-color var(--dur-120)}
+.pipeline-column.drop-target{border-color:var(--accent);background:var(--accent-dim)}
+.profile{display:grid;gap:var(--space-12)}
+.profile-back{justify-self:start}
+.profile-hero{display:grid;justify-items:center;gap:var(--space-12);padding:var(--space-20) var(--space-16);text-align:center}
+.profile-hero-text{display:grid;justify-items:center;gap:var(--space-6)}
+.profile-hero-text h2{font-size:22px}
+.profile-actions{justify-content:center;align-self:center;align-items:center}
+.profile-warning{padding:var(--space-10) var(--space-14);border:1px solid color-mix(in srgb,var(--warning) 30%,transparent);border-radius:var(--r-sm);background:var(--warning-dim)}
+.profile-grid,.profile-col{display:grid;gap:var(--space-12);align-content:start;min-width:0}
+.profile-card{padding:var(--space-14) var(--space-16)}
+.profile-card>h3{margin-bottom:var(--space-10)}
+.profile-list{display:grid;gap:var(--space-2)}
+.profile-row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-8);padding:var(--space-10) 0;border-bottom:1px solid var(--border)}
+.profile-row:last-child{border-bottom:0}
+.profile-row strong{display:block;font-size:var(--fs-12-5);overflow-wrap:anywhere}
+.profile-row small{display:block;color:var(--text2);font-size:var(--fs-11);margin-top:var(--space-2);overflow-wrap:anywhere}
+.profile-row .wa-brief{margin-top:var(--space-6)}
+.profile-subhead{font-size:var(--fs-12);color:var(--text3);font-weight:600;margin:var(--space-12) 0 var(--space-2)}
+.profile-list .wa-note{width:100%;margin:var(--space-4) 0}
 /* ── Inbox gaya WhatsApp. Tata letak & interaksi meniru WhatsApp; warna, tipografi,
    radius, dan spasi tetap dari token ERP (tokens.css). Mobile-first. ── */
 .page-inbox{padding:0}
@@ -215,6 +241,19 @@ body.wa-fullscreen{overflow:hidden}
 .wa-placeholder-icon{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--accent-dim);color:var(--accent2);margin-bottom:var(--space-6)}
 .wa-placeholder h3{font-size:20px;color:var(--text)}
 .wa-placeholder p{font-size:var(--fs-12-5);line-height:1.6}
+.wa-list-actions{display:flex;align-items:center;gap:var(--space-4)}
+.wa-composer{position:relative}
+.wa-qr{position:absolute;left:var(--space-10);right:var(--space-10);bottom:calc(100% + var(--space-6));z-index:3;max-height:280px;overflow-y:auto;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:var(--space-4)}
+.wa-qr-item{display:grid;gap:var(--space-2);padding:var(--space-8) var(--space-10);border-radius:var(--r-sm);cursor:pointer}
+.wa-qr-item strong{font-size:var(--fs-12-5);color:var(--accent2)}
+.wa-qr-item span{font-size:var(--fs-12);color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-qr-item.active,.wa-qr-item:hover{background:var(--card2)}
+.wa-qr-empty{display:grid;gap:var(--space-6);justify-items:start;padding:var(--space-10) var(--space-12);font-size:var(--fs-12);color:var(--text2)}
+.qr-manager{display:grid;gap:var(--space-6);padding-top:var(--space-12)}
+.qr-body{white-space:pre-wrap}
+.qr-form{display:grid;border-top:1px solid var(--border);margin-top:var(--space-8);padding-top:var(--space-12)}
+.qr-form h4{font-size:var(--fs-12-5)}
+.qr-form .btn{justify-self:start}
 /* Info kontak: layar penuh di ponsel, laci kanan di tablet, kolom ketiga di layar lebar. */
 .wa-info{position:fixed;inset:0;z-index:calc(var(--z-overlay) + 1);display:flex;flex-direction:column;background:var(--bg);min-width:0}
 .wa-info-head{display:flex;align-items:center;gap:var(--space-8);min-height:60px;padding:var(--space-8);background:var(--bg2);border-bottom:1px solid var(--border)}
@@ -256,6 +295,12 @@ body.wa-fullscreen{overflow:hidden}
   .two-column{grid-template-columns:1.2fr .8fr}
   .pipeline-board{grid-template-columns:repeat(5,minmax(220px,1fr))}
   .filter-bar{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .pipeline-toolbar{grid-template-columns:minmax(220px,420px) 200px 1fr;align-items:center}
+  .pipeline-toolbar #pipeline-summary{justify-self:end}
+  .profile-hero{grid-template-columns:auto minmax(0,1fr) auto;justify-items:start;text-align:left;padding:var(--space-20) var(--space-24)}
+  .profile-hero-text{justify-items:start}
+  .profile-actions{justify-content:flex-end}
+  .profile-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
   .page-inbox{padding:var(--space-16);max-width:none}
   .wa{height:calc(100dvh - var(--crm-topbar-h,82px) - 2 * var(--space-16));min-height:480px;grid-template-columns:minmax(300px,380px) minmax(0,1fr);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
   .wa-list{border-right:1px solid var(--border);min-height:0}

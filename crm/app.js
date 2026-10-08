@@ -3,7 +3,7 @@
   const API = ['localhost','127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://api.lacosindonesia.com';
   const $ = (id) => document.getElementById(id);
   const state = { user:null, health:null, page:'inbox', conversations:[], opportunities:[], campaigns:[], templates:[], contacts:[], users:[], selectedConversation:null, contactFilter:'all' };
-  const names = { inbox:'Inbox',pipeline:'Pipeline',campaign:'Campaign',contacts:'Kontak' };
+  const names = { inbox:'Inbox',pipeline:'Pipeline',campaign:'Campaign',contacts:'Kontak',contact:'Profil kontak' };
   const stages = { prospect:'Prospek',quote:'Penawaran',negotiation:'Negosiasi',deal:'Deal',lost:'Gagal' };
   const campaignStatuses = { draft:'Draft',pending_approval:'Menunggu persetujuan',approved:'Disetujui',scheduled:'Terjadwal',sending:'Mengirim',completed:'Selesai',cancelled:'Dibatalkan',blocked:'Terblokir' };
   const recipientStatuses = { pending:'Menunggu',queued:'Dalam antrean',sent:'Terkirim',delivered:'Diterima',read:'Dibaca',failed:'Gagal',skipped:'Dilewati' };
@@ -82,8 +82,9 @@
   async function loadPage(page) {
     if(page!=='inbox') document.body.classList.remove('wa-fullscreen');
     state.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
-    document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
-    $('page-title').textContent=names[page]; $('breadcrumb').textContent=names[page].toUpperCase();
+    document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.page===(page==='contact'?'contacts':page)));
+    $('page-title').textContent=names[page]; $('breadcrumb').textContent=page==='contact'?'KONTAK / PROFIL':names[page].toUpperCase();
+    window.scrollTo(0,0);
     if(page==='inbox') loading($('conversation-list'));
     if(page==='pipeline') loading($('pipeline-board'));
     if(page==='campaign') loading($('campaign-list'),$('template-list'));
@@ -92,6 +93,7 @@
     if(page==='pipeline') await loadPipeline();
     if(page==='campaign') await loadCampaigns();
     if(page==='contacts') await loadContacts();
+    if(page==='contact') { loading($('contact-page')); await renderContactPage(); }
   }
   document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>action(()=>loadPage(b.dataset.page))));
 
@@ -109,6 +111,7 @@
     alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>',
     chat:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     clip:'<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',
+    bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   };
   function icon(name, size=20) {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -153,12 +156,12 @@
     open:c=>c.status==='open',
     closed:c=>c.status==='closed',
   };
-  state.inboxFilter='all'; state.chat=null; state.infoOpen=false;
+  state.inboxFilter='all'; state.chat=null; state.infoOpen=false; state.quickReplies={available:null,items:[]};
   let inboxPoll=null;
 
   async function loadInbox() {
-    const [conversations,users,contacts]=await Promise.all([api('/crm/conversations'),api('/crm/users'),api('/crm/contacts')]);
-    state.conversations=conversations; state.users=users; state.contacts=contacts; renderInbox(); startInboxPoll();
+    const [conversations,users,contacts,quick]=await Promise.all([api('/crm/conversations'),api('/crm/users'),api('/crm/contacts'),api('/crm/quick-replies').catch(()=>({available:false,items:[]}))]);
+    state.conversations=conversations; state.users=users; state.contacts=contacts; state.quickReplies=quick; renderInbox(); startInboxPoll();
     if(!state.chat) $('conversation-detail').replaceChildren(chatPlaceholder());
   }
   function renderInbox() {
@@ -189,6 +192,8 @@
     }));
   }
   document.querySelectorAll('#conversation-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{ state.inboxFilter=chip.dataset.filter; renderInbox(); }));
+  $('quick-replies-btn').replaceChildren(icon('bolt'));
+  $('quick-replies-btn').addEventListener('click',()=>quickReplyManager());
   $('conversation-search').addEventListener('input',renderInbox);
 
   const narrow=()=>window.matchMedia?.('(max-width:759.98px)').matches;
@@ -270,12 +275,13 @@
       modes.append(b);
     }
     const row=ce('div',`wa-composer-row${mode==='note'?' note':''}`);
-    const input=ce('textarea'); input.rows=1; input.placeholder=mode==='note'?'Tulis catatan internal untuk tim':'Ketik pesan';
+    const input=ce('textarea'); input.rows=1; input.placeholder=mode==='note'?'Tulis catatan internal · / untuk balasan cepat':'Ketik pesan · / untuk balasan cepat';
     input.setAttribute('aria-label',mode==='note'?'Catatan internal':'Pesan WhatsApp');
     const grow=()=>{ input.style.height='auto'; input.style.height=`${Math.min(input.scrollHeight,140)}px`; };
     // Draft lives in state so a re-render (poll, assignee change) never eats what is being typed.
     input.value=state.chat.draft||''; requestAnimationFrame(grow);
-    input.addEventListener('input',()=>{ state.chat.draft=input.value; grow(); });
+    const quick=quickReplyPicker(input,()=>{ state.chat.draft=input.value; grow(); });
+    input.addEventListener('input',()=>{ state.chat.draft=input.value; grow(); quick.update(); });
     const send=ce('button','wa-send'); send.type='button'; send.append(icon(mode==='note'?'note':'send')); send.setAttribute('aria-label',mode==='note'?'Simpan catatan':'Kirim'); send.title=send.getAttribute('aria-label');
     const submit=async()=>{
       const text=input.value.trim(); if(!text || send.disabled) return;
@@ -289,11 +295,90 @@
     };
     send.addEventListener('click',submit);
     // WhatsApp Web: Enter mengirim, Shift+Enter baris baru.
-    input.addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); submit(); } });
+    input.addEventListener('keydown',e=>{ if(quick.handleKey(e)) return; if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); submit(); } });
+    input.addEventListener('blur',()=>setTimeout(quick.close,150));
     row.append(input,send);
-    bar.append(modes,row);
+    bar.append(quick.el,modes,row);
     if(!channelReady()) bar.append(ce('p','wa-composer-note','Kanal WhatsApp belum terhubung. Balas pelanggan lewat aplikasi WhatsApp; catat hasilnya di sini.'));
     return bar;
+  }
+  // ── Balasan cepat: ketik "/pintasan" di composer, seperti WhatsApp Business ──
+  function quickReplyPicker(input,onInsert) {
+    const el=ce('div','wa-qr'); el.hidden=true; el.setAttribute('role','listbox'); el.setAttribute('aria-label','Balasan cepat');
+    let matches=[], index=0, token=null;
+    const close=()=>{ el.hidden=true; token=null; input.removeAttribute('aria-activedescendant'); };
+    const tokenAtCaret=()=>{ const before=input.value.slice(0,input.selectionStart); const m=before.match(/(^|\s)\/([a-z0-9_-]*)$/i); return m?{start:before.length-m[2].length-1,query:m[2].toLowerCase()}:null; };
+    const firstName=()=>{ const name=state.chat?.contact?.name; return name && !/^\d+$/.test(name) ? name.split(/\s+/)[0] : ''; };
+    function insert(item) {
+      const text=item.body.replaceAll('{nama}',firstName()).replace(/ {2,}/g,' ');
+      const end=input.selectionStart;
+      input.value=input.value.slice(0,token.start)+text+input.value.slice(end);
+      const caret=token.start+text.length; input.setSelectionRange(caret,caret); close(); onInsert(); input.focus();
+    }
+    function render() {
+      el.replaceChildren();
+      const {available,items}=state.quickReplies;
+      if(available===false) { el.append(ce('p','wa-qr-empty','Balasan cepat aktif setelah migrasi database diterapkan.')); return; }
+      if(!matches.length) {
+        const empty=ce('div','wa-qr-empty'); empty.append(ce('span','',items.length?`Tidak ada pintasan “/${token.query}”.`:'Belum ada balasan cepat.'));
+        if(allowed('crm:inbox_manage')) { const manage=ce('button','link-button','Kelola balasan cepat'); manage.type='button'; manage.addEventListener('mousedown',e=>{ e.preventDefault(); close(); quickReplyManager(); }); empty.append(manage); }
+        el.append(empty); return;
+      }
+      matches.forEach((item,i)=>{
+        const opt=ce('div',`wa-qr-item${i===index?' active':''}`); opt.id=`qr-${item.id}`; opt.setAttribute('role','option'); opt.setAttribute('aria-selected',String(i===index));
+        opt.append(ce('strong','',`/${item.shortcut}`),ce('span','',item.body.replaceAll('{nama}',firstName()||'{nama}')));
+        opt.addEventListener('mousedown',e=>{ e.preventDefault(); insert(item); });
+        el.append(opt);
+      });
+      input.setAttribute('aria-activedescendant',`qr-${matches[index].id}`);
+      el.querySelector('.active')?.scrollIntoView({block:'nearest'});
+    }
+    function update() {
+      token=tokenAtCaret(); if(!token) return close();
+      const q=token.query, items=state.quickReplies.items||[];
+      matches=[...items.filter(x=>x.shortcut.startsWith(q)),...items.filter(x=>!x.shortcut.startsWith(q)&&(x.shortcut.includes(q)||x.body.toLowerCase().includes(q)))].slice(0,8);
+      index=0; el.hidden=false; render();
+    }
+    function handleKey(e) {
+      if(el.hidden) return false;
+      if(e.key==='Escape') { e.preventDefault(); e.stopPropagation(); close(); return true; }
+      if(!matches.length) return false;
+      if(e.key==='ArrowDown'||e.key==='ArrowUp') { e.preventDefault(); index=(index+(e.key==='ArrowDown'?1:matches.length-1))%matches.length; render(); return true; }
+      if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab') { e.preventDefault(); insert(matches[index]); return true; }
+      return false;
+    }
+    return { el, update, handleKey, close };
+  }
+  async function reloadQuickReplies() { state.quickReplies=await api('/crm/quick-replies').catch(()=>({available:false,items:[]})); }
+  function quickReplyManager() {
+    const box=ce('div','qr-manager'); const manage=allowed('crm:inbox_manage');
+    const render=()=>{
+      box.replaceChildren();
+      const {available,items}=state.quickReplies;
+      if(available===false) { box.append(ce('p','warning','Balasan cepat butuh migrasi database 20261008070000 yang belum diterapkan. Setelah diterapkan, fitur ini langsung aktif tanpa deploy ulang.')); return; }
+      box.append(ce('p','muted','Ketik / di kolom pesan untuk memakai. Tulis {nama} untuk menyisipkan nama depan pelanggan.'));
+      if(!items.length) box.append(ce('p','muted','Belum ada balasan cepat.'));
+      items.forEach(item=>{
+        const row=ce('div','profile-row'); const main=ce('div','row-main'); main.append(ce('strong','',`/${item.shortcut}`),ce('small','qr-body',item.body)); row.append(main);
+        if(manage) { const acts=ce('div','row-actions'); acts.append(button('Ubah',()=>editForm(item)),button('Hapus',()=>action(async()=>{ if(!confirm(`Hapus balasan cepat /${item.shortcut}?`)) return; await api(`/crm/quick-replies/${item.id}`,{method:'DELETE'}); await reloadQuickReplies(); render(); notice('Balasan cepat dihapus'); }),'danger')); row.append(acts); }
+        box.append(row);
+      });
+      if(manage) box.append(editForm(null,true));
+    };
+    function editForm(item,inline=false) {
+      const form=ce('div','qr-form'); const shortcut=field('Pintasan (tanpa /)','text',item?.shortcut||''), body=field('Isi balasan','textarea',item?.body||'');
+      shortcut.input.placeholder='mis. harga, alamat, jam'; shortcut.input.maxLength=32;
+      const save=button(item?'Simpan perubahan':'Tambah balasan cepat',()=>action(async()=>{
+        const payload={shortcut:shortcut.input.value,body:body.input.value};
+        if(item) await patch(`/crm/quick-replies/${item.id}`,payload); else await post('/crm/quick-replies',payload);
+        await reloadQuickReplies(); render(); notice(item?'Balasan cepat diperbarui':'Balasan cepat ditambahkan');
+      }),'primary');
+      form.append(ce('h4','',item?`Ubah /${item.shortcut}`:'Tambah baru'),shortcut.wrap,body.wrap,save);
+      if(!inline) { box.replaceChildren(form,button('Batal',render)); shortcut.input.focus(); }
+      return form;
+    }
+    dialog('Balasan cepat',box,[button('Tutup',closeDialog)]);
+    action(async()=>{ await reloadQuickReplies(); render(); });
   }
   async function refreshChat(forceBottom=false) {
     if(!state.chat) return;
@@ -328,6 +413,7 @@
     const head=ce('header','wa-info-head'); head.append(iconButton('close','Tutup info kontak',()=>toggleInfo(false)),ce('strong','','Info kontak'));
     const body=ce('div','wa-info-body');
     const hero=ce('div','wa-info-hero'); hero.append(avatar(chatTitle(),conv.phone_norm,'xl'),ce('h3','',chatTitle()),ce('p','muted',conv.phone_norm));
+    const profile=ce('button','link-button','Lihat profil kontak'); profile.type='button'; profile.addEventListener('click',()=>action(()=>openContactPage(contact?.contact_key||conv.phone_norm))); hero.append(profile);
     if(contact) hero.append(ce('span',`badge ${contact.marketing_consent==='opted_in'?'ok':'neutral'}`,consentLabels[contact.marketing_consent]||contact.marketing_consent));
     body.append(hero);
 
@@ -391,31 +477,77 @@
     }),'primary')]);
   });
 
-  async function loadPipeline() { state.opportunities=await api('/crm/opportunities'); renderPipeline(); }
+  async function loadPipeline() {
+    state.opportunities=await api('/crm/opportunities');
+    const owners=new Map(state.opportunities.filter(o=>o.owner_id).map(o=>[o.owner_id,o.owner?.nama||'Pengguna lain']));
+    const select=$('pipeline-owner'), current=select.value||'all';
+    select.replaceChildren(...[['all','Semua owner'],['mine','Milik saya'],['none','Tanpa owner'],...[...owners].filter(([id])=>id!==state.user.id).sort((a,b)=>a[1].localeCompare(b[1],'id'))].map(([v,t])=>{ const o=ce('option','',t); o.value=v; return o; }));
+    select.value=[...select.options].some(o=>o.value===current)?current:'all';
+    renderPipeline();
+  }
+  function pipelineRows() {
+    const q=$('pipeline-search').value.trim().toLowerCase(), owner=$('pipeline-owner').value||'all';
+    return state.opportunities.filter(o=>{
+      if(owner==='mine' && o.owner_id!==state.user.id) return false;
+      if(owner==='none' && o.owner_id) return false;
+      if(!['all','mine','none'].includes(owner) && o.owner_id!==owner) return false;
+      if(!q) return true;
+      return [o.title,o.phone_norm,o.customer?.nama,o.lead?.nama,o.erp_order?.nomor_order].some(v=>String(v||'').toLowerCase().includes(q));
+    });
+  }
+  // Seret kartu antar tahap (mouse). Di layar sentuh, pindah tahap lewat "Ubah".
+  const canDrag=()=>window.matchMedia?.('(pointer:fine)').matches;
+  let dragId=null;
+  function dropAllowed(o,stage) { return o && o.stage!==stage && !o.order_id && !(stage==='deal' && o.stage==='lost'); }
+  async function moveOpportunity(o,stage) {
+    if(stage==='deal') return convertDialog(o);
+    const before={stage:o.stage,updated_at:o.updated_at};
+    o.stage=stage; o.updated_at=new Date().toISOString(); renderPipeline();
+    try { await patch(`/crm/opportunities/${o.id}`,{stage}); notice(`“${o.title}” dipindah ke ${stages[stage]}`); }
+    catch(e) { Object.assign(o,before); renderPipeline(); notice(e.message,true); }
+  }
   function renderPipeline() {
     const board=$('pipeline-board'); board.replaceChildren(); const manage=allowed('crm:pipeline_manage');
+    const rows=pipelineRows();
+    const filtered=rows.length!==state.opportunities.length;
+    $('pipeline-summary').textContent=`${rows.length} peluang · ${rupiah(rows.filter(o=>!['lost'].includes(o.stage)).reduce((sum,o)=>sum+(Number(o.amount_estimate)||0),0))} aktif${filtered?` (dari ${state.opportunities.length})`:''}`;
     Object.entries(stages).forEach(([stage,label])=>{
-      const items=state.opportunities.filter(o=>o.stage===stage);
-      const col=ce('div','pipeline-column'); const head=ce('div','pipeline-head');
+      const items=rows.filter(o=>o.stage===stage);
+      const col=ce('div','pipeline-column'); col.dataset.stage=stage; const head=ce('div','pipeline-head');
       head.append(ce('h3','',`${label} · ${items.length}`),ce('small','',rupiah(items.reduce((sum,o)=>sum+(Number(o.amount_estimate)||0),0))));
       col.append(head);
-      if(!items.length) col.append(ce('p','pipeline-empty','Belum ada peluang'));
+      if(!items.length) col.append(ce('p','pipeline-empty',filtered?'Tidak ada yang cocok':'Belum ada peluang'));
       items.forEach(o=>{
         const card=ce('div','pipeline-card');
-        card.append(ce('strong','',o.title),ce('p','pipeline-contact',`${o.customer?.nama||o.lead?.nama||'Kontak'} · ${o.phone_norm}`),ce('p','pipeline-amount',rupiah(o.amount_estimate)));
+        const movable=manage && !o.order_id;
+        if(movable && canDrag()) {
+          card.draggable=true; card.classList.add('draggable'); card.title='Seret ke tahap lain';
+          card.addEventListener('dragstart',e=>{ dragId=o.id; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',o.id); requestAnimationFrame(()=>card.classList.add('dragging')); board.classList.add('dragging'); });
+          card.addEventListener('dragend',()=>{ dragId=null; card.classList.remove('dragging'); board.classList.remove('dragging'); board.querySelectorAll('.drop-target').forEach(c=>c.classList.remove('drop-target')); });
+        }
+        const contactLink=ce('button','pipeline-contact link-button',`${o.customer?.nama||o.lead?.nama||'Kontak'} · ${o.phone_norm}`); contactLink.type='button'; contactLink.title='Buka profil kontak';
+        contactLink.addEventListener('click',()=>action(()=>openContactPage(o.phone_norm)));
+        card.append(ce('strong','',o.title),contactLink,ce('p','pipeline-amount',rupiah(o.amount_estimate)));
         card.append(ce('small','',`${o.owner?.nama?`Owner: ${o.owner.nama} · `:''}Diperbarui ${fmtDate(o.updated_at)}`));
         if(o.order_id) {
           card.append(ce('p','pipeline-order',`Order ${o.erp_order?.nomor_order||'ERP'}${o.erp_order?.status?` · ${orderStatus(o.erp_order.status)}`:''}`));
           const a=ce('a','muted','Buka menu Penjualan di ERP'); a.href=ERP_ORDERS_URL; a.target='_blank'; a.rel='noopener'; card.append(a);
         }
         const actions=ce('div','card-actions');
-        if(!o.order_id && manage) actions.append(button('Ubah',()=>editOpportunityDialog(o)));
-        if(!o.order_id && stage!=='lost' && manage) actions.append(button('Jadi Order',()=>convertDialog(o),'primary'));
+        if(movable) actions.append(button('Ubah',()=>editOpportunityDialog(o)));
+        if(movable && stage!=='lost') actions.append(button('Jadi Order',()=>convertDialog(o),'primary'));
         if(actions.childElementCount) card.append(actions);
         col.append(card);
-      }); board.append(col);
+      });
+      col.addEventListener('dragover',e=>{ const o=state.opportunities.find(x=>x.id===dragId); if(!dropAllowed(o,stage)) return; e.preventDefault(); e.dataTransfer.dropEffect='move'; col.classList.add('drop-target'); });
+      col.addEventListener('dragleave',e=>{ if(!col.contains(e.relatedTarget)) col.classList.remove('drop-target'); });
+      col.addEventListener('drop',e=>{ e.preventDefault(); col.classList.remove('drop-target'); const o=state.opportunities.find(x=>x.id===(dragId||e.dataTransfer.getData('text/plain'))); if(dropAllowed(o,stage)) action(()=>moveOpportunity(o,stage)); });
+      board.append(col);
     });
   }
+  let pipelineSearchTimer;
+  $('pipeline-search').addEventListener('input',()=>{ clearTimeout(pipelineSearchTimer); pipelineSearchTimer=setTimeout(renderPipeline,150); });
+  $('pipeline-owner').addEventListener('change',renderPipeline);
   function opportunityDialog(prefill=null) {
     const box=ce('div'); const search=field('Cari kontak ERP (nama atau nomor)','text',prefill?.phone||''); const select=field('Kontak','select','', [['','Pilih kontak']]); const title=field('Judul peluang'); const amount=field('Estimasi nilai (Rp)','number','0');
     title.input.placeholder='Mis. Neon box toko 2x1 m'; amount.input.min='0';
@@ -423,14 +555,14 @@
     let searchSeq=0, searchTimer;
     const runSearch=()=>action(async()=>{ const seq=++searchSeq,q=search.input.value.trim(); const rows=q ? await api(`/crm/contacts?search=${encodeURIComponent(q)}`) : state.contacts; if(seq!==searchSeq)return; select.input.replaceChildren(); const eligible=rows.filter(c=>c.phone_norm&&!c.ambiguous); const blank=ce('option','',rows.length&&!eligible.length?'Kontak ditemukan, nomor belum valid atau ambigu':'Pilih kontak'); blank.value=''; select.input.append(blank); eligible.slice(0,50).forEach(c=>{const o=ce('option','',`${c.name} · ${c.phone_norm}`);o.value=c.phone_norm;select.input.append(o);}); if(prefill && eligible.some(c=>c.phone_norm===prefill.phone)) select.input.value=prefill.phone; });
     search.input.addEventListener('input',()=>{ clearTimeout(searchTimer); searchTimer=setTimeout(runSearch,250); }); runSearch();
-    dialog('Buat peluang dari kontak ERP',box,[button('Batal',closeDialog),button('Buat peluang',()=>action(async()=>{ if(!select.input.value) throw new Error('Pilih kontak dulu'); await post('/crm/opportunities',{phone:select.input.value,title:title.input.value,amount_estimate:amount.input.value});closeDialog();if(state.page==='pipeline') await loadPipeline();notice('Peluang dibuat');}),'primary')]);
+    dialog('Buat peluang dari kontak ERP',box,[button('Batal',closeDialog),button('Buat peluang',()=>action(async()=>{ if(!select.input.value) throw new Error('Pilih kontak dulu'); await post('/crm/opportunities',{phone:select.input.value,title:title.input.value,amount_estimate:amount.input.value});closeDialog();if(state.page==='pipeline') await loadPipeline(); else if(state.page==='contact') await renderContactPage();notice('Peluang dibuat');}),'primary')]);
   }
   $('new-opportunity').addEventListener('click',()=>action(async()=>{state.contacts=await api('/crm/contacts');opportunityDialog();}));
-  function editOpportunityDialog(o) {
+  function editOpportunityDialog(o,after=loadPipeline) {
     const title=field('Judul peluang','text',o.title), amount=field('Estimasi nilai (Rp)','number',String(Number(o.amount_estimate)||0)), stage=field('Tahap','select',o.stage,Object.entries(stages).filter(([v])=>v!=='deal'));
     amount.input.min='0';
     const box=ce('div'); box.append(title.wrap,amount.wrap,stage.wrap,ce('p','muted','Tahap Deal hanya lewat tombol "Jadi Order", supaya selalu ada draft order di ERP.'));
-    dialog('Ubah peluang',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/opportunities/${o.id}`,{title:title.input.value,amount_estimate:amount.input.value===''?0:amount.input.value,stage:stage.input.value});closeDialog();await loadPipeline();notice('Peluang diperbarui');}),'primary')]);
+    dialog('Ubah peluang',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/opportunities/${o.id}`,{title:title.input.value,amount_estimate:amount.input.value===''?0:amount.input.value,stage:stage.input.value});closeDialog();await after();notice('Peluang diperbarui');}),'primary')]);
   }
   function convertDialog(o) { const box=ce('div');box.append(ce('p','',`Buat draft order ERP dari peluang “${o.title}”? Tahap akan berubah ke Deal hanya jika order berhasil dibuat.`));dialog('Jadi Order',box,[button('Batal',closeDialog),button('Buat draft ERP',()=>action(async()=>{const result=await post(`/crm/opportunities/${o.id}/convert`);closeDialog();await loadPipeline();notice(result.nomor_order?`Draft order ${result.nomor_order} dibuat di ERP`:'Draft order dibuat di ERP. Cek menu Penjualan.');}),'primary')]); }
 
@@ -483,21 +615,96 @@
     const count=$('contact-count'); count.replaceChildren(ce('span','',`Menampilkan ${rows.length} kontak`));
     if(state.contacts.length>=CONTACT_LIMIT) count.append(ce('span','warning',` · hanya ${CONTACT_LIMIT} kontak pertama yang dimuat, persempit pencarian`));
     if(!rows.length) return empty(list,'Kontak tidak ditemukan',state.contacts.length?'Tidak ada kontak di filter ini.':'');
-    list.replaceChildren(...rows.map(c=>{const row=ce('button','row row-button');row.type='button';const main=ce('span','row-main');const rawPhone=c.customers[0]?.telepon||c.leads[0]?.whatsapp;main.append(ce('strong','',c.name),ce('small','',`${c.phone_norm||rawPhone||'Nomor belum diisi'} · ${c.customers.length} pelanggan · ${c.leads.length} lead`));const badges=ce('span','row-badges');badges.append(ce('span',`badge ${c.marketing_consent==='opted_in'?'ok':'neutral'}`,consentLabels[c.marketing_consent]||c.marketing_consent));if(!c.phone_norm) badges.append(ce('span','badge disconnected','Nomor belum valid'));else if(c.ambiguous) badges.append(ce('span','badge disconnected','Perlu tinjau'));row.append(main,badges);row.addEventListener('click',()=>action(()=>contactDialog(c.contact_key)));return row;}));
+    list.replaceChildren(...rows.map(c=>{const row=ce('button','row row-button');row.type='button';const main=ce('span','row-main');const rawPhone=c.customers[0]?.telepon||c.leads[0]?.whatsapp;main.append(ce('strong','',c.name),ce('small','',`${c.phone_norm||rawPhone||'Nomor belum diisi'} · ${c.customers.length} pelanggan · ${c.leads.length} lead`));const badges=ce('span','row-badges');badges.append(ce('span',`badge ${c.marketing_consent==='opted_in'?'ok':'neutral'}`,consentLabels[c.marketing_consent]||c.marketing_consent));if(!c.phone_norm) badges.append(ce('span','badge disconnected','Nomor belum valid'));else if(c.ambiguous) badges.append(ce('span','badge disconnected','Perlu tinjau'));row.append(main,badges);row.addEventListener('click',()=>action(()=>openContactPage(c.contact_key)));return row;}));
   }
   document.querySelectorAll('#contact-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{ state.contactFilter=chip.dataset.filter; renderContacts(); }));
-  async function contactDialog(key) {
-    const c=await api(`/crm/contacts/${encodeURIComponent(key)}`);const box=ce('div','contact-detail');const dl=ce('dl');
-    for(const [label,value] of [['Nomor WhatsApp',c.phone_norm||c.customers[0]?.telepon||c.leads[0]?.whatsapp||'Belum diisi'],['Pelanggan',c.customers.map(x=>x.nama).join(', ')||'—'],['Lead',c.leads.map(x=>`${x.nama}${x.status?` (${x.status})`:''}`).join(', ')||'—'],['Izin promosi',consentLabels[c.marketing_consent]||c.marketing_consent]]){dl.append(ce('dt','',label),ce('dd','',value));}
-    box.append(dl);
-    if(c.leads[0]?.brief) box.append(ce('p','muted',`Brief: ${c.leads[0].brief}`));
-    if(!c.phone_norm)box.append(ce('p','warning','Nomor WhatsApp belum valid. Kontak ini belum dapat dipakai untuk peluang atau campaign.'));else if(c.ambiguous)box.append(ce('p','warning','Ada beberapa rekaman atau nama berbeda pada nomor ini. Tinjau sebelum membuat peluang.'));
-    box.append(ce('h3','',`Order ERP (${c.orders.length})`));
-    if(c.orders.length){const ul=ce('ul');c.orders.forEach(o=>ul.append(ce('li','',`${o.nomor_order} · ${orderStatus(o.status)} · ${fmtDate(o.created_at)}`)));box.append(ul);} else box.append(ce('p','muted','Belum ada order.'));
-    const actions=[button('Tutup',closeDialog)];
-    if(c.phone_norm&&c.marketing_consent==='opted_in'&&allowed('crm:inbox_manage'))actions.push(button('Catat opt-out',()=>action(async()=>{await post('/crm/consents/opt-out',{phone:c.phone_norm,reason:'Permintaan pelanggan dicatat CS'});closeDialog();await loadContacts();notice('Opt-out tercatat');}),'danger'));
-    if(c.phone_norm&&!c.ambiguous&&allowed('crm:pipeline_manage'))actions.push(button('Buat peluang',()=>{closeDialog();opportunityDialog({phone:c.phone_norm});},'primary'));
-    dialog(c.name,box,actions);
+  // ── Profil kontak: semua yang diketahui CRM & ERP tentang satu nomor ──────
+  async function openContactPage(key) {
+    if(state.page!=='contact') state.contactFrom=state.page;
+    state.contactKey=key; await loadPage('contact');
+  }
+  const stageBadge={ prospect:'neutral',quote:'neutral',negotiation:'disconnected',deal:'ok',lost:'neutral' };
+  function profileCard(title,...children) { const card=ce('section','panel profile-card'); card.append(ce('h3','',title),...children); return card; }
+  async function renderContactPage() {
+    const key=state.contactKey, root=$('contact-page');
+    const back=button(`← ${names[state.contactFrom]||'Kontak'}`,()=>action(()=>loadPage(state.contactFrom||'contacts'))); back.classList.add('profile-back');
+    let c;
+    const [contactResult,opps,convs,users]=await Promise.all([
+      api(`/crm/contacts/${encodeURIComponent(key)}`).then(v=>({v}),e=>({e})),
+      api('/crm/opportunities').catch(()=>[]),
+      api('/crm/conversations').catch(()=>[]),
+      state.users?.length?state.users:api('/crm/users').catch(()=>[]),
+    ]);
+    if(state.contactKey!==key) return;
+    state.users=users;
+    if(contactResult.e) {
+      // Nomor bisa punya chat tanpa rekaman pelanggan/lead di ERP.
+      const box=ce('section','panel'); empty(box,'Kontak tidak ada di ERP',`${/^62\d+$/.test(key)?key:'Kontak ini'} belum tercatat sebagai pelanggan atau lead. Tambahkan di ERP supaya profilnya lengkap.`);
+      return root.replaceChildren(back,box);
+    }
+    c=contactResult.v;
+    const conv=c.phone_norm?convs.find(x=>x.phone_norm===c.phone_norm):null;
+    const thread=conv?await api(`/crm/conversations/${conv.id}`).catch(()=>null):null;
+    const mine=c.phone_norm?opps.filter(o=>o.phone_norm===c.phone_norm):[];
+    const phone=c.phone_norm||c.customers[0]?.telepon||c.leads[0]?.whatsapp||'Nomor belum diisi';
+
+    const hero=ce('section','panel profile-hero');
+    const heroText=ce('div','profile-hero-text');
+    heroText.append(ce('h2','',c.name),ce('p','muted',phone));
+    const badges=ce('div','row-badges');
+    badges.append(ce('span',`badge ${c.marketing_consent==='opted_in'?'ok':'neutral'}`,consentLabels[c.marketing_consent]||c.marketing_consent));
+    if(!c.phone_norm) badges.append(ce('span','badge disconnected','Nomor belum valid'));
+    else if(c.ambiguous) badges.append(ce('span','badge disconnected','Perlu tinjau'));
+    if(c.customers.length) badges.append(ce('span','badge neutral','Pelanggan'));
+    if(c.leads.length) badges.append(ce('span','badge neutral','Lead'));
+    heroText.append(badges);
+    const actions=ce('div','button-group profile-actions');
+    if(conv) actions.append(button('Buka chat',()=>action(async()=>{ await loadPage('inbox'); await openConversation(conv.id); }),'primary'));
+    if(c.phone_norm && !c.ambiguous && allowed('crm:pipeline_manage')) actions.append(button('Buat peluang',()=>opportunityDialog({phone:c.phone_norm})));
+    if(c.phone_norm && c.marketing_consent==='opted_in' && allowed('crm:inbox_manage')) actions.append(button('Catat opt-out',()=>action(async()=>{ await post('/crm/consents/opt-out',{phone:c.phone_norm,reason:'Permintaan pelanggan dicatat CS'}); notice('Opt-out tercatat'); await renderContactPage(); }),'danger'));
+    hero.append(avatar(c.name,c.phone_norm||key,'xl'),heroText,actions);
+
+    const warnings=[];
+    if(!c.phone_norm) warnings.push(ce('p','warning profile-warning','Nomor WhatsApp belum valid. Perbaiki di ERP supaya kontak ini bisa dipakai untuk chat, peluang, atau campaign.'));
+    else if(c.ambiguous) warnings.push(ce('p','warning profile-warning','Nomor ini cocok ke beberapa rekaman ERP dengan nama berbeda. Rapikan data pelanggan/lead di ERP sebelum membuat peluang.'));
+
+    // Peluang
+    const oppList=ce('div','profile-list');
+    if(!mine.length) oppList.append(ce('p','muted','Belum ada peluang untuk nomor ini.'));
+    mine.forEach(o=>{
+      const row=ce('div','profile-row'); const main=ce('div','row-main');
+      main.append(ce('strong','',o.title),ce('small','',`${rupiah(o.amount_estimate)} · diperbarui ${fmtDate(o.updated_at)}${o.erp_order?.nomor_order?` · Order ${o.erp_order.nomor_order}`:''}`));
+      row.append(main,ce('span',`badge ${stageBadge[o.stage]||'neutral'}`,stages[o.stage]||o.stage));
+      if(!o.order_id && allowed('crm:pipeline_manage')) row.append(button('Ubah',()=>editOpportunityDialog(o,renderContactPage)));
+      oppList.append(row);
+    });
+    // Order ERP
+    const orderList=ce('div','profile-list');
+    if(!c.orders.length) orderList.append(ce('p','muted','Belum ada order di ERP.'));
+    c.orders.forEach(o=>{ const row=ce('div','profile-row'); const main=ce('div','row-main'); main.append(ce('strong','',o.nomor_order),ce('small','',fmtDate(o.created_at))); row.append(main,ce('span','badge neutral',orderStatus(o.status))); orderList.append(row); });
+    if(c.orders.length){ const a=ce('a','muted','Buka menu Penjualan di ERP'); a.href=ERP_ORDERS_URL; a.target='_blank'; a.rel='noopener'; orderList.append(a); }
+    // Identitas ERP
+    const ident=ce('div','profile-list');
+    c.customers.forEach(x=>{ const row=ce('div','profile-row'); const main=ce('div','row-main'); main.append(ce('strong','',x.nama),ce('small','',['Pelanggan',x.telepon,x.email].filter(Boolean).join(' · '))); row.append(main); ident.append(row); });
+    c.leads.forEach(x=>{ const row=ce('div','profile-row'); const main=ce('div','row-main'); main.append(ce('strong','',x.nama),ce('small','',['Lead',x.status,x.whatsapp,x.created_at?fmtDate(x.created_at):null].filter(Boolean).join(' · '))); if(x.brief) main.append(ce('p','wa-brief',x.brief)); row.append(main); ident.append(row); });
+    // Percakapan
+    const chat=ce('div','profile-list');
+    if(!conv) chat.append(ce('p','muted',c.phone_norm?'Belum ada percakapan WhatsApp dengan nomor ini.':'Percakapan butuh nomor WhatsApp yang valid.'));
+    else {
+      const owner=state.users?.find(u=>u.id===conv.assignee_id)?.nama;
+      const row=ce('div','profile-row'); const main=ce('div','row-main');
+      main.append(ce('strong','',`${conversationStatuses[conv.status]||conv.status}${owner?` · PJ: ${owner}`:''}`),ce('small','',conv.last_body?`${conv.last_direction==='outbound'?'Anda: ':''}${conv.last_body}`:`Aktivitas terakhir ${fmtDate(conv.updated_at)}`));
+      row.append(main); if(Number(conv.unread)>0) row.append(ce('span','wa-unread',String(conv.unread)));
+      chat.append(row);
+      const notes=(thread?.notes||[]).slice(-3).reverse();
+      if(notes.length){ chat.append(ce('h4','profile-subhead','Catatan internal terakhir')); notes.forEach(n=>{ const note=ce('div','wa-note'); note.append(ce('span','wa-note-head',`${n.author?.nama||'Tim'} · ${fmtDate(n.created_at)}`),ce('p','',n.body)); chat.append(note); }); }
+    }
+    const grid=ce('div','profile-grid');
+    const left=ce('div','profile-col'), right=ce('div','profile-col');
+    left.append(profileCard(`Peluang (${mine.length})`,oppList),profileCard(`Order ERP (${c.orders.length})`,orderList));
+    right.append(profileCard('Percakapan WhatsApp',chat),profileCard('Identitas di ERP',ident));
+    grid.append(left,right);
+    root.replaceChildren(back,hero,...warnings,grid);
   }
   let searchTimer; $('contact-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>action(loadContacts),250);});
 
