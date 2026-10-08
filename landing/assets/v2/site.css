@@ -243,6 +243,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .marquee img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
 @media (min-width: 900.02px) { .marquee figure { width: 475px; height: 594px; } }
 
+/* ───────── DINDING LOGO (kubus berputar) ───────── */
+.logo-wall { --lw-h: 88px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+@media (min-width: 900.02px) { .logo-wall { --lw-h: 128px; grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.lw-cell { position: relative; height: var(--lw-h); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); perspective: 700px; overflow: hidden; }
+.lw-cube { position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(calc(var(--lw-h) / -2)); will-change: transform; }
+.lw-face { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.lw-face--front { transform: translateZ(calc(var(--lw-h) / 2)); }
+.lw-face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--lw-h) / 2)); }
+.lw-face a, .lw-face span { display: grid; place-items: center; width: 100%; height: 100%; }
+.lw-face img { max-width: 64%; max-height: 34px; width: auto; height: auto; object-fit: contain; filter: grayscale(1); opacity: .62; transition: filter .3s, opacity .3s; }
+@media (min-width: 900.02px) { .lw-face img { max-height: 44px; } }
+.lw-face a:hover img { filter: none; opacity: 1; }
+.lw-face img.lw-invert { filter: invert(1) grayscale(1); }      /* file logo versi putih */
+.lw-face a:hover img.lw-invert { filter: invert(1); }
+
 /* ───────── TAB MEMANTUL ───────── */
 .tabs { position: relative; display: inline-flex; flex-wrap: wrap; justify-content: center; padding: 4px; border-radius: 8px; background: var(--bg-grey); }
 .tabs--on-accent { background: rgba(0,0,0,.18); }
