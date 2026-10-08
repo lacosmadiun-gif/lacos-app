@@ -44,6 +44,8 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleHr,
     handlePayroll,
     handleTools,
+    handleSubscriptions,
+    handleSubscriptionCharges,
   } = handlers;
 
   const hrMatch = path.match(/^\/hr\/(.+)$/);
@@ -135,6 +137,12 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
 
   const hutangMatch = path.match(/^\/hutang(?:\/([^/]+))?$/);
   if (hutangMatch) return handleHutang(request, env, origin, hutangMatch[1] || null, null, ctx);
+
+  const subChargeMatch = path.match(/^\/subscription-charges\/([^/]+)\/(skip|reset)$/);
+  if (subChargeMatch) return handleSubscriptionCharges(request, env, origin, subChargeMatch[1], subChargeMatch[2], user);
+
+  const subMatch = path.match(/^\/subscriptions(?:\/([^/]+)(?:\/([^/]+))?)?$/);
+  if (subMatch) return handleSubscriptions(request, env, origin, subMatch[1] || null, subMatch[2] || null, user);
 
   const financeMatch = path.match(/^\/finance\/(.+)$/);
   if (financeMatch) return handleFinance(request, env, origin, financeMatch[1], user);
