@@ -32,6 +32,7 @@ When adding, removing, or moving a script after the head scripts, edit `frontend
 - `database`: `pages/material-import-export.js`
 - `katalog`: `pages/neon-fonts.js`
 - `absensi`: `pages/attendance.js`
+- `opname`: `pages/stock-count.js`
 
 Keep shared PDF export modules eager (`pdf-template-defaults.js`, `pdf-render-engine.js`) because finance and product exports can call them outside the Template page.
 Keep shared media helpers eager (`core/media-utils.js`, `pages/media.js`) because Product photos and the finishing library share the same upload and media-library state. Portfolio, Blog, Media Library, hero and client logos moved to the separate CMS app (`cms/`) on 2026-10-08; the sidebar only links to it.
@@ -41,7 +42,7 @@ Keep `pages/public-catalog.js` eager because Product detail actions can refresh 
 
 - Core shell/runtime: `core/app-state.js`, `core/runtime-config.js`, `core/shell-ui.js`, `core/legacy-state.js`, `core/app-runtime.js`, `core/data-loader.js`, `core/navigation.js`, `core/global-search.js`, `core/header-search.js`, `core/media-utils.js`, `core/ui-controls.js`, `core/mobile-shell.js`, `core/app-bootstrap.js`, `core/app-init.js`
 - Sales/orders: `order-workflow.js`, `pages/orders-state.js`, `pages/orders-*.js`, `pages/order-documents.js`
-- Operations: `pages/timeline.js`, `pages/tasks-checklist.js`, `pages/deadlines.js`, `pages/attendance.js`, `pages/dashboard.js`
+- Operations: `pages/timeline.js`, `pages/tasks-checklist.js`, `pages/deadlines.js`, `pages/attendance.js`, `pages/dashboard.js`, `pages/stock-count.js`
 - Master/data tools: `pages/database.js`, `pages/data-dump.js`, `pages/masters-leads.js`, `pages/material-import-export.js`, `pages/material-supplier-forms.js`, `pages/products.js`
 - PDF/templates: `pages/pdf-template-defaults.js`, `pages/pdf-render-engine.js`, `pages/pdf-template-manager.js`, `pages/pdf-visual-designer.js`
 - Media/catalog: `pages/settings.js`, `pages/neon-fonts.js`, `pages/public-catalog.js`, `pages/media.js`, `pages/product-photos.js`

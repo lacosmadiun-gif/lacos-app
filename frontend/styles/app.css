@@ -7,7 +7,8 @@
 
      _media      kosakata breakpoint (@custom-media, tak menghasilkan CSS)
      _tokens     seluruh custom property global (:root + body.light)
-     _core       seluruh CSS aplikasi
+     _core       seluruh CSS aplikasi (+ file per modul: _hr, _attendance,
+                 _tools, _opname, _orders)
      _utilities  utility berawalan .u-, HARUS terakhir supaya menang
                  melawan aturan komponen di _core
 
@@ -21,5 +22,6 @@
 @import './_hr.css';
 @import './_attendance.css';
 @import './_tools.css';
+@import './_opname.css';
 @import './_orders.css';
 @import './_utilities.css';

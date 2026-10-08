@@ -7,7 +7,8 @@
 
      _media      kosakata breakpoint (@custom-media, tak menghasilkan CSS)
      _tokens     seluruh custom property global (:root + body.light)
-     _core       seluruh CSS aplikasi
+     _core       seluruh CSS aplikasi (+ file per modul: _hr, _attendance,
+                 _tools, _opname, _orders)
      _utilities  utility berawalan .u-, HARUS terakhir supaya menang
                  melawan aturan komponen di _core
 
@@ -9369,6 +9370,477 @@
 .tool-modal-body {
   overflow-y: auto;
   flex: 1;
+}
+/* ══════════════════════════════════════════════════════════════
+   STOK OPNAME — modules/pages/stock-count.js
+   Mobile-first: layar hitung dipakai di HP sambil berjalan di gudang,
+   jadi base = satu kolom dengan target sentuh besar.
+   ══════════════════════════════════════════════════════════════ */
+
+.opn-metode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-14);
+  margin-bottom: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  font-size: var(--fs-12);
+  color: var(--text2);
+}
+
+.opn-metode b {
+  font-size: var(--fs-13);
+  color: var(--text);
+}
+
+.opn-metode.is-periodik {
+  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+}
+
+.opn-metode-label {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text3);
+}
+
+.opn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  justify-content: flex-end;
+  margin-bottom: var(--space-12);
+}
+
+/* ── Form opname baru ─────────────────────────────────────────── */
+.opn-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-14);
+  margin-bottom: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+
+.opn-form-title {
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.opn-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.opn-form-actions {
+  display: flex;
+  gap: var(--space-8);
+  justify-content: flex-end;
+}
+
+/* ── Daftar opname ────────────────────────────────────────────── */
+.opn-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+@media (min-width: 768px) {
+  .opn-list {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--space-12);
+  }
+}
+
+.opn-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-14);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  cursor: pointer;
+}
+
+.opn-card:hover {
+  border-color: var(--border2);
+}
+
+.opn-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.opn-card-date {
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--text);
+  margin-right: auto;
+}
+
+.opn-card-meta {
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.opn-progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--bg2);
+  overflow: hidden;
+}
+
+.opn-progress::-webkit-progress-bar {
+  background: var(--bg2);
+  border-radius: var(--r-pill);
+}
+
+.opn-progress::-webkit-progress-value {
+  background: var(--success);
+  border-radius: var(--r-pill);
+}
+
+.opn-progress::-moz-progress-bar {
+  background: var(--success);
+  border-radius: var(--r-pill);
+}
+
+.opn-empty {
+  padding: var(--space-24) var(--space-14);
+  text-align: center;
+  font-size: var(--fs-12);
+  color: var(--text3);
+}
+
+/* ── Layar hitung ─────────────────────────────────────────────── */
+.opn-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  margin-bottom: var(--space-12);
+}
+
+.opn-head .opn-progress {
+  margin-top: var(--space-2);
+}
+
+.opn-head-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.opn-head-sub {
+  font-size: var(--fs-12);
+  color: var(--text3);
+  line-height: 1.5;
+}
+
+.opn-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-10);
+}
+
+.opn-search {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.opn-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--fs-12);
+  color: var(--text2);
+  cursor: pointer;
+}
+
+.opn-hint {
+  margin-bottom: var(--space-10);
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.opn-lines {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.opn-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "info  input"
+    "state state";
+  align-items: center;
+  column-gap: var(--space-10);
+  padding: var(--space-10) var(--space-12);
+  border-top: 1px solid var(--border);
+}
+
+.opn-line:first-child {
+  border-top: none;
+}
+
+.opn-line.is-done {
+  background: color-mix(in srgb, var(--success) 5%, transparent);
+}
+
+.opn-line-info {
+  grid-area: info;
+  min-width: 0;
+}
+
+.opn-line-name {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.opn-line-sub {
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.opn-line-input {
+  grid-area: input;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.opn-qty {
+  width: 96px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.opn-qty-read {
+  font-size: var(--fs-13);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.opn-line-unit {
+  min-width: 28px;
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.opn-line-state {
+  grid-area: state;
+  justify-self: end;
+  min-height: 0;
+  font-size: var(--fs-10-5);
+  color: var(--text3);
+}
+
+.opn-line-state:empty {
+  display: none;
+}
+
+.opn-line-state.is-saved {
+  color: var(--success);
+}
+
+.opn-line-state.is-error {
+  color: var(--danger);
+}
+
+.opn-line-nilai {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  .opn-line {
+    grid-template-columns: minmax(0, 1fr) auto 120px;
+    grid-template-areas: "info input state";
+  }
+
+  .opn-line-state:empty {
+    display: block;
+  }
+}
+
+/* ── Ringkasan & jurnal ───────────────────────────────────────── */
+.opn-sum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  margin-top: var(--space-14);
+  padding: var(--space-14);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+
+.opn-sum-title {
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.opn-sum-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.opn-sum-grid > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--fs-12);
+}
+
+.opn-sum-grid dt {
+  color: var(--text2);
+}
+
+.opn-sum-grid dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.opn-sum-grid > .is-total {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-13);
+}
+
+.opn-sum-grid > .is-total dd {
+  font-weight: 800;
+}
+
+@media (min-width: 768px) {
+  .opn-sum-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-24);
+  }
+
+  .opn-sum-grid > .is-total {
+    grid-column: 1 / -1;
+  }
+}
+
+.opn-je {
+  padding: var(--space-8) var(--space-10);
+  font-family: var(--mono);
+  font-size: var(--fs-11-5);
+  color: var(--text);
+  background: var(--bg2);
+  border-radius: var(--r-sm);
+  overflow-wrap: anywhere;
+}
+
+.opn-sum-sub,
+.opn-sum-note {
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.opn-transit {
+  margin: 0;
+  padding-left: var(--space-16);
+  font-size: var(--fs-11-5);
+  color: var(--text2);
+}
+
+.opn-sum-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  justify-content: flex-end;
+}
+
+/* ── Bahan utama ──────────────────────────────────────────────── */
+.opn-mat-count {
+  margin-bottom: var(--space-8);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text2);
+}
+
+.opn-mats {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.opn-mat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.opn-mat:first-child {
+  border-top: none;
+}
+
+.opn-mat.is-usulan {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.opn-mat-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.opn-mat-name {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.opn-mat-meta {
+  font-size: var(--fs-11);
+  color: var(--text3);
 }
 /* ══════════════════════════════════════════════════════════════
    MODUL PENJUALAN & ORDER MANAGEMENT
