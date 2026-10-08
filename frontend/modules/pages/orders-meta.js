@@ -53,7 +53,7 @@
               rows = LABELS.map(l => {
                 const on = assignedIds.has(l.id);
                 const editBtn = admin
-                  ? `<span style="font-size:11px;color:var(--text3);padding:2px 5px;border-radius:3px;cursor:pointer;line-height:1" onclick="event.stopPropagation();_pickerEditMode('${esc(l.id)}')" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background=''">✏</span>`
+                  ? `<span style="font-size:11px;color:var(--text3);padding:2px 5px;border-radius:3px;cursor:pointer;line-height:1" onclick="event.stopPropagation();_pickerEditMode('${esc(l.id)}')" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background=''" role="button" aria-label="Ubah label" title="Ubah label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg></span>`
                   : '';
                 return `<div style="display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:5px;cursor:pointer" onclick="toggleOrdLabel('${esc(l.id)}',${!on})" onmouseover="this.style.background='var(--card2)'" onmouseout="this.style.background=''">
                   <span style="width:10px;height:10px;border-radius:50%;background:${esc(l.color)};flex-shrink:0"></span>
