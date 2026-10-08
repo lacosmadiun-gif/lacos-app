@@ -9,13 +9,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://media.lacosindonesia.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.css">
 <!--
-  PROTOTIPE — tiruan 1:1 layout wiemer.store dengan konten LACOS.
-  Ukuran diambil dari pengukuran langsung situs referensi (desktop 1440 / mobile 390):
-  grid 12 kolom gap 16 margin 40 (mobile 24), judul 130/117, h3 23/28, body 17/22,
-  label mono 12, kartu melayang di kolom 9–12. Berdiri sendiri: tidak memakai
-  main.css / main.js, tidak memengaruhi halaman live.
+  PROTOTIPE — tiruan 1:1 wiemer.store dengan konten LACOS.
+  Layout: diukur langsung dari situs referensi (desktop 1440 / mobile 390).
+  Animasi: meniru kode referensi (GSAP + SplitText + Lenis) dengan durasi,
+  kurva, dan jeda yang sama — loader, hero reveal, teks per huruf, fade baris,
+  marquee seret, grid titik interaktif, tab memantul, laci hotspot.
+  Berdiri sendiri: tidak memakai main.css / main.js, tidak memengaruhi halaman live.
 -->
 <style>
   :root {
@@ -28,7 +31,7 @@
     --line: rgba(18,18,18,.1);
     --sans: 'Instrument Sans', 'Neue Montreal', Arial, sans-serif;
     --mono: 'DM Mono', 'Supply Mono', ui-monospace, monospace;
-    --m: 24px;                  /* margin halaman */
+    --m: 24px;
     --gap: 16px;
   }
   @media (min-width: 900.02px) { :root { --m: 40px; } }
@@ -41,7 +44,7 @@
   h1, h2, h3, p { margin: 0; font-weight: 400; }
   button { font: inherit; color: inherit; }
 
-  /* ── skala tipografi referensi ── */
+  /* ── tipografi referensi ── */
   .t-display { font-size: 64px; line-height: 58px; font-weight: 500; letter-spacing: -1px; }
   .t-h3 { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -0.25px; }
   .t-body { font-size: 16px; line-height: 21px; }
@@ -56,26 +59,39 @@
   }
   .stack > p + p { margin-top: 22px; }
 
-  /* ── grid ── */
+  /* ── grid 12 kolom ── */
   .wrap { padding: 0 var(--m); }
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
+  .c-1-4 { grid-column: 1 / 5; }
   .c-1-6 { grid-column: 1 / 7; }
   .c-9-12 { grid-column: 9 / 13; }
   @media (max-width: 900px) { .grid > [class*="c-"] { grid-column: 1 / -1; } }
 
-  /* ── tautan panah ── */
   .arrow-link { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; line-height: 21px; }
   .arrow-link svg { width: 20px; height: 20px; flex: none; transition: transform .25s; }
   .arrow-link:hover svg { transform: translateX(3px); }
 
-  /* ── reveal (pengganti SplitText GSAP) ── */
-  .rv { opacity: 0; transform: translateY(28px); transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); }
-  .rv.in { opacity: 1; transform: none; }
-  .rv-2 { transition-delay: .12s; } .rv-3 { transition-delay: .24s; }
-  @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } }
+  /* SplitText: baris dibungkus mask; huruf disembunyikan oleh JS */
+  [split-text], [data-hero-headline] { font-kerning: none; }
+
+  /* ───────── LOADER ───────── */
+  .loader { position: fixed; inset: 0; z-index: 100; pointer-events: none; animation: loader-failsafe 0s 7s forwards; }
+  @keyframes loader-failsafe { to { visibility: hidden; } }     /* kalau JS gagal dimuat */
+  .loader__bg { position: absolute; inset: 0; background: var(--accent); }
+  .loader__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #fff; transform: scaleX(0); transform-origin: left center; }
+  .loader__container { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .loader__logo { position: relative; height: 28px; }
+  .loader__logo > div { display: flex; align-items: center; gap: 10px; height: 28px; color: #fff; }
+  .loader__logo svg { height: 28px; width: 27px; }
+  .loader__logo span { font-size: 24px; font-weight: 600; letter-spacing: .06em; }
+  .loader__logo .is-base { opacity: .25; }
+  .loader__logo .is-top { position: absolute; inset: 0; clip-path: inset(0% 100% 0% 0%); }
+  .loader__texts { position: absolute; left: 0; right: 0; bottom: 36px; height: 14px; text-align: center; color: #fff; }
+  .loader__texts span { position: absolute; left: 0; right: 0; visibility: hidden; }
 
   /* ───────── NAV ───────── */
-  .nav { position: absolute; top: 0; left: 0; right: 0; z-index: 20; height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--m); color: #fff; }
+  .nav { position: absolute; top: 0; left: 0; right: 0; z-index: 20; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--m); color: #fff; background: var(--accent); }
+  @media (min-width: 900.02px) { .nav { height: 72px; background: transparent; } }
   .logo { display: inline-flex; align-items: center; gap: 8px; height: 20px; }
   .logo svg { height: 20px; width: auto; }
   .logo span { font-size: 17px; font-weight: 600; letter-spacing: .06em; line-height: 1; }
@@ -84,22 +100,22 @@
   /* ───────── HERO ───────── */
   .hero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; background: #0b0b0b; color: #fff; }
   @media (min-width: 900.02px) { .hero { height: 150vh; min-height: 1100px; } }
-  .hero-img { position: absolute; inset: 0; height: 120%; width: 100%; object-fit: cover; object-position: 50% 30%; will-change: transform; }
+  .hero-img { position: absolute; left: 0; top: 0; width: 100%; height: 118%; object-fit: cover; object-position: 50% 30%; will-change: transform; }
   @media (min-width: 900.02px) { .hero-img { object-position: 50% 85%; } }
-  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 70%, rgba(0,0,0,.45) 100%); pointer-events: none; }
-  .hero-top { position: absolute; left: 0; right: 0; top: 122px; z-index: 2; text-align: center; padding: 0 var(--m); }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 62%, rgba(0,0,0,.55) 100%); pointer-events: none; }
+  .hero-top { position: absolute; left: 0; right: 0; bottom: 48px; z-index: 2; text-align: center; padding: 0 var(--m); }
   .hero h1 { font-size: 64px; line-height: 58px; font-weight: 500; letter-spacing: -1px; }
-  .hero-sub { margin: 14px auto 0; max-width: 420px; font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -0.25px; }
+  .hero-sub { margin: 14px auto 0; max-width: 342px; font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -0.25px; }
   @media (min-width: 900.02px) {
+    .hero-top { top: 122px; bottom: auto; }
     .hero h1 { font-size: 180px; line-height: 162px; letter-spacing: -0.75px; }
-    .hero-sub { margin-top: 10px; font-size: 23px; line-height: 28px; }
+    .hero-sub { margin-top: 10px; max-width: 420px; font-size: 23px; line-height: 28px; }
   }
-  @media (max-width: 900px) { .hero-top { top: auto; bottom: 56px; text-align: left; } .hero-sub { margin-left: 0; } }
   .hero-bottom { position: absolute; left: 0; right: 0; bottom: 40px; z-index: 2; padding: 0 var(--m); display: none; grid-template-columns: repeat(12, minmax(0,1fr)); column-gap: var(--gap); align-items: end; }
+  .hero-bottom::before { content: ""; position: absolute; left: var(--m); right: var(--m); top: -40px; height: 1px; background: rgba(255,255,255,.3); }
   @media (min-width: 900.02px) { .hero-bottom { display: grid; } }
   .hero-note { grid-column: 1 / 6; font-size: 17px; line-height: 22px; }
 
-  /* kartu melayang (hero & footer) */
   .card { display: flex; gap: 17px; padding: 20px; background: #fff; color: var(--ink); border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
   .card img { width: 95px; height: 95px; object-fit: cover; border-radius: 4px; flex: none; }
   .card .t-h3 { margin-top: 10px; }
@@ -108,7 +124,7 @@
   @media (min-width: 900.02px) { .card { grid-column: 9 / 13; } .card img { width: 164px; height: 164px; } }
 
   /* ───────── INTRO ───────── */
-  .intro { padding: 54px 0 103px; }
+  .intro { padding: 54px 0 103px; overflow: hidden; }
   .intro .t-display { margin-top: 35px; }
   .intro-right { margin-top: 48px; }
   .intro-right .stack { margin-top: 36px; }
@@ -118,26 +134,31 @@
     .intro-right { margin-top: 196px; }
   }
 
-  /* slider seret (drag marquee) */
-  .drag { margin-top: 103px; padding-left: 8px; display: flex; gap: 14px; overflow-x: auto; cursor: grab; user-select: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .drag::-webkit-scrollbar { display: none; }
-  .drag.dragging { cursor: grabbing; }
-  .drag figure { margin: 0; flex: none; width: 215px; }
-  .drag img { width: 215px; height: 268px; object-fit: cover; pointer-events: none; }
+  /* marquee seret: berjalan sendiri, arah & kecepatan mengikuti seretan */
+  .marquee { margin-top: 103px; overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; }
+  .marquee:active { cursor: grabbing; }
+  .marquee__collection { display: flex; width: max-content; will-change: transform; }
+  .marquee__list { display: flex; gap: 14px; padding-right: 14px; }
+  .marquee figure { margin: 0; flex: none; width: 215px; height: 268px; border-radius: 10px; overflow: hidden; background: var(--bg-grey); }
+  .marquee img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
   @media (min-width: 900.02px) {
-    .drag { margin-top: 170px; }
-    .drag figure { width: 475px; }
-    .drag img { width: 475px; height: 594px; }
+    .marquee { margin-top: 170px; }
+    .marquee figure { width: 475px; height: 594px; }
   }
 
-  /* ───────── ESTIMASI (abu-abu + titik) ───────── */
-  .grey { background: var(--bg-grey); background-image: radial-gradient(circle, #e3e3e3 7px, transparent 7.5px); background-size: 57px 57px; padding: 54px 0 92px; text-align: center; }
-  @media (min-width: 900.02px) { .grey { padding: 118px 0 160px; } }
+  /* ───────── ESTIMASI + GRID TITIK ───────── */
+  .grey { background: var(--bg-grey); padding: 54px 0 92px; text-align: center; overflow: hidden; }
+  @media (min-width: 900.02px) { .grey { padding: 118px 0 120px; } }
   .grey .t-display { margin-top: 35px; }
-  .grey > .wrap > .t-body { max-width: 457px; margin: 32px auto 0; }
-  @media (min-width: 900.02px) { .grey > .wrap > .t-body { margin-top: 15px; } }
-  .form-card { width: 100%; max-width: 462px; margin: 108px auto 0; padding: 24px; background: #fff; border-radius: 10px; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
-  @media (min-width: 900.02px) { .form-card { margin-top: 240px; } }
+  .grey .lead { max-width: 457px; margin: 32px auto 0; }
+  @media (min-width: 900.02px) { .grey .lead { margin-top: 15px; } }
+  .dots-stage { position: relative; margin-top: 64px; }
+  @media (min-width: 900.02px) { .dots-stage { margin-top: 120px; } }
+  .dots { display: none; }
+  @media (min-width: 900.02px) { .dots { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 1fr; place-items: center; } }
+  .dot { width: 36px; height: 36px; border-radius: 50%; background: #e5e5e5; will-change: transform; }
+  .dots-card-slot { position: relative; z-index: 1; display: flex; justify-content: center; padding: 0; }
+  .form-card { width: 100%; max-width: 462px; padding: 24px; background: #fff; border-radius: 10px; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
   .stats { margin-top: 24px; padding: 24px; background: var(--bg-grey); border-radius: 8px; display: grid; grid-template-columns: 1fr; gap: 28px 24px; }
   @media (min-width: 600.02px) { .stats { grid-template-columns: 1fr 1fr; } }
   .stats b { display: block; font-family: var(--mono); font-weight: 500; font-size: 20px; line-height: 24px; }
@@ -173,7 +194,7 @@
   }
 
   /* ───────── HOTSPOT ───────── */
-  .tech { position: relative; background: #000; }
+  .tech { position: relative; background: #000; overflow: hidden; }
   .tech img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
   @media (min-width: 900.02px) { .tech img { aspect-ratio: 1440 / 1035; } }
   .hs { position: absolute; width: 35px; height: 35px; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: var(--bg); color: #333; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.25); transition: transform .25s; }
@@ -182,7 +203,7 @@
   @media (min-width: 900.02px) { .hs { width: 69px; height: 69px; } .hs svg { width: 22px; height: 22px; } }
 
   .drawer-bg { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .35s; }
-  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(475px, 100vw); background: var(--bg); transform: translateX(100%); transition: transform .5s cubic-bezier(.2,.7,.2,1); overflow-y: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(475px, 100vw); background: var(--bg); transform: translateX(100%); transition: transform .6s cubic-bezier(.2,.7,.2,1); overflow-y: auto; }
   .drawer.open { transform: none; } .drawer-bg.open { opacity: 1; pointer-events: auto; }
   .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 24px; }
   .round { width: 39px; height: 39px; border: 0; border-radius: 50%; background: #fff; color: #201d1d; display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
@@ -193,27 +214,35 @@
   .drawer-body h3 { margin-top: 32px; }
   .drawer-body p { margin-top: 12px; }
   @media (min-width: 900.02px) { .drawer-head { padding: 32px 36px; } .drawer-body { padding: 0 36px 36px; } }
-  .dots { display: flex; gap: 8px; margin-top: 40px; }
-  .dots i { width: 11px; height: 11px; border-radius: 50%; background: #c4c0bc; border: 2px solid #ede9e4; }
-  .dots i.on { background: var(--accent); }
+  .dots-nav { display: flex; gap: 8px; margin-top: 40px; }
+  .dots-nav i { width: 11px; height: 11px; border-radius: 50%; background: #c4c0bc; border: 2px solid #ede9e4; }
+  .dots-nav i.on { background: var(--accent); }
 
-  /* ───────── SPECS (merah) ───────── */
+  /* ───────── SPESIFIKASI ───────── */
   .specs { background: var(--accent); color: #fff; padding: 48px 0; text-align: center; }
   @media (min-width: 900.02px) { .specs { padding: 112px 0 48px; } }
-  .tabs { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 32px; padding: 4px; border-radius: 8px; background: rgba(0,0,0,.18); }
+  .tabs { position: relative; display: inline-flex; flex-wrap: wrap; justify-content: center; margin-top: 32px; padding: 4px; border-radius: 8px; background: rgba(0,0,0,.18); }
   @media (min-width: 900.02px) { .tabs { margin-top: 69px; } }
-  .tabs button { font-family: var(--mono); font-size: 12px; line-height: 20px; text-transform: uppercase; letter-spacing: .02em; padding: 7.8px 15px; border: 0; border-radius: 6px; background: transparent; color: rgba(255,255,255,.65); cursor: pointer; }
-  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+  .tabs__indicator, .tabs__ghost { position: absolute; left: 0; top: 0; border-radius: 6px; pointer-events: none; }
+  .tabs__indicator { background: var(--ink); }
+  .tabs__ghost { background: rgba(0,0,0,.14); opacity: 0; }
+  .tabs button { position: relative; z-index: 1; font-family: var(--mono); font-size: 12px; line-height: 20px; text-transform: uppercase; letter-spacing: .02em; padding: 7.8px 15px; border: 0; border-radius: 6px; background: transparent; color: rgba(255,255,255,.65); cursor: pointer; transition: color .3s; }
+  .tabs button[aria-selected="true"] { color: var(--bg); }
+  .panels { position: relative; }
+  .panel { width: 100%; }
   .panel[hidden] { display: none; }
+  .panels.js .panel { position: absolute; left: 0; top: 0; }
+  .panels.js .panel[data-active] { position: relative; }
+  .panels.js .panel[hidden] { display: block; visibility: hidden; }
   .drawing { width: 100%; max-width: 787px; margin: 47px auto 0; display: block; }
   .drawing text { font-family: var(--mono); font-size: 14px; fill: #fff; }
   .drawing .lbl { font-size: 12px; opacity: .85; }
   @media (max-width: 600px) { .drawing text { font-size: 22px; } .drawing .lbl { display: none; } }
-  .spec-bottom { margin-top: 64px; text-align: left; }
-  @media (min-width: 900.02px) { .spec-bottom { margin-top: 160px; } }
-  .spec-bottom .t-body { margin-top: 36px; max-width: 659px; }
+  .spec-bottom { margin-top: 64px; padding-top: 28px; border-top: 1px solid rgba(255,255,255,.35); text-align: left; }
+  @media (min-width: 900.02px) { .spec-bottom { margin-top: 140px; } }
+  .spec-bottom .t-body { margin-top: 12px; max-width: 659px; }
   .spec-table { width: 100%; border-collapse: collapse; margin-top: 46px; }
-  @media (min-width: 900.02px) { .spec-table { margin-top: 0; } }
+  @media (min-width: 900.02px) { .spec-table { margin-top: -16px; } }
   .spec-table td { padding: 16px 0 17px; border-bottom: 1px solid rgba(255,255,255,.35); font-size: 16px; line-height: 21px; vertical-align: top; }
   .spec-table td + td { text-align: right; padding-left: 16px; }
   @media (min-width: 900.02px) { .spec-table td { font-size: 17px; line-height: 22px; } }
@@ -225,7 +254,9 @@
   .foot-cols { margin-top: 68px; display: grid; grid-template-columns: 1fr; gap: 40px; }
   .foot-cols h4 { margin: 0 0 24px; font-size: 15px; line-height: 18px; font-weight: 500; color: var(--muted); }
   .foot-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; line-height: 18px; }
-  .foot-cols a:hover { text-decoration: underline; }
+  .foot-cols ul a { position: relative; }
+  .foot-cols ul a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right center; transition: transform .4s cubic-bezier(.65,.05,.36,1); }
+  .foot-cols ul a:hover::after { transform: scaleX(1); transform-origin: left center; }
   .foot-cols .card { margin-top: 20px; }
   @media (min-width: 900.02px) {
     .foot-cols { margin-top: 135px; grid-template-columns: repeat(12, minmax(0,1fr)); column-gap: var(--gap); }
@@ -236,8 +267,9 @@
   }
   .foot-bottom { margin-top: 110px; display: flex; flex-direction: column; gap: 16px; font-size: 15px; line-height: 18px; }
   @media (min-width: 900.02px) { .foot-bottom { margin-top: 112px; flex-direction: row; justify-content: space-between; } }
+  .foot-bottom .proto { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
 
-  .proto-badge { position: fixed; left: 16px; bottom: 16px; z-index: 50; font: 500 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; background: var(--ink); color: #fff; padding: 7px 10px; border-radius: 4px; opacity: .85; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .loader { display: none; } }
 </style>
 </head>
 <body>
@@ -248,7 +280,23 @@
   <symbol id="i-x" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-left" viewBox="0 0 20 20"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-right" viewBox="0 0 20 20"><path d="M7.5 4.5L13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 138.4 146.1"><polygon fill="currentColor" points="73.3 33.4 40.7 33.4 0 116.8 32.6 116.8 73.3 33.4"/><polygon fill="currentColor" points="57 0 89.6 0 138.4 100.1 105.8 100.1 57 0"/><polygon fill="currentColor" points="32.6 116.8 46.8 146.1 112 146.1 97.7 116.8 32.6 116.8"/></symbol>
 </svg>
+
+<!-- ───────── LOADER (merah, logo putih) ───────── -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader__bg" id="loader-bg"><div class="loader__bar" id="loader-bar"></div></div>
+  <div class="loader__container" id="loader-container">
+    <div class="loader__logo">
+      <div class="is-base"><svg><use href="#i-logo"/></svg><span>LACOS</span></div>
+      <div class="is-top" id="loader-logo"><svg><use href="#i-logo"/></svg><span>LACOS</span></div>
+    </div>
+    <div class="loader__texts t-mono">
+      <span data-load-text>Memuat</span>
+      <span data-load-text>Siap</span>
+    </div>
+  </div>
+</div>
 
 <!-- ───────── HERO ───────── -->
 <section class="hero" aria-label="Pembuka">
@@ -256,18 +304,18 @@
   <img class="hero-img" id="hero-img" src="https://media.lacosindonesia.com/portfolio/mixue-neon-flex-lacos-madiun-6234ab.jpg" alt="Logo neon flex menyala di malam hari, dikerjakan LACOS" fetchpriority="high">
   <header class="nav">
     <a class="logo" href="/" aria-label="LACOS — beranda">
-      <svg viewBox="0 0 138.4 146.1" aria-hidden="true"><polygon fill="#fff" points="73.3 33.4 40.7 33.4 0 116.8 32.6 116.8 73.3 33.4"/><polygon fill="#cd232c" points="57 0 89.6 0 138.4 100.1 105.8 100.1 57 0"/><polygon fill="#fff" points="32.6 116.8 46.8 146.1 112 146.1 97.7 116.8 32.6 116.8"/></svg>
+      <svg viewBox="0 0 138.4 146.1" aria-hidden="true"><polygon fill="#fff" points="73.3 33.4 40.7 33.4 0 116.8 32.6 116.8 73.3 33.4"/><polygon fill="#fff" points="57 0 89.6 0 138.4 100.1 105.8 100.1 57 0"/><polygon fill="#fff" points="32.6 116.8 46.8 146.1 112 146.1 97.7 116.8 32.6 116.8"/></svg>
       <span>LACOS</span>
     </a>
     <a class="arrow-link" href="https://wa.me/6281803390888" target="_blank" rel="noopener">Konsultasi via WhatsApp <svg><use href="#i-arrow"/></svg></a>
   </header>
   <div class="hero-top">
-    <h1 class="rv">LACOS</h1>
-    <p class="hero-sub rv rv-2">Neon box, huruf timbul &amp; papan nama. Diproduksi sendiri di Madiun.</p>
+    <h1 data-hero-headline>LACOS</h1>
+    <p class="hero-sub" data-hero-subline>Neon box, huruf timbul &amp; papan nama. Diproduksi sendiri di Madiun.</p>
   </div>
   <div class="hero-bottom">
-    <p class="hero-note">Workshop signage untuk usaha lokal sampai brand nasional.<br>Melayani Madiun dan seluruh Indonesia.</p>
-    <a class="card" href="/estimasi">
+    <p class="hero-note" data-hero-subline>Workshop signage untuk usaha lokal sampai brand nasional.<br>Melayani Madiun dan seluruh Indonesia.</p>
+    <a class="card" href="/estimasi" data-hero-subline>
       <img src="https://media.lacosindonesia.com/portfolio/pln-mobile-neon-box-lacos-madiun-985d4a.jpg" alt="">
       <div>
         <span class="t-mono pill">Gratis · 1 menit</span>
@@ -282,56 +330,65 @@
 <!-- ───────── INTRO ───────── -->
 <section class="intro" aria-label="Perkenalan">
   <div class="wrap">
-    <span class="t-mono pill rv">Workshop signage</span>
-    <h2 class="t-display rv">Salam kenal.<br>Kami LACOS.</h2>
+    <span class="t-mono pill" fade-block>Workshop signage</span>
+    <h2 class="t-display" split-text>Halo, kami<br>LACOS.</h2>
     <div class="grid">
       <div class="c-9-12 intro-right">
-        <h3 class="t-h3 rv">Papan nama yang bertahan. Dibuat di workshop sendiri.</h3>
-        <div class="t-body stack rv rv-2">
+        <h3 class="t-h3" split-text>Papan nama yang bertahan. Dibuat di workshop sendiri.</h3>
+        <div class="t-body stack" fade-text fade-delay="0.75">
           <p>LACOS tidak ditentukan oleh banyaknya layanan, tapi oleh keputusan untuk mengerjakan satu hal dengan sangat baik: signage yang terbaca dari jauh, tahan cuaca, dan menyala konsisten bertahun-tahun.</p>
           <p>Semua dikerjakan di Madiun oleh tim kami sendiri — desain, potong laser, rakit, sampai pasang. Tidak ada yang dialihkan ke pihak ketiga, jadi ketebalan akrilik dan kualitas LED yang kami janjikan adalah yang benar-benar terpasang.</p>
           <p>Dari kedai kopi di sebelah rumah sampai kantor instansi dan brand nasional, standarnya sama.</p>
           <p>Tersedia sebagai neon box, huruf timbul, papan nama, dan booth pameran.</p>
         </div>
-        <a class="arrow-link rv rv-3" href="/portfolio">Lihat portofolio <svg><use href="#i-arrow"/></svg></a>
+        <a class="arrow-link" href="/portfolio" fade-block fade-delay="0.9">Lihat portofolio <svg><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </div>
-  <div class="drag" id="drag" aria-label="Foto detail pengerjaan">
-    <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg" alt="Huruf timbul backlit dan neon flex Mixue" loading="lazy"></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/neon-box-kebab-nusantara-lacos-madiun-d15394.jpg" alt="Neon box bentuk karakter Kebab Nusantara" loading="lazy"></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg" alt="Huruf timbul menyala Bulog" loading="lazy"></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/propam-huruf-timbul-lacos-madiun-9579ce.jpg" alt="Huruf timbul Propam" loading="lazy"></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/pertamina-totem-bf9240.jpg" alt="Totem Pertamina" loading="lazy"></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/pln-totem-lacos-madiun-5209cf.jpg" alt="Totem PLN" loading="lazy"></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/pemuda-pancasila-vandel-lacos-madiun-5557a2.jpg" alt="Vandel akrilik" loading="lazy"></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/honda-sign-lacos-madiun-abe2d6.jpg" alt="Fasad Honda" loading="lazy"></figure>
+  <div class="marquee" id="marquee" aria-label="Foto detail pengerjaan — seret untuk menggeser">
+    <div class="marquee__collection" id="marquee-collection">
+      <div class="marquee__list" id="marquee-list">
+        <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg" alt="Huruf timbul backlit dan neon flex Mixue" draggable="false"></figure>
+        <figure><img src="https://media.lacosindonesia.com/portfolio/neon-box-kebab-nusantara-lacos-madiun-d15394.jpg" alt="Neon box bentuk karakter Kebab Nusantara" draggable="false"></figure>
+        <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg" alt="Huruf timbul menyala Bulog" draggable="false"></figure>
+        <figure><img src="https://media.lacosindonesia.com/portfolio/propam-huruf-timbul-lacos-madiun-9579ce.jpg" alt="Huruf timbul Propam" draggable="false"></figure>
+        <figure><img src="https://media.lacosindonesia.com/portfolio/pertamina-totem-bf9240.jpg" alt="Totem Pertamina" draggable="false"></figure>
+        <figure><img src="https://media.lacosindonesia.com/portfolio/pln-totem-lacos-madiun-5209cf.jpg" alt="Totem PLN" draggable="false"></figure>
+        <figure><img src="https://media.lacosindonesia.com/portfolio/pemuda-pancasila-vandel-lacos-madiun-5557a2.jpg" alt="Vandel akrilik" draggable="false"></figure>
+        <figure><img src="https://media.lacosindonesia.com/portfolio/honda-sign-lacos-madiun-abe2d6.jpg" alt="Fasad Honda" draggable="false"></figure>
+      </div>
+    </div>
   </div>
 </section>
 
 <!-- ───────── ESTIMASI ───────── -->
 <section class="grey" aria-label="Estimasi harga">
   <div class="wrap">
-    <span class="t-mono pill rv">Waktu produksi</span>
-    <h2 class="t-display rv">7 hari kerja.</h2>
-    <p class="t-body rv rv-2">Dari desain disetujui sampai terpasang di lokasi — rata-rata tujuh hari kerja untuk neon box dan huruf timbul ukuran standar. Harga bisa dihitung sendiri sebelum menghubungi kami.</p>
+    <span class="t-mono pill" fade-block>Waktu produksi</span>
+    <h2 class="t-display" split-text>7 hari kerja.</h2>
+    <p class="t-body lead" fade-text fade-delay="0.75">Dari desain disetujui sampai terpasang di lokasi — rata-rata tujuh hari kerja untuk neon box dan huruf timbul ukuran standar. Harga bisa dihitung sendiri sebelum menghubungi kami.</p>
 
-    <form class="form-card rv" id="lead">
-      <h3 class="t-h3">Hitung estimasi harga</h3>
-      <!-- TODO(user): cocokkan angka dengan katalog simulator -->
-      <div class="stats">
-        <div><b>Rp 1,8 jt</b><p class="t-small">per m² neon box satu sisi, sudah termasuk rangka &amp; LED</p></div>
-        <div><b>Rp 2.100</b><p class="t-small">per cm neon flex, minimal 100 cm</p></div>
-        <div><b>7 hari</b><p class="t-small">rata-rata waktu produksi</p></div>
-        <div><b>3 produk</b><p class="t-small">bisa dihitung di kalkulator</p></div>
+    <div class="dots-stage" id="dots-stage">
+      <div class="dots" id="dots" aria-hidden="true"></div>
+      <div class="dots-card-slot" id="dots-card-slot">
+        <form class="form-card" id="lead">
+          <h3 class="t-h3">Hitung estimasi harga</h3>
+          <!-- TODO(user): cocokkan angka dengan katalog simulator -->
+          <div class="stats">
+            <div><b>Rp 1,8 jt</b><p class="t-small">per m² neon box satu sisi, sudah termasuk rangka &amp; LED</p></div>
+            <div><b>Rp 2.100</b><p class="t-small">per cm neon flex, minimal 100 cm</p></div>
+            <div><b>7 hari</b><p class="t-small">rata-rata waktu produksi</p></div>
+            <div><b>3 produk</b><p class="t-small">bisa dihitung di kalkulator</p></div>
+          </div>
+          <div class="field">
+            <label for="brief">Ceritakan kebutuhan Anda <i>*</i></label>
+            <textarea id="brief" name="brief" rows="3" placeholder="contoh: neon box 200×80 cm untuk kedai kopi di Madiun" required></textarea>
+          </div>
+          <label class="check"><input type="checkbox" required> Saya setuju dihubungi tim LACOS lewat WhatsApp untuk membahas kebutuhan di atas.</label>
+          <button class="btn" type="submit">Kirim via WhatsApp</button>
+        </form>
       </div>
-      <div class="field">
-        <label for="brief">Ceritakan kebutuhan Anda <i>*</i></label>
-        <textarea id="brief" name="brief" rows="3" placeholder="contoh: neon box 200×80 cm untuk kedai kopi di Madiun" required></textarea>
-      </div>
-      <label class="check"><input type="checkbox" required> Saya setuju dihubungi tim LACOS lewat WhatsApp untuk membahas kebutuhan di atas.</label>
-      <button class="btn" type="submit">Kirim via WhatsApp</button>
-    </form>
+    </div>
   </div>
 </section>
 
@@ -344,19 +401,19 @@
 <!-- ───────── TENTANG ───────── -->
 <section class="about" id="tentang" aria-label="Tentang LACOS">
   <div class="wrap">
-    <h2 class="t-display rv">Tentang</h2>
+    <h2 class="t-display" split-text>Tentang</h2>
     <div class="grid">
-      <div class="c-1-6 about-left">
-        <h3 class="t-h3 rv">Tentang LACOS</h3>
+      <div class="c-1-4 about-left">
+        <h3 class="t-h3" split-text>Tentang LACOS</h3>
         <!-- TODO(user): ganti dengan cerita asli pendiri -->
-        <div class="t-body stack rv rv-2">
+        <div class="t-body stack" fade-text fade-delay="0.75">
           <p>"Papan nama adalah hal pertama yang dilihat orang sebelum masuk ke toko Anda. Kalau terlihat murah, orang mengira isinya juga murah. Kami memulai LACOS karena usaha lokal di Madiun berhak punya signage sebagus brand nasional.</p>
           <p>Visi LACOS lahir dari sikap itu: mengerjakan sendiri setiap tahap di workshop, memakai material yang kami tahu asalnya, dan menolak jalan pintas yang baru terlihat setahun kemudian saat lampunya mulai redup.</p>
           <p>Hari ini LACOS mengerjakan signage untuk kedai, sekolah, kantor instansi, sampai booth pameran brand nasional — dengan standar yang sama untuk semuanya."</p>
         </div>
-        <a class="arrow-link rv rv-3" href="/portfolio">Lihat semua proyek <svg><use href="#i-arrow"/></svg></a>
+        <a class="arrow-link" href="/portfolio" fade-block fade-delay="0.9">Lihat semua proyek <svg><use href="#i-arrow"/></svg></a>
       </div>
-      <div class="c-9-12 about-photo rv">
+      <div class="c-9-12 about-photo" fade-block>
         <!-- TODO(foto): foto pendiri/tim di workshop, potret 2:3 -->
         <img src="https://media.lacosindonesia.com/portfolio/whatsapp-image-2026-10-01-at-12-40-08-c2faaf.jpeg" alt="Proses produksi di workshop LACOS" loading="lazy">
         <span class="t-mono pill">Workshop LACOS Madiun</span>
@@ -374,7 +431,7 @@
 </section>
 
 <div class="drawer-bg" id="drawer-bg"></div>
-<aside class="drawer" id="drawer" aria-label="Detail komponen" aria-hidden="true">
+<aside class="drawer" id="drawer" aria-label="Detail komponen" aria-hidden="true" data-lenis-prevent>
   <div class="drawer-head">
     <div style="display:flex;gap:8px">
       <button class="round" id="d-prev" aria-label="Sebelumnya"><svg><use href="#i-left"/></svg></button>
@@ -386,22 +443,25 @@
     <img id="d-img" alt="">
     <h3 class="t-h3" id="d-title"></h3>
     <p class="t-body" id="d-text"></p>
-    <div class="dots" id="d-dots"><i></i><i></i><i></i></div>
+    <div class="dots-nav" id="d-dots"><i></i><i></i><i></i></div>
   </div>
 </aside>
 
-<!-- ───────── SPECS ───────── -->
+<!-- ───────── SPESIFIKASI ───────── -->
 <section class="specs" aria-label="Spesifikasi">
   <div class="wrap">
-    <h2 class="t-display rv">Spesifikasi</h2>
-    <div class="tabs rv rv-2" role="tablist" aria-label="Pilih produk">
+    <h2 class="t-display" split-text>Spesifikasi</h2>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Pilih produk" fade-block>
+      <span class="tabs__ghost" id="tabs-ghost"></span>
+      <span class="tabs__indicator" id="tabs-indicator"></span>
       <button role="tab" id="tb-0" aria-selected="true" aria-controls="sp-0">Neon Box</button>
       <button role="tab" id="tb-1" aria-selected="false" aria-controls="sp-1" tabindex="-1">Huruf Timbul</button>
       <button role="tab" id="tb-2" aria-selected="false" aria-controls="sp-2" tabindex="-1">Papan Nama</button>
     </div>
 
     <!-- TODO(user): seluruh angka spesifikasi adalah placeholder — cocokkan dengan standar produksi -->
-    <div class="panel" role="tabpanel" id="sp-0" aria-labelledby="tb-0">
+    <div class="panels" id="panels">
+    <div class="panel" role="tabpanel" id="sp-0" aria-labelledby="tb-0" data-active>
       <svg class="drawing" viewBox="0 0 787 560" aria-label="Gambar teknik neon box">
         <g fill="none" stroke="#fff" stroke-width="2">
           <rect x="60" y="80" width="520" height="300"/>
@@ -454,7 +514,7 @@
         <text x="269" y="30" text-anchor="middle">lebar mengikuti teks</text>
         <text x="528" y="236" transform="rotate(-90 528 236)" text-anchor="middle">200–1000 mm</text>
         <text x="635" y="446" text-anchor="middle">50–80 mm</text>
-        <text class="lbl" x="745" y="84">DINDING</text>
+        <text class="lbl" x="736" y="62">DINDING</text>
         <text class="lbl" x="600" y="98">MUKA AKRILIK</text>
       </svg>
       <div class="grid spec-bottom">
@@ -506,6 +566,7 @@
         </table>
       </div>
     </div>
+    </div>
   </div>
 </section>
 
@@ -544,33 +605,25 @@
     </div>
     <div class="foot-bottom">
       <span>© LACOS Advertising 2026</span>
+      <span class="proto">Prototipe · belum live</span>
       <span>Merek dagang CV. Langgeng Cipto Sejahtera</span>
     </div>
   </div>
 </footer>
-<div class="proto-badge">Prototipe · belum live</div>
 
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/InertiaPlugin.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Observer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasGsap = typeof gsap !== 'undefined';
 
-  // Reveal saat masuk viewport
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
-  document.querySelectorAll('.rv').forEach(el => io.observe(el));
-
-  // Parallax hero
-  const hero = document.getElementById('hero-img');
-  if (!reduce) {
-    const onScroll = () => { const y = scrollY; if (y < innerHeight * 1.6) hero.style.transform = `translateY(${y * -0.15}px)`; };
-    addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  }
-
-  // Slider seret
-  const drag = document.getElementById('drag');
-  let down = false, sx = 0, sl = 0;
-  drag.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sl = drag.scrollLeft; drag.classList.add('dragging'); drag.setPointerCapture(e.pointerId); });
-  drag.addEventListener('pointermove', e => { if (down) drag.scrollLeft = sl - (e.clientX - sx); });
-  ['pointerup', 'pointercancel'].forEach(t => drag.addEventListener(t, () => { down = false; drag.classList.remove('dragging'); }));
+  /* ── interaksi yang tidak butuh GSAP ── */
 
   // Form → WhatsApp dengan teks terisi
   document.getElementById('lead').addEventListener('submit', e => {
@@ -585,7 +638,7 @@
     { img: 'https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg', title: 'Huruf kecil potong laser', text: 'Teks "Since 1997 · Ice Cream & Tea" dipotong laser dari akrilik agar tepinya tetap tajam di ukuran kecil — sesuatu yang tidak bisa dicapai dengan potong manual.' },
     { img: 'https://media.lacosindonesia.com/portfolio/mixue-neon-flex-lacos-madiun-6234ab.jpg', title: 'Neon flex silikon', text: 'Selang LED silikon ditekuk mengikuti huruf sambung "Jogja Seturan", dipasang pada jalur akrilik bening yang dipotong presisi. Lebih aman dan hemat daya dibanding neon kaca.' },
   ];
-  const drawer = document.getElementById('drawer'), bg = document.getElementById('drawer-bg');
+  const drawer = document.getElementById('drawer'), dbg = document.getElementById('drawer-bg');
   let cur = 0;
   const show = i => {
     cur = (i + spots.length) % spots.length;
@@ -595,22 +648,269 @@
     document.getElementById('d-text').textContent = s.text;
     [...document.querySelectorAll('#d-dots i')].forEach((d, k) => d.classList.toggle('on', k === cur));
   };
-  const openDrawer = i => { show(i); drawer.classList.add('open'); bg.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); };
-  const closeDrawer = () => { drawer.classList.remove('open'); bg.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); };
+  const openDrawer = i => { show(i); drawer.classList.add('open'); dbg.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); window.__lenis && window.__lenis.stop(); };
+  const closeDrawer = () => { drawer.classList.remove('open'); dbg.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); window.__lenis && window.__lenis.start(); };
   document.querySelectorAll('.hs').forEach(b => b.addEventListener('click', () => openDrawer(+b.dataset.spot)));
   document.getElementById('d-close').addEventListener('click', closeDrawer);
-  bg.addEventListener('click', closeDrawer);
+  dbg.addEventListener('click', closeDrawer);
   document.getElementById('d-prev').addEventListener('click', () => show(cur - 1));
   document.getElementById('d-next').addEventListener('click', () => show(cur + 1));
   addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 
-  // Tabs spesifikasi
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const select = t => tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t));
-    t.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); } });
-  });
+  if (!hasGsap) {
+    // CDN gagal: tab tetap jalan tanpa animasi, loader hilang lewat failsafe CSS
+    document.getElementById('loader').style.display = 'none';
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    tabs.forEach(t => t.addEventListener('click', () => tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); document.getElementById(x.getAttribute('aria-controls')).hidden = !on; })));
+    return;
+  }
+
+  gsap.registerPlugin(ScrollTrigger, SplitText, CustomEase, InertiaPlugin, Observer);
+  CustomEase.create('loader', '0.65, 0.01, 0.05, 0.99');
+  CustomEase.create('parallax', '0.7, 0.05, 0.13, 1');
+
+  /* ── Lenis (scroll halus) — sama seperti referensi: autoRaf ── */
+  let lenis = null;
+  if (!reduce && typeof Lenis !== 'undefined') {
+    lenis = new Lenis({ autoRaf: true });
+    lenis.on('scroll', ScrollTrigger.update);
+    window.__lenis = lenis;
+  }
+
+  /* ── Loader: initLogoRevealLoader (durasi & kurva dari referensi) ── */
+  function initLoader(onComplete) {
+    const wrap = document.getElementById('loader');
+    wrap.style.animation = 'none';
+    if (reduce) { wrap.style.display = 'none'; onComplete(); return; }
+    lenis && lenis.stop();
+    const [t1, t2] = wrap.querySelectorAll('[data-load-text]');
+    const w1 = new SplitText(t1, { type: 'lines,chars', mask: 'lines' });
+    const w2 = new SplitText(t2, { type: 'lines,chars', mask: 'lines' });
+    gsap.set([w1.chars, w2.chars], { autoAlpha: 0, yPercent: 125 });
+    gsap.set([t1, t2], { autoAlpha: 1 });
+
+    const tl = gsap.timeline({ defaults: { ease: 'loader', duration: 3 }, onComplete: () => { lenis && lenis.start(); onComplete(); } })
+      .to('#loader-bar', { scaleX: 1 })
+      .to('#loader-logo', { clipPath: 'inset(0% 0% 0% 0%)' }, '<')
+      .to('#loader-container', { autoAlpha: 0, duration: 0.5 })
+      .to('#loader-bar', { scaleX: 0, transformOrigin: 'right center', duration: 0.5 }, '<')
+      .add('hideContent', '<')
+      .to('#loader-bg', { yPercent: -101, duration: 1 }, 'hideContent')
+      .set(wrap, { display: 'none' });
+
+    tl.to(w1.chars, { autoAlpha: 1, yPercent: 0, duration: 0.6, stagger: { each: 0.02 } }, 0);
+    tl.to(w1.chars, { autoAlpha: 0, yPercent: -125, duration: 0.4, stagger: { each: 0.02 } }, '>+=0.4');
+    tl.to(w2.chars, { autoAlpha: 1, yPercent: 0, duration: 0.6, stagger: { each: 0.02 } }, '<');
+    tl.to(w2.chars, { autoAlpha: 0, yPercent: -125, duration: 0.4, stagger: { each: 0.02 } }, 'hideContent-=0.5');
+  }
+
+  /* ── Hero: initHeroReveal ── */
+  const heroHeads = document.querySelectorAll('[data-hero-headline]');
+  const heroSubs = document.querySelectorAll('[data-hero-subline]');
+  const heroSplits = [];
+  if (!reduce) {
+    heroHeads.forEach(h => { const s = new SplitText(h, { type: 'chars,words,lines', mask: 'lines' }); gsap.set(s.chars, { yPercent: 110, autoAlpha: 0 }); heroSplits.push(s); });
+    gsap.set(heroSubs, { autoAlpha: 0 });
+  }
+  function heroReveal() {
+    if (reduce) return;
+    const tl = gsap.timeline();
+    heroSplits.forEach(s => tl.to(s.chars, { yPercent: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out', stagger: { each: 0.03 } }, 0));
+    heroSubs.forEach(el => tl.to(el, { autoAlpha: 1, duration: 0.8, ease: 'power3.out' }, '>-0.2'));
+  }
+
+  // Parallax foto hero
+  if (!reduce) {
+    gsap.to('#hero-img', { yPercent: -12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+  }
+
+  /* ── Teks saat di-scroll: initTextRevealOnScroll ── */
+  const splitConfig = { lines: { duration: 0.8, stagger: 0.08 } };
+  if (!reduce) {
+    document.querySelectorAll('[split-text]').forEach(h => {
+      const s = new SplitText(h, { type: 'chars,words,lines', mask: 'lines' });
+      gsap.set(s.chars, { yPercent: 110, autoAlpha: 0 });
+      gsap.to(s.chars, { yPercent: 0, autoAlpha: 1, duration: 0.8, ease: 'power3.out', stagger: { each: 0.03 },
+        scrollTrigger: { trigger: h, start: 'clamp(top 85%)', once: true } });
+    });
+    document.querySelectorAll('[fade-text]').forEach(el => {
+      const delay = parseFloat(el.getAttribute('fade-delay')) || 0;
+      const blocks = el.children.length ? [...el.children] : [el];
+      const lines = [];
+      blocks.forEach(b => lines.push(...new SplitText(b, { type: 'lines', mask: 'lines' }).lines));
+      gsap.from(lines, { yPercent: 110, duration: splitConfig.lines.duration, stagger: splitConfig.lines.stagger, ease: 'expo.out', delay,
+        scrollTrigger: { trigger: el, start: 'clamp(top 85%)', once: true } });
+    });
+    document.querySelectorAll('[fade-block]').forEach(el => {
+      const delay = parseFloat(el.getAttribute('fade-delay')) || 0;
+      gsap.set(el, { autoAlpha: 0 });
+      gsap.to(el, { autoAlpha: 1, duration: 0.6, ease: 'power3.out', delay, scrollTrigger: { trigger: el, start: 'clamp(top 85%)', once: true } });
+    });
+  }
+
+  /* ── Marquee seret: initDraggableMarquee (duration 35, multiplier 35, sensitivity 0.01) ── */
+  (function marquee() {
+    const wrapper = document.getElementById('marquee');
+    const collection = document.getElementById('marquee-collection');
+    const list = document.getElementById('marquee-list');
+    const duration = 35, multiplier = 35, sensitivity = 0.01;
+    const build = () => {
+      const listWidth = list.scrollWidth;
+      const need = wrapper.getBoundingClientRect().width + listWidth + 2;
+      while (collection.scrollWidth < need) {
+        const c = list.cloneNode(true); c.removeAttribute('id'); c.setAttribute('aria-hidden', 'true'); collection.appendChild(c);
+      }
+      return listWidth;
+    };
+    const listWidth = build();
+    if (!listWidth) return;
+    const wrapX = gsap.utils.wrap(-listWidth, 0);
+    const loop = gsap.to(collection, { x: -listWidth, duration, ease: 'none', repeat: -1,
+      onReverseComplete: () => loop.progress(1), modifiers: { x: x => wrapX(parseFloat(x)) + 'px' } });
+    if (reduce) { loop.pause(); return; }
+    const ts = { value: 1 };
+    const apply = () => loop.timeScale(ts.value);
+    Observer.create({ target: wrapper, type: 'pointer,touch', preventDefault: true, debounce: false,
+      onChangeX: ev => {
+        let v = gsap.utils.clamp(-multiplier, multiplier, ev.velocityX * -sensitivity);
+        gsap.killTweensOf(ts);
+        const rest = v < 0 ? -1 : 1;
+        gsap.timeline({ onUpdate: apply }).to(ts, { value: v, duration: 0.1, overwrite: true }).to(ts, { value: rest, duration: 1.0 });
+      } });
+  })();
+
+  /* ── Grid titik interaktif: initGlowingInteractiveDotsGrid ── */
+  (function dotsGrid() {
+    const stage = document.getElementById('dots-stage');
+    const container = document.getElementById('dots');
+    const slot = document.getElementById('dots-card-slot');
+    const colors = { base: '#e5e5e5', active: '#121212' };
+    const threshold = 200, speedThreshold = 100, shockRadius = 325, shockPower = 5, maxSpeed = 5000;
+    let centers = [];
+
+    function build() {
+      container.innerHTML = '';
+      centers = [];
+      const desktop = innerWidth > 900;
+      // referensi tidak menampilkan grid titik di mobile — kartu selebar layar
+      if (!desktop) { stage.style.height = ''; slot.style.paddingTop = ''; return; }
+      const cols = desktop ? 12 : 6;
+      const rows = 9;
+      const cell = stage.clientWidth / cols;
+      // tinggi panggung = 9 baris; kartu duduk di tengah, di "lubang" grid
+      const cardH = slot.firstElementChild.offsetHeight;
+      const stageH = Math.max(rows * cell, cardH + 2 * cell);
+      stage.style.height = stageH + 'px';
+      container.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+      slot.style.paddingTop = Math.max(0, (stageH - cardH) / 2) + 'px';
+      const dots = [];
+      for (let i = 0; i < cols * rows; i++) { const d = document.createElement('div'); d.className = 'dot'; container.appendChild(d); dots.push(d); }
+      requestAnimationFrame(() => {
+        const card = slot.firstElementChild.getBoundingClientRect();
+        const pad = desktop ? 24 : 12;
+        centers = [];
+        dots.forEach(d => {
+          const r = d.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          // titik yang tertutup kartu disembunyikan → "lubang" seperti referensi
+          if (cx > card.left - pad && cx < card.right + pad && cy > card.top - pad && cy < card.bottom + pad) { d.style.visibility = 'hidden'; return; }
+          gsap.set(d, { x: 0, y: 0, backgroundColor: colors.base });
+          centers.push({ el: d, x: cx + scrollX, y: cy + scrollY });
+        });
+      });
+    }
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150); });
+    build();
+    // tinggi kartu berubah setelah font termuat; posisi halaman bergeser setelah foto termuat
+    document.fonts.ready.then(build);
+    addEventListener('load', build);
+    if (reduce || matchMedia('(hover: none)').matches) return;
+
+    const push = (el, px, py) => {
+      el._busy = true;
+      gsap.to(el, { inertia: { x: px, y: py, resistance: 750 }, onComplete() {
+        gsap.to(el, { x: 0, y: 0, duration: 1.5, ease: 'elastic.out(1,0.75)' }); el._busy = false; } });
+    };
+    let lt = 0, lx = 0, ly = 0;
+    addEventListener('mousemove', e => {
+      const now = performance.now(), dt = now - lt || 16;
+      let vx = (e.pageX - lx) / dt * 1000, vy = (e.pageY - ly) / dt * 1000, speed = Math.hypot(vx, vy);
+      if (speed > maxSpeed) { const k = maxSpeed / speed; vx *= k; vy *= k; speed = maxSpeed; }
+      lt = now; lx = e.pageX; ly = e.pageY;
+      requestAnimationFrame(() => centers.forEach(({ el, x, y }) => {
+        const dist = Math.hypot(x - e.pageX, y - e.pageY);
+        const t = Math.max(0, 1 - dist / threshold);
+        gsap.set(el, { backgroundColor: gsap.utils.interpolate(colors.base, colors.active, t) });
+        if (speed > speedThreshold && dist < threshold && !el._busy) push(el, (x - e.pageX) + vx * 0.005, (y - e.pageY) + vy * 0.005);
+      }));
+    });
+    addEventListener('click', e => centers.forEach(({ el, x, y }) => {
+      const dist = Math.hypot(x - e.pageX, y - e.pageY);
+      if (dist < shockRadius && !el._busy) { const f = Math.max(0, 1 - dist / shockRadius); push(el, (x - e.pageX) * shockPower * f, (y - e.pageY) * shockPower * f); }
+    }));
+  })();
+
+  /* ── Tab memantul: initBouncyContentTabs (travel .35, settle .25, overshoot 16) ── */
+  (function bouncyTabs() {
+    const cfg = { travel: 0.35, settle: 0.25, squashDown: 0.15, squashBack: 0.35, overshoot: 16 };
+    const nav = document.getElementById('tabs');
+    const ind = document.getElementById('tabs-indicator');
+    const ghost = document.getElementById('tabs-ghost');
+    const panelsWrap = document.getElementById('panels');
+    const buttons = [...nav.querySelectorAll('[role="tab"]')];
+    const panels = buttons.map(b => document.getElementById(b.getAttribute('aria-controls')));
+    let active = 0; const pos = { left: 0, right: 0 }; let ghostOn = false;
+    panelsWrap.classList.add('js');
+    const rect = b => ({ left: b.offsetLeft, right: b.offsetLeft + b.offsetWidth, top: b.offsetTop, height: b.offsetHeight });
+    const render = () => gsap.set(ind, { x: pos.left, width: pos.right - pos.left });
+    const place = i => { const r = rect(buttons[i]); pos.left = r.left; pos.right = r.right; gsap.set(ind, { y: r.top, height: r.height, scaleY: 1 }); render(); };
+    const setH = () => gsap.set(panelsWrap, { height: panels[active].offsetHeight });
+    const sync = () => buttons.forEach((b, i) => { b.setAttribute('aria-selected', i === active); b.tabIndex = i === active ? 0 : -1; });
+
+    function goTo(i) {
+      if (i === active) return;
+      const prev = active, right = i > active; active = i; sync();
+      const inc = panels[i], out = panels[prev], dir = right ? 1 : -1;
+      inc.hidden = false; inc.setAttribute('data-active', ''); out.removeAttribute('data-active');
+      if (reduce) { out.hidden = true; place(i); setH(); return; }
+      gsap.timeline()
+        .to(out, { x: dir * -35, autoAlpha: 0, duration: 0.2, ease: 'power2.out' }, 0)
+        .to(panelsWrap, { height: inc.offsetHeight, duration: 0.3, ease: 'power2.inOut' }, 0.1)
+        .fromTo(inc, { x: dir * 35, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.3, ease: 'power2.out' }, 0)
+        .set(out, { x: 0, onComplete: () => { out.hidden = true; } });
+      const t = rect(buttons[i]);
+      const h = t.left > pos.left ? 1 : -1;
+      let os = gsap.utils.clamp(6, cfg.overshoot, Math.abs(t.left - pos.left) * 0.08) * h;
+      os = h > 0 ? Math.min(os, nav.clientWidth - t.right) : Math.max(os, -t.left);
+      gsap.killTweensOf(pos); gsap.killTweensOf(ind);
+      gsap.to(ind, { y: t.top, height: t.height, duration: cfg.travel, ease: 'power3.out' });
+      gsap.timeline()
+        .to(pos, { left: t.left + os, right: t.right + os, duration: cfg.travel, ease: 'power3.out', onUpdate: render })
+        .to(pos, { left: t.left, right: t.right, duration: cfg.settle, ease: 'power2.inOut', onUpdate: render });
+      gsap.timeline()
+        .to(ind, { scaleY: 0.78, duration: cfg.squashDown, ease: 'power2.out' })
+        .to(ind, { scaleY: 1, duration: cfg.squashBack, ease: 'back.out(2.5)' });
+    }
+    function moveGhost(b) {
+      const r = rect(b);
+      if (!ghostOn) { ghostOn = true; gsap.set(ghost, { x: r.left, y: r.top, width: r.right - r.left, height: r.height }); gsap.to(ghost, { autoAlpha: 1, duration: 0.25, ease: 'power2.out' }); }
+      else gsap.to(ghost, { x: r.left, y: r.top, width: r.right - r.left, height: r.height, autoAlpha: 1, duration: 0.3, ease: 'power3.out' });
+    }
+    buttons.forEach((b, i) => {
+      b.addEventListener('click', () => goTo(i));
+      b.addEventListener('mouseenter', () => moveGhost(b));
+      b.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (i + d + buttons.length) % buttons.length; goTo(n); buttons[n].focus(); } });
+    });
+    nav.addEventListener('mouseleave', () => { ghostOn = false; gsap.to(ghost, { autoAlpha: 0, duration: 0.2, ease: 'power1.out' }); });
+    const refresh = () => { place(active); setH(); };
+    addEventListener('resize', refresh);
+    document.fonts.ready.then(refresh);
+    refresh();
+  })();
+
+  /* ── Mulai: loader → hero reveal ── */
+  document.fonts.ready.then(() => { initLoader(heroReveal); ScrollTrigger.refresh(); });
+  addEventListener('load', () => ScrollTrigger.refresh());
 })();
 </script>
 </body>
