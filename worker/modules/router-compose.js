@@ -44,6 +44,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleHr,
     handlePayroll,
     handleTools,
+    handleStockCounts,
   } = handlers;
 
   const hrMatch = path.match(/^\/hr\/(.+)$/);
@@ -195,6 +196,11 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (toolMatch && handleTools) {
     const segments = [toolMatch[1], toolMatch[2], toolMatch[3]].filter(Boolean);
     return handleTools(request, env, origin, segments, user);
+  }
+
+  const stockCountMatch = path.match(/^\/stock-counts(?:\/([^/]+))?(?:\/([^/]+))?$/);
+  if (stockCountMatch && handleStockCounts) {
+    return handleStockCounts(request, env, origin, ['stock-counts', stockCountMatch[1] || null, stockCountMatch[2] || null], user);
   }
 
   return null;

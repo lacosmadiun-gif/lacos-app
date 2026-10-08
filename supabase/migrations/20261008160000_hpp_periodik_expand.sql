@@ -156,7 +156,49 @@ AS $$
     AND d.qty - coalesce(r.qty, 0) > 0;
 $$;
 
--- ── 8. Posting opname — satu transaksi ───────────────────────────────────────
+-- ── 8. Hitungan opname — SATU rumus untuk pratinjau dan posting ─────────────
+-- Harga per baris: snapshot posting kalau sudah ada, kalau belum harga hidup
+-- (avg_cost rata-rata GR → harga_beli). Baris yang belum dihitung bernilai 0.
+-- Untuk opname yang sudah diposting pakai angka snapshot di header: saldo_buku
+-- hari ini sudah memuat jurnal opname itu sendiri.
+CREATE OR REPLACE FUNCTION public.stock_count_hitung(p_id uuid)
+RETURNS TABLE (saldo_buku numeric, nilai_fisik numeric, nilai_transit numeric, selisih numeric,
+               baris integer, belum_dihitung integer)
+LANGUAGE plpgsql STABLE
+SET search_path = public
+AS $$
+DECLARE
+  v_end     date;
+  v_mat_ids uuid[];
+BEGIN
+  SELECT period_end INTO v_end FROM stock_counts WHERE id = p_id;
+  IF v_end IS NULL THEN
+    RAISE EXCEPTION 'Opname tidak ditemukan' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT count(*)::integer, (count(*) FILTER (WHERE l.qty_fisik IS NULL))::integer,
+         coalesce(round(sum(coalesce(l.qty_fisik, 0)
+           * coalesce(l.harga_satuan, nullif(m.avg_cost, 0), nullif(m.harga_beli, 0), 0))), 0),
+         array_agg(l.material_id)
+    INTO baris, belum_dihitung, nilai_fisik, v_mat_ids
+  FROM stock_count_lines l JOIN materials m ON m.id = l.material_id
+  WHERE l.stock_count_id = p_id;
+
+  SELECT coalesce(sum(t.nilai), 0) INTO nilai_transit
+  FROM stock_in_transit(v_end, coalesce(v_mat_ids, ARRAY[]::uuid[])) t;
+
+  SELECT coalesce(sum(jl.debit - jl.kredit), 0) INTO saldo_buku
+  FROM journal_lines jl
+  JOIN journal_entries e ON e.id = jl.journal_entry_id
+  JOIN chart_of_accounts c ON c.id = jl.coa_id
+  WHERE c.kode = '1-1300' AND e.tanggal <= v_end;
+
+  selisih := round(saldo_buku - nilai_fisik - nilai_transit);
+  RETURN NEXT;
+END;
+$$;
+
+-- ── 9. Posting opname — satu transaksi ───────────────────────────────────────
 -- Dipanggil worker lewat RPC. Semua langkah di sini berhasil bersama atau gagal
 -- bersama: tidak ada lagi "stok sudah bergerak tapi jurnalnya gagal".
 CREATE OR REPLACE FUNCTION public.post_stock_count(p_id uuid, p_actor uuid DEFAULT NULL)
@@ -177,7 +219,6 @@ DECLARE
   v_coa_1300    uuid;
   v_coa_lawan   uuid;
   v_je          uuid;
-  v_mat_ids     uuid[];
   r             record;
   v_delta       numeric;
   v_stok_baru   numeric;
@@ -191,8 +232,7 @@ BEGIN
   END IF;
 
   PERFORM 1 FROM stock_count_lines WHERE stock_count_id = p_id FOR UPDATE;
-  SELECT count(*), count(*) FILTER (WHERE qty_fisik IS NULL), array_agg(material_id)
-    INTO v_lines, v_belum, v_mat_ids
+  SELECT count(*), count(*) FILTER (WHERE qty_fisik IS NULL) INTO v_lines, v_belum
   FROM stock_count_lines WHERE stock_count_id = p_id;
   IF v_lines = 0 THEN
     RAISE EXCEPTION 'Belum ada bahan di opname ini' USING ERRCODE = 'P0001';
@@ -230,18 +270,9 @@ BEGIN
   FROM materials m
   WHERE l.stock_count_id = p_id AND m.id = l.material_id;
 
-  SELECT coalesce(round(sum(qty_fisik * harga_satuan)), 0) INTO v_fisik
-  FROM stock_count_lines WHERE stock_count_id = p_id;
-
-  SELECT coalesce(sum(nilai), 0) INTO v_transit
-  FROM stock_in_transit(v_sc.period_end, v_mat_ids);
-
-  SELECT coalesce(sum(l.debit - l.kredit), 0) INTO v_saldo_buku
-  FROM journal_lines l
-  JOIN journal_entries e ON e.id = l.journal_entry_id
-  WHERE l.coa_id = v_coa_1300 AND e.tanggal <= v_sc.period_end;
-
-  v_selisih := round(v_saldo_buku - v_fisik - v_transit);
+  SELECT h.saldo_buku, h.nilai_fisik, h.nilai_transit, h.selisih
+    INTO v_saldo_buku, v_fisik, v_transit, v_selisih
+  FROM stock_count_hitung(p_id) h;
 
   IF v_selisih <> 0 THEN
     INSERT INTO journal_entries (tanggal, memo, source_type, source_id, created_by)
@@ -291,7 +322,7 @@ BEGIN
 END;
 $$;
 
--- ── 9. Batalkan opname ───────────────────────────────────────────────────────
+-- ── 10. Batalkan opname ───────────────────────────────────────────────────────
 -- Draft: cukup ditandai void. Posted: jurnalnya dihapus dan perubahan stoknya
 -- dibalik — hanya selama periodenya masih terbuka.
 CREATE OR REPLACE FUNCTION public.void_stock_count(p_id uuid, p_actor uuid DEFAULT NULL)
@@ -349,6 +380,7 @@ DECLARE f text;
 BEGIN
   FOREACH f IN ARRAY ARRAY[
     'public.stock_in_transit(date, uuid[])',
+    'public.stock_count_hitung(uuid)',
     'public.post_stock_count(uuid, uuid)',
     'public.void_stock_count(uuid, uuid)'
   ] LOOP
@@ -358,7 +390,7 @@ BEGIN
   END LOOP;
 END $$;
 
--- ── 10. Verifikasi ───────────────────────────────────────────────────────────
+-- ── 11. Verifikasi ───────────────────────────────────────────────────────────
 DO $$
 DECLARE
   v_method text;
@@ -380,7 +412,8 @@ BEGIN
   END IF;
   IF to_regprocedure('public.post_stock_count(uuid, uuid)') IS NULL
      OR to_regprocedure('public.void_stock_count(uuid, uuid)') IS NULL
-     OR to_regprocedure('public.stock_in_transit(date, uuid[])') IS NULL THEN
+     OR to_regprocedure('public.stock_in_transit(date, uuid[])') IS NULL
+     OR to_regprocedure('public.stock_count_hitung(uuid)') IS NULL THEN
     RAISE EXCEPTION 'Verifikasi gagal: fungsi opname tidak terbentuk';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns

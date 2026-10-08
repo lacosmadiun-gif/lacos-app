@@ -92,7 +92,13 @@ test('posting: selisih jadi HPP bahan, saldo persediaan = fisik + perjalanan', a
     // 5 lembar akrilik terpakai produksi SESUDAH gudang menghitung
     await h.db.query('UPDATE materials SET stok_qty = 95 WHERE id=$1', [s.A]);
 
+    const pratinjau = await h.one('SELECT * FROM stock_count_hitung($1)', [s.sc]);
     const r = (await h.one('SELECT post_stock_count($1) AS r', [s.sc])).r;
+    assert.deepEqual(
+      [pratinjau.saldo_buku, pratinjau.nilai_fisik, pratinjau.nilai_transit, pratinjau.selisih].map(Number),
+      [r.saldo_buku, r.nilai_fisik, r.nilai_transit, r.selisih].map(Number),
+      'pratinjau = hasil posting',
+    );
     assert.equal(Number(r.saldo_buku), 720000);
     assert.equal(Number(r.nilai_fisik), 80 * 1000 + 60 * 500, 'avg_cost didahulukan, fallback harga_beli');
     assert.equal(Number(r.nilai_transit), 20000, 'PO 30 Okt yang datang 2 Nov; subkon tidak dihitung');

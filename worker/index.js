@@ -22,6 +22,7 @@ import { createNotificationsHandler } from './modules/notifications-handler.js';
 import { createHrHandler } from './modules/hr-handler.js';
 import { createPayrollHandler } from './modules/payroll-handler.js';
 import { createToolsHandler } from './modules/tools-handler.js';
+import { createStockCountHandler } from './modules/stock-count-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
@@ -435,6 +436,7 @@ const { handleNotifications, handleNotificationRead } = createNotificationsHandl
 const { handleHr }      = createHrHandler({ sbFetch, ok, err, respond });
 const { handlePayroll } = createPayrollHandler({ sbFetch, ok, err, respond });
 const handleTools       = createToolsHandler({ sbFetch, ok, err, respond, hasPermission });
+const handleStockCounts = createStockCountHandler({ sbFetch, ok, err, respond, hasPermission });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -3337,6 +3339,7 @@ ATURAN:
         handleHr,
         handlePayroll,
         handleTools,
+        handleStockCounts,
       },
     });
     if (routed) return routed;
