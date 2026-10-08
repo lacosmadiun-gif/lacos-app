@@ -3082,6 +3082,39 @@
       box-shadow: 0 0 16px var(--accent-dim);
     }
 
+    /* ── Tint putih-alpha → cermin hitam-alpha di mode terang — GAP G7 ──
+       Aturan-aturan ini menulis rgba(255,255,255,α) untuk hover, track, garis,
+       dan latar halus. Di latar putih nilainya tak terlihat sama sekali. Mode
+       gelap sengaja TIDAK disentuh (nilai persis); terang memakai hitam dengan
+       α yang sama. Putih-alpha yang duduk di atas permukaan berwarna (spinner
+       di tombol aksen, titik hari-ini di sel terpilih, tombol di atas foto,
+       toolbar kanvas PDF yang selalu gelap) memang benar dan tidak dicerminkan.
+       :not(.open)/:not(.on) — spesifisitas body.light lebih tinggi, tanpa itu
+       hover di mode terang akan menimpa border/latar state aktif. */
+    body.light .kanban-col { background: rgba(0, 0, 0, .025); }
+    body.light .tl-cal-day.weekend { background: rgba(0, 0, 0, .02); }
+    body.light .kanban-col-body.col-over { background: rgba(0, 0, 0, .025); }
+    body.light .kcard-type { border-color: rgba(0, 0, 0, .08); }
+    body.light .kcard-qbtn { border-color: rgba(0, 0, 0, .16); }
+    body.light .kcard-dl-track { background: rgba(0, 0, 0, .08); }
+    body.light .csel-trigger:not(.open):hover { border-color: rgba(0, 0, 0, .18); }
+    body.light .dp-trigger:not(.open):hover,
+    body.light .ord-time-display-part:not(.on):hover,
+    body.light .tp-dd-trigger:not(.open):hover,
+    body.light .ord-time-trigger:hover { border-color: rgba(0, 0, 0, .22); }
+    body.light .mc-trigger:hover { border-color: rgba(0, 0, 0, .2); }
+    body.light .ord-time-dial { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .02); }
+    body.light .ord-time-dial::before { background: rgba(0, 0, 0, .025); }
+    body.light .spin-btn:hover { background: rgba(0, 0, 0, .07); }
+    body.light .mscr-dot { background: rgba(0, 0, 0, .2); }
+    body.light .tpl-type-head { background: rgba(0, 0, 0, .015); }
+    body.light .tpl-default-box { background: rgba(0, 0, 0, .018); }
+    body.light .pdfd-tab:not(.on):hover,
+    body.light .pdfd-row:not(.on):hover { background: rgba(0, 0, 0, .025); }
+    body.light .pdfd-row.band { border-bottom-color: rgba(0, 0, 0, .09); }
+    body.light .ord-row:hover { background: rgba(0, 0, 0, .03); }
+    body.light .od-acc { background: rgba(0, 0, 0, .02); }
+
           /* Media Library */
           .media-thumb {
             position: relative;

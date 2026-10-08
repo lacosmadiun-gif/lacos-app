@@ -272,4 +272,11 @@
       --chart-7: #e87ba4;
       --chart-8: #eb6834;
       --chart-div-neutral: #f0efec;
+
+      /* Bayangan terang — dulu mode terang memakai bayangan hitam .25/.40/.55 yang
+         sama dengan gelap (terlalu berat di latar putih). Nilai dari
+         design-system/colors_and_type.css yang tak pernah dibawa ke produksi. GAP G7 */
+      --shadow-sm: 0 1px 4px rgba(20, 20, 50, .12);
+      --shadow-md: 0 4px 14px rgba(20, 20, 50, .18);
+      --shadow-lg: 0 12px 40px rgba(20, 20, 50, .28);
     }
