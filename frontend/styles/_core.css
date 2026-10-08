@@ -3094,7 +3094,7 @@
     /* .ba–.bj light-mode kini lewat token --bdg-* di body.light (atas) — tak perlu override per-badge. */
     body.light .bg-default {
       background: rgba(100, 116, 139, 0.1);
-      color: #475569;
+      color: var(--bdg-gray);
     }
 
     body.light .pos {
@@ -3102,7 +3102,7 @@
     }
 
     body.light .neg {
-      color: #c41e2e;
+      color: var(--danger);
     }
 
     body.light .dot-menu {
@@ -3150,6 +3150,15 @@
     body.light .pdfd-row.band { border-bottom-color: rgba(0, 0, 0, .09); }
     body.light .ord-row:hover { background: rgba(0, 0, 0, .03); }
     body.light .od-acc { background: rgba(0, 0, 0, .02); }
+
+    /* ── Warna teks dark-only → versi terang — GAP G15 ──
+       Nilai gelap tidak disentuh. Kontras di bawah = mode terang di --card2. */
+    body.light .login-err,
+    body.light .ale { color: var(--danger); }                 /* #ff8b95 1.98:1 -> 5.19 */
+    body.light .bla-draft-banner { color: #9a3412; }          /* #ffcda1 1.28:1 -> 6.13 di atas tint warning */
+    body.light .po-guide-c-penolong { color: #7e22ce; }        /* #a855f7 3.49:1 -> 6.16 */
+    body.light .po-guide-c-subkon { color: #92400e; }          /* #f59e0b 1.89:1 -> 6.25 */
+    body.light .po-guide-c-perlengkapan { color: #047857; }    /* #10b981 2.24:1 -> 4.84 */
 
           /* Media Library */
           .media-thumb {

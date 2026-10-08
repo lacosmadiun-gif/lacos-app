@@ -796,7 +796,7 @@
             const colLinesHtml = dates.map((d, i) => {
               const isWeekend = d.getDay() === 0 || d.getDay() === 6;
               return isWeekend
-                ? `<div style="position:absolute;top:0;bottom:0;left:${LABEL_W + i * DAY_W}px;width:${DAY_W}px;background:rgba(255,255,255,.015);pointer-events:none;z-index:0"></div>`
+                ? `<div style="position:absolute;top:0;bottom:0;left:${LABEL_W + i * DAY_W}px;width:${DAY_W}px;background:color-mix(in srgb, var(--text) 1.5%, transparent);pointer-events:none;z-index:0"></div>`
                 : '';
             }).join('');
 

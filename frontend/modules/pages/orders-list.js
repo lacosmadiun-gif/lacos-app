@@ -3,7 +3,7 @@
           // ══════════════════════════════════════════════════════════════
 
           const ORD_ST = window.AppWorkflow?.ORDER_STATUS_META || {
-            draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
+            draft: { label: 'Draft', color: 'var(--text3)', bg: 'color-mix(in srgb, var(--text) 7%, transparent)' },
             negotiation: { label: 'Negosiasi', color: '#eab308', bg: 'rgba(234,179,8,.13)' },
             confirmed: { label: 'Dikonfirmasi', color: 'var(--info)', bg: 'var(--info-dim)' },
             design_in_progress: { label: 'Sedang Didesain', color: '#a78bfa', bg: 'rgba(167,139,250,.13)' },

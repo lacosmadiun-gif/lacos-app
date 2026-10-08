@@ -15,7 +15,7 @@
   });
 
   const ORDER_STATUS_META = {
-    draft: { label: 'Draft', color: 'var(--text3)', bg: 'rgba(255,255,255,.07)' },
+    draft: { label: 'Draft', color: 'var(--text3)', bg: 'color-mix(in srgb, var(--text) 7%, transparent)' },
     negotiation: st('Negosiasi', '--st-nego', '#eab308'),
     confirmed: st('Dikonfirmasi', '--st-blue', '#4fa3e0'),
     design_in_progress: st('Sedang Didesain', '--st-purple', '#a78bfa'),
