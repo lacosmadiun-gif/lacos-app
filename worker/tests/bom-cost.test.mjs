@@ -78,8 +78,9 @@ test('laporan per order: resep jasa-saja tidak jatuh ke hpp agregat', () => {
 
 const ORDER = '0c0c0c0c-0c0c-4c0c-8c0c-0c0c0c0c0c0c';
 
-function setupDone() {
+function setupDone({ settings = [], potong = [] } = {}) {
   const journals = [];
+  const patches = [];
   const tasks = [];
   const row = { id: ORDER, status: 'picked_up', order_type: 'design_prod', nomor_order: 'INV-1', customer_nama: 'Toko', customer_telp: '6281234567890' };
   const items = [{ ref_id: 'p1', qty: 2, satuan: 'pcs', harga_satuan: 300000, hpp: 150000, tipe: 'produk', nama: 'Neonbox' }];
@@ -88,7 +89,9 @@ function setupDone() {
   const sbFetch = async (_env, path, options = {}) => {
     const method = options.method || 'GET';
     const body = options.body ? JSON.parse(options.body) : null;
-    if (path.startsWith('/orders?id=eq.') && method === 'PATCH') return { ok: true, data: [{ ...row, ...body }] };
+    if (path.startsWith('/orders?id=eq.') && method === 'PATCH') { patches.push(body); return { ok: true, data: [{ ...row, ...body }] }; }
+    if (path.startsWith('/settings?id=eq.1&select=hpp_method')) return { ok: true, data: settings };
+    if (path.startsWith('/stok_mutasi?ref_id=')) return { ok: true, data: potong };
     if (path.startsWith('/orders?id=eq.')) return { ok: true, data: [row] };
     if (path.startsWith('/order_items?')) return { ok: true, data: items };
     if (path.startsWith('/materials?')) return { ok: true, data: [...MATS.values()] };
@@ -120,7 +123,7 @@ function setupDone() {
     new Request(`https://api.test/orders/${ORDER}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     {}, '', ORDER, { userId: 'u1', nama: 'CS' }, { waitUntil: (p) => tasks.push(p) },
   );
-  return { call, journals, tasks };
+  return { call, journals, patches, tasks };
 }
 
 test('order selesai: jurnal HPP hanya bahan resep, jasa tidak ikut', async () => {
@@ -135,4 +138,27 @@ test('order selesai: jurnal HPP hanya bahan resep, jasa tidak ikut', async () =>
   // 2 unit × (2.800 cm² ÷ 28.000 cm²/lbr × Rp 500.000) — bukan 2 × Rp 150.000 (agregat + jasa)
   assert.equal(line('5-1001').debit, 100000);
   assert.equal(line('1-1300').kredit, 100000);
+});
+
+test('order selesai: HPP resep disimpan sebagai anggaran, bertanggal saat bahan dipotong', async () => {
+  const { call, patches, tasks } = setupDone({ potong: [{ created_at: '2026-10-28T09:00:00Z' }] });
+  assert.equal((await call({ status: 'done' })).status, 200);
+  await Promise.allSettled(tasks);
+  assert.deepEqual(patches.find(p => 'hpp_anggaran' in p), { hpp_anggaran: 100000, hpp_anggaran_tanggal: '2026-10-28' });
+});
+
+test('metode periodik: order selesai tidak menjurnal HPP, pendapatan tetap', async () => {
+  const { call, journals, patches, tasks } = setupDone({ settings: [{ hpp_method: 'periodic', hpp_periodic_since: '2000-01-01' }] });
+  assert.equal((await call({ status: 'done' })).status, 200);
+  await Promise.allSettled(tasks);
+  assert.equal(journals.find(j => j.memo?.startsWith('HPP Penjualan')), undefined);
+  assert.ok(journals.find(j => j.memo?.startsWith('Pengakuan Pendapatan')), 'pendapatan tetap diakui');
+  assert.equal(patches.find(p => 'hpp_anggaran' in p).hpp_anggaran, 100000, 'anggaran tetap disimpan');
+});
+
+test('metode periodik yang belum mulai: order selesai masih menjurnal HPP', async () => {
+  const { call, journals, tasks } = setupDone({ settings: [{ hpp_method: 'periodic', hpp_periodic_since: '2999-01-01' }] });
+  assert.equal((await call({ status: 'done' })).status, 200);
+  await Promise.allSettled(tasks);
+  assert.ok(journals.find(j => j.memo?.startsWith('HPP Penjualan')));
 });

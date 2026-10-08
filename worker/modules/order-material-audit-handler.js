@@ -1,4 +1,5 @@
 import { createJournalEntry } from './journal-helper.js';
+import { getHppMethod, isPeriodicOn } from './hpp-method.js';
 
 const JASA_UNITS = new Set(['jasa', 'job', 'ls', 'mnt']);
 const isJasa = s => JASA_UNITS.has((s || '').toLowerCase().trim());
@@ -170,6 +171,9 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
       }
 
       const today = new Date().toISOString().slice(0, 10);
+      // Metode periodik: biaya bahan aktual sudah tertangkap opname akhir bulan.
+      // Jurnal koreksi HPP per order di sini akan menghitungnya dua kali.
+      const periodik = isPeriodicOn(await getHppMethod(sbFetch, env), today);
       const label = order.nomor_order || orderId;
       let correctionCount = 0;
       const jurnalGagal = [];
@@ -238,7 +242,7 @@ export function createOrderMaterialAuditHandler({ sbFetch, ok, err }) {
           }),
         });
 
-        if (amount >= 1) {
+        if (amount >= 1 && !periodik) {
           const memo = `Koreksi ${item.material_nama} — ${label}`;
           // variance > 0: sisa → stok naik, HPP turun
           // variance < 0: lebih pakai → stok turun, HPP naik

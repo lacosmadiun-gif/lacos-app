@@ -6,6 +6,7 @@ import { normalizeWhatsapp } from './whatsapp-phone.js';
 import {
   convertQtyToBase, isJasaUnit, isJasaMaterial, resolveBomRow, bomMaterialCostPerUnit,
 } from './bom-cost.js';
+import { getHppMethod, isPeriodicOn } from './hpp-method.js';
 
 const STATUS_ACTIONS = {
   'draft→negotiation': 'Order masuk tahap negosiasi',
@@ -522,7 +523,8 @@ export function createOrdersCoreHandler({
       // ── Pengakuan akuntansi saat order done (accrual basis) ──
       // Semua jurnal dijalankan via ctx.waitUntil agar tidak di-kill Cloudflare.
       // 1. Revenue: Dr 2-1001 (uang muka diterima) + Dr 1-1200 (piutang sisa) / Cr 4-100x (DPP penuh)
-      // 2. COGS:    Dr 5-1001 HPP / Cr 1-1300 Persediaan (dari order_items.hpp per-unit)
+      // 2. COGS:    Dr 5-1001 HPP / Cr 1-1300 Persediaan (dari resep) — HANYA metode perpetual;
+      //             metode periodik menjurnal HPP bahan dari opname (post_stock_count)
       // 3. Pajak:   PPN Keluaran & PPh 23 dipungut (jika order PKP)
       // Blok ini juga jalan saat repostJournals: idempotency check di dalamnya
       // (cek JE existing per jenis) yang mencegah jurnal dobel, sehingga logika
@@ -562,7 +564,7 @@ export function createOrdersCoreHandler({
         // Ambil item (untuk DPP + HPP) dan total pembayaran yang sudah diterima.
         // Data ini di-fetch di sini (sebelum response) sehingga COGS warnings bisa
         // dikembalikan ke frontend dalam response yang sama.
-        const [itemsRes, paysRes, matsRes, prodsRes] = await Promise.all([
+        const [itemsRes, paysRes, matsRes, prodsRes, hppMethod, potongRes] = await Promise.all([
           sbFetch(env, `/order_items?order_id=eq.${id}&select=ref_id,material_id,qty,satuan,harga_satuan,hpp,tipe,nama`),
           sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
           // jenis+unit WAJIB ikut: isJasaMaterial() membacanya untuk mengeluarkan
@@ -573,7 +575,12 @@ export function createOrdersCoreHandler({
           // Fetch product master — is_service/service_type for routing, items (BOM) for
           // material-only HPP, kategori untuk dimensi pendapatan per kategori
           sbFetch(env, '/products?select=id,is_service,service_type,items,kategori&limit=2000'),
+          getHppMethod(sbFetch, env),
+          // Kapan bahan order ini dipotong dari stok (production_done) — tanggal HPP anggaran
+          sbFetch(env, `/stok_mutasi?ref_id=eq.${id}&tipe=eq.penjualan&select=created_at&order=created_at.asc&limit=1`),
         ]);
+        // Metode periodik: HPP bahan dijurnal dari opname akhir bulan, bukan per order.
+        const hppPeriodik = isPeriodicOn(hppMethod, todayDone);
         const itemsDone = Array.isArray(itemsRes.data) ? itemsRes.data : [];
         const paysDone  = Array.isArray(paysRes.data)  ? paysRes.data  : [];
         const matById   = new Map((Array.isArray(matsRes.data) ? matsRes.data : []).map(m => [m.id, m]));
@@ -706,9 +713,27 @@ export function createOrdersCoreHandler({
             }
           }
 
-          cogsWarnings.forEach(w => warnings.push(w));
+          // Di mode periodik peringatan akurasi HPP per order tidak relevan lagi —
+          // biaya aktual datang dari opname.
+          if (!hppPeriodik) cogsWarnings.forEach(w => warnings.push(w));
           hppRounded        = Math.round(materialHppTotal);
           vendorJasaRounded = Math.round(vendorJasaTotal);
+        }
+
+        // ── HPP resep disimpan sebagai ANGGARAN (kedua mode) ──────────────────
+        // Pembanding biaya bahan aktual dari opname (rasio bahan). Tanggalnya =
+        // saat bahan dipotong dari stok, bukan saat selesai, supaya rasio
+        // membandingkan bulan yang sama. Gagal simpan tidak membatalkan order:
+        // kolomnya baru ada setelah migrasi 20261008160000.
+        {
+          const tglPotong = Array.isArray(potongRes?.data) && potongRes.data[0]?.created_at
+            ? String(potongRes.data[0].created_at).slice(0, 10)
+            : todayDone;
+          const { ok: anggaranOk } = await sbFetch(env, `/orders?id=eq.${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ hpp_anggaran: hppRounded, hpp_anggaran_tanggal: tglPotong }),
+          });
+          if (!anggaranOk && hppPeriodik) warnings.push('HPP anggaran order gagal disimpan — order ini tidak masuk rasio bahan');
         }
 
         // ── Pemecahan pendapatan per bucket + kategori ────────────────────────
@@ -849,7 +874,8 @@ export function createOrdersCoreHandler({
           // hppRounded = material items only (re-snapshot + fallback logic above).
           // In-house jasa items are excluded (their cost lives in monthly payroll 5-2001).
           const { data: existingCogs } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&memo=like.HPP*&select=id&limit=1`);
-          if ((!Array.isArray(existingCogs) || existingCogs.length === 0) && hppRounded > 0) {
+          // Mode periodik: tidak ada jurnal HPP per order — lihat post_stock_count.
+          if (!hppPeriodik && (!Array.isArray(existingCogs) || existingCogs.length === 0) && hppRounded > 0) {
             await createJournalEntry(sbFetch, env, {
               tanggal: todayDone,
               memo: `HPP Penjualan — ${nomorDone}`,
