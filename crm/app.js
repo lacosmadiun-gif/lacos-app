@@ -34,6 +34,21 @@
   const topbar=document.querySelector('.topbar');
   const syncTopbar=()=>document.documentElement.style.setProperty('--crm-topbar-h',`${topbar.offsetHeight}px`);
   if(window.ResizeObserver) new ResizeObserver(syncTopbar).observe(topbar); else syncTopbar();
+  // Ponsel: menu samping jadi laci yang dibuka dari tombol di topbar. Desktop: selalu tampil.
+  function setNav(open) {
+    if(document.body.classList.contains('nav-open')===open) return;
+    document.body.classList.toggle('nav-open',open);
+    $('nav-toggle').setAttribute('aria-expanded',String(open));
+    $('nav-backdrop').hidden=!open;
+    if(open) ($('sidebar').querySelector('.nav-item.active')||$('sidebar').querySelector('.nav-item')).focus();
+  }
+  $('nav-toggle').addEventListener('click',()=>setNav(true));
+  $('nav-close').addEventListener('click',()=>{ setNav(false); $('nav-toggle').focus(); });
+  $('nav-backdrop').addEventListener('click',()=>setNav(false));
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && document.body.classList.contains('nav-open')) { setNav(false); $('nav-toggle').focus(); } });
+  window.matchMedia('(min-width: 760px)').addEventListener?.('change',()=>setNav(false));
+  // Badge menu tidak terlihat saat laci tertutup: tandai tombol menu.
+  const syncNavDot=()=>{ $('nav-dot').hidden=$('tasks-badge').hidden && $('contacts-badge').hidden; };
   $('theme-toggle').addEventListener('click',()=>{
     const light=document.body.classList.toggle('light');
     localStorage.setItem('theme',light?'light':'dark');
@@ -83,7 +98,7 @@
   async function loadPage(page) {
     if(page!=='inbox') document.body.classList.remove('wa-fullscreen');
     state.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
-    document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.page===(page==='contact'?'contacts':page)));
+    document.querySelectorAll('.nav-item[data-page]').forEach(el=>{ const on=el.dataset.page===(page==='contact'?'contacts':page); el.classList.toggle('active',on); if(on) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
     $('page-title').textContent=names[page]; $('breadcrumb').textContent=page==='contact'?'KONTAK / PROFIL':names[page].toUpperCase();
     if(page!=='contact' && location.hash!==`#${page}`) history.replaceState(history.state,'',`#${page}`);
     window.scrollTo(0,0);
@@ -99,7 +114,7 @@
     if(page==='tasks') { loading($('task-list')); await loadTasks(); }
     if(page==='reports') await loadReports();
   }
-  document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>action(()=>loadPage(b.dataset.page))));
+  document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>{ setNav(false); action(()=>loadPage(b.dataset.page)); }));
 
   // ── Inbox: tata letak dan interaksi WhatsApp, warna dari token ERP ─────────
   const ICONS = {
@@ -723,7 +738,7 @@
   }
   function updateLeadBadge() {
     const n=state.leadSummary?.new_count||0, badge=$('contacts-badge');
-    badge.textContent=n>99?'99+':String(n); badge.hidden=!n; badge.setAttribute('aria-label',`${n} lead baru`);
+    badge.textContent=n>99?'99+':String(n); badge.hidden=!n; badge.setAttribute('aria-label',`${n} lead baru`); syncNavDot();
     const chip=document.querySelector('#contact-filters [data-filter="new"]'); if(chip) chip.textContent=n?`Lead baru · ${n}`:'Lead baru';
   }
   function dueInfo(t) {
@@ -741,7 +756,7 @@
   function updateTaskBadge() {
     const mine=(state.openTasks||[]).filter(t=>t.assigned_user_id===state.user?.id && ['overdue','today'].includes(dueInfo(t).cls)).length;
     const badge=$('tasks-badge'); badge.textContent=mine>99?'99+':String(mine); badge.hidden=!mine;
-    badge.setAttribute('aria-label',`${mine} follow-up hari ini atau terlambat`);
+    badge.setAttribute('aria-label',`${mine} follow-up hari ini atau terlambat`); syncNavDot();
   }
   const entityLabel={ crm_conversation:'Chat', crm_opportunity:'Peluang', crm_lead:'Lead', crm_customer:'Pelanggan' };
   function taskTarget(t) { return t.entity?.phone_norm ? contactName(t.entity.phone_norm) || t.entity.name || t.entity.phone_norm : t.entity?.name || 'Kontak'; }
@@ -1110,10 +1125,11 @@
   async function pushRegistration() { await navigator.serviceWorker.register('/sw.js'); return navigator.serviceWorker.ready; }
   async function updatePushToggle() {
     const btn=$('push-toggle');
-    if(!pushSupported()) { btn.hidden=!isIos(); btn.textContent='Notifikasi di iPhone'; btn.dataset.mode='ios'; return; }
+    const label=btn.querySelector('.nav-label');
+    if(!pushSupported()) { btn.hidden=!isIos(); label.textContent='Notifikasi di iPhone'; btn.dataset.mode='ios'; return; }
     btn.hidden=false; btn.dataset.mode='';
     const reg=await pushRegistration().catch(()=>null); const sub=reg?await reg.pushManager.getSubscription().catch(()=>null):null;
-    btn.textContent=sub?'Matikan notifikasi':(Notification.permission==='denied'?'Notifikasi diblokir':'Aktifkan notifikasi');
+    label.textContent=sub?'Matikan notifikasi':(Notification.permission==='denied'?'Notifikasi diblokir':'Aktifkan notifikasi');
   }
   $('push-toggle').addEventListener('click',()=>action(async()=>{
     if($('push-toggle').dataset.mode==='ios') return notice('Di iPhone: buka CRM di Safari → Bagikan → Tambah ke Layar Utama, lalu buka dari ikon itu dan aktifkan notifikasi.');
@@ -1552,14 +1568,25 @@
   }
   let searchTimer; $('contact-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>action(loadContacts),250);});
 
+  // Blok akun di kaki sidebar (pola sama dengan ERP): inisial, nama, peran.
+  const roleLabels={ admin:'Admin', owner:'Owner', cs:'CS', marketing:'Marketing', design:'Desain', production:'Produksi', finance:'Keuangan' };
+  function renderAccount(u) {
+    const name=u?.name||'';
+    $('user-name').textContent=name;
+    $('user-role').textContent=roleLabels[u?.role]||(u?.role?String(u.role).replace(/_/g,' '):'');
+    $('account-avatar').textContent=name.split(/[\s@.]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+    $('sidebar').querySelector('.account').title=name;
+  }
   async function bootstrap() {
     try {
       let session;
       try { session=await api('/crm/session'); }
       catch(e) { if(e.message.includes('Unauthorized')) { await post('/auth/refresh'); session=await api('/crm/session'); } else throw e; }
-      state.user=session.user; $('user-name').textContent=session.user.name||''; $('login').hidden=true;$('app').hidden=false;
+      state.user=session.user; renderAccount(session.user); $('login').hidden=true;$('app').hidden=false;
       const health=await api('/crm/health'); state.health=health;
-      $('channel-badge').textContent=health.channel==='disconnected'?'WhatsApp belum terhubung':'WhatsApp terhubung';
+      // Versi pendek untuk ponsel supaya judul halaman tidak terjepit; teks lengkap tetap di tooltip.
+      { const off=health.channel==='disconnected', b=$('channel-badge'), full=off?'WhatsApp belum terhubung':'WhatsApp terhubung';
+        b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',off?'WA nonaktif':'WA aktif')); b.title=full; }
       $('pilot-send').hidden=!health.pilot?.ready;
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
       $('new-lead').hidden=!canWork(); $('import-contacts').hidden=!canWork(); $('new-task').hidden=!canWork();

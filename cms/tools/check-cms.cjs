@@ -124,7 +124,8 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     check('login mengirim email & sandi', login?.body?.email === 'tim@lacos.test' && login?.body?.password === 'rahasia');
     await page.waitForSelector('.pf-card');
     check('setelah login → Portofolio tampil', (await page.$$('.pf-card')).length === 2);
-    check('nama user di topbar', (await page.textContent('#cms-user')) === 'Tim Konten');
+    check('blok akun di sidebar: nama, peran, inisial', (await page.textContent('#cms-user')) === 'Tim Konten'
+      && (await page.textContent('#cms-role')) === 'Marketing' && (await page.textContent('#cms-avatar')) === 'TK');
     await page.click('.cms-side-bottom button');
     await page.waitForSelector('#cms-login:not([hidden])');
     check('keluar → kembali ke login', !!last(calls, 'POST', '/auth/logout'));
@@ -284,6 +285,40 @@ const shot = async (page, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: t
     check(`modal artikel @${W}: muat di layar`, artOverflow <= 0, `lebih ${Math.round(artOverflow)}px`);
     await shot(page, `article_modal_${n}`);
     check(`tata letak @${W}: tanpa error`, !errs.length, errs.join(' | '));
+    await ctx.close();
+  }
+
+  // 5. Sidebar: desktop rata dan tetap tampil; ponsel = laci dari tombol menu
+  {
+    const { ctx, page, errs } = await newPage(b, 1440);
+    await page.waitForSelector('.pf-card');
+    check('desktop: sidebar tampil, tombol menu tersembunyi', await page.isVisible('#cms-side') && !(await page.isVisible('#cms-nav-toggle')));
+    const xs = await page.evaluate(() => [...document.querySelectorAll('#cms-side .cms-nav-icon')].map(el => Math.round(el.getBoundingClientRect().left)));
+    check('desktop: semua ikon menu satu garis kiri', xs.length === 6 && new Set(xs).size === 1, xs.join(','));
+    check('desktop: menu aktif ditandai aria-current', (await page.$$('#cms-side [aria-current="page"]')).length === 1);
+    await shot(page, 'nav_d');
+    check('sidebar desktop: tanpa error', !errs.length, errs.join(' | '));
+    await ctx.close();
+  }
+  for (const theme of ['dark', 'light']) {
+    const { ctx, page, errs } = await newPage(b, 390);
+    if (theme === 'light') await page.evaluate(() => { document.body.classList.add('light'); });
+    await page.waitForSelector('.pf-card');
+    check(`ponsel ${theme}: laci tertutup, tombol menu tampil`, !(await page.isVisible('#cms-side')) && await page.isVisible('#cms-nav-toggle'));
+    const top = await page.evaluate(() => Math.round(document.querySelector('.cms-page:not([hidden])').getBoundingClientRect().top));
+    check(`ponsel ${theme}: konten langsung di bawah satu header`, top <= 90, `${top}px`);
+    await page.click('#cms-nav-toggle'); await page.waitForTimeout(350);
+    check(`ponsel ${theme}: laci terbuka + latar gelap`, await page.isVisible('#cms-side') && await page.isVisible('#cms-nav-backdrop')
+      && (await page.getAttribute('#cms-nav-toggle', 'aria-expanded')) === 'true');
+    check(`ponsel ${theme}: fokus pindah ke laci`, await page.evaluate(() => document.getElementById('cms-side').contains(document.activeElement)));
+    await shot(page, `nav_drawer_m_${theme}`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+    check(`ponsel ${theme}: Escape menutup`, !(await page.isVisible('#cms-side')));
+    await page.click('#cms-nav-toggle'); await page.waitForTimeout(300);
+    await page.click('#cms-side .cms-nav-item[data-route="artikel"]'); await page.waitForTimeout(500);
+    check(`ponsel ${theme}: pilih menu → pindah halaman & laci tertutup`, await page.isVisible('#page-blog') && !(await page.isVisible('#cms-side')));
+    check(`ponsel ${theme}: tanpa scroll samping`, (await overflowX(page)) <= 0);
+    check(`ponsel ${theme}: tanpa error`, !errs.length, errs.join(' | '));
     await ctx.close();
   }
 
