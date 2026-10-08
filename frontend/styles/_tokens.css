@@ -41,9 +41,11 @@
       --text3: #85859c;   /* 4.95:1 di card — dulu #6b6b82 (3.44:1), GAP G3 */
       --font: 'Plus Jakarta Sans', sans-serif;
       --mono: 'JetBrains Mono', monospace;
-      --r: 12px;
-      --r2: 18px;
-      --r-sm: 8px;
+      --r-xs: 6px;      /* badge & chip kecil, thumbnail mini — GAP G10 */
+      --r-sm: 8px;      /* SEMUA kontrol: input, tombol (.btn dulu 9px), tombol ikon (dulu 7px) */
+      --r: 12px;        /* kartu, section modal */
+      --r2: 18px;       /* modal utama, panel besar */
+      --r-pill: 999px;  /* pill penuh */
       /* Tinggi kontrol — GAP G9. Tombol dan input dalam satu baris sama tinggi.
          Diukur sebelum ini: .btn 30px, .btn-sm 23.5px (di bawah target 24px
          WCAG 2.5.8), .inp 34px; --control-h 40px hanya dibaca nav item. */
