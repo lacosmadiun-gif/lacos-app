@@ -43,7 +43,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .t-mono { font-family: var(--mono); font-size: 12px; line-height: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .02em; }
 .pill { display: inline-block; padding: 6px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
 .pill--white { background: #fff; color: var(--ink); }
-.pill--dark { background: rgba(0,0,0,.18); color: #fff; }
+.pill--dark { background: rgba(0,0,0,.18); color: #fff; }   /* di atas merah/foto */
+.pill--ink { background: var(--ink); color: #fff; }
 @media (min-width: 900.02px) {
   .t-display { font-size: 130px; line-height: 117px; }
   .t-display-s { font-size: 80px; line-height: 74px; letter-spacing: -1px; }
@@ -53,6 +54,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .stack > * + * { margin-top: 22px; }
 [split-text], [data-hero-headline] { font-kerning: none; }
+/* SplitText membungkus tiap baris dalam mask overflow:clip — tanpa ruang ini ekor g/p/y terpotong */
+[split-text] > div, [data-hero-headline] > div { padding-bottom: .14em; margin-bottom: -.14em; }
+[hidden] { display: none !important; }
 
 /* ── grid 12 kolom ── */
 .wrap { padding: 0 var(--m); }
@@ -252,7 +256,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tab-panels > [role="tabpanel"][hidden] { display: none; }
 .tab-panels.js > [role="tabpanel"] { position: absolute; left: 0; top: 0; width: 100%; }
 .tab-panels.js > [role="tabpanel"][data-active] { position: relative; }
-.tab-panels.js > [role="tabpanel"][hidden] { display: block; visibility: hidden; }
 
 /* ───────── GRID TITIK INTERAKTIF ───────── */
 .dots-stage { position: relative; }
@@ -269,6 +272,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .round { width: 39px; height: 39px; border: 0; border-radius: 50%; background: #fff; color: #201d1d; display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .round.dark { background: #201d1d; color: #fff; }
 .round svg { width: 14px; height: 14px; }
+.round:disabled { opacity: .35; cursor: default; box-shadow: none; }
 .drawer-body { padding: 0 24px 24px; }
 @media (min-width: 900.02px) { .drawer-head { padding: 32px 36px; } .drawer-body { padding: 0 36px 36px; } }
 .dots-nav { display: flex; gap: 8px; margin-top: 40px; }
