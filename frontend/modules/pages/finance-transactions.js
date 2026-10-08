@@ -190,7 +190,7 @@
               if (r.kategori) {
                 keteranganCell += `<span style="margin-left:6px;font-size:10px;color:var(--text3);background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(r.kategori)}</span>`;
               }
-              const _srcBadgeLabel = { order_payment:'Penjualan', purchase:'Pembelian', hutang_payment:'Bayar Hutang', manual:'Manual' };
+              const _srcBadgeLabel = { order_payment:'Penjualan', purchase:'Pembelian', hutang_payment:'Bayar Hutang', subscription:'Langganan', manual:'Manual' };
               const _srcBadgeColor = r.source_type === 'manual' ? 'var(--text3)' : 'var(--success-bright)';
               const sourceBadge = `<span style="margin-left:6px;font-size:10px;color:${_srcBadgeColor};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${_srcBadgeLabel[r.source_type] || r.source_type || 'Manual'}</span>`;
               keteranganCell += sourceBadge;
@@ -224,7 +224,7 @@
               const clickHandler = hasSource
                 ? (isInflow || r.source_type === 'manual' ? `openOrdFromPembukuan('${r.ref_id}')` : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`)
                 : '';
-              const _srcLbl = { order_payment: 'Penjualan', purchase: 'Pembelian', hutang_payment: 'Bayar Hutang', manual: 'Manual' };
+              const _srcLbl = { order_payment: 'Penjualan', purchase: 'Pembelian', hutang_payment: 'Bayar Hutang', subscription: 'Langganan', manual: 'Manual' };
               const srcLabel = _srcLbl[r.source_type] || r.source_type || 'Manual';
               const dateStr = r.tanggal
                 ? new Date(r.tanggal + 'T12:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -273,6 +273,9 @@
             } else if (tipe === 'outflow' && kategori === 'hpp_penjualan') {
               // ref_id is order_id
               await openOrdFromPembukuan(ref_id);
+            } else if (tipe === 'outflow' && kategori === 'langganan') {
+              // ref_id = id tagihan langganan; riwayatnya ada di tab Langganan
+              switchKeuTab('langganan');
             }
           }
 

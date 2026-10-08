@@ -528,6 +528,7 @@
                 order_material_audit: 'Audit Material',
                 purchase:             'Pembelian',
                 hutang_payment:       'Bayar Hutang',
+                subscription:         'Langganan',
                 transfer:             'Transfer Rekening',
                 opening_balance:      'Saldo Awal',
                 closing:              'Jurnal Penutup',
@@ -540,6 +541,7 @@
                 if (st === 'order_done')    return { tag: 'PENDAPATAN', bg: 'FFDCFCE7', fg: 'FF166534', border: 'FF86EFAC' };
                 if (st === 'purchase')      return { tag: 'PENGELUARAN (BELI)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
                 if (st === 'hutang_payment')return { tag: 'PENGELUARAN (HUTANG)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
+                if (st === 'subscription')  return { tag: 'PENGELUARAN (LANGGANAN)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
                 if (st === 'order_vendor_jasa') return { tag: 'PENGELUARAN (JASA)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
                 if (st === 'transfer')      return { tag: 'MUTASI KAS', bg: 'FFE0E7FF', fg: 'FF1E3A8A', border: 'FFA5B4FC' };
                 if (st === 'order_ppn' || st === 'order_pph') return { tag: 'PAJAK', bg: 'FFFFFBEB', fg: 'FF92400E', border: 'FFFDE68A' };
@@ -657,6 +659,7 @@
                 order_payment: 'Penjualan',
                 purchase: 'Pembelian',
                 hutang_payment: 'Bayar Hutang',
+                subscription: 'Langganan',
                 manual: 'Manual'
               };
 
