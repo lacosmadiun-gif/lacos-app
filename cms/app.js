@@ -190,12 +190,27 @@ function hasPermission(perm) {
 // role non-admin mendapat 'marketing' tanpa izin eksplisit.
 const DEFAULT_PERMISSIONS = { admin: ['all'] };
 
+// Blok akun di kaki sidebar (pola sama dengan ERP & CRM): inisial, nama, peran.
+const ROLE_LABELS = { admin: 'Admin', owner: 'Owner', cs: 'CS', marketing: 'Marketing', design: 'Desain', production: 'Produksi', finance: 'Keuangan' };
 function applyUser(data) {
   _user = data;
   _userPermissions = data.permissions || DEFAULT_PERMISSIONS[data.role] || [];
   const name = data.nama || data.email || '';
   const el = document.getElementById('cms-user');
   if (el) el.textContent = name;
+  const role = document.getElementById('cms-role');
+  if (role) role.textContent = ROLE_LABELS[data.role] || (data.role ? String(data.role).replace(/_/g, ' ') : '');
+  const av = document.getElementById('cms-avatar');
+  if (av) av.textContent = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+}
+
+// Ponsel: menu samping jadi laci yang dibuka dari tombol di topbar. Desktop: selalu tampil.
+function setNav(open) {
+  if (document.body.classList.contains('cms-nav-open') === open) return;
+  document.body.classList.toggle('cms-nav-open', open);
+  document.getElementById('cms-nav-toggle').setAttribute('aria-expanded', String(open));
+  document.getElementById('cms-nav-backdrop').hidden = !open;
+  if (open) (document.querySelector('#cms-side .cms-nav-item.on') || document.querySelector('#cms-side .cms-nav-item'))?.focus();
 }
 
 // ── UTIL ──
@@ -395,6 +410,7 @@ async function doLogout() {
   } catch { }
   clearBearerAuth();
   _user = null; _userPermissions = [];
+  setNav(false);
   showLogin();
 }
 
@@ -434,5 +450,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!saved) { document.body.classList.toggle('light', e.matches); updateThemeUI(); }
   });
   document.getElementById('cms-login-form').addEventListener('submit', doLogin);
+  document.getElementById('cms-nav-toggle').addEventListener('click', () => setNav(true));
+  document.getElementById('cms-nav-close').addEventListener('click', () => { setNav(false); document.getElementById('cms-nav-toggle').focus(); });
+  document.getElementById('cms-nav-backdrop').addEventListener('click', () => setNav(false));
+  document.querySelectorAll('#cms-side .cms-nav-item[data-route]').forEach(a => a.addEventListener('click', () => setNav(false)));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('cms-nav-open')) { setNav(false); document.getElementById('cms-nav-toggle').focus(); }
+  });
+  window.matchMedia?.('(min-width: 760px)').addEventListener?.('change', () => setNav(false));
   boot();
 });

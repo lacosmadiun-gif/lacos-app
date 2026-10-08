@@ -9,14 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/tokens.css?v=20261008-cms">
-  <link rel="stylesheet" href="/styles.css?v=20261008-cms">
-  <script src="/app.js?v=20261008-cms" defer></script>
-  <script src="/media-utils.js?v=20261008-cms" defer></script>
-  <script src="/pages/media.js?v=20261008-cms" defer></script>
-  <script src="/pages/portfolio.js?v=20261008-cms" defer></script>
-  <script src="/pages/blog.js?v=20261008-cms" defer></script>
-  <script src="/pages/site.js?v=20261008-cms" defer></script>
+  <link rel="stylesheet" href="/tokens.css?v=20261009-nav">
+  <link rel="stylesheet" href="/styles.css?v=20261009-nav">
+  <script src="/app.js?v=20261009-nav" defer></script>
+  <script src="/media-utils.js?v=20261009-nav" defer></script>
+  <script src="/pages/media.js?v=20261009-nav" defer></script>
+  <script src="/pages/portfolio.js?v=20261009-nav" defer></script>
+  <script src="/pages/blog.js?v=20261009-nav" defer></script>
+  <script src="/pages/site.js?v=20261009-nav" defer></script>
 </head>
 <body>
   <script>try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.body.classList.add('light')}catch(e){}</script>
@@ -49,25 +49,28 @@
   </main>
 
   <div id="cms-app" class="cms-app" hidden>
-    <aside class="cms-side">
-      <div class="cms-brand"><span class="cms-brand-mark">L</span><div><strong>LACOS CMS</strong><small>Konten website</small></div></div>
+    <aside id="cms-side" class="cms-side" aria-label="Menu CMS">
+      <div class="cms-brand"><span class="cms-brand-mark">L</span><div><strong>LACOS CMS</strong><small>Konten website</small></div><button id="cms-nav-close" class="cms-nav-close" type="button" aria-label="Tutup menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       <nav class="cms-nav" aria-label="Navigasi utama">
-        <a class="cms-nav-item" href="#portofolio" data-route="portofolio">Portofolio</a>
-        <a class="cms-nav-item" href="#artikel" data-route="artikel">Artikel</a>
-        <a class="cms-nav-item" href="#media" data-route="media">Media</a>
-        <a class="cms-nav-item" href="#situs" data-route="situs">Situs</a>
+        <a class="cms-nav-item" href="#portofolio" data-route="portofolio"><svg class="cms-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/></svg><span class="cms-nav-label">Portofolio</span></a>
+        <a class="cms-nav-item" href="#artikel" data-route="artikel"><svg class="cms-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="cms-nav-label">Artikel</span></a>
+        <a class="cms-nav-item" href="#media" data-route="media"><svg class="cms-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span class="cms-nav-label">Media</span></a>
+        <a class="cms-nav-item" href="#situs" data-route="situs"><svg class="cms-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><span class="cms-nav-label">Situs</span></a>
       </nav>
       <div class="cms-side-bottom">
-        <a href="https://lacosindonesia.com/" target="_blank" rel="noopener">Buka landing</a>
-        <a href="https://app.lacosindonesia.com/" target="_blank" rel="noopener">Buka ERP</a>
-        <button type="button" onclick="doLogout()">Keluar</button>
+        <div class="cms-nav cms-nav-links">
+          <a class="cms-nav-item cms-nav-sub" href="https://lacosindonesia.com/" target="_blank" rel="noopener"><svg class="cms-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="cms-nav-label">Buka landing</span><svg class="cms-nav-ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+          <a class="cms-nav-item cms-nav-sub" href="https://app.lacosindonesia.com/" target="_blank" rel="noopener"><svg class="cms-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span class="cms-nav-label">Buka ERP</span><svg class="cms-nav-ext" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+        </div>
+        <div class="cms-account"><span id="cms-avatar" class="cms-account-avatar" aria-hidden="true"></span><span class="cms-account-info"><strong id="cms-user"></strong><small id="cms-role"></small></span><button type="button" class="cms-account-logout" onclick="doLogout()" aria-label="Keluar" title="Keluar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
       </div>
     </aside>
+    <div id="cms-nav-backdrop" class="cms-nav-backdrop" hidden></div>
     <div class="cms-main">
       <header class="cms-top">
-        <div><small class="cms-eyebrow">KONTEN / <span id="cms-crumb">PORTOFOLIO</span></small><h1 id="cms-title" class="cms-title">Portofolio</h1></div>
+        <button id="cms-nav-toggle" class="cms-nav-toggle" type="button" aria-label="Buka menu" aria-controls="cms-side" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+        <div class="cms-top-title"><small class="cms-eyebrow">KONTEN / <span id="cms-crumb">PORTOFOLIO</span></small><h1 id="cms-title" class="cms-title">Portofolio</h1></div>
         <div class="cms-top-actions">
-          <span id="cms-user" class="cms-user"></span>
           <button id="theme-toggle" class="cms-theme" type="button" aria-label="Ganti tema" title="Ganti tema"><svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z"/></svg></button>
         </div>
       </header>

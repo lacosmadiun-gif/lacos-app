@@ -71,3 +71,5 @@ editable lewat tabel generik `site_sections`.
 4. Custom domain `cms.lacosindonesia.com`.
 5. Uji manual: login/refresh/logout, portofolio + foto, artikel terjadwal, upload/hapus media,
    poster hero (`/public/site-settings` cache 300 s), logo + slug, akun tanpa `marketing`.
+
+**Navigasi (2026-10-09):** sidebar mengikuti pola CRM/ERP (ikon + label, pintasan Buka landing/ERP, blok akun dengan peran dan tombol Keluar). Di bawah 760px sidebar menjadi laci dari tombol menu di topbar. `setNav()` ada di `cms/app.js` (scope global bersama — cek gabungan skrip di CI). `cms/tools/check-cms.cjs` bagian 5 menguji laci dan perataan ikon.
