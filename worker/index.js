@@ -69,6 +69,7 @@ function getAllowedOrigin(request, env) {
     'https://staging.database-app-csk-dt8.pages.dev',
     'https://app.lacosindonesia.com',
     'https://crm.lacosindonesia.com',
+    'https://cms.lacosindonesia.com',
     'https://lacosindonesia.com',
     'https://www.lacosindonesia.com',
     'https://localhost',        // Capacitor Android (androidScheme: 'https')

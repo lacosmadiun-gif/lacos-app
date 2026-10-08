@@ -26,6 +26,7 @@
 
 ## Webapp Desktop — Modul Utama
 - [CRM Lacos](project_crm.md) — Inbox bersama, Pipeline, penawaran = draft order ERP, pengingat & notifikasi, nilai pelanggan, Campaign opt-in/approval, izin CRM di User Manager, dan batas provider WhatsApp
+- [CMS Konten](project_cms.md) — cms.lacosindonesia.com: portofolio/artikel/media/hero/logo dipisah dari ERP, auth same-site, gerbang izin masih klien-saja, urutan rilis
 - [Transisi Manager & Reset Keuangan](project_manager_transition_finreset.md) — cutover 25 Agustus 2026, temuan trial balance, 2 bug jurnal/neraca yang sudah difix
 - [SDM & Kontrak Kerja](project_sdm_kontrak_kerja.md) — peta jabatan 7 orang, gap kepatuhan Disnaker/BPJS, status SOP, temuan corong SPH & rework dari ERP
 - [HR, Absensi & Payroll](project_hr_attendance_payroll.md) — model izin eksak + self-service, pemisahan tugas, ADMS pending approval & secret agent, finalisasi payroll atomik dengan jurnal wajib, batas potongan, urutan deploy audit 30 Sep 2026
@@ -54,6 +55,7 @@
 - [Project Backlog](project_backlog.md) — fitur planned webapp & landing (K6-K8, TL4, ZKTeco, WA notif, security hardening)
 
 ## Landing Page
-- [Landing Multipage Rebuild](landing_multipage_rebuild.md) — peta fungsi main.js yang WAJIB di-override di index.html + konstanta NEON_FONTS/API
+- [Landing v2](landing_v2_redesign.md) — desain baru 2026-10: site.css/site.js, partials + apply-partials, atribut animasi, perilaku lead/GA/noindex/CMS yang wajib tetap
+- [Landing Multipage Rebuild](landing_multipage_rebuild.md) — (versi LAMA, sebelum v2) peta fungsi main.js yang di-override + konstanta NEON_FONTS/API
 - [Landing SEO Indexing](landing_seo_indexing.md) — GSC fixes, queue Request Indexing pending, histori fix SEO
 - [Landing Content Prompt](landing_content_prompt.md) — pointer ke CONTENT_PROMPT.md + aturan etika nama klien
