@@ -80,6 +80,7 @@ Deploy oleh `.github/workflows/cms.yml` (Direct Upload ke project Pages `lacos-c
 `main` yang menyentuh `cms/**`. Urutan pertama kali:
 
 1. Worker dengan origin `https://cms.lacosindonesia.com` di allowlist CORS sudah live.
-2. Project Pages `lacos-cms` dibuat (Direct Upload, production branch `main`).
+2. Project Pages `lacos-cms` (Direct Upload, production branch `main`) dibuat otomatis oleh langkah
+   pertama job deploy bila belum ada — `wrangler pages project create` dengan secret repo.
 3. Merge → Action "CMS Pages" → "Deployment complete".
 4. Custom domain `cms.lacosindonesia.com` di project `lacos-cms`.
