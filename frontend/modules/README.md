@@ -29,15 +29,12 @@ When adding, removing, or moving a script after the head scripts, edit `frontend
 ## Lazy Modules
 
 - `template`: `pages/pdf-template-manager.js`, `pages/pdf-visual-designer.js`
-- `portfolio`: `pages/portfolio.js`
-- `blog`: `pages/blog.js`
-- `media`: `pages/hero-media-settings.js`, `pages/brand-logos.js`, `pages/media-tabs.js`
 - `database`: `pages/material-import-export.js`
 - `katalog`: `pages/neon-fonts.js`
 - `absensi`: `pages/attendance.js`
 
 Keep shared PDF export modules eager (`pdf-template-defaults.js`, `pdf-render-engine.js`) because finance and product exports can call them outside the Template page.
-Keep shared media helpers eager (`core/media-utils.js`, `pages/media.js`) because Blog, Portfolio, Product photos, and CMS pickers share the same upload and media-library state.
+Keep shared media helpers eager (`core/media-utils.js`, `pages/media.js`) because Product photos and the finishing library share the same upload and media-library state. Portfolio, Blog, Media Library, hero and client logos moved to the separate CMS app (`cms/`) on 2026-10-08; the sidebar only links to it.
 Keep `pages/public-catalog.js` eager because Product detail actions can refresh public catalog settings outside the Katalog page.
 
 ## Domain Map
@@ -47,7 +44,7 @@ Keep `pages/public-catalog.js` eager because Product detail actions can refresh 
 - Operations: `pages/timeline.js`, `pages/tasks-checklist.js`, `pages/deadlines.js`, `pages/attendance.js`, `pages/dashboard.js`
 - Master/data tools: `pages/database.js`, `pages/data-dump.js`, `pages/masters-leads.js`, `pages/material-import-export.js`, `pages/material-supplier-forms.js`, `pages/products.js`
 - PDF/templates: `pages/pdf-template-defaults.js`, `pages/pdf-render-engine.js`, `pages/pdf-template-manager.js`, `pages/pdf-visual-designer.js`
-- Media/catalog: `pages/settings.js`, `pages/hero-media-settings.js`, `pages/media-tabs.js`, `pages/brand-logos.js`, `pages/neon-fonts.js`, `pages/public-catalog.js`, `pages/portfolio.js`, `pages/blog.js`, `pages/media.js`, `pages/product-photos.js`
+- Media/catalog: `pages/settings.js`, `pages/neon-fonts.js`, `pages/public-catalog.js`, `pages/media.js`, `pages/product-photos.js`
 - Procurement/payables: `pages/procurement.js`, `pages/payables.js`
 - Finance: `pages/finance-*.js`
 
