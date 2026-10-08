@@ -238,7 +238,7 @@
                 <div class="bl-empty-title">${adaFilter ? 'Tidak ada artikel yang cocok' : 'Belum ada artikel'}</div>
                 <div class="bl-empty-sub">${adaFilter
                   ? 'Ubah kata kunci, kategori, atau status di atas untuk melihat artikel lain.'
-                  : 'Artikel yang kamu tulis di sini akan tampil di halaman Media landing page.'}</div>
+                  : 'Artikel yang ditulis di sini akan tampil di halaman Media landing page.'}</div>
                 ${adaFilter
                   ? `<button class="btn btn-ghost btn-sm" onclick="resetBlogFilter()">Bersihkan filter</button>`
                   : `<button class="btn btn-acc btn-sm" onclick="openArticleModal()">Tulis artikel pertama</button>`}

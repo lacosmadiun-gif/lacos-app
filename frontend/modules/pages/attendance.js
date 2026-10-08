@@ -89,7 +89,7 @@ function applyAttendanceAccess() {
     document.querySelectorAll('#att-tabs .ord-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === _attTab));
   }
   const sub = document.querySelector('#page-absensi .psub');
-  if (sub && !c.manage) sub.textContent = 'Riwayat kehadiran kamu dari mesin absensi dan koreksi HR';
+  if (sub && !c.manage) sub.textContent = 'Riwayat kehadiran Anda dari mesin absensi dan koreksi HR';
   attSyncFilterGroups();
   return c;
 }
@@ -666,7 +666,7 @@ function renderAttendanceMe(data) {
     filtered = filtered.filter(r => attDay(r.date).toLowerCase().includes(_attSearchQuery) || String(r.date).includes(_attSearchQuery));
   }
   const notTracked = data && data.tracked === false
-    ? '<div class="hr-note u-mb12">Profil kamu belum dimapping ke ID mesin absensi, jadi hari tanpa data belum bisa dihitung. Minta HR memetakannya.</div>'
+    ? '<div class="hr-note u-mb12">Profil Anda belum dimapping ke ID mesin absensi, jadi hari tanpa data belum bisa dihitung. Minta HR memetakannya.</div>'
     : '';
   if (!rows.length) {
     body.innerHTML = `${notTracked}
