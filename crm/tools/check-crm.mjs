@@ -912,6 +912,179 @@ for (const [width,theme] of [[1280,'dark'],[375,'light']]) {
   check('[375] back button returns to the list', await page.locator('.wa.chat-open').count()===0 && await page.evaluate(()=>location.hash)==='#inbox');
   await ctx.close();
 }
+// ── Tombol/gestur kembali (Android = history.back) ──
+// page.goBack() = gestur geser-kembali. Tiap lapisan harus tertutup satu per
+// satu, dari Inbox baru keluar, dan menutup lewat tombol UI tidak boleh
+// meninggalkan entri history yang membuat gestur berikutnya "mati".
+// Chromium Android juga menutup <dialog> modal lewat CloseWatcher TANPA
+// menyentuh history; di desktop jalur yang sama dipicu tombol Escape.
+{
+  const ui=(page)=>page.evaluate(()=>({
+    page:document.querySelector('.page:not([hidden])')?.id?.replace('page-',''),
+    drawer:document.body.classList.contains('nav-open'),
+    chat:document.getElementById('wa').classList.contains('chat-open'),
+    info:!document.getElementById('conversation-info').hidden,
+    dialog:document.getElementById('dialog').open,
+    notif:!document.getElementById('notif-panel').hidden,
+    depth:history.state?.depth??null,
+    hash:location.hash,
+  }));
+  const chatHash=(u)=>/^#inbox\?c=[0-9a-f-]{36}$/.test(u.hash||'');
+  const inApp=(page)=>page.url().startsWith(ORIGIN);
+  // Hasil gestur dibaca SEBELUM pemulihan: kalau terlempar keluar, catat
+  // {left:true} lalu masuk lagi supaya skenario berikutnya tetap jalan.
+  const back=async(page)=>{
+    await page.goBack({waitUntil:'commit'}).catch(()=>{}); await page.waitForTimeout(400);
+    if(inApp(page)) return {...await ui(page),left:false};
+    await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(400);
+    return {left:true};
+  };
+  const is=(u,want)=>!u.left && Object.entries(want).every(([k,v])=>u[k]===v);
+  let u;
+  // hash = tautan langsung: halaman dibuka DARI LUAR (tab/PWA baru), bukan
+  // perubahan hash di dokumen yang sudah terbuka.
+  const fresh=async(width,hash='')=>{
+    if(!hash) return open(width,'dark');
+    const {ctx,page}=await newContext({width,theme:'dark'}); await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage','crm:campaign_manage'],log:[]});
+    await page.goto(BASE+hash); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+    return {page,ctx};
+  };
+
+  for (const width of [375]) {
+    const tag=`[back ${width}]`;
+    let {page,ctx}=await fresh(width);
+    // Laci menu
+    await page.click('#nav-toggle'); await page.waitForTimeout(250);
+    u=await back(page);
+    check(`${tag} closes the menu drawer, stays on Inbox`, is(u,{page:'inbox',drawer:false}));
+    // Halaman lain → kembali ke Inbox, bukan keluar
+    await goto(page,'pipeline');
+    u=await back(page);
+    check(`${tag} from Pipeline returns to Inbox`, is(u,{page:'inbox',drawer:false}));
+    await goto(page,'tasks'); await goto(page,'reports');
+    u=await back(page);
+    check(`${tag} Tasks → Reports → back lands on Inbox (start page), not Tasks`, is(u,{page:'inbox'}));
+    // Chat → info → profil kontak, lalu mundur satu per satu
+    await page.click('#conversation-list .wa-row'); await page.waitForTimeout(500);
+    await page.click('.wa-chat-who'); await page.waitForTimeout(300);
+    await page.click('#conversation-info .link-button'); await page.waitForTimeout(600);
+    check(`${tag} profile opened from chat info`, is(await ui(page),{page:'contact'}));
+    u=await back(page);
+    check(`${tag} profile → back returns to the chat with info open`, is(u,{page:'inbox',chat:true,info:true}));
+    u=await back(page);
+    check(`${tag} info → back closes only the info panel`, is(u,{page:'inbox',chat:true,info:false}));
+    u=await back(page);
+    check(`${tag} chat → back returns to the chat list`, is(u,{page:'inbox',chat:false}));
+    // Tombol kembali di kepala chat tidak meninggalkan entri sisa
+    await page.click('#conversation-list .wa-row'); await page.waitForTimeout(500);
+    await page.click('.wa-back'); await page.waitForTimeout(400);
+    check(`${tag} header back button leaves no stale history entry`, is(await ui(page),{chat:false,depth:0}));
+    // Kontak → profil → kembali ke daftar kontak
+    await goto(page,'contacts');
+    await page.click('#contact-list .row-button'); await page.waitForTimeout(600);
+    u=await back(page);
+    check(`${tag} contact profile → back returns to Contacts`, is(u,{page:'contacts'}));
+    // Dialog: gestur kembali menutup dialog, halaman tetap
+    await goto(page,'pipeline');
+    await page.click('.pipeline-card >> text=Ubah'); await page.waitForTimeout(300);
+    u=await back(page);
+    check(`${tag} dialog → back closes it and stays on Pipeline`, is(u,{page:'pipeline',dialog:false}));
+    // Escape = jalur CloseWatcher Android: dialog tertutup tanpa history; gestur berikutnya tidak boleh mati
+    if((await ui(page)).page!=='pipeline') await goto(page,'pipeline');
+    await page.click('.pipeline-card >> text=Ubah'); await page.waitForTimeout(300);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    check(`${tag} Escape closes the dialog and drops its history entry`, is(await ui(page),{page:'pipeline',dialog:false,depth:1}));
+    await page.click('.pipeline-card >> text=Ubah'); await page.waitForTimeout(300);
+    await page.locator('#dialog-actions button',{hasText:'Batal'}).click(); await page.waitForTimeout(400);
+    check(`${tag} Batal closes the dialog and drops its history entry`, is(await ui(page),{page:'pipeline',dialog:false,depth:1}));
+    u=await back(page);
+    check(`${tag} after closing dialogs, one back returns to Inbox`, is(u,{page:'inbox'}));
+    // Panel notifikasi
+    if((await ui(page)).page!=='inbox') await goto(page,'inbox');
+    await page.click('#notif-btn'); await page.waitForTimeout(300);
+    u=await back(page);
+    check(`${tag} notification panel → back closes it`, is(u,{page:'inbox',notif:false}));
+    await page.click('#notif-btn'); await page.waitForTimeout(300);
+    await page.locator('#notif-panel .notif-item').first().click(); await page.waitForTimeout(600);
+    const viaNotif=(await ui(page)).page;
+    u=await back(page);
+    check(`${tag} page opened from a notification → back returns to Inbox (${viaNotif})`, viaNotif!=='inbox' && is(u,{page:'inbox',notif:false}));
+    // Dari Inbox, kembali = keluar (tidak ada entri hantu)
+    check(`${tag} Inbox sits at the bottom of the stack`, (await ui(page)).depth===0);
+    u=await back(page);
+    check(`${tag} back on Inbox leaves the CRM`, u.left===true);
+    await ctx.close();
+
+    // Chat dibuka dari halaman lain: sekali kembali pulang ke halaman asal
+    pendingQuotes=[{order_id:'a',nomor_order:'LCS-2610-0060',reason:'no_phone'}];
+    ({page,ctx}=await fresh(width));
+    await goto(page,'tasks');
+    await page.click('#task-filters [data-filter="overdue"]'); await page.waitForTimeout(200);
+    await page.locator('#task-list .link-button',{hasText:'Chat ·'}).first().click(); await page.waitForTimeout(700);
+    u=await ui(page);
+    check(`${tag} chat opened from Tasks (hash #inbox?c=)`, is(u,{page:'inbox',chat:true}) && chatHash(u));
+    u=await back(page);
+    check(`${tag} chat from Tasks → back returns to Tasks (#tasks)`, is(u,{page:'tasks',chat:false,hash:'#tasks'}));
+    // Dialog yang berganti isi (detail peluang → Ubah) tetap satu lapisan
+    await goto(page,'pipeline');
+    await page.locator('.pipeline-card .pipeline-title').first().click(); await page.waitForTimeout(500);
+    const d1=(await ui(page)).depth;
+    await page.locator('#dialog-actions button,#dialog-body button',{hasText:/^Ubah$/}).first().click(); await page.waitForTimeout(400);
+    check(`${tag} dialog replaced in place keeps one history entry`, is(await ui(page),{dialog:true,depth:d1}));
+    u=await back(page);
+    check(`${tag} replaced dialog → back closes it, Pipeline stays`, is(u,{page:'pipeline',dialog:false}));
+    // Tautan dari isi halaman (Pipeline → "Lengkapi nomor WA" → Kontak) → kembali ke Pipeline, bukan Inbox
+    const drill=page.locator('#pipeline-notice button').first();
+    check(`${tag} Pipeline notice links to Contacts`, await drill.count()===1);
+    await drill.click(); await page.waitForTimeout(600);
+    check(`${tag} drill-down opens Contacts`, is(await ui(page),{page:'contacts'}));
+    u=await back(page);
+    check(`${tag} drill-down → back returns to Pipeline`, is(u,{page:'pipeline'}));
+    // Muat ulang di tengah tumpukan: kembali tetap turun satu tingkat
+    await page.reload(); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(600);
+    check(`${tag} reload keeps the page`, is(await ui(page),{page:'pipeline'}));
+    u=await back(page);
+    check(`${tag} after reload, back returns to Inbox`, is(u,{page:'inbox'}));
+    await ctx.close();
+
+    // Muat ulang saat chat layar penuh terbuka: chat dibuka lagi, dan kembali
+    // menutupnya (bukan gestur "mati" di entri chat yang lama)
+    ({page,ctx}=await fresh(width));
+    await page.click('#conversation-list .wa-row'); await page.waitForTimeout(500);
+    await page.reload(); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(700);
+    u=await ui(page);
+    check(`${tag} reload with a chat open reopens it`, is(u,{page:'inbox',chat:true}) && chatHash(u));
+    u=await back(page);
+    check(`${tag} after reload, back closes the chat`, is(u,{page:'inbox',chat:false,hash:'#inbox'}));
+    u=await back(page);
+    check(`${tag} …and the next back leaves from Inbox (no dead entry left behind)`, u.left===true);
+    await ctx.close();
+
+    // Tautan langsung (#tasks dari notifikasi push / bookmark): kembali → Inbox dulu
+    ({page,ctx}=await fresh(width,'#tasks'));
+    check(`${tag} deep link opens Tasks`, is(await ui(page),{page:'tasks'}));
+    u=await back(page);
+    check(`${tag} deep link → back lands on Inbox, not out of the app`, is(u,{page:'inbox'}));
+    await ctx.close();
+  }
+
+  // Desktop: chat & info bukan lapisan (berdampingan), dialog & halaman tetap
+  {
+    const tag='[back 1280]';
+    const {page,ctx}=await fresh(1280);
+    await page.click('#conversation-list .wa-row'); await page.waitForTimeout(500);
+    u=await ui(page);
+    check(`${tag} opening a chat side-by-side adds no history entry (hash #inbox?c=)`, u.depth===0 && chatHash(u));
+    await goto(page,'pipeline');
+    await page.click('.pipeline-card >> text=Ubah'); await page.waitForTimeout(300);
+    u=await back(page);
+    check(`${tag} dialog → back closes it`, is(u,{page:'pipeline',dialog:false}));
+    u=await back(page);
+    check(`${tag} Pipeline → back returns to Inbox with the chat still open`, is(u,{page:'inbox',chat:true}) && chatHash(u));
+    await ctx.close();
+  }
+}
+
 await browser.close();
 console.log(checks.join('\n'));
 console.log(errors.length?`CONSOLE ERRORS:\n${errors.join('\n')}`:'no console errors');
