@@ -35,7 +35,7 @@ Current critical state:
 
 Worker pakai modular handlers di `worker/modules/`. Deploy worker wajib `npm install` dulu (ada dependency `opentype.js`).
 
-CRM memakai skema `20261007021037_crm_core.sql` yang hanya diakses Worker, modul `worker/modules/crm-handler.js`, dan private R2 `lacos-crm-private`. UI memakai token ERP yang disinkronkan lewat `node crm/tools/sync-erp-tokens.mjs`. Kanal WhatsApp sengaja nonaktif; jangan mengaktifkan send atau webhook tanpa adapter resmi dan uji nomor nyata. Detail di `memory/project_crm.md`.
+CRM memakai skema `20261007021037_crm_core.sql` yang hanya diakses Worker, modul `worker/modules/crm/handler.js`, dan private R2 `lacos-crm-private`. UI memakai token ERP yang disinkronkan lewat `node crm/tools/sync-erp-tokens.mjs`. Kanal WhatsApp sengaja nonaktif; jangan mengaktifkan send atau webhook tanpa adapter resmi dan uji nomor nyata. Detail di `memory/project_crm.md`.
 
 ---
 

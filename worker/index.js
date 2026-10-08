@@ -24,10 +24,10 @@ import { createToolsHandler } from './modules/tools-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
-import { createCrmHandler } from './modules/crm-handler.js';
-import { disconnectedCrmProvider } from './modules/crm-provider.js';
-import { handleCrmDualhookWebhook } from './modules/crm-dualhook-webhook.js';
-import { handleCrmKirimiWebhook } from './modules/crm-kirimi-webhook.js';
+import { createCrmHandler } from './modules/crm/handler.js';
+import { disconnectedCrmProvider } from './modules/crm/provider.js';
+import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
+import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
 
 /**
  * Database App — Cloudflare Worker v2

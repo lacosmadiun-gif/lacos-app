@@ -1,6 +1,6 @@
 // Worker-only CRM API. No WhatsApp provider is configured in this release.
-import { disconnectedCrmProvider } from './crm-provider.js';
-import { kirimiPilotReady, sendKirimiPilotMessage } from './crm-kirimi-pilot.js';
+import { disconnectedCrmProvider } from './provider.js';
+import { kirimiPilotReady, sendKirimiPilotMessage } from './kirimi-pilot.js';
 export function normalizeCrmPhone(raw) {
   let digits = String(raw || '').replace(/\D/g, '');
   if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
