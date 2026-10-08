@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 const SKEMA = await readFile(new URL('../../supabase/migrations/20261008140852_langganan.sql', import.meta.url), 'utf8');
-const REKLAS = await readFile(new URL('../../supabase/migrations/20261008150100_langganan_reklasifikasi_jurnal_lama.sql', import.meta.url), 'utf8');
+const REKLAS = await readFile(new URL('../../supabase/migrations/20261008143134_langganan_reklasifikasi_jurnal_lama.sql', import.meta.url), 'utf8');
 
 const LINE_CAPCUT = '357b94de-e1f8-46c3-a7b8-d4a812733d77';
 const LINE_GDRIVE = '19ae3f86-0f01-4f49-abf7-76d76891a891';

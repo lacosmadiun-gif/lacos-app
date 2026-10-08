@@ -24,7 +24,9 @@
 
 SET LOCAL lock_timeout = '10s';
 
-CREATE TABLE IF NOT EXISTS public.journal_langganan_arsip_20261008 AS
+-- Sengaja tanpa IF NOT EXISTS: migrasi ini jalan sekali; kalau arsipnya sudah
+-- ada, lebih baik gagal daripada memakai arsip lama tanpa sadar.
+CREATE TABLE public.journal_langganan_arsip_20261008 AS
 SELECT jl.*, c.kode AS coa_kode_lama, now() AS diarsipkan_at
 FROM public.journal_lines jl
 JOIN public.chart_of_accounts c ON c.id = jl.coa_id
@@ -35,7 +37,6 @@ WHERE jl.id IN ('357b94de-e1f8-46c3-a7b8-d4a812733d77', '19ae3f86-0f01-4f49-abf7
 ALTER TABLE public.journal_langganan_arsip_20261008 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL PRIVILEGES ON TABLE public.journal_langganan_arsip_20261008 FROM anon, authenticated;
 GRANT ALL PRIVILEGES ON TABLE public.journal_langganan_arsip_20261008 TO service_role;
-DROP POLICY IF EXISTS "service_role_all" ON public.journal_langganan_arsip_20261008;
 CREATE POLICY "service_role_all" ON public.journal_langganan_arsip_20261008
   FOR ALL TO service_role USING (true) WITH CHECK (true);
 
