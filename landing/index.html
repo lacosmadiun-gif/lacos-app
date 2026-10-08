@@ -334,6 +334,10 @@
   .reviews .t-display { margin-top: 35px; }
   .reviews .lead { max-width: 457px; margin: 24px auto 0; }
   .reviews .rv-grid { margin-top: 56px; }
+  .reviews .rv-card figcaption a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .reviews .rv-more { display: inline-flex; align-items: center; gap: 8px; margin-top: 32px; font-size: 12px; line-height: 16px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+  .reviews .rv-more[hidden] { display: none; }
+  .reviews .rv-more svg { width: 14px; height: 14px; }
   @media (min-width: 900.02px) { .reviews { padding-bottom: 160px; } .reviews .rv-grid { margin-top: 96px; } }
 
   /* hotspot */
@@ -586,9 +590,9 @@
       <div class="logo-wall" data-logo-wall aria-label="Brand &amp; instansi klien LACOS" fade-block></div>
     </div>
     <span class="t-mono pill" fade-block>Ulasan Google</span>
-    <h2 class="t-display" split-text>5.0 dari 5.</h2>
-    <p class="t-body lead" fade-text fade-delay="0.5">Rata-rata penilaian dari pelanggan LACOS di Google Business — pemilik usaha, instansi, dan pelanggan perorangan di Madiun.</p>
-    <div class="rv-grid" fade-block>
+    <h2 class="t-display" id="rv-title" split-text>5.0 dari 5.</h2>
+    <p class="t-body lead" id="rv-lead" fade-text fade-delay="0.5">Rata-rata penilaian dari pelanggan LACOS di Google Business — pemilik usaha, instansi, dan pelanggan perorangan di Madiun.</p>
+    <div class="rv-grid" id="rv-grid" fade-block>
       <figure class="rv-card"><span class="stars" aria-label="5 dari 5 bintang">★★★★★</span><blockquote class="t-body">“Hasil yang jelas tidak mengecewakan! Pengerjaan rapi, pas masang juga memperhatikan dari berbagai sisi. Neon box yang dulunya tidak sesuai harapan berhasil dirubah jadi sempurna.”</blockquote><figcaption>Djamoe Madiun · Ulasan Google</figcaption></figure>
       <figure class="rv-card"><span class="stars" aria-label="5 dari 5 bintang">★★★★★</span><blockquote class="t-body">“Pelayanan terbaek, recomend banget! Next ada project pasti balik ke sini lagi. Harga murah dibanding tempat lain, mas yang jaga baik parah.”</blockquote><figcaption>Giovanni Gunawan · Ulasan Google</figcaption></figure>
       <figure class="rv-card"><span class="stars" aria-label="5 dari 5 bintang">★★★★★</span><blockquote class="t-body">“Pengerjaan sangat-sangat rapi. Dari sisi kualitas nggak diragukan lagi. Pekerjanya juga ramah-ramah. Recommended pokoknya!”</blockquote><figcaption>Dion Mahardika · Ulasan Google</figcaption></figure>
@@ -596,6 +600,7 @@
       <figure class="rv-card"><span class="stars" aria-label="5 dari 5 bintang">★★★★★</span><blockquote class="t-body">“Harga murah dan berkualitas. Rekomendasi tempat untuk membuat souvenir dan kado!”</blockquote><figcaption>Kelvin Dwi · Ulasan Google</figcaption></figure>
       <figure class="rv-card"><span class="stars" aria-label="5 dari 5 bintang">★★★★★</span><blockquote class="t-body">“The most complete and trusted in Madiun city. Salute the friendly service!”</blockquote><figcaption>Adhy Susanto · Ulasan Google</figcaption></figure>
     </div>
+    <a class="rv-more t-mono" id="rv-more" href="https://www.google.com/maps/search/?api=1&amp;query=LACOS+Advertising+Madiun" target="_blank" rel="noopener">Lihat semua ulasan di Google <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
 </section>
 
@@ -926,6 +931,38 @@
       }
       if (picks.length >= 4) list.innerHTML = picks.map(x => `<figure><img src="${esc(x.src)}" alt="${esc(x.alt)}" draggable="false" loading="lazy" decoding="async"></figure>`).join('');
     }).catch(() => {}).finally(() => { LACOS.marquee && LACOS.marquee(wrap); });
+  })();
+
+  // Ulasan Google (/public/google-reviews → Places API di Worker). Rating, jumlah, dan sampai 5
+  // ulasan pilihan Google; teks ditampilkan apa adanya beserta nama penulis (ketentuan Google).
+  // Worker belum dikonfigurasi / gagal / ulasan < 3 → judul & kartu cadangan di markup tetap dipakai.
+  (function googleReviews() {
+    const title = document.getElementById('rv-title'), lead = document.getElementById('rv-lead');
+    const grid = document.getElementById('rv-grid'), more = document.getElementById('rv-more');
+    // Elemen ber-animasi split sudah dipecah per huruf/baris; ganti dengan salinan baru lalu
+    // pasang ulang animasinya supaya teks baru tidak tertinggal tersembunyi.
+    const swapText = (el, text) => {
+      const fresh = el.cloneNode(false);
+      fresh.removeAttribute('data-rv'); fresh.removeAttribute('style');
+      fresh.textContent = text; el.replaceWith(fresh); return fresh;
+    };
+    const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+    fetch(LACOS.API + '/public/google-reviews').then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!d || typeof d.rating !== 'number' || !d.count) return;
+      const t = swapText(title, `${d.rating.toFixed(1)} dari 5.`);
+      swapText(lead, `Dari ${d.count.toLocaleString('id-ID')} ulasan pelanggan LACOS di Google — pemilik usaha, instansi, dan pelanggan perorangan di Madiun.`);
+      if (d.url) more.href = d.url;
+      more.hidden = false;
+      const reviews = (d.reviews || []).filter(r => r.text);
+      if (reviews.length >= 3) {
+        grid.innerHTML = reviews.map(r => {
+          const who = r.authorUrl ? `<a href="${esc(r.authorUrl)}" target="_blank" rel="noopener nofollow">${esc(r.author)}</a>` : esc(r.author);
+          return `<figure class="rv-card"><span class="stars" aria-label="${Number(r.rating) || 0} dari 5 bintang">${stars(r.rating)}</span><blockquote class="t-body">“${esc(r.text)}”</blockquote><figcaption>${who}${r.relativeTime ? ' · ' + esc(r.relativeTime) : ''} · Ulasan Google</figcaption></figure>`;
+        }).join('');
+      }
+      if (LACOS.reveal) LACOS.reveal(t.closest('section'));
+      LACOS.refresh();
+    }).catch(() => {});
   })();
 
   // Artikel terbaru — markup & kelas sama dengan injectHomeMediaCards di functions/[[catchall]].js
