@@ -259,7 +259,7 @@
               <div class="modal" style="width:min(900px,96vw);height:90vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd" style="flex-shrink:0">
                   <span class="mtitle">Preview Dokumen</span>
-                  <button class="btn-icon" onclick="closePdfPreview()">
+                  <button aria-label="Tutup" class="btn-icon" onclick="closePdfPreview()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                   </button>
                 </div>

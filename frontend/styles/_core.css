@@ -17,6 +17,9 @@
       --accent2: #ff5566;
       --accent-dim: rgba(232, 41, 58, 0.13);
       --accent-glow: rgba(232, 41, 58, 0.28);
+      /* Ring fokus keyboard. >= 3:1 di semua permukaan: gelap 4.08 (card) / 3.68
+         (card2), terang 4.37 / 3.85. Dipakai aturan :focus-visible global. GAP G4 */
+      --focus-ring: var(--accent);
       --text: #f0f0f5;
       --text2: #8b8b9e;
       --text3: #85859c;   /* 4.95:1 di card — dulu #6b6b82 (3.44:1), GAP G3 */
@@ -209,6 +212,21 @@
     a:focus,
     a:active {
       -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Ring fokus keyboard — GAP G4 ──
+       Hanya muncul saat navigasi keyboard (:focus-visible), tidak saat klik mouse.
+       Input teks sengaja tidak termasuk: fokusnya sudah ditandai border --accent
+       (.inp:focus) dan :focus-visible selalu aktif pada input teks — ring di sana
+       akan muncul juga saat diklik.
+       Spesifisitas (0,2,0) lewat :is([tabindex]:not(...)) — cukup untuk mengalahkan
+       `outline: none` satu-kelas, tanpa !important. Komponen yang butuh offset lain
+       (mis. item di dalam daftar, -2px) menulis aturan :focus-visible sendiri. */
+    :is(button, a[href], summary, select, input[type="checkbox"], input[type="radio"],
+        [role="button"], [role="tab"], [role="menuitem"], [role="option"],
+        [tabindex]:not([tabindex="-1"])):focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
     }
 
     /* ── Design System — Typography Scale ── */

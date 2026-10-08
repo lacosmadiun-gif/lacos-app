@@ -5,7 +5,7 @@
           <div class="modal" style="width:620px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle">Buat Jurnal Manual</span>
-              <button class="btn-icon" onclick="cModal('modal-manual-journal')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('modal-manual-journal')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -54,7 +54,7 @@
           <div class="modal" style="width:460px">
             <div class="mhd">
               <span class="mtitle">Tambah Akun Baru</span>
-              <button class="btn-icon" onclick="cModal('modal-add-coa')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('modal-add-coa')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:14px">
               <div>

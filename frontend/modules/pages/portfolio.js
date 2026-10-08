@@ -67,7 +67,7 @@
             ${i === 0 ? '<span style="font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--accent)">COVER</span>' : ''}
             ${f.type === 'pending' ? '<span style="font-size:10px;font-weight:600;color:var(--text2)">Belum diupload</span>' : ''}
           </div>
-          <button class="btn-icon" style="flex-shrink:0;color:var(--danger)" onclick="removePfFoto(${i})">
+          <button aria-label="Hapus" class="btn-icon" style="flex-shrink:0;color:var(--danger)" onclick="removePfFoto(${i})">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         </div>

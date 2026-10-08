@@ -575,7 +575,7 @@
                 <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${tipeLabel}</span>
                 <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
                 <span class="u-t10 u-text3">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
-                <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${canManagePayment ? 'block' : 'none'}">${xS}</button>
+                <button aria-label="Hapus" class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${canManagePayment ? 'block' : 'none'}">${xS}</button>
               </div>`;
             }).join('');
             // ── Summary HTML (for rail) ──

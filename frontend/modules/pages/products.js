@@ -1232,7 +1232,7 @@
       </div>
       <input type="number" class="inp" style="font-size:12px;padding:5px 8px" value="${r.qty || ''}" placeholder="0" min="0" step="any" oninput="onEditRowQty(${r.id},this.value)">
       <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '—')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['—']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onEditRowSat(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
-      <button class="btn-icon u-accent2" onclick="removeEditRow(${r.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <button aria-label="Hapus" class="btn-icon u-accent2" onclick="removeEditRow(${r.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>`;
               })
               .join('');
