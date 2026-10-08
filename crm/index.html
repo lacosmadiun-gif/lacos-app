@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/tokens.css?v=20261007-erp">
-  <link rel="stylesheet" href="/styles.css?v=20261009-value">
-  <script src="/app.js?v=20261009-value" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261009-phone">
+  <script src="/app.js?v=20261009-phone" defer></script>
 </head>
 <body>
   <script>try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.body.classList.add('light')}catch(e){}</script>
@@ -64,14 +64,14 @@
       <section id="page-pipeline" class="page" hidden>
         <div class="page-intro"><div><h2>Pipeline penjualan</h2><p>Peluang berhenti di deal atau gagal. Desain dan produksi tetap di Timeline ERP.</p></div><button id="new-opportunity" class="btn btn-acc" type="button">Buat peluang</button></div>
         <div class="pipeline-toolbar"><label class="wa-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pipeline-search" type="search" placeholder="Cari judul, kontak, nomor, atau order" aria-label="Cari peluang"></label><select id="pipeline-owner" aria-label="Filter owner"><option value="all">Semua owner</option></select><select id="pipeline-focus" aria-label="Fokus"><option value="all">Semua peluang</option><option value="quiet">Terbengkalai (diam ≥ 7 hari)</option><option value="late_task">Follow-up terlambat</option><option value="late_close">Target closing lewat</option></select><span id="pipeline-summary" class="muted" aria-live="polite"></span></div>
-        <div id="pipeline-board" class="pipeline-board"></div>
+        <div id="pipeline-notice" class="pipeline-notice" role="status" hidden></div><div id="pipeline-board" class="pipeline-board"></div>
       </section>
       <section id="page-campaign" class="page" hidden>
         <div class="page-intro"><div><h2>Campaign</h2><p>Hanya kontak dengan opt-in promosi. Pengiriman belum aktif sebelum channel dan tarif terverifikasi.</p></div><div class="button-group"><button id="new-template" class="btn btn-ghost" type="button">Buat template</button><button id="new-campaign" class="btn btn-acc" type="button">Buat campaign</button></div></div>
         <div class="two-column"><div class="panel"><div class="section-head"><h3>Campaign</h3></div><div id="campaign-list" class="list"></div></div><div class="panel"><div class="section-head"><h3>Template</h3></div><div id="template-list" class="list"></div></div></div>
       </section>
       <section id="page-contacts" class="page" hidden>
-        <div class="page-intro"><div><h2>Kontak ERP</h2><p>Pelanggan dan leads ditampilkan bersama berdasarkan nomor WhatsApp yang dinormalisasi. Data asal tidak digandakan.</p></div><button id="new-lead" class="btn btn-acc" type="button">Tambah lead</button></div>
+        <div class="page-intro"><div><h2>Kontak ERP</h2><p>Pelanggan dan leads ditampilkan bersama berdasarkan nomor WhatsApp yang dinormalisasi. Data asal tidak digandakan.</p></div><div class="button-group"><button id="import-contacts" class="btn btn-ghost" type="button">Impor kontak HP</button><button id="new-lead" class="btn btn-acc" type="button">Tambah lead</button></div></div>
         <div class="panel"><div class="panel-head"><input id="contact-search" type="search" placeholder="Cari nama atau nomor" aria-label="Cari kontak"></div><div class="filter-bar stacked"><div id="contact-filters" class="chips" role="group" aria-label="Filter kontak"><button class="chip active" type="button" data-filter="all" aria-pressed="true">Semua</button><button class="chip" type="button" data-filter="new" aria-pressed="false">Lead baru</button><button class="chip" type="button" data-filter="repeat" aria-pressed="false">Pelanggan repeat</button><button class="chip" type="button" data-filter="dormant" aria-pressed="false">Tidak order &gt; 6 bulan</button><button class="chip" type="button" data-filter="opted_in" aria-pressed="false">Opt-in promosi</button><button class="chip" type="button" data-filter="review" aria-pressed="false">Perlu tinjau</button><button class="chip" type="button" data-filter="invalid" aria-pressed="false">Nomor belum valid</button></div><p id="contact-count" class="muted" aria-live="polite"></p></div><div id="contact-list" class="list"></div></div>
       </section>
       <section id="page-tasks" class="page" hidden>

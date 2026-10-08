@@ -421,7 +421,10 @@
     if(contact) { const profile=ce('button','link-button','Lihat profil kontak'); profile.type='button'; profile.addEventListener('click',()=>action(()=>openContactPage(contact.contact_key))); hero.append(profile); }
     else {
       hero.append(ce('p','warning','Nomor ini belum tercatat di ERP.'));
-      if(canWork()) hero.append(button('Simpan sebagai lead',()=>leadDialog({whatsapp:conv.phone_norm},async()=>{ state.chat.contact=await api(`/crm/contacts/${conv.phone_norm}`).catch(()=>null); renderInbox(); renderChat(); renderInfo(); }),'primary'));
+      if(canWork()) {
+        const refresh=async()=>{ state.chat.contact=await api(`/crm/contacts/${conv.phone_norm}`).catch(()=>null); renderInbox(); renderChat(); renderInfo(); };
+        hero.append(button('Simpan sebagai lead',()=>leadDialog({whatsapp:conv.phone_norm},refresh),'primary'),button('Pelanggan lama? Tautkan',()=>linkCustomerDialog(conv.phone_norm,refresh)));
+      }
     }
     if(contact) hero.append(ce('span',`badge ${contact.marketing_consent==='opted_in'?'ok':'neutral'}`,consentLabels[contact.marketing_consent]||contact.marketing_consent));
     body.append(hero);
@@ -496,11 +499,25 @@
   async function loadPipeline() {
     const [opps]=await Promise.all([api('/crm/opportunities'),loadOpenTasks()]);
     state.opportunities=opps;
+    loadErpPending();
     const owners=new Map(state.opportunities.filter(o=>o.owner_id).map(o=>[o.owner_id,o.owner?.nama||'Pengguna lain']));
     const select=$('pipeline-owner'), current=select.value||'all';
     select.replaceChildren(...[['all','Semua owner'],['mine','Milik saya'],['none','Tanpa owner'],...[...owners].filter(([id])=>id!==state.user.id).sort((a,b)=>a[1].localeCompare(b[1],'id'))].map(([v,t])=>{ const o=ce('option','',t); o.value=v; return o; }));
     select.value=[...select.options].some(o=>o.value===current)?current:'all';
     renderPipeline();
+  }
+  // Penawaran ERP yang belum bisa masuk Pipeline (impor otomatis butuh nomor WA).
+  const pendingReasons={ no_phone:'nomor WA pelanggan kosong', ambiguous:'nomornya dipakai lebih dari satu pelanggan', no_customer:'order belum ditautkan ke pelanggan' };
+  async function loadErpPending() {
+    const box=$('pipeline-notice');
+    const data=await api('/crm/erp-quotes/pending').catch(()=>null);
+    if(!data?.count) { box.hidden=true; return box.replaceChildren(); }
+    const by=data.items.reduce((m,i)=>(m[i.reason]=(m[i.reason]||0)+1,m),{});
+    const text=ce('p','',`${data.count} penawaran ERP belum masuk Pipeline: ${Object.entries(by).map(([r,n])=>`${n} ${pendingReasons[r]||r}`).join(', ')}.`);
+    box.replaceChildren(text);
+    if(by.no_phone) box.append(button('Lengkapi nomor WA',()=>action(()=>routeTo('contacts',{filter:'invalid'}))));
+    else if(by.ambiguous) box.append(button('Tinjau kontak',()=>action(()=>routeTo('contacts',{filter:'review'}))));
+    box.hidden=false;
   }
   const QUIET_DAYS=7;
   const idleDays=(o)=>Math.floor((Date.now()-Date.parse(o.updated_at))/864e5);
@@ -645,12 +662,13 @@
   function activityText(a) {
     const d=a.details||{};
     if(a.action==='opportunity_created') return 'Peluang dibuat';
+    if(a.action==='imported_from_erp') return `Masuk dari penawaran ERP ${d.nomor_order||''}`;
     if(a.action==='convert_to_order') return 'Dijadikan draft order ERP';
     if(a.action==='erp_order_created') return `Penawaran dibuat: draft order ${d.nomor_order||''} (${rupiah(d.total)}, ${d.items||0} item)`;
     if(a.action==='deal_confirmed') return `Order ${d.nomor_order||''} dikonfirmasi · Deal`;
     if(a.action==='deal_from_erp') return `Order ${d.nomor_order||''} dikonfirmasi di ERP · Deal`;
     if(a.action==='lost_from_erp') return `Order ${d.nomor_order||''} dibatalkan di ERP · Gagal`;
-    if(a.action==='opportunity_stage_changed') return `Tahap → ${stages[d.stage]||d.stage}`;
+    if(a.action==='opportunity_stage_changed') return `Tahap → ${stages[d.stage]||d.stage}${d.source==='erp'?' (dari ERP)':''}`;
     if(a.action==='task_created') return `Follow-up dibuat: ${d.title||''}${d.due_at?` (tenggat ${fmtDate(d.due_at)})`:''}`;
     if(a.action==='task_done') return `Follow-up selesai: ${d.title||''}`;
     if(a.action==='task_reopened') return `Follow-up dibuka lagi: ${d.title||''}`;
@@ -809,7 +827,21 @@
   function leadDialog(prefill={},after=null) {
     const nama=field('Nama','text',prefill.nama||''), wa=field('Nomor WhatsApp','tel',prefill.whatsapp||''), brief=field('Kebutuhan (opsional)','textarea',''), note=field('Catatan internal (opsional)','textarea','');
     nama.input.maxLength=120; wa.input.placeholder='0812xxxxxxx'; brief.input.placeholder='Mis. neon box 2x1 m untuk toko';
-    const box=ce('div'); box.append(nama.wrap,wa.wrap,brief.wrap,note.wrap,ce('p','muted','Lead dari CRM tidak otomatis setuju menerima promosi. Izin promosi tetap dicatat dari formulir pelanggan.'));
+    const box=ce('div'), hint=ce('div','lead-hint'); hint.hidden=true;
+    box.append(nama.wrap,hint,wa.wrap,brief.wrap,note.wrap,ce('p','muted','Lead dari CRM tidak otomatis setuju menerima promosi. Izin promosi tetap dicatat dari formulir pelanggan.'));
+    // Nama mirip pelanggan ERP tanpa nomor: kemungkinan pelanggan lama, tautkan saja supaya tidak dobel.
+    const pool=(state.contacts.length?Promise.resolve(state.contacts):api('/crm/contacts')).then(rows=>rows.filter(numberless)).catch(()=>[]);
+    let hintTimer;
+    nama.input.addEventListener('input',()=>{ clearTimeout(hintTimer); hintTimer=setTimeout(async()=>{
+      const match=(await pool).map(c=>[c,nameMatch(nama.input.value,c.name)]).filter(([,score])=>score>0).sort((a,b)=>b[1]-a[1])[0]?.[0];
+      hint.hidden=!match; if(!match) return hint.replaceChildren();
+      hint.replaceChildren(ce('span','',`Mungkin pelanggan lama: ${match.name} (belum bernomor).`),button(`Tautkan ke ${match.name}`,()=>action(async()=>{
+        if(!wa.input.value.trim()) { wa.input.focus(); throw new Error('Isi nomor WhatsApp dulu, lalu tautkan'); }
+        const r=await saveCustomerPhone(match.customers[0],wa.input.value,prefill.whatsapp?'chat':'manual'); closeDialog();
+        state.contacts=await api('/crm/contacts').catch(()=>state.contacts);
+        if(after) await after(r); else await openContactPage(r.contact_key);
+      })));
+    },250); });
     dialog('Tambah lead',box,[button('Batal',closeDialog),button('Simpan lead',()=>action(async()=>{
       const lead=await post('/crm/leads',{nama:nama.input.value,whatsapp:wa.input.value,brief:brief.input.value,catatan:note.input.value});
       closeDialog(); notice(`Lead ${lead.nama} tersimpan di ERP`);
@@ -1138,13 +1170,15 @@
   $('new-campaign').addEventListener('click',()=>{const box=ce('div'),name=field('Nama campaign'),template=field('Template','select','',state.templates.map(t=>[t.id,t.name])),segment=field('Segmentasi','select','all',segmentOptions),schedule=field('Rencana waktu kirim (opsional)','datetime-local');box.append(name.wrap,template.wrap,segment.wrap,schedule.wrap,ce('p','warning','Jadwal hanya disimpan sebagai rencana. Pengiriman belum aktif.'));dialog('Buat draft campaign',box,[button('Batal',closeDialog),button('Simpan draft',()=>action(async()=>{await post('/crm/campaigns',{name:name.input.value,template_id:template.input.value,audience_filter:segmentFilter(segment.input.value),scheduled_at:schedule.input.value?new Date(schedule.input.value).toISOString():null});closeDialog();await loadCampaigns();}),'primary')]); });
 
   // Segmen nilai (repeat/dorman) dihitung server dari seluruh order ERP; daftar biasa tidak menyentuhnya.
-  const VALUE_SEGMENTS=['repeat','dormant'], DORMANT_DAYS=180;
+  // "Nomor belum valid" ikut memuat nilai: daftar kerja diurutkan dari pelanggan yang paling butuh nomor.
+  const VALUE_SEGMENTS=['repeat','dormant'], VALUE_FILTERS=[...VALUE_SEGMENTS,'invalid'], DORMANT_DAYS=180;
   const valueSegment=()=>VALUE_SEGMENTS.includes(state.contactFilter)?state.contactFilter:null;
+  const valueLoad=()=>VALUE_FILTERS.includes(state.contactFilter)?state.contactFilter:null;
   async function loadContacts() {
-    const segment=valueSegment();
-    const rows=await api(`/crm/contacts?search=${encodeURIComponent($('contact-search').value)}${segment?`&with=value&segment=${segment}`:''}`);
-    if(segment!==valueSegment()) return;
-    state.contacts=rows; state.contactsSegment=segment; renderContacts();
+    const load=valueLoad(), segment=valueSegment();
+    const rows=await api(`/crm/contacts?search=${encodeURIComponent($('contact-search').value)}${load?`&with=value${segment?`&segment=${segment}`:''}`:''}`);
+    if(load!==valueLoad()) return;
+    state.contacts=rows; state.contactsSegment=load; renderContacts();
   }
   const sinceText=(days)=>days==null?'—':days<1?'hari ini':days<2?'kemarin':days<60?`${days} hari lalu`:days<365?`${Math.floor(days/30)} bulan lalu`:`${Math.floor(days/365)} tahun lalu`;
   const LEAD_STALE_MS=24*3600e3;
@@ -1158,6 +1192,7 @@
     const list=$('contact-list'); let rows=state.contacts.filter(contactFilters[state.contactFilter]||contactFilters.all);
     if(state.contactFilter==='new') rows=[...rows].sort((a,b)=>String(newLead(a)?.created_at).localeCompare(String(newLead(b)?.created_at)));
     document.querySelectorAll('#contact-filters .chip').forEach(chip=>{ const active=chip.dataset.filter===state.contactFilter; chip.classList.toggle('active',active); chip.setAttribute('aria-pressed',String(active)); });
+    if(state.contactFilter==='invalid') return renderPhoneWorklist(list,rows);
     const count=$('contact-count'); count.replaceChildren(ce('span','',valueSegment()?`Menampilkan ${rows.length} pelanggan · urut nilai order terbesar`:`Menampilkan ${rows.length} kontak`));
     if(state.contacts.length>=CONTACT_LIMIT) count.append(ce('span','warning',` · hanya ${CONTACT_LIMIT} kontak pertama yang dimuat, persempit pencarian`));
     if(!rows.length) return empty(list,'Kontak tidak ditemukan',segmentEmpty[state.contactFilter]||(state.contacts.length?'Tidak ada kontak di filter ini.':''));
@@ -1165,7 +1200,7 @@
   }
   document.querySelectorAll('#contact-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{
     state.contactFilter=chip.dataset.filter;
-    if(valueSegment()!==(state.contactsSegment??null)) action(loadContacts); else renderContacts();
+    if(valueLoad()!==(state.contactsSegment??null)) action(loadContacts); else renderContacts();
   }));
   async function setLeadStatus(lead,status,catatan) {
     await patch(`/crm/leads/${lead.id}`,{status,...(catatan?{catatan}:{})});
@@ -1177,6 +1212,185 @@
     const box=ce('div'); box.append(ce('p','muted',`Lead ${lead.nama} tidak akan muncul lagi di "Lead baru". Alasannya disimpan di catatan lead ERP.`),reason.wrap);
     dialog('Tutup lead',box,[button('Batal',closeDialog),button('Tutup lead',()=>action(async()=>{ await setLeadStatus(lead,'closed',reason.input.value.trim()); closeDialog(); }),'danger')]);
   }
+  // ── Nomor WA pelanggan ERP ──────────────────────────────────────────────────
+  // Hampir semua pelanggan ERP lama belum punya nomor WA, padahal CRM menyambungkan
+  // chat, peluang, dan penawaran lewat nomor. Order juga tidak bisa dikonfirmasi tanpa nomor.
+  const numberless=(c)=>!c.phone_norm && c.customers.length>0;
+  async function saveCustomerPhone(customer,phone,source='manual') {
+    const r=await patch(`/crm/customers/${customer.id}/phone`,{phone,source});
+    notice(`Nomor ${customer.nama} tersimpan${r.orders_filled?` · ${r.orders_filled} order berjalan ikut diperbarui`:''}`);
+    return r;
+  }
+  function phoneForm(customer,after,source='manual') {
+    const form=ce('form','phone-form'), input=ce('input'), save=ce('button','btn btn-acc','Simpan');
+    input.type='tel'; input.inputMode='tel'; input.autocomplete='off'; input.placeholder='0812xxxxxxx'; input.setAttribute('aria-label',`Nomor WhatsApp ${customer.nama}`);
+    save.type='submit'; form.append(input,save);
+    form.addEventListener('submit',e=>{ e.preventDefault(); if(save.disabled) return; action(async()=>{ save.disabled=true; try { await after(await saveCustomerPhone(customer,input.value,source)); } finally { save.disabled=false; } }); });
+    return form;
+  }
+  // Urutan kerja: punya penawaran terbuka dulu (tanpa nomor tidak masuk Pipeline dan
+  // tidak bisa dikonfirmasi), lalu yang order-nya paling baru.
+  const worklistRank=(c)=>[c.value?.quotes_in_erp>0?0:1, -(Date.parse(c.value?.last_order_at||'')||0), -(c.value?.orders||0)];
+  function renderPhoneWorklist(list,rows) {
+    const customers=rows.filter(numberless).sort((a,b)=>{ const x=worklistRank(a), y=worklistRank(b); return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]; });
+    const others=rows.filter(c=>!numberless(c));
+    const count=$('contact-count'); count.replaceChildren(ce('span','',`${customers.length} pelanggan tanpa nomor WA · yang punya penawaran terbuka di atas`));
+    if(!rows.length) return empty(list,'Semua kontak sudah bernomor','Tidak ada pelanggan atau lead dengan nomor belum valid.');
+    const items=customers.map(c=>{
+      const row=ce('div','row phone-row'), main=ce('div','row-main'), v=c.value||{};
+      const name=ce('button','link-button profile-link',c.name); name.type='button'; name.addEventListener('click',()=>action(()=>openContactPage(c.contact_key)));
+      const facts=[v.quotes_in_erp?`${v.quotes_in_erp} penawaran terbuka`:null, v.orders?`${v.orders} order`:null, v.last_order_at?`terakhir ${sinceText(v.days_since_last_order)}`:null].filter(Boolean);
+      main.append(name,ce('small','',facts.join(' · ')||'Belum ada order'));
+      const badges=ce('span','row-badges'); if(v.quotes_in_erp) badges.append(ce('span','badge disconnected','Belum masuk Pipeline'));
+      row.append(main,badges);
+      if(canWork()) row.append(phoneForm(c.customers[0],async()=>{ state.contacts=state.contacts.filter(x=>x!==c); renderContacts(); }));
+      return row;
+    });
+    const leadRows=others.map(c=>{ const row=ce('div','row phone-row'), main=ce('div','row-main'); main.append(ce('strong','',c.name),ce('small','',`Lead · ${c.leads[0]?.whatsapp||'nomor kosong'} · perbaiki nomornya di menu Leads ERP`)); row.append(main); return row; });
+    list.replaceChildren(...items,...leadRows);
+  }
+  // Pelanggan lama yang chat lagi: tautkan nomornya ke pelanggan ERP yang sudah ada,
+  // bukan membuat lead/pelanggan baru (yang akan jadi duplikat di ERP).
+  async function linkCustomerDialog(phone,after) {
+    const all=(await api('/crm/contacts')).filter(numberless);
+    const search=field('Cari pelanggan tanpa nomor','search',''), list=ce('div','link-list');
+    search.input.placeholder='Nama pelanggan di ERP';
+    const fill=()=>{
+      const q=search.input.value.trim().toLowerCase();
+      const hits=all.filter(c=>!q||c.name.toLowerCase().includes(q)).slice(0,30);
+      if(!hits.length) return list.replaceChildren(ce('p','muted',q?'Tidak ada pelanggan tanpa nomor dengan nama itu.':'Semua pelanggan sudah bernomor.'));
+      list.replaceChildren(...hits.map(c=>{ const b=ce('button','link-option'); b.type='button'; b.append(ce('strong','',c.name),ce('small','',c.customers[0]?.email||'Pelanggan ERP'));
+        b.addEventListener('click',()=>action(async()=>{ b.disabled=true; try { const r=await saveCustomerPhone(c.customers[0],phone,'chat'); closeDialog(); await after(r); } finally { b.disabled=false; } })); return b; }));
+    };
+    search.input.addEventListener('input',fill); fill();
+    const box=ce('div'); box.append(ce('p','muted',`Nomor ${phone} akan disimpan ke pelanggan yang dipilih. Order dan riwayatnya tetap di pelanggan itu, tidak membuat pelanggan baru.`),search.wrap,list);
+    dialog('Tautkan ke pelanggan lama',box,[button('Batal',closeDialog)]);
+    search.input.focus();
+  }
+  // Nama dibandingkan tanpa sapaan/badan usaha: "Pak Budi (Toko Sinar)" ~ "Budi Toko Sinar".
+  const NAME_NOISE=new Set(['pak','bu','ibu','bpk','bapak','kak','ka','mas','mbak','mba','bang','om','tante','sdr','sdri','h','hj','pt','cv','ud','toko']);
+  const nameTokens=(s)=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').split(' ').filter(t=>t && !NAME_NOISE.has(t));
+  function nameMatch(a,b) {
+    const x=nameTokens(a), y=nameTokens(b); if(!x.length||!y.length) return 0;
+    const sx=new Set(x), sy=new Set(y);
+    if(sx.size===sy.size && [...sx].every(t=>sy.has(t))) return 2;
+    const [small,big]=sx.size<=sy.size?[sx,sy]:[sy,sx];
+    return [...small].every(t=>big.has(t)) && [...small].some(t=>t.length>=3) ? 1 : 0;
+  }
+  // ── Impor kontak HP (vCard / CSV Google Contacts) ───────────────────────────
+  // File dibaca di browser ini saja. Server hanya menerima pasangan pelanggan-nomor
+  // yang dicentang CS; daftar kontak pribadi di HP tidak pernah dikirim.
+  const MAX_IMPORT_BYTES=5*1024*1024;
+  const normPhone=(raw)=>{ let d=String(raw||'').replace(/\D/g,''); if(d.startsWith('0')) d=`62${d.slice(1)}`; return /^62\d{8,13}$/.test(d)?d:null; };
+  function decodeQP(v) { try { return decodeURIComponent(v.replace(/=\r?\n/g,'').replace(/=([0-9A-F]{2})/gi,'%$1')); } catch { return v; } }
+  function parseVcf(text) {
+    const out=[];
+    for(const card of text.replace(/\r?\n[ \t]/g,'').split(/BEGIN:VCARD/i).slice(1)) {
+      let name='', n=''; const phones=[];
+      for(const line of card.split(/\r?\n/)) {
+        const m=line.match(/^(?:item\d+\.)?([A-Z-]+)((?:;[^:]*)?):(.*)$/i); if(!m) continue;
+        const key=m[1].toUpperCase(), params=m[2]||''; let value=m[3]||'';
+        if(/ENCODING=QUOTED-PRINTABLE/i.test(params)) value=decodeQP(value);
+        if(key==='FN') name=value.trim();
+        else if(key==='N') n=value.split(';').slice(0,3).reverse().filter(Boolean).join(' ').trim();
+        else if(key==='TEL') phones.push(value);
+      }
+      out.push({ name:name||n, phones });
+    }
+    return out;
+  }
+  function parseCsvRows(text) {
+    const rows=[]; let row=[], cell='', quoted=false;
+    for(let i=0;i<text.length;i++) {
+      const ch=text[i];
+      if(quoted) { if(ch==='"') { if(text[i+1]==='"') { cell+='"'; i++; } else quoted=false; } else cell+=ch; continue; }
+      if(ch==='"') quoted=true;
+      else if(ch===',') { row.push(cell); cell=''; }
+      else if(ch==='\n'||ch==='\r') { if(ch==='\r'&&text[i+1]==='\n') i++; row.push(cell); rows.push(row); row=[]; cell=''; }
+      else cell+=ch;
+    }
+    if(cell||row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r=>r.some(c=>c.trim()));
+  }
+  function parseCsv(text) {
+    const [head,...rows]=parseCsvRows(text.replace(/^﻿/,'')); if(!head) return [];
+    const h=head.map(x=>x.trim().toLowerCase()), col=(n)=>h.indexOf(n);
+    const phoneCols=h.map((x,i)=>/phone|telepon|mobile|\bhp\b|whatsapp/.test(x) && !/type|label/.test(x)?i:-1).filter(i=>i>=0);
+    const nameCol=['name','nama','display name','file as'].map(col).find(i=>i>=0);
+    const parts=['first name','middle name','last name'].map(col);
+    return rows.map(r=>({
+      name:(nameCol!==undefined&&r[nameCol]?.trim())||parts.filter(i=>i>=0).map(i=>r[i]?.trim()).filter(Boolean).join(' '),
+      phones:phoneCols.flatMap(i=>String(r[i]||'').split(':::')),
+    }));
+  }
+  function buildImportRows(entries,contacts) {
+    const used=new Map(contacts.filter(c=>c.phone_norm).map(c=>[c.phone_norm,c.name]));
+    const people=entries.map(e=>({ name:e.name, phones:[...new Set(e.phones.map(normPhone).filter(Boolean))] })).filter(e=>e.name && e.phones.length);
+    return contacts.filter(numberless).map(c=>{
+      const cands=[];
+      people.forEach(p=>{ const score=nameMatch(c.name,p.name); if(score) p.phones.forEach(ph=>cands.push({ phone:ph, from:p.name, score, usedBy:used.get(ph)||null })); });
+      if(!cands.length) return null;
+      cands.sort((a,b)=>b.score-a.score);
+      const free=cands.filter(x=>!x.usedBy), strong=[...new Set(free.filter(x=>x.score===2).map(x=>x.phone))];
+      return { contact:c, cands, free, preselect:strong.length===1 ? strong[0] : null };
+    }).filter(Boolean).sort((a,b)=>Number(Boolean(b.preselect))-Number(Boolean(a.preselect))||a.contact.name.localeCompare(b.contact.name,'id'));
+  }
+  function importContactsDialog() {
+    const box=ce('div','import-contacts'), input=ce('input'), result=ce('div','import-result');
+    input.type='file'; input.accept='.vcf,.vcard,.csv,text/vcard,text/x-vcard,text/csv';
+    const pick=ce('label','field'); pick.append(ce('span','','File kontak (.vcf atau .csv)'),input);
+    box.append(ce('p','muted','Ekspor kontak dari HP CS (Google Contacts → Ekspor → vCard atau Google CSV), lalu pilih filenya. File dibaca di browser ini saja: yang dikirim ke server hanya pasangan yang kamu centang.'),pick,result);
+    const save=button('Simpan nomor',()=>{},'primary'); save.hidden=true;
+    dialog('Impor kontak HP',box,[button('Tutup',closeDialog),save]);
+    $('dialog').querySelector('.dialog-shell').classList.add('wide');
+    let rows=[];
+    input.addEventListener('change',()=>action(async()=>{
+      const file=input.files?.[0]; if(!file) return;
+      if(file.size>MAX_IMPORT_BYTES) throw new Error('File terlalu besar (maks 5 MB)');
+      const text=await file.text();
+      const entries=/BEGIN:VCARD/i.test(text)?parseVcf(text):parseCsv(text);
+      const contacts=await api('/crm/contacts');
+      rows=buildImportRows(entries,contacts);
+      const withPhone=entries.filter(e=>e.phones.some(normPhone)).length;
+      if(!rows.length) { save.hidden=true; return result.replaceChildren(ce('p','muted',`${withPhone} kontak bernomor dibaca, tapi tidak ada yang namanya cocok dengan ${contacts.filter(numberless).length} pelanggan tanpa nomor.`)); }
+      const table=ce('div','import-table');
+      rows.forEach(r=>{
+        const line=ce('label','import-row'), check=ce('input'); check.type='checkbox';
+        const main=ce('span','import-main'); main.append(ce('strong','',r.contact.name));
+        let select=null;
+        if(r.free.length) {
+          select=ce('select'); select.setAttribute('aria-label',`Nomor untuk ${r.contact.name}`);
+          r.free.forEach(x=>{ const o=ce('option','',`${x.phone} · ${x.from}${x.score===2?'':' (mirip)'}`); o.value=x.phone; select.append(o); });
+          if(r.preselect) select.value=r.preselect;
+          check.checked=Boolean(r.preselect);
+          main.append(select);
+        } else check.disabled=true;
+        const taken=r.cands.filter(x=>x.usedBy);
+        if(taken.length) main.append(ce('small','muted',`Dilewati: ${[...new Set(taken.map(x=>`${x.phone} sudah dipakai ${x.usedBy}`))].join('; ')}`));
+        line.append(check,main); table.append(line);
+        r.check=check; r.select=select;
+      });
+      const strong=rows.filter(r=>r.preselect).length;
+      result.replaceChildren(ce('p','',`${withPhone} kontak bernomor dibaca · ${rows.length} pelanggan punya kandidat · ${strong} cocok persis (sudah dicentang). Periksa sebelum menyimpan.`),table);
+      const sync=()=>{ const n=rows.filter(r=>r.check.checked).length; save.textContent=`Simpan ${n} nomor`; save.disabled=!n; };
+      table.addEventListener('change',sync); sync(); save.hidden=false;
+    }));
+    save.addEventListener('click',()=>action(async()=>{
+      const chosen=rows.filter(r=>r.check?.checked && r.select).map(r=>({ customer_id:r.contact.customers[0].id, phone:r.select.value, name:r.contact.name }));
+      if(!chosen.length) return;
+      save.disabled=true;
+      let saved=0; const failed=[];
+      for(let i=0;i<chosen.length;i+=100) {
+        const batch=chosen.slice(i,i+100), res=await post('/crm/customers/phones',{ items:batch.map(({customer_id,phone})=>({customer_id,phone})) });
+        saved+=res.saved; res.results.forEach((x,j)=>{ if(!x.ok) failed.push(`${batch[j].name}: ${x.error}`); });
+      }
+      result.replaceChildren(ce('p','',`${saved} nomor tersimpan${failed.length?`, ${failed.length} gagal`:''}.`),...failed.map(f=>ce('p','warning',f)));
+      save.hidden=true; notice(`${saved} nomor pelanggan tersimpan`);
+      if(state.page==='contacts') await loadContacts();
+    }));
+  }
+  $('import-contacts').addEventListener('click',()=>importContactsDialog());
+
   // ── Profil kontak: semua yang diketahui CRM & ERP tentang satu nomor ──────
   async function openContactPage(key) {
     if(state.page!=='contact') state.contactFrom=state.page;
@@ -1235,7 +1449,11 @@
     if(contactResult.e) {
       // Nomor bisa punya chat tanpa rekaman pelanggan/lead di ERP.
       const box=ce('section','panel'); empty(box,'Kontak tidak ada di ERP',`${/^62\d+$/.test(key)?key:'Kontak ini'} belum tercatat sebagai pelanggan atau lead.`);
-      if(/^62\d+$/.test(key) && canWork()) { const cta=button('Simpan sebagai lead',()=>leadDialog({whatsapp:key}),'primary'); cta.classList.add('empty-cta'); box.firstChild.append(cta); }
+      if(/^62\d+$/.test(key) && canWork()) {
+        const ctas=ce('div','button-group empty-cta');
+        ctas.append(button('Simpan sebagai lead',()=>leadDialog({whatsapp:key}),'primary'),button('Pelanggan lama? Tautkan',()=>linkCustomerDialog(key,async r=>{ state.contactKey=r.contact_key; await renderContactPage(); })));
+        box.firstChild.append(ctas);
+      }
       return root.replaceChildren(back,box);
     }
     c=contactResult.v;
@@ -1261,7 +1479,12 @@
     hero.append(avatar(c.name,c.phone_norm||key,'xl'),heroText,actions);
 
     const warnings=[];
-    if(!c.phone_norm) warnings.push(ce('p','warning profile-warning','Nomor WhatsApp belum valid. Perbaiki di ERP supaya kontak ini bisa dipakai untuk chat, peluang, atau campaign.'));
+    if(numberless(c) && canWork()) {
+      const card=ce('section','panel profile-phone');
+      card.append(ce('strong','','Nomor WhatsApp belum diisi'),ce('p','muted','Tanpa nomor, chat, peluang, dan penawaran tidak tersambung ke pelanggan ini, dan order-nya tidak bisa dikonfirmasi di ERP.'),
+        phoneForm(c.customers[0],async r=>{ state.contactKey=r.contact_key; await renderContactPage(); }));
+      warnings.push(card);
+    } else if(!c.phone_norm) warnings.push(ce('p','warning profile-warning','Nomor WhatsApp belum valid. Perbaiki di ERP supaya kontak ini bisa dipakai untuk chat, peluang, atau campaign.'));
     else if(c.ambiguous) warnings.push(ce('p','warning profile-warning','Nomor ini cocok ke beberapa rekaman ERP dengan nama berbeda. Rapikan data pelanggan/lead di ERP sebelum membuat peluang.'));
 
     // Peluang
@@ -1339,7 +1562,7 @@
       $('channel-badge').textContent=health.channel==='disconnected'?'WhatsApp belum terhubung':'WhatsApp terhubung';
       $('pilot-send').hidden=!health.pilot?.ready;
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
-      $('new-lead').hidden=!canWork(); $('new-task').hidden=!canWork();
+      $('new-lead').hidden=!canWork(); $('import-contacts').hidden=!canWork(); $('new-task').hidden=!canWork();
       loadOpenTasks(); startNotifPoll(); updatePushToggle().catch(()=>{});
       const fromHash=routeFromHash(location.hash);
       if(fromHash) { state.page=fromHash[0]; if(fromHash[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter; }

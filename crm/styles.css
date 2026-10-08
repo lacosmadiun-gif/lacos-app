@@ -467,3 +467,34 @@ body.wa-fullscreen{overflow:hidden}
   .pipeline-toolbar{grid-template-columns:minmax(220px,380px) 180px 230px 1fr}
   .pipeline-toolbar .wa-search,.pipeline-toolbar #pipeline-summary{grid-column:auto}
 }
+
+/* Nomor WA pelanggan: daftar kerja, isi di profil, tautkan chat, impor kontak HP */
+.phone-form{display:flex;flex-wrap:wrap;gap:var(--space-6);flex:1 1 100%;min-width:0}
+.phone-form input{flex:1 1 150px;min-width:0}
+.phone-row .row-main{flex-basis:100%}
+.profile-phone{display:grid;gap:var(--space-8);padding:var(--space-14) var(--space-16);border-color:color-mix(in srgb,var(--warning) 35%,var(--border))}
+.profile-phone p{font-size:var(--fs-12)}
+.profile-phone .phone-form{max-width:420px}
+.empty-state .button-group{justify-content:center}
+.link-list{display:grid;gap:var(--space-4);max-height:min(50vh,360px);overflow-y:auto;margin-top:var(--space-8)}
+.link-option{display:grid;gap:var(--space-2);text-align:left;padding:var(--space-10) var(--space-12);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text);font:inherit;cursor:pointer}
+.link-option:hover,.link-option:focus-visible{background:var(--card2)}
+.link-option strong{font-size:var(--fs-12-5)}
+.link-option small{font-size:var(--fs-11);color:var(--text2)}
+.lead-hint{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8);margin-bottom:var(--space-10);padding:var(--space-10) var(--space-12);border:1px dashed color-mix(in srgb,var(--warning) 45%,transparent);border-radius:var(--r-sm);background:var(--warning-dim);font-size:var(--fs-12)}
+.lead-hint[hidden]{display:none}
+.pipeline-notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-8);margin-bottom:var(--space-12);padding:var(--space-10) var(--space-14);border:1px solid color-mix(in srgb,var(--warning) 30%,transparent);border-radius:var(--r-sm);background:var(--warning-dim);font-size:var(--fs-12)}
+.pipeline-notice[hidden]{display:none}
+.import-result{display:grid;gap:var(--space-8);margin-top:var(--space-10);font-size:var(--fs-12)}
+.import-table{display:grid;max-height:min(55vh,420px);overflow-y:auto;border:1px solid var(--border);border-radius:var(--r-sm)}
+.import-row{display:flex;align-items:flex-start;gap:var(--space-10);padding:var(--space-10) var(--space-12);border-bottom:1px solid var(--border);cursor:pointer}
+.import-row:last-child{border-bottom:0}
+.import-row input[type=checkbox]{width:auto;flex:0 0 auto;margin-top:var(--space-2);accent-color:var(--accent)}
+.import-main{display:grid;gap:var(--space-4);min-width:0;flex:1}
+.import-main strong{font-size:var(--fs-12-5);overflow-wrap:anywhere}
+.import-main select{width:100%;min-width:0}
+.import-main small{font-size:var(--fs-11);overflow-wrap:anywhere}
+@media(min-width:760px){
+  .phone-row .row-main{flex-basis:180px}
+  .phone-form{flex:0 1 320px}
+}
