@@ -540,7 +540,7 @@
                   <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || (it.tipe === 'material' ? (M.find(m => String(m.id) === String(it.ref_id))?.u || 'pcs') : 'pcs')))}</span>
                   ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="1" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
                   ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
-                  <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
+                  <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto;min-height:24px" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
                 </div>`;
               }
               const hppAmt = computeItemHppAmt(it);
@@ -613,8 +613,8 @@
                 ${_payTipeHtml}
                 <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
                   <input class="inp spn u-f1 u-border" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" oninput="this.value=fmtNomInput(this.value)">
-                  <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap">Isi Sisa</button>
-                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
+                  <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap;min-height:33px">Isi Sisa</button>
+                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center;min-height:33px" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
                 </div>
                 ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
               </div>` : '';
@@ -876,7 +876,7 @@
                     </div>
                     <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
                     <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius: var(--r-sm);font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
-                    <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+                    <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center;min-height:33px" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
                   </div>
                   <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
                     <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
@@ -909,7 +909,7 @@
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
                 <summary>
                   <span id="ord-att-title">Lampiran (${_ojAttachments.length})</span>
-                  ${canManageAttachment ? `<button type="button" class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;margin-right:4px" onclick="event.preventDefault(); event.stopPropagation(); pickOrdAttachment();">+ Tambah</button>` : ''}
+                  ${canManageAttachment ? `<button type="button" class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;margin-right:4px;min-height:22px" onclick="event.preventDefault(); event.stopPropagation(); pickOrdAttachment();">+ Tambah</button>` : ''}
                 </summary>
                 <div class="od-acc-body" onclick="onOrdAttBodyClick(event)">
                   <div id="ord-att-list" style="display:grid;gap:5px">
@@ -949,7 +949,7 @@
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                     <span class="od-section-title u-m0">Label</span>
-                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;min-height:22px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
                   </div>
                   <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>
@@ -963,7 +963,7 @@
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                     <span class="od-section-title u-m0">Label</span>
-                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;min-height:22px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
                   </div>
                   <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>

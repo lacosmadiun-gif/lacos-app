@@ -119,7 +119,12 @@
       --r: 12px;
       --r2: 18px;
       --r-sm: 8px;
-      --control-h: 40px;
+      /* Tinggi kontrol — GAP G9. Tombol dan input dalam satu baris sama tinggi.
+         Diukur sebelum ini: .btn 30px, .btn-sm 23.5px (di bawah target 24px
+         WCAG 2.5.8), .inp 34px; --control-h 40px hanya dibaca nav item. */
+      --control-h-sm: 28px;   /* .btn-sm */
+      --control-h: 34px;      /* .btn, .inp */
+      --control-h-lg: 40px;   /* nav item; minimum kontrol di perangkat sentuh */
 
       /* Semantic colors — design system */
       --success:        #22c55e;
@@ -933,7 +938,7 @@
 
     .ni {
       width: 40px;
-      height: var(--control-h);
+      height: var(--control-h-lg);
       border-radius: 10px;
       display: flex;
       align-items: center;
@@ -1554,6 +1559,7 @@
       transition: all var(--dur-160);
       white-space: nowrap;
       line-height: 1;
+      min-height: var(--control-h);
     }
 
     .btn-acc {
@@ -1596,6 +1602,7 @@
     .btn-sm {
       padding: 5px 11px;
       font-size: var(--fs-11-5);
+      min-height: var(--control-h-sm);
     }
 
     .btn-icon {
@@ -2552,10 +2559,24 @@
       font-size: var(--fs-12-5);
       outline: none;
       transition: border-color var(--dur-160);
+      min-height: var(--control-h);
     }
 
     .inp:focus {
       border-color: var(--accent);
+    }
+
+    /* ── Perangkat sentuh — GAP G9 ──
+       (pointer: coarse), bukan lebar layar: yang memicu zoom otomatis Safari iOS
+       adalah input < 16px di perangkat sentuh — iPad ikut kena, laptop sempit
+       tidak. Input teks 16px; tombol & input minimal --control-h-lg.
+       Elemen yang sengaja ringkas menulis height + min-height inline, dan inline
+       tetap menang. .qc-expr (ekspresi kalkulator, tinggi 15px) dikecualikan. */
+    @media (pointer: coarse) {
+      :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), textarea, select):not(.qc-expr) {
+        font-size: 16px;
+      }
+      .btn, .inp { min-height: var(--control-h-lg); }
     }
 
     .inp option {

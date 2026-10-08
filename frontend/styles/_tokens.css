@@ -44,7 +44,12 @@
       --r: 12px;
       --r2: 18px;
       --r-sm: 8px;
-      --control-h: 40px;
+      /* Tinggi kontrol — GAP G9. Tombol dan input dalam satu baris sama tinggi.
+         Diukur sebelum ini: .btn 30px, .btn-sm 23.5px (di bawah target 24px
+         WCAG 2.5.8), .inp 34px; --control-h 40px hanya dibaca nav item. */
+      --control-h-sm: 28px;   /* .btn-sm */
+      --control-h: 34px;      /* .btn, .inp */
+      --control-h-lg: 40px;   /* nav item; minimum kontrol di perangkat sentuh */
 
       /* Semantic colors — design system */
       --success:        #22c55e;
