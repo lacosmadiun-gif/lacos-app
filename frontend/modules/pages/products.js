@@ -220,7 +220,7 @@
           ? `<span class="prod-margin-pill ${_prodMarginClass(margin)}">${margin.toFixed(0)}%</span>`
           : '<span class="u-text3">-</span>';
         const jasaBadgeList = p.is_service
-          ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--blue)' : 'var(--green)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>`
+          ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--info)' : 'var(--success)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>`
           : '';
         const badges = [
           jasaBadgeList,
@@ -249,7 +249,7 @@
                 const shopBadge = p.shop_enabled ? '<span class="prod-badge prod-badge-shop">Shop</span>' : '';
                 const simBadge = p.public_enabled ? '<span class="prod-badge prod-badge-sim">Simulator</span>' : '';
                 const katBadge = p.kategori ? `<span class="prod-badge prod-badge-kat">${esc(p.kategori)}</span>` : '';
-                const jasaBadge = p.is_service ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--blue)' : 'var(--green)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>` : '';
+                const jasaBadge = p.is_service ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--info)' : 'var(--success)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>` : '';
                 return `<div class="prod-card" onclick="openProdDetail('${p.id}')">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px">
           <div style="font-size:13px;font-weight:700;line-height:1.4;flex:1">${esc(p.nama)}</div>
@@ -1004,7 +1004,7 @@
             document.getElementById('mo-prod-body').innerHTML = `
     ${fotoHtml}
     ${p.kode_produk ? `<div style="font-size:10px;font-weight:700;color:var(--text3);background:var(--card2);display:inline-flex;padding:3px 8px;border-radius:8px;margin-bottom:10px;font-family:monospace">SKU ${esc(p.kode_produk)}</div>` : ''}
-    ${p.is_service ? `<div style="margin-bottom:8px"><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--blue)' : 'var(--green)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span></div>` : ''}
+    ${p.is_service ? `<div style="margin-bottom:8px"><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--info)' : 'var(--success)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span></div>` : ''}
     ${p.kategori ? `<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);background:var(--card2);padding:3px 8px;border-radius:20px">${esc(p.kategori)}</span>${p.diskon ? `<span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span>` : ''}</div>` : p.diskon ? `<div style="margin-bottom:10px"><span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span></div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px">
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">

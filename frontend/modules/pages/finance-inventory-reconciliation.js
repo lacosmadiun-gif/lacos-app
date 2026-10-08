@@ -63,7 +63,7 @@
               const absPct   = varPct != null ? Math.abs(varPct) : 0;
 
               const highlightVariance = absPct > 5 || Math.abs(varRp) > 500000;
-              const bgColor  = highlightVariance ? 'rgba(var(--err-rgb,220,53,69),0.05)' : 'transparent';
+              const bgColor  = highlightVariance ? 'color-mix(in srgb, var(--danger) 5%, transparent)' : 'transparent';
               const textColor = varRp !== 0 ? 'var(--danger-soft)' : 'var(--text)';
 
               const pctDisplay = varPct != null ? `${varPct.toFixed(2)}%` : '-';
@@ -92,7 +92,7 @@
             const totalVarRp     = d?.variance                 ?? 0;
             const totalVarPct    = d?.variance_pct;
             const statusLabel    = d?.status === 'critical' ? 'Kritis' : d?.status === 'warning' ? 'Peringatan' : 'Normal';
-            const statusColor    = d?.status === 'critical' ? 'var(--danger-soft)' : d?.status === 'warning' ? 'var(--orange)' : 'var(--success-bright)';
+            const statusColor    = d?.status === 'critical' ? 'var(--danger-soft)' : d?.status === 'warning' ? 'var(--warning)' : 'var(--success-bright)';
             const summaryHtml    = d?.summary ? `
               <div style="margin-bottom:16px;padding:12px 14px;background:var(--card);border-radius:6px;display:flex;gap:20px;flex-wrap:wrap;align-items:center;">
                 <div><span class="u-text3 u-t12">Status:</span> <strong style="color:${statusColor};">${statusLabel}</strong></div>

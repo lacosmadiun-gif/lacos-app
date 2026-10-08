@@ -105,7 +105,7 @@
               const ySekat = offY + (crossHUnits + gap) * k;
               for (let i = 0; i < sekatCount; i++) {
                 const xSekat = offX + i * (l + gap) * k;
-                svg += _boxPanelSvg(xSekat, ySekat, l * k, t * k, 'var(--acc-dim)', 'Sekat', `${l}×${t}`);
+                svg += _boxPanelSvg(xSekat, ySekat, l * k, t * k, 'var(--accent-dim)', 'Sekat', `${l}×${t}`);
               }
             }
             svg += '</svg>';

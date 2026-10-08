@@ -35,7 +35,7 @@
             const close = (e) => { if (!picker.contains(e.target) && e.target !== btn) { picker.remove(); document.removeEventListener('click', close); } };
             setTimeout(() => document.addEventListener('click', close), 0);
             if (!LABELS.length) {
-              api('GET', '/labels').then(d => { if (Array.isArray(d)) LABELS = d; _renderPickerList(); }).catch(() => { picker.innerHTML = '<div style="font-size:12px;color:var(--err)">Gagal memuat</div>'; });
+              api('GET', '/labels').then(d => { if (Array.isArray(d)) LABELS = d; _renderPickerList(); }).catch(() => { picker.innerHTML = '<div style="font-size:12px;color:var(--danger)">Gagal memuat</div>'; });
             } else {
               _renderPickerList();
             }
@@ -55,7 +55,7 @@
                 const editBtn = admin
                   ? `<span style="font-size:11px;color:var(--text3);padding:2px 5px;border-radius:3px;cursor:pointer;line-height:1" onclick="event.stopPropagation();_pickerEditMode('${esc(l.id)}')" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background=''">✏</span>`
                   : '';
-                return `<div style="display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:5px;cursor:pointer" onclick="toggleOrdLabel('${esc(l.id)}',${!on})" onmouseover="this.style.background='var(--surface)'" onmouseout="this.style.background=''">
+                return `<div style="display:flex;align-items:center;gap:8px;padding:5px 4px;border-radius:5px;cursor:pointer" onclick="toggleOrdLabel('${esc(l.id)}',${!on})" onmouseover="this.style.background='var(--card2)'" onmouseout="this.style.background=''">
                   <span style="width:10px;height:10px;border-radius:50%;background:${esc(l.color)};flex-shrink:0"></span>
                   <span style="font-size:12px;color:var(--text);flex:1">${esc(l.text)}</span>
                   <span style="width:14px;text-align:center;font-size:10px;color:var(--text3)">${on ? '✓' : ''}</span>
@@ -65,7 +65,7 @@
             }
             const createRow = admin
               ? `<div style="border-top:1px solid var(--border);margin-top:4px;padding-top:6px">
-                  <div style="font-size:11px;color:var(--blue);cursor:pointer;padding:3px 4px;border-radius:4px" onclick="_pickerCreateMode()" onmouseover="this.style.background='var(--surface)'" onmouseout="this.style.background=''">+ Buat label baru</div>
+                  <div style="font-size:11px;color:var(--info);cursor:pointer;padding:3px 4px;border-radius:4px" onclick="_pickerCreateMode()" onmouseover="this.style.background='var(--card2)'" onmouseout="this.style.background=''">+ Buat label baru</div>
                 </div>`
               : '';
             picker.innerHTML = `<div style="display:flex;flex-direction:column;gap:2px">${rows}</div>${createRow}`;
@@ -91,12 +91,12 @@
               return `<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${c};cursor:pointer;box-sizing:border-box;border:2px solid ${sel ? '#fff' : 'transparent'};outline:${sel ? '2px solid var(--text2)' : '2px solid transparent'};outline-offset:0" onclick="_pickerSelectColor('${c}',this)"></span>`;
             }).join('');
             const saveBtn = mode === 'edit'
-              ? `<button class="btn btn-ghost btn-sm" style="color:var(--err);flex:1" onclick="_pickerDeleteLabel('${id}')">Hapus</button>
+              ? `<button class="btn btn-ghost btn-sm" style="color:var(--danger);flex:1" onclick="_pickerDeleteLabel('${id}')">Hapus</button>
                  <button class="btn btn-acc btn-sm" style="flex:2" onclick="_pickerSaveEdit('${id}')">Simpan</button>`
               : `<button class="btn btn-acc btn-sm" style="width:100%" onclick="_pickerSaveNew()">Buat Label</button>`;
             return `<div style="display:flex;flex-direction:column;gap:10px">
               <div style="display:flex;align-items:center;gap:8px">
-                <span style="font-size:11px;color:var(--blue);cursor:pointer;padding:2px 4px;border-radius:3px" onclick="_renderPickerList()" onmouseover="this.style.background='var(--surface)'" onmouseout="this.style.background=''">← Kembali</span>
+                <span style="font-size:11px;color:var(--info);cursor:pointer;padding:2px 4px;border-radius:3px" onclick="_renderPickerList()" onmouseover="this.style.background='var(--card2)'" onmouseout="this.style.background=''">← Kembali</span>
                 <span style="font-size:12px;font-weight:600;color:var(--text)">${mode === 'edit' ? 'Edit label' : 'Buat label baru'}</span>
               </div>
               <input id="lp-text" class="inp" value="${esc(text)}" placeholder="Nama label..." style="font-size:13px;padding:7px 10px">

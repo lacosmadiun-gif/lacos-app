@@ -482,8 +482,8 @@
                       <input class="inp" id="sph-created-by" value="${esc(data.created_by || (typeof _userNama !== 'undefined' ? _userNama : '') || '')}" placeholder="Nama penanda tangan" style="width:100%;box-sizing:border-box">
                     </div>
                   </div>
-                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:var(--surface);border-radius:6px;">
-                    <input type="checkbox" id="sph-mode-alternatif" style="width:14px;height:14px;cursor:pointer;accent-color:var(--acc);flex-shrink:0;" ${last?.is_alternatif ? 'checked' : ''}>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:var(--card2);border-radius:6px;">
+                    <input type="checkbox" id="sph-mode-alternatif" style="width:14px;height:14px;cursor:pointer;accent-color:var(--accent);flex-shrink:0;" ${last?.is_alternatif ? 'checked' : ''}>
                     <label for="sph-mode-alternatif" style="font-size:12px;color:var(--text2);cursor:pointer;user-select:none;">Mode Opsi Alternatif — customer pilih satu dari beberapa opsi</label>
                   </div>
                   <div style="font-size:11px;color:var(--text3);margin-bottom:7px">Spesifikasi disimpan di snapshot SPH, bukan di tabel order utama.</div>

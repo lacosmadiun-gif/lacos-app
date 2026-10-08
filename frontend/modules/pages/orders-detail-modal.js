@@ -383,7 +383,7 @@
               if (o.status === 'done' && hasMat) {
                 const isAudited = !!o.material_audited_at;
                 auditBadge.textContent = isAudited ? 'Teraudit' : 'Belum Diaudit';
-                auditBadge.style.color   = isAudited ? 'var(--green)'  : 'var(--orange)';
+                auditBadge.style.color   = isAudited ? 'var(--success)'  : 'var(--warning)';
                 auditBadge.style.background = isAudited ? 'rgba(16,185,129,.12)' : 'rgba(249,115,22,.12)';
                 auditBadge.style.display = '';
               } else {
@@ -556,7 +556,7 @@
               const _isJasa = _itProd?.is_service === true;
               const _jasaSvcType = _itProd?.service_type || null;
               const _jasaBadge = _isJasa
-                ? `<span style="font-size:9px;background:${_jasaSvcType === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${_jasaSvcType === 'vendor' ? 'var(--blue)' : 'var(--green)'};padding:1px 5px;border-radius:3px;margin-left:4px;font-weight:600">${_jasaSvcType === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>`
+                ? `<span style="font-size:9px;background:${_jasaSvcType === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${_jasaSvcType === 'vendor' ? 'var(--info)' : 'var(--success)'};padding:1px 5px;border-radius:3px;margin-left:4px;font-weight:600">${_jasaSvcType === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>`
                 : '';
               return `<div class="od-item-row" style="grid-template-columns:${grid}">
                 <span style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
@@ -587,7 +587,7 @@
               : `<div class="od-sum-row u-text3"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span class="u-text2">PPN ${ppnRate*100}%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span class="u-text2">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-              ${canEditCommercial ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${canEditCommercial ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--accent)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--accent)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span class="u-text3">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
@@ -1028,7 +1028,7 @@
               _auditData = await api('GET', `/orders/${o.id}/material-audit`);
               renderAuditModal();
             } catch (e) {
-              document.getElementById('mo-audit-body').innerHTML = `<div style="padding:16px;font-size:12px;color:var(--err)">${e.message || 'Gagal memuat data audit'}</div>`;
+              document.getElementById('mo-audit-body').innerHTML = `<div style="padding:16px;font-size:12px;color:var(--danger)">${e.message || 'Gagal memuat data audit'}</div>`;
             }
           }
 
@@ -1073,7 +1073,7 @@
 
               // ── Baris bahan ─────────────────────────────────────────────
               const diff = Number(item.estimated_qty) - Number(item.actual_qty);
-              const diffStyle = Math.abs(diff) < 0.001 ? '' : diff > 0 ? 'color:var(--green)' : 'color:var(--err)';
+              const diffStyle = Math.abs(diff) < 0.001 ? '' : diff > 0 ? 'color:var(--success)' : 'color:var(--danger)';
               const diffLabel = Math.abs(diff) < 0.001 ? '—'
                 : diff > 0 ? '+' + fq(diff) + ' sisa' : fq(Math.abs(diff)) + ' kurang';
               const tagAdd = item.is_tambahan ? '<span class="aud-tag aud-tag-bahan">TAMBAHAN</span>' : '';
@@ -1096,7 +1096,7 @@
             }).join('');
 
             const auditedInfo = isReadOnly
-              ? '<div class="aud-note" style="color:var(--green);font-weight:600">Diaudit pada ' + new Date(audited_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</div>'
+              ? '<div class="aud-note" style="color:var(--success);font-weight:600">Diaudit pada ' + new Date(audited_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</div>'
               : '<div class="aud-note">Isi qty aktual yang dipakai. Biarkan sama jika sesuai estimasi.</div>';
 
             const addBar = isReadOnly ? '' :
@@ -1129,7 +1129,7 @@
             } else {
               footer.innerHTML =
                 '<button class="btn btn-ghost" onclick="cModal(&quot;mo-material-audit&quot;)">Batal</button>'
-                + '<button class="btn btn-acc" style="background:var(--surface);border:1px solid var(--border2);color:var(--text2)" onclick="markAuditOk()">Tandai Sesuai</button>'
+                + '<button class="btn btn-ghost" onclick="markAuditOk()">Tandai Sesuai</button>'
                 + '<button class="btn btn-acc" onclick="submitAudit()">Simpan Audit</button>';
             }
           }
@@ -1224,8 +1224,8 @@
               ? '<button class="aud-del" title="Hapus baris" onclick="removeAuditRow(' + idx + ')">&times;</button>'
               : '';
             if (Math.abs(diff) < 0.001) { el.innerHTML = '—' + hapusBtn; el.style.color = ''; }
-            else if (diff > 0) { el.innerHTML = '+' + fq(diff) + ' sisa' + hapusBtn; el.style.color = 'var(--green)'; }
-            else { el.innerHTML = fq(Math.abs(diff)) + ' kurang' + hapusBtn; el.style.color = 'var(--err)'; }
+            else if (diff > 0) { el.innerHTML = '+' + fq(diff) + ' sisa' + hapusBtn; el.style.color = 'var(--success)'; }
+            else { el.innerHTML = fq(Math.abs(diff)) + ' kurang' + hapusBtn; el.style.color = 'var(--danger)'; }
           }
 
           async function submitAudit() {

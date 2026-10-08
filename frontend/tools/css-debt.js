@@ -110,6 +110,34 @@ function importantDiMaxWidth(css) {
   return n;
 }
 
+/** Rujukan `var(--x)` TANPA fallback ke custom property yang tidak pernah
+ *  dideklarasikan di mana pun. Browser menganggap deklarasinya tidak sah saat
+ *  nilai dihitung: `color` jatuh ke warna warisan, `background` jadi
+ *  transparan — tanpa error di console. Pernah ada 66 rujukan seperti ini
+ *  (`--green`, `--err`, `--surface`, `--orange`, …), semuanya diam-diam rusak.
+ *
+ *  Yang dihitung "terdefinisi": deklarasi `--nama:` di styles/, index.html,
+ *  dan modules/ (termasuk `setProperty('--nama'`). Rujukan dengan fallback
+ *  (`var(--x, #fff)`) dan nama dinamis (`var(--${...})`) dilewati. Komentar
+ *  dibuang dulu supaya contoh di dokumentasi tidak ikut terhitung. */
+function varTakTerdefinisi(sumber) {
+  const bersih = sumber.map(s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''));
+  const terdefinisi = new Set();
+  for (const s of bersih) {
+    for (const m of s.matchAll(/(--[A-Za-z0-9_-]+)\s*:/g)) terdefinisi.add(m[1]);
+    for (const m of s.matchAll(/setProperty\(\s*['"`](--[A-Za-z0-9_-]+)/g)) terdefinisi.add(m[1]);
+  }
+  const hantu = {};
+  for (const s of bersih) {
+    for (const m of s.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)\s*\)/g)) {
+      if (!terdefinisi.has(m[1])) hantu[m[1]] = (hantu[m[1]] || 0) + 1;
+    }
+  }
+  return hantu;
+}
+
+let HANTU = {};
+
 function ukur() {
   const indexHtml = read(path.join(ROOT, 'index.html'));
   // Diukur dari HASIL BUILD, bukan styles/. Di sumber, breakpoint ditulis
@@ -153,6 +181,12 @@ function ukur() {
     // Bukan utang CSS — pagar arah sebaliknya. Template PDF harus berdiri
     // sendiri, jadi var() di sana justru yang tidak boleh bertambah.
     'var-di-template-pdf': count(pdfSrc, /var\(--/g),
+    // Anggaran 0 dan harus tetap 0 — tiap rujukan di sini adalah bug tampilan.
+    'var-tak-terdefinisi': Object.values(HANTU = varTakTerdefinisi([
+      ...fs.readdirSync(path.join(ROOT, 'styles')).filter(f => f.endsWith('.css'))
+        .map(f => read(path.join(ROOT, 'styles', f))),
+      indexHtml, ...modul.map(read),
+    ])).reduce((a, n) => a + n, 0),
   };
 }
 
@@ -163,6 +197,7 @@ const LABEL = {
   'important-di-max-width': '  — di antaranya, di blok max-width',
   'breakpoint-ambang': 'ambang breakpoint (min/max digabung)',
   'var-di-template-pdf': 'var() di template PDF',
+  'var-tak-terdefinisi': 'var(--x) ke token yang tak ada',
 };
 
 const sekarang = ukur();
@@ -237,6 +272,12 @@ const SARAN = {
     'dan dipratinjau di iframe blob yang TIDAK memuat app.css. var() tidak',
     'resolve di sana. Tulis nilainya literal.',
   ],
+  'var-tak-terdefinisi': [
+    'Token yang dirujuk tidak pernah dideklarasikan — browser diam-diam membuang',
+    'deklarasinya. Pakai token yang ADA (daftarnya di :root, styles/_core.css):',
+    '--success bukan --green, --info bukan --blue, --danger bukan --err,',
+    '--warning bukan --orange, --card2 bukan --surface, --accent bukan --acc.',
+  ],
   'breakpoint-ambang': [
     'Pakai ambang yang sudah ada di styles/_media.css. Kalau memang butuh yang',
     'baru, pasangkan min/max dengan epsilon >= 0.02px.',
@@ -246,6 +287,9 @@ const SARAN = {
 if (naik.length) {
   console.error('\nGAGAL — utang CSS bertambah:');
   for (const [k, batas, kini] of naik) console.error(`  ${(LABEL[k] || k).trim()}: ${batas} -> ${kini}`);
+  if (naik.some(([k]) => k === 'var-tak-terdefinisi')) {
+    console.error('  token hantu: ' + Object.entries(HANTU).map(([n, c]) => `${n} (${c}x)`).join(', '));
+  }
   const terlihat = new Set();
   for (const [k] of naik) {
     for (const baris of (SARAN[k] || [])) {

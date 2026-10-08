@@ -42,7 +42,7 @@
 }
 
 .hr-kpi-val {
-  font-size: var(--fs-18);
+  font-size: 18px;
   font-weight: 800;
   color: var(--text);
   font-family: var(--mono);
@@ -269,7 +269,7 @@
 }
 
 .hr-pay-amount {
-  font-size: var(--fs-15);
+  font-size: 15px;
   font-weight: 800;
   color: var(--accent);
   white-space: nowrap;

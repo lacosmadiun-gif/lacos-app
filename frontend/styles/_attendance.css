@@ -52,7 +52,7 @@
 }
 
 .att-kpi-val {
-  font-size: var(--fs-20);
+  font-size: 20px;
   font-weight: 800;
   color: var(--text);
   font-family: var(--mono);
@@ -274,7 +274,7 @@
 .att-avatar {
   width: 32px;
   height: 32px;
-  border-radius: var(--r-full);
+  border-radius: 999px;
   background: var(--accent-dim);
   color: var(--accent);
   display: flex;
@@ -320,7 +320,7 @@
 .att-status-dot {
   width: 7px;
   height: 7px;
-  border-radius: var(--r-full);
+  border-radius: 999px;
   background: var(--text3);
   display: inline-block;
 }
@@ -424,7 +424,7 @@
   padding: var(--space-18);
   font-size: var(--fs-13);
   line-height: 1.6;
-  color: var(--text1);
+  color: var(--text);
 }
 
 .att-code-box {
