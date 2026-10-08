@@ -128,3 +128,29 @@ test('Quick replies: shortcut format and uniqueness are enforced by the database
     await db.close();
   }
 });
+
+test('Opportunity details: nullable columns, source whitelist, idempotent re-run',async()=>{
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE TABLE public.customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, telepon text, email text, created_at timestamptz DEFAULT now());
+      CREATE TABLE public.leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, whatsapp text NOT NULL, brief text, status text DEFAULT 'new', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      CREATE TABLE public.orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nomor_order text UNIQUE NOT NULL, customer_id uuid, customer_nama text, status text, order_type text, catatan text);
+      CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
+      CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
+    `);
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261007021037_crm_core.sql', import.meta.url), 'utf8'));
+    await db.exec("INSERT INTO public.crm_opportunities(phone_norm,title) VALUES ('6281800000001','Lama')");
+    const details = await readFile(new URL('../../supabase/migrations/20261008080000_crm_opportunity_details.sql', import.meta.url), 'utf8');
+    await db.exec(details);
+    const old = await db.query("SELECT source,lost_reason,expected_close_date FROM public.crm_opportunities WHERE title='Lama'");
+    assert.deepEqual(old.rows[0],{source:null,lost_reason:null,expected_close_date:null});
+    await db.exec("INSERT INTO public.crm_opportunities(phone_norm,title,source,expected_close_date) VALUES ('6281800000002','Baru','instagram','2026-11-01')");
+    await assert.rejects(db.exec("INSERT INTO public.crm_opportunities(phone_norm,title,source) VALUES ('6281800000003','X','koran')"),/check constraint/);
+    await db.exec(details); // a second apply must be a no-op, not an error
+  } finally {
+    await db.close();
+  }
+});

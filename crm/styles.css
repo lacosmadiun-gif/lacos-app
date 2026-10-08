@@ -152,6 +152,94 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .profile-row .wa-brief{margin-top:var(--space-6)}
 .profile-subhead{font-size:var(--fs-12);color:var(--text3);font-weight:600;margin:var(--space-12) 0 var(--space-2)}
 .profile-list .wa-note{width:100%;margin:var(--space-4) 0}
+.nav-item{display:inline-flex;align-items:center;gap:var(--space-6)}
+.nav-badge{min-width:18px;height:18px;padding:0 var(--space-4);border-radius:999px;background:var(--accent-grad);color:#fff;font-size:var(--fs-10-5);font-weight:700;display:inline-grid;place-items:center;line-height:1}
+.empty-cta{margin-top:var(--space-12)}
+/* Follow-up */
+.task-list{display:grid}
+.task-list.compact{gap:var(--space-2)}
+.task-row{display:flex;align-items:flex-start;gap:var(--space-10);padding:var(--space-12) var(--space-14);border-bottom:1px solid var(--border)}
+.task-list.compact .task-row{padding:var(--space-8) 0}
+.task-row:last-child{border-bottom:0}
+.task-check{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:50%;border:2px solid var(--border2);background:transparent;color:transparent}
+.task-check:hover:not(:disabled){border-color:var(--success);color:var(--success)}
+.task-check.done{background:var(--success);border-color:var(--success);color:#fff}
+.task-check:disabled{cursor:not-allowed;opacity:.6}
+.task-main{flex:1;min-width:0;display:grid;gap:var(--space-4)}
+.task-main strong{font-size:var(--fs-12-5);overflow-wrap:anywhere}
+.task-row.done .task-main strong{color:var(--text3);text-decoration:line-through}
+.task-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4) var(--space-10);font-size:var(--fs-11)}
+.task-meta .link-button{font-size:var(--fs-11)}
+.task-desc{font-size:var(--fs-11-5);color:var(--text2);white-space:pre-wrap}
+.due-chip{display:inline-block;font-size:var(--fs-10-5);font-weight:600;border-radius:5px;padding:1px var(--space-6);color:var(--text2);background:var(--card2);white-space:nowrap}
+.due-chip.overdue{color:var(--danger-soft);background:var(--danger-dim)}
+.due-chip.today{color:var(--warning);background:var(--warning-dim)}
+.due-chip.done{color:var(--success);background:var(--success-dim)}
+.due-presets{flex-wrap:wrap;margin-top:var(--space-12)}
+/* Detail peluang */
+.pipeline-card .pipeline-title{display:block;font-size:var(--fs-12-5);font-weight:700;color:var(--text);text-align:left}
+.pipeline-chips{display:flex;flex-wrap:wrap;gap:var(--space-4);margin:var(--space-2) 0 var(--space-6)}
+.opp-facts{display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--space-6) var(--space-10);font-size:var(--fs-12-5);margin:var(--space-12) 0}
+.opp-facts dt{color:var(--text3)}
+.opp-facts dd{margin:0;overflow-wrap:anywhere}
+.opp-detail h4{font-size:var(--fs-12);color:var(--text3);margin:var(--space-16) 0 var(--space-6)}
+.timeline{list-style:none;margin:0;padding:0 0 0 var(--space-14);border-left:2px solid var(--border);display:grid;gap:var(--space-10)}
+.timeline li{position:relative;display:grid;gap:var(--space-2);font-size:var(--fs-12-5)}
+.timeline li::before{content:"";position:absolute;left:calc(-1 * var(--space-14) - 6px);top:5px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--border2)}
+.timeline small{color:var(--text3);font-size:var(--fs-11)}
+.profile-link{font-weight:700;color:var(--text);font-size:var(--fs-12-5)}
+/* Laporan. Warna seri divalidasi (dataviz validator) terhadap --card di kedua tema. */
+.reports{--viz-1:#3987e5;--viz-2:#d95926;display:grid;gap:var(--space-12);transition:opacity var(--dur-160)}
+body.light .reports,body.light .viz-tip{--viz-1:#2a78d6;--viz-2:#eb6834}
+.viz-tip{--viz-1:#3987e5;--viz-2:#d95926}
+.reports.refreshing{opacity:.55}
+.report-filters{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-8);margin-bottom:var(--space-12)}
+.stat-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-10)}
+.stat-tile{display:grid;gap:var(--space-4);align-content:start;padding:var(--space-14);background:var(--card);border:1px solid var(--border);border-radius:var(--r2)}
+.stat-label{font-size:var(--fs-11-5);color:var(--text2)}
+.stat-value{font-size:24px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
+.stat-detail{font-size:var(--fs-11);color:var(--text3)}
+.stat-tile.attention{border-color:color-mix(in srgb,var(--warning) 45%,var(--border))}
+.report-grid{display:grid;gap:var(--space-12);min-width:0}
+.report-card{padding:var(--space-14) var(--space-16);display:grid;gap:var(--space-12);align-content:start}
+.report-card-head{display:grid;gap:var(--space-2)}
+.report-card-head h3{font-size:var(--fs-14)}
+.hbars{display:grid;gap:var(--space-8)}
+.hbar-row{display:grid;grid-template-columns:minmax(80px,30%) minmax(0,1fr) auto;align-items:center;gap:var(--space-10);border-radius:var(--r-sm);outline-offset:2px}
+.hbar-row:hover .hbar-fill,.hbar-row:focus-visible .hbar-fill{filter:brightness(1.15)}
+.hbar-label{font-size:var(--fs-12);color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar-track{height:14px;position:relative}
+.hbar-fill{height:100%;min-width:2px;background:var(--viz-1);border-radius:0 4px 4px 0}
+.hbar-value{font-size:var(--fs-11-5);color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.viz-legend{display:flex;flex-wrap:wrap;gap:var(--space-14);font-size:var(--fs-11-5);color:var(--text2)}
+.viz-legend-item{display:inline-flex;align-items:center;gap:var(--space-6)}
+.viz-key{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+.viz-key.viz-1{background:var(--viz-1)}.viz-key.viz-2{background:var(--viz-2)}
+.trend{display:grid;gap:var(--space-10)}
+.trend-plot{position:relative;height:200px;padding-left:28px}
+.trend-grid{position:absolute;inset:0 0 22px 28px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.trend-gridline{position:relative;border-top:1px solid var(--border)}
+.trend-gridline span{position:absolute;right:calc(100% + 6px);top:-7px;font-size:var(--fs-10-5);color:var(--text3);font-variant-numeric:tabular-nums}
+.trend-cols{position:absolute;inset:0 0 0 28px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.trend-group{display:grid;grid-template-rows:minmax(0,1fr) 22px;justify-items:center;border-radius:var(--r-sm);outline-offset:-2px}
+.trend-group:hover,.trend-group:focus-visible{background:color-mix(in srgb,var(--text3) 8%,transparent)}
+.trend-bars{display:flex;align-items:flex-end;gap:2px;height:100%}
+.trend-bar{width:12px;min-height:0;border-radius:4px 4px 0 0}
+.trend-bar.viz-1{background:var(--viz-1)}.trend-bar.viz-2{background:var(--viz-2)}
+.trend-x{font-size:var(--fs-10-5);color:var(--text3);align-self:end;white-space:nowrap}
+/* Ponsel: label minggu selang-seling (yang terbaru tetap tampil); nilainya ada di tooltip & tabel. */
+.trend-group:nth-child(odd) .trend-x{visibility:hidden}
+.report-table td:first-child{white-space:nowrap}
+.table-scroll{overflow-x:auto}
+.report-table{width:100%;border-collapse:collapse;font-size:var(--fs-12)}
+.report-table th{text-align:left;font-weight:600;color:var(--text3);font-size:var(--fs-11);padding:var(--space-6) var(--space-8);border-bottom:1px solid var(--border);white-space:nowrap}
+.report-table td{padding:var(--space-8);border-bottom:1px solid var(--border);color:var(--text)}
+.report-table td.num,.report-table td:not(:first-child){font-variant-numeric:tabular-nums;white-space:nowrap}
+.report-table tr:last-child td{border-bottom:0}
+.viz-tip{position:fixed;z-index:var(--z-top);pointer-events:none;min-width:140px;max-width:260px;padding:var(--space-8) var(--space-10);background:var(--card2);border:1px solid var(--border2);border-radius:var(--r-sm);box-shadow:var(--shadow-lg);display:grid;gap:var(--space-4)}
+.viz-tip-row{display:flex;align-items:center;gap:var(--space-6);font-size:var(--fs-11-5);color:var(--text2)}
+.viz-tip-row strong{color:var(--text);font-size:var(--fs-12-5)}
+.viz-tip .viz-key{width:10px;height:3px;border-radius:2px}
 /* ── Inbox gaya WhatsApp. Tata letak & interaksi meniru WhatsApp; warna, tipografi,
    radius, dan spasi tetap dari token ERP (tokens.css). Mobile-first. ── */
 .page-inbox{padding:0}
@@ -293,7 +381,7 @@ body.wa-fullscreen{overflow:hidden}
   .panel-head select{flex:0 0 145px;max-width:145px}
   .list{max-height:calc(100vh - 280px)}
   .two-column{grid-template-columns:1.2fr .8fr}
-  .pipeline-board{grid-template-columns:repeat(5,minmax(220px,1fr))}
+  .pipeline-board{grid-template-columns:repeat(5,minmax(190px,1fr))}
   .filter-bar{grid-template-columns:minmax(0,1fr) auto;align-items:center}
   .pipeline-toolbar{grid-template-columns:minmax(220px,420px) 200px 1fr;align-items:center}
   .pipeline-toolbar #pipeline-summary{justify-self:end}
@@ -301,6 +389,9 @@ body.wa-fullscreen{overflow:hidden}
   .profile-hero-text{justify-items:start}
   .profile-actions{justify-content:flex-end}
   .profile-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+  .stat-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .trend-group:nth-child(odd) .trend-x{visibility:visible}
+  .report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .page-inbox{padding:var(--space-16);max-width:none}
   .wa{height:calc(100dvh - var(--crm-topbar-h,82px) - 2 * var(--space-16));min-height:480px;grid-template-columns:minmax(300px,380px) minmax(0,1fr);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
   .wa-list{border-right:1px solid var(--border);min-height:0}
@@ -315,4 +406,7 @@ body.wa-fullscreen{overflow:hidden}
 @media(min-width:1280px){
   .wa.info-open{grid-template-columns:minmax(300px,360px) minmax(0,1fr) 340px}
   .wa.info-open .wa-info{position:static;width:auto;box-shadow:none}
+}
+@media(min-width:1280px){
+  .stat-row{grid-template-columns:repeat(6,minmax(0,1fr))}
 }

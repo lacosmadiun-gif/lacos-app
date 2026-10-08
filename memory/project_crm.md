@@ -10,6 +10,14 @@ Inbox meniru tata letak dan interaksi WhatsApp (daftar chat dengan pratinjau, ce
 
 Balasan cepat (`/pintasan` di composer, `{nama}` diganti nama depan) disimpan bersama di `crm_quick_replies` (migrasi `20261008070000`, belum diterapkan per 2026-10-08). Selama tabelnya belum ada, `GET /crm/quick-replies` membalas `available:false` dan UI menjelaskannya; penulisan membalas 503. Kelola butuh `crm:inbox_manage`. Pipeline bisa diseret antar tahap dengan mouse (`pointer:fine`); di layar sentuh pindah tahap lewat "Ubah". Seret ke Deal membuka dialog konversi, bukan PATCH. Profil kontak (`page-contact`) menggabungkan identitas ERP, peluang, order, dan percakapan; dibuka dari daftar Kontak, nama kontak di kartu Pipeline, dan panel info Inbox.
 
+Follow-up CRM adalah baris `staff_tasks` ERP dengan `entity_type` `crm_conversation` / `crm_opportunity` / `crm_lead` / `crm_customer`, jadi ikut tampil di Tasks ERP (label tipe mentah, tanpa sinkron Trello karena Trello hanya untuk `order`). Endpoint CRM `/crm/tasks` hanya membaca/mengubah tipe-tipe itu dan menolak task `order`. Badge menu Tugas = follow-up milik user yang terlambat + hari ini.
+
+Lead dari CRM (`POST /crm/leads`) ditulis ke `leads` ERP dengan nomor ter-normalisasi dan `marketing_opt_in=false`; nomor yang sudah ada sebagai pelanggan/lead ditolak 409.
+
+`/crm/health` melaporkan `features` (`inbox_reads`, `quick_replies`, `opportunity_details`) lewat probe 0-baris, sehingga UI menyembunyikan field yang migrasinya belum ada. Detail peluang (`expected_close_date`, `source`, `lost_reason`; migrasi `20261008080000`) baru mewajibkan alasan gagal setelah migrasinya diterapkan. Riwayat aktivitas peluang dibaca dari `crm_audit` (`entity_type='opportunity'`), termasuk follow-up yang dibuat untuk peluang itu.
+
+Laporan (`/crm/reports?days=`) menghitung "menang" dari audit `convert_to_order` dan "gagal" dari perubahan tahap ke `lost` di periode itu. Warna grafik (`--viz-1`/`--viz-2`) diambil dari palet referensi dataviz dan divalidasi terhadap `--card` di kedua tema, karena token badge ERP terlalu terang untuk grafik di tema gelap.
+
 UI menyembunyikan aksi yang pasti ditolak: tombol kirim (Inbox dan campaign) hanya muncul kalau `/crm/health` melaporkan channel selain `disconnected`, dan kontrol yang butuh izin kelola disembunyikan dari user tanpa izin itu. Peluang bisa diedit (judul, estimasi nilai, tahap selain Deal) lewat `PATCH /crm/opportunities/:id`; Deal tetap hanya lewat konversi. Template hanya bisa diedit selama `provider_status = not_submitted`, karena template yang sudah diajukan ke provider dibekukan.
 
 Kontak ditampilkan dari `customers` dan `leads` berdasarkan nomor ter-normalisasi, tanpa menyalin order. Nomor yang mengarah ke identitas ambigu ditandai dan tidak bisa dijadikan peluang sampai diperbaiki. Konversi peluang memakai RPC transaksi agar draft order ERP berhasil sebelum tahap berubah menjadi Deal. Tahap desain/produksi tetap di Timeline ERP.

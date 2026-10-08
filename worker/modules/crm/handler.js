@@ -32,6 +32,13 @@ export function mergeCrmContacts(customers = [], leads = [], consents = []) {
   })).sort((a,b) => a.name.localeCompare(b.name, 'id'));
 }
 
+const OPPORTUNITY_SOURCES = ['whatsapp','instagram','facebook','tiktok','google','website','referral','walk_in','repeat','other'];
+const TASK_ENTITIES = {
+  crm_opportunity:{ table:'crm_opportunities', fields:'id,title,phone_norm' },
+  crm_conversation:{ table:'crm_conversations', fields:'id,phone_norm' },
+  crm_lead:{ table:'leads', fields:'id,nama,whatsapp' },
+  crm_customer:{ table:'customers', fields:'id,nama,telepon' },
+};
 const OPPORTUNITY_SELECT = '*,customer:customers(nama),lead:leads(nama),erp_order:orders(nomor_order,status),owner:app_users!crm_opportunities_owner_id_fkey(nama)';
 
 export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider }) {
@@ -54,14 +61,41 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   const audit = (env, user, action, entityType, entityId, details = {}) => insert(env, 'crm_audit', {
     actor_id: user.userId, action, entity_type: entityType, entity_id: entityId || null, details,
   });
-  const allRows = async (env, table, fields) => {
+  const allRows = async (env, table, fields, filters = '') => {
     const rows = [];
     for (let offset = 0; offset < 20000; offset += 1000) {
-      const page = await api(env, `/${table}?select=${fields}&limit=1000&offset=${offset}`);
+      const page = await api(env, `/${table}?select=${fields}${filters}&limit=1000&offset=${offset}`);
       rows.push(...page);
       if (page.length < 1000) return rows;
     }
     throw new Error(`Data ${table} terlalu besar untuk pratinjau aman`);
+  };
+  // Which optional migrations are live. A probe is a 0-row read of a new object.
+  const probe = async (env, path) => { try { await api(env, path); return true; } catch { return false; } };
+  const features = async (env) => {
+    const [inbox_reads, quick_replies, opportunity_details] = await Promise.all([
+      probe(env,'/crm_conversation_reads?select=user_id&limit=1'),
+      probe(env,'/crm_quick_replies?select=id&limit=1'),
+      probe(env,'/crm_opportunities?select=expected_close_date,source,lost_reason&limit=1'),
+    ]);
+    return { inbox_reads, quick_replies, opportunity_details };
+  };
+  const detailsMissing = (e) => { const m = String(e?.message || ''); return /expected_close_date|lost_reason|'source'/.test(m) && /schema cache|does not exist/i.test(m); };
+  const canWork = (user) => can(user,'crm:inbox_manage') || can(user,'crm:pipeline_manage');
+  const isoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
+  // Optional opportunity details; only keys the client sent, so old databases keep working.
+  const opportunityDetails = (body) => {
+    const out = {};
+    if (body?.expected_close_date !== undefined) {
+      if (body.expected_close_date && !isoDate(body.expected_close_date)) return { error:'Target closing tidak valid' };
+      out.expected_close_date = body.expected_close_date || null;
+    }
+    if (body?.source !== undefined) {
+      if (body.source && !OPPORTUNITY_SOURCES.includes(body.source)) return { error:'Sumber tidak valid' };
+      out.source = body.source || null;
+    }
+    if (body?.lost_reason !== undefined) out.lost_reason = text(body.lost_reason,500) || null;
+    return { out };
   };
   const contacts = async (env) => {
     const [customers, leads, consents] = await Promise.all([
@@ -97,7 +131,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       user = { ...user, role:currentUser[0].roles.kind || currentUser[0].role, permissions:currentUser[0].roles.permissions };
       if (!can(user, 'crm:view')) return err('Akses CRM ditolak',403,origin);
       if (path === '/crm/health' && method === 'GET') {
-        const health = await provider.health();
+        const health = { ...(await provider.health()), features:await features(env) };
         if (user.role === 'admin' && can(user,'crm:campaign_approve'))
           health.pilot = { provider:'kirimi_qr', ready:kirimiPilotReady(env), recipient:kirimiPilotReady(env) ? env.CRM_KIRIMI_TEST_RECIPIENT : null };
         return ok(health, origin);
@@ -257,14 +291,22 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const contact = (await contacts(env)).find(c => c.phone_norm === phone);
         if (!contact) return err('Kontak ERP tidak ditemukan',422,origin);
         if (contact.ambiguous) return err('Kontak ambigu; perbaiki data pelanggan/lead sebelum membuat peluang',409,origin);
-        const rows = await insert(env,'crm_opportunities',{ phone_norm:phone, lead_id:contact.leads[0]?.id || null, customer_id:contact.customers[0]?.id || null, title, amount_estimate:Number(body?.amount_estimate)||0, owner_id:user.userId, created_by:user.userId });
+        const details = opportunityDetails(body);
+        if (details.error) return err(details.error,422,origin);
+        delete details.out.lost_reason;
+        let rows;
+        try { rows = await insert(env,'crm_opportunities',{ phone_norm:phone, lead_id:contact.leads[0]?.id || null, customer_id:contact.customers[0]?.id || null, title, amount_estimate:Number(body?.amount_estimate)||0, owner_id:user.userId, created_by:user.userId, ...details.out }); }
+        catch (e) { if (detailsMissing(e)) return err('Detail peluang belum tersedia: migrasi database belum diterapkan',503,origin); throw e; }
         await audit(env,user,'opportunity_created','opportunity',rows[0].id);
         return respond(rows[0],201,origin);
       }
-      const oppMatch = path.match(/^\/crm\/opportunities\/([0-9a-f-]+)(?:\/(convert))?$/i);
+      const oppMatch = path.match(/^\/crm\/opportunities\/([0-9a-f-]+)(?:\/(convert|activity))?$/i);
       if (oppMatch) {
         const [,id,sub] = oppMatch;
         if (!uuid(id)) return err('ID tidak valid',422,origin);
+        if (sub === 'activity' && method === 'GET') {
+          return ok(await api(env,`/crm_audit?entity_type=eq.opportunity&entity_id=eq.${id}&select=id,action,details,created_at,actor:app_users!crm_audit_actor_id_fkey(nama)&order=created_at.desc&limit=100`),origin);
+        }
         if (!can(user,'crm:pipeline_manage')) return err('Akses ditolak',403,origin);
         if (sub === 'convert' && method === 'POST') {
           try {
@@ -297,11 +339,21 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
             if (!Number.isFinite(amount) || amount < 0) return err('Estimasi nilai tidak valid',422,origin);
             update.amount_estimate = amount;
           }
+          const details = opportunityDetails(body);
+          if (details.error) return err(details.error,422,origin);
+          Object.assign(update, details.out);
           if (!Object.keys(update).length) return err('Tidak ada perubahan',422,origin);
           const current = await api(env,`/crm_opportunities?id=eq.${id}&limit=1`);
           if (!current.length) return err('Peluang tidak ditemukan',404,origin);
           if (current[0].order_id) return err('Peluang sudah menjadi order',409,origin);
-          const rows = await patch(env,'crm_opportunities',id,{ ...update,updated_at:new Date().toISOString() });
+          // With the details migration live, "Gagal" needs a reason and leaving it clears the reason.
+          if (update.stage && (await features(env)).opportunity_details) {
+            if (update.stage === 'lost' && !(update.lost_reason ?? current[0].lost_reason)) return err('Alasan gagal wajib diisi',422,origin);
+            if (update.stage !== 'lost') update.lost_reason = null;
+          }
+          let rows;
+          try { rows = await patch(env,'crm_opportunities',id,{ ...update,updated_at:new Date().toISOString() }); }
+          catch (e) { if (detailsMissing(e)) return err('Detail peluang belum tersedia: migrasi database belum diterapkan',503,origin); throw e; }
           await audit(env,user,update.stage && Object.keys(update).length === 1 ? 'opportunity_stage_changed' : 'opportunity_updated','opportunity',id,update);
           return ok(rows[0],origin);
         }
@@ -375,6 +427,160 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
             return ok({ deleted:true },origin);
           });
         }
+      }
+      // ── Follow-up: baris staff_tasks ERP dengan entity CRM ──────────────
+      if (path === '/crm/tasks' && method === 'GET') {
+        const scope = url.searchParams.get('scope'), status = url.searchParams.get('status') || 'open';
+        let q = `/staff_tasks?entity_type=in.(${Object.keys(TASK_ENTITIES).join(',')})&select=*,assignee:app_users!staff_tasks_assigned_user_id_fkey(nama)`;
+        q += status === 'done' ? '&status=eq.done&order=completed_at.desc.nullslast&limit=100' : '&status=neq.done&order=due_at.asc.nullslast,created_at.desc&limit=500';
+        if (scope === 'mine') q += `&assigned_user_id=eq.${user.userId}`;
+        const tasks = await api(env,q);
+        const byType = {};
+        tasks.forEach(t => (byType[t.entity_type] ||= new Set()).add(t.entity_id));
+        const lookup = {};
+        await Promise.all(Object.entries(byType).map(async ([type, ids]) => {
+          const meta = TASK_ENTITIES[type];
+          const rows = await api(env,`/${meta.table}?id=in.(${[...ids].filter(uuid).join(',')})&select=${meta.fields}`);
+          rows.forEach(r => { lookup[`${type}:${r.id}`] = r; });
+        }));
+        return ok(tasks.map(t => {
+          const r = lookup[`${t.entity_type}:${t.entity_id}`];
+          const phone = r ? (r.phone_norm || normalizeCrmPhone(r.whatsapp || r.telepon)) : null;
+          return { ...t, entity:r ? { type:t.entity_type, id:t.entity_id, phone_norm:phone, title:r.title || null, name:r.nama || null } : null };
+        }),origin);
+      }
+      if (path === '/crm/tasks' && method === 'POST') {
+        if (!canWork(user)) return err('Akses ditolak',403,origin);
+        const body = await read(request);
+        const meta = TASK_ENTITIES[body?.entity_type];
+        if (!meta || !uuid(body?.entity_id)) return err('Follow-up harus terkait chat, peluang, atau kontak',422,origin);
+        const title = text(body?.title,200);
+        if (!title) return err('Judul follow-up wajib diisi',422,origin);
+        if (body?.due_at && !Number.isFinite(Date.parse(body.due_at))) return err('Waktu follow-up tidak valid',422,origin);
+        const exists = await api(env,`/${meta.table}?id=eq.${body.entity_id}&select=id&limit=1`);
+        if (!exists.length) return err('Data terkait tidak ditemukan',404,origin);
+        const assignee = body?.assigned_user_id || user.userId;
+        if (!uuid(assignee)) return err('Penanggung jawab tidak valid',422,origin);
+        if (assignee !== user.userId) {
+          const u = await api(env,`/app_users?id=eq.${assignee}&select=id,active&limit=1`);
+          if (!u[0] || u[0].active === false) return err('Pengguna tidak aktif',422,origin);
+        }
+        const rows = await insert(env,'staff_tasks',{ entity_type:body.entity_type, entity_id:body.entity_id, title, description:text(body?.description,2000) || null,
+          assigned_user_id:assignee, priority:['low','normal','high'].includes(body?.priority) ? body.priority : 'normal', status:'todo', due_at:body?.due_at || null, created_by:user.userId });
+        await audit(env,user,'task_created',body.entity_type === 'crm_opportunity' ? 'opportunity' : 'task',body.entity_type === 'crm_opportunity' ? body.entity_id : rows[0].id,{ task_id:rows[0].id, title, due_at:body?.due_at || null });
+        return respond(rows[0],201,origin);
+      }
+      const taskMatch = path.match(/^\/crm\/tasks\/([0-9a-f-]+)$/i);
+      if (taskMatch && method === 'PATCH') {
+        if (!canWork(user)) return err('Akses ditolak',403,origin);
+        const id = taskMatch[1];
+        if (!uuid(id)) return err('ID tidak valid',422,origin);
+        const current = await api(env,`/staff_tasks?id=eq.${id}&limit=1`);
+        // ERP order tasks stay in the ERP: CRM only edits its own follow-ups.
+        if (!current.length || !TASK_ENTITIES[current[0].entity_type]) return err('Follow-up tidak ditemukan',404,origin);
+        const body = await read(request); const update = {};
+        if (body?.status !== undefined) {
+          if (!['todo','done'].includes(body.status)) return err('Status tidak valid',422,origin);
+          update.status = body.status; update.completed_at = body.status === 'done' ? new Date().toISOString() : null;
+        }
+        if (body?.title !== undefined) { update.title = text(body.title,200); if (!update.title) return err('Judul follow-up wajib diisi',422,origin); }
+        if (body?.description !== undefined) update.description = text(body.description,2000) || null;
+        if (body?.due_at !== undefined) {
+          if (body.due_at && !Number.isFinite(Date.parse(body.due_at))) return err('Waktu follow-up tidak valid',422,origin);
+          update.due_at = body.due_at || null;
+        }
+        if (body?.assigned_user_id !== undefined) {
+          if (!uuid(body.assigned_user_id)) return err('Penanggung jawab tidak valid',422,origin);
+          const u = await api(env,`/app_users?id=eq.${body.assigned_user_id}&select=id,active&limit=1`);
+          if (!u[0] || u[0].active === false) return err('Pengguna tidak aktif',422,origin);
+          update.assigned_user_id = body.assigned_user_id;
+        }
+        if (!Object.keys(update).length) return err('Tidak ada perubahan',422,origin);
+        const rows = await patch(env,'staff_tasks',id,{ ...update,updated_at:new Date().toISOString() });
+        const t = current[0];
+        if (update.status) await audit(env,user,update.status === 'done' ? 'task_done' : 'task_reopened',t.entity_type === 'crm_opportunity' ? 'opportunity' : 'task',t.entity_type === 'crm_opportunity' ? t.entity_id : id,{ task_id:id, title:t.title });
+        return ok(rows[0],origin);
+      }
+
+      // ── Lead baru dari CRM, langsung ke tabel leads ERP ──────────────────
+      if (path === '/crm/leads' && method === 'POST') {
+        if (!canWork(user)) return err('Akses ditolak',403,origin);
+        const body = await read(request);
+        const nama = text(body?.nama,120), phone = normalizeCrmPhone(body?.whatsapp);
+        if (!nama) return err('Nama wajib diisi',422,origin);
+        if (!phone) return err('Nomor WhatsApp tidak valid (contoh 0812xxxxxxx)',422,origin);
+        const existing = (await contacts(env)).find(c => c.phone_norm === phone);
+        if (existing) return err(`Nomor sudah terdaftar atas nama ${existing.name}`,409,origin);
+        // Consent is never implied by a CS entry; opt-in still comes from the customer's own form.
+        const rows = await insert(env,'leads',{ nama, whatsapp:phone, brief:text(body?.brief,2000) || null, catatan:text(body?.catatan,2000) || null, status:'new', marketing_opt_in:false });
+        await audit(env,user,'lead_created','lead',rows[0].id,{ phone });
+        return respond({ ...rows[0], contact_key:phone },201,origin);
+      }
+
+      // ── Laporan ──────────────────────────────────────────────────────────
+      if (path === '/crm/reports' && method === 'GET') {
+        const days = Math.min(Math.max(parseInt(url.searchParams.get('days'),10) || 30,7),365);
+        const now = Date.now(), since = new Date(now - days*864e5).toISOString();
+        const feat = await features(env);
+        const [opps, events, convs, tasks] = await Promise.all([
+          allRows(env,'crm_opportunities',`id,stage,amount_estimate,owner_id,created_at,updated_at,order_id${feat.opportunity_details?',source,lost_reason,expected_close_date':''},owner:app_users!crm_opportunities_owner_id_fkey(nama)`),
+          allRows(env,'crm_audit','action,entity_id,details,created_at',`&entity_type=eq.opportunity&created_at=gte.${since}&action=in.(convert_to_order,opportunity_stage_changed,opportunity_updated)&order=created_at.asc`),
+          feat.inbox_reads ? api(env,'/rpc/crm_inbox_list',{ method:'POST', body:JSON.stringify({ p_user:user.userId, p_limit:500 }) }) : api(env,'/crm_conversations?select=id,status,assignee_id&limit=500'),
+          api(env,`/staff_tasks?entity_type=in.(${Object.keys(TASK_ENTITIES).join(',')})&status=neq.done&select=id,due_at,assigned_user_id,assignee:app_users!staff_tasks_assigned_user_id_fkey(nama)&limit=1000`),
+        ]);
+        const amount = (o) => Number(o?.amount_estimate) || 0;
+        const byId = new Map(opps.map(o => [o.id,o]));
+        const won = new Map(), lost = new Map();
+        for (const e of events) {
+          if (e.action === 'convert_to_order') won.set(e.entity_id,e.created_at);
+          else if (e.details?.stage === 'lost') lost.set(e.entity_id,e.created_at);
+          else if (e.details?.stage) lost.delete(e.entity_id); // reopened within the period
+        }
+        for (const id of won.keys()) lost.delete(id);
+        const open = opps.filter(o => ['prospect','quote','negotiation'].includes(o.stage));
+        const stagesOut = ['prospect','quote','negotiation','deal','lost'].map(stage => {
+          const rows = opps.filter(o => o.stage === stage);
+          return { stage, count:rows.length, value:rows.reduce((s,o) => s + amount(o),0) };
+        });
+        const wonRows = [...won.keys()].map(id => byId.get(id)).filter(Boolean);
+        const lostRows = [...lost.keys()].map(id => byId.get(id)).filter(Boolean).filter(o => o.stage === 'lost');
+        const tally = (rows, key, fallback) => {
+          const m = new Map();
+          rows.forEach(o => { const k = o[key] || fallback; const cur = m.get(k) || { key:k, count:0, value:0 }; cur.count++; cur.value += amount(o); m.set(k,cur); });
+          return [...m.values()].sort((a,b) => b.count - a.count || b.value - a.value);
+        };
+        const owners = new Map();
+        const ownerRow = (o) => { const k = o.owner_id || 'none'; if (!owners.has(k)) owners.set(k,{ owner_id:o.owner_id || null, name:o.owner?.nama || (o.owner_id ? 'Pengguna lain' : 'Tanpa owner'), open:0, open_value:0, won:0, won_value:0, lost:0 }); return owners.get(k); };
+        open.forEach(o => { const r = ownerRow(o); r.open++; r.open_value += amount(o); });
+        wonRows.forEach(o => { const r = ownerRow(o); r.won++; r.won_value += amount(o); });
+        lostRows.forEach(o => { ownerRow(o).lost++; });
+        // Weekly trend, oldest first, 8 buckets ending this week (Monday start).
+        const monday = new Date(now); monday.setUTCHours(0,0,0,0); monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+        const weeks = Array.from({ length:8 },(_,i) => { const start = new Date(monday.getTime() - (7-i)*7*864e5); return { week_start:start.toISOString().slice(0,10), created:0, won:0, won_value:0 }; });
+        const bucket = (iso) => { const t = Date.parse(iso); for (let i = weeks.length - 1; i >= 0; i--) if (t >= Date.parse(`${weeks[i].week_start}T00:00:00Z`)) return t < Date.parse(`${weeks[i].week_start}T00:00:00Z`) + 7*864e5 ? weeks[i] : null; return null; };
+        opps.forEach(o => { const b = bucket(o.created_at); if (b) b.created++; });
+        const allWon = await api(env,`/crm_audit?entity_type=eq.opportunity&action=eq.convert_to_order&created_at=gte.${weeks[0].week_start}T00:00:00Z&select=entity_id,created_at&limit=1000`);
+        allWon.forEach(e => { const b = bucket(e.created_at); if (b) { b.won++; b.won_value += amount(byId.get(e.entity_id)); } });
+        const nowIso = new Date(now).toISOString();
+        const overdue = tasks.filter(t => t.due_at && t.due_at < nowIso);
+        const overdueBy = new Map(); overdue.forEach(t => { const k = t.assignee?.nama || 'Belum ditugaskan'; overdueBy.set(k,(overdueBy.get(k) || 0) + 1); });
+        const openConvs = convs.filter(c => c.status === 'open');
+        return ok({
+          days, since, generated_at:nowIso, features:feat,
+          pipeline:{ open_count:open.length, open_value:open.reduce((s,o) => s + amount(o),0), stages:stagesOut },
+          period:{
+            created:opps.filter(o => o.created_at >= since).length,
+            won:wonRows.length, won_value:wonRows.reduce((s,o) => s + amount(o),0),
+            lost:lostRows.length, win_rate:wonRows.length + lostRows.length ? wonRows.length / (wonRows.length + lostRows.length) : null,
+          },
+          lost_reasons:feat.opportunity_details ? tally(lostRows,'lost_reason','Tanpa alasan') : null,
+          sources:feat.opportunity_details ? tally(opps.filter(o => o.created_at >= since),'source','Belum diisi') : null,
+          owners:[...owners.values()].sort((a,b) => b.open_value + b.won_value - a.open_value - a.won_value),
+          weeks,
+          inbox:{ open:openConvs.length, unassigned:openConvs.filter(c => !c.assignee_id).length,
+            awaiting_reply:feat.inbox_reads ? openConvs.filter(c => c.last_direction === 'inbound').length : null },
+          tasks:{ open:tasks.length, overdue:overdue.length, overdue_by:[...overdueBy].map(([name,count]) => ({ name,count })).sort((a,b) => b.count - a.count) },
+        },origin);
       }
       const tmplMatch = path.match(/^\/crm\/templates\/([0-9a-f-]+)$/i);
       if (tmplMatch && method === 'PATCH') {

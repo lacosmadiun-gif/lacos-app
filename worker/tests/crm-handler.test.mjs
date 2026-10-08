@@ -303,3 +303,141 @@ test('quick reply delete removes one row and audits it',async()=>{
   assert.match(writes[0].path,new RegExp(`id=eq\\.${QR_ID}`));
   assert.ok(writes.some(w=>w.path==='/crm_audit'));
 });
+
+const TASK_ID='88888888-8888-4888-8888-888888888888';
+const LEAD_ID='99999999-9999-4999-8999-999999999999';
+const worker={permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage'],kind:'cs'};
+
+test('health reports which optional migrations are live',async()=>{
+  const sbFetch=async(_env,path)=>path.startsWith('/app_users?')
+    ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view']}}]}
+    : path.startsWith('/crm_quick_replies') ? {ok:false,data:{message:"Could not find the table 'public.crm_quick_replies' in the schema cache"}} : {ok:true,data:[]};
+  const result=await createCrmHandler({sbFetch,...helpers})(request('/crm/health'),{},'',user());
+  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true});
+  assert.equal(result.body.channel,'disconnected');
+});
+
+test('follow-up list only reads CRM entity types and attaches contact info',async()=>{
+  let listPath='';
+  const {handler}=setup(path=>{
+    if(path.startsWith('/staff_tasks?')){ listPath=path; return [{id:TASK_ID,entity_type:'crm_lead',entity_id:LEAD_ID,title:'Telepon balik',status:'todo'}]; }
+    if(path.startsWith('/leads?')) return [{id:LEAD_ID,nama:'Budi',whatsapp:'0812-3456-7002'}];
+    return [];
+  });
+  const result=await handler(request('/crm/tasks?scope=mine'),{},'',user());
+  assert.equal(result.status,200);
+  assert.match(listPath,/entity_type=in\.\(crm_opportunity,crm_conversation,crm_lead,crm_customer\)/);
+  assert.match(listPath,new RegExp(`assigned_user_id=eq\\.${USER_ID}`));
+  assert.deepEqual(result.body[0].entity,{type:'crm_lead',id:LEAD_ID,phone_norm:'6281234567002',title:null,name:'Budi'});
+});
+
+test('follow-up create validates entity and defaults the assignee to the creator',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/crm_opportunities?')||path.startsWith('/staff_tasks')?[{id:CAMPAIGN_ID}]:[],worker);
+  const bad=await handler(request('/crm/tasks','POST',{entity_type:'order',entity_id:CAMPAIGN_ID,title:'x'}),{},'',user());
+  assert.equal(bad.status,422);
+  const ok1=await handler(request('/crm/tasks','POST',{entity_type:'crm_opportunity',entity_id:CAMPAIGN_ID,title:'Kirim penawaran',due_at:'2026-10-09T02:00:00.000Z'}),{},'',user());
+  assert.equal(ok1.status,201);
+  const body=JSON.parse(writes.find(w=>w.path==='/staff_tasks').options.body);
+  assert.equal(body.assigned_user_id,USER_ID);
+  assert.equal(body.status,'todo');
+  const auditRow=JSON.parse(writes.find(w=>w.path==='/crm_audit').options.body);
+  assert.equal(auditRow.entity_type,'opportunity','follow-up shows on the opportunity timeline');
+  const viewer=setup(()=>[]);
+  const denied=await viewer.handler(request('/crm/tasks','POST',{entity_type:'crm_opportunity',entity_id:CAMPAIGN_ID,title:'x'}),{},'',user());
+  assert.equal(denied.status,403);
+});
+
+test('CRM cannot edit ERP order tasks through the follow-up endpoint',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/staff_tasks?')?[{id:TASK_ID,entity_type:'order',entity_id:CAMPAIGN_ID}]:[],worker);
+  const result=await handler(request(`/crm/tasks/${TASK_ID}`,'PATCH',{status:'done'}),{},'',user());
+  assert.equal(result.status,404);
+  assert.equal(writes.length,0);
+});
+
+test('completing a follow-up stamps completed_at',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/staff_tasks?')?[{id:TASK_ID,entity_type:'crm_conversation',entity_id:CONVERSATION_ID,title:'x'}]:[],worker);
+  const result=await handler(request(`/crm/tasks/${TASK_ID}`,'PATCH',{status:'done'}),{},'',user());
+  assert.equal(result.status,200);
+  const body=JSON.parse(writes.find(w=>w.path.startsWith('/staff_tasks?')).options.body);
+  assert.equal(body.status,'done');
+  assert.ok(body.completed_at);
+});
+
+test('lead from CRM: normalized number, no implied opt-in, duplicates rejected',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/leads')&&!path.includes('select=')?[{id:LEAD_ID}]:[],worker);
+  const created=await handler(request('/crm/leads','POST',{nama:'Rina',whatsapp:'0813-1111-2222',brief:'Neon box'}),{},'',user());
+  assert.equal(created.status,201);
+  const body=JSON.parse(writes.find(w=>w.path==='/leads').options.body);
+  assert.equal(body.whatsapp,'6281311112222');
+  assert.equal(body.marketing_opt_in,false);
+  assert.equal(created.body.contact_key,'6281311112222');
+  const dupe=setup(path=>path.startsWith('/customers?')?[{id:'c1',nama:'Toko Rina',telepon:'081311112222'}]:[],worker);
+  const r=await dupe.handler(request('/crm/leads','POST',{nama:'Rina',whatsapp:'081311112222'}),{},'',user());
+  assert.equal(r.status,409);
+  assert.match(r.body.error,/Toko Rina/);
+  const bad=await dupe.handler(request('/crm/leads','POST',{nama:'Rina',whatsapp:'123'}),{},'',user());
+  assert.equal(bad.status,422);
+});
+
+test('moving to Gagal needs a reason once the details migration is live',async()=>{
+  const opp={id:OPP_ID,stage:'negotiation',order_id:null,lost_reason:null};
+  const {handler,writes}=setup(path=>path.startsWith('/crm_opportunities?')?[opp]:[],worker);
+  const missing=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',{stage:'lost'}),{},'',user());
+  assert.equal(missing.status,422);
+  assert.equal(writes.length,0);
+  const ok1=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',{stage:'lost',lost_reason:'Harga terlalu mahal'}),{},'',user());
+  assert.equal(ok1.status,200);
+  const body=JSON.parse(writes.find(w=>w.path.startsWith('/crm_opportunities?')).options.body);
+  assert.equal(body.lost_reason,'Harga terlalu mahal');
+  const badSource=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',{source:'koran'}),{},'',user());
+  assert.equal(badSource.status,422);
+});
+
+test('details without the migration: stage still works, detail fields report 503',async()=>{
+  const sbFetch=async(_env,path,options={})=>{
+    if(path.startsWith('/app_users?')) return {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view','crm:pipeline_manage']}}]};
+    if(path.includes('expected_close_date')) return {ok:false,data:{message:'column crm_opportunities.expected_close_date does not exist'}};
+    if(options.method==='PATCH' && options.body.includes('source')) return {ok:false,data:{message:"Could not find the 'source' column of 'crm_opportunities' in the schema cache"}};
+    if(path.startsWith('/crm_opportunities?')) return {ok:true,data:[{id:OPP_ID,stage:'quote',order_id:null}]};
+    return {ok:true,data:[]};
+  };
+  const handler=createCrmHandler({sbFetch,...helpers});
+  const lost=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',{stage:'lost'}),{},'',user());
+  assert.equal(lost.status,200,'no reason required before the migration');
+  const src=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',{source:'instagram'}),{},'',user());
+  assert.equal(src.status,503);
+});
+
+test('reports: win rate from conversions vs losses in the period',async()=>{
+  const A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', C='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const recent=new Date(Date.now()-2*864e5).toISOString();
+  const {handler}=setup(path=>{
+    if(path.startsWith('/crm_opportunities?')) return path.includes('limit=1&')||path.endsWith('limit=1')?[]:[
+      {id:A,stage:'deal',amount_estimate:5000000,owner_id:USER_ID,owner:{nama:'Sari'},created_at:recent},
+      {id:B,stage:'lost',amount_estimate:2000000,owner_id:USER_ID,owner:{nama:'Sari'},created_at:recent,lost_reason:'Harga'},
+      {id:C,stage:'quote',amount_estimate:3000000,owner_id:null,created_at:recent},
+    ];
+    if(path.startsWith('/crm_audit?')&&path.includes('action=in.')) return [
+      {action:'convert_to_order',entity_id:A,details:{},created_at:recent},
+      {action:'opportunity_stage_changed',entity_id:B,details:{stage:'lost'},created_at:recent},
+    ];
+    if(path.startsWith('/crm_audit?')) return [{entity_id:A,created_at:recent}];
+    if(path==='/rpc/crm_inbox_list') return [{status:'open',assignee_id:null,last_direction:'inbound'},{status:'open',assignee_id:USER_ID,last_direction:'outbound'}];
+    if(path.startsWith('/staff_tasks?')) return [{id:TASK_ID,due_at:'2020-01-01T00:00:00Z',assignee:{nama:'Sari'}}];
+    return [];
+  });
+  const r=await handler(request('/crm/reports?days=30'),{},'',user());
+  assert.equal(r.status,200);
+  assert.equal(r.body.period.won,1);
+  assert.equal(r.body.period.won_value,5000000);
+  assert.equal(r.body.period.lost,1);
+  assert.equal(r.body.period.win_rate,0.5);
+  assert.equal(r.body.pipeline.open_count,1);
+  assert.equal(r.body.pipeline.open_value,3000000);
+  assert.deepEqual(r.body.lost_reasons,[{key:'Harga',count:1,value:2000000}]);
+  assert.equal(r.body.inbox.awaiting_reply,1);
+  assert.equal(r.body.inbox.unassigned,1);
+  assert.equal(r.body.tasks.overdue,1);
+  assert.equal(r.body.weeks.length,8);
+  assert.equal(r.body.weeks.at(-1).won,1);
+});

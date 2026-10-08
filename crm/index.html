@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/tokens.css?v=20261007-erp">
-  <link rel="stylesheet" href="/styles.css?v=20261008-qr">
-  <script src="/app.js?v=20261008-qr" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261008-crm">
+  <script src="/app.js?v=20261008-crm" defer></script>
 </head>
 <body>
   <script>try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.body.classList.add('light')}catch(e){}</script>
@@ -33,8 +33,10 @@
       <nav class="nav" aria-label="Navigasi utama">
         <button class="nav-item active" data-page="inbox" type="button">Inbox</button>
         <button class="nav-item" data-page="pipeline" type="button">Pipeline</button>
-        <button class="nav-item" data-page="campaign" type="button">Campaign</button>
+        <button class="nav-item" data-page="tasks" type="button">Tugas <span id="tasks-badge" class="nav-badge" hidden></span></button>
         <button class="nav-item" data-page="contacts" type="button">Kontak</button>
+        <button class="nav-item" data-page="campaign" type="button">Campaign</button>
+        <button class="nav-item" data-page="reports" type="button">Laporan</button>
       </nav>
       <div class="sidebar-bottom"><a href="https://app.lacosindonesia.com/" target="_blank" rel="noopener">Buka ERP</a><button id="logout" type="button">Keluar</button></div>
     </aside>
@@ -64,8 +66,16 @@
         <div class="two-column"><div class="panel"><div class="section-head"><h3>Campaign</h3></div><div id="campaign-list" class="list"></div></div><div class="panel"><div class="section-head"><h3>Template</h3></div><div id="template-list" class="list"></div></div></div>
       </section>
       <section id="page-contacts" class="page" hidden>
-        <div class="page-intro"><div><h2>Kontak ERP</h2><p>Pelanggan dan leads ditampilkan bersama berdasarkan nomor WhatsApp yang dinormalisasi. Data asal tidak digandakan.</p></div></div>
+        <div class="page-intro"><div><h2>Kontak ERP</h2><p>Pelanggan dan leads ditampilkan bersama berdasarkan nomor WhatsApp yang dinormalisasi. Data asal tidak digandakan.</p></div><button id="new-lead" class="btn btn-acc" type="button">Tambah lead</button></div>
         <div class="panel"><div class="panel-head"><input id="contact-search" type="search" placeholder="Cari nama atau nomor" aria-label="Cari kontak"></div><div class="filter-bar"><div id="contact-filters" class="chips" role="group" aria-label="Filter kontak"><button class="chip active" type="button" data-filter="all" aria-pressed="true">Semua</button><button class="chip" type="button" data-filter="opted_in" aria-pressed="false">Opt-in promosi</button><button class="chip" type="button" data-filter="review" aria-pressed="false">Perlu tinjau</button><button class="chip" type="button" data-filter="invalid" aria-pressed="false">Nomor belum valid</button></div><p id="contact-count" class="muted" aria-live="polite"></p></div><div id="contact-list" class="list"></div></div>
+      </section>
+      <section id="page-tasks" class="page" hidden>
+        <div class="page-intro"><div><h2>Follow-up</h2><p>Pengingat untuk chat, peluang, dan kontak. Tersimpan di Tasks ERP, jadi juga terlihat dari sana.</p></div><button id="new-task" class="btn btn-acc" type="button">Tambah follow-up</button></div>
+        <div class="panel"><div class="filter-bar"><div id="task-filters" class="chips" role="group" aria-label="Filter follow-up"><button class="chip" type="button" data-filter="overdue" aria-pressed="false">Terlambat</button><button class="chip active" type="button" data-filter="today" aria-pressed="true">Hari ini</button><button class="chip" type="button" data-filter="upcoming" aria-pressed="false">Mendatang</button><button class="chip" type="button" data-filter="nodue" aria-pressed="false">Tanpa tenggat</button><button class="chip" type="button" data-filter="done" aria-pressed="false">Selesai</button></div><select id="task-scope" aria-label="Tampilkan follow-up"><option value="mine">Milik saya</option><option value="all">Semua tim</option></select></div><div id="task-list" class="task-list"></div></div>
+      </section>
+      <section id="page-reports" class="page" hidden>
+        <div class="report-filters"><div id="report-range" class="chips" role="group" aria-label="Periode laporan"><button class="chip" type="button" data-days="7" aria-pressed="false">7 hari</button><button class="chip active" type="button" data-days="30" aria-pressed="true">30 hari</button><button class="chip" type="button" data-days="90" aria-pressed="false">90 hari</button></div><span id="report-updated" class="muted" aria-live="polite"></span></div>
+        <div id="reports" class="reports"></div>
       </section>
       <section id="page-contact" class="page" hidden>
         <div id="contact-page" class="profile"></div>

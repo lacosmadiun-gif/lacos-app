@@ -3,7 +3,7 @@
   const API = ['localhost','127.0.0.1'].includes(location.hostname) ? 'http://localhost:8787' : 'https://api.lacosindonesia.com';
   const $ = (id) => document.getElementById(id);
   const state = { user:null, health:null, page:'inbox', conversations:[], opportunities:[], campaigns:[], templates:[], contacts:[], users:[], selectedConversation:null, contactFilter:'all' };
-  const names = { inbox:'Inbox',pipeline:'Pipeline',campaign:'Campaign',contacts:'Kontak',contact:'Profil kontak' };
+  const names = { inbox:'Inbox',pipeline:'Pipeline',tasks:'Tugas',campaign:'Campaign',contacts:'Kontak',contact:'Profil kontak',reports:'Laporan' };
   const stages = { prospect:'Prospek',quote:'Penawaran',negotiation:'Negosiasi',deal:'Deal',lost:'Gagal' };
   const campaignStatuses = { draft:'Draft',pending_approval:'Menunggu persetujuan',approved:'Disetujui',scheduled:'Terjadwal',sending:'Mengirim',completed:'Selesai',cancelled:'Dibatalkan',blocked:'Terblokir' };
   const recipientStatuses = { pending:'Menunggu',queued:'Dalam antrean',sent:'Terkirim',delivered:'Diterima',read:'Dibaca',failed:'Gagal',skipped:'Dilewati' };
@@ -94,6 +94,8 @@
     if(page==='campaign') await loadCampaigns();
     if(page==='contacts') await loadContacts();
     if(page==='contact') { loading($('contact-page')); await renderContactPage(); }
+    if(page==='tasks') { loading($('task-list')); await loadTasks(); }
+    if(page==='reports') await loadReports();
   }
   document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>action(()=>loadPage(b.dataset.page))));
 
@@ -160,7 +162,7 @@
   let inboxPoll=null;
 
   async function loadInbox() {
-    const [conversations,users,contacts,quick]=await Promise.all([api('/crm/conversations'),api('/crm/users'),api('/crm/contacts'),api('/crm/quick-replies').catch(()=>({available:false,items:[]}))]);
+    const [conversations,users,contacts,quick]=await Promise.all([api('/crm/conversations'),api('/crm/users'),api('/crm/contacts'),api('/crm/quick-replies').catch(()=>({available:false,items:[]})),loadOpenTasks()]);
     state.conversations=conversations; state.users=users; state.contacts=contacts; state.quickReplies=quick; renderInbox(); startInboxPoll();
     if(!state.chat) $('conversation-detail').replaceChildren(chatPlaceholder());
   }
@@ -234,7 +236,8 @@
     const text=ce('span','wa-chat-who-text'); const owner=state.users.find(u=>u.id===conv.assignee_id)?.nama;
     text.append(ce('strong','',chatTitle()),ce('small','',[conv.phone_norm,conversationStatuses[conv.status]||conv.status,owner?`PJ: ${owner}`:null].filter(Boolean).join(' · ')));
     who.append(avatar(chatTitle(),conv.phone_norm),text); who.addEventListener('click',()=>toggleInfo());
-    head.append(who,iconButton('info','Info kontak',()=>toggleInfo(),state.infoOpen?'active':''));
+    if(canWork()) head.append(who,iconButton('clock','Tambah follow-up',()=>taskDialog({entity_type:'crm_conversation',entity_id:id,label:chatTitle()},async()=>renderInfo())),iconButton('info','Info kontak',()=>toggleInfo(),state.infoOpen?'active':''));
+    else head.append(who,iconButton('info','Info kontak',()=>toggleInfo(),state.infoOpen?'active':''));
     const thread=ce('div','wa-thread'); thread.id='wa-thread'; thread.setAttribute('role','log'); thread.setAttribute('aria-label',`Percakapan dengan ${chatTitle()}`);
     thread.append(threadItems(data));
     pane.replaceChildren(head,thread,composerBar(id));
@@ -413,7 +416,11 @@
     const head=ce('header','wa-info-head'); head.append(iconButton('close','Tutup info kontak',()=>toggleInfo(false)),ce('strong','','Info kontak'));
     const body=ce('div','wa-info-body');
     const hero=ce('div','wa-info-hero'); hero.append(avatar(chatTitle(),conv.phone_norm,'xl'),ce('h3','',chatTitle()),ce('p','muted',conv.phone_norm));
-    const profile=ce('button','link-button','Lihat profil kontak'); profile.type='button'; profile.addEventListener('click',()=>action(()=>openContactPage(contact?.contact_key||conv.phone_norm))); hero.append(profile);
+    if(contact) { const profile=ce('button','link-button','Lihat profil kontak'); profile.type='button'; profile.addEventListener('click',()=>action(()=>openContactPage(contact.contact_key))); hero.append(profile); }
+    else {
+      hero.append(ce('p','warning','Nomor ini belum tercatat di ERP.'));
+      if(canWork()) hero.append(button('Simpan sebagai lead',()=>leadDialog({whatsapp:conv.phone_norm},async()=>{ state.chat.contact=await api(`/crm/contacts/${conv.phone_norm}`).catch(()=>null); renderInbox(); renderChat(); renderInfo(); }),'primary'));
+    }
     if(contact) hero.append(ce('span',`badge ${contact.marketing_consent==='opted_in'?'ok':'neutral'}`,consentLabels[contact.marketing_consent]||contact.marketing_consent));
     body.append(hero);
 
@@ -430,6 +437,13 @@
     }
     body.append(infoSection('Penanganan',handling));
 
+    const followups=ce('div','task-list compact');
+    const convTasks=(state.openTasks||[]).filter(t=>t.entity_type==='crm_conversation'&&t.entity_id===id);
+    convTasks.forEach(t=>followups.append(taskRow(t,async()=>renderInfo(),{hideEntity:true})));
+    if(!convTasks.length) followups.append(ce('span','muted','Belum ada follow-up'));
+    const followSection=infoSection('Follow-up',followups);
+    if(canWork()) followSection.append(button('Tambah follow-up',()=>taskDialog({entity_type:'crm_conversation',entity_id:id,label:chatTitle()},async()=>renderInfo())));
+    body.append(followSection);
     const labels=ce('div','wa-row-labels'); (conv.labels||[]).forEach(l=>labels.append(ce('span','wa-label',l)));
     if(!conv.labels?.length) labels.append(ce('span','muted','Belum ada label'));
     const labelSection=infoSection('Label',labels); if(manage) labelSection.append(button('Ubah label',()=>labelDialog(id,conv.labels||[])));
@@ -478,7 +492,8 @@
   });
 
   async function loadPipeline() {
-    state.opportunities=await api('/crm/opportunities');
+    const [opps]=await Promise.all([api('/crm/opportunities'),loadOpenTasks()]);
+    state.opportunities=opps;
     const owners=new Map(state.opportunities.filter(o=>o.owner_id).map(o=>[o.owner_id,o.owner?.nama||'Pengguna lain']));
     const select=$('pipeline-owner'), current=select.value||'all';
     select.replaceChildren(...[['all','Semua owner'],['mine','Milik saya'],['none','Tanpa owner'],...[...owners].filter(([id])=>id!==state.user.id).sort((a,b)=>a[1].localeCompare(b[1],'id'))].map(([v,t])=>{ const o=ce('option','',t); o.value=v; return o; }));
@@ -498,14 +513,37 @@
   // Seret kartu antar tahap (mouse). Di layar sentuh, pindah tahap lewat "Ubah".
   const canDrag=()=>window.matchMedia?.('(pointer:fine)').matches;
   let dragId=null;
+  // Kolom detail peluang aktif setelah migrasi 20261008080000; sebelum itu field-nya disembunyikan.
+  const details=()=>Boolean(state.health?.features?.opportunity_details);
+  const sources={ whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',google:'Google',website:'Website',referral:'Rekomendasi',walk_in:'Datang langsung',repeat:'Pelanggan lama',other:'Lainnya' };
+  const lostReasons=['Harga terlalu mahal','Memilih kompetitor','Tidak ada respons','Waktu pengerjaan tidak cocok','Budget ditunda','Kebutuhan berubah'];
+  const today=()=>new Date().toISOString().slice(0,10);
   function dropAllowed(o,stage) { return o && o.stage!==stage && !o.order_id && !(stage==='deal' && o.stage==='lost'); }
   async function moveOpportunity(o,stage) {
     if(stage==='deal') return convertDialog(o);
+    if(stage==='lost' && details()) return lostReasonDialog(o);
     const before={stage:o.stage,updated_at:o.updated_at};
     o.stage=stage; o.updated_at=new Date().toISOString(); renderPipeline();
     try { await patch(`/crm/opportunities/${o.id}`,{stage}); notice(`“${o.title}” dipindah ke ${stages[stage]}`); }
     catch(e) { Object.assign(o,before); renderPipeline(); notice(e.message,true); }
   }
+  function lostReasonField(value='') {
+    const preset=lostReasons.includes(value)?value:(value?'__other':'');
+    const select=field('Alasan gagal','select',preset,[['','Pilih alasan'],...lostReasons.map(r=>[r,r]),['__other','Lainnya…']]);
+    const other=field('Tulis alasannya','text',preset==='__other'?value:''); other.wrap.hidden=preset!=='__other'; other.input.maxLength=500;
+    select.input.addEventListener('change',()=>{ other.wrap.hidden=select.input.value!=='__other'; if(!other.wrap.hidden) other.input.focus(); });
+    const wrap=ce('div'); wrap.append(select.wrap,other.wrap);
+    return { wrap, value:()=>select.input.value==='__other'?other.input.value.trim():select.input.value };
+  }
+  function lostReasonDialog(o,after=loadPipeline) {
+    const reason=lostReasonField(o.lost_reason||''); const box=ce('div');
+    box.append(ce('p','muted',`“${o.title}” akan dipindah ke Gagal. Alasannya dipakai di laporan untuk melihat kenapa peluang hilang.`),reason.wrap);
+    dialog('Tandai gagal',box,[button('Batal',closeDialog),button('Tandai gagal',()=>action(async()=>{
+      const lost_reason=reason.value(); if(!lost_reason) throw new Error('Pilih atau tulis alasan gagal');
+      await patch(`/crm/opportunities/${o.id}`,{stage:'lost',lost_reason}); closeDialog(); await after(); notice(`“${o.title}” ditandai gagal`);
+    }),'danger')]);
+  }
+  const opportunityTask=(o)=>(state.openTasks||[]).filter(t=>t.entity_type==='crm_opportunity'&&t.entity_id===o.id).sort((a,b)=>String(a.due_at||'9').localeCompare(String(b.due_at||'9')))[0];
   function renderPipeline() {
     const board=$('pipeline-board'); board.replaceChildren(); const manage=allowed('crm:pipeline_manage');
     const rows=pipelineRows();
@@ -525,9 +563,18 @@
           card.addEventListener('dragstart',e=>{ dragId=o.id; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',o.id); requestAnimationFrame(()=>card.classList.add('dragging')); board.classList.add('dragging'); });
           card.addEventListener('dragend',()=>{ dragId=null; card.classList.remove('dragging'); board.classList.remove('dragging'); board.querySelectorAll('.drop-target').forEach(c=>c.classList.remove('drop-target')); });
         }
+        const title=ce('button','pipeline-title link-button',o.title); title.type='button'; title.title='Detail peluang';
+        title.addEventListener('click',()=>action(()=>opportunityDetail(o)));
         const contactLink=ce('button','pipeline-contact link-button',`${o.customer?.nama||o.lead?.nama||'Kontak'} · ${o.phone_norm}`); contactLink.type='button'; contactLink.title='Buka profil kontak';
         contactLink.addEventListener('click',()=>action(()=>openContactPage(o.phone_norm)));
-        card.append(ce('strong','',o.title),contactLink,ce('p','pipeline-amount',rupiah(o.amount_estimate)));
+        card.append(title,contactLink,ce('p','pipeline-amount',rupiah(o.amount_estimate)));
+        const chips=ce('div','pipeline-chips');
+        if(o.source) chips.append(ce('span','wa-label',sources[o.source]||o.source));
+        if(o.expected_close_date && !['deal','lost'].includes(stage)) chips.append(ce('span',`due-chip ${o.expected_close_date<today()?'overdue':''}`.trim(),`Target ${new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short'}).format(new Date(`${o.expected_close_date}T00:00:00`))}`));
+        if(stage==='lost' && o.lost_reason) chips.append(ce('span','due-chip',o.lost_reason));
+        const next=opportunityTask(o);
+        if(next) { const d=dueInfo(next); chips.append(ce('span',`due-chip ${d.cls}`,`⏰ ${d.label}`)); }
+        if(chips.childElementCount) card.append(chips);
         card.append(ce('small','',`${o.owner?.nama?`Owner: ${o.owner.nama} · `:''}Diperbarui ${fmtDate(o.updated_at)}`));
         if(o.order_id) {
           card.append(ce('p','pipeline-order',`Order ${o.erp_order?.nomor_order||'ERP'}${o.erp_order?.status?` · ${orderStatus(o.erp_order.status)}`:''}`));
@@ -548,23 +595,309 @@
   let pipelineSearchTimer;
   $('pipeline-search').addEventListener('input',()=>{ clearTimeout(pipelineSearchTimer); pipelineSearchTimer=setTimeout(renderPipeline,150); });
   $('pipeline-owner').addEventListener('change',renderPipeline);
+  function detailFields(o={}) {
+    const source=field('Sumber','select',o.source||'',[['','Belum diisi'],...Object.entries(sources)]);
+    const close=field('Target closing','date',o.expected_close_date||'');
+    return { wraps:[source.wrap,close.wrap], values:()=>({ source:source.input.value||null, expected_close_date:close.input.value||null }) };
+  }
+  async function refreshOpportunityViews() {
+    if(state.page==='pipeline') await loadPipeline(); else if(state.page==='contact') await renderContactPage();
+  }
   function opportunityDialog(prefill=null) {
     const box=ce('div'); const search=field('Cari kontak ERP (nama atau nomor)','text',prefill?.phone||''); const select=field('Kontak','select','', [['','Pilih kontak']]); const title=field('Judul peluang'); const amount=field('Estimasi nilai (Rp)','number','0');
     title.input.placeholder='Mis. Neon box toko 2x1 m'; amount.input.min='0';
-    box.append(search.wrap,select.wrap,title.wrap,amount.wrap);
+    const extra=details()?detailFields(prefill?.source?{source:prefill.source}:{}):null;
+    box.append(search.wrap,select.wrap,title.wrap,amount.wrap,...(extra?.wraps||[]));
     let searchSeq=0, searchTimer;
     const runSearch=()=>action(async()=>{ const seq=++searchSeq,q=search.input.value.trim(); const rows=q ? await api(`/crm/contacts?search=${encodeURIComponent(q)}`) : state.contacts; if(seq!==searchSeq)return; select.input.replaceChildren(); const eligible=rows.filter(c=>c.phone_norm&&!c.ambiguous); const blank=ce('option','',rows.length&&!eligible.length?'Kontak ditemukan, nomor belum valid atau ambigu':'Pilih kontak'); blank.value=''; select.input.append(blank); eligible.slice(0,50).forEach(c=>{const o=ce('option','',`${c.name} · ${c.phone_norm}`);o.value=c.phone_norm;select.input.append(o);}); if(prefill && eligible.some(c=>c.phone_norm===prefill.phone)) select.input.value=prefill.phone; });
     search.input.addEventListener('input',()=>{ clearTimeout(searchTimer); searchTimer=setTimeout(runSearch,250); }); runSearch();
-    dialog('Buat peluang dari kontak ERP',box,[button('Batal',closeDialog),button('Buat peluang',()=>action(async()=>{ if(!select.input.value) throw new Error('Pilih kontak dulu'); await post('/crm/opportunities',{phone:select.input.value,title:title.input.value,amount_estimate:amount.input.value});closeDialog();if(state.page==='pipeline') await loadPipeline(); else if(state.page==='contact') await renderContactPage();notice('Peluang dibuat');}),'primary')]);
+    dialog('Buat peluang dari kontak ERP',box,[button('Batal',closeDialog),button('Buat peluang',()=>action(async()=>{ if(!select.input.value) throw new Error('Pilih kontak dulu'); await post('/crm/opportunities',{phone:select.input.value,title:title.input.value,amount_estimate:amount.input.value,...(extra?extra.values():{})});closeDialog();await refreshOpportunityViews();notice('Peluang dibuat');}),'primary')]);
   }
   $('new-opportunity').addEventListener('click',()=>action(async()=>{state.contacts=await api('/crm/contacts');opportunityDialog();}));
-  function editOpportunityDialog(o,after=loadPipeline) {
+  function editOpportunityDialog(o,after=refreshOpportunityViews) {
     const title=field('Judul peluang','text',o.title), amount=field('Estimasi nilai (Rp)','number',String(Number(o.amount_estimate)||0)), stage=field('Tahap','select',o.stage,Object.entries(stages).filter(([v])=>v!=='deal'));
     amount.input.min='0';
-    const box=ce('div'); box.append(title.wrap,amount.wrap,stage.wrap,ce('p','muted','Tahap Deal hanya lewat tombol "Jadi Order", supaya selalu ada draft order di ERP.'));
-    dialog('Ubah peluang',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/opportunities/${o.id}`,{title:title.input.value,amount_estimate:amount.input.value===''?0:amount.input.value,stage:stage.input.value});closeDialog();await after();notice('Peluang diperbarui');}),'primary')]);
+    const extra=details()?detailFields(o):null, reason=details()?lostReasonField(o.lost_reason||''):null;
+    if(reason){ reason.wrap.hidden=o.stage!=='lost'; stage.input.addEventListener('change',()=>{ reason.wrap.hidden=stage.input.value!=='lost'; }); }
+    const box=ce('div'); box.append(title.wrap,amount.wrap,stage.wrap,...(reason?[reason.wrap]:[]),...(extra?.wraps||[]),ce('p','muted','Tahap Deal hanya lewat tombol "Jadi Order", supaya selalu ada draft order di ERP.'));
+    dialog('Ubah peluang',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{
+      const payload={title:title.input.value,amount_estimate:amount.input.value===''?0:amount.input.value,stage:stage.input.value,...(extra?extra.values():{})};
+      if(reason && stage.input.value==='lost') { payload.lost_reason=reason.value(); if(!payload.lost_reason) throw new Error('Pilih atau tulis alasan gagal'); }
+      await patch(`/crm/opportunities/${o.id}`,payload);closeDialog();await after();notice('Peluang diperbarui');
+    }),'primary')]);
   }
-  function convertDialog(o) { const box=ce('div');box.append(ce('p','',`Buat draft order ERP dari peluang “${o.title}”? Tahap akan berubah ke Deal hanya jika order berhasil dibuat.`));dialog('Jadi Order',box,[button('Batal',closeDialog),button('Buat draft ERP',()=>action(async()=>{const result=await post(`/crm/opportunities/${o.id}/convert`);closeDialog();await loadPipeline();notice(result.nomor_order?`Draft order ${result.nomor_order} dibuat di ERP`:'Draft order dibuat di ERP. Cek menu Penjualan.');}),'primary')]); }
+  function convertDialog(o) { const box=ce('div');box.append(ce('p','',`Buat draft order ERP dari peluang “${o.title}”? Tahap akan berubah ke Deal hanya jika order berhasil dibuat.`));dialog('Jadi Order',box,[button('Batal',closeDialog),button('Buat draft ERP',()=>action(async()=>{const result=await post(`/crm/opportunities/${o.id}/convert`);closeDialog();await refreshOpportunityViews();notice(result.nomor_order?`Draft order ${result.nomor_order} dibuat di ERP`:'Draft order dibuat di ERP. Cek menu Penjualan.');}),'primary')]); }
+  function activityText(a) {
+    const d=a.details||{};
+    if(a.action==='opportunity_created') return 'Peluang dibuat';
+    if(a.action==='convert_to_order') return 'Dijadikan draft order ERP';
+    if(a.action==='opportunity_stage_changed') return `Tahap → ${stages[d.stage]||d.stage}`;
+    if(a.action==='task_created') return `Follow-up dibuat: ${d.title||''}${d.due_at?` (tenggat ${fmtDate(d.due_at)})`:''}`;
+    if(a.action==='task_done') return `Follow-up selesai: ${d.title||''}`;
+    if(a.action==='task_reopened') return `Follow-up dibuka lagi: ${d.title||''}`;
+    if(a.action==='opportunity_updated') {
+      const parts=[];
+      if(d.stage) parts.push(`tahap ${stages[d.stage]||d.stage}`);
+      if(d.title) parts.push(`judul “${d.title}”`);
+      if(d.amount_estimate!==undefined) parts.push(`nilai ${rupiah(d.amount_estimate)}`);
+      if(d.source!==undefined) parts.push(`sumber ${sources[d.source]||'dikosongkan'}`);
+      if(d.expected_close_date!==undefined) parts.push(`target ${d.expected_close_date||'dikosongkan'}`);
+      if(d.lost_reason) parts.push(`alasan gagal “${d.lost_reason}”`);
+      return parts.length?`Diubah: ${parts.join(', ')}`:'Diubah';
+    }
+    return a.action.replaceAll('_',' ');
+  }
+  async function opportunityDetail(o) {
+    const [activity]=await Promise.all([api(`/crm/opportunities/${o.id}/activity`).catch(()=>[]),loadOpenTasks()]);
+    const box=ce('div','opp-detail'); const dl=ce('dl','opp-facts');
+    const facts=[['Kontak',`${o.customer?.nama||o.lead?.nama||'Kontak'} · ${o.phone_norm}`],['Tahap',stages[o.stage]||o.stage],['Estimasi nilai',rupiah(o.amount_estimate)],['Owner',o.owner?.nama||'—']];
+    if(details()) facts.push(['Sumber',sources[o.source]||'Belum diisi'],['Target closing',o.expected_close_date||'—']);
+    if(o.lost_reason) facts.push(['Alasan gagal',o.lost_reason]);
+    if(o.order_id) facts.push(['Order ERP',`${o.erp_order?.nomor_order||'ERP'}${o.erp_order?.status?` · ${orderStatus(o.erp_order.status)}`:''}`]);
+    facts.forEach(([k,v])=>dl.append(ce('dt','',k),ce('dd','',v)));
+    box.append(dl);
+    const tasks=(state.openTasks||[]).filter(t=>t.entity_type==='crm_opportunity'&&t.entity_id===o.id);
+    box.append(ce('h4','',`Follow-up terbuka (${tasks.length})`));
+    const list=ce('div','task-list compact'); tasks.forEach(t=>list.append(taskRow(t,()=>{ closeDialog(); return opportunityDetail(o); },{hideEntity:true})));
+    if(!tasks.length) list.append(ce('p','muted','Belum ada follow-up.'));
+    box.append(list);
+    box.append(ce('h4','','Riwayat aktivitas'));
+    const timeline=ce('ol','timeline');
+    activity.forEach(a=>{ const li=ce('li'); li.append(ce('strong','',activityText(a)),ce('small','',`${a.actor?.nama||'Sistem'} · ${fmtDate(a.created_at)}`)); timeline.append(li); });
+    if(!activity.length) timeline.append(ce('li','muted','Belum ada aktivitas tercatat.'));
+    box.append(timeline);
+    const actions=[button('Tutup',closeDialog)];
+    if(canWork()) actions.unshift(button('Tambah follow-up',()=>taskDialog({entity_type:'crm_opportunity',entity_id:o.id,label:o.customer?.nama||o.lead?.nama||o.title},()=>opportunityDetail(o))));
+    if(!o.order_id && allowed('crm:pipeline_manage')) actions.unshift(button('Ubah',()=>editOpportunityDialog(o)));
+    dialog(o.title,box,actions);
+  }
+
+  // ── Follow-up & tugas (staff_tasks ERP dengan entity CRM) ──────────────────
+  const canWork=()=>allowed('crm:inbox_manage')||allowed('crm:pipeline_manage');
+  state.openTasks=[]; state.taskFilter='today'; state.taskScope='mine';
+  async function loadOpenTasks() {
+    state.openTasks=await api('/crm/tasks').catch(()=>state.openTasks||[]);
+    updateTaskBadge(); return state.openTasks;
+  }
+  function dueInfo(t) {
+    if(t.status==='done') return { cls:'done', label:`Selesai ${t.completed_at?fmtDate(t.completed_at):''}`.trim() };
+    if(!t.due_at) return { cls:'none', label:'Tanpa tenggat' };
+    const due=new Date(t.due_at), now=new Date();
+    if(due<now) return { cls:'overdue', label:`Terlambat · ${relativeDay(t.due_at)==='Hari ini'?clock(t.due_at):fmtDate(t.due_at)}` };
+    if(dayKey(due)===dayKey(now)) return { cls:'today', label:`Hari ini ${clock(t.due_at)}` };
+    const tomorrow=new Date(now); tomorrow.setDate(now.getDate()+1);
+    if(dayKey(due)===dayKey(tomorrow)) return { cls:'upcoming', label:`Besok ${clock(t.due_at)}` };
+    if(due-now<6*864e5) { const w=new Intl.DateTimeFormat('id-ID',{weekday:'long'}).format(due); return { cls:'upcoming', label:`${w[0].toUpperCase()}${w.slice(1)} ${clock(t.due_at)}` }; }
+    return { cls:'upcoming', label:fmtDate(t.due_at) };
+  }
+  const taskBucket=(t)=>{ const c=dueInfo(t).cls; return c==='none'?'nodue':c; };
+  function updateTaskBadge() {
+    const mine=(state.openTasks||[]).filter(t=>t.assigned_user_id===state.user?.id && ['overdue','today'].includes(dueInfo(t).cls)).length;
+    const badge=$('tasks-badge'); badge.textContent=mine>99?'99+':String(mine); badge.hidden=!mine;
+    badge.setAttribute('aria-label',`${mine} follow-up hari ini atau terlambat`);
+  }
+  const entityLabel={ crm_conversation:'Chat', crm_opportunity:'Peluang', crm_lead:'Lead', crm_customer:'Pelanggan' };
+  function taskTarget(t) { return t.entity?.phone_norm ? contactName(t.entity.phone_norm) || t.entity.name || t.entity.phone_norm : t.entity?.name || 'Kontak'; }
+  async function openTaskEntity(t) {
+    if(t.entity_type==='crm_conversation') { await loadPage('inbox'); return openConversation(t.entity_id); }
+    if(t.entity_type==='crm_opportunity') { const opps=await api('/crm/opportunities'); const o=opps.find(x=>x.id===t.entity_id); if(o) return opportunityDetail(o); throw new Error('Peluang tidak ditemukan'); }
+    if(t.entity?.phone_norm) return openContactPage(t.entity.phone_norm);
+    return openContactPage(`${t.entity_type==='crm_lead'?'lead':'customer'}-${t.entity_id}`);
+  }
+  function taskRow(t,after,{hideEntity=false}={}) {
+    const due=dueInfo(t), row=ce('div',`task-row ${due.cls}`);
+    const check=ce('button',`task-check${t.status==='done'?' done':''}`); check.type='button';
+    check.setAttribute('aria-label',t.status==='done'?`Buka lagi: ${t.title}`:`Tandai selesai: ${t.title}`); check.disabled=!canWork();
+    check.append(icon('check',14));
+    check.addEventListener('click',()=>action(async()=>{ check.disabled=true; await patch(`/crm/tasks/${t.id}`,{status:t.status==='done'?'todo':'done'}); notice(t.status==='done'?'Follow-up dibuka lagi':'Follow-up selesai'); await loadOpenTasks(); await after(); }));
+    const main=ce('div','task-main'); main.append(ce('strong','',t.title));
+    const meta=ce('div','task-meta');
+    meta.append(ce('span',`due-chip ${due.cls}`,due.label));
+    if(!hideEntity) { const target=ce('button','link-button',`${entityLabel[t.entity_type]||'Kontak'} · ${t.entity_type==='crm_opportunity'&&t.entity?.title?t.entity.title:taskTarget(t)}`); target.type='button'; target.addEventListener('click',()=>action(()=>openTaskEntity(t))); meta.append(target); }
+    meta.append(ce('span','muted',t.assignee?.nama?`PJ: ${t.assignee.nama}`:'Belum ditugaskan'));
+    main.append(meta); if(t.description) main.append(ce('p','task-desc',t.description));
+    row.append(check,main);
+    if(canWork() && t.status!=='done') row.append(button('Ubah',()=>taskDialog({entity_type:t.entity_type,entity_id:t.entity_id,label:taskTarget(t),task:t},after)));
+    return row;
+  }
+  function localInput(date) { const d=new Date(date); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+  function duePresets(input) {
+    const at=(days,h,m=0)=>{ const d=new Date(); d.setDate(d.getDate()+days); d.setHours(h,m,0,0); return d; };
+    const presets=[['1 jam lagi',()=>new Date(Date.now()+36e5)],['Sore ini 16.00',()=>at(0,16)],['Besok 09.00',()=>at(1,9)],['3 hari lagi',()=>at(3,9)],['Minggu depan',()=>at(7,9)]];
+    const row=ce('div','chips due-presets');
+    presets.forEach(([label,fn])=>{ const b=ce('button','chip',label); b.type='button'; b.addEventListener('click',()=>{ input.value=localInput(fn()); row.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c===b)); }); row.append(b); });
+    return row;
+  }
+  async function taskDialog({entity_type,entity_id,label,task=null},after=async()=>{}) {
+    if(!state.users?.length) state.users=await api('/crm/users').catch(()=>[]);
+    const title=field('Follow-up','text',task?.title||`Follow up ${label||''}`.trim()); title.input.maxLength=200;
+    const due=field('Tenggat','datetime-local',task?.due_at?localInput(task.due_at):localInput(new Date(Date.now()+864e5).setHours(9,0,0,0)));
+    const owner=field('Penanggung jawab','select',task?.assigned_user_id||state.user.id,state.users.map(u=>[u.id,u.id===state.user.id?`${u.nama} (saya)`:u.nama]));
+    if(task?.assigned_user_id && ![...owner.input.options].some(o=>o.value===task.assigned_user_id)) { const o=ce('option','',task.assignee?.nama||'Pengguna lain'); o.value=task.assigned_user_id; owner.input.append(o); owner.input.value=task.assigned_user_id; }
+    const note=field('Catatan (opsional)','textarea',task?.description||'');
+    const box=ce('div'); box.append(ce('p','muted',`Untuk: ${entityLabel[entity_type]||'Kontak'} · ${label||'—'}`),title.wrap,duePresets(due.input),due.wrap,owner.wrap,note.wrap);
+    dialog(task?'Ubah follow-up':'Tambah follow-up',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{
+      const payload={title:title.input.value,due_at:due.input.value?new Date(due.input.value).toISOString():null,assigned_user_id:owner.input.value,description:note.input.value};
+      if(task) await patch(`/crm/tasks/${task.id}`,payload); else await post('/crm/tasks',{entity_type,entity_id,...payload});
+      closeDialog(); await loadOpenTasks(); await after(); notice(task?'Follow-up diperbarui':'Follow-up dibuat');
+    }),'primary')]);
+  }
+  async function loadTasks() {
+    const scope=$('task-scope').value; state.taskScope=scope;
+    const [open,done]=await Promise.all([loadOpenTasks(),state.taskFilter==='done'?api(`/crm/tasks?status=done${scope==='mine'?'&scope=mine':''}`):Promise.resolve([])]);
+    if(!state.contacts?.length) state.contacts=await api('/crm/contacts').catch(()=>[]);
+    renderTasks(open,done);
+  }
+  function renderTasks(open,done) {
+    const scope=state.taskScope, mineOnly=(t)=>scope!=='mine'||t.assigned_user_id===state.user.id;
+    const rows=open.filter(mineOnly);
+    const counts={ overdue:0,today:0,upcoming:0,nodue:0 }; rows.forEach(t=>counts[taskBucket(t)]++);
+    document.querySelectorAll('#task-filters .chip').forEach(chip=>{
+      const f=chip.dataset.filter, active=f===state.taskFilter; chip.classList.toggle('active',active); chip.setAttribute('aria-pressed',String(active));
+      chip.textContent=`${chip.dataset.label}${counts[f]?` · ${counts[f]}`:''}`;
+    });
+    const list=$('task-list');
+    const shown=state.taskFilter==='done'?done:rows.filter(t=>taskBucket(t)===state.taskFilter);
+    if(!shown.length) return empty(list,{overdue:'Tidak ada yang terlambat',today:'Tidak ada follow-up hari ini',upcoming:'Belum ada follow-up mendatang',nodue:'Semua follow-up punya tenggat',done:'Belum ada yang selesai'}[state.taskFilter],'Tambah follow-up dari chat, peluang, profil kontak, atau tombol di atas.');
+    list.replaceChildren(...shown.map(t=>taskRow(t,loadTasks)));
+  }
+  document.querySelectorAll('#task-filters .chip').forEach(chip=>{ chip.dataset.label=chip.textContent; chip.addEventListener('click',()=>action(async()=>{ state.taskFilter=chip.dataset.filter; await loadTasks(); })); });
+  $('task-scope').addEventListener('change',()=>action(loadTasks));
+  $('new-task').addEventListener('click',()=>action(async()=>{
+    if(!state.contacts?.length) state.contacts=await api('/crm/contacts');
+    const box=ce('div'); const search=field('Cari kontak (nama atau nomor)'); const select=field('Kontak','select','',[['','Pilih kontak']]);
+    const fill=()=>{ const q=search.input.value.trim().toLowerCase(); select.input.replaceChildren(ce('option','','Pilih kontak')); select.input.firstChild.value='';
+      state.contacts.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone_norm?.includes(q)).slice(0,50).forEach(c=>{ const o=ce('option','',`${c.name}${c.phone_norm?` · ${c.phone_norm}`:''}`); o.value=c.contact_key; select.input.append(o); }); };
+    search.input.addEventListener('input',fill); fill(); box.append(search.wrap,select.wrap);
+    dialog('Follow-up untuk siapa?',box,[button('Batal',closeDialog),button('Lanjut',()=>{
+      const c=state.contacts.find(x=>x.contact_key===select.input.value); if(!c) return notice('Pilih kontak dulu',true);
+      const entity=c.customers[0]?{entity_type:'crm_customer',entity_id:c.customers[0].id}:{entity_type:'crm_lead',entity_id:c.leads[0].id};
+      return taskDialog({...entity,label:c.name},loadTasks);
+    },'primary')]);
+  }));
+
+  // ── Lead baru dari CRM ─────────────────────────────────────────────────────
+  function leadDialog(prefill={},after=null) {
+    const nama=field('Nama','text',prefill.nama||''), wa=field('Nomor WhatsApp','tel',prefill.whatsapp||''), brief=field('Kebutuhan (opsional)','textarea',''), note=field('Catatan internal (opsional)','textarea','');
+    nama.input.maxLength=120; wa.input.placeholder='0812xxxxxxx'; brief.input.placeholder='Mis. neon box 2x1 m untuk toko';
+    const box=ce('div'); box.append(nama.wrap,wa.wrap,brief.wrap,note.wrap,ce('p','muted','Lead dari CRM tidak otomatis setuju menerima promosi. Izin promosi tetap dicatat dari formulir pelanggan.'));
+    dialog('Tambah lead',box,[button('Batal',closeDialog),button('Simpan lead',()=>action(async()=>{
+      const lead=await post('/crm/leads',{nama:nama.input.value,whatsapp:wa.input.value,brief:brief.input.value,catatan:note.input.value});
+      closeDialog(); notice(`Lead ${lead.nama} tersimpan di ERP`);
+      state.contacts=await api('/crm/contacts').catch(()=>state.contacts);
+      if(after) await after(lead); else await openContactPage(lead.contact_key);
+    }),'primary')]);
+  }
+  $('new-lead').addEventListener('click',()=>leadDialog());
+
+  // ── Laporan ─────────────────────────────────────────────────────────────────
+  // Satu filter (periode) di atas semua kartu; grafik HTML/CSS dengan tooltip yang
+  // tidak menjadi satu-satunya jalan membaca angka (nilai tertulis atau ada tabel).
+  state.reportDays=30;
+  const rupiahShort=(v)=>{ const n=Number(v)||0, a=Math.abs(n);
+    if(a>=1e9) return `Rp ${(n/1e9).toLocaleString('id-ID',{maximumFractionDigits:1})} M`;
+    if(a>=1e6) return `Rp ${(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})} jt`;
+    if(a>=1e3) return `Rp ${(n/1e3).toLocaleString('id-ID',{maximumFractionDigits:0})} rb`;
+    return rupiah(n); };
+  const tip=ce('div','viz-tip'); tip.hidden=true; tip.setAttribute('role','tooltip'); document.body.append(tip);
+  function showTip(target,lines,event) {
+    tip.replaceChildren(...lines.map(([value,label,cls])=>{ const row=ce('div','viz-tip-row'); if(cls) row.append(ce('span',`viz-key ${cls}`)); row.append(ce('strong','',value),ce('span','',label)); return row; }));
+    tip.hidden=false;
+    const r=target.getBoundingClientRect(), x=event?.clientX ?? r.left+r.width/2, y=event?.clientY ?? r.top;
+    const w=tip.offsetWidth, h=tip.offsetHeight;
+    tip.style.left=`${Math.min(Math.max(8,x-w/2),innerWidth-w-8)}px`; tip.style.top=`${y-h-12<8?y+16:y-h-12}px`;
+  }
+  const hideTip=()=>{ tip.hidden=true; };
+  function hoverable(node,lines) {
+    node.tabIndex=0;
+    node.addEventListener('pointermove',e=>showTip(node,lines(),e)); node.addEventListener('pointerleave',hideTip);
+    node.addEventListener('focus',()=>showTip(node,lines())); node.addEventListener('blur',hideTip);
+  }
+  function reportCard(title,subtitle,...children) { const card=ce('section','panel report-card'); const head=ce('div','report-card-head'); head.append(ce('h3','',title)); if(subtitle) head.append(ce('p','muted',subtitle)); card.append(head,...children); return card; }
+  function statTile(label,value,detail,cls='') { const t=ce('div',`stat-tile ${cls}`.trim()); t.append(ce('span','stat-label',label),ce('strong','stat-value',value)); if(detail) t.append(ce('span','stat-detail',detail)); return t; }
+  function hbars(rows,{label,value,valueText,tipLines}) {
+    const max=Math.max(...rows.map(value),0)||1; const box=ce('div','hbars'); box.setAttribute('role','list');
+    rows.forEach(r=>{
+      const row=ce('div','hbar-row'); row.setAttribute('role','listitem');
+      const track=ce('div','hbar-track'); const fill=ce('div','hbar-fill'); fill.style.width=`${(value(r)/max)*100}%`; track.append(fill);
+      row.append(ce('span','hbar-label',label(r)),track,ce('span','hbar-value',valueText(r)));
+      row.setAttribute('aria-label',`${label(r)}: ${valueText(r)}`);
+      hoverable(row,()=>tipLines(r)); box.append(row);
+    });
+    return box;
+  }
+  function trendChart(weeks) {
+    const wrap=ce('div','trend');
+    const legend=ce('div','viz-legend'); [['viz-1','Peluang baru'],['viz-2','Menang (jadi order)']].forEach(([cls,label])=>{ const item=ce('span','viz-legend-item'); item.append(ce('span',`viz-key ${cls}`),ce('span','',label)); legend.append(item); });
+    const max=Math.max(1,...weeks.flatMap(w=>[w.created,w.won]));
+    const top=Math.max(2,Math.ceil(max/2)*2); // even, so the middle gridline is a whole number
+    const plot=ce('div','trend-plot');
+    const grid=ce('div','trend-grid'); [top,top/2,0].forEach(v=>{ const line=ce('div','trend-gridline'); line.append(ce('span','',v.toLocaleString('id-ID'))); grid.append(line); });
+    const cols=ce('div','trend-cols');
+    const weekLabel=(w)=>new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short'}).format(new Date(`${w.week_start}T00:00:00`));
+    weeks.forEach(w=>{
+      const g=ce('div','trend-group'); const bars=ce('div','trend-bars');
+      [['viz-1',w.created],['viz-2',w.won]].forEach(([cls,v])=>{ const b=ce('span',`trend-bar ${cls}`); b.style.height=`${(v/top)*100}%`; bars.append(b); });
+      g.append(bars,ce('span','trend-x',weekLabel(w)));
+      g.setAttribute('aria-label',`Minggu ${weekLabel(w)}: ${w.created} peluang baru, ${w.won} menang`);
+      hoverable(g,()=>[[`Minggu ${weekLabel(w)}`,''],[String(w.created),'peluang baru','viz-1'],[String(w.won),`menang${w.won?` · ${rupiahShort(w.won_value)}`:''}`,'viz-2']]);
+      cols.append(g);
+    });
+    plot.append(grid,cols);
+    const table=ce('table','report-table'); table.hidden=true;
+    const thead=ce('thead'); const hr=ce('tr'); ['Minggu mulai','Peluang baru','Menang','Nilai menang'].forEach(h=>hr.append(ce('th','',h))); thead.append(hr);
+    const tbody=ce('tbody'); weeks.forEach(w=>{ const tr=ce('tr'); [weekLabel(w),w.created,w.won,rupiah(w.won_value)].forEach(v=>tr.append(ce('td','',String(v)))); tbody.append(tr); });
+    table.append(thead,tbody);
+    const toggle=ce('button','link-button','Tampilkan tabel'); toggle.type='button';
+    toggle.addEventListener('click',()=>{ table.hidden=!table.hidden; plot.hidden=!table.hidden; toggle.textContent=table.hidden?'Tampilkan tabel':'Tampilkan grafik'; });
+    wrap.append(legend,plot,table,toggle);
+    return wrap;
+  }
+  function ownerTable(owners) {
+    if(!owners.length) return ce('p','muted','Belum ada peluang.');
+    const scroll=ce('div','table-scroll'); const table=ce('table','report-table');
+    const hr=ce('tr'); ['Owner','Terbuka','Nilai terbuka','Menang','Nilai menang','Gagal'].forEach(h=>hr.append(ce('th','',h)));
+    const thead=ce('thead'); thead.append(hr); const tbody=ce('tbody');
+    owners.forEach(o=>{ const tr=ce('tr'); [o.name,o.open,rupiahShort(o.open_value),o.won,rupiahShort(o.won_value),o.lost].forEach((v,i)=>tr.append(ce('td',i?'num':'',String(v)))); tbody.append(tr); });
+    table.append(thead,tbody); scroll.append(table); return scroll;
+  }
+  const migrationNote=(what)=>ce('p','muted',`${what} muncul setelah migrasi detail peluang (20261008080000) diterapkan.`);
+  async function loadReports() {
+    const root=$('reports'); root.classList.add('refreshing');
+    document.querySelectorAll('#report-range .chip').forEach(c=>{ const on=Number(c.dataset.days)===state.reportDays; c.classList.toggle('active',on); c.setAttribute('aria-pressed',String(on)); });
+    if(!root.childElementCount) loading(root);
+    try { state.report=await api(`/crm/reports?days=${state.reportDays}`); renderReports(); }
+    finally { root.classList.remove('refreshing'); }
+  }
+  document.querySelectorAll('#report-range .chip').forEach(c=>c.addEventListener('click',()=>{ state.reportDays=Number(c.dataset.days); action(loadReports); }));
+  function renderReports() {
+    const r=state.report, root=$('reports'); hideTip();
+    $('report-updated').textContent=`Diperbarui ${fmtDate(r.generated_at)}`;
+    const kpis=ce('div','stat-row');
+    kpis.append(
+      statTile('Pipeline terbuka',rupiahShort(r.pipeline.open_value),`${r.pipeline.open_count} peluang aktif`),
+      statTile(`Menang ${r.days} hari`,rupiahShort(r.period.won_value),`${r.period.won} jadi order`),
+      statTile('Win rate',r.period.win_rate===null?'—':`${Math.round(r.period.win_rate*100)}%`,`${r.period.won} menang · ${r.period.lost} gagal`),
+      statTile(`Peluang baru ${r.days} hari`,String(r.period.created),'dibuat di periode ini'),
+      statTile('Chat menunggu balasan',r.inbox.awaiting_reply===null?'—':String(r.inbox.awaiting_reply),`${r.inbox.open} terbuka · ${r.inbox.unassigned} tanpa PJ`,r.inbox.awaiting_reply?'attention':''),
+      statTile('Follow-up terlambat',String(r.tasks.overdue),`${r.tasks.open} follow-up terbuka`,r.tasks.overdue?'attention':''),
+    );
+    const stageCard=reportCard('Pipeline per tahap','Semua peluang saat ini, menurut nilai estimasi',
+      hbars(r.pipeline.stages,{ label:x=>stages[x.stage], value:x=>x.value, valueText:x=>`${rupiahShort(x.value)} · ${x.count}`, tipLines:x=>[[rupiah(x.value),stages[x.stage]],[String(x.count),'peluang']] }));
+    const trendCard=reportCard('Tren 8 minggu','Peluang baru dibandingkan peluang yang jadi order, per minggu',trendChart(r.weeks));
+    const lostCard=reportCard(`Alasan gagal · ${r.days} hari`,null,
+      r.lost_reasons===null?migrationNote('Alasan gagal'):r.lost_reasons.length?hbars(r.lost_reasons,{ label:x=>x.key, value:x=>x.count, valueText:x=>String(x.count), tipLines:x=>[[String(x.count),x.key],[rupiah(x.value),'nilai hilang']] }):ce('p','muted','Belum ada peluang gagal di periode ini.'));
+    const sourceCard=reportCard(`Sumber peluang baru · ${r.days} hari`,null,
+      r.sources===null?migrationNote('Sumber peluang'):r.sources.length?hbars(r.sources,{ label:x=>sources[x.key]||x.key, value:x=>x.count, valueText:x=>String(x.count), tipLines:x=>[[String(x.count),sources[x.key]||x.key],[rupiah(x.value),'nilai estimasi']] }):ce('p','muted','Belum ada peluang baru di periode ini.'));
+    const ownerCard=reportCard('Kinerja per owner',`Peluang terbuka saat ini; menang & gagal dalam ${r.days} hari`,ownerTable(r.owners));
+    const overdue=ce('div','profile-list');
+    if(!r.tasks.overdue_by.length) overdue.append(ce('p','muted','Tidak ada follow-up terlambat.'));
+    r.tasks.overdue_by.forEach(x=>{ const row=ce('div','profile-row'); const main=ce('div','row-main'); main.append(ce('strong','',x.name)); row.append(main,ce('span','due-chip overdue',`${x.count} terlambat`)); overdue.append(row); });
+    const overdueCard=reportCard('Follow-up terlambat per orang',null,overdue);
+    const grid=ce('div','report-grid');
+    grid.append(stageCard,trendCard,lostCard,sourceCard,ownerCard,overdueCard);
+    root.replaceChildren(kpis,grid);
+  }
 
   async function loadCampaigns() { const [campaigns,templates]=await Promise.all([api('/crm/campaigns'),api('/crm/templates')]); state.campaigns=campaigns;state.templates=templates;renderCampaigns(); }
   function renderCampaigns() {
@@ -639,7 +972,8 @@
     state.users=users;
     if(contactResult.e) {
       // Nomor bisa punya chat tanpa rekaman pelanggan/lead di ERP.
-      const box=ce('section','panel'); empty(box,'Kontak tidak ada di ERP',`${/^62\d+$/.test(key)?key:'Kontak ini'} belum tercatat sebagai pelanggan atau lead. Tambahkan di ERP supaya profilnya lengkap.`);
+      const box=ce('section','panel'); empty(box,'Kontak tidak ada di ERP',`${/^62\d+$/.test(key)?key:'Kontak ini'} belum tercatat sebagai pelanggan atau lead.`);
+      if(/^62\d+$/.test(key) && canWork()) { const cta=button('Simpan sebagai lead',()=>leadDialog({whatsapp:key}),'primary'); cta.classList.add('empty-cta'); box.firstChild.append(cta); }
       return root.replaceChildren(back,box);
     }
     c=contactResult.v;
@@ -673,9 +1007,10 @@
     if(!mine.length) oppList.append(ce('p','muted','Belum ada peluang untuk nomor ini.'));
     mine.forEach(o=>{
       const row=ce('div','profile-row'); const main=ce('div','row-main');
-      main.append(ce('strong','',o.title),ce('small','',`${rupiah(o.amount_estimate)} · diperbarui ${fmtDate(o.updated_at)}${o.erp_order?.nomor_order?` · Order ${o.erp_order.nomor_order}`:''}`));
+      const t=ce('button','link-button profile-link',o.title); t.type='button'; t.addEventListener('click',()=>action(()=>opportunityDetail(o)));
+      main.append(t,ce('small','',`${rupiah(o.amount_estimate)} · diperbarui ${fmtDate(o.updated_at)}${o.erp_order?.nomor_order?` · Order ${o.erp_order.nomor_order}`:''}`));
       row.append(main,ce('span',`badge ${stageBadge[o.stage]||'neutral'}`,stages[o.stage]||o.stage));
-      if(!o.order_id && allowed('crm:pipeline_manage')) row.append(button('Ubah',()=>editOpportunityDialog(o,renderContactPage)));
+      if(!o.order_id && allowed('crm:pipeline_manage')) row.append(button('Ubah',()=>editOpportunityDialog(o)));
       oppList.append(row);
     });
     // Order ERP
@@ -699,10 +1034,17 @@
       const notes=(thread?.notes||[]).slice(-3).reverse();
       if(notes.length){ chat.append(ce('h4','profile-subhead','Catatan internal terakhir')); notes.forEach(n=>{ const note=ce('div','wa-note'); note.append(ce('span','wa-note-head',`${n.author?.nama||'Tim'} · ${fmtDate(n.created_at)}`),ce('p','',n.body)); chat.append(note); }); }
     }
+    const contactTasks=(await loadOpenTasks()).filter(t=>(c.phone_norm&&t.entity?.phone_norm===c.phone_norm)||c.customers.some(x=>x.id===t.entity_id)||c.leads.some(x=>x.id===t.entity_id));
+    const taskList=ce('div','task-list compact');
+    contactTasks.forEach(t=>taskList.append(taskRow(t,renderContactPage)));
+    if(!contactTasks.length) taskList.append(ce('p','muted','Belum ada follow-up untuk kontak ini.'));
+    const followCard=profileCard(`Follow-up (${contactTasks.length})`,taskList);
+    const followEntity=conv?{entity_type:'crm_conversation',entity_id:conv.id}:c.customers[0]?{entity_type:'crm_customer',entity_id:c.customers[0].id}:c.leads[0]?{entity_type:'crm_lead',entity_id:c.leads[0].id}:null;
+    if(followEntity && canWork()) followCard.append(button('Tambah follow-up',()=>taskDialog({...followEntity,label:c.name},renderContactPage)));
     const grid=ce('div','profile-grid');
     const left=ce('div','profile-col'), right=ce('div','profile-col');
     left.append(profileCard(`Peluang (${mine.length})`,oppList),profileCard(`Order ERP (${c.orders.length})`,orderList));
-    right.append(profileCard('Percakapan WhatsApp',chat),profileCard('Identitas di ERP',ident));
+    right.append(followCard,profileCard('Percakapan WhatsApp',chat),profileCard('Identitas di ERP',ident));
     grid.append(left,right);
     root.replaceChildren(back,hero,...warnings,grid);
   }
@@ -718,6 +1060,8 @@
       $('channel-badge').textContent=health.channel==='disconnected'?'WhatsApp belum terhubung':'WhatsApp terhubung';
       $('pilot-send').hidden=!health.pilot?.ready;
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
+      $('new-lead').hidden=!canWork(); $('new-task').hidden=!canWork();
+      loadOpenTasks();
       $('new-template').hidden=!allowed('crm:campaign_manage');
       $('new-campaign').hidden=!allowed('crm:campaign_manage');
       await loadPage(state.page);
