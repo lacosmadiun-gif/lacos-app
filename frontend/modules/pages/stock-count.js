@@ -18,6 +18,7 @@
     formOpen: false,
     detail: null,
     blind: true,
+    rasio: null,
     mats: [],
     matPilih: new Set(),
     matAwal: new Set(),
@@ -69,17 +70,86 @@
       st.list = [];
     }
     if (st.view === 'list') render();
+    if (bisa('keuangan:see_laba')) loadRasio();
+  }
+
+  function hariBerikut(d) {
+    const t = new Date(`${String(d).slice(0, 10)}T00:00:00Z`);
+    t.setUTCDate(t.getUTCDate() + 1);
+    return t.toISOString().slice(0, 10);
+  }
+
+  // Saklar metode tinggal di sini, bukan di Pengaturan: syaratnya (opname
+  // terposting sebagai saldo awal persediaan) ada di halaman ini.
+  function rSaklar() {
+    if (!bisa('settings:manage')) return '';
+    if (st.metode?.method === 'periodic') {
+      return '<button class="btn btn-ghost btn-sm" onclick="opnSetMetode(\'perpetual\')">Kembali ke perpetual</button>';
+    }
+    const terakhir = st.list.filter(c => c.status === 'posted').map(c => String(c.period_end)).sort().pop();
+    if (!terakhir) return '<span class="opn-metode-hint">Untuk beralih ke metode periodik, posting opname pertama (transisi) dulu — hitungan itu menjadi saldo awal persediaan.</span>';
+    const since = hariBerikut(terakhir);
+    return `<button class="btn btn-acc btn-sm" onclick="opnSetMetode('periodic', '${since}')">Mulai metode periodik sejak ${tgl(since)}</button>`;
   }
 
   function rMetode() {
     const m = st.metode;
     if (m?.method === 'periodic') {
       return `<div class="opn-metode is-periodik"><span class="opn-metode-label">Metode HPP bahan</span>
-        <b>Periodik sejak ${tgl(m.since)}</b><span>HPP bahan dijurnal dari opname ini, bukan per order.</span></div>`;
+        <b>Periodik sejak ${tgl(m.since)}</b><span>HPP bahan dijurnal dari opname ini, bukan per order.</span>${rSaklar()}</div>`;
     }
     return `<div class="opn-metode"><span class="opn-metode-label">Metode HPP bahan</span>
       <b>Perpetual — HPP dijurnal per order dari resep</b>
-      <span>Opname tetap bisa dijalankan; selisihnya menyesuaikan persediaan.</span></div>`;
+      <span>Opname tetap bisa dijalankan; selisihnya menyesuaikan persediaan.</span>${rSaklar()}</div>`;
+  }
+
+  function opnSetMetode(method, since) {
+    const pesan = method === 'periodic'
+      ? `Mulai ${tgl(since)}, order selesai tidak lagi menjurnal HPP dari resep. HPP bahan dijurnal sebulan sekali dari opname. Pastikan akuntan sudah setuju.`
+      : 'Order selesai kembali menjurnal HPP dari resep. Jurnal opname yang sudah diposting tetap berlaku.';
+    showConfirm(method === 'periodic' ? 'Mulai metode periodik?' : 'Kembali ke perpetual?', pesan, async () => {
+      try {
+        const r = await api('PUT', '/finance/settings/hpp', method === 'periodic' ? { method, since } : { method });
+        st.metode = { method: r.method, since: r.since };
+        toast(method === 'periodic' ? `Metode periodik berlaku sejak ${tgl(since)}` : 'Kembali ke metode perpetual');
+        render();
+      } catch { /* api() sudah menampilkan pesannya */ }
+    }, method === 'periodic' ? 'Mulai' : 'Kembali');
+  }
+
+  async function loadRasio() {
+    const sampai = new Date();
+    const dari = new Date(sampai.getFullYear(), sampai.getMonth() - 5, 1);
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    try {
+      const r = await api('GET', `/finance/material-ratio?from=${iso(dari)}&to=${iso(sampai)}`);
+      st.rasio = Array.isArray(r?.bulan) ? r.bulan : [];
+    } catch {
+      st.rasio = null;
+    }
+    const el = document.getElementById('opn-rasio');
+    if (el) el.outerHTML = rRasio();
+  }
+
+  function rRasio() {
+    if (!bisa('keuangan:see_laba')) return '';
+    const rows = (st.rasio || []).filter(b => b.anggaran || b.aktual);
+    if (!rows.length) return '<div id="opn-rasio"></div>';
+    const bulanFmt = (b) => new Date(`${b}-01T00:00:00`).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+    return `<div class="opn-rasio" id="opn-rasio">
+      <div class="opn-sum-title">Bahan aktual vs resep kalkulator</div>
+      <div class="opn-sum-note">Rasio 1,25 = lapangan memakai bahan 25% lebih banyak dari hitungan kalkulator — margin harga jual sebenarnya lebih tipis. Hanya bulan yang sudah diopname.</div>
+      <div class="tw"><table>
+        <thead><tr><th>Bulan</th><th class="u-tr">HPP resep</th><th class="u-tr">Bahan aktual</th><th class="u-tr">Rasio</th><th class="u-tr">Subkon</th></tr></thead>
+        <tbody>${rows.map(b => `<tr>
+          <td>${bulanFmt(b.bulan)}</td>
+          <td class="u-tr">${idrK(b.anggaran)}</td>
+          <td class="u-tr">${b.opname ? idrK(b.aktual) : '—'}</td>
+          <td class="u-tr">${b.rasio === null ? '<span class="u-text3">belum diopname</span>' : String(b.rasio).replace('.', ',')}</td>
+          <td class="u-tr">${idrK(b.vendor)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
   }
 
   function rForm() {
@@ -123,7 +193,8 @@
         ${bolehBuat && !st.formOpen ? '<button class="btn btn-acc" onclick="opnToggleForm(true)">+ Opname baru</button>' : ''}
       </div>
       ${rForm()}
-      <div class="opn-list">${cards || '<div class="opn-empty">Belum ada opname. Tandai bahan utama dulu, lalu buat opname di akhir bulan.</div>'}</div>`;
+      <div class="opn-list">${cards || '<div class="opn-empty">Belum ada opname. Tandai bahan utama dulu, lalu buat opname di akhir bulan.</div>'}</div>
+      ${rRasio()}`;
   }
 
   function opnToggleForm(open) {
@@ -429,6 +500,7 @@
 
   globalScope.initOpname = initOpname;
   globalScope.opnToggleForm = opnToggleForm;
+  globalScope.opnSetMetode = opnSetMetode;
   globalScope.opnModeChange = opnModeChange;
   globalScope.opnCreate = opnCreate;
   globalScope.opnOpen = opnOpen;

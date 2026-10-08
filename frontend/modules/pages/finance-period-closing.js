@@ -11,17 +11,25 @@
             }
           }
 
-          function closePeriod(periodEnd) {
+          function closePeriod(periodEnd, tanpaOpname = false) {
             if (!periodEnd) { toast('Pilih tanggal akhir periode', 'error'); return; }
-            showConfirm('Tutup Periode', `Tutup periode hingga ${periodEnd}? Aksi ini tidak dapat dibatalkan.`, async () => {
+            const jalankan = async () => {
               try {
-                await api('POST', `/finance/close-period?period_end=${encodeURIComponent(periodEnd)}`, {});
+                await api('POST', `/finance/close-period?period_end=${encodeURIComponent(periodEnd)}${tanpaOpname ? '&tanpa_opname=1' : ''}`, {});
                 toast('Periode berhasil ditutup');
                 loadFinClosedPeriods().then(() => rFinPeriodClosing());
               } catch (e) {
+                // Metode HPP periodik: bulan tanpa opname terposting ditolak Worker.
+                // Menutup tanpa opname boleh, tapi harus keputusan sadar.
+                if (!tanpaOpname && /opname/i.test(e.message || '')) {
+                  showConfirm('Belum ada opname', `${e.message} Tutup tanpa opname?`, () => closePeriod(periodEnd, true), 'Tutup tanpa opname');
+                  return;
+                }
                 toast('Gagal tutup periode: ' + (e.message || e), 'error');
               }
-            }, 'Tutup');
+            };
+            if (tanpaOpname) { jalankan(); return; }
+            showConfirm('Tutup Periode', `Tutup periode hingga ${periodEnd}? Aksi ini tidak dapat dibatalkan.`, jalankan, 'Tutup');
           }
 
           function reopenPeriod(periodId) {

@@ -365,7 +365,7 @@
               }
               r = _xlsBaris(ws, r, ['', 'HASIL NETO SETELAH PENYESUAIAN', _xlsNum(d.hasilSetelahPenyesuaian)], right, 'total');
               r = _xlsBarisSpasi(ws, r, 8);
-              const note = _xlsGabung(ws, r++, 'Basis jurnal penjualan. Pembelian bahan baku tunai, biaya material, dan vendor digabung sebagai Bahan Baku dan Material. HPP dikecualikan. Stok tidak digunakan. Akun sumber tetap untuk audit.', { size: 9 }, 'left');
+              const note = _xlsGabung(ws, r++, (d.periodikSejak ? `Basis jurnal penjualan. Biaya bahan dari pembelian tunai sampai ${d.periodikSejak}, sesudahnya dari opname bulanan; biaya material dan vendor digabung sebagai Bahan Baku dan Material. HPP resep per order dikecualikan. Akun sumber tetap untuk audit.` : 'Basis jurnal penjualan. Pembelian bahan baku tunai, biaya material, dan vendor digabung sebagai Bahan Baku dan Material. HPP resep per order dikecualikan. Stok tidak digunakan. Akun sumber tetap untuk audit.'), { size: 9 }, 'left');
               note.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
               ws.getRow(r - 1).height = 42;
               _xlsTutup(ws, r, [18, 56, 23]);

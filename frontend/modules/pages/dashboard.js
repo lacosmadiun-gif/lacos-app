@@ -1314,7 +1314,11 @@
                 elLaba.textContent = idrK(laba);
                 elLaba.style.color = laba >= 0 ? 'var(--success-bright)' : 'var(--danger-soft)';
               }
-              if (elLabaSub) elLabaSub.textContent = 'penjualan - expenses; tanpa HPP';
+              if (elLabaSub) {
+                elLabaSub.textContent = plRes?.bulanTanpaOpname?.length
+                  ? 'penjualan - expenses; bahan menunggu opname'
+                  : plRes?.periodikSejak ? 'penjualan - expenses; bahan dari opname' : 'penjualan - expenses; tanpa HPP';
+              }
               if (elLabaBadge && laba !== 0) {
                 elLabaBadge.innerHTML = `<span class="kpi-badge" style="background:${laba>=0?'var(--success-dim)':'var(--danger-dim)'};color:${laba>=0?'var(--success-bright)':'var(--danger-soft)'}">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="${laba>=0?'18 15 12 9 6 15':'6 9 12 15 18 9'}"/></svg>

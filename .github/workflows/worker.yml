@@ -76,7 +76,8 @@ jobs:
         run: npm run test:crm
 
       # HPP: jasa tidak boleh ikut jadi HPP resep; jurnal HPP, laporan per order, dan
-      # potong stok membaca resep dengan cara sama; posting opname atomik.
+      # potong stok membaca resep dengan cara sama; posting opname atomik; laporan
+      # Penjualan & Expenses (dashboard) memakai biaya bahan yang benar per metode.
       - name: Tes HPP resep
         working-directory: worker
         run: npm run test:hpp

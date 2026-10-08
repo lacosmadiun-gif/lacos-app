@@ -6,8 +6,9 @@
 // File frontend/ disajikan dari disk lewat ctx.route di https://erp.test.
 // Memeriksa: gudang bisa menghitung tapi tidak melihat rupiah / tombol posting,
 // angka koma dibaca sebagai desimal, stok sistem tersembunyi sampai diminta,
-// keuangan melihat pratinjau jurnal dan memposting, pemilihan bahan utama,
-// tanpa scroll samping di 375 dan 1280 px, dua tema.
+// keuangan melihat pratinjau jurnal dan memposting, saklar metode HPP dan tabel
+// rasio bahan, pemilihan bahan utama, tanpa scroll samping di 375 dan 1280 px,
+// dua tema.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,6 +45,8 @@ function fixture() {
     lines: new Map(),   // material_id -> qty_fisik
     puts: [],
     matPuts: [],
+    metode: { method: 'perpetual', since: null },
+    metodePuts: [],
   };
 }
 
@@ -59,7 +62,7 @@ async function setupApi(ctx, user, fx) {
 
     if (p === '/auth/me') return json(user);
     if (p === '/stock-counts' && method === 'GET') {
-      return json({ metode: { method: 'perpetual', since: null }, opname: fx.counts.map(c => ({ ...c, baris: fx.ikut.size, dihitung: fx.lines.size })) });
+      return json({ metode: fx.metode, opname: fx.counts.map(c => ({ ...c, baris: fx.ikut.size, dihitung: fx.lines.size })) });
     }
     if (p === '/stock-counts' && method === 'POST') {
       const c = { id: SC, period_end: body.period_end, mode: body.mode, status: 'draft' };
@@ -101,6 +104,17 @@ async function setupApi(ctx, user, fx) {
     if (p === `/stock-counts/${SC}/post` && method === 'POST') {
       fx.counts[0].status = 'posted';
       return json({ selisih: 123 });
+    }
+    if (p === '/finance/material-ratio') {
+      return json({ bulan: [
+        { bulan: '2026-10', anggaran: 1000000, aktual: 1250000, vendor: 90000, order: 4, opname: true, rasio: 1.25 },
+        { bulan: '2026-11', anggaran: 500000, aktual: 0, vendor: 0, order: 2, opname: false, rasio: null },
+      ] });
+    }
+    if (p === '/finance/settings/hpp' && method === 'PUT') {
+      fx.metodePuts.push(body);
+      fx.metode = { method: body.method, since: body.since || null };
+      return json(fx.metode);
     }
     // Endpoint boot lain tidak relevan untuk halaman ini
     if (method === 'GET') return json(p === '/settings' ? {} : []);
@@ -227,7 +241,22 @@ try {
       check(await page.locator('.opn-qty').count() === 0, 'opname terposting tidak bisa diubah');
       check((await page.textContent('.opn-sum')).includes('JU-2026-10-0099'), 'nomor jurnal tampil');
       await shot(page, '4-terposting-1280');
+
+      // Saklar metode: tersedia setelah ada opname terposting (saldo awal persediaan)
+      await page.click('text=Kembali');
+      await page.waitForSelector('.opn-metode .btn-acc');
+      check((await page.textContent('.opn-metode .btn-acc')).includes('1 Nov 2026'), 'tombol mulai periodik = sehari sesudah opname terakhir');
+      await page.waitForSelector('.opn-rasio');
+      const rasio = await page.textContent('.opn-rasio');
+      check(rasio.includes('1,25') && rasio.includes('belum diopname'), 'tabel rasio: 1,25 untuk bulan diopname, "belum diopname" untuk yang belum');
+      await page.click('.opn-metode .btn-acc');
+      await page.click('#conf-ok-btn');
+      await page.waitForSelector('.opn-metode.is-periodik');
+      check(fx.metodePuts[0]?.method === 'periodic' && fx.metodePuts[0]?.since === '2026-11-01', 'saklar mengirim periodik sejak 2026-11-01');
+      check(await page.isVisible('text=Kembali ke perpetual'), 'saklar balik ke perpetual tersedia');
+      await shot(page, '5-metode-periodik-1280');
       fx.counts[0].status = 'draft';
+      fx.metode = { method: 'perpetual', since: null };
     }
     check(!errors.length, `tanpa error JS (${errors.join(' | ')})`);
     await ctx.close();

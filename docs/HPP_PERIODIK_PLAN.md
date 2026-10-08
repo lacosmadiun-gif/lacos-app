@@ -3,9 +3,26 @@
 > Disusun 2026-10-08 di branch `claude/focused-mayer-67mjmk`, HEAD `0ca4da2`. Riset kode
 > read-only + query BACA ke DB produksi (tidak ada yang ditulis). Nomor baris mengacu ke
 > kondisi saat itu — cek ulang sebelum mengedit.
-> **Status: RANCANGAN.** Butuh keputusan di §9 sebelum mulai.
-> B1 (lookup resep `mat_id`) **sudah diperbaiki** untuk order yang selesai sesudah rilis —
-> `worker/modules/bom-cost.js`. Jurnal Agt–Okt yang terlanjur memuat jasa belum dikoreksi (§7 langkah 0).
+> **Status (2026-10-08): F1–F3 SELESAI di branch, belum dirilis. F4 (transisi) menunggu keputusan §9.**
+> - B1 (lookup resep `mat_id`) diperbaiki — `worker/modules/bom-cost.js`. Jurnal Agt–Okt yang
+>   terlanjur memuat jasa belum dikoreksi (§7 langkah 0).
+> - B2 dipulihkan di migrasi `20261008160000_hpp_periodik_expand.sql`.
+> - Semua di belakang `settings.hpp_method='perpetual'`. Saklarnya ada di halaman Stok Opname
+>   (izin `settings:manage`) dan hanya bisa dinyalakan sehari sesudah opname terposting.
+> - Bergeser dari rancangan: saklar tidak di Pengaturan (syaratnya ada di halaman opname);
+>   rasio bahan tampil di halaman Stok Opname, bukan tab Laporan; anggaran belum dipecah per
+>   kategori; `pl-orders` belum diganti (§5.5) — masih hitung ulang dari resep.
+> - Laporan Penjualan & Expenses sekarang MENGHITUNG jurnal manual ke 5-1001 (belanja tunai
+>   cetak stiker/box/print UV; Sep 2026 Rp 698 rb) — dulu ikut terbuang bersama HPP resep.
+>
+> **Urutan rilis:** migrasi `20261008160000` → Worker → frontend. Worker baru tahan kalau
+> migrasinya belum ada (fitur opname gagal, sisanya jalan), tapi jangan dibalik.
+>
+> **Bug lain yang ketemu saat implementasi (belum diperbaiki):**
+> - Void penerimaan barang (GR) memasang `status='voided'`, padahal `goods_receipts_status_check`
+>   hanya mengizinkan draft/confirmed/partial/completed — void GR selalu gagal.
+> - B3: form "kerugian material" mengirim `stok_mutasi` bertipe `kerugian` yang ditolak
+>   `stok_mutasi_tipe_check`, setelah jurnal kas-nya terlanjur dibuat.
 
 ## 1. Ringkasan
 

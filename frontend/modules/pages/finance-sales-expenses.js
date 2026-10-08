@@ -5,9 +5,16 @@ function rFinSalesExpenses(d) {
   const row = (label, value, total = false) => `<tr><td class="${total ? 'u-fw700' : ''}">${esc(label)}</td><td class="u-tr ${total ? 'u-fw700' : ''}">${finRp(value)}</td></tr>`;
   const section = (label, group) => `<tr><th colspan="2" class="u-tl">${label}</th></tr>`
     + (d.akun || []).filter(a => a.kelompok === group).map(a => row(a.nama, a.nilai)).join('');
+  const basis = d.periodikSejak
+    ? `Basis jurnal penjualan; biaya bahan dari pembelian tunai sampai ${esc(d.periodikSejak)}, sesudahnya dari opname bulanan; HPP resep per order dikecualikan.`
+    : 'Basis jurnal penjualan; pembelian bahan baku tunai; HPP resep per order dikecualikan.';
+  // Metode periodik: biaya bahan baru masuk saat opname diposting.
+  const tunggu = (d.bulanTanpaOpname || []).length
+    ? `<p class="u-t11 u-danger u-mb12">Biaya bahan ${esc(d.bulanTanpaOpname.join(', '))} belum dihitung — menunggu opname. Hasil neto bulan itu masih terlalu tinggi.</p>`
+    : '';
   return `<section aria-label="Penjualan dan Expenses">
     <h3 class="u-t13 u-mb8">Penjualan &amp; Expenses</h3>
-    <p class="u-t11 u-text3 u-mb12">Basis jurnal penjualan; pembelian bahan baku tunai; HPP dikecualikan.</p>
+    <p class="u-t11 u-text3 u-mb12">${basis}</p>${tunggu}
     <div class="tw"><table><tbody>
       ${section('PENJUALAN', 'Penjualan')}
       ${row('Omzet Penjualan Neto', d.pendapatan, true)}

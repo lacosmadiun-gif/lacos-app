@@ -41,6 +41,19 @@
 - **Auto-warning** — jika material cost berubah sejak item add, warning emitted on order done
 - **Resep → bahan: satu implementasi** di `worker/modules/bom-cost.js` (potong stok, jurnal HPP, laporan per order). Kalkulator menyimpan bahan resep di field `mat_id` — bukan `material_id`/`ref_id`; lookup yang salah field membuat jasa ikut jadi HPP (Agt–Okt 2026)
 
+### Metode HPP Bahan — perpetual / periodik (dibangun 2026-10-08, belum aktif)
+
+`settings.hpp_method` = `perpetual` (default, perilaku lama: HPP per order dari resep) |
+`periodic` (HPP bahan sebulan sekali dari opname: saldo 1-1300 − nilai fisik − barang
+dalam perjalanan). Rancangan, keputusan terbuka, dan urutan rilis: `docs/HPP_PERIODIK_PLAN.md`.
+
+- Posting/void opname = fungsi DB `post_stock_count` / `void_stock_count` (satu transaksi);
+  pratinjau & posting memakai rumus yang sama (`stock_count_hitung`).
+- Order selesai selalu menyimpan `orders.hpp_anggaran` (HPP resep, bahan saja) sebagai
+  pembanding; di mode periodik jurnal HPP per order dilewati.
+- Saklar hanya bisa dinyalakan sehari sesudah opname terposting (saldo awal persediaan).
+- Tutup periode di bulan periodik menolak kalau belum ada opname, kecuali `tanpa_opname=1`.
+
 ### HR & Payroll — Beban Gaji (Live 2026-08-25)
 
 **Jasa in-house TIDAK dibebankan ke HPP.** Biaya tenaga kerja masuk laporan lewat

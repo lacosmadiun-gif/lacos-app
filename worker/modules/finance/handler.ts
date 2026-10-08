@@ -24,6 +24,7 @@ import type {
 import { createJournalEntry } from '../journal-helper.js';
 import { fetchSalesExpensesReport, validScreeningPeriod } from './sales-expenses.js';
 import { postTransferJournal, findMissingJournals, postOrderPaymentJournal, postPurchaseJournal } from '../journal-repost.js';
+import { bacaPengaturanHpp, simpanPengaturanHpp, cekOpnameTutupPeriode, rasioBahan } from './hpp-periodik.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -336,11 +337,16 @@ export function createFinanceHandler({
   sbFetch,
   ok,
   err,
+  hasPermission,
 }: {
   sbFetch: SbFetch;
   ok:      OkFn;
   err:     ErrFn;
+  // Rute keuangan lama masih hanya menuntut login; rute HPP periodik yang baru
+  // memeriksa izinnya sendiri.
+  hasPermission?: (user: unknown, perm: string) => boolean;
 }) {
+  const boleh = (user: unknown, perm: string) => (hasPermission ? hasPermission(user, perm) : true);
   return async function handleFinance(
     request: Request,
     env: unknown,
@@ -356,6 +362,24 @@ export function createFinanceHandler({
     const sub2   = parts[2] ?? null;
 
     // ── Report endpoints (GET only) ───────────────────────────────────────────
+
+    if (sub0 === 'material-ratio' && !sub1) {
+      if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
+      if (!boleh(user, 'keuangan:see_laba')) return err('Butuh izin lihat laba', 403, origin);
+      const period = ensurePeriod(url);
+      if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
+      return ok({ bulan: await rasioBahan(sbFetch, env, period.from, period.to) }, origin);
+    }
+
+    if (sub0 === 'settings' && sub1 === 'hpp') {
+      if (method === 'GET') return ok(await bacaPengaturanHpp(sbFetch, env), origin);
+      if (method === 'PUT') {
+        if (!boleh(user, 'settings:manage')) return err('Mengubah metode HPP butuh izin pengaturan', 403, origin);
+        const hasil = await simpanPengaturanHpp(sbFetch, env, await request.json().catch(() => ({})));
+        return hasil.ok ? ok(hasil.data, origin) : err(hasil.error, hasil.status, origin);
+      }
+      return err('Method tidak diizinkan', 405, origin);
+    }
 
     if (sub0 === 'sales-expenses') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
@@ -1295,6 +1319,12 @@ export function createFinanceHandler({
       const defaultStart = periodEnd.slice(0, 7) + '-01';
       const periodStart  = url.searchParams.get('period_start') || defaultStart;
 
+      // Metode periodik: biaya bahan bulan ini datang dari opname
+      const opnameCek = await cekOpnameTutupPeriode(sbFetch, env, periodStart, periodEnd, url.searchParams.get('tanpa_opname') === '1');
+      if (!opnameCek.ok) return err(opnameCek.error, opnameCek.status, origin);
+      // Kolom `catatan` lahir di migrasi 20261008160000 — hanya dikirim kalau terisi
+      const catatanTutup = opnameCek.data.catatan ? { catatan: opnameCek.data.catatan } : {};
+
       // Check overlap with existing closed period
       const { data: overlap } = await sbFetch(
         env,
@@ -1363,7 +1393,7 @@ export function createFinanceHandler({
         // No revenue/expense movement → still register the closed period (no JE needed)
         const { data: cpData, ok: cpOk } = await sbFetch(env, '/closed_periods', {
           method: 'POST',
-          body: JSON.stringify({ period_start: periodStart, period_end: periodEnd }),
+          body: JSON.stringify({ period_start: periodStart, period_end: periodEnd, ...catatanTutup }),
         });
         if (!cpOk) return err('Gagal tutup periode', 500, origin);
         const cp = Array.isArray(cpData) ? cpData[0] : cpData;
@@ -1393,6 +1423,7 @@ export function createFinanceHandler({
           period_end:   periodEnd,
           je_id:        closingJeId,
           closed_by:    user?.userId || null,
+          ...catatanTutup,
         }),
       });
       if (!cpOk) {

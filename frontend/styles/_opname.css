@@ -26,6 +26,17 @@
   border-color: color-mix(in srgb, var(--success) 35%, var(--border));
 }
 
+.opn-metode .btn {
+  align-self: flex-start;
+  margin-top: var(--space-6);
+}
+
+.opn-metode-hint {
+  margin-top: var(--space-4);
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
 .opn-metode-label {
   font-size: var(--fs-10);
   font-weight: 700;
@@ -468,4 +479,16 @@
 .opn-mat-meta {
   font-size: var(--fs-11);
   color: var(--text3);
+}
+
+/* ── Rasio bahan ──────────────────────────────────────────────── */
+.opn-rasio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+  padding: var(--space-14);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
 }

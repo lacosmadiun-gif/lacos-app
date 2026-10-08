@@ -408,6 +408,7 @@ const handleFinance = createFinanceHandler({
   sbFetch,
   ok,
   err,
+  hasPermission,
 });
 
 const handleAttendance = createAttendanceHandler({
