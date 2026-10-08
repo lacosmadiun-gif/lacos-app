@@ -24,6 +24,7 @@ jobs:
         run: |
           node crm/tools/sync-erp-tokens.mjs --check
           node --check crm/app.js
+          node --check crm/tools/check-crm.mjs
 
   deploy:
     needs: gate

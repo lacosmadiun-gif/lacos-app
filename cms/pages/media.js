@@ -12,14 +12,14 @@ async function loadMedia(reset = true) {
   const folder = document.getElementById('media-folder-filter')?.value || '';
   const qs = folder ? `?folder=${folder}` : '';
   const grid = document.getElementById('media-grid');
-  if (reset) grid.innerHTML = '<div style="font-size:12px;color:var(--text3)">Memuat...</div>';
+  if (reset) grid.innerHTML = '<div class="cms-note">Memuat...</div>';
   try {
     const data = await api('GET', `/media/list${qs}`);
     _mediaFiles = reset ? (data.files || []) : [..._mediaFiles, ...(data.files || [])];
     _mediaCursor = data.cursor || null;
     rMediaGrid();
     document.getElementById('media-load-more').style.display = data.truncated ? 'block' : 'none';
-  } catch { grid.innerHTML = '<div style="font-size:12px;color:var(--danger)">Gagal memuat media</div>'; }
+  } catch { grid.innerHTML = '<div class="cms-note-danger">Gagal memuat media</div>'; }
 }
 
 async function loadMoreMedia() {
@@ -72,7 +72,7 @@ function _mediaThumbHtml(f, idx, isPicker) {
     ${media}${badge}
     <div class="media-thumb-overlay">
       <div class="media-thumb-name">${filename}</div>
-      <div style="font-size:10px;color:var(--text3);margin-top:2px">${fmtBytes(f.size)}</div>
+      <div class="cms-media-meta">${fmtBytes(f.size)}</div>
       ${actions}
     </div>
   </div>`;
@@ -81,7 +81,7 @@ function _mediaThumbHtml(f, idx, isPicker) {
 function rMediaGrid(targetEl, onPickFn) {
   const grid = targetEl || document.getElementById('media-grid');
   if (!_mediaFiles.length) {
-    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:40px 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div class="empty-txt">Belum ada file di library media</div></div>';
+    grid.innerHTML = '<div class="empty cms-grid-full"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div class="empty-txt">Belum ada file di library media</div></div>';
     if (!targetEl) rMediaScrubber([]);
     return;
   }
@@ -102,7 +102,7 @@ function rMediaGrid(targetEl, onPickFn) {
     return fnMatch || ocrMatch;
   }) : indexed;
   if (!filtered.length) {
-    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:40px 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div class="empty-txt">Tidak ada file yang cocok dengan pencarian</div></div>';
+    grid.innerHTML = '<div class="empty cms-grid-full"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div class="empty-txt">Tidak ada file yang cocok dengan pencarian</div></div>';
     rMediaScrubber([]);
     return;
   }
@@ -121,7 +121,7 @@ function rMediaGrid(targetEl, onPickFn) {
   groups.sort((a, b) => b.ym.localeCompare(a.ym));
   let html = '';
   for (const g of groups) {
-    html += `<div class="media-date-header" id="media-group-${g.ym}" data-media-group="${g.ym}">${g.label} <span style="font-weight:400;color:var(--text3)">(${g.files.length})</span></div>`;
+    html += `<div class="media-date-header" id="media-group-${g.ym}" data-media-group="${g.ym}">${g.label} <span class="cms-label-note">(${g.files.length})</span></div>`;
     html += g.files.map(f => _mediaThumbHtml(f, f.gi, false)).join('');
   }
   grid.innerHTML = html;
@@ -198,9 +198,9 @@ function _renderMediaPreview() {
   const isVid = isVideoFile(f.url);
   const mpMedia = document.getElementById('mp-media');
   if (isVid) {
-    mpMedia.innerHTML = `<video src="${f.url}" controls autoplay playsinline style="max-width:85vw;max-height:72vh;border-radius: var(--r-sm);display:block"></video>`;
+    mpMedia.innerHTML = `<video src="${f.url}" controls autoplay playsinline class="cms-mp-img"></video>`;
   } else {
-    mpMedia.innerHTML = `<img src="${f.url}" style="max-width:85vw;max-height:72vh;border-radius: var(--r-sm);display:block;object-fit:contain" />`;
+    mpMedia.innerHTML = `<img src="${f.url}" class="cms-mp-video" />`;
   }
   const name = f.key.split('/').pop();
   document.getElementById('mp-name').textContent = name;
@@ -320,7 +320,7 @@ async function openMediaPicker(target) {
     _mediaFiles = data.files || [];
   }
   const grid = document.getElementById('media-picker-grid');
-  if (!_mediaFiles.length) { grid.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:20px">Belum ada file di library</div>'; }
+  if (!_mediaFiles.length) { grid.innerHTML = '<div class="cms-note-pad">Belum ada file di library</div>'; }
   else rMediaGrid(grid, true);
   oModal('mo-media-picker-cms');
 }
@@ -379,8 +379,8 @@ function rPortfolioLibraryGrid() {
   }
   empty.style.display = 'none';
   grid.innerHTML = _mediaFiles.map(f => `
-        <div onclick="pfLibPick('${f.url}')" title="${f.key}" style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg2)">
-<img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />
+        <div onclick="pfLibPick('${f.url}')" title="${f.key}" class="cms-lib-tile">
+<img src="${f.url}" loading="lazy" class="cms-cover-fill" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />
         </div>`).join('');
 }
 
@@ -420,8 +420,8 @@ function rArticleLibraryGrid() {
   }
   empty.style.display = 'none';
   grid.innerHTML = _mediaFiles.map(f => `
-        <div onclick="artLibPick('${f.url}')" title="${f.key}" style="cursor:pointer;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg2)">
-<img src="${f.url}" loading="lazy" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />
+        <div onclick="artLibPick('${f.url}')" title="${f.key}" class="cms-lib-tile">
+<img src="${f.url}" loading="lazy" class="cms-cover-fill" onerror="this.parentElement.style.background='var(--bg2)';this.style.display='none'" />
         </div>`).join('');
 }
 

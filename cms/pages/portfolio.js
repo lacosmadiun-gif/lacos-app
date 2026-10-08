@@ -6,7 +6,7 @@ let _pfBrandSlugs = new Set(), _pfHighlightedBrands = new Set();
 let _portfolioBrandLogos = [];
 
 async function loadPortfolio() {
-  document.getElementById('portfolio-grid').innerHTML = '<div style="font-size:12px;color:var(--text3)">Memuat...</div>';
+  document.getElementById('portfolio-grid').innerHTML = '<div class="cms-note">Memuat...</div>';
   try {
     const data = await api('GET', '/portfolio');
     PORTFOLIO = Array.isArray(data) ? data : [];
@@ -23,22 +23,22 @@ function filterPortfolio(cat) {
 function rPortfolioGrid() {
   const list = _portfolioFilter ? PORTFOLIO.filter(p => p.kategori === _portfolioFilter) : PORTFOLIO;
   const grid = document.getElementById('portfolio-grid');
-  if (!list.length) { grid.innerHTML = '<div style="font-size:12px;color:var(--text3)">Belum ada karya' + (_portfolioFilter ? ' di kategori ini' : '') + '</div>'; return; }
+  if (!list.length) { grid.innerHTML = '<div class="cms-note">Belum ada karya' + (_portfolioFilter ? ' di kategori ini' : '') + '</div>'; return; }
   grid.innerHTML = list.map(p => `
         <div class="pf-card">
-${p.foto_url ? `<img src="${p.foto_url}" alt="${p.judul}" loading="lazy" onerror="this.style.display='none'" />` : '<div style="height:140px;background:var(--bg2);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px">No photo</div>'}
-<div class="pf-card-body" style="flex:1">
+${p.foto_url ? `<img src="${p.foto_url}" alt="${p.judul}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="cms-pf-noimg">No photo</div>'}
+<div class="pf-card-body cms-flex1">
   <div class="pf-card-title">${p.judul}</div>
-  <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+  <div class="cms-pf-meta">
     ${p.kategori ? `<span class="tag">${p.kategori}</span>` : ''}
     <span class="tag ${p.published ? 'tg' : ''}" style="${p.published ? '' : 'opacity:0.5'}">${p.published ? 'Published' : 'Draft'}</span>
   </div>
-  ${p.deskripsi ? `<div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.4">${p.deskripsi.substring(0, 80)}${p.deskripsi.length > 80 ? '…' : ''}</div>` : ''}
+  ${p.deskripsi ? `<div class="cms-pf-desc">${p.deskripsi.substring(0, 80)}${p.deskripsi.length > 80 ? '…' : ''}</div>` : ''}
 </div>
-<div class="pf-card-actions" style="padding:0 12px 12px">
+<div class="pf-card-actions cms-pf-actions">
   <button class="btn btn-ghost btn-sm" onclick="togglePortfolioPublish('${p.id}',${!p.published})">${p.published ? 'Unpublish' : 'Publish'}</button>
   <button class="btn btn-ghost btn-sm" onclick="openPortfolioModal('${p.id}')">Edit</button>
-  <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deletePortfolio('${p.id}')">Hapus</button>
+  <button class="btn btn-ghost btn-sm cms-text-danger" onclick="deletePortfolio('${p.id}')">Hapus</button>
 </div>
         </div>
       `).join('');
@@ -53,23 +53,22 @@ let _pfFotos = [];
 function rPortfolioFotoList() {
   const el = document.getElementById('portfolio-foto-list');
   if (!_pfFotos.length) {
-    el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0">Belum ada foto. Upload atau paste URL di atas.</div>';
+    el.innerHTML = '<div class="cms-note-6">Belum ada foto. Upload atau paste URL di atas.</div>';
     return;
   }
   el.innerHTML = _pfFotos.map((f, i) => `
-        <div draggable="true" data-idx="${i}"
-style="display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius: var(--r-sm);padding:6px 8px;cursor:grab;transition:opacity .15s"
+        <div draggable="true" data-idx="${i}" class="cms-foto-row"
 ondragstart="_pfDragStart(event,${i})" ondragover="_pfDragOver(event)" ondrop="_pfDrop(event,${i})" ondragend="_pfDragEnd(event)">
 <!-- drag handle -->
-<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--text3);cursor:grab"><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/><circle cx="5" cy="19" r="1"/></svg>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="cms-foto-grip"><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/><circle cx="5" cy="19" r="1"/></svg>
 ${(f.isVideo || isVideoFile(f.preview || f.url || ''))
-      ? `<video src="${f.preview || f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" style="width:56px;height:42px;object-fit:cover;border-radius:5px;flex-shrink:0;background:var(--bg2)"></video>`
-      : `<img src="${f.preview}" style="width:56px;height:42px;object-fit:cover;border-radius:5px;flex-shrink:0;background:var(--bg2)" onerror="this.style.opacity=0.2" />`}
-<div style="flex:1;min-width:0;display:flex;gap:6px;align-items:center">
-  ${i === 0 ? '<span style="font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--accent)">COVER</span>' : ''}
-  ${f.type === 'pending' ? '<span style="font-size:10px;font-weight:600;color:var(--text2)">Belum diupload</span>' : ''}
+      ? `<video src="${f.preview || f.url}" muted playsinline preload="metadata" onloadedmetadata="this.currentTime=0.5" class="cms-foto-thumb"></video>`
+      : `<img src="${f.preview}" class="cms-foto-thumb" onerror="this.style.opacity=0.2" />`}
+<div class="cms-foto-body">
+  ${i === 0 ? '<span class="cms-foto-cover">COVER</span>' : ''}
+  ${f.type === 'pending' ? '<span class="cms-foto-index">Belum diupload</span>' : ''}
 </div>
-<button class="btn-icon" style="flex-shrink:0;color:var(--danger)" onclick="removePfFoto(${i})">
+<button class="btn-icon cms-foto-del" onclick="removePfFoto(${i})">
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
 </button>
         </div>
@@ -182,7 +181,7 @@ function rPortfolioBrandPicker() {
   const wrap = document.getElementById('portfolio-brand-picker');
   if (!wrap) return;
   if (!_portfolioBrandLogos.length) {
-    wrap.innerHTML = '<span style="font-size:12px;color:var(--text3)">Belum ada brand logo. Tambahkan di menu Situs → Logo Klien.</span>';
+    wrap.innerHTML = '<span class="cms-note">Belum ada brand logo. Tambahkan di menu Situs → Logo Klien.</span>';
     return;
   }
   wrap.innerHTML = _portfolioBrandLogos.map(b => {

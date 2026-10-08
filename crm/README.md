@@ -19,6 +19,26 @@ Jangan mengedit `tokens.css` secara langsung. Tambahkan aturan layout dan kompon
 
 Jalankan Worker pada `localhost:8787`, lalu layani folder `crm/` secara statis, misalnya `python -m http.server 8789 --directory crm`. URL API lokal dipilih otomatis jika hostname CRM `localhost` atau `127.0.0.1`.
 
+## Uji
+
+```sh
+PW=$(npm root -g)/playwright node crm/tools/check-crm.mjs [folder-screenshot]
+```
+
+Tanpa server lokal: file `crm/` disajikan dari disk di `https://crm.test`, dan seluruh
+`https://api.lacosindonesia.com/**` dicegat fixture. Request ke host lain dihitung sebagai error,
+jadi "tidak ada yang sampai ke produksi" ikut dibuktikan. Mencakup Inbox, Pipeline (drag & drop,
+draft order ERP), follow-up, kontak + nilai pelanggan, daftar kerja nomor WA, impor kontak
+(`tools/fixtures/kontak.vcf`/`.csv`), laporan, notifikasi, sidebar/laci, 375–1440 px dua tema.
+Keluar dengan kode 1 kalau ada FAIL atau error console di luar `ALLOWED_ERRORS`.
+
+Fixture bermutasi sepanjang jalan (nomor tersimpan, kontak baru), jadi urutan blok bermakna;
+tambahkan skenario baru di akhir. `CHROMIUM=/path/ke/chrome` kalau Playwright tidak menemukan
+browser-nya sendiri.
+
+Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifikasi di HP
+(termasuk iPhone dari Layar Utama), dan apa pun yang menyentuh kanal WhatsApp.
+
 ## Fitur yang bergantung pada ERP
 
 - **Penawaran** adalah draft order ERP (dibuat lewat handler order ERP) dan SPH-nya dibuat di ERP. CRM tidak menyimpan dokumen penawaran sendiri; tautan "Buka order & SPH di ERP" memakai `?order=<id>#penjualan`.
