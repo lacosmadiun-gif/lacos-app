@@ -6,6 +6,7 @@
 // lalu jalankan:
 //   node landing/tools/apply-partials.mjs            # semua halaman yang punya penanda
 //   node landing/tools/apply-partials.mjs --cek      # exit 1 kalau ada yang belum sinkron
+//   node landing/tools/apply-partials.mjs landing/kontak.html   # hanya file tertentu
 //
 // Varian nav terang: <!-- v2:nav light --><!-- /v2:nav -->
 // Tautan aktif di nav/menu diambil dari <body data-nav="/portfolio">.
@@ -20,6 +21,7 @@ for (const m of src.matchAll(/<!-- ===== v2:(\w+)[\s\S]*?===== -->\n([\s\S]*?)<!
 for (const k of ['head', 'icons', 'loader', 'nav', 'menu', 'footer', 'scripts']) if (!blocks[k]) throw new Error(`partials.html: potongan "${k}" tidak ditemukan`);
 
 const cek = process.argv.includes('--cek');
+const only = process.argv.slice(2).filter(a => !a.startsWith('--')).map(f => path.resolve(f));
 const pages = [];
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -30,7 +32,7 @@ const pages = [];
 })(ROOT);
 
 let stale = 0;
-for (const file of pages) {
+for (const file of only.length ? pages.filter(f => only.includes(f)) : pages) {
   const html = fs.readFileSync(file, 'utf8');
   if (!html.includes('<!-- v2:')) continue;
   const current = (html.match(/<body[^>]*\sdata-nav="([^"]+)"/) || [])[1];
