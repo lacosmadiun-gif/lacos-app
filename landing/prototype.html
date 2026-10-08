@@ -9,370 +9,424 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://media.lacosindonesia.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <!--
-  PROTOTIPE — arah desain baru (referensi wiemer.store, tema campuran).
-  Berdiri sendiri: tidak memakai main.css / main.js, tidak memengaruhi halaman live.
-  Disajikan di /prototype dengan X-Robots-Tag: noindex (lihat functions/[[catchall]].js).
+  PROTOTIPE — tiruan 1:1 layout wiemer.store dengan konten LACOS.
+  Ukuran diambil dari pengukuran langsung situs referensi (desktop 1440 / mobile 390):
+  grid 12 kolom gap 16 margin 40 (mobile 24), judul 130/117, h3 23/28, body 17/22,
+  label mono 12, kartu melayang di kolom 9–12. Berdiri sendiri: tidak memakai
+  main.css / main.js, tidak memengaruhi halaman live.
 -->
 <style>
   :root {
-    --red: #c02428;
-    --red-deep: #9c1b1f;
-    --paper: #fafaf8;
-    --paper-2: #f0efeb;
-    --ink: #111111;
-    --ink-2: #55534e;
-    --line: #e3e1db;
-    --night: #0a0a0a;
-    --night-2: #161616;
-    --night-line: rgba(255,255,255,.12);
-    --sans: 'Space Grotesk', system-ui, sans-serif;
-    --mono: 'JetBrains Mono', ui-monospace, monospace;
-    --gutter: 20px;
-    --max: 1320px;
+    --accent: #c02428;          /* oranye #fe6f2d di referensi → merah LACOS */
+    --accent-soft: rgba(192,36,40,.12);
+    --bg: #fbfbfb;
+    --bg-grey: #f2f2f2;
+    --ink: #121212;
+    --muted: #b0b0b0;
+    --line: rgba(18,18,18,.1);
+    --sans: 'Instrument Sans', 'Neue Montreal', Arial, sans-serif;
+    --mono: 'DM Mono', 'Supply Mono', ui-monospace, monospace;
+    --m: 24px;                  /* margin halaman */
+    --gap: 16px;
   }
-  @media (min-width: 900px) { :root { --gutter: 40px; } }
+  @media (min-width: 900.02px) { :root { --m: 40px; } }
 
   *, *::before, *::after { box-sizing: border-box; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
-  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
-  img { display: block; max-width: 100%; }
-  a { color: inherit; }
-  h1, h2, h3 { margin: 0; font-weight: 500; letter-spacing: -0.035em; line-height: 0.98; }
-  p { margin: 0; }
-  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 21px; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  img, video { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, p { margin: 0; font-weight: 400; }
+  button { font: inherit; color: inherit; }
 
-  /* label mono kecil — pengganti judul outline */
-  .tag { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; background: rgba(192,36,40,.1); color: var(--red); }
-  .tag--dark { background: rgba(255,255,255,.1); color: #fff; }
-  .tag--onred { background: rgba(0,0,0,.18); color: #fff; }
+  /* ── skala tipografi referensi ── */
+  .t-display { font-size: 64px; line-height: 58px; font-weight: 500; letter-spacing: -1px; }
+  .t-h3 { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -0.25px; }
+  .t-body { font-size: 16px; line-height: 21px; }
+  .t-small { font-size: 14px; line-height: 18px; }
+  .t-mono { font-family: var(--mono); font-size: 12px; line-height: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .02em; }
+  .pill { display: inline-block; padding: 6px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+  @media (min-width: 900.02px) {
+    .t-display { font-size: 130px; line-height: 117px; }
+    .t-h3 { font-size: 23px; line-height: 28px; }
+    .t-body { font-size: 17px; line-height: 22px; }
+    .t-small { font-size: 14px; line-height: 19px; }
+  }
+  .stack > p + p { margin-top: 22px; }
 
-  .link-arrow { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; text-decoration: none; }
-  .link-arrow .arw { width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; display: grid; place-items: center; transition: transform .2s; }
-  .link-arrow:hover .arw { transform: translateX(3px); }
+  /* ── grid ── */
+  .wrap { padding: 0 var(--m); }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
+  .c-1-6 { grid-column: 1 / 7; }
+  .c-9-12 { grid-column: 9 / 13; }
+  @media (max-width: 900px) { .grid > [class*="c-"] { grid-column: 1 / -1; } }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 8px; font: 500 15px var(--sans); text-decoration: none; border: 0; cursor: pointer; }
-  .btn--red { background: var(--red); color: #fff; }
-  .btn--red:hover { background: var(--red-deep); }
-  .btn--ink { background: var(--ink); color: #fff; }
-  .btn--white { background: #fff; color: var(--ink); }
+  /* ── tautan panah ── */
+  .arrow-link { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; line-height: 21px; }
+  .arrow-link svg { width: 20px; height: 20px; flex: none; transition: transform .25s; }
+  .arrow-link:hover svg { transform: translateX(3px); }
+
+  /* ── reveal (pengganti SplitText GSAP) ── */
+  .rv { opacity: 0; transform: translateY(28px); transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1); }
+  .rv.in { opacity: 1; transform: none; }
+  .rv-2 { transition-delay: .12s; } .rv-3 { transition-delay: .24s; }
+  @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } }
 
   /* ───────── NAV ───────── */
-  .nav { position: absolute; inset: 0 0 auto 0; z-index: 10; color: #fff; }
-  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
-  .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; letter-spacing: .02em; text-decoration: none; }
-  .logo svg { width: 24px; height: auto; }
-  .nav-links { display: none; gap: 28px; font-size: 14px; }
-  .nav-links a { text-decoration: none; opacity: .8; }
-  .nav-links a:hover { opacity: 1; }
-  @media (min-width: 900.02px) { .nav-links { display: flex; } }
+  .nav { position: absolute; top: 0; left: 0; right: 0; z-index: 20; height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--m); color: #fff; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; height: 20px; }
+  .logo svg { height: 20px; width: auto; }
+  .logo span { font-size: 17px; font-weight: 600; letter-spacing: .06em; line-height: 1; }
+  .nav .arrow-link { color: #fff; }
 
-  /* ───────── HERO (gelap) ───────── */
-  .hero { position: relative; min-height: 92svh; background: var(--night); color: #fff; overflow: hidden; display: flex; }
-  .hero picture, .hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .hero picture img { object-position: 50% 50%; }
-  /* mobile: foto hanya di bagian atas, teks di area gelap supaya tidak bertabrakan */
-  @media (max-width: 900px) { .hero picture { bottom: auto; height: 64%; } .hero picture img { object-position: 50% 20%; } .hero picture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,10,0) 55%, var(--night) 100%); } }
-  @media (min-width: 900.02px) { .hero picture img { object-position: 50% 50%; left: 18%; width: 82%; } }
-  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.1) 55%, rgba(0,0,0,.85) 100%); }
-  @media (min-width: 900.02px) { .hero::after { background: linear-gradient(90deg, var(--night) 18%, rgba(10,10,10,0) 45%), linear-gradient(180deg, rgba(0,0,0,.5) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.7) 100%); } }
-  .hero-inner { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 110px; padding-bottom: 28px; }
-  .wordmark { font-size: clamp(64px, 19vw, 260px); font-weight: 600; letter-spacing: -0.06em; line-height: .85; }
-  .hero-sub { margin-top: 18px; max-width: 30ch; font-size: clamp(17px, 2vw, 22px); line-height: 1.35; color: rgba(255,255,255,.88); }
-  .hero-foot { display: flex; flex-direction: column; gap: 16px; margin-top: 40px; }
-  .hero-meta { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.65); }
-  .float-card { display: flex; gap: 14px; align-items: center; background: #fff; color: var(--ink); border-radius: 10px; padding: 12px; text-decoration: none; box-shadow: 0 20px 50px rgba(0,0,0,.35); max-width: 380px; }
-  .float-card img { width: 84px; height: 84px; object-fit: cover; border-radius: 6px; flex: none; }
-  .float-card h3 { font-size: 18px; letter-spacing: -0.02em; line-height: 1.15; margin: 6px 0 4px; }
-  .float-card p { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+  /* ───────── HERO ───────── */
+  .hero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; background: #0b0b0b; color: #fff; }
+  @media (min-width: 900.02px) { .hero { height: 150vh; min-height: 1100px; } }
+  .hero-img { position: absolute; inset: 0; height: 120%; width: 100%; object-fit: cover; object-position: 50% 30%; will-change: transform; }
+  @media (min-width: 900.02px) { .hero-img { object-position: 50% 85%; } }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 70%, rgba(0,0,0,.45) 100%); pointer-events: none; }
+  .hero-top { position: absolute; left: 0; right: 0; top: 122px; z-index: 2; text-align: center; padding: 0 var(--m); }
+  .hero h1 { font-size: 64px; line-height: 58px; font-weight: 500; letter-spacing: -1px; }
+  .hero-sub { margin: 14px auto 0; max-width: 420px; font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -0.25px; }
   @media (min-width: 900.02px) {
-    .hero-foot { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+    .hero h1 { font-size: 180px; line-height: 162px; letter-spacing: -0.75px; }
+    .hero-sub { margin-top: 10px; font-size: 23px; line-height: 28px; }
+  }
+  @media (max-width: 900px) { .hero-top { top: auto; bottom: 56px; text-align: left; } .hero-sub { margin-left: 0; } }
+  .hero-bottom { position: absolute; left: 0; right: 0; bottom: 40px; z-index: 2; padding: 0 var(--m); display: none; grid-template-columns: repeat(12, minmax(0,1fr)); column-gap: var(--gap); align-items: end; }
+  @media (min-width: 900.02px) { .hero-bottom { display: grid; } }
+  .hero-note { grid-column: 1 / 6; font-size: 17px; line-height: 22px; }
+
+  /* kartu melayang (hero & footer) */
+  .card { display: flex; gap: 17px; padding: 20px; background: #fff; color: var(--ink); border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card img { width: 95px; height: 95px; object-fit: cover; border-radius: 4px; flex: none; }
+  .card .t-h3 { margin-top: 10px; }
+  .card .t-body { margin-top: 6px; }
+  .card .arrow-link { margin-top: 18px; }
+  @media (min-width: 900.02px) { .card { grid-column: 9 / 13; } .card img { width: 164px; height: 164px; } }
+
+  /* ───────── INTRO ───────── */
+  .intro { padding: 54px 0 103px; }
+  .intro .t-display { margin-top: 35px; }
+  .intro-right { margin-top: 48px; }
+  .intro-right .stack { margin-top: 36px; }
+  .intro-right .arrow-link { margin-top: 56px; }
+  @media (min-width: 900.02px) {
+    .intro { padding: 118px 0 112px; }
+    .intro-right { margin-top: 196px; }
   }
 
-  /* ───────── PERNYATAAN (terang) ───────── */
-  .section { padding: 88px 0; }
-  @media (min-width: 900.02px) { .section { padding: 140px 0; } }
-  .statement h2 { font-size: clamp(40px, 7.4vw, 104px); margin-top: 20px; max-width: 14ch; }
-  .statement-body { display: grid; gap: 28px; margin-top: 48px; }
-  .statement-body h3 { font-size: 20px; letter-spacing: -0.01em; line-height: 1.3; }
-  .statement-body p { color: var(--ink-2); max-width: 56ch; }
-  .statement-body p + p { margin-top: 14px; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .stat { background: var(--paper); padding: 18px; }
-  .stat b { display: block; font-family: var(--mono); font-weight: 500; font-size: 26px; letter-spacing: -0.02em; }
-  .stat span { font-size: 13px; color: var(--ink-2); }
+  /* slider seret (drag marquee) */
+  .drag { margin-top: 103px; padding-left: 8px; display: flex; gap: 14px; overflow-x: auto; cursor: grab; user-select: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .drag::-webkit-scrollbar { display: none; }
+  .drag.dragging { cursor: grabbing; }
+  .drag figure { margin: 0; flex: none; width: 215px; }
+  .drag img { width: 215px; height: 268px; object-fit: cover; pointer-events: none; }
   @media (min-width: 900.02px) {
-    .statement-body { grid-template-columns: 1fr 1fr; gap: 80px; margin-top: 72px; margin-left: 33%; }
+    .drag { margin-top: 170px; }
+    .drag figure { width: 475px; }
+    .drag img { width: 475px; height: 594px; }
   }
 
-  /* ───────── KLIEN ───────── */
-  .clients { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 36px 0; }
-  .clients-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 24px; font-size: 14px; color: var(--ink-2); }
-  .logo-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; align-items: center; }
-  .logo-row a { display: grid; place-items: center; height: 44px; }
-  .logo-row img { max-height: 40px; max-width: min(110px, 100%); width: auto; filter: grayscale(1); opacity: .6; transition: filter .25s, opacity .25s; }
-  .logo-row a:hover img { filter: none; opacity: 1; }
-  @media (min-width: 600.02px) { .logo-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-  @media (min-width: 900.02px) { .logo-row { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+  /* ───────── ESTIMASI (abu-abu + titik) ───────── */
+  .grey { background: var(--bg-grey); background-image: radial-gradient(circle, #e3e3e3 7px, transparent 7.5px); background-size: 57px 57px; padding: 54px 0 92px; text-align: center; }
+  @media (min-width: 900.02px) { .grey { padding: 118px 0 160px; } }
+  .grey .t-display { margin-top: 35px; }
+  .grey > .wrap > .t-body { max-width: 457px; margin: 32px auto 0; }
+  @media (min-width: 900.02px) { .grey > .wrap > .t-body { margin-top: 15px; } }
+  .form-card { width: 100%; max-width: 462px; margin: 108px auto 0; padding: 24px; background: #fff; border-radius: 10px; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  @media (min-width: 900.02px) { .form-card { margin-top: 240px; } }
+  .stats { margin-top: 24px; padding: 24px; background: var(--bg-grey); border-radius: 8px; display: grid; grid-template-columns: 1fr; gap: 28px 24px; }
+  @media (min-width: 600.02px) { .stats { grid-template-columns: 1fr 1fr; } }
+  .stats b { display: block; font-family: var(--mono); font-weight: 500; font-size: 20px; line-height: 24px; }
+  .stats p { margin-top: 6px; }
+  @media (min-width: 900.02px) { .stats b { font-size: 23px; line-height: 28px; } }
+  .field { margin-top: 28px; }
+  .field label { display: block; font-size: 15px; line-height: 15px; }
+  .field label i { color: var(--accent); font-style: normal; }
+  .field textarea { display: block; width: 100%; margin-top: 12px; padding: 14px 16px; min-height: 50px; border: 1px solid var(--line); border-radius: 5.25px; background: #fff; font: 15px/21px var(--sans); color: var(--ink); resize: vertical; }
+  .field textarea:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .check { display: flex; gap: 12px; align-items: flex-start; margin-top: 18px; font-size: 14px; line-height: 17px; }
+  .check input { margin: 1px 0 0; width: 14px; height: 14px; flex: none; }
+  .btn { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 45px; margin-top: 24px; padding: 0 20px; border: 0; border-radius: 7px; background: var(--accent); color: #fff; font-size: 15px; line-height: 21px; cursor: pointer; }
+  .btn:hover { background: #a61d21; }
 
-  /* ───────── SLIDER DETAIL ───────── */
-  .rail-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 28px; }
-  .rail-head h2 { font-size: clamp(32px, 5vw, 64px); margin-top: 14px; }
-  .rail-btns { display: none; gap: 8px; }
-  .rail-btns button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--ink); background: transparent; cursor: pointer; font-size: 18px; }
-  @media (min-width: 900.02px) { .rail-btns { display: flex; } }
-  .rail { --rail-pad: var(--gutter); display: grid; grid-auto-flow: column; grid-auto-columns: 78%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 var(--rail-pad) 8px; scroll-padding-inline: var(--rail-pad); scrollbar-width: none; }
-  .rail::-webkit-scrollbar { display: none; }
-  @media (min-width: 600.02px) { .rail { grid-auto-columns: 42%; } }
-  @media (min-width: 900.02px) { .rail { grid-auto-columns: calc((min(100vw, var(--max)) - 2 * var(--gutter) - 36px) / 3.4); --rail-pad: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter))); } }
-  .rail figure { margin: 0; scroll-snap-align: start; background: var(--paper-2); border-radius: 10px; overflow: hidden; }
-  .rail img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-  .rail figcaption { padding: 14px 16px 16px; }
-  .rail figcaption b { display: block; font-weight: 500; }
-  .rail figcaption span { font-size: 13px; color: var(--ink-2); }
-
-  /* ───────── SPECS (merah) ───────── */
-  .specs { background: var(--red); color: #fff; }
-  .specs h2 { font-size: clamp(56px, 12vw, 160px); text-align: center; margin-top: 18px; }
-  .specs-top { text-align: center; }
-  .tabs { display: inline-flex; gap: 4px; background: rgba(0,0,0,.18); padding: 4px; border-radius: 8px; margin-top: 32px; max-width: 100%; overflow-x: auto; }
-  .tabs button { font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.75); background: transparent; border: 0; padding: 10px 14px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
-  .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
-  .spec-panel { margin-top: 48px; }
-  .spec-panel[hidden] { display: none; }
-  .drawing { width: 100%; max-width: 900px; margin: 0 auto; display: block; }
-  .drawing text { font-family: var(--mono); font-size: 13px; fill: #fff; }
-  @media (max-width: 600px) { .drawing text { font-size: 24px; } .drawing .side { display: none; } }
-  .spec-grid { display: grid; gap: 40px; margin-top: 48px; border-top: 1px solid rgba(255,255,255,.35); padding-top: 28px; }
-  .spec-grid h3 { font-size: 20px; letter-spacing: -0.01em; line-height: 1.3; margin-bottom: 10px; }
-  .spec-grid p { color: rgba(255,255,255,.85); max-width: 52ch; }
-  .spec-table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  .spec-table td { padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.3); vertical-align: top; }
-  .spec-table td:last-child { text-align: right; padding-left: 16px; }
-  .spec-cta { margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; }
-  @media (min-width: 900.02px) { .spec-grid { grid-template-columns: 1fr 1fr; gap: 80px; } }
-
-  /* ───────── HOTSPOT (gelap) ───────── */
-  .anatomy { background: var(--night); color: #fff; }
-  .anatomy-head { display: grid; gap: 18px; margin-bottom: 40px; }
-  .anatomy-head h2 { font-size: clamp(36px, 6vw, 80px); }
-  .anatomy-head p { color: rgba(255,255,255,.7); max-width: 46ch; }
-  @media (min-width: 900.02px) { .anatomy-head { grid-template-columns: 1.3fr 1fr; align-items: end; } }
-  .hotspot-img { position: relative; border-radius: 12px; overflow: hidden; }
-  .hotspot-img img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-  .hs { position: absolute; transform: translate(-50%, -50%); }
-  .hs > button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #fff; color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; box-shadow: 0 0 0 6px rgba(255,255,255,.22); transition: transform .2s; }
-  .hs > button[aria-expanded="true"] { transform: rotate(45deg); background: var(--red); color: #fff; }
-  .hs-tip { position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); width: 220px; background: #fff; color: var(--ink); border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.45; box-shadow: 0 12px 30px rgba(0,0,0,.4); }
-  .hs-tip b { display: block; font-size: 14px; margin-bottom: 2px; }
-  .hs-tip[hidden] { display: none; }
-  .hs--up .hs-tip { top: auto; bottom: calc(100% + 12px); }
-
-  /* ───────── PORTFOLIO ───────── */
-  .work-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 36px; flex-wrap: wrap; }
-  .work-head h2 { font-size: clamp(40px, 7vw, 96px); margin-top: 14px; }
-  .work-grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
-  .work { position: relative; border-radius: 10px; overflow: hidden; background: var(--paper-2); text-decoration: none; color: #fff; aspect-ratio: 4 / 5; }
-  .work:first-child { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
-  .work img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
-  .work:hover img { transform: scale(1.03); }
-  .work::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,.7)); }
-  .work-cap { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: 12px; }
-  .work-cap b { display: block; font-weight: 500; font-size: 15px; line-height: 1.25; }
-  .work-cap span { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
-  @media (min-width: 900.02px) {
-    .work-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); height: 720px; }
-    .work, .work:first-child { aspect-ratio: auto; }
-    .work:first-child { grid-column: span 2; grid-row: span 2; }
-    .work-cap b { font-size: 17px; }
-  }
-  .skeleton { background: linear-gradient(90deg, var(--paper-2), #e8e6e0, var(--paper-2)); background-size: 200% 100%; animation: sk 1.4s infinite; }
-  @keyframes sk { to { background-position: -200% 0; } }
+  /* ───────── VIDEO ───────── */
+  .video { background: #000; }
+  .video video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 
   /* ───────── TENTANG ───────── */
-  .about { display: grid; gap: 40px; }
-  .about h2 { font-size: clamp(56px, 11vw, 150px); }
-  .about-body h3 { font-size: 20px; margin: 0 0 12px; letter-spacing: -0.01em; line-height: 1.3; }
-  .about-body p { color: var(--ink-2); max-width: 52ch; }
-  .about-body p + p { margin-top: 14px; }
-  .about-photo { position: relative; border-radius: 10px; overflow: hidden; background: var(--paper-2); }
-  .about-photo img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-  .about-photo .tag { position: absolute; top: 12px; left: 12px; background: #fff; color: var(--ink); }
-  .placeholder-note { font-family: var(--mono); font-size: 11px; color: var(--red); margin-top: 10px; }
+  .about { padding: 112px 0 92px; }
+  .about-photo { position: relative; margin-top: 90px; }
+  .about-photo img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+  .about-photo .pill { position: absolute; left: 24px; top: 24px; background: #fff; color: var(--ink); }
+  .about-left { margin-top: 90px; }
+  .about-left .stack { margin-top: 36px; }
+  .about-left .arrow-link { margin-top: 31px; }
   @media (min-width: 900.02px) {
-    .about { grid-template-columns: 1fr 1fr; gap: 80px; }
-    .about h2 { grid-column: 1 / -1; }
-    .about-photo { max-width: 420px; justify-self: end; }
+    .about-photo { margin-top: 0; }
+    .about-photo img { aspect-ratio: 443 / 664; }
+    .about-photo .pill { left: 28px; top: 28px; }
+    .about-left { margin-top: 179px; }
   }
 
-  /* ───────── CTA + FOOTER ───────── */
-  .cta { background: var(--night); color: #fff; text-align: center; }
-  .cta h2 { font-size: clamp(40px, 8vw, 112px); max-width: 12ch; margin: 18px auto 0; }
-  .cta p { color: rgba(255,255,255,.7); margin: 22px auto 32px; max-width: 44ch; }
-  .cta .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  footer { background: var(--paper-2); padding: 56px 0 28px; font-size: 14px; }
-  .foot-grid { display: grid; gap: 36px; grid-template-columns: 1fr 1fr; }
-  .foot-grid > :first-child { grid-column: 1 / -1; }
-  .foot-grid h4 { font-weight: 400; font-size: 13px; color: var(--ink-2); margin: 0 0 12px; }
-  .foot-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .foot-grid a { text-decoration: none; }
-  .foot-grid a:hover { text-decoration: underline; }
-  .foot-tagline { font-size: 20px; letter-spacing: -0.01em; line-height: 1.3; max-width: 26ch; margin-top: 16px; }
-  .foot-bottom { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 12px; }
-  @media (min-width: 900.02px) { .foot-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } .foot-grid > :first-child { grid-column: auto; } }
+  /* ───────── HOTSPOT ───────── */
+  .tech { position: relative; background: #000; }
+  .tech img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+  @media (min-width: 900.02px) { .tech img { aspect-ratio: 1440 / 1035; } }
+  .hs { position: absolute; width: 35px; height: 35px; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: var(--bg); color: #333; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.25); transition: transform .25s; }
+  .hs:hover { transform: translate(-50%, -50%) scale(1.08); }
+  .hs svg { width: 14px; height: 14px; }
+  @media (min-width: 900.02px) { .hs { width: 69px; height: 69px; } .hs svg { width: 22px; height: 22px; } }
 
-  /* ───────── WA melayang (satu tombol, tidak bertumpuk) ───────── */
-  .wa-fab { position: fixed; right: 16px; bottom: 16px; z-index: 50; width: 56px; height: 56px; border-radius: 50%; background: #25d366; display: grid; place-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
-  .wa-fab svg { width: 28px; height: 28px; fill: #fff; }
+  .drawer-bg { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(475px, 100vw); background: var(--bg); transform: translateX(100%); transition: transform .5s cubic-bezier(.2,.7,.2,1); overflow-y: auto; }
+  .drawer.open { transform: none; } .drawer-bg.open { opacity: 1; pointer-events: auto; }
+  .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 24px; }
+  .round { width: 39px; height: 39px; border: 0; border-radius: 50%; background: #fff; color: #201d1d; display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .round.dark { background: #201d1d; color: #fff; }
+  .round svg { width: 14px; height: 14px; }
+  .drawer-body { padding: 0 24px 24px; }
+  .drawer-body img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; }
+  .drawer-body h3 { margin-top: 32px; }
+  .drawer-body p { margin-top: 12px; }
+  @media (min-width: 900.02px) { .drawer-head { padding: 32px 36px; } .drawer-body { padding: 0 36px 36px; } }
+  .dots { display: flex; gap: 8px; margin-top: 40px; }
+  .dots i { width: 11px; height: 11px; border-radius: 50%; background: #c4c0bc; border: 2px solid #ede9e4; }
+  .dots i.on { background: var(--accent); }
 
-  .proto-badge { position: fixed; left: 16px; bottom: 16px; z-index: 50; font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; background: var(--ink); color: #fff; padding: 6px 10px; border-radius: 4px; opacity: .85; }
+  /* ───────── SPECS (merah) ───────── */
+  .specs { background: var(--accent); color: #fff; padding: 48px 0; text-align: center; }
+  @media (min-width: 900.02px) { .specs { padding: 112px 0 48px; } }
+  .tabs { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 32px; padding: 4px; border-radius: 8px; background: rgba(0,0,0,.18); }
+  @media (min-width: 900.02px) { .tabs { margin-top: 69px; } }
+  .tabs button { font-family: var(--mono); font-size: 12px; line-height: 20px; text-transform: uppercase; letter-spacing: .02em; padding: 7.8px 15px; border: 0; border-radius: 6px; background: transparent; color: rgba(255,255,255,.65); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+  .panel[hidden] { display: none; }
+  .drawing { width: 100%; max-width: 787px; margin: 47px auto 0; display: block; }
+  .drawing text { font-family: var(--mono); font-size: 14px; fill: #fff; }
+  .drawing .lbl { font-size: 12px; opacity: .85; }
+  @media (max-width: 600px) { .drawing text { font-size: 22px; } .drawing .lbl { display: none; } }
+  .spec-bottom { margin-top: 64px; text-align: left; }
+  @media (min-width: 900.02px) { .spec-bottom { margin-top: 160px; } }
+  .spec-bottom .t-body { margin-top: 36px; max-width: 659px; }
+  .spec-table { width: 100%; border-collapse: collapse; margin-top: 46px; }
+  @media (min-width: 900.02px) { .spec-table { margin-top: 0; } }
+  .spec-table td { padding: 16px 0 17px; border-bottom: 1px solid rgba(255,255,255,.35); font-size: 16px; line-height: 21px; vertical-align: top; }
+  .spec-table td + td { text-align: right; padding-left: 16px; }
+  @media (min-width: 900.02px) { .spec-table td { font-size: 17px; line-height: 22px; } }
+
+  /* ───────── FOOTER ───────── */
+  footer { background: var(--bg-grey); padding: 48px 0 42px; }
+  .foot-top .t-h3 { margin-top: 56px; }
+  @media (min-width: 900.02px) { .foot-top .t-h3 { margin-top: 0; } }
+  .foot-cols { margin-top: 68px; display: grid; grid-template-columns: 1fr; gap: 40px; }
+  .foot-cols h4 { margin: 0 0 24px; font-size: 15px; line-height: 18px; font-weight: 500; color: var(--muted); }
+  .foot-cols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; line-height: 18px; }
+  .foot-cols a:hover { text-decoration: underline; }
+  .foot-cols .card { margin-top: 20px; }
+  @media (min-width: 900.02px) {
+    .foot-cols { margin-top: 135px; grid-template-columns: repeat(12, minmax(0,1fr)); column-gap: var(--gap); }
+    .foot-cols > div:nth-child(1) { grid-column: 1 / 3; }
+    .foot-cols > div:nth-child(2) { grid-column: 3 / 5; }
+    .foot-cols > div:nth-child(3) { grid-column: 5 / 7; }
+    .foot-cols > .card { grid-column: 9 / 13; align-self: start; margin-top: 0; }
+  }
+  .foot-bottom { margin-top: 110px; display: flex; flex-direction: column; gap: 16px; font-size: 15px; line-height: 18px; }
+  @media (min-width: 900.02px) { .foot-bottom { margin-top: 112px; flex-direction: row; justify-content: space-between; } }
+
+  .proto-badge { position: fixed; left: 16px; bottom: 16px; z-index: 50; font: 500 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; background: var(--ink); color: #fff; padding: 7px 10px; border-radius: 4px; opacity: .85; pointer-events: none; }
 </style>
 </head>
 <body>
 
-<!-- NAV -->
-<header class="nav">
-  <div class="wrap">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 10h6m-2.5-2.5L13 10l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 3v14M3 10h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 20 20"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 20 20"><path d="M7.5 4.5L13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- ───────── HERO ───────── -->
+<section class="hero" aria-label="Pembuka">
+  <!-- TODO(foto): ganti dengan foto landscape resolusi tinggi (≥2400px) -->
+  <img class="hero-img" id="hero-img" src="https://media.lacosindonesia.com/portfolio/mixue-neon-flex-lacos-madiun-6234ab.jpg" alt="Logo neon flex menyala di malam hari, dikerjakan LACOS" fetchpriority="high">
+  <header class="nav">
     <a class="logo" href="/" aria-label="LACOS — beranda">
       <svg viewBox="0 0 138.4 146.1" aria-hidden="true"><polygon fill="#fff" points="73.3 33.4 40.7 33.4 0 116.8 32.6 116.8 73.3 33.4"/><polygon fill="#cd232c" points="57 0 89.6 0 138.4 100.1 105.8 100.1 57 0"/><polygon fill="#fff" points="32.6 116.8 46.8 146.1 112 146.1 97.7 116.8 32.6 116.8"/></svg>
-      LACOS
+      <span>LACOS</span>
     </a>
-    <nav class="nav-links" aria-label="Utama">
-      <a href="#layanan">Layanan</a>
-      <a href="#karya">Portofolio</a>
-      <a href="/media">Artikel</a>
-      <a href="#tentang">Tentang</a>
-    </nav>
-    <a class="link-arrow" href="https://wa.me/6281803390888" target="_blank" rel="noopener">Konsultasi via WhatsApp <span class="arw" aria-hidden="true">→</span></a>
+    <a class="arrow-link" href="https://wa.me/6281803390888" target="_blank" rel="noopener">Konsultasi via WhatsApp <svg><use href="#i-arrow"/></svg></a>
+  </header>
+  <div class="hero-top">
+    <h1 class="rv">LACOS</h1>
+    <p class="hero-sub rv rv-2">Neon box, huruf timbul &amp; papan nama. Diproduksi sendiri di Madiun.</p>
   </div>
-</header>
-
-<!-- HERO -->
-<section class="hero" aria-label="Pembuka">
-  <picture>
-    <!-- TODO(foto): ganti dengan foto resolusi tinggi (≥2400px) dari Google Drive -->
-    <source media="(max-width: 600px)" srcset="https://media.lacosindonesia.com/portfolio/whatsapp-image-2026-10-01-at-12-54-31-bdb4d2.jpeg">
-    <img src="https://media.lacosindonesia.com/portfolio/mixue-neon-flex-lacos-madiun-6234ab.jpg" alt="Logo neon flex menyala di malam hari, dikerjakan LACOS" fetchpriority="high">
-  </picture>
-  <div class="wrap hero-inner">
-    <div>
-      <h1 class="wordmark">LACOS</h1>
-      <p class="hero-sub">Neon box, huruf timbul, dan papan nama — dirancang dan diproduksi di workshop kami sendiri di Madiun.</p>
-    </div>
-    <div class="hero-foot">
-      <p class="hero-meta">Madiun · Melayani seluruh Indonesia</p>
-      <a class="float-card" href="/estimasi">
-        <img src="https://media.lacosindonesia.com/portfolio/pln-mobile-neon-box-lacos-madiun-985d4a.jpg" alt="" loading="lazy">
-        <div>
-          <span class="tag">Gratis · 1 menit</span>
-          <h3>Hitung estimasi harga</h3>
-          <p>Masukkan ukuran, pilih material, langsung dapat angka.</p>
-        </div>
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- PERNYATAAN -->
-<section class="section statement" id="layanan">
-  <div class="wrap">
-    <span class="tag">Workshop signage · Madiun</span>
-    <h2>Papan nama yang tetap bekerja setelah toko tutup.</h2>
-    <div class="statement-body">
+  <div class="hero-bottom">
+    <p class="hero-note">Workshop signage untuk usaha lokal sampai brand nasional.<br>Melayani Madiun dan seluruh Indonesia.</p>
+    <a class="card" href="/estimasi">
+      <img src="https://media.lacosindonesia.com/portfolio/pln-mobile-neon-box-lacos-madiun-985d4a.jpg" alt="">
       <div>
-        <h3>Kami bukan perantara. Desain, potong, rakit, dan pasang — semuanya di tangan tim LACOS.</h3>
-        <p>Karena produksi dikerjakan sendiri, kami bisa menjamin ketebalan akrilik, kualitas LED, dan kerapian las sesuai yang dijanjikan di penawaran — bukan sekadar sesuai foto katalog.</p>
-        <p>Dari kedai di Madiun sampai gedung instansi di Jakarta, setiap papan nama dibuat untuk dibaca dari jauh, tahan cuaca, dan menyala konsisten bertahun-tahun.</p>
+        <span class="t-mono pill">Gratis · 1 menit</span>
+        <h3 class="t-h3">Hitung estimasi harga</h3>
+        <p class="t-body">Masukkan ukuran dan material, langsung dapat angkanya.</p>
+        <span class="arrow-link">Buka kalkulator <svg><use href="#i-arrow"/></svg></span>
       </div>
-      <div class="stats" aria-label="Angka LACOS">
-        <!-- TODO(user): ganti angka placeholder dengan data asli -->
-        <div class="stat"><b>8</b><span>Lini layanan</span></div>
-        <div class="stat"><b id="stat-proj">24+</b><span>Proyek di portofolio</span></div>
-        <div class="stat"><b>5.0</b><span>Rating Google</span></div>
-        <div class="stat"><b id="stat-brand">10+</b><span>Brand &amp; instansi</span></div>
-      </div>
-    </div>
+    </a>
   </div>
 </section>
 
-<!-- KLIEN -->
-<section class="clients" aria-label="Klien">
+<!-- ───────── INTRO ───────── -->
+<section class="intro" aria-label="Perkenalan">
   <div class="wrap">
-    <div class="clients-head"><span>Dipercaya oleh</span><a class="link-arrow" href="/portfolio">Lihat proyeknya <span class="arw" aria-hidden="true">→</span></a></div>
-    <div class="logo-row" id="logo-row"></div>
-  </div>
-</section>
-
-<!-- SLIDER MATERIAL -->
-<section class="section" aria-label="Detail pengerjaan">
-  <div class="wrap rail-head">
-    <div>
-      <span class="tag">Detail</span>
-      <h2>Yang membedakan ada di detail.</h2>
-    </div>
-    <div class="rail-btns">
-      <button type="button" data-rail="-1" aria-label="Sebelumnya">←</button>
-      <button type="button" data-rail="1" aria-label="Berikutnya">→</button>
-    </div>
-  </div>
-  <div class="rail" id="rail">
-    <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg" alt="Huruf timbul backlit dan neon flex Mixue" loading="lazy"><figcaption><b>Backlit + neon flex</b><span>Dua sumber cahaya, satu dinding</span></figcaption></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/neon-box-kebab-nusantara-lacos-madiun-d15394.jpg" alt="Neon box bentuk karakter Kebab Nusantara" loading="lazy"><figcaption><b>Neon box bentuk karakter</b><span>Cetak backlit mengikuti ilustrasi</span></figcaption></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg" alt="Huruf timbul menyala Bulog" loading="lazy"><figcaption><b>Huruf timbul menyala</b><span>Akrilik + modul LED</span></figcaption></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/propam-huruf-timbul-lacos-madiun-9579ce.jpg" alt="Huruf timbul Propam" loading="lazy"><figcaption><b>Huruf timbul fasad</b><span>Presisi potong laser</span></figcaption></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/pemuda-pancasila-vandel-lacos-madiun-5557a2.jpg" alt="Vandel akrilik Pemuda Pancasila" loading="lazy"><figcaption><b>Vandel &amp; plakat</b><span>Akrilik berlapis cetak UV</span></figcaption></figure>
-    <figure><img src="https://media.lacosindonesia.com/portfolio/pln-mobile-neon-box-lacos-madiun-985d4a.jpg" alt="Neon box PLN Mobile" loading="lazy"><figcaption><b>Neon box bentuk khusus</b><span>Rangka mengikuti siluet logo</span></figcaption></figure>
-  </div>
-</section>
-
-<!-- SPECS -->
-<section class="section specs" aria-label="Spesifikasi">
-  <div class="wrap">
-    <div class="specs-top">
-      <span class="tag tag--onred">Spesifikasi standar</span>
-      <h2>Spesifikasi</h2>
-      <div class="tabs" role="tablist" aria-label="Pilih produk">
-        <button role="tab" aria-selected="true" aria-controls="sp-neon" id="tb-neon">Neon Box</button>
-        <button role="tab" aria-selected="false" aria-controls="sp-huruf" id="tb-huruf" tabindex="-1">Huruf Timbul</button>
-        <button role="tab" aria-selected="false" aria-controls="sp-papan" id="tb-papan" tabindex="-1">Papan Nama</button>
-      </div>
-    </div>
-
-    <!-- TODO(user): semua angka spesifikasi di bawah adalah placeholder — cocokkan dengan standar produksi LACOS -->
-    <div class="spec-panel" role="tabpanel" id="sp-neon" aria-labelledby="tb-neon">
-      <svg class="drawing" viewBox="0 0 900 340" aria-label="Gambar teknik neon box: tampak depan dan potongan samping">
-        <g fill="none" stroke="#fff" stroke-width="2">
-          <rect x="60" y="70" width="520" height="210" rx="4"/>
-          <rect x="76" y="86" width="488" height="178" stroke-dasharray="6 6" opacity=".6"/>
-          <line x1="60" y1="40" x2="580" y2="40"/><line x1="60" y1="32" x2="60" y2="48"/><line x1="580" y1="32" x2="580" y2="48"/>
-          <line x1="610" y1="70" x2="610" y2="280"/><line x1="602" y1="70" x2="618" y2="70"/><line x1="602" y1="280" x2="618" y2="280"/>
-          <!-- potongan samping -->
-          <rect x="720" y="70" width="90" height="210"/>
-          <line x1="720" y1="70" x2="720" y2="280" stroke-width="6"/>
-          <g stroke-width="1.5" opacity=".8">
-            <circle cx="765" cy="110" r="6"/><circle cx="765" cy="150" r="6"/><circle cx="765" cy="190" r="6"/><circle cx="765" cy="230" r="6"/>
-          </g>
-          <line x1="720" y1="300" x2="810" y2="300"/><line x1="720" y1="292" x2="720" y2="308"/><line x1="810" y1="292" x2="810" y2="308"/>
-        </g>
-        <text x="320" y="28" text-anchor="middle">1200 mm</text>
-        <text x="628" y="180">600 mm</text>
-        <text x="765" y="326" text-anchor="middle">150 mm</text>
-        <text class="side" x="320" y="182" text-anchor="middle" opacity=".7">AREA CETAK BACKLIT</text>
-        <text class="side" x="830" y="74" opacity=".8">muka</text>
-        <text class="side" x="830" y="150" opacity=".8">modul LED</text>
-      </svg>
-      <div class="spec-grid">
-        <div>
-          <h3>Neon box satu atau dua sisi</h3>
-          <p>Rangka hollow galvanis dengan muka fabric backlit atau akrilik. Cahaya merata tanpa titik LED terlihat, karena jarak modul dan kedalaman box kami hitung untuk tiap ukuran.</p>
-          <div class="spec-cta">
-            <a class="btn btn--white" href="/estimasi">Hitung harga neon box</a>
-            <a class="btn btn--ink" href="/layanan/neon-box">Detail layanan</a>
-          </div>
+    <span class="t-mono pill rv">Workshop signage</span>
+    <h2 class="t-display rv">Salam kenal.<br>Kami LACOS.</h2>
+    <div class="grid">
+      <div class="c-9-12 intro-right">
+        <h3 class="t-h3 rv">Papan nama yang bertahan. Dibuat di workshop sendiri.</h3>
+        <div class="t-body stack rv rv-2">
+          <p>LACOS tidak ditentukan oleh banyaknya layanan, tapi oleh keputusan untuk mengerjakan satu hal dengan sangat baik: signage yang terbaca dari jauh, tahan cuaca, dan menyala konsisten bertahun-tahun.</p>
+          <p>Semua dikerjakan di Madiun oleh tim kami sendiri — desain, potong laser, rakit, sampai pasang. Tidak ada yang dialihkan ke pihak ketiga, jadi ketebalan akrilik dan kualitas LED yang kami janjikan adalah yang benar-benar terpasang.</p>
+          <p>Dari kedai kopi di sebelah rumah sampai kantor instansi dan brand nasional, standarnya sama.</p>
+          <p>Tersedia sebagai neon box, huruf timbul, papan nama, dan booth pameran.</p>
         </div>
-        <table class="spec-table">
+        <a class="arrow-link rv rv-3" href="/portfolio">Lihat portofolio <svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </div>
+  <div class="drag" id="drag" aria-label="Foto detail pengerjaan">
+    <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg" alt="Huruf timbul backlit dan neon flex Mixue" loading="lazy"></figure>
+    <figure><img src="https://media.lacosindonesia.com/portfolio/neon-box-kebab-nusantara-lacos-madiun-d15394.jpg" alt="Neon box bentuk karakter Kebab Nusantara" loading="lazy"></figure>
+    <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg" alt="Huruf timbul menyala Bulog" loading="lazy"></figure>
+    <figure><img src="https://media.lacosindonesia.com/portfolio/propam-huruf-timbul-lacos-madiun-9579ce.jpg" alt="Huruf timbul Propam" loading="lazy"></figure>
+    <figure><img src="https://media.lacosindonesia.com/portfolio/pertamina-totem-bf9240.jpg" alt="Totem Pertamina" loading="lazy"></figure>
+    <figure><img src="https://media.lacosindonesia.com/portfolio/pln-totem-lacos-madiun-5209cf.jpg" alt="Totem PLN" loading="lazy"></figure>
+    <figure><img src="https://media.lacosindonesia.com/portfolio/pemuda-pancasila-vandel-lacos-madiun-5557a2.jpg" alt="Vandel akrilik" loading="lazy"></figure>
+    <figure><img src="https://media.lacosindonesia.com/portfolio/honda-sign-lacos-madiun-abe2d6.jpg" alt="Fasad Honda" loading="lazy"></figure>
+  </div>
+</section>
+
+<!-- ───────── ESTIMASI ───────── -->
+<section class="grey" aria-label="Estimasi harga">
+  <div class="wrap">
+    <span class="t-mono pill rv">Waktu produksi</span>
+    <h2 class="t-display rv">7 hari kerja.</h2>
+    <p class="t-body rv rv-2">Dari desain disetujui sampai terpasang di lokasi — rata-rata tujuh hari kerja untuk neon box dan huruf timbul ukuran standar. Harga bisa dihitung sendiri sebelum menghubungi kami.</p>
+
+    <form class="form-card rv" id="lead">
+      <h3 class="t-h3">Hitung estimasi harga</h3>
+      <!-- TODO(user): cocokkan angka dengan katalog simulator -->
+      <div class="stats">
+        <div><b>Rp 1,8 jt</b><p class="t-small">per m² neon box satu sisi, sudah termasuk rangka &amp; LED</p></div>
+        <div><b>Rp 2.100</b><p class="t-small">per cm neon flex, minimal 100 cm</p></div>
+        <div><b>7 hari</b><p class="t-small">rata-rata waktu produksi</p></div>
+        <div><b>3 produk</b><p class="t-small">bisa dihitung di kalkulator</p></div>
+      </div>
+      <div class="field">
+        <label for="brief">Ceritakan kebutuhan Anda <i>*</i></label>
+        <textarea id="brief" name="brief" rows="3" placeholder="contoh: neon box 200×80 cm untuk kedai kopi di Madiun" required></textarea>
+      </div>
+      <label class="check"><input type="checkbox" required> Saya setuju dihubungi tim LACOS lewat WhatsApp untuk membahas kebutuhan di atas.</label>
+      <button class="btn" type="submit">Kirim via WhatsApp</button>
+    </form>
+  </div>
+</section>
+
+<!-- ───────── VIDEO ───────── -->
+<section class="video" aria-label="Video workshop">
+  <!-- TODO(video): ganti dengan video workshop/pemasangan 16:9 -->
+  <video src="https://media.lacosindonesia.com/uploads/0516-1-1839e6.mp4" autoplay muted loop playsinline preload="metadata" poster="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg"></video>
+</section>
+
+<!-- ───────── TENTANG ───────── -->
+<section class="about" id="tentang" aria-label="Tentang LACOS">
+  <div class="wrap">
+    <h2 class="t-display rv">Tentang</h2>
+    <div class="grid">
+      <div class="c-1-6 about-left">
+        <h3 class="t-h3 rv">Tentang LACOS</h3>
+        <!-- TODO(user): ganti dengan cerita asli pendiri -->
+        <div class="t-body stack rv rv-2">
+          <p>"Papan nama adalah hal pertama yang dilihat orang sebelum masuk ke toko Anda. Kalau terlihat murah, orang mengira isinya juga murah. Kami memulai LACOS karena usaha lokal di Madiun berhak punya signage sebagus brand nasional.</p>
+          <p>Visi LACOS lahir dari sikap itu: mengerjakan sendiri setiap tahap di workshop, memakai material yang kami tahu asalnya, dan menolak jalan pintas yang baru terlihat setahun kemudian saat lampunya mulai redup.</p>
+          <p>Hari ini LACOS mengerjakan signage untuk kedai, sekolah, kantor instansi, sampai booth pameran brand nasional — dengan standar yang sama untuk semuanya."</p>
+        </div>
+        <a class="arrow-link rv rv-3" href="/portfolio">Lihat semua proyek <svg><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="c-9-12 about-photo rv">
+        <!-- TODO(foto): foto pendiri/tim di workshop, potret 2:3 -->
+        <img src="https://media.lacosindonesia.com/portfolio/whatsapp-image-2026-10-01-at-12-40-08-c2faaf.jpeg" alt="Proses produksi di workshop LACOS" loading="lazy">
+        <span class="t-mono pill">Workshop LACOS Madiun</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── HOTSPOT ───────── -->
+<section class="tech" aria-label="Anatomi pekerjaan">
+  <img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg" alt="Dinding Mixue dengan huruf timbul backlit dan neon flex" loading="lazy">
+  <button class="hs" style="left:30%;top:28%" data-spot="0" aria-label="Huruf timbul backlit"><svg><use href="#i-plus"/></svg></button>
+  <button class="hs" style="left:57%;top:48%" data-spot="1" aria-label="Huruf kecil potong laser"><svg><use href="#i-plus"/></svg></button>
+  <button class="hs" style="left:44%;top:73%" data-spot="2" aria-label="Neon flex"><svg><use href="#i-plus"/></svg></button>
+</section>
+
+<div class="drawer-bg" id="drawer-bg"></div>
+<aside class="drawer" id="drawer" aria-label="Detail komponen" aria-hidden="true">
+  <div class="drawer-head">
+    <div style="display:flex;gap:8px">
+      <button class="round" id="d-prev" aria-label="Sebelumnya"><svg><use href="#i-left"/></svg></button>
+      <button class="round dark" id="d-next" aria-label="Berikutnya"><svg><use href="#i-right"/></svg></button>
+    </div>
+    <button class="round" id="d-close" aria-label="Tutup"><svg><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-body">
+    <img id="d-img" alt="">
+    <h3 class="t-h3" id="d-title"></h3>
+    <p class="t-body" id="d-text"></p>
+    <div class="dots" id="d-dots"><i></i><i></i><i></i></div>
+  </div>
+</aside>
+
+<!-- ───────── SPECS ───────── -->
+<section class="specs" aria-label="Spesifikasi">
+  <div class="wrap">
+    <h2 class="t-display rv">Spesifikasi</h2>
+    <div class="tabs rv rv-2" role="tablist" aria-label="Pilih produk">
+      <button role="tab" id="tb-0" aria-selected="true" aria-controls="sp-0">Neon Box</button>
+      <button role="tab" id="tb-1" aria-selected="false" aria-controls="sp-1" tabindex="-1">Huruf Timbul</button>
+      <button role="tab" id="tb-2" aria-selected="false" aria-controls="sp-2" tabindex="-1">Papan Nama</button>
+    </div>
+
+    <!-- TODO(user): seluruh angka spesifikasi adalah placeholder — cocokkan dengan standar produksi -->
+    <div class="panel" role="tabpanel" id="sp-0" aria-labelledby="tb-0">
+      <svg class="drawing" viewBox="0 0 787 560" aria-label="Gambar teknik neon box">
+        <g fill="none" stroke="#fff" stroke-width="2">
+          <rect x="60" y="80" width="520" height="300"/>
+          <rect x="84" y="104" width="472" height="252" stroke-dasharray="6 6" opacity=".6"/>
+          <line x1="60" y1="44" x2="580" y2="44"/><line x1="60" y1="36" x2="60" y2="52"/><line x1="580" y1="36" x2="580" y2="52"/>
+          <line x1="620" y1="80" x2="620" y2="380"/><line x1="612" y1="80" x2="628" y2="80"/><line x1="612" y1="380" x2="628" y2="380"/>
+          <rect x="680" y="80" width="80" height="300"/>
+          <line x1="680" y1="80" x2="680" y2="380" stroke-width="6"/>
+          <g stroke-width="1.5" opacity=".9"><circle cx="720" cy="120" r="7"/><circle cx="720" cy="180" r="7"/><circle cx="720" cy="240" r="7"/><circle cx="720" cy="300" r="7"/><circle cx="720" cy="350" r="7"/></g>
+          <line x1="680" y1="416" x2="760" y2="416"/><line x1="680" y1="408" x2="680" y2="424"/><line x1="760" y1="408" x2="760" y2="424"/>
+          <line x1="60" y1="480" x2="760" y2="480" opacity=".4"/>
+          <rect x="60" y="500" width="700" height="24" opacity=".6"/>
+        </g>
+        <text x="320" y="30" text-anchor="middle">1200 mm</text>
+        <text x="640" y="236" transform="rotate(-90 640 236)" text-anchor="middle">600 mm</text>
+        <text x="720" y="446" text-anchor="middle">150 mm</text>
+        <text class="lbl" x="320" y="236" text-anchor="middle">AREA CETAK BACKLIT</text>
+        <text class="lbl" x="410" y="518" text-anchor="middle">RANGKA HOLLOW GALVANIS 2×4 CM</text>
+      </svg>
+      <div class="grid spec-bottom">
+        <div class="c-1-6">
+          <h3 class="t-h3">Informasi lainnya</h3>
+          <p class="t-body">Muka neon box memakai fabric backlit atau akrilik 3 mm yang dicetak UV. Jarak antar modul LED dan kedalaman box dihitung per ukuran supaya cahaya merata tanpa titik lampu terlihat. Rangka galvanis dilas penuh dan dicat dasar sebelum ditutup, sehingga tidak berkarat di bagian yang tidak terlihat.</p>
+        </div>
+        <table class="c-9-12 spec-table">
           <tr><td>Rangka</td><td>Hollow galvanis 2×4 cm</td></tr>
           <tr><td>Muka</td><td>Fabric backlit / akrilik 3 mm</td></tr>
           <tr><td>Samping</td><td>Plat galvanis / ACP</td></tr>
@@ -383,35 +437,32 @@
       </div>
     </div>
 
-    <div class="spec-panel" role="tabpanel" id="sp-huruf" aria-labelledby="tb-huruf" hidden>
-      <svg class="drawing" viewBox="0 0 900 340" aria-label="Gambar teknik huruf timbul: tampak depan dan potongan">
+    <div class="panel" role="tabpanel" id="sp-1" aria-labelledby="tb-1" hidden>
+      <svg class="drawing" viewBox="0 0 787 560" aria-label="Gambar teknik huruf timbul">
         <g fill="none" stroke="#fff" stroke-width="2">
-          <path d="M80 280 L80 70 L120 70 L120 245 L220 245 L220 280 Z"/>
-          <path d="M260 280 L320 70 L360 70 L420 280 L382 280 L368 230 L312 230 L298 280 Z M322 198 L358 198 L340 128 Z"/>
-          <line x1="80" y1="40" x2="420" y2="40"/><line x1="80" y1="32" x2="80" y2="48"/><line x1="420" y1="32" x2="420" y2="48"/>
-          <line x1="450" y1="70" x2="450" y2="280"/><line x1="442" y1="70" x2="458" y2="70"/><line x1="442" y1="280" x2="458" y2="280"/>
-          <rect x="640" y="90" width="70" height="170"/>
-          <line x1="640" y1="90" x2="640" y2="260" stroke-width="6"/>
-          <line x1="710" y1="90" x2="760" y2="90" stroke-dasharray="4 4"/><line x1="710" y1="260" x2="760" y2="260" stroke-dasharray="4 4"/>
-          <line x1="760" y1="60" x2="760" y2="300" stroke-width="4"/>
-          <line x1="640" y1="305" x2="710" y2="305"/><line x1="640" y1="297" x2="640" y2="313"/><line x1="710" y1="297" x2="710" y2="313"/>
+          <path d="M70 380 L70 80 L116 80 L116 338 L230 338 L230 380 Z"/>
+          <path d="M270 380 L345 80 L393 80 L468 380 L422 380 L404 316 L334 316 L316 380 Z M346 274 L392 274 L369 182 Z"/>
+          <line x1="70" y1="44" x2="468" y2="44"/><line x1="70" y1="36" x2="70" y2="52"/><line x1="468" y1="36" x2="468" y2="52"/>
+          <line x1="508" y1="80" x2="508" y2="380"/><line x1="500" y1="80" x2="516" y2="80"/><line x1="500" y1="380" x2="516" y2="380"/>
+          <rect x="600" y="110" width="70" height="240"/>
+          <line x1="600" y1="110" x2="600" y2="350" stroke-width="6"/>
+          <line x1="670" y1="110" x2="730" y2="110" stroke-dasharray="4 4"/><line x1="670" y1="350" x2="730" y2="350" stroke-dasharray="4 4"/>
+          <line x1="730" y1="70" x2="730" y2="390" stroke-width="4"/>
+          <line x1="600" y1="416" x2="670" y2="416"/><line x1="600" y1="408" x2="600" y2="424"/><line x1="670" y1="408" x2="670" y2="424"/>
+          <g stroke-width="1.5" opacity=".9"><circle cx="635" cy="160" r="6"/><circle cx="635" cy="230" r="6"/><circle cx="635" cy="300" r="6"/></g>
         </g>
-        <text x="250" y="28" text-anchor="middle">lebar sesuai teks</text>
-        <text class="side" x="468" y="180">tinggi huruf 20–100 cm</text>
-        <text x="675" y="330" text-anchor="middle">50–80 mm</text>
-        <text class="side" x="772" y="70" opacity=".8">dinding</text>
-        <text class="side" x="560" y="84" opacity=".8">muka akrilik</text>
+        <text x="269" y="30" text-anchor="middle">lebar mengikuti teks</text>
+        <text x="528" y="236" transform="rotate(-90 528 236)" text-anchor="middle">200–1000 mm</text>
+        <text x="635" y="446" text-anchor="middle">50–80 mm</text>
+        <text class="lbl" x="745" y="84">DINDING</text>
+        <text class="lbl" x="600" y="98">MUKA AKRILIK</text>
       </svg>
-      <div class="spec-grid">
-        <div>
-          <h3>Huruf timbul menyala atau non-lampu</h3>
-          <p>Dipotong laser dari file vektor Anda, dirakit dengan return galvanis, stainless, atau akrilik. Versi menyala memakai LED di dalam huruf — front-lit, back-lit, atau keduanya.</p>
-          <div class="spec-cta">
-            <a class="btn btn--white" href="/estimasi">Hitung harga huruf timbul</a>
-            <a class="btn btn--ink" href="/layanan/huruf-timbul">Detail layanan</a>
-          </div>
+      <div class="grid spec-bottom">
+        <div class="c-1-6">
+          <h3 class="t-h3">Informasi lainnya</h3>
+          <p class="t-body">Huruf dipotong laser dari file vektor Anda, lalu dirakit dengan return galvanis, stainless, atau akrilik. Versi menyala memakai LED di dalam huruf — front-lit (muka menyala), back-lit (efek halo di dinding), atau keduanya. Setiap huruf diuji menyala sebelum dikirim.</p>
         </div>
-        <table class="spec-table">
+        <table class="c-9-12 spec-table">
           <tr><td>Muka</td><td>Akrilik 3–5 mm / stainless</td></tr>
           <tr><td>Return (samping)</td><td>Galvanis / stainless / akrilik</td></tr>
           <tr><td>Pencahayaan</td><td>Front-lit · back-lit · non-lampu</td></tr>
@@ -422,32 +473,30 @@
       </div>
     </div>
 
-    <div class="spec-panel" role="tabpanel" id="sp-papan" aria-labelledby="tb-papan" hidden>
-      <svg class="drawing" viewBox="0 0 900 340" aria-label="Gambar teknik papan nama dengan tiang">
+    <div class="panel" role="tabpanel" id="sp-2" aria-labelledby="tb-2" hidden>
+      <svg class="drawing" viewBox="0 0 787 560" aria-label="Gambar teknik papan nama bertiang">
         <g fill="none" stroke="#fff" stroke-width="2">
-          <rect x="200" y="50" width="420" height="150"/>
-          <rect x="216" y="66" width="388" height="118" stroke-dasharray="6 6" opacity=".6"/>
-          <line x1="250" y1="200" x2="250" y2="310" stroke-width="5"/><line x1="570" y1="200" x2="570" y2="310" stroke-width="5"/>
-          <line x1="150" y1="310" x2="670" y2="310" opacity=".5"/>
-          <line x1="200" y1="30" x2="620" y2="30"/><line x1="200" y1="22" x2="200" y2="38"/><line x1="620" y1="22" x2="620" y2="38"/>
-          <line x1="660" y1="50" x2="660" y2="200"/><line x1="652" y1="50" x2="668" y2="50"/><line x1="652" y1="200" x2="668" y2="200"/>
-          <line x1="700" y1="50" x2="700" y2="310"/><line x1="692" y1="50" x2="708" y2="50"/><line x1="692" y1="310" x2="708" y2="310"/>
+          <rect x="160" y="70" width="440" height="190"/>
+          <rect x="180" y="90" width="400" height="150" stroke-dasharray="6 6" opacity=".6"/>
+          <line x1="220" y1="260" x2="220" y2="460" stroke-width="6"/><line x1="540" y1="260" x2="540" y2="460" stroke-width="6"/>
+          <line x1="100" y1="460" x2="680" y2="460" opacity=".5"/>
+          <rect x="196" y="460" width="48" height="40" opacity=".6"/><rect x="516" y="460" width="48" height="40" opacity=".6"/>
+          <line x1="160" y1="40" x2="600" y2="40"/><line x1="160" y1="32" x2="160" y2="48"/><line x1="600" y1="32" x2="600" y2="48"/>
+          <line x1="640" y1="70" x2="640" y2="260"/><line x1="632" y1="70" x2="648" y2="70"/><line x1="632" y1="260" x2="648" y2="260"/>
+          <line x1="700" y1="70" x2="700" y2="460"/><line x1="692" y1="70" x2="708" y2="70"/><line x1="692" y1="460" x2="708" y2="460"/>
         </g>
-        <text x="410" y="18" text-anchor="middle">2000 mm</text>
-        <text x="676" y="130">800</text>
-        <text x="716" y="260">3000 mm</text>
-        <text class="side" x="410" y="130" text-anchor="middle" opacity=".7">PANEL ACP / PLAT</text>
+        <text x="380" y="26" text-anchor="middle">2000 mm</text>
+        <text x="660" y="165" transform="rotate(-90 660 165)" text-anchor="middle">800 mm</text>
+        <text x="720" y="265" transform="rotate(-90 720 265)" text-anchor="middle">3000 mm</text>
+        <text class="lbl" x="380" y="170" text-anchor="middle">PANEL ACP 3 MM</text>
+        <text class="lbl" x="380" y="490" text-anchor="middle">PONDASI COR</text>
       </svg>
-      <div class="spec-grid">
-        <div>
-          <h3>Papan nama dengan tiang atau tempel dinding</h3>
-          <p>Panel ACP atau plat dengan cetak/stiker, bisa dikombinasikan dengan huruf timbul. Tiang pipa besi dicor sesuai kondisi tanah di lokasi.</p>
-          <div class="spec-cta">
-            <a class="btn btn--white" href="/estimasi">Hitung harga papan nama</a>
-            <a class="btn btn--ink" href="/layanan/papan-nama">Detail layanan</a>
-          </div>
+      <div class="grid spec-bottom">
+        <div class="c-1-6">
+          <h3 class="t-h3">Informasi lainnya</h3>
+          <p class="t-body">Panel ACP atau plat galvanis dengan stiker cutting atau cetak UV, bisa dikombinasikan dengan huruf timbul. Tiang pipa besi dicor sesuai kondisi tanah di lokasi; untuk papan tempel dinding, rangka dibaut ke dinding dengan dynabolt.</p>
         </div>
-        <table class="spec-table">
+        <table class="c-9-12 spec-table">
           <tr><td>Panel</td><td>ACP 3 mm / plat galvanis</td></tr>
           <tr><td>Grafis</td><td>Stiker cutting / cetak UV</td></tr>
           <tr><td>Rangka</td><td>Hollow galvanis</td></tr>
@@ -460,93 +509,17 @@
   </div>
 </section>
 
-<!-- ANATOMI / HOTSPOT -->
-<section class="section anatomy" aria-label="Anatomi pekerjaan">
-  <div class="wrap">
-    <div class="anatomy-head">
-      <div>
-        <span class="tag tag--dark">Anatomi</span>
-        <h2 style="margin-top:16px">Satu dinding,<br>tiga teknik.</h2>
-      </div>
-      <p>Ketuk tanda + untuk melihat apa saja yang bekerja di balik papan nama Mixue Jogja Seturan.</p>
-    </div>
-    <div class="hotspot-img">
-      <img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg" alt="Dinding Mixue dengan huruf timbul backlit dan tulisan neon flex" loading="lazy">
-      <div class="hs" style="left:30%;top:25%">
-        <button type="button" aria-expanded="false" aria-label="Huruf timbul backlit">+</button>
-        <div class="hs-tip" hidden><b>Huruf timbul backlit</b>LED di belakang huruf memantul ke dinding — efek halo, huruf tetap terbaca siang hari.</div>
-      </div>
-      <div class="hs" style="left:56%;top:46%">
-        <button type="button" aria-expanded="false" aria-label="Huruf kecil potong laser">+</button>
-        <div class="hs-tip" hidden><b>Huruf kecil potong laser</b>Teks "Since 1997" dipotong laser agar tepi tetap tajam di ukuran kecil.</div>
-      </div>
-      <div class="hs hs--up" style="left:44%;top:74%">
-        <button type="button" aria-expanded="false" aria-label="Neon flex">+</button>
-        <div class="hs-tip" hidden><b>Neon flex</b>Selang silikon LED ditekuk mengikuti huruf sambung, dipasang di jalur akrilik bening.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- PORTFOLIO -->
-<section class="section" id="karya" aria-label="Portofolio">
-  <div class="wrap">
-    <div class="work-head">
-      <div>
-        <span class="tag">Portofolio</span>
-        <h2>Karya terpilih</h2>
-      </div>
-      <a class="link-arrow" href="/portfolio">Semua proyek <span class="arw" aria-hidden="true">→</span></a>
-    </div>
-    <div class="work-grid" id="work-grid">
-      <div class="work skeleton"></div><div class="work skeleton"></div><div class="work skeleton"></div><div class="work skeleton"></div><div class="work skeleton"></div>
-    </div>
-  </div>
-</section>
-
-<!-- TENTANG -->
-<section class="section" id="tentang" aria-label="Tentang LACOS" style="padding-top:0">
-  <div class="wrap about">
-    <h2>Tentang</h2>
-    <div class="about-body">
-      <h3>Berawal dari workshop kecil di Jl. Panti Karya, Madiun.</h3>
-      <!-- TODO(user): ganti dengan cerita asli pendiri -->
-      <p>LACOS dimulai dari keyakinan sederhana: usaha lokal berhak punya papan nama sebagus brand nasional. Kami membeli mesin sendiri, melatih tim sendiri, dan menolak mengalihkan produksi ke pihak lain.</p>
-      <p>Hari ini kami mengerjakan signage untuk kedai di sebelah rumah sampai instansi dan brand nasional — dengan standar yang sama.</p>
-    </div>
-    <div>
-      <div class="about-photo">
-        <span class="tag">Workshop LACOS</span>
-        <img src="https://media.lacosindonesia.com/portfolio/whatsapp-image-2026-10-01-at-12-40-08-c2faaf.jpeg" alt="Proses produksi di workshop LACOS" loading="lazy">
-      </div>
-      <p class="placeholder-note">Placeholder — ganti dengan foto owner / tim di workshop.</p>
-    </div>
-  </div>
-</section>
-
-<!-- CTA -->
-<section class="section cta" aria-label="Mulai proyek">
-  <div class="wrap">
-    <span class="tag tag--dark">Mulai proyek</span>
-    <h2>Ceritakan papan nama yang Anda bayangkan.</h2>
-    <p>Kirim foto lokasi dan ukuran kasar — kami balas dengan saran material dan estimasi harga di hari yang sama.</p>
-    <div class="btns">
-      <a class="btn btn--red" href="https://wa.me/6281803390888" target="_blank" rel="noopener">Chat WhatsApp</a>
-      <a class="btn btn--white" href="/estimasi">Hitung estimasi sendiri</a>
-    </div>
-  </div>
-</section>
-
+<!-- ───────── FOOTER ───────── -->
 <footer>
   <div class="wrap">
-    <div class="foot-grid">
-      <div>
-        <a class="logo" href="/" style="color:var(--ink)">
-          <svg viewBox="0 0 138.4 146.1" aria-hidden="true"><polygon fill="#111" points="73.3 33.4 40.7 33.4 0 116.8 32.6 116.8 73.3 33.4"/><polygon fill="#cd232c" points="57 0 89.6 0 138.4 100.1 105.8 100.1 57 0"/><polygon fill="#111" points="32.6 116.8 46.8 146.1 112 146.1 97.7 116.8 32.6 116.8"/></svg>
-          LACOS
-        </a>
-        <p class="foot-tagline">Neon box, huruf timbul &amp; papan nama. Diproduksi di Madiun.</p>
-      </div>
+    <div class="grid foot-top">
+      <a class="logo c-1-6" href="/" style="color:var(--ink);height:25px" aria-label="LACOS">
+        <svg viewBox="0 0 138.4 146.1" style="height:25px" aria-hidden="true"><polygon fill="#121212" points="73.3 33.4 40.7 33.4 0 116.8 32.6 116.8 73.3 33.4"/><polygon fill="#cd232c" points="57 0 89.6 0 138.4 100.1 105.8 100.1 57 0"/><polygon fill="#121212" points="32.6 116.8 46.8 146.1 112 146.1 97.7 116.8 32.6 116.8"/></svg>
+        <span style="font-size:20px">LACOS</span>
+      </a>
+      <p class="t-h3 c-9-12">Neon box, huruf timbul &amp; papan nama. Diproduksi sendiri di Madiun.</p>
+    </div>
+    <div class="foot-cols">
       <div>
         <h4>Layanan</h4>
         <ul><li><a href="/layanan/neon-box">Neon Box</a></li><li><a href="/layanan/huruf-timbul">Huruf Timbul</a></li><li><a href="/layanan/papan-nama">Papan Nama</a></li><li><a href="/layanan/akrilik">Akrilik</a></li></ul>
@@ -556,90 +529,88 @@
         <ul><li><a href="/portfolio">Portofolio</a></li><li><a href="/media">Artikel</a></li><li><a href="/estimasi">Estimasi harga</a></li><li><a href="/kontak">Kontak</a></li></ul>
       </div>
       <div>
-        <h4>Kontak</h4>
-        <ul><li><a href="https://wa.me/6281803390888">+62 818-0339-0888</a></li><li><a href="mailto:admin@lacosindonesia.com">admin@lacosindonesia.com</a></li><li>Jl. Panti Karya No.11, Madiun</li></ul>
+        <h4>Hubungi</h4>
+        <ul><li><a href="https://wa.me/6281803390888">WhatsApp</a></li><li><a href="mailto:admin@lacosindonesia.com">Email</a></li><li>Jl. Panti Karya No.11, Madiun</li></ul>
       </div>
+      <a class="card" href="/estimasi">
+        <img src="https://media.lacosindonesia.com/portfolio/pln-mobile-neon-box-lacos-madiun-985d4a.jpg" alt="">
+        <div>
+          <span class="t-mono pill">Gratis · 1 menit</span>
+          <h3 class="t-h3">Hitung estimasi harga</h3>
+          <p class="t-body">Masukkan ukuran dan material, langsung dapat angkanya.</p>
+          <span class="arrow-link">Buka kalkulator <svg><use href="#i-arrow"/></svg></span>
+        </div>
+      </a>
     </div>
-    <div class="foot-bottom"><span>© 2026 LACOS Advertising — merek dagang CV. Langgeng Cipto Sejahtera</span><span>Madiun, Jawa Timur</span></div>
+    <div class="foot-bottom">
+      <span>© LACOS Advertising 2026</span>
+      <span>Merek dagang CV. Langgeng Cipto Sejahtera</span>
+    </div>
   </div>
 </footer>
-
-<a class="wa-fab" href="https://wa.me/6281803390888" target="_blank" rel="noopener" aria-label="Chat WhatsApp">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1s-.5-.1-.7.1-.8 1-.9 1.2-.3.2-.6.1a8 8 0 0 1-2.4-1.5 9 9 0 0 1-1.6-2c-.2-.3 0-.5.1-.6l.4-.5.3-.5v-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6a1.1 1.1 0 0 0-.8.4 3.4 3.4 0 0 0-1 2.5 5.9 5.9 0 0 0 1.2 3.1 13.5 13.5 0 0 0 5.2 4.6c.7.3 1.3.5 1.7.6a4.2 4.2 0 0 0 1.9.1 3.1 3.1 0 0 0 2-1.4 2.5 2.5 0 0 0 .2-1.4c-.1-.1-.3-.2-.6-.3M12 21.8a9.9 9.9 0 0 1-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.9 9.9 0 1 1 12 21.8m8.4-18.2A11.8 11.8 0 0 0 1.8 17.9L.1 24l6.3-1.6a11.8 11.8 0 0 0 5.6 1.4A11.8 11.8 0 0 0 20.4 3.6"/></svg>
-</a>
 <div class="proto-badge">Prototipe · belum live</div>
 
 <script>
 (() => {
-  const API = 'https://api.lacosindonesia.com';
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // File hasil generator gambar AI tidak ditampilkan di prototipe — kepercayaan > estetika.
-  const isAiImage = u => /chatgpt-image|image-gen/i.test(u || '');
-  const isVideo = u => /\.(mp4|webm|mov)(\?|$)/i.test(u || '');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Tabs spesifikasi (pola ARIA tablist + panah kiri/kanan)
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const select = t => {
-    tabs.forEach(x => {
-      const on = x === t;
-      x.setAttribute('aria-selected', on);
-      x.tabIndex = on ? 0 : -1;
-      document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
-    });
-  };
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t));
-    t.addEventListener('keydown', e => {
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!d) return;
-      const n = tabs[(i + d + tabs.length) % tabs.length];
-      select(n); n.focus();
-    });
+  // Reveal saat masuk viewport
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('.rv').forEach(el => io.observe(el));
+
+  // Parallax hero
+  const hero = document.getElementById('hero-img');
+  if (!reduce) {
+    const onScroll = () => { const y = scrollY; if (y < innerHeight * 1.6) hero.style.transform = `translateY(${y * -0.15}px)`; };
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+
+  // Slider seret
+  const drag = document.getElementById('drag');
+  let down = false, sx = 0, sl = 0;
+  drag.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sl = drag.scrollLeft; drag.classList.add('dragging'); drag.setPointerCapture(e.pointerId); });
+  drag.addEventListener('pointermove', e => { if (down) drag.scrollLeft = sl - (e.clientX - sx); });
+  ['pointerup', 'pointercancel'].forEach(t => drag.addEventListener(t, () => { down = false; drag.classList.remove('dragging'); }));
+
+  // Form → WhatsApp dengan teks terisi
+  document.getElementById('lead').addEventListener('submit', e => {
+    e.preventDefault();
+    const brief = document.getElementById('brief').value.trim();
+    open('https://wa.me/6281803390888?text=' + encodeURIComponent('Halo LACOS, saya mau tanya estimasi: ' + brief), '_blank', 'noopener');
   });
 
-  // Hotspot: satu terbuka pada satu waktu
-  const spots = [...document.querySelectorAll('.hs > button')];
-  const closeAll = except => spots.forEach(b => { if (b !== except) { b.setAttribute('aria-expanded', 'false'); b.nextElementSibling.hidden = true; } });
-  spots.forEach(b => b.addEventListener('click', e => {
-    e.stopPropagation();
-    const open = b.getAttribute('aria-expanded') !== 'true';
-    closeAll(b);
-    b.setAttribute('aria-expanded', open);
-    b.nextElementSibling.hidden = !open;
-  }));
-  document.addEventListener('click', () => closeAll());
+  // Hotspot → laci samping
+  const spots = [
+    { img: 'https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg', title: 'Huruf timbul backlit', text: 'Modul LED dipasang di belakang huruf dan memantul ke dinding, menghasilkan efek halo di malam hari. Siang hari huruf tetap terbaca karena mukanya akrilik solid, bukan lampu.' },
+    { img: 'https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg', title: 'Huruf kecil potong laser', text: 'Teks "Since 1997 · Ice Cream & Tea" dipotong laser dari akrilik agar tepinya tetap tajam di ukuran kecil — sesuatu yang tidak bisa dicapai dengan potong manual.' },
+    { img: 'https://media.lacosindonesia.com/portfolio/mixue-neon-flex-lacos-madiun-6234ab.jpg', title: 'Neon flex silikon', text: 'Selang LED silikon ditekuk mengikuti huruf sambung "Jogja Seturan", dipasang pada jalur akrilik bening yang dipotong presisi. Lebih aman dan hemat daya dibanding neon kaca.' },
+  ];
+  const drawer = document.getElementById('drawer'), bg = document.getElementById('drawer-bg');
+  let cur = 0;
+  const show = i => {
+    cur = (i + spots.length) % spots.length;
+    const s = spots[cur];
+    document.getElementById('d-img').src = s.img;
+    document.getElementById('d-title').textContent = s.title;
+    document.getElementById('d-text').textContent = s.text;
+    [...document.querySelectorAll('#d-dots i')].forEach((d, k) => d.classList.toggle('on', k === cur));
+  };
+  const openDrawer = i => { show(i); drawer.classList.add('open'); bg.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); };
+  const closeDrawer = () => { drawer.classList.remove('open'); bg.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); };
+  document.querySelectorAll('.hs').forEach(b => b.addEventListener('click', () => openDrawer(+b.dataset.spot)));
+  document.getElementById('d-close').addEventListener('click', closeDrawer);
+  bg.addEventListener('click', closeDrawer);
+  document.getElementById('d-prev').addEventListener('click', () => show(cur - 1));
+  document.getElementById('d-next').addEventListener('click', () => show(cur + 1));
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 
-  // Tombol slider
-  const rail = document.getElementById('rail');
-  document.querySelectorAll('[data-rail]').forEach(b => b.addEventListener('click', () => {
-    rail.scrollBy({ left: Number(b.dataset.rail) * rail.clientWidth * 0.8, behavior: 'smooth' });
-  }));
-
-  // Logo klien
-  fetch(API + '/public/brand-logos').then(r => r.json()).then(list => {
-    if (!Array.isArray(list) || !list.length) { document.querySelector('.clients').hidden = true; return; }
-    document.getElementById('logo-row').innerHTML = list.slice(0, 18).map(l =>
-      `<a href="/portfolio?brand=${encodeURIComponent(l.portfolio_slug || '')}" title="${esc(l.nama)}"><img src="${esc(l.url)}" alt="${esc(l.nama)}" loading="lazy"></a>`
-    ).join('');
-    document.getElementById('stat-brand').textContent = list.length + '+';
-  }).catch(() => { document.querySelector('.clients').hidden = true; });
-
-  // Portofolio terpilih: 5 proyek dengan foto asli (bukan AI, bukan video)
-  fetch(API + '/public/portfolio').then(r => r.json()).then(d => {
-    const items = Array.isArray(d) ? d : (d.data || d.items || []);
-    document.getElementById('stat-proj').textContent = items.length + '+';
-    const picked = items.map(p => {
-      const photo = [p.foto_url, ...(p.foto_urls || [])].find(u => u && !isVideo(u) && !isAiImage(u));
-      return photo ? { ...p, photo } : null;
-    }).filter(Boolean).slice(0, 5);
-    const grid = document.getElementById('work-grid');
-    if (!picked.length) { grid.closest('section').hidden = true; return; }
-    grid.innerHTML = picked.map(p => `
-      <a class="work" href="/portfolio">
-        <img src="${esc(p.photo)}" alt="${esc(p.judul || p.title)}" loading="lazy">
-        <div class="work-cap"><span>${esc(p.kategori || p.category || 'Proyek')}</span><b>${esc((p.judul || p.title || '').replace(/\s*LACOS Madiun\s*$/i, ''))}</b></div>
-      </a>`).join('');
-  }).catch(() => { document.getElementById('karya').hidden = true; });
+  // Tabs spesifikasi
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const select = t => tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); } });
+  });
 })();
 </script>
 </body>
