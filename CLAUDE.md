@@ -350,6 +350,14 @@ cd frontend && npm install   # sekali per clone
 npm run css                  # styles/ -> assets/app.css
 ```
 
+**Token di `:root` / `body.light` `_core.css` berubah?** CRM dan CMS memakai salinannya.
+Jalankan juga (dari root repo) — CI `crm.yml`/`cms.yml` menolak deploy kalau basi:
+
+```bash
+node crm/tools/sync-erp-tokens.mjs
+node cms/tools/sync-erp-tokens.mjs
+```
+
 `styles/app.css` cuma daftar isi. Urutan import-nya bermakna: `_media` (kosakata
 breakpoint) → `_tokens` (**satu-satunya sumber token**: `:root` gelap + `body.light`)
 → `_core` (seluruh CSS aplikasi) → `_utilities` (kelas `.u-`, **harus terakhir**
@@ -499,7 +507,10 @@ Lewati sekali kalau perlu: `SKIP_CSS_DEBT=1 git commit ...`
 | Webapp (kanonik) | https://app.lacosindonesia.com |
 | Webapp (domain Pages) | https://database-app-csk-dt8.pages.dev |
 | Landing | https://lacosindonesia.com |
-| Worker | https://db-app-worker.lacosmadiun.workers.dev |
+| CRM | https://crm.lacosindonesia.com (Pages `lacos-crm`) |
+| CMS konten | https://cms.lacosindonesia.com (Pages `lacos-cms`) |
+| Worker (kanonik) | https://api.lacosindonesia.com |
+| Worker (lama, masih aktif) | https://db-app-worker.lacosmadiun.workers.dev |
 | Supabase | https://bliujbwzqyhiedqmcdnl.supabase.co |
 
 ## Supabase Tables & RLS

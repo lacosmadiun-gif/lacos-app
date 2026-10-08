@@ -16,6 +16,7 @@ If a task touches a specific area, also read the matching memory file:
 - `landing/`: `memory/landing_seo_indexing.md`
 - `frontend/`: `frontend/modules/README.md`, `memory/project_frontend_architecture.md`
 - `crm/`: `crm/README.md`, `memory/project_crm.md`
+- `cms/`: `cms/README.md`, `memory/project_cms.md`, `docs/CMS_SPLIT_PLAN.md`
 - `worker/`: `PROJECT_CONTEXT.md`
 - `supabase/`: `memory/local_dev_supabase.md`, `memory/local_dummy_expected.md`
 
@@ -26,6 +27,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - `landing/`: public website at `https://lacosindonesia.com`
 - `frontend/`: desktop webapp for `app.lacosindonesia.com` / Cloudflare Pages `database-app-csk`
 - `crm/`: responsive CRM for `crm.lacosindonesia.com` / Cloudflare Pages `lacos-crm`
+- `cms/`: content CMS (portfolio, articles, media library, homepage hero, client logos) for `cms.lacosindonesia.com` / Cloudflare Pages `lacos-cms`
 - `worker/`: Cloudflare Worker API `db-app-worker`
 - `supabase/`: local Supabase config, migrations, and dummy seed
 - `memory/`: detailed project notes and session history
@@ -39,6 +41,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Landing SEO/article route fixes were pushed and verified on 2026-06-02.
 - Every layer auto-deploys from `main`: Pages for `frontend/` and `landing/`, GitHub Actions (`.github/workflows/worker.yml`) for the Worker. Manual Wrangler deploy is a fallback, not the normal path.
 - CRM Pages deploys from `main` through `.github/workflows/crm.yml`; its Worker API is shared with ERP at `api.lacosindonesia.com`. Keep `workers_dev = true` in `worker/wrangler.toml` while legacy clients still use the old Worker URL. WhatsApp is intentionally disconnected until a verified provider adapter is installed.
+- CMS Pages deploys from `main` through `.github/workflows/cms.yml` (Direct Upload to `lacos-cms`). It ports the ERP content pages (`frontend/modules/pages/{portfolio,blog,media,brand-logos,hero-media-settings}.js`) and talks to the same Worker API. During the transition (Fase 1) the old ERP menus still work too — both edit the same rows, last write wins. Neon fonts, product photos, catalog/prices, PDF templates stay in ERP. The CMS gate (`marketing`) is client-side only; Worker content routes still only require login (plan L12).
 - The separate **native mobile app** project was scrapped 2026-07-23. That is
   the only thing that was scrapped. This repo is one **responsive** web app —
   it is NOT desktop-only. The phone layout is first-class: sheet-style modals,
@@ -69,6 +72,7 @@ If docs conflict with code, inspect the code and explain the conflict before act
 - Do not deploy advanced `frontend/` without the matching Worker and DB schema.
 - Do not manually deploy `frontend/` or `landing/` with Wrangler unless it is an emergency; normal Pages deploy is GitHub push to `main`.
 - Do not publish CRM frontend before its matching DB migration and Worker are live. Keep CRM tables Worker-owned and private R2 objects inaccessible without CRM permission.
+- Do not publish the CMS frontend before the Worker allowlists `https://cms.lacosindonesia.com` (login from CMS is rejected 403 by the Origin write guard otherwise).
 - Do not revert user or previous-agent changes unless explicitly asked.
 - Keep landing, desktop webapp, Worker, and Supabase changes separated by commit/branch where possible.
 
