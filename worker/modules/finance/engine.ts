@@ -24,6 +24,9 @@ import type {
   InventoryMaterialDetail,
   InventoryReconciliationReport,
 } from './types.js';
+// Lookup bahan resep, deteksi jasa, dan konversi satuan dipakai bersama dengan
+// jurnal HPP di orders-core-handler.js — laporan ini tidak boleh menyimpang darinya.
+import { convertQtyToBase, isJasaUnit, isJasaMaterial, bomMaterialCostPerUnit } from '../bom-cost.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -33,28 +36,6 @@ function n(v: unknown): number {
 
 function sumNominal(entries: Array<{ nominal: number | string }>): number {
   return entries.reduce((s, e) => s + n(e.nominal), 0);
-}
-
-function normalizeUnit(unit: unknown): string {
-  return String(unit || '').replace(/\u00c2/g, '').trim().toLowerCase();
-}
-
-// Cermin isJasaUnit / isJasaMaterial di orders-core-handler.js — jasa in-house
-// tidak pernah masuk COGS. Kalau salah satu berubah, ubah keduanya.
-const JASA_UNITS = new Set(['jasa', 'job', 'ls', 'mnt']);
-const isJasaUnit = (u: unknown): boolean => JASA_UNITS.has(normalizeUnit(u));
-const isJasaMaterial = (mat: MaterialCostRow | undefined): boolean =>
-  String(mat?.jenis || '').trim().toLowerCase() === 'jasa' || isJasaUnit(mat?.unit);
-
-function convertQtyToBase(qtyDisplay: number, satuan: unknown, mat: MaterialCostRow): number {
-  let qtyBase = n(qtyDisplay);
-  const unit = normalizeUnit(satuan);
-  if (unit && mat.unit_1 && unit === normalizeUnit(mat.unit_1) && mat.vol_1) {
-    qtyBase /= n(mat.vol_1);
-  } else if (unit && mat.unit_2 && unit === normalizeUnit(mat.unit_2) && mat.vol_2) {
-    qtyBase /= n(mat.vol_2);
-  }
-  return qtyBase;
 }
 
 const MONTHS_ID = [
@@ -159,18 +140,13 @@ export function buildOrderPL(
         }
       }
 
-      // Bucket D: regular product — Opsi B: material-only HPP dari BOM
+      // Bucket D: regular product — Opsi B: material-only HPP dari BOM.
+      // Aturan fallback identik dengan Bucket D di orders-core-handler.js.
       {
         const bom = products.get(String(it.ref_id || '')) ?? [];
-        let bomMaterialHpp = 0;
-        for (const row of bom) {
-          if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
-          const mat = materials.get(String(row.material_id || row.ref_id || ''));
-          if (!mat) continue;
-          bomMaterialHpp += convertQtyToBase(n(row.qty), row.satuan, mat) * (n(mat.avg_cost) || n(mat.harga_beli));
-        }
-        if (bomMaterialHpp > 0) return s + qty * bomMaterialHpp;
-        // Fallback: BOM tidak ada atau semua material harga_beli=0 → pakai hpp aggregate
+        const { cost, materialRows } = bomMaterialCostPerUnit(bom, materials);
+        if (bom.length && (cost > 0 || materialRows === 0)) return s + qty * cost;
+        // Fallback: produk tanpa resep, atau tidak satu pun bahan resepnya berharga → hpp aggregate
         return s + qty * n(it.hpp ?? it.h);
       }
     }, 0);

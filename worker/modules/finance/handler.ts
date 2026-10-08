@@ -255,7 +255,7 @@ async function fetchPLOrders(
       // Fetch semua materials — BOM produk bisa referensikan material di luar order items
       const { data: rawMats } = await sbFetch(
         env,
-        `/materials?select=id,jenis,harga_beli,avg_cost,unit,vol_1,unit_1,vol_2,unit_2&limit=2000`,
+        `/materials?select=id,nama,jenis,harga_beli,avg_cost,unit,vol_1,unit_1,vol_2,unit_2&limit=2000`,
       );
       materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
     })(),

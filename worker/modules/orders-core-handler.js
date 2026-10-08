@@ -3,6 +3,9 @@ import { createJournalEntry } from './journal-helper.js';
 import { sendPushToMany } from './web-push.js';
 import { getPpnRate } from './tax-settings-helper.js';
 import { normalizeWhatsapp } from './whatsapp-phone.js';
+import {
+  convertQtyToBase, isJasaUnit, isJasaMaterial, resolveBomRow, bomMaterialCostPerUnit,
+} from './bom-cost.js';
 
 const STATUS_ACTIONS = {
   'draft→negotiation': 'Order masuk tahap negosiasi',
@@ -366,31 +369,6 @@ export function createOrdersCoreHandler({
         }
       }
 
-      function normalizeUnit(unit) {
-        return String(unit || '').replace(/\u00c2/g, '').trim().toLowerCase();
-      }
-
-      function convertQtyToBase(qtyDisplay, satuan, mat) {
-        let qtyBase = Number(qtyDisplay) || 0;
-        const unit = normalizeUnit(satuan);
-        if (unit && mat.unit_1 && unit === normalizeUnit(mat.unit_1) && mat.vol_1) {
-          qtyBase /= Number(mat.vol_1);
-        } else if (unit && mat.unit_2 && unit === normalizeUnit(mat.unit_2) && mat.vol_2) {
-          qtyBase /= Number(mat.vol_2);
-        }
-        return qtyBase;
-      }
-
-      const JASA_UNITS = new Set(['jasa', 'job', 'ls', 'mnt']);
-      const isJasaUnit = (u) => JASA_UNITS.has(normalizeUnit(u));
-      // Jasa hidup di tabel `materials` dengan jenis='Jasa' (huruf besar di DB —
-      // perbandingan HARUS case-insensitive; versi lama membandingkan dengan 'jasa'
-      // lowercase sehingga tidak pernah cocok dan cuma tertolong whitelist satuan).
-      // Satuan saja tidak cukup: ada jasa bersatuan lbr / cm¹ / mtr² yang lolos
-      // whitelist, lalu ikut dipotong stok dan dibebani HPP.
-      const isJasaMaterial = (mat) =>
-        String(mat?.jenis || '').trim().toLowerCase() === 'jasa' || isJasaUnit(mat?.unit);
-
       async function collectOrderStockNeeds(orderId) {
         const { data: itemsD } = await sbFetch(env, `/order_items?order_id=eq.${orderId}`);
         const items = Array.isArray(itemsD) ? itemsD : [];
@@ -399,7 +377,6 @@ export function createOrdersCoreHandler({
         const { data: matsD } = await sbFetch(env, '/materials?select=id,nama,jenis,unit,stok_qty,vol_1,unit_1,vol_2,unit_2&limit=2000');
         const materials = Array.isArray(matsD) ? matsD : [];
         const matById = new Map(materials.map(m => [m.id, m]));
-        const matByName = new Map(materials.map(m => [(m.nama || '').toLowerCase(), m]));
         const needs = new Map();
         const addNeed = (mat, qtyBase) => {
           if (!mat || qtyBase <= 0) return;
@@ -427,13 +404,9 @@ export function createOrdersCoreHandler({
             const bom = Array.isArray(product?.items) ? product.items : [];
             const multiplier = Number(item.qty) || 1;
             for (const row of bom) {
-              if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor' || isJasaUnit(row.satuan)) continue;
-              // mat_id = field yang benar-benar disimpan kalkulator ke BOM produk.
-              // Tanpa ini lookup by-id selalu meleset dan deduksi stok jatuh ke
-              // pencocokan nama — bahan yang di-rename lolos tanpa dikurangi stoknya.
-              // Samakan dgn purchase-handler.js & order-material-audit-handler.js.
-              const mat = matById.get(row.mat_id || row.material_id || row.ref_id) || matByName.get((row.nama || '').toLowerCase());
-              if (!mat) continue;
+              // Lookup bahan resep yang SAMA dengan jurnal HPP di bawah (bom-cost.js).
+              const { mat, jasa } = resolveBomRow(row, matById);
+              if (jasa || !mat) continue;
               addNeed(mat, convertQtyToBase((Number(row.qty) || 0) * multiplier, row.satuan, mat));
             }
           }
@@ -594,8 +567,9 @@ export function createOrdersCoreHandler({
           sbFetch(env, `/order_payments?order_id=eq.${id}&select=nominal`),
           // jenis+unit WAJIB ikut: isJasaMaterial() membacanya untuk mengeluarkan
           // jasa dari COGS. Tanpa keduanya guard cuma jalan lewat satuan order item,
-          // dan jasa bersatuan lbr/cm¹ lolos jadi HPP lagi.
-          sbFetch(env, '/materials?select=id,jenis,unit,harga_beli,avg_cost,vol_1,unit_1,vol_2,unit_2&limit=2000'),
+          // dan jasa bersatuan lbr/cm¹ lolos jadi HPP lagi. nama: resep produk lama
+          // tanpa mat_id dicocokkan lewat nama (resolveBomRow).
+          sbFetch(env, '/materials?select=id,nama,jenis,unit,harga_beli,avg_cost,vol_1,unit_1,vol_2,unit_2&limit=2000'),
           // Fetch product master — is_service/service_type for routing, items (BOM) for
           // material-only HPP, kategori untuk dimensi pendapatan per kategori
           sbFetch(env, '/products?select=id,is_service,service_type,items,kategori&limit=2000'),
@@ -707,21 +681,17 @@ export function createOrdersCoreHandler({
             // Bucket D: regular product (is_service=false or not found in prodById)
             // Opsi B: gunakan HPP material-only dari BOM — komponen jasa in-house tidak masuk
             // COGS karena sudah tercakup di payroll bulanan (bukan per-order cash outflow).
+            // Resep yang isinya jasa semua → HPP bahan memang 0, bukan alasan fallback.
             {
               const bom = Array.isArray(prodMaster?.items) ? prodMaster.items : [];
-              let bomMaterialHpp = 0;
-              for (const row of bom) {
-                if (row.item_type === 'jasa' || row.tipe === 'jasa_vendor') continue;
-                const rowMat = matById.get(row.material_id || row.ref_id);
-                if (!rowMat) continue;
-                const rowCost = Number(rowMat.avg_cost) || Number(rowMat.harga_beli) || 0;
-                if (rowCost <= 0) continue;
-                bomMaterialHpp += convertQtyToBase(Number(row.qty) || 0, row.satuan, rowMat) * rowCost;
-              }
-              if (bomMaterialHpp > 0) {
-                materialHppTotal += qty * bomMaterialHpp;
+              const { cost: bomPerUnit, materialRows, fallbackRows } = bomMaterialCostPerUnit(bom, matById);
+              if (bom.length && (bomPerUnit > 0 || materialRows === 0)) {
+                materialHppTotal += qty * bomPerUnit;
+                if (fallbackRows) {
+                  cogsWarnings.push(`Item "${it.nama || it.ref_id}" (produk): ${fallbackRows} bahan resep tidak ada di master atau belum punya harga — memakai biaya kalkulator saat produk disimpan`);
+                }
               } else {
-                // Fallback: tidak ada BOM material atau semua harga_beli=0
+                // Fallback: produk tanpa resep, atau tidak satu pun bahan resepnya berharga
                 const perUnit = Number(it.hpp) || 0;
                 if (perUnit <= 0) {
                   const subAmt = qty * (Number(it.harga_satuan) || 0);

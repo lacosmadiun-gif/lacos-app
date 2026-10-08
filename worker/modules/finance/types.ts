@@ -101,6 +101,7 @@ export interface OrderItemRow {
 
 export interface MaterialCostRow {
   id: string;
+  nama?: string | null;   // resep produk lama tanpa mat_id dicocokkan lewat nama
   jenis?: string | null;
   harga_beli: number | string | null;
   avg_cost?: number | string | null;

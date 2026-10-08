@@ -3,7 +3,9 @@
 > Disusun 2026-10-08 di branch `claude/focused-mayer-67mjmk`, HEAD `0ca4da2`. Riset kode
 > read-only + query BACA ke DB produksi (tidak ada yang ditulis). Nomor baris mengacu ke
 > kondisi saat itu — cek ulang sebelum mengedit.
-> **Status: RANCANGAN.** Belum ada kode. Butuh keputusan di §9 sebelum mulai.
+> **Status: RANCANGAN.** Butuh keputusan di §9 sebelum mulai.
+> B1 (lookup resep `mat_id`) **sudah diperbaiki** untuk order yang selesai sesudah rilis —
+> `worker/modules/bom-cost.js`. Jurnal Agt–Okt yang terlanjur memuat jasa belum dikoreksi (§7 langkah 0).
 
 ## 1. Ringkasan
 

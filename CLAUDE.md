@@ -39,6 +39,7 @@
 - **Zero-hpp fallback** — jika hpp=0, fallback ke material cost + warning (C1 fix)
 - **Journal & report aligned** — both use same fallback logic (C2 fix)
 - **Auto-warning** — jika material cost berubah sejak item add, warning emitted on order done
+- **Resep → bahan: satu implementasi** di `worker/modules/bom-cost.js` (potong stok, jurnal HPP, laporan per order). Kalkulator menyimpan bahan resep di field `mat_id` — bukan `material_id`/`ref_id`; lookup yang salah field membuat jasa ikut jadi HPP (Agt–Okt 2026)
 
 ### HR & Payroll — Beban Gaji (Live 2026-08-25)
 
