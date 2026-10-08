@@ -164,7 +164,7 @@
             const actualSide = saldoSide(saldoAkhir);
             const isAbnormal = saldoAkhir !== 0 && actualSide && actualSide !== normalSide;
             const abnormalNote = isAbnormal ? `
-              <div style="margin-top:10px;padding:10px 14px;background:rgba(var(--err-rgb,220,50,50),0.06);border-left:3px solid var(--danger-soft);border-radius:4px;font-size:13px;color:var(--text2);">
+              <div style="margin-top:10px;padding:10px 14px;background:color-mix(in srgb, var(--danger) 6%, transparent);border-left:3px solid var(--danger-soft);border-radius:4px;font-size:13px;color:var(--text2);">
                 <b style="color:var(--danger-soft);">Saldo di sisi yang salah.</b>
                 Akun ini normalnya bersaldo <b>${normalSide === 'Dr' ? 'Debit' : 'Kredit'}</b>,
                 tetapi saldo akhir berada di <b>${actualSide === 'Dr' ? 'Debit' : 'Kredit'} ${idr(Math.abs(saldoAkhir))}</b>.
@@ -306,9 +306,9 @@
                 Tutup
               </button>
               ${meta.cta ? `
-              <button class="btn btn-sm" ${ctaAttr}
+              <button class="btn btn-sm btn-acc" ${ctaAttr}
                       onclick="glJeOpenSource(this.dataset.jeSrcType, this.dataset.jeSrcId, this.dataset.jeMemo)"
-                      style="background:var(--blue);color:#fff;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;border:none;">
+                      style="padding:8px 16px;border-radius:6px;font-size:13px;">
                 ${esc(meta.cta)}
               </button>` : ''}`;
 

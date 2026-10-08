@@ -238,9 +238,9 @@
               const poNomor = p.nomor_purchase || '-';
               const poArg = esc(JSON.stringify(poNomor));
               const tipeBadge = p.tipe === 'cash'
-                ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
-                : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
-              const katBadge = `<span class="badge" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
+                ? `<span class="badge peng-tipe-cash" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
+                : `<span class="badge peng-tipe-kredit" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
+              const katBadge = `<span class="badge" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
               return `<tr class="u-pointer" onclick="openPODetail('${p.id}')">
           <td class="u-t10 u-text3 u-tc">${i + 1}</td>
           <td class="u-fw700 u-accent u-nowrap u-t11">${esc(poNomor)}</td>
@@ -251,7 +251,7 @@
           </td>
           <td>${tipeBadge}</td>
           <td class="tdr">${total}</td>
-          <td><span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
+          <td><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span></td>
           <td class="u-text3 u-nowrap">${tgl}</td>
           <td class="u-tc">
             <div style="display:flex;gap:4px;align-items:center;justify-content:center">
@@ -270,13 +270,13 @@
               const total = p.total_amount != null ? 'Rp ' + Number(p.total_amount).toLocaleString('id-ID', {minimumFractionDigits:0,maximumFractionDigits:0}) : '-';
               const poNomor = p.nomor_purchase || '-';
               const tipeBadge = p.tipe === 'cash'
-                ? `<span class="badge peng-tipe-cash" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
-                : `<span class="badge peng-tipe-kredit" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
-              const katBadge = `<span class="badge" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
+                ? `<span class="badge peng-tipe-cash" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">Cash</span>`
+                : `<span class="badge peng-tipe-kredit" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">Kredit</span>`;
+              const katBadge = `<span class="badge" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;color:${kat.color};background:${kat.bg}">${kat.label}</span>`;
               return `<div class="mcard" style="--mcard-accent:${st.color}" onclick="openPODetail('${p.id}')">
                 <div class="mcard-row1">
                   <div class="mcard-cust">${esc(sup)}<span class="mcard-ono">${esc(poNomor)}</span></div>
-                  <span style="font-size:9px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span>
+                  <span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:${st.color};background:${st.bg}">${st.label}</span>
                 </div>
                 <div class="mcard-kv"><span class="k">Kategori</span><span class="v">${katBadge}</span></div>
                 <div class="mcard-kv"><span class="k">Tipe</span><span class="v">${tipeBadge}</span></div>
@@ -423,7 +423,7 @@
                     <td>${esc(n.nama)} <span class="u-text3">${n.unit || ''}</span></td>
                     <td class="tdr">${fq(n.required_qty)}</td>
                     <td class="tdr u-text3">${fq(n.stok_qty)}</td>
-                    <td class="tdr" style="font-weight:700;color:var(--orange)">${fq(n.shortfall_qty)}</td>
+                    <td class="tdr" style="font-weight:700;color:var(--warning)">${fq(n.shortfall_qty)}</td>
                     <td class="tdr">${n.harga_beli ? 'Rp ' + Number(n.harga_beli).toLocaleString('id-ID') : '—'}</td>
                   </tr>`).join('');
                 return `
@@ -449,13 +449,13 @@
 
               previewEl.innerHTML = `
                 ${sufficient.length ? `<div style="font-size:11px;color:var(--text3);margin-bottom:8px">${sufficient.length} material stok cukup.</div>` : ''}
-                ${shortage.length ? groupHtml : '<div style="padding:4px 0;font-size:12px;color:var(--green)">Stok semua material mencukupi — tidak perlu beli.</div>'}
+                ${shortage.length ? groupHtml : '<div style="padding:4px 0;font-size:12px;color:var(--success)">Stok semua material mencukupi — tidak perlu beli.</div>'}
               `;
               _qbNeeds = groups;
               const applyBtn = document.getElementById('mo-qb-apply-btn');
               if (applyBtn) applyBtn.style.display = 'none';
             } catch {
-              previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--err)">Gagal menghitung kebutuhan bahan baku.</div>';
+              previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--danger)">Gagal menghitung kebutuhan bahan baku.</div>';
             }
           }
 
@@ -485,7 +485,7 @@
             try {
               const needs = await api('GET', '/purchases/restock-needs');
               if (!Array.isArray(needs) || !needs.length) {
-                previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--green)">Semua stok aman — tidak ada yang perlu di-restock.</div>';
+                previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--success)">Semua stok aman — tidak ada yang perlu di-restock.</div>';
                 return;
               }
               const fq = n => { const v = Number(n) || 0; return v % 1 === 0 ? v.toLocaleString('id-ID') : v.toLocaleString('id-ID', { maximumFractionDigits: 3 }); };
@@ -508,9 +508,9 @@
                 const rows = items.map((n, ri) => `
                   <tr>
                     <td>${esc(n.nama)} <span class="u-text3">${n.unit || ''}</span></td>
-                    <td class="tdr" style="font-weight:700;color:${n.is_negative ? 'var(--err)' : 'var(--text3)'}">${fq(n.stok_qty)}</td>
+                    <td class="tdr" style="font-weight:700;color:${n.is_negative ? 'var(--danger)' : 'var(--text3)'}">${fq(n.stok_qty)}</td>
                     <td class="tdr u-text3">${fq(n.stok_min)}</td>
-                    <td class="tdr"><input type="number" step="any" min="0" value="${n.shortfall_qty}" id="rk-${gi}-${ri}" style="width:72px;text-align:right;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px"></td>
+                    <td class="tdr"><input type="number" step="any" min="0" value="${n.shortfall_qty}" id="rk-${gi}-${ri}" style="width:72px;text-align:right;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;background:var(--card2);color:var(--text);font-size:12px"></td>
                     <td class="tdr">${n.harga_beli ? 'Rp ' + Number(n.harga_beli).toLocaleString('id-ID') : '—'}</td>
                   </tr>`).join('');
                 return `
@@ -534,7 +534,7 @@
                   </div>`;
               }).join('');
             } catch {
-              previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--err)">Gagal mengambil daftar stok minus.</div>';
+              previewEl.innerHTML = '<div style="padding:8px 0;font-size:12px;color:var(--danger)">Gagal mengambil daftar stok minus.</div>';
             }
           }
 

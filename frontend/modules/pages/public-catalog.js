@@ -55,7 +55,7 @@
           </div>
           <span style="font-size:11px;color:var(--text3);white-space:nowrap">Shop <b>${shopAktif}</b> · Sim <b>${simAktif}</b> / ${PRODUCTS.length}</span>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 72px 72px;gap:0;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);padding:4px 10px;margin-bottom:2px">
+        <div style="display:grid;grid-template-columns:1fr 72px 72px;gap:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);padding:4px 10px;margin-bottom:2px">
           <div>Produk</div><div style="text-align:center">Shop</div><div style="text-align:center">Simulator</div>
         </div>
         <div style="display:flex;flex-direction:column;gap:0">

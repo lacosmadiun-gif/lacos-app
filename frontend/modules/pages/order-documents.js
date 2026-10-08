@@ -457,7 +457,7 @@
               <div class="modal" style="width:min(780px,94vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd">
                   <span class="mtitle">Review SPH</span>
-                  <button class="btn-icon" onclick="closeSPHReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                  <button aria-label="Tutup" class="btn-icon" onclick="closeSPHReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
                 </div>
                 <div class="mbd" style="overflow-y:auto;flex:1">
                   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px">
@@ -482,8 +482,8 @@
                       <input class="inp" id="sph-created-by" value="${esc(data.created_by || (typeof _userNama !== 'undefined' ? _userNama : '') || '')}" placeholder="Nama penanda tangan" style="width:100%;box-sizing:border-box">
                     </div>
                   </div>
-                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:var(--surface);border-radius:6px;">
-                    <input type="checkbox" id="sph-mode-alternatif" style="width:14px;height:14px;cursor:pointer;accent-color:var(--acc);flex-shrink:0;" ${last?.is_alternatif ? 'checked' : ''}>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:var(--card2);border-radius:6px;">
+                    <input type="checkbox" id="sph-mode-alternatif" style="width:14px;height:14px;cursor:pointer;accent-color:var(--accent);flex-shrink:0;" ${last?.is_alternatif ? 'checked' : ''}>
                     <label for="sph-mode-alternatif" style="font-size:12px;color:var(--text2);cursor:pointer;user-select:none;">Mode Opsi Alternatif — customer pilih satu dari beberapa opsi</label>
                   </div>
                   <div style="font-size:11px;color:var(--text3);margin-bottom:7px">Spesifikasi disimpan di snapshot SPH, bukan di tabel order utama.</div>
@@ -654,7 +654,7 @@
               <div class="modal" style="width:min(720px,94vw);max-height:92vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd">
                   <span class="mtitle">Generate SPK</span>
-                  <button class="btn-icon" onclick="closeSPKReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                  <button aria-label="Tutup" class="btn-icon" onclick="closeSPKReview()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
                 </div>
                 <div class="mbd" style="overflow-y:auto;flex:1">
                   <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Deadline diambil dari tanggal deadline order. Spec disimpan di snapshot SPK, tidak mengubah data order.</div>

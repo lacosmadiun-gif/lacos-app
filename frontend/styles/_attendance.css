@@ -1,6 +1,6 @@
 /* ── MODUL ABSENSI (ATTENDANCE) ───────────────────────────────────────────
    Mobile-first: aturan dasar untuk viewport tersempit (HP), lalu diperlebar
-   lewat @media (--dari-560), @media (--dari-tablet), @media (--dari-desktop).
+   lewat @media (--dari-560), @media (--dari-tablet), @media (--dari-900).
    ────────────────────────────────────────────────────────────────────────── */
 
 /* ── 1. Executive Stat Cards (KPI Overview) ────────────────────────────── */
@@ -52,7 +52,7 @@
 }
 
 .att-kpi-val {
-  font-size: var(--fs-20);
+  font-size: 20px;
   font-weight: 800;
   color: var(--text);
   font-family: var(--mono);
@@ -86,7 +86,7 @@
   }
 }
 
-@media (--dari-desktop) {
+@media (--dari-900) {
   .att-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -237,7 +237,7 @@
 
 .att-chips .keu-fchip .bl-fchip-n {
   font-family: var(--mono);
-  font-size: var(--fs-9-5);
+  font-size: var(--fs-10);
   color: var(--text3);
   background: var(--card2);
   padding: 1px var(--space-6);
@@ -274,7 +274,7 @@
 .att-avatar {
   width: 32px;
   height: 32px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-pill);
   background: var(--accent-dim);
   color: var(--accent);
   display: flex;
@@ -320,7 +320,7 @@
 .att-status-dot {
   width: 7px;
   height: 7px;
-  border-radius: var(--r-full);
+  border-radius: var(--r-pill);
   background: var(--text3);
   display: inline-block;
 }
@@ -424,7 +424,7 @@
   padding: var(--space-18);
   font-size: var(--fs-13);
   line-height: 1.6;
-  color: var(--text1);
+  color: var(--text);
 }
 
 .att-code-box {

@@ -94,7 +94,7 @@
               return;
             }
             const jenisOpts = calcCfgByType('channel_letter').map((c) => ({ val: c.id, label: c.nama }));
-            const headHtml = `<div style="display:grid;grid-template-columns:${CL_ROW_COLS};gap:8px;padding:0 0 8px;border-bottom:1px solid var(--border);color:var(--text3);font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
+            const headHtml = `<div style="display:grid;grid-template-columns:${CL_ROW_COLS};gap:8px;padding:0 0 8px;border-bottom:1px solid var(--border);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">
       <span>Teks</span><span>Tinggi</span><span>Jenis Huruf</span><span>Qty</span><span style="text-align:right">Harga Jual</span><span></span>
     </div>`;
             const rowsHtml = clRows.map((r) => {
@@ -107,7 +107,7 @@
       ${_cselHtml(selId, jenisOpts, r.cfgId, 'width:100%')}
       <input type="number" class="inp" style="font-size:12px;padding:6px 8px" value="${r.qty}" min="1" oninput="onClRowField(${r.id},'qty',this.value)">
       <div id="cl-price-${r.id}" style="min-width:0;text-align:right">${_clPriceHtml(r, calc)}</div>
-      <button class="btn-icon" onclick="removeClRow(${r.id})" style="color:var(--accent2)">
+      <button aria-label="Hapus" class="btn-icon" onclick="removeClRow(${r.id})" style="color:var(--accent2)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>`;

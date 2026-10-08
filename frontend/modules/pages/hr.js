@@ -295,7 +295,7 @@ function renderHrLayout(container) {
         <div class="ptitle">HR & SDM</div>
         <div class="psub">${c.manager
           ? 'Data karyawan, payroll & slip gaji, cuti, SPKL lembur, dan kasbon'
-          : 'Profil, slip gaji, cuti, SPKL lembur, dan kasbon kamu'}</div>
+          : 'Profil, slip gaji, cuti, SPKL lembur, dan kasbon Anda'}</div>
       </div>
       <div class="u-flex u-g8 u-ac u-wrap" id="hr-action-area">
         <button class="btn btn-ghost" onclick="refreshHr(this)">${hrIcon('refresh')} Refresh</button>
@@ -775,7 +775,7 @@ function renderMyProfile(list) {
   const me = hrMyProfile();
   if (!me) {
     return hrEmpty(list, 'Profil karyawan belum terhubung',
-      'Akun login kamu belum ditautkan ke profil karyawan. Minta HR menautkannya supaya kamu bisa mengajukan cuti, SPKL, dan melihat slip gaji.');
+      'Akun login Anda belum ditautkan ke profil karyawan. Minta HR menautkannya supaya Anda bisa mengajukan cuti, SPKL, dan melihat slip gaji.');
   }
   const rows = [
     ['Nama', me.nama],
@@ -1134,8 +1134,8 @@ function renderMySlips(list) {
   const me = hrMyProfile();
   if (!_hrMySlips.length) {
     return hrEmpty(list, 'Belum ada slip gaji', me
-      ? 'Slip muncul di sini setelah HR memfinalisasi payroll periode kamu.'
-      : 'Akun kamu belum terhubung ke profil karyawan. Hubungi HR.');
+      ? 'Slip muncul di sini setelah HR memfinalisasi payroll periode Anda.'
+      : 'Akun Anda belum terhubung ke profil karyawan. Hubungi HR.');
   }
   const rows = _hrMySlips.filter(s => hrMatch(hrPeriodText(s.payrolls)));
   if (!rows.length) return hrEmpty(list, 'Tidak ada yang cocok', 'Coba ubah kata kunci.');
@@ -1935,7 +1935,7 @@ async function openEmployeeModal(empId = null) {
       ${hrCloseBtn('m-hr-emp')}
     </div>
     <form class="hr-form" onsubmit="submitEmployeeForm(event, ${emp ? `'${hrArg(emp.id)}'` : 'null'})">
-      ${own ? '<div class="hr-warn"><div class="hr-warn-title">Ini profil kamu sendiri</div><ul class="hr-warn-list"><li>Gaji, rekening, kuota cuti, status kerja, masa kerja, dan akun login harus diubah pengelola lain.</li></ul></div>' : ''}
+      ${own ? '<div class="hr-warn"><div class="hr-warn-title">Ini profil Anda sendiri</div><ul class="hr-warn-list"><li>Gaji, rekening, kuota cuti, status kerja, masa kerja, dan akun login harus diubah pengelola lain.</li></ul></div>' : ''}
       <div class="hr-emp-cols">
         <div class="hr-emp-col">
           <div class="hr-section">Identitas Karyawan</div>
@@ -2111,7 +2111,7 @@ function hrLeaveQuotaHtml(empId) {
   const mine = emp.user_id && emp.user_id === hrMe();
   return `
     <div class="hr-quota">
-      <span>Sisa kuota cuti tahunan ${mine ? 'kamu' : esc(emp.nama || 'karyawan')}</span>
+      <span>Sisa kuota cuti tahunan ${mine ? 'Anda' : esc(emp.nama || 'karyawan')}</span>
       <span class="hr-quota-num ${sisa <= 2 ? 'low' : ''}">${sisa} hari</span>
     </div>`;
 }
@@ -2120,7 +2120,7 @@ function openAddLeaveModal() {
   const c = hrCaps();
   const me = hrMyProfile();
   const opts = c.leaveManage ? hrEmployeeOptions() : [];
-  if (!c.leaveManage && !me) return toast('Akun kamu belum terhubung ke profil karyawan. Hubungi HR.', 'error');
+  if (!c.leaveManage && !me) return toast('Akun Anda belum terhubung ke profil karyawan. Hubungi HR.', 'error');
   if (c.leaveManage && !opts.length) return toast('Belum ada karyawan aktif', 'error');
   const defaultEmp = c.leaveManage
     ? (me && opts.some(o => o.val === me.id) ? me.id : opts[0].val)
@@ -2287,7 +2287,7 @@ async function openAddOvertimeModal() {
   const c = hrCaps();
   const me = hrMyProfile();
   const opts = c.overtimeManage ? hrEmployeeOptions() : [];
-  if (!c.overtimeManage && !me) return toast('Akun kamu belum terhubung ke profil karyawan. Hubungi HR.', 'error');
+  if (!c.overtimeManage && !me) return toast('Akun Anda belum terhubung ke profil karyawan. Hubungi HR.', 'error');
   if (c.overtimeManage && !opts.length) return toast('Belum ada karyawan aktif', 'error');
   const defaultEmp = c.overtimeManage
     ? (me && opts.some(o => o.val === me.id) ? me.id : opts[0].val)

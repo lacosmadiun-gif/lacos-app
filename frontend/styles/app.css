@@ -6,6 +6,7 @@
    File ini sengaja cuma daftar isi. URUTANNYA BERMAKNA:
 
      _media      kosakata breakpoint (@custom-media, tak menghasilkan CSS)
+     _tokens     seluruh custom property global (:root + body.light)
      _core       seluruh CSS aplikasi
      _utilities  utility berawalan .u-, HARUS terakhir supaya menang
                  melawan aturan komponen di _core
@@ -15,6 +16,7 @@
    Lihat styles/README.md. */
 
 @import './_media.css';
+@import './_tokens.css';
 @import './_core.css';
 @import './_hr.css';
 @import './_attendance.css';

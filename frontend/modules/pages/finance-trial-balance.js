@@ -39,7 +39,7 @@
             const NORMAL_DEBIT = ['asset', 'expense'];
             const TIPE_ORDER  = ['revenue', 'expense', 'asset', 'liability', 'equity'];
             const TIPE_LABELS = { revenue: 'Pendapatan', expense: 'Beban', asset: 'Aset', liability: 'Liabilitas', equity: 'Ekuitas' };
-            const TIPE_COLORS = { revenue: 'var(--success-bright)', expense: 'var(--danger-soft)', asset: 'var(--blue)', liability: 'var(--orange)', equity: 'var(--accent)' };
+            const TIPE_COLORS = { revenue: 'var(--success-bright)', expense: 'var(--danger-soft)', asset: 'var(--info)', liability: 'var(--warning)', equity: 'var(--accent)' };
             const anomalies = [];
 
             const grouped = TIPE_ORDER.map(tipe => {
@@ -57,13 +57,13 @@
                 const saldo = normalIsDebit ? (debit - kredit) : (kredit - debit);
                 const isWrongSide = saldo < 0;
                 if (isWrongSide && (debit > 0 || kredit > 0)) anomalies.push(row);
-                const rowBg = isWrongSide ? 'background:rgba(var(--err-rgb,220,50,50),0.06);' : '';
+                const rowBg = isWrongSide ? 'background:color-mix(in srgb, var(--danger) 6%, transparent);' : '';
                 const badge = isWrongSide
-                  ? `<span style="font-size:10px;font-weight:700;color:var(--danger-soft);background:rgba(var(--err-rgb,220,50,50),0.12);padding:2px 7px;border-radius:10px;margin-left:6px;">Sisi Salah</span>`
+                  ? `<span style="font-size:10px;font-weight:700;color:var(--danger-soft);background:color-mix(in srgb, var(--danger) 12%, transparent);padding:2px 7px;border-radius:10px;margin-left:6px;">Sisi Salah</span>`
                   : '';
                 return `<tr style="${rowBg}border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s"
                          onclick="jumpToLedger('${esc(row.coa_id)}')"
-                         onmouseenter="this.style.background='var(--card)'" onmouseleave="this.style.background='${isWrongSide?'rgba(var(--err-rgb,220,50,50),0.06)':''}'"
+                         onmouseenter="this.style.background='var(--card)'" onmouseleave="this.style.background='${isWrongSide?'color-mix(in srgb, var(--danger) 6%, transparent)':''}'"
                        >
                   <td style="padding:8px 14px;font-family:monospace;font-size:11px;color:var(--text3);font-weight:600;">${esc(row.coa_kode || '-')}</td>
                   <td style="padding:8px 14px;font-size:13px;">${esc(row.coa_nama || '-')}${badge}</td>
@@ -75,7 +75,7 @@
 
               return `<tr style="background:var(--card);border-bottom:1px solid var(--border)">
                 <td colspan="5" style="padding:8px 14px;">
-                  <span style="font-size:11px;font-weight:700;text-transform:uppercase;background:${color}22;color:${color};padding:3px 10px;border-radius:10px;">${label}</span>
+                  <span style="font-size:11px;font-weight:700;text-transform:uppercase;background:color-mix(in srgb, ${color} 13%, transparent);color:${color};padding:3px 10px;border-radius:10px;">${label}</span>
                   <span style="font-size:12px;font-weight:700;float:right;color:var(--text2);">${idr(tD > tK ? tD - tK : tK - tD)}</span>
                 </td>
               </tr>${itemRows}`;
@@ -88,14 +88,14 @@
 
             const uangMuka = FIN_TRIAL_BALANCE.find(r => r.coa_kode === '2-1001');
             const uangMukaNote = (uangMuka && (uangMuka.kredit || 0) > 0)
-              ? `<div style="margin-top:10px;padding:10px 14px;background:rgba(var(--orange-rgb,230,140,0),0.08);border-left:3px solid var(--orange);border-radius:4px;font-size:13px;color:var(--text2);">
-                   <b style="color:var(--orange);">Uang Muka Customer (2-1001)</b> masih ada saldo <b>${idr(uangMuka.kredit)}</b> &mdash; ada DP yang belum ada pelunasannya.
-                   <span onclick="jumpToLedger('${esc(uangMuka.coa_id)}')" style="margin-left:8px;font-size:11px;color:var(--orange);cursor:pointer;text-decoration:underline;text-underline-offset:2px;">lihat buku besar</span>
+              ? `<div style="margin-top:10px;padding:10px 14px;background:color-mix(in srgb, var(--warning) 8%, transparent);border-left:3px solid var(--warning);border-radius:4px;font-size:13px;color:var(--text2);">
+                   <b style="color:var(--warning);">Uang Muka Customer (2-1001)</b> masih ada saldo <b>${idr(uangMuka.kredit)}</b> &mdash; ada DP yang belum ada pelunasannya.
+                   <span onclick="jumpToLedger('${esc(uangMuka.coa_id)}')" style="margin-left:8px;font-size:11px;color:var(--warning);cursor:pointer;text-decoration:underline;text-underline-offset:2px;">lihat buku besar</span>
                  </div>`
               : '';
 
             const anomalyNote = anomalies.length
-              ? `<div style="margin-top:10px;padding:10px 14px;background:rgba(var(--err-rgb,220,50,50),0.06);border-left:3px solid var(--danger-soft);border-radius:4px;font-size:13px;">
+              ? `<div style="margin-top:10px;padding:10px 14px;background:color-mix(in srgb, var(--danger) 6%, transparent);border-left:3px solid var(--danger-soft);border-radius:4px;font-size:13px;">
                    <b style="color:var(--danger-soft);">${anomalies.length} akun dengan saldo di sisi yang salah:</b>
                    <ul style="margin:6px 0 0 0;padding-left:18px;color:var(--text2);">
                      ${anomalies.map(r => {

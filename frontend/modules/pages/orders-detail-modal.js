@@ -383,7 +383,7 @@
               if (o.status === 'done' && hasMat) {
                 const isAudited = !!o.material_audited_at;
                 auditBadge.textContent = isAudited ? 'Teraudit' : 'Belum Diaudit';
-                auditBadge.style.color   = isAudited ? 'var(--green)'  : 'var(--orange)';
+                auditBadge.style.color   = isAudited ? 'var(--success)'  : 'var(--warning)';
                 auditBadge.style.background = isAudited ? 'rgba(16,185,129,.12)' : 'rgba(249,115,22,.12)';
                 auditBadge.style.display = '';
               } else {
@@ -535,7 +535,7 @@
                 const saveSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>`;
                 return `<div class="od-item-row" style="grid-template-columns:${_hasDim ? _dimGrid : _plainGrid}">
                   <span style="display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden">
-                    <span style="font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
+                    <span style="font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1">${esc(it.nama)}<span style="font-size:10px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span></span>
                     <button class="btn-icon" style="flex-shrink:0;width:18px;height:18px;color:var(--text3);font-size:15px;line-height:1" onclick="cancelEditOrdItem()" title="Batal">×</button>
                   </span>
                   ${_hasDim ? (itDim ? `<input type="number" id="ei-p-${it.id}" value="${it.panjang || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box"><input type="number" id="ei-l-${it.id}" value="${it.lebar || ''}" min="0" step="any" class="inp" style="padding:3px 4px;font-size:11px;text-align:center;width:100%;box-sizing:border-box">` : `<span class="u-t11 u-text3 u-tc">—</span><span class="u-t11 u-text3 u-tc">—</span>`) : ''}
@@ -543,7 +543,7 @@
                   <span style="font-size:10px;color:var(--text3);text-align:center;align-self:center">${esc(itDim ? 'pcs' : (it.satuan || (it.tipe === 'material' ? (M.find(m => String(m.id) === String(it.ref_id))?.u || 'pcs') : 'pcs')))}</span>
                   ${showFinanceValues ? `<input type="number" id="ei-harga-${it.id}" value="${it.harga_satuan}" min="0" step="1" class="inp" style="padding:3px 4px;font-size:12px;text-align:right;width:100%;box-sizing:border-box">` : ''}
                   ${showFinanceValues && _showFinanceInfo ? `<span style="text-align:right;font-size:11px;color:var(--text3);align-self:center">${it.hpp ? idr(computeItemHppAmt(it)) : '—'}</span>` : ''}
-                  <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
+                  <button class="btn btn-sm btn-acc" style="padding:0;width:24px;height:24px;display:flex;align-items:center;justify-content:center;margin:auto;min-height:24px" onclick="saveEditOrdItem('${it.id}')" title="Simpan">${saveSvg}</button>
                 </div>`;
               }
               const hppAmt = computeItemHppAmt(it);
@@ -559,15 +559,15 @@
               const _isJasa = _itProd?.is_service === true;
               const _jasaSvcType = _itProd?.service_type || null;
               const _jasaBadge = _isJasa
-                ? `<span style="font-size:9px;background:${_jasaSvcType === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${_jasaSvcType === 'vendor' ? 'var(--blue)' : 'var(--green)'};padding:1px 5px;border-radius:3px;margin-left:4px;font-weight:600">${_jasaSvcType === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>`
+                ? `<span style="font-size:10px;background:${_jasaSvcType === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${_jasaSvcType === 'vendor' ? 'var(--info)' : 'var(--success)'};padding:1px 5px;border-radius:3px;margin-left:4px;font-weight:600">${_jasaSvcType === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span>`
                 : '';
               return `<div class="od-item-row" style="grid-template-columns:${grid}">
-                <span style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:9px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
+                <span style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-width:0" title="${esc(it.nama)}">${esc(it.nama)}<span style="font-size:10px;color:var(--text3);margin-left:5px;text-transform:capitalize">${it.tipe}</span>${_jasaBadge}</span>
                 ${_hasDim ? `<span class="u-tc u-t11">${itDim ? it.panjang : '—'}</span><span class="u-tc u-t11">${itDim ? it.lebar : '—'}</span>` : ''}
                 <span class="u-tc">${qtyVal}</span>
                 <span class="u-tc u-t10 u-text3">${esc(unitVal)}</span>
                 ${showFinanceValues ? `<span class="u-tr u-fw600">${idr(it.qty * it.harga_satuan)}</span>` : ''}
-                ${showFinanceValues && _showFinanceInfo ? `<span class="u-tr u-t11 u-text3">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:9px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
+                ${showFinanceValues && _showFinanceInfo ? `<span class="u-tr u-t11 u-text3">${hppAmt > 0 ? idr(hppAmt) : '—'}${margin !== null ? `<span style="font-size:10px;margin-left:4px;color:var(--success-bright)">${margin}%</span>` : ''}</span>` : ''}
                 <button class="dot-btn" style="width:24px;height:24px;display:${lockOrdItems ? 'none' : 'block'}" onclick="ctxOrdItem(event,'${it.id}')">${dotS}</button>
               </div>`;
             }).join('');
@@ -578,7 +578,7 @@
                 <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${tipeLabel}</span>
                 <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
                 <span class="u-t10 u-text3">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
-                <button class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${canManagePayment ? 'block' : 'none'}">${xS}</button>
+                <button aria-label="Hapus" class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${canManagePayment ? 'block' : 'none'}">${xS}</button>
               </div>`;
             }).join('');
             // ── Summary HTML (for rail) ──
@@ -590,7 +590,7 @@
               : `<div class="od-sum-row u-text3"><span>DPP</span><span>${idr(dpp)}</span></div>${taxPpn ? `<div class="od-sum-row"><span class="u-text2">PPN ${ppnRate*100}%</span><span style="color:var(--info)">+${idr(ppnAmount)}</span></div>` : ''}${taxPph ? `<div class="od-sum-row"><span class="u-text2">PPh 23 2%</span><span style="color:var(--danger-soft)">-${idr(pphAmount)}</span></div>` : ''}`;
             const summaryRowsHtml = `
               <div class="od-sum-row"><span>Subtotal</span><span>${idr(sub)}</span></div>
-              ${canEditCommercial ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--acc)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--acc)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
+              ${canEditCommercial ? `<div class="od-sum-row"><span style="display:flex;align-items:center;gap:5px;color:var(--text2)">Diskon<span style="display:inline-flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden"><button onclick="ordDiscMode('pct')" style="background:${discMode==='pct'?'var(--accent)':'var(--card2)'};color:${discMode==='pct'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">%</button><button onclick="ordDiscMode('flat')" style="background:${discMode==='flat'?'var(--accent)':'var(--card2)'};color:${discMode==='flat'?'#fff':'var(--text3)'};border:none;padding:2px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">Rp</button></span><input id="ord-disc-input" type="number" min="0" ${discMode==='pct'?'max="100" ':''}step="any" value="${discMode==='flat'?(discFlat||''):(discPct||'')}" class="spn" style="width:${discMode==='flat'?'80':'44'}px;padding:2px 5px;font-size:11px;text-align:right;border:1px solid var(--border2);border-radius:4px;background:var(--card2);color:var(--text);font-family:var(--font)">${discMode==='pct'?'%':''}</span><span style="color:var(--danger-soft)">${discNom > 0 ? '-' + idr(discNom) : '—'}</span></div>` : discNom > 0 ? `<div class="od-sum-row"><span class="u-text2">Diskon ${discMode==='flat'?idr(discFlat):'('+discPct+'%)'}</span><span style="color:var(--danger-soft)">-${idr(discNom)}</span></div>` : ''}
               ${taxRowsHtml}
               <div class="od-sum-row" style="font-weight:700;font-size:14px;border-top:1px solid var(--border);padding-top:6px;margin-top:4px"><span>Total</span><span>${idr(total)}</span></div>
               <div class="od-sum-row" style="margin-top:8px"><span class="u-text3">Terbayar</span><span style="color:var(--success-bright)">${idr(paid)}</span></div>
@@ -616,8 +616,8 @@
                 ${_payTipeHtml}
                 <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
                   <input class="inp spn u-f1 u-border" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" oninput="this.value=fmtNomInput(this.value)">
-                  <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap">Isi Sisa</button>
-                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
+                  <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap;min-height:33px">Isi Sisa</button>
+                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center;min-height:33px" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
                 </div>
                 ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
               </div>` : '';
@@ -879,7 +879,7 @@
                     </div>
                     <input class="inp spn" id="oi-qty" type="number" min="0.001" step="any" value="1" style="width:56px;flex-shrink:0;box-sizing:border-box">
                     <div id="oi-harga-disp" style="min-width:80px;padding:8px 10px;background:var(--card2);border:1px solid var(--border2);border-radius: var(--r-sm);font-size:12px;text-align:right;color:var(--text2);flex-shrink:0;white-space:nowrap">—</div>
-                    <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+                    <button class="btn btn-acc btn-sm" onclick="addOrdItem()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center;min-height:33px" title="Tambah"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
                   </div>
                   <div id="oi-satuan-wrap" style="display:none;gap:6px;align-items:center;margin-bottom:6px">
                     <span style="font-size:11px;color:var(--text3);flex-shrink:0;min-width:44px">Satuan:</span>
@@ -912,7 +912,7 @@
               <details class="od-acc ${isTimelineSnapshot ? 'od-card-section' : ''}" id="ord-att-acc" open>
                 <summary>
                   <span id="ord-att-title">Lampiran (${_ojAttachments.length})</span>
-                  ${canManageAttachment ? `<button type="button" class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;margin-right:4px" onclick="event.preventDefault(); event.stopPropagation(); pickOrdAttachment();">+ Tambah</button>` : ''}
+                  ${canManageAttachment ? `<button type="button" class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;margin-right:4px;min-height:22px" onclick="event.preventDefault(); event.stopPropagation(); pickOrdAttachment();">+ Tambah</button>` : ''}
                 </summary>
                 <div class="od-acc-body" onclick="onOrdAttBodyClick(event)">
                   <div id="ord-att-list" style="display:grid;gap:5px">
@@ -952,7 +952,7 @@
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                     <span class="od-section-title u-m0">Label</span>
-                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;min-height:22px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
                   </div>
                   <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>
@@ -966,7 +966,7 @@
                 <div>
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
                     <span class="od-section-title u-m0">Label</span>
-                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
+                    <button class="btn btn-ghost btn-sm" style="height:22px;padding:0 8px;font-size:11px;min-height:22px" onclick="openOrdLabelPicker(event)">+ Tambah</button>
                   </div>
                   <div id="ord-labels-wrap" style="display:flex;flex-wrap:wrap;gap:4px;min-height:18px">${_renderOrdLabelPills()}</div>
                 </div>
@@ -1031,7 +1031,7 @@
               _auditData = await api('GET', `/orders/${o.id}/material-audit`);
               renderAuditModal();
             } catch (e) {
-              document.getElementById('mo-audit-body').innerHTML = `<div style="padding:16px;font-size:12px;color:var(--err)">${e.message || 'Gagal memuat data audit'}</div>`;
+              document.getElementById('mo-audit-body').innerHTML = `<div style="padding:16px;font-size:12px;color:var(--danger)">${e.message || 'Gagal memuat data audit'}</div>`;
             }
           }
 
@@ -1076,7 +1076,7 @@
 
               // ── Baris bahan ─────────────────────────────────────────────
               const diff = Number(item.estimated_qty) - Number(item.actual_qty);
-              const diffStyle = Math.abs(diff) < 0.001 ? '' : diff > 0 ? 'color:var(--green)' : 'color:var(--err)';
+              const diffStyle = Math.abs(diff) < 0.001 ? '' : diff > 0 ? 'color:var(--success)' : 'color:var(--danger)';
               const diffLabel = Math.abs(diff) < 0.001 ? '—'
                 : diff > 0 ? '+' + fq(diff) + ' sisa' : fq(Math.abs(diff)) + ' kurang';
               const tagAdd = item.is_tambahan ? '<span class="aud-tag aud-tag-bahan">TAMBAHAN</span>' : '';
@@ -1099,7 +1099,7 @@
             }).join('');
 
             const auditedInfo = isReadOnly
-              ? '<div class="aud-note" style="color:var(--green);font-weight:600">Diaudit pada ' + new Date(audited_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</div>'
+              ? '<div class="aud-note" style="color:var(--success);font-weight:600">Diaudit pada ' + new Date(audited_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</div>'
               : '<div class="aud-note">Isi qty aktual yang dipakai. Biarkan sama jika sesuai estimasi.</div>';
 
             const addBar = isReadOnly ? '' :
@@ -1132,7 +1132,7 @@
             } else {
               footer.innerHTML =
                 '<button class="btn btn-ghost" onclick="cModal(&quot;mo-material-audit&quot;)">Batal</button>'
-                + '<button class="btn btn-acc" style="background:var(--surface);border:1px solid var(--border2);color:var(--text2)" onclick="markAuditOk()">Tandai Sesuai</button>'
+                + '<button class="btn btn-ghost" onclick="markAuditOk()">Tandai Sesuai</button>'
                 + '<button class="btn btn-acc" onclick="submitAudit()">Simpan Audit</button>';
             }
           }
@@ -1227,8 +1227,8 @@
               ? '<button class="aud-del" title="Hapus baris" onclick="removeAuditRow(' + idx + ')">&times;</button>'
               : '';
             if (Math.abs(diff) < 0.001) { el.innerHTML = '—' + hapusBtn; el.style.color = ''; }
-            else if (diff > 0) { el.innerHTML = '+' + fq(diff) + ' sisa' + hapusBtn; el.style.color = 'var(--green)'; }
-            else { el.innerHTML = fq(Math.abs(diff)) + ' kurang' + hapusBtn; el.style.color = 'var(--err)'; }
+            else if (diff > 0) { el.innerHTML = '+' + fq(diff) + ' sisa' + hapusBtn; el.style.color = 'var(--success)'; }
+            else { el.innerHTML = fq(Math.abs(diff)) + ' kurang' + hapusBtn; el.style.color = 'var(--danger)'; }
           }
 
           async function submitAudit() {

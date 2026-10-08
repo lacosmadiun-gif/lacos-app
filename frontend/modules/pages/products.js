@@ -84,16 +84,16 @@
                   return `<div class="card u-pointer" onclick="openProdDetail('${p.id}')">
         <div style="font-size:13px;font-weight:700;line-height:1.4;margin-bottom:4px">${esc(p.nama)}</div>
         <div style="display:flex;gap:5px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
-          ${p.kategori ? `<span style="font-size:9.5px;font-weight:600;color:var(--text3);background:var(--card2);padding:2px 7px;border-radius:10px">${esc(p.kategori)}</span>` : ''}
+          ${p.kategori ? `<span style="font-size:10px;font-weight:600;color:var(--text3);background:var(--card2);padding:2px 7px;border-radius:10px">${esc(p.kategori)}</span>` : ''}
           <span style="font-size:10.5px;color:var(--text3)">${dim} · ${(p.items || []).filter(r => r.nama).length} bahan · ${tgl}</span>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
           <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
-            <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">HPP</div>
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">HPP</div>
             <div style="font-size:14px;font-weight:800">${idr(p.hpp)}</div>
           </div>
           <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
-            <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Harga Jual</div>
+            <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Harga Jual</div>
             <div style="font-size:14px;font-weight:800;color:var(--accent2)">${idr(p.harga_jual)}</div>
           </div>
         </div>
@@ -220,7 +220,7 @@
           ? `<span class="prod-margin-pill ${_prodMarginClass(margin)}">${margin.toFixed(0)}%</span>`
           : '<span class="u-text3">-</span>';
         const jasaBadgeList = p.is_service
-          ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--blue)' : 'var(--green)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>`
+          ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--info)' : 'var(--success)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>`
           : '';
         const badges = [
           jasaBadgeList,
@@ -249,7 +249,7 @@
                 const shopBadge = p.shop_enabled ? '<span class="prod-badge prod-badge-shop">Shop</span>' : '';
                 const simBadge = p.public_enabled ? '<span class="prod-badge prod-badge-sim">Simulator</span>' : '';
                 const katBadge = p.kategori ? `<span class="prod-badge prod-badge-kat">${esc(p.kategori)}</span>` : '';
-                const jasaBadge = p.is_service ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--blue)' : 'var(--green)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>` : '';
+                const jasaBadge = p.is_service ? `<span class="prod-badge" style="background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--info)' : 'var(--success)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa'}</span>` : '';
                 return `<div class="prod-card" onclick="openProdDetail('${p.id}')">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px">
           <div style="font-size:13px;font-weight:700;line-height:1.4;flex:1">${esc(p.nama)}</div>
@@ -1004,33 +1004,33 @@
             document.getElementById('mo-prod-body').innerHTML = `
     ${fotoHtml}
     ${p.kode_produk ? `<div style="font-size:10px;font-weight:700;color:var(--text3);background:var(--card2);display:inline-flex;padding:3px 8px;border-radius:8px;margin-bottom:10px;font-family:monospace">SKU ${esc(p.kode_produk)}</div>` : ''}
-    ${p.is_service ? `<div style="margin-bottom:8px"><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--blue)' : 'var(--green)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span></div>` : ''}
+    ${p.is_service ? `<div style="margin-bottom:8px"><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;background:${p.service_type === 'vendor' ? 'rgba(59,130,246,.15)' : 'rgba(16,185,129,.12)'};color:${p.service_type === 'vendor' ? 'var(--info)' : 'var(--success)'}">${p.service_type === 'vendor' ? 'Jasa Vendor' : 'Jasa In-House'}</span></div>` : ''}
     ${p.kategori ? `<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);background:var(--card2);padding:3px 8px;border-radius:20px">${esc(p.kategori)}</span>${p.diskon ? `<span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span>` : ''}</div>` : p.diskon ? `<div style="margin-bottom:10px"><span style="font-size:10px;font-weight:700;background:#ef4444;color:#fff;padding:3px 8px;border-radius:20px">DISKON ${p.diskon}%</span></div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px">
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Dimensi</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Dimensi</div>
         <div style="font-size:14px;font-weight:700">${dim}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">HPP</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">HPP</div>
         <div style="font-size:15px;font-weight:800">${idr(p.hpp)}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px">
-        <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Harga Jual</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Harga Jual</div>
         <div style="font-size:15px;font-weight:800;color:var(--accent2)">${idr(p.harga_jual)}</div>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Shop</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Shop</div>
         <div style="font-size:12px;font-weight:600;color:${p.shop_enabled ? 'var(--success)' : 'var(--text3)'}">${p.shop_enabled ? 'Tampil' : 'Tersembunyi'}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Simulator</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Simulator</div>
         <div style="font-size:12px;font-weight:600;color:${p.public_enabled ? 'var(--success)' : 'var(--text3)'}">${p.public_enabled ? 'Aktif' : 'Nonaktif'}</div>
       </div>
       <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px 12px">
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Diskon</div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:3px">Diskon</div>
         <div style="font-size:12px;font-weight:600;color:${p.diskon ? 'var(--accent2)' : 'var(--text3)'}">${p.diskon ? p.diskon + '%' : '—'}</div>
       </div>
     </div>
@@ -1165,11 +1165,11 @@
     <div style="background:var(--card2);border-radius: var(--r-sm);padding:12px;margin-bottom:14px">
       <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px">
         <div>
-          <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">HPP (otomatis)</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">HPP (otomatis)</div>
           <div class="u-t13 u-fw700" id="prod-edit-hpp-display" data-hpp="${p.hpp || 0}">${idr(p.hpp)}</div>
         </div>
         <div>
-          <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Margin</div>
+          <div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Margin</div>
           <div class="u-t13 u-fw700 u-accent2" id="prod-edit-margin-display">${p.harga_jual > p.hpp ? ((p.harga_jual - p.hpp) / p.harga_jual * 100).toFixed(1) + '%' : '—'}</div>
         </div>
       </div>
@@ -1232,7 +1232,7 @@
       </div>
       <input type="number" class="inp" style="font-size:12px;padding:5px 8px" value="${r.qty || ''}" placeholder="0" min="0" step="any" oninput="onEditRowQty(${r.id},this.value)">
       <div class="csel" style="min-width:70px"><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val">${satuanOpts.includes(r.satuan) ? r.satuan : (satuanOpts[0] || '—')}</span><svg class="csel-chev" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="csel-dd">${(satuanOpts.length ? satuanOpts : ['—']).map(u => `<div class="csel-item${u===r.satuan?' active':''}" data-val="${u}" onclick="onEditRowSat(${r.id},'${u}');csPick(this)">${u}</div>`).join('')}</div></div>
-      <button class="btn-icon u-accent2" onclick="removeEditRow(${r.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <button aria-label="Hapus" class="btn-icon u-accent2" onclick="removeEditRow(${r.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>`;
               })
               .join('');

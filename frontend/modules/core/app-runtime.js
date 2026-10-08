@@ -441,7 +441,7 @@
             if (!list) return;
             const items = _notifications;
             if (!items.length) {
-              list.innerHTML = '<div class="tb-notif-empty">Tidak ada notifikasi baru</div>';
+              list.innerHTML = '<div class="empty-sm">Tidak ada notifikasi baru</div>';
               return;
             }
             list.innerHTML = items

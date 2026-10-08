@@ -448,10 +448,10 @@
 
           const _stc = (window.stColor || ((n, fb) => fb)); // warna kolom dari token :root (fallback hex)
           const TL_COLS = [
-            { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:_stc('--st-blue','#4fa3e0'), statuses:['confirmed'] },
-            { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:_stc('--st-purple','#a78bfa'), statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
-            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:_stc('--st-orange','#fb923c'), statuses:['ready_for_production','in_production'] },
-            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      color:_stc('--st-teal','#14b8a6'), statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
+            { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', get color(){ return _stc('--st-blue','#4fa3e0'); }, statuses:['confirmed'] },
+            { key:'desain',  label:'Desain',   sub:'Proses kreatif',      get color(){ return _stc('--st-purple','#a78bfa'); }, statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
+            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   get color(){ return _stc('--st-orange','#fb923c'); }, statuses:['ready_for_production','in_production'] },
+            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      get color(){ return _stc('--st-teal','#14b8a6'); }, statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
           ];
 
           const TL_STEP = {
@@ -552,7 +552,7 @@
               </div>
               <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px">
-                <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span>
+                <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid color-mix(in srgb, ${sm.color} 20%, transparent)">${esc(TL_STEP[o.status] || sm.label)}</span>
                 ${Array.isArray(o.labels) && o.labels.length ? o.labels.map(l=>`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600;white-space:nowrap">${esc(l.text)}</span>`).join('') : ''}
               </div>
               ${thumbHtml}
@@ -796,7 +796,7 @@
             const colLinesHtml = dates.map((d, i) => {
               const isWeekend = d.getDay() === 0 || d.getDay() === 6;
               return isWeekend
-                ? `<div style="position:absolute;top:0;bottom:0;left:${LABEL_W + i * DAY_W}px;width:${DAY_W}px;background:rgba(255,255,255,.015);pointer-events:none;z-index:0"></div>`
+                ? `<div style="position:absolute;top:0;bottom:0;left:${LABEL_W + i * DAY_W}px;width:${DAY_W}px;background:color-mix(in srgb, var(--text) 1.5%, transparent);pointer-events:none;z-index:0"></div>`
                 : '';
             }).join('');
 
@@ -839,7 +839,7 @@
                 <div class="tl-cal-row-info" style="cursor:pointer" onclick="openOrdFromTimeline('${o.id}')">
                   <div style="font-size:11px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.nomor_order)}</div>
                   <div style="font-size:10px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.customer_nama||'—')}</div>
-                  <span style="font-size:9px;font-weight:700;padding:1px 5px;border-radius:8px;color:${sm.color};background:${sm.bg};margin-top:1px;display:inline-block">${sm.label}</span>
+                  <span style="font-size:10px;font-weight:700;padding:1px 5px;border-radius:8px;color:${sm.color};background:${sm.bg};margin-top:1px;display:inline-block">${sm.label}</span>
                 </div>
                 <div class="tl-cal-row-track" style="width:${DAYS * DAY_W}px">${barHtml}</div>
               </div>`;

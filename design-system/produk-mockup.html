@@ -5,29 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Produk Mockup — Lacos</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../frontend/styles/_tokens.css"><!-- token aplikasi: satu sumber, GAP G6 -->
 <style>
+/* Alias lokal mockup -> token aplikasi (_tokens.css). Dideklarasikan di body,
+   bukan :root, supaya ikut nilai body.light. */
+body{ --acc: var(--accent); --acc2: var(--accent2); --acc-dim: var(--accent-dim); --green: var(--success); --green-dim: var(--success-dim); --blue: var(--info); --blue-dim: var(--info-dim); --orange: var(--warning); --orange-dim: var(--warning-dim); --err: var(--danger-soft); --err-dim: var(--danger-dim); }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root,[data-theme="dark"]{
-  --bg:#0e0e12;--bg2:#13131a;--card:#17171f;--card2:#20202e;
-  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.13);
-  --acc:#e8293a;--acc2:#ff5566;--acc-dim:rgba(232,41,58,.13);
-  --text:#f0f0f5;--text2:#8b8b9e;--text3:#6b6b82;
-  --green:#22c55e;--green-dim:rgba(34,197,94,.13);
-  --blue:#4fa3e0;--blue-dim:rgba(79,163,224,.13);
-  --orange:#fb923c;--orange-dim:rgba(251,146,60,.15);
-  --err:#f87171;--err-dim:rgba(248,113,113,.13);
-  --r:12px;--r2:18px;--r-sm:8px;
-}
-[data-theme="light"]{
-  --bg:#f2f2f7;--bg2:#e8e8ef;--card:#fff;--card2:#f0f0f8;
-  --border:rgba(0,0,0,.07);--border2:rgba(0,0,0,.12);
-  --acc:#e8293a;--acc2:#d41f30;--acc-dim:rgba(232,41,58,.09);
-  --text:#1a1a2e;--text2:#5a5a78;--text3:#9898b2;
-  --green:#16a34a;--green-dim:rgba(22,163,74,.11);
-  --blue:#2563eb;--blue-dim:rgba(37,99,235,.11);
-  --orange:#d97706;--orange-dim:rgba(217,119,6,.13);
-  --err:#ef4444;--err-dim:rgba(239,68,68,.1);
-}
 body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg2);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh}
 .wrap{max-width:1140px;margin:0 auto;padding:32px 24px}
 .theme-toggle{position:fixed;top:20px;right:20px;background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:6px 14px;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;font-family:inherit;z-index:100}
@@ -527,5 +510,8 @@ function dupeProd(e) { e.stopPropagation(); alert('Duplikat produk'); }
 function editCalc(e) { e.stopPropagation(); alert('Edit di Calculator'); }
 function openDetail(e) { e.stopPropagation(); alert('Buka detail'); }
 </script>
+<script>/* _tokens.css men-theme lewat body.light (sama dengan aplikasi);
+   mockup ini men-toggle data-theme — sinkronkan keduanya. */
+(function(){const h=document.documentElement,f=()=>document.body.classList.toggle('light',h.getAttribute('data-theme')==='light');f();new MutationObserver(f).observe(h,{attributes:true,attributeFilter:['data-theme']});})();</script>
 </body>
 </html>

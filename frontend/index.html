@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261009-crm-cms">
-  <script src="./modules/order-workflow.js?v=20261009-crm-cms"></script>
-  <script src="./modules/core/app-state.js?v=20261009-crm-cms"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261009-design-system-gap">
+  <script src="./modules/order-workflow.js?v=20261009-design-system-gap"></script>
+  <script src="./modules/core/app-state.js?v=20261009-design-system-gap"></script>
 </head>
 
 <body>
@@ -91,7 +91,7 @@
       <div class="login-title">Daftar Akun Baru</div>
       <div class="login-sub">Pendaftaran staf Lacos ERP</div>
       <div class="login-err" id="reg-err"></div>
-      <div id="reg-succ" style="display:none;background:var(--success-bg);color:var(--success-bright);padding:10px 14px;border-radius:var(--r-sm);font-size:12px;margin-bottom:12px;border:1px solid var(--success-border)"></div>
+      <div id="reg-succ" style="display:none;background:var(--success-dim);color:var(--success-bright);padding:10px 14px;border-radius:var(--r-sm);font-size:12px;margin-bottom:12px;border:1px solid var(--success-dim)"></div>
       <div class="l-fld">
         <label>Nama Lengkap</label>
         <input class="l-inp" type="text" id="r-nama" placeholder="Contoh: Budi Santoso" />
@@ -317,9 +317,13 @@
         <!-- Brand — hanya tampil di mobile, disembunyikan di desktop via CSS -->
         <div class="tb-brand" style="display:none">
           <div class="tb-brand-logo">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <svg width="14" height="15" viewBox="0 0 138.4 146.11" fill="currentColor" aria-hidden="true">
+              <polygon points="73.27 33.38 40.71 33.38 0 116.84 32.56 116.84 73.27 33.38" />
+              <polygon points="56.99 0 89.55 0 138.4 100.15 105.83 100.15 56.99 0" />
+              <polygon points="32.56 116.84 46.84 146.11 111.97 146.11 97.69 116.84 32.56 116.84" />
+            </svg>
           </div>
-          <span class="tb-brand-name">Lacos<span>App</span></span>
+          <span class="tb-brand-name">Lacos <span>App</span></span>
         </div>
         <span class="tb-page-name" id="pname">Dashboard</span>
         <span class="save-dot" id="save-dot"></span>
@@ -343,7 +347,7 @@
                 <button class="tb-notif-clear" onclick="tbNotifClear()">Tandai dibaca</button>
               </div>
               <div id="tb-notif-list">
-                <div class="tb-notif-empty">Tidak ada notifikasi baru</div>
+                <div class="empty-sm">Tidak ada notifikasi baru</div>
               </div>
             </div>
           </div>
@@ -762,7 +766,7 @@
                   oninput="setPbQ(this.value)" style="width:200px;margin:0;font-size:11px">
               </div>
               <div id="pb-kategori-tabs"
-                style="display:flex;gap:0;border-bottom:1px solid var(--border);flex-wrap:wrap;background:rgba(255,255,255,.02)">
+                style="display:flex;gap:0;border-bottom:1px solid var(--border);flex-wrap:wrap;background:color-mix(in srgb, var(--text) 2%, transparent)">
               </div>
               <div
                 style="padding:8px 12px;border-bottom:1px solid var(--border);display:none;gap:12px;flex-wrap:wrap;align-items:center">
@@ -1750,7 +1754,7 @@
           <div class="modal" style="max-width:420px">
             <div class="mhd">
               <span class="mtitle">Edit User</span>
-              <button class="btn-icon" onclick="cModal('mo-edit-user')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-edit-user')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -1793,7 +1797,7 @@
           <div class="modal" style="width:740px;max-width:95vw">
             <div class="mhd">
               <span class="mtitle" id="er-title">Edit Role</span>
-              <button class="btn-icon" onclick="cModal('mo-edit-role')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-edit-role')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -1829,7 +1833,7 @@
           <div class="modal" style="max-width:480px">
             <div class="mhd">
               <span class="mtitle" id="mo-task-title">Buat Task</span>
-              <button class="btn-icon" onclick="cModal('mo-task')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-task')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
               <div>
@@ -1886,7 +1890,7 @@
           <div class="modal" style="max-width:380px">
             <div class="mhd">
               <span class="mtitle">Block Task</span>
-              <button class="btn-icon" onclick="cModal('mo-task-block')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-task-block')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
               <label class="lbl">Alasan diblock <span class="u-danger">*</span></label>
@@ -1894,7 +1898,7 @@
             </div>
             <div class="mft">
               <button class="btn btn-ghost" onclick="cModal('mo-task-block')">Batal</button>
-              <button class="btn btn-acc" id="task-block-btn" onclick="submitBlockTask()" style="background:var(--danger)">Block Task</button>
+              <button class="btn btn-danger" id="task-block-btn" onclick="submitBlockTask()">Block Task</button>
             </div>
           </div>
         </div>
@@ -2166,7 +2170,7 @@
             <!-- Panel Kalibrasi -->
             <div class="card stagger" style="margin-top:14px" id="neonfont-calib-card" style="display:none">
               <div class="ctitle" style="margin-bottom:4px">Kalibrasi: <span id="neonfont-calib-name">—</span></div>
-              <div class="csub" style="margin-bottom:16px">Masukkan teks uji, tinggi, dan panjang LED yang kamu ukur dari neon sign fisik</div>
+              <div class="csub" style="margin-bottom:16px">Masukkan teks uji, tinggi, dan panjang LED yang diukur dari neon sign fisik</div>
 
               <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
                 <div>
@@ -2224,7 +2228,7 @@
           <div class="modal" style="width:480px">
             <div class="mhd">
               <span class="mtitle" id="mo-katalog-prod-title">Produk</span>
-              <button class="btn-icon" onclick="cModal('mo-katalog-prod')"><svg width="16" height="16"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-katalog-prod')"><svg width="16" height="16"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" id="mo-katalog-prod-body"></div>
@@ -2240,7 +2244,7 @@
             <div class="modal" id="mo-finishing-form" style="width:400px;flex-shrink:0;max-height:92vh;overflow-y:auto">
               <div class="mhd">
                 <span class="mtitle" id="mo-finishing-title">Tambah Finishing</span>
-                <button class="btn-icon" onclick="cModal('mo-finishing')"><svg width="16" height="16" viewBox="0 0 24 24"
+                <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-finishing')"><svg width="16" height="16" viewBox="0 0 24 24"
                     fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
               <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
@@ -2294,7 +2298,7 @@
               style="display:none;flex-direction:column;background:var(--card);border-radius:14px;width:420px;flex-shrink:0;overflow:hidden;max-height:92vh">
               <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)">
                 <span style="font-weight:600;font-size:14px">Media Library</span>
-                <button class="btn-icon" onclick="toggleFinishingLibrary()"><svg width="16" height="16"
+                <button aria-label="Tutup" class="btn-icon" onclick="toggleFinishingLibrary()"><svg width="16" height="16"
                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
               <div style="padding:10px;overflow-y:auto;flex:1">
@@ -2312,7 +2316,7 @@
           <div class="modal" style="width:400px">
             <div class="mhd">
               <span class="mtitle" id="mo-variant-title">Tambah Variant</span>
-              <button class="btn-icon" onclick="cModal('mo-variant')"><svg width="16" height="16" viewBox="0 0 24 24"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-variant')"><svg width="16" height="16" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="display:flex;flex-direction:column;gap:12px">
@@ -2339,7 +2343,7 @@
           <div class="modal" style="width: 460px">
             <div class="mhd">
               <span class="mtitle" id="mo-jenis-title">Tambah Jenis Material</span>
-              <button class="btn-icon" onclick="cModal('mo-jenis')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-jenis')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -2380,7 +2384,7 @@
           <div class="modal" style="width: 380px">
             <div class="mhd">
               <span class="mtitle" id="mo-satuan-title">Tambah Satuan</span>
-              <button class="btn-icon" onclick="cModal('mo-satuan')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-satuan')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -2405,7 +2409,7 @@
           <div class="modal" style="width: 380px">
             <div class="mhd">
               <span class="mtitle" id="mo-warna-title">Tambah Warna</span>
-              <button class="btn-icon" onclick="cModal('mo-warna')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-warna')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -2449,7 +2453,7 @@
           <div class="modal" style="width: 580px">
             <div class="mhd">
               <span class="mtitle">Template</span>
-              <button class="btn-icon" onclick="cModal('mo-tmpl')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-tmpl')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -2502,7 +2506,7 @@
           <div class="modal" style="width: 400px">
             <div class="mhd">
               <span class="mtitle">Simpan sebagai Produk</span>
-              <button class="btn-icon" onclick="cModal('mo-save-prod')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-save-prod')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -2522,13 +2526,13 @@
               <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px">
                 <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
                   <div
-                    style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">
+                    style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">
                     HPP</div>
                   <div style="font-size:14px;font-weight:700" id="prod-save-hpp">—</div>
                 </div>
                 <div style="background:var(--card2);border-radius: var(--r-sm);padding:10px">
                   <div
-                    style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">
+                    style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">
                     Margin</div>
                   <div style="font-size:14px;font-weight:700;color:var(--accent2)" id="prod-save-margin">—</div>
                 </div>
@@ -2558,7 +2562,7 @@
           <div class="modal" style="width: 640px">
             <div class="mhd">
               <span class="mtitle" id="mo-prod-title">Detail Produk</span>
-              <button class="btn-icon" onclick="cModal('mo-prod-detail')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-prod-detail')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -2573,7 +2577,7 @@
           <div class="modal">
             <div class="mhd">
               <span class="mtitle" id="mo-mt">Tambah Material</span>
-              <button class="btn-icon" onclick="cModal('mo-m')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-m')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -2609,7 +2613,7 @@
                 </div>
               </div>
               <div class="fld" id="mw-row" style="display:none">
-                <label>Warna <span style="font-size:9px;color:var(--text3);font-weight:400">disarankan diisi</span></label>
+                <label>Warna <span style="font-size:10px;color:var(--text3);font-weight:400">disarankan diisi</span></label>
                 <div class="csel">
                   <input type="hidden" id="mw" value="">
                   <div class="csel-trigger" onclick="csToggle(this)">
@@ -2621,11 +2625,11 @@
               </div>
               <div style="display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 11px">
                 <div class="fld">
-                  <label>Harga Acuan (Rp) <span style="font-size:9px;color:var(--text3);font-weight:400">quoting Calculator</span></label>
+                  <label>Harga Acuan (Rp) <span style="font-size:10px;color:var(--text3);font-weight:400">quoting Calculator</span></label>
                   <div class="rp-wrap"><span class="rp-prefix">Rp</span><input type="number" class="inp" id="mh" placeholder="0" min="0" /></div>
                 </div>
                 <div class="fld">
-                  <label>Harga Jual (Rp) <span style="font-size:9px;color:var(--text3);font-weight:400">opsional</span></label>
+                  <label>Harga Jual (Rp) <span style="font-size:10px;color:var(--text3);font-weight:400">opsional</span></label>
                   <div class="rp-wrap"><span class="rp-prefix">Rp</span><input type="number" class="inp" id="mhj" placeholder="auto" min="0" /></div>
                 </div>
               </div>
@@ -2715,7 +2719,7 @@
           <div class="modal">
             <div class="mhd">
               <span class="mtitle" id="mo-st">Tambah Supplier</span>
-              <button class="btn-icon" onclick="cModal('mo-s')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-s')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -2754,7 +2758,7 @@
           <div class="modal" style="width:560px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle" id="mo-po-title">Buat Purchase Order</span>
-              <button class="btn-icon" onclick="cModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
@@ -2853,7 +2857,7 @@
           <div class="modal modal-sm po-guide-modal">
             <div class="mhd">
               <span class="mtitle">Panduan Kategori Pengadaan</span>
-              <button class="btn-icon" onclick="cModal('mo-po-kategori-guide')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-po-kategori-guide')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd u-t12 u-lh14 po-guide-body">
               <div class="u-flex u-col u-g10">
@@ -2893,7 +2897,7 @@
           <div class="modal" style="width:540px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle">Beli dari Order</span>
-              <button class="btn-icon" onclick="cModal('mo-qb-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-qb-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
               <div class="fld" style="margin-bottom:14px">
@@ -2921,14 +2925,14 @@
           <div class="modal" style="width:520px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle" id="mo-audit-title">Audit Pemakaian Material</span>
-              <button class="btn-icon" onclick="cModal('mo-material-audit')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-material-audit')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1" id="mo-audit-body">
               <div style="padding:16px;font-size:12px;color:var(--text3)">Memuat data...</div>
             </div>
             <div class="mft" id="mo-audit-footer" style="display:none">
               <button class="btn btn-ghost" onclick="cModal('mo-material-audit')">Tutup</button>
-              <button class="btn btn-acc" style="background:var(--orange)" onclick="markAuditOk()" id="mo-audit-btn-ok">Tandai Sesuai</button>
+              <button class="btn btn-ghost" onclick="markAuditOk()" id="mo-audit-btn-ok">Tandai Sesuai</button>
               <button class="btn btn-acc" onclick="submitAudit()" id="mo-audit-btn-save">Simpan Audit</button>
             </div>
           </div>
@@ -2939,7 +2943,7 @@
           <div class="modal" style="width:520px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle" id="mo-gr-title">Terima Barang</span>
-              <button class="btn-icon" onclick="cModal('mo-gr')"><svg width="16" height="16" viewBox="0 0 24 24"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-gr')"><svg width="16" height="16" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
@@ -2968,7 +2972,7 @@
           <div class="modal" style="width:580px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle">Tutup Stok Minus</span>
-              <button class="btn-icon" onclick="cModal('mo-restock-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-restock-picker');oModal('mo-po')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1">
               <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Material dengan stok di bawah minimum. Qty beli = target (stok min) − stok sekarang. Bisa diedit per baris.</div>
@@ -2985,7 +2989,7 @@
           <div class="modal" style="width:560px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle" id="mo-po-detail-title">Detail PO</span>
-              <button class="btn-icon" onclick="cModal('mo-po-detail')"><svg width="16" height="16" viewBox="0 0 24 24"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-po-detail')"><svg width="16" height="16" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" id="mo-po-detail-body" style="overflow-y:auto;flex:1"></div>
@@ -3004,7 +3008,7 @@
           <div class="modal tool-modal-md">
             <div class="mhd">
               <span class="mtitle" id="mo-tool-title">Tambah Alat / Mesin</span>
-              <button class="btn-icon" onclick="cModal('mo-tool')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-tool')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd tool-modal-body">
               <div class="tool-form-grid">
@@ -3092,7 +3096,7 @@
           <div class="modal tool-modal-md">
             <div class="mhd">
               <span class="mtitle">Form Peminjaman Alat Lapangan</span>
-              <button class="btn-icon" onclick="cModal('mo-tool-loan')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-tool-loan')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd tool-modal-body">
               <div class="fld u-mb12">
@@ -3155,7 +3159,7 @@
           <div class="modal tool-modal-sm">
             <div class="mhd">
               <span class="mtitle">Check-in Pengembalian Alat</span>
-              <button class="btn-icon" onclick="cModal('mo-tool-return')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-tool-return')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd tool-modal-body">
               <input type="hidden" id="return-loan-id" value="">
@@ -3193,7 +3197,7 @@
           <div class="modal tool-modal-md">
             <div class="mhd">
               <span class="mtitle">Catat Perawatan / Servis Mesin</span>
-              <button class="btn-icon" onclick="cModal('mo-tool-maint')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-tool-maint')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd tool-modal-body">
               <div class="fld u-mb12">
@@ -3263,7 +3267,7 @@
           <div class="modal" style="width:400px">
             <div class="mhd">
               <span class="mtitle" id="mo-bayar-title">Bayar Hutang</span>
-              <button class="btn-icon" onclick="cModal('mo-bayar')"><svg width="16" height="16" viewBox="0 0 24 24"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-bayar')"><svg width="16" height="16" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
@@ -3296,7 +3300,7 @@
           <div class="modal" style="width:540px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle" id="mo-hutang-detail-title">Detail Hutang</span>
-              <button class="btn-icon" onclick="cModal('mo-hutang-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-hutang-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" id="mo-hutang-detail-body" style="overflow-y:auto;flex:1"></div>
             <div class="mft">
@@ -3311,7 +3315,7 @@
           <div class="modal" style="width:380px">
             <div class="mhd">
               <span class="mtitle">Konfirmasi PO — Pilih Akun</span>
-              <button class="btn-icon" onclick="cModal('mo-confirm-po')"><svg width="16" height="16" viewBox="0 0 24 24"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-confirm-po')"><svg width="16" height="16" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
@@ -3338,7 +3342,7 @@
         <div class="overlay" id="mo-cust">
           <div class="modal">
             <div class="mhd">
-              <span class="mtitle" id="mo-cust-t">Tambah Pelanggan</span><button class="btn-icon"
+              <span class="mtitle" id="mo-cust-t">Tambah Pelanggan</span><button aria-label="Tutup" class="btn-icon"
                 onclick="cModal('mo-cust')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
@@ -3374,7 +3378,7 @@
           <div class="modal" style="width:780px;max-width:calc(100vw - 28px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden">
             <div class="mhd">
               <span class="mtitle" id="master-detail-title">Detail</span>
-              <button class="btn-icon" onclick="cModal('mo-master-detail')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-master-detail')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -3403,7 +3407,7 @@
               <button class="btn-icon" id="mo-ord-tax-btn" onclick="toggleTaxMode()" title="Mode perpajakan" style="display:none;width:28px;height:28px;align-items:center;justify-content:center;color:var(--text3)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
               </button>
-              <button class="btn-icon" id="mo-ord-close-btn" onclick="closeOrdModal()">
+              <button aria-label="Tutup" class="btn-icon" id="mo-ord-close-btn" onclick="closeOrdModal()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -3420,7 +3424,7 @@
           <div class="modal" style="width:420px">
             <div class="mhd">
               <span class="mtitle">Catat Pengeluaran</span>
-              <button class="btn-icon" onclick="cModal('mo-outflow')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-outflow')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -3493,7 +3497,7 @@
           <div class="modal" style="width:420px">
             <div class="mhd">
               <span class="mtitle">Catat Pemasukan</span>
-              <button class="btn-icon" onclick="cModal('mo-inflow')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-inflow')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -3545,7 +3549,7 @@
           <div class="modal" style="width:380px">
             <div class="mhd">
               <span class="mtitle" id="mo-akun-title">Tambah Akun</span>
-              <button class="btn-icon" onclick="cModal('mo-akun')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-akun')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -3587,7 +3591,7 @@
           <div class="modal" style="width:400px">
             <div class="mhd">
               <span class="mtitle" id="mo-transfer-title">Transfer Antar Akun</span>
-              <button class="btn-icon" onclick="cModal('mo-transfer')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-transfer')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -3697,7 +3701,7 @@
             <div style="
             width: 56px;
             height: 56px;
-            background: rgba(232, 41, 58, 0.13);
+            background: var(--accent-dim);
             border-radius: 50%;
             display: flex;
             align-items: center;
@@ -3783,7 +3787,7 @@
           flex-direction: column;
         ">
             <div class="mhd">
-              <span class="mtitle" id="mo-hist-title">Riwayat Harga</span><button class="btn-icon"
+              <span class="mtitle" id="mo-hist-title">Riwayat Harga</span><button aria-label="Tutup" class="btn-icon"
                 onclick="cModal('mo-mat-hist')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
@@ -3807,7 +3811,7 @@
           flex-direction: column;
         ">
             <div class="mhd">
-              <span class="mtitle" id="mo-supp-title">Harga Supplier</span><button class="btn-icon"
+              <span class="mtitle" id="mo-supp-title">Harga Supplier</span><button aria-label="Tutup" class="btn-icon"
                 onclick="cModal('mo-mat-supp')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
@@ -3830,7 +3834,7 @@
                 <span class="mtitle">Detail Laba Rugi</span>
                 <div style="font-size:10.5px;color:var(--text3);margin-top:1px" id="mo-pl-detail-sub">dikelompokkan per kategori akun</div>
               </div>
-              <button class="btn-icon" onclick="closePLDetail()">
+              <button aria-label="Tutup" class="btn-icon" onclick="closePLDetail()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -3843,7 +3847,7 @@
           <div class="modal" style="width:420px">
             <div class="mhd">
               <span class="mtitle" id="mo-stok-title">Stok Opname</span>
-              <button class="btn-icon" onclick="cModal('mo-stok-opname')"><svg width="16" height="16"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-stok-opname')"><svg width="16" height="16"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd">
@@ -3878,7 +3882,7 @@
                 <span class="mtitle">📷 Foto Dokumentasi Produksi</span>
                 <div style="font-size:11px;color:var(--text3);margin-top:2px">Wajib upload minimal 1 foto sebelum menyelesaikan produksi</div>
               </div>
-              <button class="btn-icon" onclick="cModal('mo-prod-foto')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-prod-foto')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px">
               <!-- Upload area -->
@@ -3905,7 +3909,7 @@
           <div class="modal" style="width:560px;max-height:80vh;overflow:hidden;display:flex;flex-direction:column">
             <div class="mhd">
               <span class="mtitle" id="mo-mutasi-title">Riwayat Mutasi Stok</span>
-              <button class="btn-icon" onclick="cModal('mo-stok-mutasi')"><svg width="16" height="16"
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-stok-mutasi')"><svg width="16" height="16"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
             <div class="mbd" id="mo-mutasi-body" style="overflow-y:auto;flex:1"></div>
@@ -3998,7 +4002,7 @@
           <div class="modal" style="max-width:420px;text-align:center;padding:24px 20px">
             <div class="mhd" style="border-bottom:none;padding:0 0 14px 0;margin-bottom:0">
               <span class="mtitle">Edit Profil Saya</span>
-              <button class="btn-icon" onclick="cModal('mo-my-profile')">
+              <button aria-label="Tutup" class="btn-icon" onclick="cModal('mo-my-profile')">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
@@ -4028,8 +4032,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261009-crm-cms"></script>
-        <script src="./modules/module-loader.js?v=20261009-crm-cms"></script>
+        <script src="./modules/module-manifest.js?v=20261009-design-system-gap"></script>
+        <script src="./modules/module-loader.js?v=20261009-design-system-gap"></script>
 
 </body>
 

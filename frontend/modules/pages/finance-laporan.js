@@ -72,7 +72,7 @@
             // KPI tile (var(--card2), rounded) — dulu flex-row dgn divider garis, sekarang
             // konsisten dgn pola tile yang dipakai di dashboard/settings/calculator.
             const kpiTile = (label, val, color) => `<div style="background:var(--card2);border-radius:10px;padding:12px">
-              <div style="font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">${label}</div>
+              <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">${label}</div>
               <div style="font-size:17px;font-weight:800;color:${color}">${val}</div>
             </div>`;
             const cards = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 16px">
@@ -165,7 +165,7 @@
               <span style="color:${faint ? 'var(--text3)' : 'var(--text2)'};${faint ? 'padding-left:8px' : ''}">${esc(label)}</span>
               <span style="color:${faint ? 'var(--text2)' : 'var(--text)'}">${rp(val)}</span>
             </div>`;
-            const sectionLabel = (label, margin) => `<div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin:${margin || '14px'} 0 4px">${esc(label)}</div>`;
+            const sectionLabel = (label, margin) => `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin:${margin || '14px'} 0 4px">${esc(label)}</div>`;
             const totalRow = (label, val, color) => `<div style="display:flex;justify-content:space-between;padding:6px 0;margin-top:2px;border-top:1px solid var(--border);font-size:12.5px;font-weight:700">
               <span>${esc(label)}</span><span style="color:${color}">${rp(val)}</span>
             </div>`;
@@ -314,7 +314,7 @@
               <div class="modal" style="width:680px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd">
                   <span class="mtitle">${esc(head)}</span>
-                  <button class="btn-icon" onclick="cModal('modal-order-pl-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                  <button aria-label="Tutup" class="btn-icon" onclick="cModal('modal-order-pl-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
                 </div>
                 <div class="mbd" id="opd-body" style="flex:1;overflow-y:auto">
                   <div style="padding:28px;text-align:center;color:var(--text3)">Memuat detail...</div>

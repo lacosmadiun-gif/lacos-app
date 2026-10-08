@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bahan Baku — Mockup</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../frontend/styles/_tokens.css"><!-- token aplikasi: satu sumber, GAP G6 -->
 <style>
-  /* ── Exact copy dari webapp :root & body.light ── */
+/* Alias lokal mockup -> token aplikasi (_tokens.css). Dideklarasikan di body,
+   bukan :root, supaya ikut nilai body.light. */
+body{ --green: var(--success); --green-dim: var(--success-dim); }
   :root {
     --bg: #0e0e12; --bg2: #13131a; --card: #17171f; --card2: #20202e;
     --border: rgba(255,255,255,.09); --border2: rgba(255,255,255,.13);
@@ -24,12 +27,6 @@
     --shadow-lg: 0 12px 40px rgba(0,0,0,.55);
     --font: 'Plus Jakarta Sans', sans-serif;
     --r: 12px; --r2: 18px; --r-sm: 8px;
-  }
-  body.light {
-    --bg: #f2f2f7; --bg2: #e8e8ef; --card: #ffffff; --card2: #f0f0f8;
-    --border: rgba(0,0,0,.07); --border2: rgba(0,0,0,.12);
-    --text: #111118; --text2: #5a5a78; --text3: #9898b2;
-    --green: #16a34a; --green-dim: rgba(22,163,74,.11);
   }
 
   *{box-sizing:border-box;margin:0;padding:0;}

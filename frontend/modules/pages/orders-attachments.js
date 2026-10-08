@@ -33,7 +33,7 @@
                 <div class="ord-att-meta">
                   <div style="display:flex;align-items:center;gap:4px">
                     <span style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.file_name || 'Lampiran')}</span>
-                    ${isCover ? `<span style="font-size:9px;font-weight:700;color:var(--blue);background:var(--blue)18;border-radius:3px;padding:1px 5px;flex-shrink:0;white-space:nowrap">Cover</span>` : ''}
+                    ${isCover ? `<span style="font-size:10px;font-weight:700;color:var(--info);background:var(--info-dim);border-radius:3px;padding:1px 5px;flex-shrink:0;white-space:nowrap">Cover</span>` : ''}
                   </div>
                   <div style="font-size:10px;color:var(--text3)">${esc(a.uploaded_by_name || 'Unknown')} · ${new Date(a.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
                 </div>
@@ -41,7 +41,7 @@
                 <div style="display:flex;gap:4px;flex-shrink:0">
                   ${openControl}
                   <button type="button" class="btn-icon" title="Ganti nama" onclick="renameOrdAttachment(${attIdx}, event)" style="width:26px;height:26px;flex-shrink:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .622.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
-                  <button type="button" class="btn-icon" title="Hapus" onclick="delOrdAttachment('${a.id}')" style="width:26px;height:26px;flex-shrink:0;color:var(--err)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
+                  <button type="button" class="btn-icon" title="Hapus" onclick="delOrdAttachment('${a.id}')" style="width:26px;height:26px;flex-shrink:0;color:var(--danger)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
                 </div>
               </div>`;
             }).join('');
@@ -570,7 +570,7 @@
                 onkeydown="if(event.key==='Enter'){event.preventDefault();saveOrdAttachmentRename();}else if(event.key==='Escape'){closeOrdAttRenamePopover();}">
               <div style="display:flex;gap:6px;justify-content:flex-end">
                 <button type="button" class="btn-icon" title="Batal" onclick="closeOrdAttRenamePopover()" style="width:26px;height:26px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-                <button type="button" class="btn-icon" title="Simpan" onclick="saveOrdAttachmentRename()" style="width:26px;height:26px;color:var(--green)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+                <button type="button" class="btn-icon" title="Simpan" onclick="saveOrdAttachmentRename()" style="width:26px;height:26px;color:var(--success)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
               </div>`;
             document.body.appendChild(pop);
 

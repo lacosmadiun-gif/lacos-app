@@ -93,6 +93,8 @@ Sumber: `frontend/modules/README.md` dan `memory/project_frontend_architecture.m
 
 ## 3. Design Tokens Reference (dari `frontend/assets/app.css`)
 
+> **Catatan 2026-10-08:** tabel di bawah adalah salinan saat brief ditulis dan sebagian nilainya sudah berubah (mis. `--text3`, warna semantik mode terang, `--danger`). Sumber yang berlaku: `frontend/styles/_tokens.css`.
+
 Dark mode = `:root` (default). Light mode = override di `body.light` (app.css baris
 ±2828). Token yang tidak di-override di `body.light` nilainya sama di kedua mode.
 **Selalu pakai `var(--nama)` — jangan tulis hex langsung.**

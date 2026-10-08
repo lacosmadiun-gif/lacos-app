@@ -45,7 +45,7 @@
               !ords.length
             ) {
               res.innerHTML =
-                '<div class="srch-empty">Tidak ada hasil untuk "' +
+                '<div class="empty-sm">Tidak ada hasil untuk "' +
                 esc(q) +
                 '"</div>';
               dd.style.display = 'block';

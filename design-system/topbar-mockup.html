@@ -4,26 +4,14 @@
 <meta charset="UTF-8">
 <title>Topbar Mockup — Lacos</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../frontend/styles/_tokens.css"><!-- token aplikasi: satu sumber, GAP G6 -->
 <style>
+/* Alias lokal mockup -> token aplikasi (_tokens.css). Dideklarasikan di body,
+   bukan :root, supaya ikut nilai body.light. */
+body{ --acc: var(--accent); --acc2: var(--accent2); --acc-dim: var(--accent-dim); --green: var(--success); --green-dim: var(--success-dim); --blue: var(--info); --orange: var(--warning); --orange-dim: var(--warning-dim); }
+:root,[data-theme="dark"]{ --shadow:0 8px 24px rgba(0,0,0,.5); }
+[data-theme="light"]{ --shadow:0 8px 24px rgba(0,0,0,.12); }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root,[data-theme="dark"]{
-  --bg:#0e0e12;--bg2:#13131a;--card:#17171f;--card2:#20202e;
-  --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);
-  --acc:#e8293a;--acc2:#ff5566;--acc-dim:rgba(232,41,58,.13);
-  --text:#f0f0f5;--text2:#8b8b9e;--text3:#5e5e72;
-  --green:#22c55e;--green-dim:rgba(34,197,94,.12);
-  --blue:#4fa3e0;--orange:#fb923c;--orange-dim:rgba(251,146,60,.13);
-  --r:10px;--r2:14px;--r-sm:7px;
-  --font:'Plus Jakarta Sans',sans-serif;
-  --shadow:0 8px 24px rgba(0,0,0,.5);
-}
-[data-theme="light"]{
-  --bg:#f5f5fa;--bg2:#ececf3;--card:#fff;--card2:#f0f0f8;
-  --border:rgba(0,0,0,.07);--border2:rgba(0,0,0,.12);
-  --acc:#e8293a;--acc2:#c8202f;--acc-dim:rgba(232,41,58,.09);
-  --text:#18181f;--text2:#5a5a78;--text3:#9898b2;
-  --shadow:0 8px 24px rgba(0,0,0,.12);
-}
 body{font-family:var(--font);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow:hidden;height:100vh}
 button{font-family:var(--font)}
 
@@ -445,5 +433,8 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#topbar')) closeDropdowns();
 });
 </script>
+<script>/* _tokens.css men-theme lewat body.light (sama dengan aplikasi);
+   mockup ini men-toggle data-theme — sinkronkan keduanya. */
+(function(){const h=document.documentElement,f=()=>document.body.classList.toggle('light',h.getAttribute('data-theme')==='light');f();new MutationObserver(f).observe(h,{attributes:true,attributeFilter:['data-theme']});})();</script>
 </body>
 </html>

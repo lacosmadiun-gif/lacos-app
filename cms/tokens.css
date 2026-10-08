@@ -1,4 +1,4 @@
-/* Generated from frontend/styles/_core.css by cms/tools/sync-erp-tokens.mjs. */
+/* Generated from frontend/styles/_tokens.css by cms/tools/sync-erp-tokens.mjs. */
 :root {
       --bg: #0e0e12;
       --bg2: #13131a;
@@ -6,19 +6,34 @@
       --card2: #20202e;
       --border: rgba(255, 255, 255, 0.09);
       --border2: rgba(255, 255, 255, 0.13);
+      /* Merah logo = #cd232c — diagonal kanan mark Lacos. --accent adalah versi UI
+         aplikasi: lebih terang supaya tetap hidup di latar gelap (#cd232c hanya 3.55:1 di
+         --bg, --accent 4.41:1). Jangan memakai #cd232c untuk UI aplikasi; jangan memakai
+         --accent untuk logo. Landing v2 punya aksennya sendiri (#c02428,
+         landing/assets/v2/site.css). GAP G13 */
       --accent: #e8293a;
       --accent2: #ff5566;
       --accent-dim: rgba(232, 41, 58, 0.13);
       --accent-glow: rgba(232, 41, 58, 0.28);
+      /* Ring fokus keyboard. >= 3:1 di semua permukaan: gelap 4.08 (card) / 3.68
+         (card2), terang 4.37 / 3.85. Dipakai aturan :focus-visible global. GAP G4 */
+      --focus-ring: var(--accent);
       --text: #f0f0f5;
       --text2: #8b8b9e;
-      --text3: #6b6b82;
+      --text3: #85859c;   /* 4.95:1 di card — dulu #6b6b82 (3.44:1), GAP G3 */
       --font: 'Plus Jakarta Sans', sans-serif;
       --mono: 'JetBrains Mono', monospace;
-      --r: 12px;
-      --r2: 18px;
-      --r-sm: 8px;
-      --control-h: 40px;
+      --r-xs: 6px;      /* badge & chip kecil, thumbnail mini — GAP G10 */
+      --r-sm: 8px;      /* SEMUA kontrol: input, tombol (.btn dulu 9px), tombol ikon (dulu 7px) */
+      --r: 12px;        /* kartu, section modal */
+      --r2: 18px;       /* modal utama, panel besar */
+      --r-pill: 999px;  /* pill penuh */
+      /* Tinggi kontrol — GAP G9. Tombol dan input dalam satu baris sama tinggi.
+         Diukur sebelum ini: .btn 30px, .btn-sm 23.5px (di bawah target 24px
+         WCAG 2.5.8), .inp 34px; --control-h 40px hanya dibaca nav item. */
+      --control-h-sm: 28px;   /* .btn-sm */
+      --control-h: 34px;      /* .btn, .inp */
+      --control-h-lg: 40px;   /* nav item; minimum kontrol di perangkat sentuh */
 
       /* Semantic colors — design system */
       --success:        #22c55e;
@@ -29,12 +44,19 @@
       --info-dim: rgba(79, 163, 224, .13);
       --warning: #fb923c;
       --warning-dim: rgba(251, 146, 60, .15);
-      --danger: #e8293a;
+      /* --danger SENGAJA bukan --accent lagi (GAP G5): merah brand dan merah bahaya
+         dulu satu hex, sehingga "Simpan" dan "Hapus" tak bisa dibedakan dari warna.
+         Nilainya kini versi teks-aman: 5.72:1 di card gelap (dulu 4.08). Terang:
+         #c41e2e di body.light. Untuk latar ber-teks putih pakai .btn-danger, bukan
+         background: var(--danger). */
+      --danger: #ff5566;
       --danger-dim: rgba(232, 41, 58, .13);
 
       /* Status palette — SATU sumber warna status order.
          Dibaca CSS & JS (kanban/list/modal) via getComputedStyle.
-         Theme-agnostic: nilai sama di light & dark (samakan perilaku lama).
+         Mode terang menimpanya di body.light (nilai gelap tak terbaca di card putih).
+         JS membacanya dari document.body SAAT RENDER (order-workflow.js) — bukan dari
+         :root saat load — supaya ikut tema.
          Hex eksplisit WAJIB — JS menempel alpha `${color}NN`, jadi harus hex 6-digit. */
       --st-nego:    #eab308;
       --st-blue:    #4fa3e0;
@@ -120,9 +142,9 @@
          cth --fs-10-5 = 10.5px). Cuma nilai dengan reuse tinggi (>=8x) yang ditoken;
          nilai langka (hero number, KPI besar, dll) sengaja tetap literal. Exact-value
          preservation — TIDAK menyatukan 10px dgn 10.5px meski cuma beda setengah pixel,
-         karena itu keputusan hierarki visual, bukan hal teknis yang aman diputuskan sendiri. */
-      --fs-9: 9px;
-      --fs-9-5: 9.5px;
+         karena itu keputusan hierarki visual, bukan hal teknis yang aman diputuskan sendiri.
+         Lantai 10px (GAP G12): --fs-9 / --fs-9-5 dihapus, 29 pemakaiannya kini --fs-10 —
+         semuanya teks yang dibaca (label, badge, hitungan), bukan penanda. */
       --fs-10: 10px;
       --fs-10-5: 10.5px;
       --fs-11: 11px;
@@ -171,8 +193,10 @@
       /* Diverging — blue (--chart-1) vs red (--chart-6), neutral midpoint below. */
       --chart-div-neutral: #383835;
 
-      /* Accent gradient */
-      --accent-grad: linear-gradient(135deg, #e8293a, #ff5566);
+      /* Accent gradient — tombol primer (.btn-acc, teks putih) & petak logo.
+         Dulu #e8293a -> #ff5566: teks putih hanya 3.11:1 di ujung terang. Sekarang
+         #d41f30 -> #e8293a: 5.20 -> 4.37:1. GAP G5 */
+      --accent-grad: linear-gradient(135deg, #d41f30, #e8293a);
 
       /* Elevation */
       --shadow-sm: 0 1px 4px rgba(0,0,0,.25);
@@ -192,9 +216,34 @@ body.light {
       --accent-glow: rgba(232, 41, 58, 0.18);
       --text: #1a1a2e;
       --text2: #5a5a78;
-      --text3: #9898b2;
-      --success: #16a34a;
-      --success-dim: rgba(22, 163, 74, 0.11);
+      --text3: #686884;   /* 5.38:1 di card — dulu #9898b2 (2.81:1), GAP G3 */
+
+      /* Semantik terang — langkah lebih gelap dari keluarga warna yang sama, semua
+         >= 4.5:1 di --card #fff. Sebelumnya hanya --success yang ditimpa; info,
+         warning, success-bright, danger-soft memakai nilai gelapnya (1.9–2.8:1). GAP G1 */
+      --success: #15803d;
+      --success-dim: rgba(21, 128, 61, 0.11);
+      --success-bright: #047857;
+      --danger-soft: #b91c1c;
+      --danger: #c41e2e;   /* 5.88:1 di card; beda dari --accent. GAP G5 */
+      --info: #2563eb;
+      --info-dim: rgba(37, 99, 235, 0.11);
+      --warning: #b45309;
+      --warning-dim: rgba(180, 83, 9, 0.13);
+
+      /* Status order terang — tetap hex 6-digit (JS menempel alpha `${color}NN`).
+         Nilai gelap 1.9–2.8:1 di card putih; ini semua >= 4.9:1. GAP G2 */
+      --st-nego:    #a16207;
+      --st-blue:    #2563eb;
+      --st-purple:  #7c3aed;
+      --st-amber:   #b45309;
+      --st-orange:  #c2410c;
+      --st-green:   #047857;
+      --st-green2:  #15803d;
+      --st-teal:    #0f766e;
+      --st-emerald: #065f46;
+      --st-sky:     #0369a1;
+      --st-red:     #b91c1c;
       --bdg-mint:   #0d9488;
       --bdg-gray:   #475569;
       --bdg-amber:  #a16207;
@@ -211,4 +260,11 @@ body.light {
       --chart-7: #e87ba4;
       --chart-8: #eb6834;
       --chart-div-neutral: #f0efec;
+
+      /* Bayangan terang — dulu mode terang memakai bayangan hitam .25/.40/.55 yang
+         sama dengan gelap (terlalu berat di latar putih). Nilai dari
+         design-system/colors_and_type.css yang tak pernah dibawa ke produksi. GAP G7 */
+      --shadow-sm: 0 1px 4px rgba(20, 20, 50, .12);
+      --shadow-md: 0 4px 14px rgba(20, 20, 50, .18);
+      --shadow-lg: 0 12px 40px rgba(20, 20, 50, .28);
     }

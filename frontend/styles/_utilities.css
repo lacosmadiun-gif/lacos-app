@@ -50,7 +50,7 @@
    ────────────────────────────────────────────────────────────── */
 
 /* ── Tipografi ── */
-.u-t9  { font-size: 9px; }
+.u-t9  { font-size: var(--fs-10); }
 .u-t10 { font-size: 10px; }
 .u-t11 { font-size: 11px; }
 .u-t12 { font-size: 12px; }

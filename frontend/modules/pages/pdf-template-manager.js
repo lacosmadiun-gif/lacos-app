@@ -434,9 +434,11 @@
           }
 
           function tplLoadDefault() {
-            if (!_tplEditorHtml || !confirm('Timpa konten editor dengan template default?')) return;
-            _tplEditorHtml.setValue(_PDF_DEFAULT_TEMPLATES[_tplEditingType] || '');
-            if (_tplEditorCss) _tplEditorCss.setValue('');
+            if (!_tplEditorHtml) return;
+            showConfirm('Muat template default?', 'Konten editor saat ini akan ditimpa template default.', () => {
+              _tplEditorHtml.setValue(_PDF_DEFAULT_TEMPLATES[_tplEditingType] || '');
+              if (_tplEditorCss) _tplEditorCss.setValue('');
+            }, 'Timpa');
           }
 
           function closePdfTemplateEditor() {
@@ -469,14 +471,15 @@
             } catch (e) { toast('Gagal: ' + e.message, 'error'); }
           }
 
-          async function deletePdfTemplate(id) {
-            if (!confirm('Hapus template ini?')) return;
-            try {
-              await api('DELETE', '/pdf-templates/' + id);
-              _tplList = _tplList.filter(t => t.id !== id);
-              rPdfTemplateList();
-              toast('Template dihapus');
-            } catch (e) { toast('Gagal hapus: ' + e.message, 'error'); }
+          function deletePdfTemplate(id) {
+            showConfirm('Hapus template?', 'Template ini akan dihapus permanen.', async () => {
+              try {
+                await api('DELETE', '/pdf-templates/' + id);
+                _tplList = _tplList.filter(t => t.id !== id);
+                rPdfTemplateList();
+                toast('Template dihapus');
+              } catch (e) { toast('Gagal hapus: ' + e.message, 'error'); }
+            });
           }
 
           async function previewPdfTemplate() {

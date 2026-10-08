@@ -45,7 +45,7 @@
             const totalJoVal  = d?.journal_persediaan_balance ?? 0;
             const totalVarRp  = d?.variance                 ?? 0;
             const totalVarPct = d?.variance_pct;
-            const statusColor = d?.status === 'critical' ? 'var(--danger-soft)' : d?.status === 'warning' ? 'var(--orange)' : 'var(--success-bright)';
+            const statusColor = d?.status === 'critical' ? 'var(--danger-soft)' : d?.status === 'warning' ? 'var(--warning)' : 'var(--success-bright)';
             const statusLabel = d?.status === 'critical' ? 'Kritis' : d?.status === 'warning' ? 'Peringatan' : 'Normal';
             const summaryHtml = d?.summary ? `
               <div style="margin-bottom:16px;padding:12px 14px;background:var(--card);border-radius:6px;display:flex;gap:20px;flex-wrap:wrap;align-items:center;">
@@ -61,7 +61,7 @@
               const varPct = row.variance_pct;
               const absPct = varPct != null ? Math.abs(varPct) : 0;
               const highlight = absPct > 5 || Math.abs(varRp) > 500000;
-              const bgColor   = highlight ? 'rgba(var(--err-rgb,220,53,69),0.05)' : 'transparent';
+              const bgColor   = highlight ? 'color-mix(in srgb, var(--danger) 5%, transparent)' : 'transparent';
               const txtColor  = varRp !== 0 ? 'var(--danger-soft)' : 'var(--text)';
               const notesHtml = row.notes ? `<div style="font-size:11px;color:var(--text3);margin-top:2px;">${esc(row.notes)}</div>` : '';
               return `<tr style="border-bottom:1px solid var(--border);background:${bgColor};">

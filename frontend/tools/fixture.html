@@ -42,6 +42,12 @@
   // Tema dipasang SEGERA, bukan di DOMContentLoaded. Memasangnya belakangan
   // membuat elemen sempat memakai nilai tema gelap lalu berpindah — dan
   // pengukuran bisa menangkap keadaan peralihan itu.
+  //
+  // Dibaca LANGSUNG dari URL di sini. Dulu baris ini membaca window.__TEMA_TERANG,
+  // yang baru diisi oleh skrip di bawahnya — jadi selalu undefined, kelas `light`
+  // tak pernah terpasang, dan "uji tema terang juga" di harness diam-diam
+  // mengukur tema gelap dua kali.
+  window.__TEMA_TERANG = new URLSearchParams(location.search).get('theme') === 'light';
   if (window.__TEMA_TERANG) document.body.classList.add('light');
 </script>
 <!--
@@ -62,7 +68,6 @@
 <script>
   const SCENE = new URLSearchParams(location.search).get('scene') || 'shell';
   document.documentElement.dataset.scene = SCENE;
-  window.__TEMA_TERANG = new URLSearchParams(location.search).get('theme') === 'light';
 </script>
 
 <!-- ══ SHELL — dipakai semua scene, meniru struktur index.html ══ -->
@@ -76,7 +81,7 @@
     <div class="topbar" data-probe="topbar">
       <div class="tb-brand" style="display:none" data-probe="tb-brand">
         <div class="tb-brand-logo"></div>
-        <span class="tb-brand-name">Lacos<span>App</span></span>
+        <span class="tb-brand-name">Lacos <span>App</span></span>
       </div>
       <span class="tb-page-name">Dashboard</span>
       <div style="flex:1"></div>

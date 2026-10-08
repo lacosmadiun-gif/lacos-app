@@ -353,13 +353,14 @@
             } catch { toast('Gagal update status', 'error'); }
           }
 
-          async function deleteLead(id) {
-            if (!confirm('Hapus lead ini?')) return;
-            try {
-              await api('DELETE', `/leads/${id}`);
-              toast('Lead dihapus', 'ok');
-              await loadLeads();
-            } catch { toast('Gagal hapus lead', 'error'); }
+          function deleteLead(id) {
+            showConfirm('Hapus lead?', 'Lead ini akan dihapus permanen.', async () => {
+              try {
+                await api('DELETE', `/leads/${id}`);
+                toast('Lead dihapus', 'ok');
+                await loadLeads();
+              } catch { toast('Gagal hapus lead', 'error'); }
+            });
           }
           // ── END LEADS ─────────────────────────────────────────────────────────────
 

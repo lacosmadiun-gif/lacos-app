@@ -230,7 +230,7 @@
 }
 
 .tool-cat-badge {
-  font-size: 9px;
+  font-size: var(--fs-10);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 20px;
