@@ -44,7 +44,9 @@ dibiarkan untuk klien yang masih menyimpan cache lama. Catatan `landing_multipag
 - Butuh secret Worker `GOOGLE_PLACES_KEY` (Google Cloud, billing aktif, key dibatasi ke Places API
   (New)). Opsional var `GOOGLE_PLACE_ID`; tanpa itu ID dicari sekali via Text Search
   `GOOGLE_PLACE_QUERY` (default "LACOS Advertising Madiun") — pastikan hasilnya profil yang benar.
-- Tanpa kunci / gagal → 503/502, beranda memakai judul cadangan di markup ("4.9 dari 5.", dicek manual di Google Maps 2026-10-08 — perbarui manual) + 6 kartu cadangan. Tautan "Lihat semua ulasan" = profil Google Maps CID 16327824644185725095. Kunci sempat dipasang lalu DIHAPUS (billing Google Cloud butuh prepayment) — rute kini 503.
+- Tanpa kunci / gagal → 503/502, beranda memakai judul cadangan di markup ("4.9 dari 5.", dicek manual di Google Maps 2026-10-08 — perbarui manual) + 6 kartu cadangan (diperbarui 2026-10-08 dari screenshot tab Ulasan → Terbaru yang dikirim user: 6 ulasan
+  terbaru bintang 5 yang berisi teks, teks persis aslinya; ulasan bintang 3 tanggal 8 Agu 2025 tidak dipasang).
+  Google Maps tanpa login hanya memberi tampilan terbatas — pembaruan berikutnya juga lewat screenshot user. Tautan "Lihat semua ulasan" = profil Google Maps CID 16327824644185725095. Kunci sempat dipasang lalu DIHAPUS (billing Google Cloud butuh prepayment) — rute kini 503.
   Ulasan < 3 → rating & jumlah dari Google, kartu tetap cadangan.
 - Teks ulasan ditampilkan apa adanya + nama penulis bertaut ke profilnya (ketentuan Google).
   JSON-LD beranda **sengaja tanpa** `aggregateRating`/`review` (dihapus 2026-10-08: warisan situs lama
