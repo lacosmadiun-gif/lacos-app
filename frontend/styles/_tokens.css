@@ -287,3 +287,19 @@
       --shadow-md: 0 4px 14px rgba(20, 20, 50, .18);
       --shadow-lg: 0 12px 40px rgba(20, 20, 50, .28);
     }
+
+    /* Gerak dikurangi — GAP G11. Pengguna yang mematikan animasi di sistem operasi
+       mendapat semua transisi bertoken seketika (134 pemakaian --dur-*), tanpa
+       !important. Animasi dekoratif berdurasi literal dimatikan di akhir _core.css. */
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        --dur-100: 0s;
+        --dur-120: 0s;
+        --dur-140: 0s;
+        --dur-150: 0s;
+        --dur-160: 0s;
+        --dur-200: 0s;
+        --dur-280: 0s;
+        --dur-300: 0s;
+      }
+    }

@@ -1382,14 +1382,14 @@
     .kanban-col-title { font-size:var(--fs-11);font-weight:700;text-transform:uppercase;letter-spacing:.6px; }
     .kanban-col-sub { font-size:var(--fs-10);color:var(--text3); }
     .kanban-col-cnt { font-size:var(--fs-11);font-weight:800;padding:2px 9px;border-radius:10px;min-width:24px;text-align:center; }
-    .kcard { background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px 11px;cursor:pointer;transition:transform 0.15s cubic-bezier(0.2,0,0,1), border-color 0.15s ease, box-shadow 0.15s ease;position:relative;overflow:hidden; }
+    .kcard { background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px 11px;cursor:pointer;transition:transform var(--dur-150) cubic-bezier(0.2,0,0,1), border-color var(--dur-150) ease, box-shadow var(--dur-150) ease;position:relative;overflow:hidden; }
     .kcard[draggable="true"] { cursor: grab; user-select: none; }
     .kcard[draggable="true"]:active { cursor: grabbing; }
     .kcard:hover { border-color:var(--border2);transform:translateY(-1px);box-shadow:var(--shadow-md); }
     .kcard.dragging { opacity:.45;box-shadow:var(--shadow-md); }
-    .kanban-col-body { transition:background 0.2s ease, box-shadow 0.2s ease; border-radius: var(--r); }
+    .kanban-col-body { transition:background var(--dur-200) ease, box-shadow var(--dur-200) ease; border-radius: var(--r); }
     .kanban-col-body.col-over { background:rgba(255,255,255,.025); box-shadow:inset 0 0 0 1.5px var(--accent-dim); }
-    .kanban-placeholder { border:none; border-radius:var(--r); background:rgba(232,41,58,.16); min-height:64px; margin-bottom:var(--space-9); transition:all 0.15s ease; pointer-events:none; }
+    .kanban-placeholder { border:none; border-radius:var(--r); background:rgba(232,41,58,.16); min-height:64px; margin-bottom:var(--space-9); transition:all var(--dur-150) ease; pointer-events:none; }
     .kcard.kdrag { border-color:var(--accent);border-style:dashed;background:var(--accent-dim);box-shadow:0 0 0 2px var(--accent-glow); }
     .kcard.kdrag * { pointer-events:none; }
     .kcard.kuploading { opacity:.6;pointer-events:none; }
@@ -2841,7 +2841,7 @@
       display: none;
     }
     body.light .qc-pop { box-shadow: 0 10px 30px rgba(0, 0, 0, .13); }
-    .qc-pop.on { display: block; animation: qcIn .16s var(--ease-pop); }
+    .qc-pop.on { display: block; animation: qcIn var(--dur-160) var(--ease-pop); }
     @keyframes qcIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
 
     .qc-disp { position: relative; padding: 7px 9px 8px; background: var(--card2); border-radius: var(--r-sm); margin-bottom: 6px; }
@@ -6685,7 +6685,7 @@
     color: var(--text2);
     font-size: 10.5px; font-weight: 600; text-align: center;
     cursor: pointer;
-    transition: opacity .12s;
+    transition: opacity var(--dur-120);
   }
   .more-item:active { opacity: .7; }
   /* Icon wrapper em bunder */
@@ -6695,7 +6695,7 @@
     border: 1px solid var(--border);
     border-radius: 14px;
     display: grid; place-items: center;
-    transition: background .15s, border-color .15s;
+    transition: background var(--dur-150), border-color var(--dur-150);
   }
   .more-item svg { width: 20px; height: 20px; }
   .more-item span { line-height: 1.2; color: var(--text2); }
@@ -6994,7 +6994,7 @@
     cursor: pointer;
     position: relative;
     overflow: hidden;
-    transition: border-color .15s;
+    transition: border-color var(--dur-150);
   }
   /* Left accent bar — warna status via --mcard-accent */
   .mcard::before {
@@ -7318,3 +7318,19 @@
    memblokir commit. Visibilitasnya lewat properti `hidden`, bukan display
    inline, dengan alasan yang sama. */
 .keu-export-btn { font-size: 11px; padding: 6px 12px; }
+
+    /* ── Gerak dikurangi — GAP G11 ──
+       Durasi yang bertoken (--dur-*) sudah dinolkan di _tokens.css. Yang tersisa di
+       sini adalah animasi dekoratif dengan durasi literal. Spinner (.spinner,
+       .spin-icon) SENGAJA tetap berputar: itu umpan balik bahwa proses berjalan,
+       bukan dekorasi. */
+    @media (prefers-reduced-motion: reduce) {
+      #mo-finishing-library.lib-enter,
+      .ord-time-pop.on,
+      .tp-dd-pop.on,
+      .sk,
+      .kcard-thumb:not(.loaded):not(.no-img)::before,
+      .save-dot.saving { animation: none; }
+      .od-paybar-slim-fill,
+      .cir-drag-handle { transition: none; }
+    }
