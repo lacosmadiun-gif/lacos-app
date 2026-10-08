@@ -3,7 +3,10 @@
 > Rencana yang disetujui pemilik pada 2026-10-08 (teks asli, ditujukan kepadanya). Satu PR per fase,
 > merge menunggu persetujuannya.
 >
-> **Status:** Fase 0 dikerjakan. Penyimpangan dari teks di bawah:
+> **Status:** Fase 0 selesai (PR #29). Fase 1 dikerjakan; migrasi `20261008174245_crm_inbox_triase`
+> sudah di produksi. Fase 1 sesuai teks, dengan tambahan: "Selesai" dan "Menunggu pelanggan" juga
+> menutup giliran (`handled_at`), supaya chat yang dibuka lagi oleh pesan baru tidak membawa giliran
+> lama yang sudah terlambat. Penyimpangan Fase 0 dari teks di bawah:
 > - `erpOrderDialog` tidak diberi `{prefill, after}`. Sesudah draft order dibuat, peluang segar dicari
 >   lewat `findOpportunity()` (Inbox membaca `opportunities` kontak chat, halaman lain
 >   `/crm/opportunities`), jadi `after` tidak diperlukan. `prefill` baru ditambahkan di Fase 4, saat ada

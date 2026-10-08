@@ -154,3 +154,60 @@ test('Opportunity details: nullable columns, source whitelist, idempotent re-run
     await db.close();
   }
 });
+
+test('Inbox triage: waiting_since, derived-state columns, closed cap, idempotent re-run',async()=>{
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE TABLE public.customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, telepon text, email text, created_at timestamptz DEFAULT now());
+      CREATE TABLE public.leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, whatsapp text NOT NULL, brief text, status text DEFAULT 'new', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      CREATE TABLE public.orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nomor_order text UNIQUE NOT NULL, customer_id uuid, customer_nama text, status text, order_type text, catatan text);
+      CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
+      CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
+      CREATE TABLE public.settings(id integer PRIMARY KEY DEFAULT 1, payroll_workdays_per_week integer NOT NULL DEFAULT 6);
+      INSERT INTO public.settings(id) VALUES (1);
+    `);
+    for (const file of ['20261007021037_crm_core.sql','20261008103950_crm_conversation_reads.sql'])
+      await db.exec(await readFile(new URL(`../../supabase/migrations/${file}`, import.meta.url), 'utf8'));
+    const triage = await readFile(new URL('../../supabase/migrations/20261008174245_crm_inbox_triase.sql', import.meta.url), 'utf8');
+    await db.exec(triage);
+    const since1 = (await db.query("SELECT crm_policy->>'sla_since' AS s FROM public.settings")).rows[0].s;
+    await db.exec(triage);
+    assert.equal((await db.query("SELECT crm_policy->>'sla_since' AS s FROM public.settings")).rows[0].s, since1, 're-run keeps the original sla_since');
+
+    const A='11111111-1111-4111-8111-111111111111';
+    await db.exec(`INSERT INTO public.app_users(id,role,active) VALUES ('${A}','cs',true)`);
+    const conv=(await db.query("INSERT INTO public.crm_conversations(phone_norm) VALUES ('6281800000001') RETURNING id")).rows[0].id;
+    const at=(m)=>`now()-interval '${m} minutes'`;
+    await db.query(`INSERT INTO public.crm_messages(conversation_id,direction,body,status,created_at) VALUES
+      ($1,'inbound','halo','received',${at(50)}),($1,'outbound','siap','sent',${at(40)}),
+      ($1,'inbound','harga?','received',${at(30)}),($1,'inbound','kak?','received',${at(20)})`,[conv]);
+    const list=async(closed=100)=>(await db.query('SELECT public.crm_inbox_list_v2($1,$2) AS j',[A,closed])).rows[0].j;
+    const minutesAgo=(iso)=>Math.round((Date.now()-Date.parse(iso))/60e3);
+    let row=(await list())[0];
+    assert.equal(minutesAgo(row.waiting_since),30,'oldest unanswered inbound after the last outbound');
+    assert.equal(minutesAgo(row.last_inbound_at),20);
+    assert.equal(minutesAgo(row.last_outbound_at),40);
+    assert.equal(row.unread,3);
+    for (const k of ['handled_at','waiting_customer_at','snoozed_until','snoozed_at','assigned_at']) assert.ok(k in row,`${k} rides along via to_jsonb`);
+
+    await db.query(`UPDATE public.crm_conversations SET handled_at=${at(10)} WHERE id=$1`,[conv]);
+    row=(await list())[0];
+    assert.equal(row.waiting_since,null,'"sudah dibalas di HP" closes the turn without an outbound message');
+    await db.query(`INSERT INTO public.crm_messages(conversation_id,direction,body,status,created_at) VALUES ($1,'inbound','lagi','received',${at(5)})`,[conv]);
+    assert.equal(minutesAgo((await list())[0].waiting_since),5,'a new inbound opens a new turn');
+
+    const closed=(await db.query("INSERT INTO public.crm_conversations(phone_norm,status) VALUES ('6281800000002','closed') RETURNING id")).rows[0].id;
+    assert.deepEqual((await list()).map(r=>r.id).sort(),[conv,closed].sort());
+    assert.deepEqual((await list(0)).map(r=>r.id),[conv],'open chats are never capped; closed ones are');
+
+    const access=await db.query("SELECT has_table_privilege('authenticated','public.crm_assignment','SELECT') AS t, has_function_privilege('anon','public.crm_inbox_list_v2(uuid,integer)','EXECUTE') AS f");
+    assert.equal(access.rows[0].t,false);
+    assert.equal(access.rows[0].f,false);
+    assert.equal((await db.query("SELECT to_regclass('public.crm_notes_conversation_idx') AS i")).rows[0].i,'crm_notes_conversation_idx');
+  } finally {
+    await db.close();
+  }
+});

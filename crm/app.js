@@ -132,6 +132,7 @@
     chat:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     clip:'<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',
     bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    sliders:'<path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   function icon(name, size=20) {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -169,33 +170,77 @@
     const node=ce('span',`wa-ticks ${status}`); node.title=label; node.setAttribute('aria-label',label); node.append(icon(name,15)); return node;
   }
   const lastActivity=(c)=>c.last_created_at||c.last_message_at||c.updated_at;
+  // ── Triase (features.inbox_triage): state turunan, sama dengan triageState di
+  // worker/modules/crm/sla.js. Tenggat SLA datang absolut dari Worker (jam kerja
+  // dan libur sudah dihitung di sana), jadi di sini cukup dibandingkan dengan jam.
+  const triageOn=()=>Boolean(state.health?.features?.inbox_triage);
+  function triage(c,now=Date.now()) {
+    const t=v=>v?Date.parse(v):NaN, lastIn=t(c.last_inbound_at);
+    const snoozed=c.status==='open' && t(c.snoozed_until)>now && !(lastIn>t(c.snoozed_at));
+    const waitingCustomer=c.status==='open' && Number.isFinite(t(c.waiting_customer_at)) && !(lastIn>t(c.waiting_customer_at));
+    const awaiting=c.status==='open' && Boolean(c.waiting_since) && !snoozed;
+    const sla=!awaiting||!c.sla_due_at?null:now>=Date.parse(c.sla_due_at)?'late':now>=Date.parse(c.sla_warn_at)?'warn':'ok';
+    return { awaiting, snoozed, waitingCustomer:waitingCustomer&&!awaiting, sla };
+  }
+  const sinceShort=(iso)=>{ const m=Math.max(0,Math.floor((Date.now()-Date.parse(iso))/60e3)); return m<60?`${m} mnt`:m<1440?`${Math.floor(m/60)} jam`:`${Math.floor(m/1440)} hari`; };
+  const timeLabel=(iso)=>relativeDay(iso)==='Hari ini'?clock(iso):fmtDate(iso);
+  // Teks, bukan warna saja: "Lewat SLA" / "Segera balas" / lama menunggu.
+  function slaBadge(c) {
+    const s=triage(c); if(!s.awaiting) return null;
+    const [cls,text,label]=s.sla==='late'?['late','Lewat SLA',`Lewat target balas (${timeLabel(c.sla_due_at)})`]
+      :s.sla==='warn'?['warn','Segera balas',`Target balas ${timeLabel(c.sla_due_at)}`]
+      :['wait',sinceShort(c.waiting_since),`Menunggu balasan ${sinceShort(c.waiting_since)}`];
+    const node=ce('span',`wa-sla ${cls}`,text); node.title=label; node.setAttribute('aria-label',label); return node;
+  }
   const inboxFilters={
     all:()=>true,
     unread:c=>Number(c.unread)>0,
     mine:c=>c.assignee_id===state.user.id,
     open:c=>c.status==='open',
     closed:c=>c.status==='closed',
+    needs:c=>triage(c).awaiting,
+    unassigned:c=>c.status==='open' && !c.assignee_id,
+    waiting:c=>triage(c).waitingCustomer,
+    snoozed:c=>triage(c).snoozed,
   };
-  state.inboxFilter='all'; state.chat=null; state.infoOpen=false; state.quickReplies={available:null,items:[]};
+  const TRIAGE_CHIPS=[['needs','Perlu dibalas'],['mine','Milik saya'],['unassigned','Belum ditugaskan'],['unread','Belum dibaca'],['waiting','Menunggu pelanggan'],['snoozed','Ditunda'],['all','Semua'],['closed','Selesai']];
+  const COUNTED=['needs','unassigned','unread','snoozed'];
+  function setupTriage() {
+    if(!triageOn()) return;
+    $('conversation-filters').replaceChildren(...TRIAGE_CHIPS.map(([f,label])=>{ const b=ce('button','chip',label); b.type='button'; b.dataset.filter=f; b.dataset.label=label; b.addEventListener('click',()=>{ state.inboxFilter=f; renderInbox(); }); return b; }));
+    state.inboxFilter='needs'; state.inboxSort='waiting'; $('conversation-sort-row').hidden=false;
+    $('inbox-settings-btn').hidden=state.user?.role!=='admin';
+  }
+  // "Paling lama menunggu": giliran tertua dulu; yang tidak menunggu di belakang, terbaru dulu.
+  function sortRows(rows) {
+    if(!triageOn()) return rows;
+    const recent=(a,b)=>Date.parse(lastActivity(b))-Date.parse(lastActivity(a));
+    if(state.inboxSort!=='waiting') return [...rows].sort(recent);
+    const key=c=>triage(c).awaiting?Date.parse(c.waiting_since):Infinity;
+    return [...rows].sort((a,b)=>key(a)-key(b) || recent(a,b));
+  }
+  state.inboxFilter='all'; state.inboxSort='recent'; state.chat=null; state.infoOpen=false; state.quickReplies={available:null,items:[]};
   let inboxPoll=null;
 
   async function loadInbox() {
-    const [conversations,users,contacts,quick]=await Promise.all([api('/crm/conversations'),api('/crm/users'),api('/crm/contacts'),api('/crm/quick-replies').catch(()=>({available:false,items:[]})),loadOpenTasks()]);
+    const [conversations,users,contacts,quick]=await Promise.all([api('/crm/conversations'),api(triageOn()?'/crm/users?scope=crm':'/crm/users'),api('/crm/contacts'),api('/crm/quick-replies').catch(()=>({available:false,items:[]})),loadOpenTasks()]);
     state.conversations=conversations; state.users=users; state.contacts=contacts; state.quickReplies=quick; renderInbox(); startInboxPoll();
     if(!state.chat) $('conversation-detail').replaceChildren(chatPlaceholder());
   }
   function renderInbox() {
     const list=$('conversation-list'), q=$('conversation-search').value.trim().toLowerCase();
     document.querySelectorAll('#conversation-filters .chip').forEach(chip=>{ const active=chip.dataset.filter===state.inboxFilter; chip.classList.toggle('active',active); chip.setAttribute('aria-pressed',String(active)); });
-    const unreadTotal=state.conversations.filter(c=>Number(c.unread)>0).length;
-    const unreadChip=document.querySelector('#conversation-filters [data-filter="unread"]');
-    if(unreadChip) unreadChip.textContent=unreadTotal?`Belum dibaca · ${unreadTotal}`:'Belum dibaca';
-    const rows=state.conversations.filter(c=>(!q||c.phone_norm.includes(q)||contactName(c.phone_norm)?.toLowerCase().includes(q)) && inboxFilters[state.inboxFilter](c));
-    if(!rows.length) return empty(list,state.conversations.length?'Tidak ada chat yang cocok':'Belum ada chat',state.conversations.length?'Coba kata kunci atau filter lain.':'Chat WhatsApp muncul di sini setelah kanal terhubung.');
+    document.querySelectorAll('#conversation-filters .chip').forEach(chip=>{ const f=chip.dataset.filter; if(!COUNTED.includes(f)) return;
+      const label=chip.dataset.label||'Belum dibaca', n=state.conversations.filter(inboxFilters[f]).length; chip.textContent=n?`${label} · ${n}`:label; });
+    const rows=sortRows(state.conversations.filter(c=>(!q||c.phone_norm.includes(q)||contactName(c.phone_norm)?.toLowerCase().includes(q)) && inboxFilters[state.inboxFilter](c)));
+    if(!rows.length) return state.inboxFilter==='needs' && state.conversations.length && !q
+      ? empty(list,'Semua chat sudah dibalas','Chat yang menunggu balasan muncul di sini, paling lama menunggu di atas.')
+      : empty(list,state.conversations.length?'Tidak ada chat yang cocok':'Belum ada chat',state.conversations.length?'Coba kata kunci atau filter lain.':'Chat WhatsApp muncul di sini setelah kanal terhubung.');
     list.replaceChildren(...rows.map(c=>{
       const name=contactName(c.phone_norm)||c.phone_norm, unread=Number(c.unread)||0;
       const row=ce('button',`wa-row${unread?' unread':''}${c.id===state.selectedConversation?' active':''}`); row.type='button';
-      row.setAttribute('aria-label',`${name}${unread?`, ${unread} pesan belum dibaca`:''}`);
+      const sla=triageOn()?slaBadge(c):null, st=triageOn()?triage(c):{};
+      row.setAttribute('aria-label',`${name}${unread?`, ${unread} pesan belum dibaca`:''}${sla?`, ${sla.getAttribute('aria-label')}`:st.snoozed?', ditunda':''}`);
       const main=ce('span','wa-row-main'), top=ce('span','wa-row-top'), bottom=ce('span','wa-row-bottom');
       top.append(ce('strong','wa-row-name',name),ce('time','wa-row-time',listTime(lastActivity(c))));
       const preview=ce('span','wa-preview');
@@ -203,6 +248,7 @@
       preview.append(ce('span','',c.last_body ?? (c.last_kind==='media'?'📎 Media':c.last_kind?'Pesan':c.phone_norm)));
       bottom.append(preview);
       if(c.status==='closed') bottom.append(ce('span','wa-pill','Selesai'));
+      if(sla) bottom.append(sla); else if(st.snoozed) bottom.append(ce('span','wa-pill','Ditunda')); else if(st.waitingCustomer) bottom.append(ce('span','wa-pill','Menunggu pelanggan'));
       if(unread) bottom.append(ce('span','wa-unread',unread>99?'99+':String(unread)));
       main.append(top,bottom);
       if(c.labels?.length){ const labels=ce('span','wa-row-labels'); c.labels.slice(0,3).forEach(l=>labels.append(ce('span','wa-label',l))); main.append(labels); }
@@ -212,6 +258,9 @@
     }));
   }
   document.querySelectorAll('#conversation-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{ state.inboxFilter=chip.dataset.filter; renderInbox(); }));
+  $('conversation-sort').addEventListener('change',()=>{ state.inboxSort=$('conversation-sort').value; renderInbox(); });
+  $('inbox-settings-btn').replaceChildren(icon('sliders'));
+  $('inbox-settings-btn').addEventListener('click',()=>action(inboxSettingsDialog));
   $('quick-replies-btn').replaceChildren(icon('bolt'));
   $('quick-replies-btn').addEventListener('click',()=>quickReplyManager());
   $('conversation-search').addEventListener('input',renderInbox);
@@ -283,7 +332,7 @@
     else head.append(who,iconButton('info','Info kontak',()=>toggleInfo(),state.infoOpen?'active':''));
     const thread=ce('div','wa-thread'); thread.id='wa-thread'; thread.setAttribute('role','log'); thread.setAttribute('aria-label',`Percakapan dengan ${chatTitle()}`);
     thread.append(threadItems(threadView(state.chat)));
-    pane.replaceChildren(head,thread,composerBar(id));
+    pane.replaceChildren(...[head,triageBar(id),thread,composerBar(id)].filter(Boolean));
     thread.scrollTop=thread.scrollHeight;
   }
   function threadItems(data) {
@@ -443,11 +492,68 @@
     }
     if(inbound && document.visibilityState==='visible') markRead(chat.id);
   }
+  // ── Triase di chat: status giliran + aksi tercepat (Ambil, Sudah dibalas) ──
+  function triageBar(id) {
+    if(!triageOn()) return null;
+    const c=state.conversations.find(x=>x.id===id); if(!c || c.status!=='open') return null;
+    const s=triage(c), manage=allowed('crm:inbox_manage'), bar=ce('div','wa-triage'), text=ce('p','wa-triage-text'), acts=ce('div','wa-triage-actions');
+    if(s.awaiting) { text.append(`Menunggu balasan sejak ${timeLabel(c.waiting_since)}`); const b=slaBadge(c); if(b) text.append(' ',b);
+      if(manage) acts.append(button(channelReady()?'Tandai sudah dibalas':'Sudah dibalas di HP',()=>action(()=>updateConversation(id,{handled:true},'Giliran ini ditandai sudah dibalas')),'primary')); }
+    else if(s.snoozed) { text.append(`Ditunda sampai ${timeLabel(c.snoozed_until)}`); if(manage) acts.append(button('Batal tunda',()=>action(()=>updateConversation(id,{snoozed_until:null},'Tunda dibatalkan')))); }
+    else if(s.waitingCustomer) { text.append(`Menunggu balasan pelanggan sejak ${timeLabel(c.waiting_customer_at)}`); if(manage) acts.append(button('Batalkan',()=>action(()=>updateConversation(id,{waiting_customer:false},'Tidak lagi menunggu pelanggan')))); }
+    if(!c.assignee_id) { if(!text.childNodes.length) text.append('Belum ada penanggung jawab'); if(manage) acts.prepend(button('Ambil',()=>action(()=>claimConversation(id)))); }
+    if(!text.childNodes.length) return null;
+    bar.append(text,acts); return bar;
+  }
+  function refreshTriageBar() {
+    if(!state.chat) return;
+    const pane=$('conversation-detail'), old=pane.querySelector('.wa-triage'), fresh=triageBar(state.chat.id);
+    if(old && fresh) old.replaceWith(fresh); else if(old) old.remove(); else if(fresh) pane.querySelector('.wa-chat-head')?.after(fresh);
+  }
+  async function updateConversation(id,body,message) { await patch(`/crm/conversations/${id}`,body); await refreshAfterEdit(); notice(message); }
+  async function claimConversation(id) {
+    try { await post(`/crm/conversations/${id}/claim`); notice('Chat ini sekarang milik Anda'); }
+    finally { await refreshAfterEdit(); }   // 409: tampilkan siapa yang sudah mengambil
+  }
+  function snoozeDialog(id) {
+    const at=(days,h)=>{ const d=new Date(); d.setDate(d.getDate()+days); d.setHours(h,0,0,0); return d; };
+    const monday=at(((8-new Date().getDay())%7)||7,9);
+    const apply=async(d)=>{ if(!(d>new Date())) throw new Error('Pilih waktu di masa depan'); await patch(`/crm/conversations/${id}`,{snoozed_until:d.toISOString()}); closeDialog(); await refreshAfterEdit(); notice(`Ditunda sampai ${fmtDate(d)}`); };
+    const box=ce('div','snooze-dialog'), presets=ce('div','snooze-presets');
+    for(const [label,d] of [['1 jam lagi',new Date(Date.now()+36e5)],['Besok 09.00',at(1,9)],['Senin 09.00',monday]]) { const b=button(label,()=>action(()=>apply(d))); b.append(ce('small','',fmtDate(d))); presets.append(b); }
+    const custom=field('Atau pilih sendiri','datetime-local',localInput(new Date(Date.now()+3*36e5)));
+    box.append(ce('p','muted','Chat disembunyikan dari "Perlu dibalas" sampai waktunya, lalu muncul lagi dan penanggung jawab diberi tahu. Pesan baru dari pelanggan langsung membangunkannya.'),presets,custom.wrap);
+    dialog('Tunda chat',box,[button('Batal',closeDialog),button('Tunda',()=>action(()=>apply(new Date(custom.input.value))),'primary')]);
+  }
+  async function inboxSettingsDialog() {
+    const data=await api('/crm/settings'); if(!data.available) throw new Error('Pengaturan Inbox belum tersedia: migrasi database belum diterapkan');
+    const p=data.policy, box=ce('div','inbox-settings');
+    const sla=field('Target balas (menit kerja)','number',String(p.sla_minutes)), warn=field('Peringatan setelah (menit kerja)','number',String(p.warn_minutes));
+    const start=field('Jam mulai','time',p.work_start), end=field('Jam selesai','time',p.work_end);
+    const days=field('Hari kerja','select',String(p.workdays_per_week),[['5','Senin–Jumat'],['6','Senin–Sabtu'],['7','Setiap hari']]);
+    [sla,warn].forEach(f=>{ f.input.min='1'; f.input.step='1'; }); warn.input.min='0';
+    const grid=ce('div','inbox-settings-grid'); grid.append(sla.wrap,warn.wrap,start.wrap,end.wrap,days.wrap);
+    const check=(label,checked)=>{ const w=ce('label','check-field'), i=ce('input'); i.type='checkbox'; i.checked=checked; w.append(i,ce('span','',label)); return {wrap:w,input:i}; };
+    const auto=check('Bagikan chat baru otomatis: pemilik peluang dulu, lalu bergilir',p.auto_assign);
+    const enabled=new Set(data.members.filter(m=>m.enabled).map(m=>m.user_id));
+    const members=data.users.map(u=>({ id:u.id, ...check(u.nama,enabled.has(u.id)) }));
+    const memberBox=ce('div','inbox-members'); members.forEach(m=>memberBox.append(m.wrap));
+    if(!members.length) memberBox.append(ce('p','muted','Belum ada pengguna dengan izin kelola Inbox.'));
+    const reset=check('Mulai hitung SLA dari sekarang (misalnya sesudah impor riwayat chat)',false);
+    box.append(ce('h4','','Jam kerja & SLA'),grid,ce('p','muted','Hari libur mengikuti kalender perusahaan di HR. Pesan di luar jam kerja mulai dihitung saat jam kerja berikutnya.'),
+      ce('h4','','Pembagian chat'),auto.wrap,ce('p','muted','Ikut pembagian bergilir:'),memberBox,
+      ce('h4','','Mulai hitung'),ce('p','muted',p.sla_since?`SLA dihitung untuk pesan sejak ${fmtDate(p.sla_since)}.`:'SLA dihitung untuk semua pesan.'),reset.wrap);
+    dialog('Pengaturan Inbox',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{
+      await patch('/crm/settings',{ sla_minutes:Number(sla.input.value), warn_minutes:Number(warn.input.value), work_start:start.input.value, work_end:end.input.value,
+        workdays_per_week:Number(days.input.value), auto_assign:auto.input.checked, members:members.filter(m=>m.input.checked).map(m=>m.id), ...(reset.input.checked?{reset_sla_since:true}:{}) });
+      closeDialog(); notice('Pengaturan Inbox disimpan'); state.conversations=await api('/crm/conversations'); renderInbox(); refreshTriageBar();
+    }),'primary')]);
+  }
   function startInboxPoll() {
     if(inboxPoll) return;
     inboxPoll=setInterval(()=>{
       if(state.page!=='inbox' || document.visibilityState!=='visible') return;
-      api('/crm/conversations').then(rows=>{ state.conversations=rows; if(state.chat){ const c=rows.find(x=>x.id===state.chat.id); if(c) c.unread=0; } renderInbox(); }).catch(()=>{});
+      api('/crm/conversations').then(rows=>{ state.conversations=rows; if(state.chat){ const c=rows.find(x=>x.id===state.chat.id); if(c) c.unread=0; } renderInbox(); refreshTriageBar(); }).catch(()=>{});
       refreshChat().catch(()=>{});
     },20000);
   }
@@ -480,10 +586,18 @@
     const handling=ce('div','wa-info-grid');
     if(manage) {
       const assignee=ce('select'); assignee.setAttribute('aria-label','Penanggung jawab'); const blank=ce('option','','Belum ditugaskan'); blank.value=''; assignee.append(blank);
-      state.users.forEach(u=>{ const o=ce('option','',u.nama); o.value=u.id; assignee.append(o); }); assignee.value=conv.assignee_id||'';
+      state.users.filter(u=>u.can_inbox!==false || u.id===conv.assignee_id).forEach(u=>{ const o=ce('option','',u.nama); o.value=u.id; assignee.append(o); }); assignee.value=conv.assignee_id||'';
       assignee.addEventListener('change',()=>action(async()=>{ assignee.disabled=true; try { await patch(`/crm/conversations/${id}`,{assignee_id:assignee.value||null}); notice('Penanggung jawab diperbarui'); await refreshAfterEdit(); } finally { assignee.disabled=false; } }));
       const pj=ce('label','field'); pj.append(ce('span','','Penanggung jawab'),assignee); handling.append(pj);
-      handling.append(button(conv.status==='open'?'Tandai selesai':'Buka lagi',()=>action(async()=>{ await patch(`/crm/conversations/${id}`,{status:conv.status==='open'?'closed':'open'}); await refreshAfterEdit(); })));
+      const acts=ce('div','button-group');
+      acts.append(button(conv.status==='open'?'Tandai selesai':'Buka lagi',()=>action(async()=>{ await patch(`/crm/conversations/${id}`,{status:conv.status==='open'?'closed':'open'}); await refreshAfterEdit(); })));
+      const row=state.conversations.find(x=>x.id===id), st=row&&triageOn()?triage(row):null;
+      if(st && conv.status==='open') {
+        acts.append(st.snoozed?button('Batal tunda',()=>action(()=>updateConversation(id,{snoozed_until:null},'Tunda dibatalkan'))):button('Tunda…',()=>snoozeDialog(id)));
+        acts.append(st.waitingCustomer?button('Batalkan menunggu',()=>action(()=>updateConversation(id,{waiting_customer:false},'Tidak lagi menunggu pelanggan')))
+          :button('Menunggu pelanggan',()=>action(()=>updateConversation(id,{waiting_customer:true},'Ditandai menunggu balasan pelanggan'))));
+      }
+      handling.append(acts);
     } else {
       const owner=state.users.find(u=>u.id===conv.assignee_id)?.nama;
       handling.append(ce('p','muted',`Penanggung jawab: ${owner||(conv.assignee_id?'pengguna lain':'belum ditugaskan')} · ${conversationStatuses[conv.status]||conv.status}`));
@@ -1012,6 +1126,18 @@
     finally { root.classList.remove('refreshing'); }
   }
   document.querySelectorAll('#report-range .chip').forEach(c=>c.addEventListener('click',()=>{ state.reportDays=Number(c.dataset.days); action(loadReports); }));
+  // Inbox & SLA: yang menunggu sekarang + waktu tangani per giliran (audit "sudah dibalas"/selesai).
+  function inboxReportCard(t,days) {
+    const pct=(v)=>v===null?'—':`${Math.round(v*100)}%`, mins=(v)=>v===null?'—':`${v} mnt`;
+    const body=ce('div');
+    body.append(ce('p','muted',`${t.awaiting} menunggu sekarang · ${t.late} lewat SLA · ${t.handled.count} giliran ditangani, rata-rata ${mins(t.handled.avg_minutes)} kerja, ${pct(t.handled.within_sla)} tepat SLA`));
+    if(!t.by_agent.length) { body.append(ce('p','muted','Belum ada chat yang menunggu atau ditangani di periode ini.')); return reportCard(`Inbox & SLA · ${days} hari`,null,body); }
+    const scroll=ce('div','table-scroll'), table=ce('table','report-table'), hr=ce('tr'), thead=ce('thead'), tbody=ce('tbody');
+    ['Agen','Menunggu','Lewat SLA','Ditangani','Rata-rata','Tepat SLA'].forEach(h=>hr.append(ce('th','',h))); thead.append(hr);
+    t.by_agent.forEach(a=>{ const tr=ce('tr'); tr.append(ce('td','',a.name),ce('td','',String(a.awaiting)),ce('td','',String(a.late)),ce('td','',String(a.handled)),ce('td','',mins(a.avg_minutes)),ce('td','',pct(a.within_sla))); if(a.late) tr.classList.add('stale'); tbody.append(tr); });
+    table.append(thead,tbody); scroll.append(table); body.append(scroll);
+    return reportCard(`Inbox & SLA · ${days} hari`,'Waktu tangani dihitung dalam menit kerja, dari pesan pelanggan sampai ditandai sudah dibalas atau selesai',body);
+  }
   function renderReports() {
     const r=state.report, root=$('reports'); hideTip();
     $('report-updated').textContent=`Diperbarui ${fmtDate(r.generated_at)}`;
@@ -1021,7 +1147,7 @@
       statTile(`Menang ${r.days} hari`,rupiahShort(r.period.won_value),`${r.period.won} jadi order`),
       statTile('Win rate',r.period.win_rate===null?'—':`${Math.round(r.period.win_rate*100)}%`,`${r.period.won} menang · ${r.period.lost} gagal`),
       statTile(`Peluang baru ${r.days} hari`,String(r.period.created),'dibuat di periode ini'),
-      statTile('Chat menunggu balasan',r.inbox.awaiting_reply===null?'—':String(r.inbox.awaiting_reply),`${r.inbox.open} terbuka · ${r.inbox.unassigned} tanpa PJ`,r.inbox.awaiting_reply?'attention':''),
+      statTile('Chat menunggu balasan',r.inbox.awaiting_reply===null?'—':String(r.inbox.awaiting_reply),r.inbox.triage?`${r.inbox.triage.late} lewat SLA · ${r.inbox.unassigned} tanpa PJ`:`${r.inbox.open} terbuka · ${r.inbox.unassigned} tanpa PJ`,r.inbox.triage?.late||r.inbox.awaiting_reply?'attention':''),
       statTile('Follow-up terlambat',String(r.tasks.overdue),`${r.tasks.open} follow-up terbuka`,r.tasks.overdue?'attention':''),
       ...(r.quotes?[statTile('Penawaran menunggu',rupiahShort(r.quotes.waiting.value),`${r.quotes.waiting.count} SPH terkirim · ${r.quotes.stale.count} > ${r.quotes.stale.days} hari`,r.quotes.stale.count?'attention':'')]:[]),
       statTile('Peluang terbengkalai',String(r.pipeline.quiet_count??'—'),'tanpa perubahan & follow-up ≥ 7 hari',r.pipeline.quiet_count?'attention':''),
@@ -1050,6 +1176,7 @@
     const quoteCard=reportCard('Penawaran menunggu jawaban','Draft order ERP dengan SPH terkirim, belum dikonfirmasi; urut nilai terbesar',quoteBody);
     const grid=ce('div','report-grid');
     grid.append(stageCard,trendCard,quoteCard,lostCard,sourceCard,ownerCard,overdueCard);
+    if(r.inbox.triage) grid.append(inboxReportCard(r.inbox.triage,r.days));
     root.replaceChildren(kpis,grid);
   }
 
@@ -1153,6 +1280,7 @@
   state.notifs=[];
   // Rute per notifikasi (bukan per tipe), supaya notifikasi chat bisa membuka chat-nya: ['inbox',{c:id}].
   function notifRoute(n) {
+    if(['crm_message','crm_sla','crm_snooze'].includes(n.type)) return ['inbox',{c:String(n.ref_id||'').split('@')[0]}];
     if(n.type==='crm_followup' || n.type==='crm_digest') return ['tasks'];
     if(n.type==='crm_lead') return ['contacts',{filter:'new'}];
     return ['inbox'];
@@ -1170,7 +1298,7 @@
     const unread=state.notifs.filter(n=>!n.read);
     if(unread.length) head.append(button('Tandai semua dibaca',()=>action(async()=>{ await Promise.all(unread.map(n=>post(`/notifications/${n.id}/read`))); await loadNotifs(); })));
     const list=ce('div','notif-list');
-    if(!state.notifs.length) list.append(ce('p','muted notif-empty','Belum ada notifikasi. Pengingat follow-up dan lead baru muncul di sini.'));
+    if(!state.notifs.length) list.append(ce('p','muted notif-empty','Belum ada notifikasi. Chat baru, peringatan SLA, pengingat follow-up, dan lead baru muncul di sini.'));
     state.notifs.slice(0,30).forEach(n=>{
       const b=ce('button',`notif-item${n.read?'':' unread'}`); b.type='button'; b.append(ce('strong','',n.title),ce('span','',n.body),ce('small','',fmtDate(n.created_at)));
       b.addEventListener('click',()=>action(async()=>{ closeNotifs(); if(!n.read) post(`/notifications/${n.id}/read`).then(loadNotifs).catch(()=>{}); const [page,params]=notifRoute(n); await routeTo(page,params); }));
@@ -1668,6 +1796,7 @@
       { const off=health.channel==='disconnected', b=$('channel-badge'), full=off?'WhatsApp belum terhubung':'WhatsApp terhubung';
         b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',off?'WA nonaktif':'WA aktif')); b.title=full; }
       $('pilot-send').hidden=!health.pilot?.ready;
+      setupTriage();
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
       $('new-lead').hidden=!canWork(); $('import-contacts').hidden=!canWork(); $('new-task').hidden=!canWork();
       loadOpenTasks(); startNotifPoll(); updatePushToggle().catch(()=>{});

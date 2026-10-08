@@ -8,11 +8,18 @@ const CAMPAIGN_ID='33333333-3333-4333-8333-333333333333';
 const CONVERSATION_ID='44444444-4444-4444-8444-444444444444';
 const user=(permissions=['crm:view'])=>({userId:USER_ID,role:'cs',permissions,nama:'CS'});
 const helpers={ok:(body)=>({status:200,body}),err:(message,status)=>({status,body:{error:message}}),respond:(body,status)=>({status,body})};
+// route() boleh mengembalikan fail('pesan') untuk mensimulasikan objek DB yang belum ada.
+const FAIL=Symbol('fail'); const fail=(message)=>({[FAIL]:message});
+const TRIAGE_MISSING=(path)=>path.startsWith('/crm_assignment')||path==='/rpc/crm_inbox_list_v2'?fail('Could not find the table public.crm_assignment in the schema cache'):null;
 function setup(route, auth={permissions:['crm:view'],kind:'cs'}) {
   const writes=[];
   const sbFetch=async(_env,path,options={})=>{
     if(options.method && options.method!=='GET') writes.push({path,options});
-    return {ok:true,data:path.startsWith('/app_users?')?[{id:USER_ID,active:true,role:auth.kind,roles:{kind:auth.kind,nama:auth.kind,permissions:auth.permissions}}]:route(path,options)};
+    // Cek sesi selalu user tes; query app_users lain boleh dijawab route.users.
+    const session=[{id:USER_ID,active:true,role:auth.kind,roles:{kind:auth.kind,nama:auth.kind,permissions:auth.permissions}}];
+    const data=path.startsWith(`/app_users?id=eq.${USER_ID}&select=id,active,role,`)?session
+      :path.startsWith('/app_users?')?(route.users?route.users(path):session):route(path,options);
+    return data&&data[FAIL]?{ok:false,data:{message:data[FAIL]}}:{ok:true,data};
   };
   return { handler:createCrmHandler({sbFetch,...helpers}),writes };
 }
@@ -225,8 +232,9 @@ test('template used by a submitted campaign cannot be edited',async()=>{
 
 test('inbox list uses the read-aware RPC for the current user',async()=>{
   let rpcBody=null;
-  const {handler}=setup((path,options)=>{ if(path==='/rpc/crm_inbox_list'){ rpcBody=JSON.parse(options.body); return [{id:CONVERSATION_ID,unread:2}]; } return []; });
-  const result=await handler(request('/crm/conversations'),{},'',user());
+  const {handler}=setup((path,options)=>{ if(path==='/rpc/crm_inbox_list'){ rpcBody=JSON.parse(options.body); return [{id:CONVERSATION_ID,unread:2}]; } return TRIAGE_MISSING(path)||[]; });
+  const originalWarn=console.warn; let result;
+  try { console.warn=()=>{}; result=await handler(request('/crm/conversations'),{},'',user()); } finally { console.warn=originalWarn; }
   assert.equal(result.status,200);
   assert.deepEqual(rpcBody,{p_user:USER_ID});
   assert.equal(result.body[0].unread,2);
@@ -389,7 +397,7 @@ test('health reports which optional migrations are live',async()=>{
     ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view']}}]}
     : path.startsWith('/crm_quick_replies') ? {ok:false,data:{message:"Could not find the table 'public.crm_quick_replies' in the schema cache"}} : {ok:true,data:[]};
   const result=await createCrmHandler({sbFetch,...helpers})(request('/crm/health'),{},'',user());
-  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true});
+  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true});
   assert.equal(result.body.channel,'disconnected');
 });
 
@@ -500,7 +508,7 @@ test('reports: win rate from conversions vs losses in the period',async()=>{
     if(path.startsWith('/crm_audit?')) return [{entity_id:A,action:'convert_to_order',created_at:recent}];
     if(path==='/rpc/crm_inbox_list') return [{status:'open',assignee_id:null,last_direction:'inbound'},{status:'open',assignee_id:USER_ID,last_direction:'outbound'}];
     if(path.startsWith('/staff_tasks?')) return [{id:TASK_ID,due_at:'2020-01-01T00:00:00Z',assignee:{nama:'Sari'}}];
-    return [];
+    return TRIAGE_MISSING(path)||[];
   });
   const r=await handler(request('/crm/reports?days=30'),{},'',user());
   assert.equal(r.status,200);
@@ -914,4 +922,161 @@ test('ERP quote import only reads open quotes and stays quiet when the row alrea
   await handler(request('/crm/opportunities'),{},'',user());
   assert.ok(seen.some(p=>p.startsWith('/orders?status=in.(draft,negotiation)&')),'confirmed orders are never imported');
   assert.equal(writes.filter(w=>w.path==='/crm_audit'&&JSON.parse(w.options.body).action==='imported_from_erp').length,0,'ignored duplicate is not audited');
+});
+
+// ── Fase 1: triase, SLA, ambil, pengaturan Inbox ────────────────────────────
+const ALWAYS={work_start:'00:00',work_end:'23:59',workdays_per_week:7,sla_minutes:15,warn_minutes:10};
+const minsAgo=(m)=>new Date(Date.now()-m*60e3).toISOString();
+function triageRoute(extra={}){
+  const calls=[];
+  const route=(path,options={})=>{
+    calls.push({path,method:options.method||'GET',body:options.body?JSON.parse(options.body):null});
+    for(const [prefix,value] of Object.entries(extra)) if(path.startsWith(prefix)) return typeof value==='function'?value(path,options):value;
+    if(path.startsWith('/settings?')) return [{crm_policy:ALWAYS}];
+    if(path.startsWith('/crm_conversations?id=eq.')&&!options.method) return [{id:CONVERSATION_ID,phone_norm:'6281200000001',status:'open',assignee_id:null,handled_at:null}];
+    if(path.startsWith('/crm_conversations?')&&options.method==='PATCH') return [{id:CONVERSATION_ID,...JSON.parse(options.body)}];
+    return [];
+  };
+  return {route,calls};
+}
+const manager=['crm:view','crm:inbox_manage'];
+
+test('inbox list v2 carries absolute SLA deadlines; closed chats get none',async()=>{
+  const {route,calls}=triageRoute({'/rpc/crm_inbox_list_v2':[
+    {id:'a',status:'open',waiting_since:minsAgo(20)},{id:'b',status:'open',waiting_since:null},{id:'c',status:'closed',waiting_since:minsAgo(20)}]});
+  const {handler}=setup(route);
+  const r=await handler(request('/crm/conversations'),{},'',user());
+  assert.equal(r.status,200);
+  const [a,b,c]=r.body;
+  assert.ok(Date.parse(a.sla_due_at)-Date.parse(a.waiting_since)>=15*60e3);
+  assert.ok(Date.parse(a.sla_warn_at)<Date.parse(a.sla_due_at));
+  assert.equal(b.sla_due_at,null); assert.equal(c.sla_due_at,null,'closed chats have no deadline');
+  assert.ok(calls.some(x=>x.path.startsWith('/attendance_calendar?')),'company calendar consulted');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.find(x=>x.path==='/rpc/crm_inbox_list_v2').body)),{p_user:USER_ID,p_closed:100});
+});
+
+test('snooze: future and ≤ 30 days only; null clears both columns',async()=>{
+  const {route,calls}=triageRoute();
+  const {handler}=setup(route,{permissions:manager,kind:'cs'});
+  const later=new Date(Date.now()+3600e3).toISOString();
+  const ok1=await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{snoozed_until:later}),{},'',user(manager));
+  assert.equal(ok1.status,200);
+  const patched=calls.filter(c=>c.method==='PATCH'&&c.path===`/crm_conversations?id=eq.${CONVERSATION_ID}`).at(-1).body;
+  assert.equal(patched.snoozed_until,later); assert.ok(patched.snoozed_at);
+  for(const bad of [minsAgo(1),new Date(Date.now()+31*864e5).toISOString(),'besok'])
+    assert.equal((await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{snoozed_until:bad}),{},'',user(manager))).status,422,bad);
+  await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{snoozed_until:null}),{},'',user(manager));
+  const cleared=calls.filter(c=>c.method==='PATCH'&&c.path===`/crm_conversations?id=eq.${CONVERSATION_ID}`).at(-1).body;
+  assert.equal(cleared.snoozed_until,null); assert.equal(cleared.snoozed_at,null);
+});
+
+test('"sudah dibalas di HP" closes the turn and audits working minutes against the SLA',async()=>{
+  const {route,calls}=triageRoute({'/crm_messages?':(path)=>path.includes('direction=eq.inbound')?[{created_at:minsAgo(20)}]:[]});
+  const {handler}=setup(route,{permissions:manager,kind:'cs'});
+  const r=await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{handled:true}),{},'',user(manager));
+  assert.equal(r.status,200);
+  assert.ok(calls.find(c=>c.method==='PATCH'&&c.path===`/crm_conversations?id=eq.${CONVERSATION_ID}`).body.handled_at);
+  const a=calls.find(c=>c.path==='/crm_audit'&&c.body.action==='conversation_handled').body.details;
+  assert.equal(a.via,'handled'); assert.equal(a.sla,15); assert.equal(a.within,false);
+  assert.ok(a.minutes>=18&&a.minutes<=21,`${a.minutes} working minutes`);
+  assert.equal((await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{handled:false}),{},'',user(manager))).status,422);
+});
+
+test('waiting for customer and closing both close the turn; nothing awaiting → no handle audit',async()=>{
+  const {route,calls}=triageRoute();
+  const {handler}=setup(route,{permissions:manager,kind:'cs'});
+  await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{waiting_customer:true}),{},'',user(manager));
+  let p=calls.filter(c=>c.method==='PATCH').at(-1).body;
+  assert.ok(p.waiting_customer_at&&p.handled_at);
+  await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{status:'closed'}),{},'',user(manager));
+  p=calls.filter(c=>c.method==='PATCH').at(-1).body;
+  assert.equal(p.status,'closed'); assert.ok(p.handled_at,'reopening later must not resurrect the old turn');
+  await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{waiting_customer:false}),{},'',user(manager));
+  assert.equal(calls.filter(c=>c.method==='PATCH').at(-1).body.waiting_customer_at,null);
+  assert.ok(!calls.some(c=>c.path==='/crm_audit'&&c.body.action==='conversation_handled'));
+  assert.equal((await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{waiting_customer:'ya'}),{},'',user(manager))).status,422);
+});
+
+test('assigning stamps assigned_at; triage keys before the migration → 503, old keys still work',async()=>{
+  const {route,calls}=triageRoute();
+  const {handler}=setup(route,{permissions:manager,kind:'cs'});
+  await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{assignee_id:USER_ID}),{},'',user(manager));
+  assert.ok(calls.filter(c=>c.method==='PATCH').at(-1).body.assigned_at);
+  const old=triageRoute({'/crm_assignment':fail('missing')});
+  const legacy=setup(old.route,{permissions:manager,kind:'cs'}).handler;
+  assert.equal((await legacy(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{handled:true}),{},'',user(manager))).status,503);
+  assert.equal((await legacy(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{assignee_id:USER_ID}),{},'',user(manager))).status,200);
+  assert.equal(old.calls.filter(c=>c.method==='PATCH').at(-1).body.assigned_at,undefined);
+});
+
+test('claim: conditional on unassigned, 409 names who got it first, own chat is a no-op',async()=>{
+  const {route,calls}=triageRoute();
+  const {handler}=setup(route,{permissions:manager,kind:'cs'});
+  const r=await handler(request(`/crm/conversations/${CONVERSATION_ID}/claim`,'POST'),{},'',user(manager));
+  assert.equal(r.status,200);
+  const claim=calls.find(c=>c.method==='PATCH');
+  assert.equal(claim.path,`/crm_conversations?id=eq.${CONVERSATION_ID}&assignee_id=is.null`);
+  assert.equal(claim.body.assignee_id,USER_ID); assert.ok(claim.body.assigned_at);
+
+  const taken=triageRoute({'/crm_conversations?id=eq.':(path,o)=>o.method==='PATCH'?[]:path.includes('assignee:app_users')?[{assignee:{nama:'Dewi'}}]:[{id:CONVERSATION_ID,assignee_id:null,handled_at:null}]});
+  const lost=await setup(taken.route,{permissions:manager,kind:'cs'}).handler(request(`/crm/conversations/${CONVERSATION_ID}/claim`,'POST'),{},'',user(manager));
+  assert.equal(lost.status,409); assert.match(lost.body.error,/Dewi/);
+
+  const mine=triageRoute({'/crm_conversations?id=eq.':[{id:CONVERSATION_ID,assignee_id:USER_ID,handled_at:null}]});
+  assert.equal((await setup(mine.route,{permissions:manager,kind:'cs'}).handler(request(`/crm/conversations/${CONVERSATION_ID}/claim`,'POST'),{},'',user(manager))).status,200);
+  assert.ok(!mine.calls.some(c=>c.method==='PATCH'));
+  assert.equal((await setup(route).handler(request(`/crm/conversations/${CONVERSATION_ID}/claim`,'POST'),{},'',user())).status,403);
+});
+
+test('CRM users scope: admins and CRM users, with an inbox flag; others left out',async()=>{
+  const r=(path)=>[];
+  r.users=()=>[
+    {id:ADMIN_ID,nama:'Admin',roles:{permissions:['all']}},
+    {id:USER_ID,nama:'Sari',roles:{permissions:['crm:view','crm:inbox_manage']}},
+    {id:CAMPAIGN_ID,nama:'Viewer',roles:{permissions:['crm:view']}},
+    {id:LEAD_X,nama:'Gudang',roles:{permissions:['inventory']}},
+  ];
+  const {handler}=setup(r);
+  const res=await handler(request('/crm/users?scope=crm'),{},'',user());
+  assert.deepEqual(res.body,[{id:ADMIN_ID,nama:'Admin',can_inbox:true},{id:USER_ID,nama:'Sari',can_inbox:true},{id:CAMPAIGN_ID,nama:'Viewer',can_inbox:false}]);
+});
+const LEAD_X='12121212-1212-4212-8212-121212121212';
+
+test('inbox settings: admin-only PATCH, validated, set-based membership, sla_since reset',async()=>{
+  const {route,calls}=triageRoute();
+  route.users=(path)=>path.includes('id=in.')?[{id:USER_ID,roles:{permissions:['crm:view','crm:inbox_manage']}}]:[{id:USER_ID,nama:'Sari',roles:{permissions:['crm:view','crm:inbox_manage']}}];
+  const cs=setup(route,{permissions:manager,kind:'cs'}).handler;
+  const got=await cs(request('/crm/settings'),{},'',user(manager));
+  assert.equal(got.body.available,true); assert.equal(got.body.policy.sla_minutes,15); assert.deepEqual(got.body.users,[{id:USER_ID,nama:'Sari'}]);
+  assert.equal((await cs(request('/crm/settings','PATCH',{sla_minutes:30}),{},'',user(manager))).status,403);
+
+  const admin=setup(route,{permissions:['all'],kind:'admin'}).handler;
+  const asAdmin={...user(['all']),role:'admin'};
+  assert.equal((await admin(request('/crm/settings','PATCH',{work_start:'17:00',work_end:'08:00'}),{},'',asAdmin)).status,422);
+  assert.equal((await admin(request('/crm/settings','PATCH',{warn_minutes:20}),{},'',asAdmin)).status,422,'warning after a 15-minute SLA');
+  assert.equal((await admin(request('/crm/settings','PATCH',{members:[ADMIN_ID]}),{},'',asAdmin)).status,422,'not an inbox user');
+  const ok2=await admin(request('/crm/settings','PATCH',{sla_minutes:30,members:[USER_ID],reset_sla_since:true}),{},'',asAdmin);
+  assert.equal(ok2.status,200);
+  const saved=calls.filter(c=>c.path==='/settings?id=eq.1'&&c.method==='PATCH').at(-1).body.crm_policy;
+  assert.equal(saved.sla_minutes,30); assert.equal(saved.work_start,'00:00','stored keys kept'); assert.ok(Date.now()-Date.parse(saved.sla_since)<5000);
+  assert.ok(calls.some(c=>c.path==='/crm_assignment?on_conflict=user_id'&&c.body.length===1&&c.body[0].user_id===USER_ID));
+  assert.ok(calls.some(c=>c.method==='PATCH'&&c.path===`/crm_assignment?user_id=not.in.(${USER_ID})&enabled=eq.true`&&c.body.enabled===false));
+
+  const missing=triageRoute({'/crm_assignment':fail('missing')});
+  assert.deepEqual((await setup(missing.route).handler(request('/crm/settings'),{},'',user())).body,{available:false});
+});
+
+test('reports: inbox triage — awaiting, late, per agent, handle time from audit',async()=>{
+  const {route}=triageRoute({
+    '/rpc/crm_inbox_list_v2':[{id:'a',status:'open',assignee_id:USER_ID,waiting_since:minsAgo(30)},{id:'b',status:'open',assignee_id:null,waiting_since:minsAgo(2)},{id:'c',status:'open',waiting_since:null}],
+    '/crm_audit?action=eq.conversation_handled':[{actor_id:USER_ID,actor:{nama:'Sari'},details:{minutes:10,within:true}},{actor_id:USER_ID,actor:{nama:'Sari'},details:{minutes:30,within:false}}],
+  });
+  route.users=()=>[{id:USER_ID,nama:'Sari'}];
+  const r=await setup(route).handler(request('/crm/reports?days=30'),{},'',user());
+  const t=r.body.inbox.triage;
+  assert.equal(t.awaiting,2); assert.equal(t.late,1); assert.equal(r.body.inbox.awaiting_reply,2);
+  assert.deepEqual(t.handled,{count:2,avg_minutes:20,within_sla:0.5});
+  const sari=t.by_agent.find(a=>a.name==='Sari');
+  assert.deepEqual({awaiting:sari.awaiting,late:sari.late,handled:sari.handled,avg:sari.avg_minutes},{awaiting:1,late:1,handled:2,avg:20});
+  assert.equal(t.by_agent.find(a=>a.name==='Belum ditugaskan').awaiting,1);
 });
