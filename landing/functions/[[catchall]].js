@@ -773,6 +773,23 @@ export async function onRequest({ request, env }) {
     return assetRes;
   }
 
+  // Prototipe desain baru — sengaja di luar ROUTE_META supaya tidak masuk
+  // sitemap/render bot, dan noindex supaya tidak bersaing dengan beranda.
+  if (path === '/prototype') {
+    const res = await env.ASSETS.fetch(new Request(new URL('/prototype.html', request.url).toString(), {
+      headers: request.headers,
+      method: request.method,
+    }));
+    return new Response(await res.text(), {
+      status: res.status,
+      headers: {
+        'Content-Type': 'text/html;charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  }
+
   if (!isKnownRoute(path)) {
     return notFoundResponse();
   }
