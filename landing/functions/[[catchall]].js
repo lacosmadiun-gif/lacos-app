@@ -724,7 +724,20 @@ async function portfolioBrandExists(brandSlug) {
   }
 }
 
-export async function onRequest({ request, env }) {
+// Hanya domain produksi yang boleh di-index. Preview branch (*.lacos-landing.pages.dev)
+// dan alias pages.dev produksi menyajikan isi yang sama — tanpa ini Google bisa
+// mengindeks salinan situs, atau pratinjau desain yang belum dirilis.
+const INDEXABLE_HOST = 'lacosindonesia.com';
+
+export async function onRequest(context) {
+  const res = await handleRequest(context);
+  if (new URL(context.request.url).hostname === INDEXABLE_HOST) return res;
+  const out = new Response(res.body, res);
+  out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return out;
+}
+
+async function handleRequest({ request, env }) {
   const url  = new URL(request.url);
   const path = url.pathname;
 
@@ -772,6 +785,7 @@ export async function onRequest({ request, env }) {
     }
     return assetRes;
   }
+
 
   if (!isKnownRoute(path)) {
     return notFoundResponse();
