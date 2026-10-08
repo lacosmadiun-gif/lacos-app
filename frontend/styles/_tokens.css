@@ -29,6 +29,10 @@
       --card2: #20202e;
       --border: rgba(255, 255, 255, 0.09);
       --border2: rgba(255, 255, 255, 0.13);
+      /* Merah brand (logo, cetak, landing) = #cd232c — diagonal kanan mark Lacos.
+         --accent adalah versi UI-nya: lebih terang supaya tetap hidup di latar gelap
+         (#cd232c hanya 3.55:1 di --bg, --accent 4.41:1). Jangan memakai #cd232c untuk UI aplikasi;
+         jangan memakai --accent untuk logo. GAP G13 */
       --accent: #e8293a;
       --accent2: #ff5566;
       --accent-dim: rgba(232, 41, 58, 0.13);

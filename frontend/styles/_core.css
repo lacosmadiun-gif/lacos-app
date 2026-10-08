@@ -6732,7 +6732,7 @@
   .tb-brand-logo {
     width: 28px; height: 28px;
     border-radius: var(--r-sm);
-    background: var(--accent);
+    background: var(--accent-grad);   /* sama dengan petak logo sidebar & login — GAP G13 */
     display: grid; place-items: center;
     flex-shrink: 0;
   }
