@@ -1,6 +1,8 @@
 // Worker-only CRM API. No WhatsApp provider is configured in this release.
 import { disconnectedCrmProvider } from './provider.js';
 import { kirimiPilotReady, sendKirimiPilotMessage } from './kirimi-pilot.js';
+import { getPpnRate } from '../tax-settings-helper.js';
+import { enrichOrdersWithTotals } from '../orders-core-handler.js';
 export function normalizeCrmPhone(raw) {
   let digits = String(raw || '').replace(/\D/g, '');
   if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
@@ -39,11 +41,19 @@ const TASK_ENTITIES = {
   crm_lead:{ table:'leads', fields:'id,nama,whatsapp' },
   crm_customer:{ table:'customers', fields:'id,nama,telepon' },
 };
+// Penawaran = draft order ERP + SPH ERP (satu sumber). CRM hanya menyiapkan
+// draft order dari peluang dan mengikuti statusnya.
+const MAX_DISCOUNT_PCT = 10;          // kebijakan diskon dari CRM; ERP tetap bisa mengubah order
+const SPH_STALE_DAYS = 14;
+const ERP_OPEN = ['draft','negotiation'];              // order ERP yang masih "penawaran"
+const WON_ACTIONS = ['convert_to_order','deal_confirmed','deal_from_erp'];
 const LEAD_STALE_MS = 24 * 3600e3;   // lead "belum dihubungi" dianggap telat
 const QUIET_DAYS = 7;                 // peluang tanpa perubahan & follow-up = terbengkalai
 const OPPORTUNITY_SELECT = '*,customer:customers(nama),lead:leads(nama),erp_order:orders(nomor_order,status),owner:app_users!crm_opportunities_owner_id_fkey(nama)';
 
-export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider }) {
+class CrmConflict extends Error {}
+
+export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null }) {
   const can = (user, permission) => Array.isArray(user?.permissions) &&
     (user.permissions.includes('all') || user.permissions.includes(permission));
   const api = async (env, path, options) => {
@@ -83,6 +93,108 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
     return { inbox_reads, quick_replies, opportunity_details };
   };
   const detailsMissing = (e) => { const m = String(e?.message || ''); return /expected_close_date|lost_reason|'source'/.test(m) && /schema cache|does not exist/i.test(m); };
+  // Panggil handler ERP dengan request sintetis; error ERP diteruskan apa adanya.
+  const erpCall = async (fn, path, method, body, ...args) => {
+    if (!erp?.[fn]) throw new CrmConflict('Integrasi order ERP belum tersedia');
+    const request = new Request(`https://erp.internal${path}`, { method, headers:{ 'Content-Type':'application/json' }, ...(body ? { body:JSON.stringify(body) } : {}) });
+    const res = await erp[fn](request, ...args);
+    let data = null; try { data = await res.json(); } catch {}
+    if (!res.ok) { const e = new CrmConflict(data?.error || `ERP menolak permintaan (${res.status})`); e.status = res.status; throw e; }
+    return data;
+  };
+  const nowIso = () => new Date().toISOString();
+  // Item penawaran -> payload order_items ERP. Harga dihitung ulang di server.
+  const orderInput = async (env, body) => {
+    const raw = body?.items;
+    if (!Array.isArray(raw) || raw.length < 1 || raw.length > 30) return { error:'Penawaran butuh 1–30 item' };
+    const num = (v) => (v === null || v === undefined || v === '') ? null : Number(v);
+    const rows = [];
+    for (const [i, it] of raw.entries()) {
+      const name = text(it?.name,200), qty = num(it?.qty), price = num(it?.unit_price);
+      if (!name) return { error:`Item ${i+1}: nama wajib diisi` };
+      if (!Number.isFinite(qty) || qty <= 0 || qty > 1e6) return { error:`Item ${i+1}: qty tidak valid` };
+      if (!Number.isFinite(price) || price < 0 || price > 1e10) return { error:`Item ${i+1}: harga tidak valid` };
+      if (it?.product_id && !uuid(it.product_id)) return { error:`Item ${i+1}: produk tidak valid` };
+      const dims = [];
+      for (const k of ['panjang','lebar']) {
+        const v = num(it?.[k]);
+        if (v !== null && (!Number.isFinite(v) || v <= 0 || v > 100000)) return { error:`Item ${i+1}: ukuran tidak valid` };
+        dims.push(v);
+      }
+      // Ukuran masuk ke nama item, bukan kolom panjang/lebar (dipakai ERP untuk item material).
+      const label = dims[0] && dims[1] ? `${name} (${dims[0]}×${dims[1]} cm)` : name;
+      rows.push({ product_id:it?.product_id || null, nama:label.slice(0,250), qty:Math.round(qty*100)/100, harga_satuan:Math.round(price), satuan:text(it?.unit,20) || 'pcs' });
+    }
+    const ids = [...new Set(rows.map(r => r.product_id).filter(Boolean))];
+    const hpp = new Map();
+    if (ids.length) {
+      const found = await api(env,`/products?id=in.(${ids.join(',')})&select=id,hpp`);
+      if (found.length !== ids.length) return { error:'Ada produk katalog yang sudah tidak ada' };
+      found.forEach(p => hpp.set(p.id, Number(p.hpp) || 0));
+    }
+    const discount_pct = num(body?.discount_pct) ?? 0;
+    if (!Number.isFinite(discount_pct) || discount_pct < 0) return { error:'Diskon tidak valid' };
+    if (discount_pct > MAX_DISCOUNT_PCT) return { error:`Diskon maksimal ${MAX_DISCOUNT_PCT}%` };
+    const items = rows.map(({ product_id, ...r }) => ({ tipe:product_id ? 'produk' : 'custom', ref_id:product_id, hpp:product_id ? hpp.get(product_id) : 0, ...r }));
+    const subtotal = items.reduce((s,i) => s + Math.round(i.qty * i.harga_satuan), 0);
+    // Sama dengan _total ERP (enrichOrdersWithTotals): subtotal x (1 - diskon%), tanpa PPN.
+    return { out:{ items, discount_pct, ppn:Boolean(body?.ppn), total:Math.round(subtotal * (1 - discount_pct/100)) } };
+  };
+  // Pelanggan untuk order: sama dengan aturan crm_convert_opportunity.
+  const resolveCustomer = async (env, opp) => {
+    if (opp.customer_id) {
+      const c = await api(env,`/customers?id=eq.${opp.customer_id}&select=id,nama,telepon&limit=1`);
+      if (c[0] && normalizeCrmPhone(c[0].telepon) === opp.phone_norm) return c[0];
+      throw new CrmConflict('Nomor pelanggan berubah; periksa tautan kontak');
+    }
+    const contact = (await contacts(env)).find(c => c.phone_norm === opp.phone_norm);
+    if ((contact?.customers.length || 0) > 1) throw new CrmConflict('Nomor cocok ke beberapa pelanggan; tautkan pelanggan secara manual');
+    if (contact?.customers.length === 1) return contact.customers[0];
+    if (opp.lead_id) {
+      const lead = await api(env,`/leads?id=eq.${opp.lead_id}&select=nama,whatsapp&limit=1`);
+      if (lead[0]) return (await insert(env,'customers',{ nama:lead[0].nama, telepon:lead[0].whatsapp }))[0];
+    }
+    throw new CrmConflict('Pelanggan atau lead diperlukan');
+  };
+  const markLead = (env, leadId, from, to) => leadId
+    ? api(env,`/leads?id=eq.${leadId}${from ? `&status=eq.${from}` : ''}`,{ method:'PATCH', body:JSON.stringify({ status:to, updated_at:nowIso() }) }).catch(() => [])
+    : Promise.resolve([]);
+  // Status order ERP -> tahap peluang. Order dikonfirmasi (atau lebih jauh) = Deal,
+  // dibatalkan = Gagal. Dipanggil saat membaca pipeline/laporan dan dari cron.
+  const syncFromErp = async (env) => {
+    const rows = await api(env,'/crm_opportunities?order_id=not.is.null&stage=neq.lost&select=id,stage,lead_id,order_id,amount_estimate,erp_order:orders(*)&limit=1000');
+    let changed = 0;
+    // Nilai peluang yang masih penawaran mengikuti total order ERP (harga diubah di ERP).
+    const open = rows.filter(o => ERP_OPEN.includes(o.erp_order?.status));
+    if (open.length) {
+      const totals = await enrichOrdersWithTotals(sbFetch, env, open.map(o => o.erp_order));
+      const byOrder = new Map(totals.map(t => [t.id, Math.round(t._total || 0)]));
+      for (const o of open) {
+        const total = byOrder.get(o.order_id);
+        if (total === undefined || total === Math.round(Number(o.amount_estimate) || 0)) continue;
+        await api(env,`/crm_opportunities?id=eq.${o.id}`,{ method:'PATCH', body:JSON.stringify({ amount_estimate:total }) }).catch(() => {});
+        changed++;
+      }
+    }
+    for (const o of rows) {
+      const status = o.erp_order?.status;
+      if (!status) continue;
+      const target = status === 'cancelled' ? 'lost' : (!ERP_OPEN.includes(status) && o.stage !== 'deal' ? 'deal' : null);
+      if (!target) continue;
+      const base = `/crm_opportunities?id=eq.${o.id}&stage=eq.${o.stage}`;
+      const update = { stage:target, updated_at:nowIso() };
+      let done;
+      try { done = await api(env,base,{ method:'PATCH', body:JSON.stringify(target === 'lost' ? { ...update, lost_reason:'Order dibatalkan di ERP' } : update) }); }
+      catch (e) { if (!detailsMissing(e)) throw e; done = await api(env,base,{ method:'PATCH', body:JSON.stringify(update) }); }
+      if (!done.length) continue;
+      changed++;
+      if (target === 'deal') await markLead(env,o.lead_id,null,'converted');
+      await insert(env,'crm_audit',{ actor_id:null, action:target === 'deal' ? 'deal_from_erp' : 'lost_from_erp', entity_type:'opportunity', entity_id:o.id,
+        details:{ order_status:status, nomor_order:o.erp_order.nomor_order } }).catch(() => {});
+    }
+    return changed;
+  };
+  const erpFail = (e, origin) => e instanceof CrmConflict ? err(e.message, e.status === 422 ? 422 : 409, origin) : null;
   const canWork = (user) => can(user,'crm:inbox_manage') || can(user,'crm:pipeline_manage');
   const isoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
   // Optional opportunity details; only keys the client sent, so old databases keep working.
@@ -120,7 +232,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   };
   const disconnected = (origin) => err('Channel WhatsApp belum terhubung. Pesan tidak dibuat atau dijadwalkan.', 503, origin);
 
-  return async function handleCrm(request, env, origin, user) {
+  const handleCrm = async function handleCrm(request, env, origin, user, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
@@ -284,7 +396,10 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const asciiName = filename.replace(/[^\x20-\x7e]|["\\]/g,'_');
         return new Response(object.body,{ headers:{ 'Content-Type':rows[0].mime_type, 'Content-Disposition':`attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`, 'Cache-Control':'private, no-store', ...{ 'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true' } } });
       }
-      if (path === '/crm/opportunities' && method === 'GET') return ok(await api(env,`/crm_opportunities?select=${OPPORTUNITY_SELECT}&order=updated_at.desc&limit=300`),origin);
+      if (path === '/crm/opportunities' && method === 'GET') {
+        await syncFromErp(env).catch(e => console.warn('[crm] sync ERP gagal', String(e?.message || e).slice(0,200)));
+        return ok(await api(env,`/crm_opportunities?select=${OPPORTUNITY_SELECT}&order=updated_at.desc&limit=300`),origin);
+      }
       if (path === '/crm/opportunities' && method === 'POST') {
         if (!can(user,'crm:pipeline_manage')) return err('Akses ditolak',403,origin);
         const body = await read(request); const phone = normalizeCrmPhone(body?.phone);
@@ -302,14 +417,65 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         await audit(env,user,'opportunity_created','opportunity',rows[0].id);
         return respond(rows[0],201,origin);
       }
-      const oppMatch = path.match(/^\/crm\/opportunities\/([0-9a-f-]+)(?:\/(convert|activity))?$/i);
+      const oppMatch = path.match(/^\/crm\/opportunities\/([0-9a-f-]+)(?:\/(convert|activity|erp-order|confirm))?$/i);
       if (oppMatch) {
         const [,id,sub] = oppMatch;
         if (!uuid(id)) return err('ID tidak valid',422,origin);
         if (sub === 'activity' && method === 'GET') {
           return ok(await api(env,`/crm_audit?entity_type=eq.opportunity&entity_id=eq.${id}&select=id,action,details,created_at,actor:app_users!crm_audit_actor_id_fkey(nama)&order=created_at.desc&limit=100`),origin);
         }
+        if (sub === 'erp-order' && method === 'GET') {
+          const opp = await api(env,`/crm_opportunities?id=eq.${id}&select=order_id&limit=1`);
+          if (!opp[0]?.order_id) return err('Belum ada order ERP untuk peluang ini',404,origin);
+          const oid = opp[0].order_id;
+          const [orders, items, documents] = await Promise.all([
+            api(env,`/orders?id=eq.${oid}&select=*&limit=1`),
+            api(env,`/order_items?order_id=eq.${oid}&select=id,tipe,nama,qty,harga_satuan,satuan&order=created_at.asc`),
+            api(env,`/order_documents?order_id=eq.${oid}&doc_type=eq.sph&select=id,doc_number,version,status,created_at,sent_at,created_by_name&order=version.desc`),
+          ]);
+          if (!orders.length) return err('Order ERP tidak ditemukan',404,origin);
+          const [order] = await enrichOrdersWithTotals(sbFetch, env, orders);
+          return ok({ order:{ id:order.id, nomor_order:order.nomor_order, status:order.status, diskon:order.diskon, tax_ppn:order.tax_ppn, deadline:order.deadline,
+            created_at:order.created_at, total:order._total, paid:order._paid }, items, documents },origin);
+        }
         if (!can(user,'crm:pipeline_manage')) return err('Akses ditolak',403,origin);
+        if (sub === 'erp-order' && method === 'POST') {
+          const found = await api(env,`/crm_opportunities?id=eq.${id}&select=id,title,stage,order_id,customer_id,lead_id,phone_norm&limit=1`);
+          if (!found.length) return err('Peluang tidak ditemukan',404,origin);
+          const opp = found[0];
+          if (opp.order_id) return err('Peluang ini sudah punya order ERP',409,origin);
+          if (opp.stage === 'lost') return err('Peluang gagal tidak bisa diberi penawaran',409,origin);
+          const { out, error } = await orderInput(env, await read(request));
+          if (error) return err(error,422,origin);
+          try {
+            const customer = await resolveCustomer(env, opp);
+            const order = await erpCall('orders','/orders','POST',{ customer_id:customer.id, customer_nama:customer.nama, customer_telp:customer.telepon || opp.phone_norm,
+              status:'draft', order_type:'design_prod', catatan:opp.title, diskon:out.discount_pct, tax_ppn:out.ppn }, env, undefined, user, ctx);
+            const dropOrder = () => api(env,`/orders?id=eq.${order.id}&status=eq.draft`,{ method:'DELETE' }).catch(() => {});
+            try { for (const item of out.items) await erpCall('orderItems',`/orders/${order.id}/items`,'POST',item, env, order.id); }
+            catch (e) { await dropOrder(); throw e; }
+            // Tautkan hanya kalau belum ada yang menautkan duluan (dua CS bersamaan).
+            const linked = await api(env,`/crm_opportunities?id=eq.${id}&order_id=is.null`,{ method:'PATCH', body:JSON.stringify({ order_id:order.id, customer_id:customer.id,
+              stage:opp.stage === 'prospect' ? 'quote' : opp.stage, amount_estimate:out.total, updated_at:nowIso() }) });
+            if (!linked.length) { await dropOrder(); return err('Peluang ini baru saja ditautkan ke order lain; muat ulang',409,origin); }
+            await markLead(env,opp.lead_id,'new','contacted');
+            await audit(env,user,'erp_order_created','opportunity',id,{ order_id:order.id, nomor_order:order.nomor_order, total:out.total, items:out.items.length });
+            return respond({ order_id:order.id, nomor_order:order.nomor_order, total:out.total },201,origin);
+          } catch (e) { const r = erpFail(e, origin); if (r) return r; throw e; }
+        }
+        if (sub === 'confirm' && method === 'POST') {
+          const found = await api(env,`/crm_opportunities?id=eq.${id}&select=id,stage,order_id,lead_id,erp_order:orders(status,nomor_order)&limit=1`);
+          if (!found.length) return err('Peluang tidak ditemukan',404,origin);
+          const opp = found[0];
+          if (!opp.order_id) return err('Buat penawaran (draft order ERP) dulu',409,origin);
+          if (!ERP_OPEN.includes(opp.erp_order?.status)) return err('Order ERP sudah tidak di tahap penawaran',409,origin);
+          try { await erpCall('orders',`/orders/${opp.order_id}`,'PUT',{ status:'confirmed' }, env, opp.order_id, user, ctx); }
+          catch (e) { const r = erpFail(e, origin); if (r) return r; throw e; }
+          await api(env,`/crm_opportunities?id=eq.${id}`,{ method:'PATCH', body:JSON.stringify({ stage:'deal', updated_at:nowIso() }) });
+          await markLead(env,opp.lead_id,null,'converted');
+          await audit(env,user,'deal_confirmed','opportunity',id,{ order_id:opp.order_id, nomor_order:opp.erp_order?.nomor_order });
+          return ok({ order_id:opp.order_id, nomor_order:opp.erp_order?.nomor_order, stage:'deal' },origin);
+        }
         if (sub === 'convert' && method === 'POST') {
           try {
             const result = await api(env,'/rpc/crm_convert_opportunity',{ method:'POST',body:JSON.stringify({ p_id:id,p_actor:user.userId }) });
@@ -345,18 +511,26 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (details.error) return err(details.error,422,origin);
           Object.assign(update, details.out);
           if (!Object.keys(update).length) return err('Tidak ada perubahan',422,origin);
-          const current = await api(env,`/crm_opportunities?id=eq.${id}&limit=1`);
+          const current = await api(env,`/crm_opportunities?id=eq.${id}&select=*,erp_order:orders(status,nomor_order)&limit=1`);
           if (!current.length) return err('Peluang tidak ditemukan',404,origin);
-          if (current[0].order_id) return err('Peluang sudah menjadi order',409,origin);
+          const linkedOpen = current[0].order_id && ERP_OPEN.includes(current[0].erp_order?.status);
+          if (current[0].order_id && !linkedOpen) return err('Peluang sudah menjadi order',409,origin);
           // With the details migration live, "Gagal" needs a reason and leaving it clears the reason.
           if (update.stage && (await features(env)).opportunity_details) {
             if (update.stage === 'lost' && !(update.lost_reason ?? current[0].lost_reason)) return err('Alasan gagal wajib diisi',422,origin);
             if (update.stage !== 'lost') update.lost_reason = null;
           }
+          // Gagal = draft order ERP-nya ikut dibatalkan, lewat jalur status ERP.
+          if (linkedOpen && update.stage === 'lost') {
+            try { await erpCall('orders',`/orders/${current[0].order_id}`,'PUT',{ status:'cancelled' }, env, current[0].order_id, user, ctx); }
+            catch (e) { const r = erpFail(e, origin); if (r) return r; throw e; }
+            update.erp_order_cancelled = current[0].erp_order.nomor_order;
+          }
+          const cancelled = update.erp_order_cancelled; delete update.erp_order_cancelled;
           let rows;
           try { rows = await patch(env,'crm_opportunities',id,{ ...update,updated_at:new Date().toISOString() }); }
           catch (e) { if (detailsMissing(e)) return err('Detail peluang belum tersedia: migrasi database belum diterapkan',503,origin); throw e; }
-          await audit(env,user,update.stage && Object.keys(update).length === 1 ? 'opportunity_stage_changed' : 'opportunity_updated','opportunity',id,update);
+          await audit(env,user,update.stage && Object.keys(update).length === 1 ? 'opportunity_stage_changed' : 'opportunity_updated','opportunity',id,{ ...update, ...(cancelled ? { erp_order_cancelled:cancelled } : {}) });
           return ok(rows[0],origin);
         }
       }
@@ -549,9 +723,10 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const days = Math.min(Math.max(parseInt(url.searchParams.get('days'),10) || 30,7),365);
         const now = Date.now(), since = new Date(now - days*864e5).toISOString();
         const feat = await features(env);
+        await syncFromErp(env).catch(e => console.warn('[crm] sync ERP gagal', String(e?.message || e).slice(0,200)));
         const [opps, events, convs, tasks] = await Promise.all([
-          allRows(env,'crm_opportunities',`id,stage,amount_estimate,owner_id,created_at,updated_at,order_id${feat.opportunity_details?',source,lost_reason,expected_close_date':''},owner:app_users!crm_opportunities_owner_id_fkey(nama)`),
-          allRows(env,'crm_audit','action,entity_id,details,created_at',`&entity_type=eq.opportunity&created_at=gte.${since}&action=in.(convert_to_order,opportunity_stage_changed,opportunity_updated)&order=created_at.asc`),
+          allRows(env,'crm_opportunities',`id,title,stage,amount_estimate,owner_id,created_at,updated_at,order_id,erp_order:orders(status,nomor_order)${feat.opportunity_details?',source,lost_reason,expected_close_date':''},owner:app_users!crm_opportunities_owner_id_fkey(nama)`),
+          allRows(env,'crm_audit','action,entity_id,details,created_at',`&entity_type=eq.opportunity&created_at=gte.${since}&action=in.(${[...WON_ACTIONS,'lost_from_erp','opportunity_stage_changed','opportunity_updated'].join(',')})&order=created_at.asc`),
           feat.inbox_reads ? api(env,'/rpc/crm_inbox_list',{ method:'POST', body:JSON.stringify({ p_user:user.userId, p_limit:500 }) }) : api(env,'/crm_conversations?select=id,status,assignee_id&limit=500'),
           api(env,`/staff_tasks?entity_type=in.(${Object.keys(TASK_ENTITIES).join(',')})&status=neq.done&select=id,due_at,assigned_user_id,entity_type,entity_id,assignee:app_users!staff_tasks_assigned_user_id_fkey(nama)&limit=1000`),
         ]);
@@ -559,8 +734,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const byId = new Map(opps.map(o => [o.id,o]));
         const won = new Map(), lost = new Map();
         for (const e of events) {
-          if (e.action === 'convert_to_order') won.set(e.entity_id,e.created_at);
-          else if (e.details?.stage === 'lost') lost.set(e.entity_id,e.created_at);
+          if (WON_ACTIONS.includes(e.action)) won.set(e.entity_id,e.created_at);
+          else if (e.action === 'lost_from_erp' || e.details?.stage === 'lost') lost.set(e.entity_id,e.created_at);
           else if (e.details?.stage) lost.delete(e.entity_id); // reopened within the period
         }
         for (const id of won.keys()) lost.delete(id);
@@ -586,8 +761,29 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const weeks = Array.from({ length:8 },(_,i) => { const start = new Date(monday.getTime() - (7-i)*7*864e5); return { week_start:start.toISOString().slice(0,10), created:0, won:0, won_value:0 }; });
         const bucket = (iso) => { const t = Date.parse(iso); for (let i = weeks.length - 1; i >= 0; i--) if (t >= Date.parse(`${weeks[i].week_start}T00:00:00Z`)) return t < Date.parse(`${weeks[i].week_start}T00:00:00Z`) + 7*864e5 ? weeks[i] : null; return null; };
         opps.forEach(o => { const b = bucket(o.created_at); if (b) b.created++; });
-        const allWon = await api(env,`/crm_audit?entity_type=eq.opportunity&action=eq.convert_to_order&created_at=gte.${weeks[0].week_start}T00:00:00Z&select=entity_id,created_at&limit=1000`);
-        allWon.forEach(e => { const b = bucket(e.created_at); if (b) { b.won++; b.won_value += amount(byId.get(e.entity_id)); } });
+        const allWon = await api(env,`/crm_audit?entity_type=eq.opportunity&action=in.(${WON_ACTIONS.join(',')})&created_at=gte.${weeks[0].week_start}T00:00:00Z&select=entity_id,action,created_at&order=created_at.asc&limit=2000`);
+        const wonOnce = new Set();
+        allWon.forEach(e => { if (!WON_ACTIONS.includes(e.action) || wonOnce.has(e.entity_id)) return; wonOnce.add(e.entity_id); const b = bucket(e.created_at); if (b) { b.won++; b.won_value += amount(byId.get(e.entity_id)); } });
+        // Penawaran = draft order ERP (+ SPH). Nilai pakai rumus total ERP.
+        const quoteOpps = opps.filter(o => o.order_id && ERP_OPEN.includes(o.erp_order?.status) && o.stage !== 'lost');
+        let quotes = { drafted:{ count:0, value:0 }, waiting:{ count:0, value:0 }, stale:{ count:0, value:0, days:SPH_STALE_DAYS }, top_waiting:[] };
+        if (quoteOpps.length) {
+          const ids = quoteOpps.map(o => o.order_id).join(',');
+          const [orderRows, docs] = await Promise.all([
+            api(env,`/orders?id=in.(${ids})&select=*`).then(rows => enrichOrdersWithTotals(sbFetch, env, rows)),
+            api(env,`/order_documents?order_id=in.(${ids})&doc_type=eq.sph&select=order_id,doc_number,created_at&order=created_at.desc`),
+          ]);
+          const totalBy = new Map(orderRows.map(r => [r.id, r]));
+          const lastSph = new Map(); docs.forEach(d => { if (!lastSph.has(d.order_id)) lastSph.set(d.order_id, d); });
+          const staleCut = new Date(now - SPH_STALE_DAYS*864e5).toISOString();
+          const rows = quoteOpps.map(o => { const ord = totalBy.get(o.order_id), sph = lastSph.get(o.order_id);
+            return { opportunity_id:o.id, order_id:o.order_id, nomor_order:o.erp_order.nomor_order, status:o.erp_order.status, title:o.title, total:Math.round(ord?._total || 0),
+              sph_number:sph?.doc_number || null, sph_at:sph?.created_at || null, days_waiting:sph ? Math.floor((now - Date.parse(sph.created_at))/864e5) : null }; });
+          const sum = (list) => list.reduce((s,r) => s + r.total,0);
+          const drafted = rows.filter(r => !r.sph_at), waiting = rows.filter(r => r.sph_at), stale = waiting.filter(r => r.sph_at < staleCut);
+          quotes = { drafted:{ count:drafted.length, value:sum(drafted) }, waiting:{ count:waiting.length, value:sum(waiting) },
+            stale:{ count:stale.length, value:sum(stale), days:SPH_STALE_DAYS }, top_waiting:[...waiting].sort((a,b) => b.total - a.total).slice(0,8) };
+        }
         const nowIso = new Date(now).toISOString();
         const overdue = tasks.filter(t => t.due_at && t.due_at < nowIso);
         const overdueBy = new Map(); overdue.forEach(t => { const k = t.assignee?.nama || 'Belum ditugaskan'; overdueBy.set(k,(overdueBy.get(k) || 0) + 1); });
@@ -607,8 +803,16 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           weeks,
           inbox:{ open:openConvs.length, unassigned:openConvs.filter(c => !c.assignee_id).length,
             awaiting_reply:feat.inbox_reads ? openConvs.filter(c => c.last_direction === 'inbound').length : null },
+          quotes,
           tasks:{ open:tasks.length, overdue:overdue.length, overdue_by:[...overdueBy].map(([name,count]) => ({ name,count })).sort((a,b) => b.count - a.count) },
         },origin);
+      }
+      if (path === '/crm/catalog' && method === 'GET') {
+        const [items, ppn_rate] = await Promise.all([
+          api(env,'/products?select=id,nama,kode_produk,harga_jual,satuan,pricing_model,kategori,is_service&order=nama.asc&limit=500'),
+          getPpnRate(sbFetch, env),
+        ]);
+        return ok({ items, ppn_rate, max_discount_pct:MAX_DISCOUNT_PCT },origin);
       }
       const tmplMatch = path.match(/^\/crm\/templates\/([0-9a-f-]+)$/i);
       if (tmplMatch && method === 'PATCH') {
@@ -705,4 +909,6 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       return err('Operasi CRM gagal. Coba lagi atau hubungi admin.',500,origin);
     }
   };
+  handleCrm.syncFromErp = syncFromErp;   // dipakai cron
+  return handleCrm;
 }

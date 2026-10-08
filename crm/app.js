@@ -67,7 +67,7 @@
   $('dialog-close').addEventListener('click',closeDialog);
   // The shell is <form method="dialog">: Enter in a lone input would close it without saving.
   $('dialog').querySelector('form').addEventListener('submit',e=>e.preventDefault());
-  function dialog(title,body,actions=[]) { $('dialog-title').textContent=title; $('dialog-body').replaceChildren(body); $('dialog-actions').replaceChildren(...actions); $('dialog').showModal(); }
+  function dialog(title,body,actions=[]) { $('dialog').querySelector('.dialog-shell').classList.remove('wide'); $('dialog-title').textContent=title; $('dialog-body').replaceChildren(body); $('dialog-actions').replaceChildren(...actions); $('dialog').showModal(); }
   function field(label,type='text',value='',options=null) {
     const wrap=ce('label','field'); wrap.append(ce('span','',label)); let input;
     if(type==='textarea') { input=ce('textarea'); input.value=value; }
@@ -524,9 +524,9 @@
   const sources={ whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',google:'Google',website:'Website',referral:'Rekomendasi',walk_in:'Datang langsung',repeat:'Pelanggan lama',other:'Lainnya' };
   const lostReasons=['Harga terlalu mahal','Memilih kompetitor','Tidak ada respons','Waktu pengerjaan tidak cocok','Budget ditunda','Kebutuhan berubah'];
   const today=()=>new Date().toISOString().slice(0,10);
-  function dropAllowed(o,stage) { return o && o.stage!==stage && !o.order_id && !(stage==='deal' && o.stage==='lost'); }
+  function dropAllowed(o,stage) { return o && o.stage!==stage && (!o.order_id || orderOpen(o)) && !(stage==='deal' && o.stage==='lost'); }
   async function moveOpportunity(o,stage) {
-    if(stage==='deal') return convertDialog(o);
+    if(stage==='deal') { if(orderOpen(o)) return confirmOrderDialog(o); notice('Buat penawaran (draft order ERP) dulu sebelum Deal'); return erpOrderDialog(o); }
     if(stage==='lost' && details()) return lostReasonDialog(o);
     const before={stage:o.stage,updated_at:o.updated_at};
     o.stage=stage; o.updated_at=new Date().toISOString(); renderPipeline();
@@ -544,6 +544,7 @@
   function lostReasonDialog(o,after=loadPipeline) {
     const reason=lostReasonField(o.lost_reason||''); const box=ce('div');
     box.append(ce('p','muted',`“${o.title}” akan dipindah ke Gagal. Alasannya dipakai di laporan untuk melihat kenapa peluang hilang.`),reason.wrap);
+    if(orderOpen(o)) box.append(ce('p','warning',`Draft order ${o.erp_order.nomor_order} di ERP ikut dibatalkan.`));
     dialog('Tandai gagal',box,[button('Batal',closeDialog),button('Tandai gagal',()=>action(async()=>{
       const lost_reason=reason.value(); if(!lost_reason) throw new Error('Pilih atau tulis alasan gagal');
       await patch(`/crm/opportunities/${o.id}`,{stage:'lost',lost_reason}); closeDialog(); await after(); notice(`“${o.title}” ditandai gagal`);
@@ -564,7 +565,7 @@
       if(!items.length) col.append(ce('p','pipeline-empty',filtered?'Tidak ada yang cocok':'Belum ada peluang'));
       items.forEach(o=>{
         const card=ce('div','pipeline-card');
-        const movable=manage && !o.order_id;
+        const movable=manage && (!o.order_id || orderOpen(o));
         if(movable && canDrag()) {
           card.draggable=true; card.classList.add('draggable'); card.title='Seret ke tahap lain';
           card.addEventListener('dragstart',e=>{ dragId=o.id; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',o.id); requestAnimationFrame(()=>card.classList.add('dragging')); board.classList.add('dragging'); });
@@ -577,6 +578,7 @@
         card.append(title,contactLink,ce('p','pipeline-amount',rupiah(o.amount_estimate)));
         const chips=ce('div','pipeline-chips');
         if(o.source) chips.append(ce('span','wa-label',sources[o.source]||o.source));
+
         if(o.expected_close_date && !['deal','lost'].includes(stage)) chips.append(ce('span',`due-chip ${o.expected_close_date<today()?'overdue':''}`.trim(),`Target ${new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short'}).format(new Date(`${o.expected_close_date}T00:00:00`))}`));
         if(stage==='lost' && o.lost_reason) chips.append(ce('span','due-chip',o.lost_reason));
         const next=opportunityTask(o);
@@ -585,12 +587,13 @@
         if(chips.childElementCount) card.append(chips);
         card.append(ce('small','',`${o.owner?.nama?`Owner: ${o.owner.nama} · `:''}Diperbarui ${fmtDate(o.updated_at)}`));
         if(o.order_id) {
-          card.append(ce('p','pipeline-order',`Order ${o.erp_order?.nomor_order||'ERP'}${o.erp_order?.status?` · ${orderStatus(o.erp_order.status)}`:''}`));
-          const a=ce('a','muted','Buka menu Penjualan di ERP'); a.href=ERP_ORDERS_URL; a.target='_blank'; a.rel='noopener'; card.append(a);
+          card.append(ce('p','pipeline-order',`${orderOpen(o)?'Penawaran':'Order'} ${o.erp_order?.nomor_order||'ERP'}${o.erp_order?.status?` · ${erpLabel(o.erp_order.status)}`:''}`));
+          card.append(erpLink(o.order_id,'Buka di ERP','muted'));
         }
         const actions=ce('div','card-actions');
         if(movable) actions.append(button('Ubah',()=>editOpportunityDialog(o)));
-        if(movable && stage!=='lost') actions.append(button('Jadi Order',()=>convertDialog(o),'primary'));
+        if(manage && !o.order_id && stage!=='lost') actions.append(button('Buat penawaran',()=>action(()=>erpOrderDialog(o)),'primary'));
+        if(manage && orderOpen(o)) actions.append(button('Konfirmasi',()=>confirmOrderDialog(o),'primary'));
         if(actions.childElementCount) card.append(actions);
         col.append(card);
       });
@@ -628,18 +631,23 @@
     amount.input.min='0';
     const extra=details()?detailFields(o):null, reason=details()?lostReasonField(o.lost_reason||''):null;
     if(reason){ reason.wrap.hidden=o.stage!=='lost'; stage.input.addEventListener('change',()=>{ reason.wrap.hidden=stage.input.value!=='lost'; }); }
-    const box=ce('div'); box.append(title.wrap,amount.wrap,stage.wrap,...(reason?[reason.wrap]:[]),...(extra?.wraps||[]),ce('p','muted','Tahap Deal hanya lewat tombol "Jadi Order", supaya selalu ada draft order di ERP.'));
+    const cancelNote=ce('p','warning',orderOpen(o)?`Memilih Gagal ikut membatalkan draft order ${o.erp_order.nomor_order} di ERP.`:''); cancelNote.hidden=!orderOpen(o)||o.stage==='lost';
+    if(orderOpen(o)) stage.input.addEventListener('change',()=>{ cancelNote.hidden=stage.input.value!=='lost'; });
+    const box=ce('div'); box.append(title.wrap,amount.wrap,stage.wrap,...(reason?[reason.wrap]:[]),cancelNote,...(extra?.wraps||[]),ce('p','muted','Deal hanya lewat "Konfirmasi order", supaya selalu ada order ERP yang dikonfirmasi.'));
     dialog('Ubah peluang',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{
       const payload={title:title.input.value,amount_estimate:amount.input.value===''?0:amount.input.value,stage:stage.input.value,...(extra?extra.values():{})};
       if(reason && stage.input.value==='lost') { payload.lost_reason=reason.value(); if(!payload.lost_reason) throw new Error('Pilih atau tulis alasan gagal'); }
       await patch(`/crm/opportunities/${o.id}`,payload);closeDialog();await after();notice('Peluang diperbarui');
     }),'primary')]);
   }
-  function convertDialog(o) { const box=ce('div');box.append(ce('p','',`Buat draft order ERP dari peluang “${o.title}”? Tahap akan berubah ke Deal hanya jika order berhasil dibuat.`));dialog('Jadi Order',box,[button('Batal',closeDialog),button('Buat draft ERP',()=>action(async()=>{const result=await post(`/crm/opportunities/${o.id}/convert`);closeDialog();await refreshOpportunityViews();notice(result.nomor_order?`Draft order ${result.nomor_order} dibuat di ERP`:'Draft order dibuat di ERP. Cek menu Penjualan.');}),'primary')]); }
   function activityText(a) {
     const d=a.details||{};
     if(a.action==='opportunity_created') return 'Peluang dibuat';
     if(a.action==='convert_to_order') return 'Dijadikan draft order ERP';
+    if(a.action==='erp_order_created') return `Penawaran dibuat: draft order ${d.nomor_order||''} (${rupiah(d.total)}, ${d.items||0} item)`;
+    if(a.action==='deal_confirmed') return `Order ${d.nomor_order||''} dikonfirmasi · Deal`;
+    if(a.action==='deal_from_erp') return `Order ${d.nomor_order||''} dikonfirmasi di ERP · Deal`;
+    if(a.action==='lost_from_erp') return `Order ${d.nomor_order||''} dibatalkan di ERP · Gagal`;
     if(a.action==='opportunity_stage_changed') return `Tahap → ${stages[d.stage]||d.stage}`;
     if(a.action==='task_created') return `Follow-up dibuat: ${d.title||''}${d.due_at?` (tenggat ${fmtDate(d.due_at)})`:''}`;
     if(a.action==='task_done') return `Follow-up selesai: ${d.title||''}`;
@@ -652,19 +660,21 @@
       if(d.source!==undefined) parts.push(`sumber ${sources[d.source]||'dikosongkan'}`);
       if(d.expected_close_date!==undefined) parts.push(`target ${d.expected_close_date||'dikosongkan'}`);
       if(d.lost_reason) parts.push(`alasan gagal “${d.lost_reason}”`);
+      if(d.erp_order_cancelled) parts.push(`draft order ${d.erp_order_cancelled} dibatalkan`);
       return parts.length?`Diubah: ${parts.join(', ')}`:'Diubah';
     }
     return a.action.replaceAll('_',' ');
   }
   async function opportunityDetail(o) {
-    const [activity]=await Promise.all([api(`/crm/opportunities/${o.id}/activity`).catch(()=>[]),loadOpenTasks()]);
+    const [activity,,orderBox]=await Promise.all([api(`/crm/opportunities/${o.id}/activity`).catch(()=>[]),loadOpenTasks(),erpOrderSection(o)]);
     const box=ce('div','opp-detail'); const dl=ce('dl','opp-facts');
     const facts=[['Kontak',`${o.customer?.nama||o.lead?.nama||'Kontak'} · ${o.phone_norm}`],['Tahap',stages[o.stage]||o.stage],['Estimasi nilai',rupiah(o.amount_estimate)],['Owner',o.owner?.nama||'—']];
     if(details()) facts.push(['Sumber',sources[o.source]||'Belum diisi'],['Target closing',o.expected_close_date||'—']);
     if(o.lost_reason) facts.push(['Alasan gagal',o.lost_reason]);
-    if(o.order_id) facts.push(['Order ERP',`${o.erp_order?.nomor_order||'ERP'}${o.erp_order?.status?` · ${orderStatus(o.erp_order.status)}`:''}`]);
+
     facts.forEach(([k,v])=>dl.append(ce('dt','',k),ce('dd','',v)));
     box.append(dl);
+    box.append(ce('h4','',o.order_id?'Penawaran (order ERP)':'Penawaran'),orderBox);
     const tasks=(state.openTasks||[]).filter(t=>t.entity_type==='crm_opportunity'&&t.entity_id===o.id);
     box.append(ce('h4','',`Follow-up terbuka (${tasks.length})`));
     const list=ce('div','task-list compact'); tasks.forEach(t=>list.append(taskRow(t,()=>{ closeDialog(); return opportunityDetail(o); },{hideEntity:true})));
@@ -677,7 +687,9 @@
     box.append(timeline);
     const actions=[button('Tutup',closeDialog)];
     if(canWork()) actions.unshift(button('Tambah follow-up',()=>taskDialog({entity_type:'crm_opportunity',entity_id:o.id,label:o.customer?.nama||o.lead?.nama||o.title},()=>opportunityDetail(o))));
-    if(!o.order_id && allowed('crm:pipeline_manage')) actions.unshift(button('Ubah',()=>editOpportunityDialog(o)));
+    if((!o.order_id || orderOpen(o)) && allowed('crm:pipeline_manage')) actions.unshift(button('Ubah',()=>editOpportunityDialog(o)));
+    if(!o.order_id && o.stage!=='lost' && allowed('crm:pipeline_manage')) actions.unshift(button('Buat penawaran',()=>action(()=>erpOrderDialog(o)),'primary'));
+    if(orderOpen(o) && allowed('crm:pipeline_manage')) actions.unshift(button('Konfirmasi order',()=>confirmOrderDialog(o),'primary'));
     dialog(o.title,box,actions);
   }
 
@@ -896,6 +908,7 @@
       statTile(`Peluang baru ${r.days} hari`,String(r.period.created),'dibuat di periode ini'),
       statTile('Chat menunggu balasan',r.inbox.awaiting_reply===null?'—':String(r.inbox.awaiting_reply),`${r.inbox.open} terbuka · ${r.inbox.unassigned} tanpa PJ`,r.inbox.awaiting_reply?'attention':''),
       statTile('Follow-up terlambat',String(r.tasks.overdue),`${r.tasks.open} follow-up terbuka`,r.tasks.overdue?'attention':''),
+      ...(r.quotes?[statTile('Penawaran menunggu',rupiahShort(r.quotes.waiting.value),`${r.quotes.waiting.count} SPH terkirim · ${r.quotes.stale.count} > ${r.quotes.stale.days} hari`,r.quotes.stale.count?'attention':'')]:[]),
       statTile('Peluang terbengkalai',String(r.pipeline.quiet_count??'—'),'tanpa perubahan & follow-up ≥ 7 hari',r.pipeline.quiet_count?'attention':''),
     );
     const stageCard=reportCard('Pipeline per tahap','Semua peluang saat ini, menurut nilai estimasi',
@@ -910,9 +923,115 @@
     if(!r.tasks.overdue_by.length) overdue.append(ce('p','muted','Tidak ada follow-up terlambat.'));
     r.tasks.overdue_by.forEach(x=>{ const row=ce('div','profile-row'); const main=ce('div','row-main'); main.append(ce('strong','',x.name)); row.append(main,ce('span','due-chip overdue',`${x.count} terlambat`)); overdue.append(row); });
     const overdueCard=reportCard('Follow-up terlambat per orang',null,overdue);
+    const quoteBody=ce('div');
+    if(r.quotes) {
+      quoteBody.append(ce('p','muted',`${r.quotes.drafted.count} draft order belum ada SPH (${rupiahShort(r.quotes.drafted.value)}) · ${r.quotes.waiting.count} SPH menunggu jawaban`));
+      if(!r.quotes.top_waiting.length) quoteBody.append(ce('p','muted','Tidak ada SPH yang menunggu jawaban.'));
+      else { const scroll=ce('div','table-scroll'); const table=ce('table','report-table'); const hr=ce('tr'); ['Order','Peluang','Nilai','SPH terakhir'].forEach(h=>hr.append(ce('th','',h))); const thead=ce('thead'); thead.append(hr); const tbody=ce('tbody');
+        r.quotes.top_waiting.forEach(q=>{ const tr=ce('tr'); const num=ce('td'); num.append(erpLink(q.order_id,q.nomor_order,'link-button'));
+          tr.append(num,ce('td','',q.title||'—'),ce('td','',rupiahShort(q.total)),ce('td','',`${q.days_waiting??'—'} hari lalu`)); if(q.days_waiting>=r.quotes.stale.days) tr.classList.add('stale'); tbody.append(tr); });
+        table.append(thead,tbody); scroll.append(table); quoteBody.append(scroll); }
+    }
+    const quoteCard=reportCard('Penawaran menunggu jawaban','Draft order ERP dengan SPH terkirim, belum dikonfirmasi; urut nilai terbesar',quoteBody);
     const grid=ce('div','report-grid');
-    grid.append(stageCard,trendCard,lostCard,sourceCard,ownerCard,overdueCard);
+    grid.append(stageCard,trendCard,quoteCard,lostCard,sourceCard,ownerCard,overdueCard);
     root.replaceChildren(kpis,grid);
+  }
+
+  // ── Penawaran = draft order ERP + SPH ERP (satu sumber) ─────────────────────
+  // CRM menyiapkan draft order dari peluang; SPH dibuat, dicetak, dan diubah di ERP.
+  const ERP_URL='https://app.lacosindonesia.com/';
+  const erpOrderUrl=(id)=>`${ERP_URL}?order=${encodeURIComponent(id)}#penjualan`;
+  // Label sama dengan ERP (frontend/modules/order-workflow.js).
+  const erpStatuses={ draft:'Draft', negotiation:'Negosiasi', confirmed:'Dikonfirmasi', design_in_progress:'Sedang Didesain', design_review:'Menunggu Approval', revision_requested:'Revisi', design_approved:'Desain Disetujui', ready_for_production:'Terkirim ke Produksi', in_production:'Produksi', production_done:'Produksi Selesai', handover_pending:'Menunggu Finalisasi', picked_up:'Diambil Customer', installation_scheduled:'Jadwal Pemasangan', installation_done:'Pemasangan Selesai', done:'Selesai', cancelled:'Dibatalkan' };
+  const erpLabel=(s)=>erpStatuses[s]||orderStatus(s);
+  const orderOpen=(o)=>Boolean(o?.order_id) && ['draft','negotiation'].includes(o.erp_order?.status);
+  async function loadCatalog() { if(!state.catalog) state.catalog=await api('/crm/catalog'); return state.catalog; }
+  function quoteTotals(items,discountPct,ppnRate) {
+    const subtotal=items.reduce((s,i)=>s+Math.round((Number(i.qty)||0)*Math.round(Number(i.unit_price)||0)),0);
+    const discount=Math.round(subtotal*(Number(discountPct)||0)/100), ppn=Math.round((subtotal-discount)*ppnRate);
+    return { subtotal, discount, ppn, total:subtotal-discount+ppn };
+  }
+  function erpLink(id,label='Buka order & SPH di ERP',variant='btn btn-ghost') { const a=ce('a',variant,label); a.href=erpOrderUrl(id); a.target='_blank'; a.rel='noopener'; return a; }
+  async function erpOrderDialog(o) {
+    const catalog=await loadCatalog(), maxDisc=catalog.max_discount_pct??10;
+    const items=[];
+    const box=ce('div','quote-editor');
+    box.append(ce('p','muted',`Membuat draft order ERP untuk “${o.title}”. Setelah itu SPH dibuat & dicetak di ERP dengan template yang sama seperti biasa.`));
+    const pick=ce('div','quote-pick'); const search=field('Tambah dari katalog produk ERP'); search.input.placeholder='Ketik nama atau kode produk';
+    const results=ce('div','quote-results'); results.hidden=true;
+    const showResults=()=>{ const q=search.input.value.trim().toLowerCase(); results.replaceChildren(); if(!q){ results.hidden=true; return; }
+      const rows=catalog.items.filter(p=>p.nama.toLowerCase().includes(q)||String(p.kode_produk||'').toLowerCase().includes(q)).slice(0,8);
+      if(!rows.length) results.append(ce('p','muted','Tidak ada produk yang cocok. Pakai "Tambah item kustom".'));
+      rows.forEach(p=>{ const b=ce('button','quote-result'); b.type='button'; b.append(ce('strong','',p.nama),ce('small','',`${p.kode_produk?`${p.kode_produk} · `:''}${rupiah(p.harga_jual)} / ${p.pricing_model==='area'?'m²':p.satuan||'pcs'}`));
+        b.addEventListener('click',()=>{ items.push({ product_id:p.id, name:p.nama, qty:1, unit:p.pricing_model==='area'?'m²':(p.satuan||'pcs'), unit_price:Number(p.harga_jual)||0, pricing_model:p.pricing_model, ...(p.pricing_model==='area'?{panjang:'',lebar:''}:{}) }); search.input.value=''; results.hidden=true; renderItems(); }); results.append(b); });
+      results.hidden=false; };
+    search.input.addEventListener('input',showResults);
+    const custom=button('Tambah item kustom',()=>{ items.push({ product_id:null, name:'', qty:1, unit:'pcs', unit_price:0 }); renderItems(); list.lastElementChild?.querySelector('input')?.focus(); });
+    pick.append(search.wrap,results,custom);
+    const list=ce('div','quote-items');
+    const disc=field(`Diskon (%) · maks ${maxDisc}%`,'number','0'); disc.input.min='0'; disc.input.max=String(maxDisc); disc.input.step='0.5';
+    const ppnWrap=ce('label','check-field'); const ppn=ce('input'); ppn.type='checkbox'; ppnWrap.append(ppn,ce('span','',`Order kena PPN ${Math.round(catalog.ppn_rate*100)}% (PKP)`));
+    const settings=ce('div','quote-settings'); settings.append(disc.wrap,ppnWrap);
+    const totals=ce('div','quote-totals');
+    const renderTotals=()=>{ const t=quoteTotals(items,disc.input.value,ppn.checked?catalog.ppn_rate:0); totals.replaceChildren();
+      const row=(k,v,strong=false)=>{ const r=ce('div',`quote-total-row${strong?' grand':''}`); r.append(ce('span','',k),ce('span','',v)); totals.append(r); };
+      row('Subtotal',rupiah(t.subtotal)); if(t.discount) row(`Diskon ${disc.input.value}%`,`− ${rupiah(t.discount)}`); if(t.ppn) row(`PPN ${Math.round(catalog.ppn_rate*100)}%`,`+ ${rupiah(t.ppn)}`); row('Total',rupiah(t.total),true);
+      if(Number(disc.input.value)>maxDisc) totals.append(ce('p','warning',`Diskon maksimal ${maxDisc}%.`)); };
+    function renderItems() {
+      list.replaceChildren();
+      if(!items.length) list.append(ce('p','muted quote-empty','Belum ada item. Cari di katalog atau tambah item kustom.'));
+      items.forEach((it,i)=>{
+        const card=ce('div','quote-item'); const head=ce('div','quote-item-head'); head.append(ce('strong','',`Item ${i+1}${it.product_id?' · katalog':''}`),iconButton('close','Hapus item',()=>{ items.splice(i,1); renderItems(); }));
+        const name=field('Nama item','text',it.name); name.input.maxLength=200; name.input.addEventListener('input',()=>{ it.name=name.input.value; });
+        const grid=ce('div','quote-item-grid');
+        const qty=field(it.pricing_model==='area'?'Luas (m²)':'Qty','number',String(it.qty)); qty.input.min='0'; qty.input.step='0.01';
+        const unit=field('Satuan','text',it.unit||'pcs'); unit.input.maxLength=20; unit.input.addEventListener('input',()=>{ it.unit=unit.input.value; });
+        const price=field('Harga satuan (Rp)','number',String(it.unit_price)); price.input.min='0';
+        const line=ce('div','quote-line'); const lineVal=()=>{ line.textContent=rupiah(Math.round((Number(it.qty)||0)*Math.round(Number(it.unit_price)||0))); };
+        qty.input.addEventListener('input',()=>{ it.qty=qty.input.value; lineVal(); renderTotals(); });
+        price.input.addEventListener('input',()=>{ it.unit_price=price.input.value; lineVal(); renderTotals(); });
+        if(it.pricing_model==='area' || it.panjang!==undefined) {
+          const p=field('Panjang (cm)','number',it.panjang??''), l=field('Lebar (cm)','number',it.lebar??'');
+          const sync=()=>{ it.panjang=p.input.value; it.lebar=l.input.value; const a=(Number(p.input.value)||0)*(Number(l.input.value)||0)/10000; if(a>0){ it.qty=Math.round(a*100)/100; qty.input.value=String(it.qty); lineVal(); renderTotals(); } };
+          p.input.addEventListener('input',sync); l.input.addEventListener('input',sync);
+          grid.append(p.wrap,l.wrap);
+        }
+        grid.append(qty.wrap,unit.wrap,price.wrap);
+        if(['letter','neon'].includes(it.pricing_model)) card.append(ce('p','muted','Harga huruf/neon dihitung di Kalkulator ERP. Sesuaikan harga & qty di sini.'));
+        lineVal(); card.prepend(head); card.append(name.wrap,grid,line); list.append(card);
+      });
+      renderTotals();
+    }
+    disc.input.addEventListener('input',renderTotals); ppn.addEventListener('change',renderTotals);
+    box.append(pick,list,settings,totals,ce('p','muted','Spesifikasi, perihal, dan catatan SPH diisi di ERP saat membuat SPH.')); renderItems();
+    const payload=()=>({ items:items.map(({pricing_model,...i})=>({...i,panjang:i.panjang===''?null:i.panjang,lebar:i.lebar===''?null:i.lebar})), discount_pct:Number(disc.input.value)||0, ppn:ppn.checked });
+    dialog(`Penawaran · ${o.title}`,box,[button('Batal',closeDialog),button('Buat draft order ERP',()=>action(async()=>{
+      if(!items.length) throw new Error('Tambahkan minimal satu item');
+      const r=await post(`/crm/opportunities/${o.id}/erp-order`,payload());
+      closeDialog(); notice(`Draft order ${r.nomor_order} dibuat di ERP. Lanjutkan SPH di ERP.`);
+      await refreshOpportunityViews();
+      const fresh=(await api('/crm/opportunities')).find(x=>x.id===o.id); if(fresh) await opportunityDetail(fresh);
+    }),'primary')]);
+    $('dialog').querySelector('.dialog-shell').classList.add('wide');
+  }
+  async function erpOrderSection(o) {
+    const wrap=ce('div','profile-list');
+    if(!o.order_id) { wrap.append(ce('p','muted',o.stage==='lost'?'Peluang gagal; tidak ada penawaran.':'Belum ada penawaran. Buat draft order ERP untuk mulai SPH.')); return wrap; }
+    let data; try { data=await api(`/crm/opportunities/${o.id}/erp-order`); } catch(e) { wrap.append(ce('p','warning',e.message)); return wrap; }
+    const {order,items,documents}=data;
+    const head=ce('div','profile-row'); const main=ce('div','row-main');
+    main.append(ce('strong','',order.nomor_order),ce('small','',`${rupiah(order.total)}${Number(order.diskon)?` · diskon ${Number(order.diskon)}%`:''}${order.tax_ppn?' · PPN':''}${order.paid?` · dibayar ${rupiah(order.paid)}`:''}`));
+    head.append(main,ce('span',`badge ${order.status==='cancelled'?'neutral':['draft','negotiation'].includes(order.status)?'disconnected':'ok'}`,erpLabel(order.status)));
+    wrap.append(head);
+    const ul=ce('ul','erp-items'); items.forEach(it=>ul.append(ce('li','',`${it.nama} — ${Number(it.qty).toLocaleString('id-ID')} ${it.satuan||''} × ${rupiah(it.harga_satuan)}`))); if(items.length) wrap.append(ul);
+    wrap.append(ce('small','muted',documents.length?`SPH: ${documents.map(d=>`${d.doc_number} (${fmtDate(d.created_at)})`).join(' · ')}`:'Belum ada SPH. Buat dan cetak SPH di ERP.'));
+    wrap.append(erpLink(order.id));
+    return wrap;
+  }
+  function confirmOrderDialog(o) {
+    const box=ce('div'); box.append(ce('p','',`Konfirmasi order ${o.erp_order?.nomor_order||''} di ERP?`),ce('p','muted','Status order menjadi Dikonfirmasi (masuk alur desain & produksi ERP) dan peluang menjadi Deal. Pastikan pelanggan sudah menyetujui SPH.'));
+    dialog('Konfirmasi order',box,[button('Batal',closeDialog),button('Konfirmasi order',()=>action(async()=>{ const r=await post(`/crm/opportunities/${o.id}/confirm`); closeDialog(); notice(`Order ${r.nomor_order||''} dikonfirmasi · Deal`); await refreshOpportunityViews(); }),'primary')]);
   }
 
   async function loadCampaigns() { const [campaigns,templates]=await Promise.all([api('/crm/campaigns'),api('/crm/templates')]); state.campaigns=campaigns;state.templates=templates;renderCampaigns(); }
@@ -1041,7 +1160,7 @@
       const t=ce('button','link-button profile-link',o.title); t.type='button'; t.addEventListener('click',()=>action(()=>opportunityDetail(o)));
       main.append(t,ce('small','',`${rupiah(o.amount_estimate)} · diperbarui ${fmtDate(o.updated_at)}${o.erp_order?.nomor_order?` · Order ${o.erp_order.nomor_order}`:''}`));
       row.append(main,ce('span',`badge ${stageBadge[o.stage]||'neutral'}`,stages[o.stage]||o.stage));
-      if(!o.order_id && allowed('crm:pipeline_manage')) row.append(button('Ubah',()=>editOpportunityDialog(o)));
+      if((!o.order_id || orderOpen(o)) && allowed('crm:pipeline_manage')) row.append(button('Ubah',()=>editOpportunityDialog(o)));
       oppList.append(row);
     });
     // Order ERP

@@ -141,7 +141,7 @@ function ordersSort(url) {
   return `${sortBy}.${sortDir}`;
 }
 
-async function enrichOrdersWithTotals(sbFetch, env, orders) {
+export async function enrichOrdersWithTotals(sbFetch, env, orders) {
   if (!orders.length) return orders;
   const ids = orders.map((o) => o.id).filter(Boolean);
   if (!ids.length) return orders;

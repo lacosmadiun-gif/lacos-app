@@ -342,7 +342,15 @@ async function sbFetch(env, path, options = {}) {
   return { ok: res.ok, status: res.status, data, headers: res.headers };
 }
 
-const handleCrm = createCrmHandler({ sbFetch, ok, err, respond, provider: disconnectedCrmProvider });
+// CRM membuat & mengubah order lewat handler ERP yang sama (nomor, guard transisi,
+// Trello, timeline), bukan menulis tabel orders sendiri. Dibungkus arrow supaya
+// handleOrders (didefinisikan di bawah) baru dibaca saat dipanggil.
+const handleCrm = createCrmHandler({ sbFetch, ok, err, respond, provider: disconnectedCrmProvider,
+  erp: {
+    orders: (request, env, id, user, ctx) => handleOrders(request, env, '', id, user, ctx),
+    orderItems: (request, env, orderId) => handleOrderItems(request, env, '', orderId, undefined),
+  },
+});
 
 const { handleOrderTimeline, handleTimelineOrders } = createTimelineHandlers({
   sbFetch,
@@ -3251,7 +3259,7 @@ ATURAN:
       return err('Unauthorized', 401, origin);
     }
 
-    if (path.startsWith('/crm/')) return handleCrm(request, env, origin, user);
+    if (path.startsWith('/crm/')) return handleCrm(request, env, origin, user, ctx);
 
     const routed = composeProtectedRoutes({
       path,
