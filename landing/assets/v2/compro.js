@@ -106,8 +106,104 @@
   const clean = s => String(s || '').normalize('NFC').replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
     .replace(/[^\x20-\x7E -ÿ–—•…]/g, '').replace(/\s+/g, ' ').trim();
 
+  /* ── tata letak portofolio. Satuan mm; area isi tiap halaman y 30 → 275.
+     - Bab per kategori (terbanyak dulu). Proyek terbaru berfoto ≥3 jadi SOROTAN UTAMA yang
+       mengisi sisa halaman pembuka bab — bab seperti itu selalu mulai di halaman baru.
+     - Proyek berfoto ≥3 lainnya: sorotan ringkas (≈½ halaman; dua muat satu halaman).
+     - Sisanya baris campuran 2 / 3 / 1-lebar bergiliran supaya ritmenya tidak seragam.
+     - Bab tanpa sorotan (biasanya kecil) mengalir saja di bawah konten sebelumnya.
+     Ukuran slot sudah pasti di sini, jadi tiap foto di-crop begitu termuat — tidak menahan
+     puluhan gambar besar di memori HP. ── */
+  const CW = 210 - 36, GAP = 4, PAGE_TOP = 30, FLOOR = 297 - 22;
+  const CHAPTER_H = 30, BLOCK_GAP = 8;
+  const ROWS = {
+    pair: { n: 2, ih: 56, cap: 20 },   // cap = ruang keterangan: judul 2 baris + deskripsi
+    trio: { n: 3, ih: 42, cap: 17 },
+    wide: { n: 1, ih: 68, cap: 18 },
+  };
+  const ROW_CYCLE = ['pair', 'trio', 'pair', 'wide'];
+  const LEAD = { detH: 44, cap: 32 };
+  LEAD.mainH = FLOOR - (PAGE_TOP + CHAPTER_H + BLOCK_GAP) - (GAP + LEAD.detH + 5 + LEAD.cap);
+  const FEAT = { mainW: 112, mainH: 86, cap: 26 };
+  const slot = (url, w, h) => ({ url, w, h, img: null });
+
+  function planPortfolio(projects) {
+    const byCat = new Map();
+    projects.forEach(p => { const k = p.kategori || 'Lainnya'; if (!byCat.has(k)) byCat.set(k, []); byCat.get(k).push(p); });
+    const chapters = [...byCat.entries()].sort((a, b) => b[1].length - a[1].length);
+    const blocks = []; let cyc = 0;
+    const flush = buf => {
+      while (buf.length) {
+        let t = ROW_CYCLE[cyc % ROW_CYCLE.length];
+        if (ROWS[t].n > buf.length) t = buf.length === 2 ? 'pair' : 'wide'; else cyc++;
+        const r = ROWS[t], w = (CW - GAP * (r.n - 1)) / r.n;
+        blocks.push({ type: 'row', variant: t, ih: r.ih, h: r.ih + 4 + r.cap, items: buf.splice(0, r.n).map(p => ({ p, s: slot(p.photos[0], w, r.ih) })) });
+      }
+    };
+    chapters.forEach(([name, list], ci) => {
+      const rich = list.filter(p => p.photos.length >= 3), lead = rich[0];
+      blocks.push({ type: 'chapter', h: CHAPTER_H, name, count: list.length, no: ci + 1, newPage: !!lead });
+      if (lead) {
+        const n = Math.min(3, lead.photos.length - 1), dw = (CW - GAP * (n - 1)) / n;
+        blocks.push({ type: 'lead', h: LEAD.mainH + GAP + LEAD.detH + 5 + LEAD.cap, p: lead,
+          main: slot(lead.photos[0], CW, LEAD.mainH), details: lead.photos.slice(1, n + 1).map(u => slot(u, dw, LEAD.detH)) });
+      }
+      const buf = [];
+      list.forEach(p => {
+        if (p === lead) return;
+        if (p.photos.length < 3) return buf.push(p);
+        flush(buf);
+        const dh = (FEAT.mainH - GAP) / 2;
+        blocks.push({ type: 'feat', mainH: FEAT.mainH, h: FEAT.mainH + 5 + FEAT.cap, p,
+          main: slot(p.photos[0], FEAT.mainW, FEAT.mainH), details: p.photos.slice(1, 3).map(u => slot(u, CW - FEAT.mainW - GAP, dh)) });
+      });
+      flush(buf);
+    });
+    paginate(blocks);
+    return blocks;
+  }
+
+  // Pecah ke halaman, lalu sesuaikan tinggi foto baris & sorotan ringkas per halaman:
+  // - blok yang kelebihan sedikit tetap ikut kalau foto sehalaman cukup dipadatkan ≤15%
+  //   (kalau tidak, baris terakhir bab bisa jatuh sendirian di halaman setengah kosong);
+  // - sisa ruang dibagi ke foto (maks. +60% tinggi) supaya dasar halaman tidak kosong.
+  // Menetapkan b.y & b.pageStart.
+  const flexH = b => b.type === 'row' ? b.ih : b.type === 'feat' ? b.mainH : 0;
+  const SQUEEZE = 0.15;
+  function paginate(blocks) {
+    const pages = []; let cur = null, y = 0;
+    blocks.forEach((b, i) => {
+      // judul bab tidak boleh yatim di dasar halaman: ikut pindah bersama blok pertamanya
+      const nxt = b.type === 'chapter' ? blocks[i + 1] : null;
+      const need = nxt ? b.h + BLOCK_GAP + nxt.h : b.h;
+      const room = cur ? SQUEEZE * (cur.reduce((a, x) => a + flexH(x), 0) + flexH(b) + (nxt ? flexH(nxt) : 0)) : 0;
+      if (!cur || b.newPage || y + need - FLOOR > room) { cur = []; pages.push(cur); y = PAGE_TOP; }
+      cur.push(b); y += b.h + BLOCK_GAP;
+    });
+    pages.forEach(list => {
+      const used = list.reduce((a, b) => a + b.h, 0) + BLOCK_GAP * (list.length - 1);
+      const flex = list.filter(flexH), total = flex.reduce((a, b) => a + flexH(b), 0);
+      const slack = FLOOR - PAGE_TOP - used;
+      if (slack < 0) flex.forEach(b => grow(b, slack * flexH(b) / total));          // padatkan
+      else if (slack > 2 && flex.length) flex.forEach(b => grow(b, slack / flex.length));
+      let yy = PAGE_TOP;
+      list.forEach((b, k) => { b.pageStart = k === 0; b.y = yy; yy += b.h + BLOCK_GAP; });
+    });
+  }
+  function grow(b, extra) {
+    if (b.type === 'row') {
+      const add = Math.min(extra, b.ih * 0.6);
+      b.ih += add; b.h += add; b.items.forEach(i => { i.s.h = b.ih; });
+    } else {
+      const add = Math.min(extra, b.mainH * 0.6), n = b.details.length;
+      b.mainH += add; b.h += add; b.main.h = b.mainH;
+      b.details.forEach(s => { s.h = (b.mainH - GAP * (n - 1)) / n; });
+    }
+  }
+  const blockSlots = b => b.type === 'row' ? b.items.map(i => i.s) : b.main ? [b.main, ...b.details] : [];
+
   /* ── penyusun PDF ── */
-  function build({ projects, logos, mark, qr, hero }) {
+  function build({ projects, blocks, logos, mark, qr, hero }) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     const W = 210, H = 297, M = 18;
@@ -213,20 +309,55 @@
       });
     }
 
-    /* 5. portofolio — 2×2 per halaman */
-    const cw = (W - 2 * M - 8) / 2, ih = cw * 3 / 4, cellH = ih + 30;
-    projects.forEach((p, i) => {
-      const k = i % 4;
-      if (!k) { y = newPage('Portofolio'); if (!i) { kicker('Portofolio', M, y); y = para('Proyek pilihan.', M, y + 8, 150, 20, C.ink, 'bold') + 8; } }
-      const x = M + (k % 2) * (cw + 8), top = y + Math.floor(k / 2) * (cellH + 6);
-      if (p.img) doc.addImage(p.img, 'JPEG', x, top, cw, ih, undefined, 'FAST');
-      else {
-        fill(C.grey); doc.rect(x, top, cw, ih, 'F');
-        font(8); color(C.muted); doc.text('Foto: lacosindonesia.com/portfolio', x + cw / 2, top + ih / 2, { align: 'center', baseline: 'middle' });
+    /* 5. portofolio — lihat planPortfolio() */
+    const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+    const brandLogo = p => {
+      for (const slug of p.brand_slugs || []) {
+        const l = logos.find(l => l.img && (same(l.portfolio_slug, slug) || l.id === slug));
+        if (l) return l.img;
       }
-      if (p.kategori) kicker(p.kategori, x, top + ih + 4);
-      const yy = para(p.judul, x, top + ih + (p.kategori ? 9 : 4), cw, 11, C.ink, 'bold', 2);
-      if (p.deskripsi) para(p.deskripsi, x, yy + 1, cw, 8.5, [100, 100, 100], 'normal', 2);
+      return null;
+    };
+    const photo = (s, x, yy) => {
+      if (s.img) doc.addImage(s.img, 'JPEG', x, yy, s.w, s.h, undefined, 'FAST');
+      else { fill(C.grey); doc.rect(x, yy, s.w, s.h, 'F'); }
+    };
+    // judul (+ logo klien di kanan bila proyek tertaut ke brand) lalu deskripsi
+    function caption(p, x, yy, w, { title = 11, desc = 8.5, descLines = 2, logoH = 6 } = {}) {
+      const lg = brandLogo(p); let tw = w;
+      if (lg) {
+        const r = lg.w / lg.h, lw = Math.min(logoH * r, w * 0.3);
+        doc.addImage(lg.data, 'PNG', x + w - lw, yy, lw, lw / r, undefined, 'FAST');
+        tw = w - lw - 4;
+      }
+      const y2 = para(p.judul, x, yy, tw, title, C.ink, 'bold', 2);
+      if (p.deskripsi && descLines) para(p.deskripsi, x, y2 + 1, tw, desc, [100, 100, 100], 'normal', descLines);
+    }
+    blocks.forEach(b => {
+      if (b.pageStart) newPage('Portofolio');
+      y = b.y;
+      if (b.type === 'chapter') {
+        const no = String(b.no).padStart(2, '0');
+        font(44, 'bold'); color(C.line); doc.text(no, W - M, y - 3, { baseline: 'top', align: 'right' });
+        kicker((b.no === 1 ? 'Portofolio  ·  ' : '') + 'Bab ' + no, M, y);
+        font(22, 'bold'); color(C.ink); doc.text(clean(b.name), M, y + 6, { baseline: 'top' });
+        font(9); color(C.muted); doc.text(b.count + ' proyek', M, y + 18, { baseline: 'top' });
+        fill(C.accent); doc.rect(M, y + 26, 18, 1.2, 'F');
+      } else if (b.type === 'lead') {
+        photo(b.main, M, y);
+        let dx = M;
+        b.details.forEach(s => { photo(s, dx, y + b.main.h + GAP); dx += s.w + GAP; });
+        caption(b.p, M, y + b.main.h + GAP + LEAD.detH + 5, CW, { title: 15, desc: 9.5, descLines: 3, logoH: 10 });
+      } else if (b.type === 'feat') {
+        photo(b.main, M, y);
+        let dy = y;
+        b.details.forEach(s => { photo(s, M + b.main.w + GAP, dy); dy += s.h + GAP; });
+        caption(b.p, M, y + b.main.h + 5, CW, { title: 12, desc: 9, descLines: 2, logoH: 8 });
+      } else {
+        let x = M;
+        const cap = b.variant === 'trio' ? { title: 9.5, desc: 8, descLines: 1, logoH: 5 } : {};
+        b.items.forEach(({ p, s }) => { photo(s, x, y); caption(p, x, y + b.ih + 4, s.w, cap); x += s.w + GAP; });
+      }
     });
 
     /* 6. kontak */
@@ -276,29 +407,31 @@
         fetch(LACOS.API + '/public/brand-logos').then(r => r.ok ? r.json() : []).catch(() => []),
         ensureLibs(),
       ]);
-      const photo = p => (Array.isArray(p.foto_urls) && p.foto_urls.length ? p.foto_urls : [p.foto_url]).find(u => u && !LACOS.isVideo(u));
-      const projects = (Array.isArray(pf) ? pf : []).filter(photo).slice(0, MAX_PROJECTS)
-        .map(p => ({ judul: p.judul, kategori: p.kategori, deskripsi: p.deskripsi, url: photo(p) }));
-      const logos = (Array.isArray(bl) ? bl : []).filter(l => l && l.nama).map(l => ({ nama: l.nama, url: l.url }));
+      // maks. 4 foto per proyek: utama + 3 detail di halaman sorotan
+      const photosOf = p => (Array.isArray(p.foto_urls) && p.foto_urls.length ? p.foto_urls : [p.foto_url]).filter(u => u && !LACOS.isVideo(u)).slice(0, 4);
+      const projects = (Array.isArray(pf) ? pf : [])
+        .map(p => ({ judul: p.judul, kategori: p.kategori, deskripsi: p.deskripsi, brand_slugs: p.brand_slugs || [], photos: photosOf(p) }))
+        .filter(p => p.photos.length).slice(0, MAX_PROJECTS);
+      const logos = (Array.isArray(bl) ? bl : []).filter(l => l && l.nama).map(l => ({ id: l.id, nama: l.nama, url: l.url, portfolio_slug: l.portfolio_slug }));
 
-      const total = projects.length + logos.length + 1; let done = 0;
+      const blocks = planPortfolio(projects);
+      const heroSlot = projects.length ? slot(projects[0].photos[0], 210, 147) : null; // sampul: foto proyek terbaru
+      const slots = [...(heroSlot ? [heroSlot] : []), ...blocks.flatMap(blockSlots)];
+
+      const total = slots.length + logos.length + 1; let done = 0;
       const tick = () => onProgress(Math.round(++done / total * 100));
-      const cw = (210 - 36 - 8) / 2;
-      const [mark, projImgs, logoImgs] = await Promise.all([
+      // ~8 px per mm (≈200 dpi), dibatasi 1400 px
+      const [mark, , logoImgs] = await Promise.all([
         loadImage('/favicon.svg').then(img => containPng(img, 280, 296)).catch(() => null).finally(tick),
-        pool(projects, 4, p => loadImage(p.url).then(img => coverJpeg(img, cw / (cw * 3 / 4))), tick),
+        pool(slots, 4, s => loadImage(s.url).then(img => { s.img = coverJpeg(img, s.w / s.h, Math.min(1400, Math.round(s.w * 8))); }), tick),
         pool(logos, 4, l => l.url ? loadImage(l.url).then(img => containPng(img)) : null, tick),
       ]);
-      projects.forEach((p, i) => { p.img = projImgs[i]; });
       logos.forEach((l, i) => { l.img = logoImgs[i]; });
-      // sampul memakai proyek pertama berfoto dengan rasio lebih lebar
-      const coverSrc = projects.find(p => p.img);
-      const hero = coverSrc ? await loadImage(coverSrc.url).then(img => coverJpeg(img, 210 / 147, 1400)).catch(() => null) : null;
 
       let qr = null;
       try { qr = qrDataUrl(PROFILE.site); } catch { /* QR opsional */ }
-      const pages = build({ projects, logos, mark, qr, hero });
-      const missing = [...projImgs, ...logoImgs].filter(x => !x).length;
+      const pages = build({ projects, blocks, logos, mark, qr, hero: heroSlot && heroSlot.img });
+      const missing = slots.filter(s => !s.img).length + logoImgs.filter(x => !x).length;
       LACOS.track('compro_download', { projects: projects.length, logos: logos.length, pages, missing_images: missing });
       return { pages, missing };
     })().finally(() => { busy = null; });
