@@ -254,10 +254,14 @@
     gsap.to(el, { yPercent: -(parseFloat(el.dataset.parallax) || 12), ease: 'none', scrollTrigger: { trigger: el.parentElement, start: 'top top', end: 'bottom top', scrub: true } });
   });
 
-  /* ── marquee seret: initDraggableMarquee (duration 35, multiplier 35, sensitivity 0.01) ── */
-  $$('[data-marquee]').forEach(wrapper => {
+  /* ── marquee seret: initDraggableMarquee (duration 35, multiplier 35, sensitivity 0.01) ──
+     Otomatis untuk [data-marquee]; [data-marquee="manual"] menunggu halaman memanggil
+     LACOS.marquee(el) — dipakai bila isi daftar baru datang dari API. */
+  LACOS.marquee = wrapper => {
+    if (wrapper._marquee) return;
     const collection = $('.marquee__collection', wrapper), list = $('.marquee__list', wrapper);
     if (!collection || !list) return;
+    wrapper._marquee = true;
     const duration = parseFloat(wrapper.dataset.duration) || 35, multiplier = 35, sensitivity = 0.01;
     const listWidth = list.scrollWidth;
     if (!listWidth) return;
@@ -274,7 +278,8 @@
         gsap.killTweensOf(ts);
         gsap.timeline({ onUpdate: () => loop.timeScale(ts.value) }).to(ts, { value: v, duration: 0.1, overwrite: true }).to(ts, { value: v < 0 ? -1 : 1, duration: 1.0 });
       } });
-  });
+  };
+  $$('[data-marquee]:not([data-marquee="manual"])').forEach(LACOS.marquee);
 
   /* ── grid titik: initGlowingInteractiveDotsGrid (desktop saja, seperti referensi) ── */
   $$('[data-dots-stage]').forEach(stage => {

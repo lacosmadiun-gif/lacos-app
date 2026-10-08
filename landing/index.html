@@ -266,8 +266,11 @@
   /* hero */
   .hero { position: relative; height: 100svh; min-height: 640px; overflow: hidden; background: #0b0b0b; color: #fff; }
   @media (min-width: 900.02px) { .hero { height: 150vh; min-height: 1100px; } }
-  .hero-img { position: absolute; left: 0; top: 0; width: 100%; height: 118%; object-fit: cover; object-position: 50% 30%; will-change: transform; }
-  @media (min-width: 900.02px) { .hero-img { object-position: 50% 85%; } }
+  .hero-media { position: absolute; left: 0; top: 0; width: 100%; height: 118%; will-change: transform; }
+  .hero-media img, .hero-media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  @media (min-width: 900.02px) { .hero-media img { object-position: 50% 85%; } .hero-media video { object-position: 50% 50%; } }
+  .hero-media video { opacity: 0; transition: opacity .9s ease; }
+  .hero-media video.on { opacity: 1; }
   .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 62%, rgba(0,0,0,.55) 100%); pointer-events: none; }
   .hero .nav { z-index: 3; }
   .hero-top { position: absolute; left: 0; right: 0; bottom: 48px; z-index: 2; text-align: center; padding: 0 var(--m); }
@@ -404,7 +407,10 @@
 <!-- ───────── HERO ───────── -->
 <section class="hero" aria-label="Pembuka">
   <!-- TODO(foto): ganti dengan foto landscape resolusi tinggi (≥2400px) -->
-  <img class="hero-img" id="hero-img" data-parallax="12" src="https://media.lacosindonesia.com/portfolio/mixue-neon-flex-lacos-madiun-6234ab.jpg" alt="Logo neon flex menyala di malam hari, dikerjakan LACOS" fetchpriority="high">
+  <!-- Video & poster hero diatur dari CMS (Pengaturan situs → /public/site-settings); foto ini cadangannya -->
+  <div class="hero-media" id="hero-media" data-parallax="12">
+  <img class="hero-img" id="hero-img" src="https://media.lacosindonesia.com/portfolio/mixue-neon-flex-lacos-madiun-6234ab.jpg" alt="Logo neon flex menyala di malam hari, dikerjakan LACOS" fetchpriority="high">
+  </div>
   <!-- v2:nav -->
 <header class="nav">
   <a class="logo" href="/" aria-label="LACOS — beranda"><svg aria-hidden="true"><use href="#i-logo"/></svg><span>LACOS</span></a>
@@ -475,7 +481,7 @@
       </div>
     </div>
   </div>
-  <div class="marquee" id="marquee" data-marquee aria-label="Foto detail pengerjaan — seret untuk menggeser">
+  <div class="marquee" id="marquee" data-marquee="manual" aria-label="Foto detail pengerjaan — seret untuk menggeser">
     <div class="marquee__collection">
       <div class="marquee__list">
         <figure><img src="https://media.lacosindonesia.com/portfolio/huruf-timbul-papan-nama-neon-madiun-f3aec7.jpg" alt="Huruf timbul backlit dan neon flex Mixue" draggable="false"></figure>
@@ -545,7 +551,7 @@
 <!-- ───────── VIDEO ───────── -->
 <section class="video" aria-label="Video workshop">
   <!-- TODO(video): ganti dengan video workshop/pemasangan 16:9 -->
-  <video src="https://media.lacosindonesia.com/uploads/0516-1-1839e6.mp4" autoplay muted loop playsinline preload="metadata" poster="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg"></video>
+  <video id="section-video" src="https://media.lacosindonesia.com/uploads/0516-1-1839e6.mp4" autoplay muted loop playsinline preload="metadata" poster="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg"></video>
 </section>
 
 <!-- ───────── TENTANG ───────── -->
@@ -876,6 +882,51 @@
   document.getElementById('d-prev').addEventListener('click', () => show(cur - 1));
   document.getElementById('d-next').addEventListener('click', () => show(cur + 1));
   addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+  // Hero dari CMS (Pengaturan situs): video desktop/HP + poster. Foto di markup tetap tampil
+  // sampai video benar-benar berputar, lalu video memudar masuk — tidak ada layar hitam.
+  // Video baru dimuat setelah halaman selesai (file ±20–30 MB tidak boleh menghambat muat awal).
+  (function heroFromCms() {
+    const media = document.getElementById('hero-media'), img = document.getElementById('hero-img');
+    const sectionVid = document.getElementById('section-video');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fetch(LACOS.API + '/public/site-settings').then(r => (r.ok ? r.json() : {})).then(s => {
+      const src = (innerWidth <= 768 && s.hero_video_mobile_url) ? s.hero_video_mobile_url : (s.hero_video_url || '');
+      if (!src) { if (s.hero_poster_url) img.src = s.hero_poster_url; return; }
+      if (reduceMotion) return;
+      const start = () => {
+        const v = document.createElement('video');
+        v.muted = true; v.loop = true; v.playsInline = true;
+        v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+        v.src = src; media.appendChild(v);
+        v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+        v.play().catch(() => {});
+        // video di bagian bawah halaman jangan sama dengan yang sedang diputar di hero
+        if (sectionVid && sectionVid.getAttribute('src') === src) {
+          const alt = [s.hero_video_mobile_url, s.hero_video_url].find(u => u && u !== src);
+          if (alt) { sectionVid.src = alt; sectionVid.play().catch(() => {}); }
+        }
+      };
+      document.readyState === 'complete' ? start() : addEventListener('load', start, { once: true });
+    }).catch(() => {});
+  })();
+
+  // Slider foto: proyek terbaru dari Portfolio CMS (foto pertama tiap proyek, tanpa video & tanpa
+  // file hasil generator AI). Gagal/kurang dari 4 foto → daftar cadangan di markup yang dipakai.
+  (function workMarquee() {
+    const wrap = document.getElementById('marquee'), list = wrap.querySelector('.marquee__list');
+    const isAi = u => /chatgpt-image|image-gen/i.test(u || '');
+    fetch(LACOS.API + '/public/portfolio').then(r => r.json()).then(d => {
+      const items = Array.isArray(d) ? d : (d.data || d.items || []);
+      const picks = [];
+      for (const p of items) {
+        const photo = [p.foto_url, ...(p.foto_urls || [])].find(u => u && !LACOS.isVideo(u) && !isAi(u));
+        if (photo) picks.push({ src: photo, alt: p.judul || p.title || 'Proyek LACOS' });
+        if (picks.length >= 10) break;
+      }
+      if (picks.length >= 4) list.innerHTML = picks.map(x => `<figure><img src="${esc(x.src)}" alt="${esc(x.alt)}" draggable="false" loading="lazy" decoding="async"></figure>`).join('');
+    }).catch(() => {}).finally(() => { LACOS.marquee && LACOS.marquee(wrap); });
+  })();
 
   // Artikel terbaru — markup & kelas sama dengan injectHomeMediaCards di functions/[[catchall]].js
   const feat = document.getElementById('home-media-featured');
