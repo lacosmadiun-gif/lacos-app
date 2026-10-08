@@ -590,12 +590,15 @@ test('ERP status flows back: confirmed -> deal, cancelled -> lost (with audit, n
   });
   await handler(request('/crm/opportunities'),{},'',user());
   const stageWrites=writes.filter(w=>/crm_opportunities\?id=eq\.o\d&stage=eq\./.test(w.path));
-  assert.equal(stageWrites.length,2,'only o1 and o2 change');
+  assert.equal(stageWrites.length,3,'o1, o2 and o3 change; o4 is already a deal');
   assert.equal(JSON.parse(stageWrites.find(w=>w.path.includes('o1')).options.body).stage,'deal');
   const lost=JSON.parse(stageWrites.find(w=>w.path.includes('o2')).options.body);
   assert.equal(lost.stage,'lost'); assert.equal(lost.lost_reason,'Order dibatalkan di ERP');
+  const nego=stageWrites.find(w=>w.path.includes('o3'));
+  assert.match(nego.path,/stage=eq\.quote$/,'only moves forward from quote');
+  assert.equal(JSON.parse(nego.options.body).stage,'negotiation');
   const audits=writes.filter(w=>w.path==='/crm_audit').map(w=>JSON.parse(w.options.body));
-  assert.deepEqual(audits.map(a=>[a.action,a.actor_id]),[['deal_from_erp',null],['lost_from_erp',null]]);
+  assert.deepEqual(audits.map(a=>[a.action,a.actor_id]),[['opportunity_stage_changed',null],['deal_from_erp',null],['lost_from_erp',null]]);
 });
 
 test('erp-order detail returns ERP totals, items and SPH versions',async()=>{
@@ -777,4 +780,62 @@ test('phone import: per-row results, limit, same number twice in one file',async
   assert.equal(r.body.saved,1); assert.equal(r.body.failed,2);
   assert.match(r.body.results[1].error,/baris lain/);
   assert.match(r.body.results[2].error,/tidak valid/);
+});
+
+// ── Impor penawaran ERP ke Pipeline ──────────────────────────────────────────
+const CU={ ok:'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e1e1', nophone:'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e2e2', amb:'e3e3e3e3-e3e3-4e3e-8e3e-e3e3e3e3e3e3', amb2:'e4e4e4e4-e4e4-4e4e-8e4e-e4e4e4e4e4e4', snap:'e5e5e5e5-e5e5-4e5e-8e5e-e5e5e5e5e5e5' };
+function importRoute({ linked=[], inserted=true, snapPhoneSaved={ v:false } }={}){
+  return (path,options={})=>{
+    const m=options.method||'GET';
+    if(path.startsWith('/orders?status=in.')) return [
+      {id:'q1',nomor_order:'INV-Q1',status:'draft',customer_id:CU.ok,customer_nama:'Kopi Senja',created_at:'2026-09-01T00:00:00Z',updated_at:'2026-09-02T00:00:00Z',assigned_user_id:ADMIN_ID,diskon:0},
+      {id:'q2',nomor_order:'INV-Q2',status:'negotiation',customer_id:CU.nophone,customer_nama:'Tanpa Nomor',created_at:'2026-09-03T00:00:00Z',diskon:0},
+      {id:'q3',nomor_order:'INV-Q3',status:'draft',customer_id:CU.ok,customer_nama:'Kopi Senja',created_at:'2026-09-04T00:00:00Z',diskon:0},
+      {id:'q4',nomor_order:'INV-Q4',status:'draft',customer_id:null,customer_nama:null,created_at:'2026-09-05T00:00:00Z',diskon:0},
+      {id:'q5',nomor_order:'INV-Q5',status:'draft',customer_id:CU.amb,customer_nama:'Dobel A',created_at:'2026-09-06T00:00:00Z',diskon:0},
+      {id:'q6',nomor_order:'INV-Q6',status:'negotiation',customer_id:CU.snap,customer_nama:'Snapshot',customer_telp:'0813-5555-6666',created_at:'2026-09-07T00:00:00Z',diskon:10},
+    ];
+    if(path.startsWith('/crm_opportunities?order_id=in.')) return linked.map(order_id=>({order_id}));
+    if(path.startsWith('/customers?id=eq.')&&m==='GET') return path.includes(CU.snap)?[{id:CU.snap,nama:'Snapshot',telepon:snapPhoneSaved.v?'6281355556666':null}]:[];
+    if(path.startsWith('/customers?id=eq.')&&m==='PATCH'){ snapPhoneSaved.v=true; return [{id:CU.snap,nama:'Snapshot',telepon:'6281355556666'}]; }
+    if(path.startsWith('/customers?')) return [
+      {id:CU.ok,nama:'Kopi Senja',telepon:'081211110000'},{id:CU.nophone,nama:'Tanpa Nomor',telepon:null},
+      {id:CU.amb,nama:'Dobel A',telepon:'081222220000'},{id:CU.amb2,nama:'Dobel B',telepon:'081222220000'},
+      {id:CU.snap,nama:'Snapshot',telepon:snapPhoneSaved.v?'6281355556666':null},
+    ];
+    if(path.startsWith('/leads?')) return [{id:LEAD_ID,nama:'Kopi Senja',whatsapp:'081211110000',status:'contacted'}];
+    if(path.startsWith('/order_items?')&&path.includes('select=order_id,qty')) return [{order_id:'q1',qty:2,harga_satuan:500000},{order_id:'q6',qty:1,harga_satuan:1000000}];
+    if(path.startsWith('/order_items?')) return [{order_id:'q1',nama:'Neon box 2 sisi'},{order_id:'q1',nama:'Pasang'}];
+    if(path.startsWith('/order_payments?')) return [];
+    if(path==='/crm_opportunities?on_conflict=order_id') return inserted?[{id:`opp-${JSON.parse(options.body).order_id}`}]:[];
+    return [];
+  };
+}
+
+test('ERP quotes become Pipeline cards: phone required, ambiguous skipped, age kept, no duplicates',async()=>{
+  const {handler,writes}=setup(importRoute({ linked:['q3'] }));
+  const r=await handler(request('/crm/erp-quotes/pending'),{},'',user());
+  assert.equal(r.status,200);
+  const inserts=writes.filter(w=>w.path==='/crm_opportunities?on_conflict=order_id');
+  assert.deepEqual(inserts.map(w=>JSON.parse(w.options.body).order_id),['q1','q6'],'q3 already linked, q2/q4/q5 skipped');
+  assert.ok(inserts.every(w=>/ignore-duplicates/.test(w.options.headers.Prefer)));
+  const q1=JSON.parse(inserts[0].options.body);
+  assert.equal(q1.stage,'quote'); assert.equal(q1.phone_norm,'6281211110000'); assert.equal(q1.owner_id,ADMIN_ID);
+  assert.equal(q1.title,'Kopi Senja · Neon box 2 sisi'); assert.equal(q1.amount_estimate,1000000); assert.equal(q1.lead_id,LEAD_ID);
+  assert.equal(q1.created_at,'2026-09-01T00:00:00Z'); assert.equal(q1.updated_at,'2026-09-02T00:00:00Z');
+  const q6=JSON.parse(inserts[1].options.body);
+  assert.equal(q6.stage,'negotiation'); assert.equal(q6.phone_norm,'6281355556666'); assert.equal(q6.amount_estimate,900000);
+  assert.ok(writes.some(w=>w.path===`/customers?id=eq.${CU.snap}`),'snapshot number filled the blank customer master first');
+  assert.deepEqual(r.body.items.map(i=>[i.order_id,i.reason]),[['q2','no_phone'],['q4','no_customer'],['q5','ambiguous']]);
+  const audits=writes.filter(w=>w.path==='/crm_audit').map(w=>JSON.parse(w.options.body));
+  assert.equal(audits.filter(a=>a.action==='imported_from_erp').length,2);
+  assert.ok(audits.every(a=>a.actor_id===null),'system actions have no actor');
+});
+
+test('ERP quote import only reads open quotes and stays quiet when the row already exists',async()=>{
+  const seen=[];
+  const {handler,writes}=setup((path,o)=>{ seen.push(path); return importRoute({ inserted:false })(path,o); });
+  await handler(request('/crm/opportunities'),{},'',user());
+  assert.ok(seen.some(p=>p.startsWith('/orders?status=in.(draft,negotiation)&')),'confirmed orders are never imported');
+  assert.equal(writes.filter(w=>w.path==='/crm_audit'&&JSON.parse(w.options.body).action==='imported_from_erp').length,0,'ignored duplicate is not audited');
 });
