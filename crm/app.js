@@ -34,13 +34,90 @@
   const topbar=document.querySelector('.topbar');
   const syncTopbar=()=>document.documentElement.style.setProperty('--crm-topbar-h',`${topbar.offsetHeight}px`);
   if(window.ResizeObserver) new ResizeObserver(syncTopbar).observe(topbar); else syncTopbar();
+  // ── Riwayat & tombol kembali (Android) ───────────────────────────────────
+  // Di Android, gestur geser-kembali = history.back(). Dulu pindah halaman
+  // memakai replaceState, jadi hampir tidak ada entri history dan sekali geser
+  // langsung keluar dari CRM. Sekarang tiap hal yang menumpuk punya satu entri:
+  // halaman selain Inbox, profil kontak, chat & info kontak saat layar penuh,
+  // laci menu, panel notifikasi, dialog. Kembali menutup yang paling atas.
+  // Inbox = dasar (depth 0): dari halaman lain kembali ke Inbox, dari Inbox
+  // keluar — pola navigasi bawah aplikasi Android.
+  //
+  // history.state = {crm:1, depth, page, contact}. Lapisan yang ditutup dari UI
+  // (×, Batal, latar, tombol ←) ikut membuang entrinya lewat history.go(-n),
+  // supaya gestur berikutnya tidak "mati". popstate hasil history.go() itu
+  // diabaikan, dan pushState yang terjadi sebelum traversal selesai ditunda —
+  // kalau tidak, traversal yang masih antre ikut membuang entri baru tersebut.
+  const nav={ layers:[], skip:0, queue:[] };
+  // Inbox dengan chat terbuka = #inbox?c=<id>: tautan & muat ulang membuka chat itu lagi.
+  const hashFor=(page)=>page==='contact'?`#${state.contactFrom||'contacts'}`:page==='inbox' && state.chat?`#inbox?c=${state.chat.id}`:`#${page}`;
+  function historyWrite(fn) { if(nav.skip) nav.queue.push(fn); else fn(); }
+  const hasLayer=(id)=>nav.layers.some(l=>l.id===id);
+  // close = menutup tampilan saja, TANPA menyentuh history.
+  function pushLayer(id,close,{page=state.page,contact,url=hashFor(page)}={}) {
+    nav.layers.push({ id, close, below:{ page:state.page, contact:state.contactKey, scroll:window.scrollY } });
+    const entry={ crm:1, depth:nav.layers.length, page, contact:contact ?? (page==='contact'?state.contactKey:null) };
+    historyWrite(()=>history.pushState(entry,'',url));
+  }
+  // Ganti URL entri sekarang tanpa menambah entri (chat dibuka/ditutup di desktop).
+  function setHash(url) { historyWrite(()=>{ if(location.hash!==url) history.replaceState(history.state,'',url); }); }
+  function closeAbove(depth) { nav.layers.splice(depth).reverse().forEach(l=>l.close()); }
+  // Halaman di bawah lapisan yang ditutup: muat ulang kalau berbeda, lalu
+  // kembalikan posisi gulir seperti sebelum lapisan dibuka.
+  function restore(below) {
+    if(!below?.page) return;
+    const scroll=()=>{ if(below.scroll) window.scrollTo(0,below.scroll); };
+    if(below.page==='contact') {
+      if(below.contact && (state.page!=='contact' || state.contactKey!==below.contact)) { state.contactKey=below.contact; action(()=>loadPage('contact').then(scroll)); }
+      return;
+    }
+    if(below.page!==state.page) action(()=>loadPage(below.page).then(scroll));
+  }
+  // Tutup lapisan `id` (dan yang di atasnya) dari UI, lalu buang entrinya.
+  // false = lapisan itu tidak terdaftar (mis. chat di desktop): tutup biasa.
+  function dismiss(id) {
+    let i=-1; for(let k=nav.layers.length-1;k>=0;k--) if(nav.layers[k].id===id) { i=k; break; }
+    if(i<0) return false;
+    const {below}=nav.layers[i], n=nav.layers.length-i;
+    closeAbove(i); nav.skip++; history.go(-n); restore(below);
+    return true;
+  }
+  window.addEventListener('popstate',e=>{
+    if(nav.skip) { if(--nav.skip===0) nav.queue.splice(0).forEach(fn=>fn()); return; }
+    const target=e.state?.crm ? e.state.depth : 0;
+    // Maju (forward) tidak didukung: lapisan yang sudah ditutup tidak bisa dibuka lagi.
+    if(target>nav.layers.length) { nav.skip++; history.go(nav.layers.length-target); return; }
+    const below=nav.layers[target]?.below;
+    closeAbove(target);
+    restore(e.state?.crm ? { page:e.state.page, contact:e.state.contact, scroll:below?.scroll } : { page:'inbox' });
+  });
+  // Pindah lewat menu/notifikasi: kosongkan tumpukan, lalu halaman tujuan di
+  // atas Inbox — kembali selalu ke Inbox, bukan menyusuri semua halaman.
+  async function goPage(page) {
+    // Entri 'stale' (dari sebelum muat ulang) milik dokumen lama: melompat ke
+    // sana memuat ulang halaman penuh dan tujuan ini hilang — biarkan di bawah.
+    const keep=nav.layers.filter(l=>l.id==='stale').length, n=nav.layers.length-keep;
+    if(n) { closeAbove(keep); nav.skip++; history.go(-n); }
+    if(page!=='inbox') pushLayer('page',()=>{},{page});
+    await loadPage(page);
+  }
+  // Masuk dari isi halaman (tombol/tautan): di atas halaman sekarang, kembali ke sini.
+  async function openPage(page) {
+    if(page!==state.page) pushLayer('page',()=>{},{page});
+    await loadPage(page);
+  }
+
   // Ponsel: menu samping jadi laci yang dibuka dari tombol di topbar. Desktop: selalu tampil.
-  function setNav(open) {
-    if(document.body.classList.contains('nav-open')===open) return;
+  function showNav(open) {
     document.body.classList.toggle('nav-open',open);
     $('nav-toggle').setAttribute('aria-expanded',String(open));
     $('nav-backdrop').hidden=!open;
     if(open) ($('sidebar').querySelector('.nav-item.active')||$('sidebar').querySelector('.nav-item')).focus();
+  }
+  function setNav(open) {
+    if(document.body.classList.contains('nav-open')===open) return;
+    if(open) { showNav(true); pushLayer('drawer',()=>showNav(false)); }
+    else if(!dismiss('drawer')) showNav(false);
   }
   $('nav-toggle').addEventListener('click',()=>setNav(true));
   $('nav-close').addEventListener('click',()=>{ setNav(false); $('nav-toggle').focus(); });
@@ -79,11 +156,16 @@
   function allowed(perm) { return state.user?.permissions?.includes('all') || state.user?.permissions?.includes(perm); }
   const channelReady = () => Boolean(state.health?.channel) && state.health.channel !== 'disconnected';
   const contactName = (phone) => state.contacts.find(x=>x.phone_norm===phone)?.name;
-  function closeDialog() { $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
+  function rawCloseDialog() { if($('dialog').open) $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
+  function closeDialog() { if(!dismiss('dialog')) rawCloseDialog(); }
   $('dialog-close').addEventListener('click',closeDialog);
+  // Ditutup browser sendiri: Escape, atau gestur kembali Android lewat
+  // CloseWatcher (tanpa menyentuh history) — entrinya dibuang di sini. Kalau
+  // dialog baru sudah terbuka lagi saat event ini tiba, abaikan.
+  $('dialog').addEventListener('close',()=>{ if(!$('dialog').open && hasLayer('dialog')) dismiss('dialog'); });
   // The shell is <form method="dialog">: Enter in a lone input would close it without saving.
   $('dialog').querySelector('form').addEventListener('submit',e=>e.preventDefault());
-  function dialog(title,body,actions=[]) { $('dialog').querySelector('.dialog-shell').classList.remove('wide'); $('dialog-title').textContent=title; $('dialog-body').replaceChildren(body); $('dialog-actions').replaceChildren(...actions); $('dialog').showModal(); }
+  function dialog(title,body,actions=[]) { $('dialog').querySelector('.dialog-shell').classList.remove('wide'); $('dialog-title').textContent=title; $('dialog-body').replaceChildren(body); $('dialog-actions').replaceChildren(...actions); if(!$('dialog').open) { $('dialog').showModal(); pushLayer('dialog',rawCloseDialog); } }
   function field(label,type='text',value='',options=null) {
     const wrap=ce('label','field'); wrap.append(ce('span','',label)); let input;
     if(type==='textarea') { input=ce('textarea'); input.value=value; }
@@ -100,8 +182,6 @@
     state.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
     document.querySelectorAll('.nav-item[data-page]').forEach(el=>{ const on=el.dataset.page===(page==='contact'?'contacts':page); el.classList.toggle('active',on); if(on) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
     $('page-title').textContent=names[page]; $('breadcrumb').textContent=page==='contact'?'KONTAK / PROFIL':names[page].toUpperCase();
-    const hash=page==='inbox' && state.chat?`#inbox?c=${state.chat.id}`:`#${page}`;
-    if(page!=='contact' && location.hash!==hash) history.replaceState(history.state,'',hash);
     window.scrollTo(0,0);
     if(page==='inbox') loading($('conversation-list'));
     if(page==='pipeline') loading($('pipeline-board'));
@@ -115,7 +195,7 @@
     if(page==='tasks') { loading($('task-list')); await loadTasks(); }
     if(page==='reports') await loadReports();
   }
-  document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>{ setNav(false); action(()=>loadPage(b.dataset.page)); }));
+  document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>action(()=>goPage(b.dataset.page))));
 
   // ── Inbox: tata letak dan interaksi WhatsApp, warna dari token ERP ─────────
   const ICONS = {
@@ -245,7 +325,9 @@
       top.append(ce('strong','wa-row-name',name),ce('time','wa-row-time',listTime(lastActivity(c))));
       const preview=ce('span','wa-preview');
       if(c.last_direction==='outbound'){ const t=ticks(c.last_status); if(t) preview.append(t); }
-      preview.append(ce('span','',c.last_body ?? (c.last_kind==='media'?'📎 Media':c.last_kind?'Pesan':c.phone_norm)));
+      // Ikon Lucide, bukan emoji (aturan design system).
+      if(c.last_body==null && c.last_kind==='media') preview.append(icon('clip',14));
+      preview.append(ce('span','',c.last_body ?? (c.last_kind==='media'?'Media':c.last_kind?'Pesan':c.phone_norm)));
       bottom.append(preview);
       if(c.status==='closed') bottom.append(ce('span','wa-pill','Selesai'));
       if(sla) bottom.append(sla); else if(st.snoozed) bottom.append(ce('span','wa-pill','Ditunda')); else if(st.waitingCustomer) bottom.append(ce('span','wa-pill','Menunggu pelanggan'));
@@ -270,9 +352,13 @@
     $('wa').classList.toggle('chat-open',open);
     document.body.classList.toggle('wa-fullscreen',open && narrow());
   }
-  function closeChat() {
+  // Chat yang jadi lapisan (ponsel) ditutup lewat closeChatLayer: URL-nya ikut
+  // entri history di bawahnya, jadi jangan disentuh — saat popstate entri itu
+  // bisa saja halaman lain (chat dibuka dari Tugas).
+  const closeChatLayer=()=>closeChat(false);
+  function closeChat(syncUrl=true) {
     state.chat=null; state.selectedConversation=null; state.infoOpen=false; setChatOpen(false); renderInfo();
-    if(state.page==='inbox' && location.hash!=='#inbox') history.replaceState(history.state,'','#inbox');
+    if(syncUrl && state.page==='inbox') setHash('#inbox');
     const pane=$('conversation-detail'); pane.replaceChildren(chatPlaceholder()); renderInbox();
   }
   function chatPlaceholder() {
@@ -298,8 +384,8 @@
     state.chat={ id, data, contact, msgs:new Map(), notes:new Map(), hasMore:Boolean(data.has_more), cursor:data.before||null, composerMode:same?state.chat.composerMode:(channelReady()?'reply':'note'), draft:same?state.chat.draft:'' };
     absorb(state.chat,data);
     state.selectedConversation=id;
-    if(first && narrow() && !history.state?.crmChat) history.pushState({crmChat:id},'');
-    if(location.hash!==`#inbox?c=${id}`) history.replaceState(history.state,'',`#inbox?c=${id}`);
+    if(first && narrow() && !hasLayer('chat')) pushLayer('chat',closeChatLayer,{page:'inbox'});
+    else setHash(hashFor('inbox'));
     setChatOpen(true); renderChat(); renderInfo(); markRead(id);
   }
   async function loadOlder(btn) {
@@ -314,6 +400,12 @@
       thread.replaceChildren(threadItems(threadView(chat))); thread.scrollTop=thread.scrollHeight-fromBottom;
     } finally { btn.textContent='Muat pesan lebih lama'; }
   }
+  // Buka chat dari halaman lain (Tugas, profil kontak). Di ponsel chat layar
+  // penuh jadi satu lapisan di atas halaman asal: sekali kembali, pulang ke sana.
+  async function openChatFrom(id) {
+    if(state.page!=='inbox') pushLayer(narrow()?'chat':'page',narrow()?closeChatLayer:()=>{},{page:'inbox',url:`#inbox?c=${id}`});
+    await loadPage('inbox'); await openConversation(id);
+  }
   function markRead(id) {
     const c=state.conversations.find(x=>x.id===id);
     if(c) c.unread=0; renderInbox();
@@ -323,7 +415,7 @@
   function renderChat() {
     const {id,data}=state.chat, conv=data.conversation, pane=$('conversation-detail');
     const head=ce('header','wa-chat-head');
-    head.append(iconButton('back','Kembali ke daftar chat',()=>history.state?.crmChat?history.back():closeChat(),'wa-back'));
+    head.append(iconButton('back','Kembali ke daftar chat',()=>{ if(!dismiss('chat')) closeChat(); },'wa-back'));
     const who=ce('button','wa-chat-who'); who.type='button'; who.title='Info kontak';
     const text=ce('span','wa-chat-who-text'); const owner=state.users.find(u=>u.id===conv.assignee_id)?.nama;
     text.append(ce('strong','',chatTitle()),ce('small','',[conv.phone_norm,conversationStatuses[conv.status]||conv.status,owner?`PJ: ${owner}`:null].filter(Boolean).join(' · ')));
@@ -352,7 +444,8 @@
       const m=item.m, out=m.direction==='outbound';
       const grouped=prev && prev.direction===m.direction; // prev resets on a new day or a note
       const wrap=ce('div',`wa-msg ${out?'out':'in'}${grouped?'':' tail'}`);
-      const bubble=ce('div','wa-bubble'); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'📎 Media':'Pesan'));
+      const bubble=ce('div','wa-bubble'); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
+      if(m.body==null && m.kind==='media') { const media=ce('span','wa-media'); media.append(icon('clip',14),ce('span','','Media')); body.append(media); }
       body.append(ce('span',`wa-spacer${out?' out':''}`));
       const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status); if(t) meta.append(t); }
       bubble.append(body,meta); wrap.append(bubble); frag.append(wrap); prev=m;
@@ -559,7 +652,15 @@
   }
   function stopInboxPoll() { clearInterval(inboxPoll); inboxPoll=null; }
 
-  function toggleInfo(force) { state.infoOpen=force ?? !state.infoOpen; renderInfo(); $('conversation-detail').querySelector('.wa-chat-head .wa-icon-btn:last-child')?.classList.toggle('active',state.infoOpen); }
+  function setInfo(open) { state.infoOpen=open; renderInfo(); $('conversation-detail').querySelector('.wa-chat-head .wa-icon-btn:last-child')?.classList.toggle('active',open); }
+  // Di bawah 1280px info kontak menutupi chat (layar penuh) → lapisan sendiri.
+  const infoCovers=()=>!window.matchMedia?.('(min-width:1280px)').matches;
+  function toggleInfo(force) {
+    const open=force ?? !state.infoOpen;
+    if(open===state.infoOpen) return;
+    if(open) { setInfo(true); if(infoCovers()) pushLayer('info',()=>setInfo(false)); }
+    else if(!dismiss('info')) setInfo(false);
+  }
   function infoSection(title,...children) { const s=ce('section','wa-info-section'); s.append(ce('h4','',title),...children); return s; }
   function renderInfo() {
     const panel=$('conversation-info');
@@ -657,10 +758,9 @@
     const data=await api(`/crm/conversations/${chat.id}`); if(state.chat!==chat) return;
     absorb(chat,data); chat.data=data; renderChat(); renderInfo();
   }
-  window.addEventListener('popstate',()=>{ if(state.chat && !history.state?.crmChat) closeChat(); });
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape' || state.page!=='inbox' || $('dialog').open || !$('notif-panel').hidden) return;
-    if(state.infoOpen) toggleInfo(false); else if(state.chat) (history.state?.crmChat?history.back():closeChat());
+    if(state.infoOpen) toggleInfo(false); else if(state.chat && !dismiss('chat')) closeChat();
   });
   window.matchMedia?.('(max-width:759.98px)').addEventListener?.('change',()=>setChatOpen(Boolean(state.chat)));
   function labelDialog(id,current) { const f=field('Label, pisahkan dengan koma','text',current.join(', '));const box=ce('div');box.append(f.wrap);dialog('Label percakapan',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/conversations/${id}`,{labels:f.input.value.split(',').map(x=>x.trim()).filter(Boolean)});closeDialog();await refreshAfterEdit();notice('Label diperbarui');}),'primary')]); }
@@ -694,8 +794,8 @@
     const by=data.items.reduce((m,i)=>(m[i.reason]=(m[i.reason]||0)+1,m),{});
     const text=ce('p','',`${data.count} penawaran ERP belum masuk Pipeline: ${Object.entries(by).map(([r,n])=>`${n} ${pendingReasons[r]||r}`).join(', ')}.`);
     box.replaceChildren(text);
-    if(by.no_phone) box.append(button('Lengkapi nomor WA',()=>action(()=>routeTo('contacts',{filter:'invalid'}))));
-    else if(by.ambiguous) box.append(button('Tinjau kontak',()=>action(()=>routeTo('contacts',{filter:'review'}))));
+    if(by.no_phone) box.append(button('Lengkapi nomor WA',()=>action(()=>routeTo('contacts',{filter:'invalid'},{drill:true}))));
+    else if(by.ambiguous) box.append(button('Tinjau kontak',()=>action(()=>routeTo('contacts',{filter:'review'},{drill:true}))));
     box.hidden=false;
   }
   const QUIET_DAYS=7;
@@ -780,7 +880,7 @@
         if(o.expected_close_date && !['deal','lost'].includes(stage)) chips.append(ce('span',`due-chip ${o.expected_close_date<today()?'overdue':''}`.trim(),`Target ${new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short'}).format(new Date(`${o.expected_close_date}T00:00:00`))}`));
         if(stage==='lost' && o.lost_reason) chips.append(ce('span','due-chip',o.lost_reason));
         const next=opportunityTask(o);
-        if(next) { const d=dueInfo(next); chips.append(ce('span',`due-chip ${d.cls}`,`⏰ ${d.label}`)); }
+        if(next) { const d=dueInfo(next); const chip=ce('span',`due-chip ${d.cls}`); chip.append(icon('clock',12),ce('span','',d.label)); chips.append(chip); }
         else if(isQuiet(o)) { const q=ce('span','due-chip overdue',`Diam ${idleDays(o)} hari`); q.title='Hari sejak perubahan terakhir, tanpa follow-up terbuka'; chips.append(q); }
         if(chips.childElementCount) card.append(chips);
         card.append(ce('small','',`${o.owner?.nama?`Owner: ${o.owner.nama} · `:''}Diperbarui ${fmtDate(o.updated_at)}`));
@@ -941,7 +1041,7 @@
   const entityLabel={ crm_conversation:'Chat', crm_opportunity:'Peluang', crm_lead:'Lead', crm_customer:'Pelanggan' };
   function taskTarget(t) { return t.entity?.phone_norm ? contactName(t.entity.phone_norm) || t.entity.name || t.entity.phone_norm : t.entity?.name || 'Kontak'; }
   async function openTaskEntity(t) {
-    if(t.entity_type==='crm_conversation') { await loadPage('inbox'); return openConversation(t.entity_id); }
+    if(t.entity_type==='crm_conversation') return openChatFrom(t.entity_id);
     if(t.entity_type==='crm_opportunity') { const opps=await api('/crm/opportunities'); const o=opps.find(x=>x.id===t.entity_id); if(o) return opportunityDetail(o); throw new Error('Peluang tidak ditemukan'); }
     if(t.entity?.phone_norm) return openContactPage(t.entity.phone_norm);
     return openContactPage(`${t.entity_type==='crm_lead'?'lead':'customer'}-${t.entity_id}`);
@@ -1301,23 +1401,26 @@
     if(!state.notifs.length) list.append(ce('p','muted notif-empty','Belum ada notifikasi. Chat baru, peringatan SLA, pengingat follow-up, dan lead baru muncul di sini.'));
     state.notifs.slice(0,30).forEach(n=>{
       const b=ce('button',`notif-item${n.read?'':' unread'}`); b.type='button'; b.append(ce('strong','',n.title),ce('span','',n.body),ce('small','',fmtDate(n.created_at)));
-      b.addEventListener('click',()=>action(async()=>{ closeNotifs(); if(!n.read) post(`/notifications/${n.id}/read`).then(loadNotifs).catch(()=>{}); const [page,params]=notifRoute(n); await routeTo(page,params); }));
+      // Tidak memanggil closeNotifs(): goPage() mengosongkan tumpukan, panel ikut tertutup.
+      b.addEventListener('click',()=>action(async()=>{ if(!n.read) post(`/notifications/${n.id}/read`).then(loadNotifs).catch(()=>{}); const [page,params]=notifRoute(n); await routeTo(page,params); }));
       list.append(b);
     });
     $('notif-panel').replaceChildren(head,list);
   }
-  function openNotifs() { renderNotifs(); $('notif-panel').hidden=false; $('notif-btn').setAttribute('aria-expanded','true'); loadNotifs(); }
-  function closeNotifs() { $('notif-panel').hidden=true; $('notif-btn').setAttribute('aria-expanded','false'); }
+  function showNotifs(open) { $('notif-panel').hidden=!open; $('notif-btn').setAttribute('aria-expanded',String(open)); }
+  function openNotifs() { renderNotifs(); showNotifs(true); pushLayer('notif',()=>showNotifs(false)); loadNotifs(); }
+  function closeNotifs() { if(!dismiss('notif')) showNotifs(false); }
   $('notif-btn').addEventListener('click',e=>{ e.stopPropagation(); if($('notif-panel').hidden) openNotifs(); else closeNotifs(); });
   document.addEventListener('click',e=>{ if(!$('notif-panel').hidden && !$('notif-panel').contains(e.target)) closeNotifs(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('notif-panel').hidden) { closeNotifs(); $('notif-btn').focus(); } });
   let notifPoll=null;
   function startNotifPoll() { if(notifPoll) return; loadNotifs(); notifPoll=setInterval(()=>{ if(document.visibilityState==='visible') loadNotifs(); },60000); }
   // Hash = halaman (#tasks, #contacts?filter=new, #inbox?c=<id chat>). Dipakai tautan notifikasi, push & refresh.
+  // drill: dari isi halaman (kembali ke halaman ini), bukan dari menu/notifikasi.
   const isUuid=(v)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||''));
-  async function routeTo(page,params={}) {
+  async function routeTo(page,params={},{drill=false}={}) {
     if(page==='contacts' && params?.filter && contactFilters[params.filter]) state.contactFilter=params.filter;
-    await loadPage(page);
+    await (drill?openPage(page):goPage(page));
     if(page==='inbox' && isUuid(params?.c)) await openConversation(params.c);
   }
   function routeFromHash(hash) { const [page,query]=String(hash||'').replace(/^#/,'').split('?'); return names[page] && page!=='contact' ? [page,Object.fromEntries(new URLSearchParams(query||''))] : null; }
@@ -1614,6 +1717,7 @@
   // ── Profil kontak: semua yang diketahui CRM & ERP tentang satu nomor ──────
   async function openContactPage(key) {
     if(state.page!=='contact') state.contactFrom=state.page;
+    pushLayer('contact',()=>{},{page:'contact',contact:key});
     state.contactKey=key; await loadPage('contact');
   }
   const stageBadge={ prospect:'neutral',quote:'neutral',negotiation:'disconnected',deal:'ok',lost:'neutral' };
@@ -1667,7 +1771,7 @@
   }
   async function renderContactPage() {
     const key=state.contactKey, root=$('contact-page');
-    const back=button(`← ${names[state.contactFrom]||'Kontak'}`,()=>action(()=>loadPage(state.contactFrom||'contacts'))); back.classList.add('profile-back');
+    const back=button(`← ${names[state.contactFrom]||'Kontak'}`,()=>{ if(!dismiss('contact')) action(()=>loadPage(state.contactFrom||'contacts')); }); back.classList.add('profile-back');
     let c;
     const [contactResult,opps,convs,users]=await Promise.all([
       api(`/crm/contacts/${encodeURIComponent(key)}`).then(v=>({v}),e=>({e})),
@@ -1704,7 +1808,7 @@
     if(c.leads.length) badges.append(ce('span','badge neutral','Lead'));
     heroText.append(badges);
     const actions=ce('div','button-group profile-actions');
-    if(conv) actions.append(button('Buka chat',()=>action(async()=>{ await loadPage('inbox'); await openConversation(conv.id); }),'primary'));
+    if(conv) actions.append(button('Buka chat',()=>action(()=>openChatFrom(conv.id)),'primary'));
     if(c.phone_norm && !c.ambiguous && allowed('crm:pipeline_manage')) actions.append(button('Buat peluang',()=>opportunityDialog({phone:c.phone_norm})));
     if(c.phone_norm && c.marketing_consent==='opted_in' && allowed('crm:inbox_manage')) actions.append(button('Catat opt-out',()=>action(async()=>{ await post('/crm/consents/opt-out',{phone:c.phone_norm,reason:'Permintaan pelanggan dicatat CS'}); notice('Opt-out tercatat'); await renderContactPage(); }),'danger'));
     hero.append(avatar(c.name,c.phone_norm||key,'xl'),heroText,actions);
@@ -1801,12 +1905,32 @@
       $('new-lead').hidden=!canWork(); $('import-contacts').hidden=!canWork(); $('new-task').hidden=!canWork();
       loadOpenTasks(); startNotifPoll(); updatePushToggle().catch(()=>{});
       const fromHash=routeFromHash(location.hash);
-      if(fromHash) { state.page=fromHash[0]; if(fromHash[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter; }
+      if(fromHash?.[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter;
+      const start=fromHash?fromHash[0]:'inbox';
       $('new-template').hidden=!allowed('crm:campaign_manage');
       $('new-campaign').hidden=!allowed('crm:campaign_manage');
-      await loadPage(state.page);
+      const chatId=fromHash?.[0]==='inbox' && isUuid(fromHash[1].c) ? fromHash[1].c : null;
+      if(history.state?.crm) {
+        // Muat ulang: entri riwayat lama tetap ada; lapisannya tidak bisa dipulihkan,
+        // jadi diganti penanda kosong supaya kembali tetap turun satu tingkat.
+        nav.layers=Array.from({length:history.state.depth||0},()=>({id:'stale',close(){},below:null}));
+        // Chat layar penuh (ponsel) yang terbuka saat dimuat ulang = entri teratas ini.
+        const top=nav.layers.at(-1);
+        if(chatId && narrow() && history.state.page==='inbox') { if(top) Object.assign(top,{id:'chat',close:closeChatLayer}); else history.replaceState(history.state,'','#inbox'); }
+        if(history.state.page==='contact' && history.state.contact) { state.contactKey=history.state.contact; await loadPage('contact'); }
+        else await loadPage(history.state.page && names[history.state.page] ? history.state.page : start);
+      } else {
+        // Tautan langsung (#tasks dari push, bookmark): Inbox diselipkan di bawah
+        // halamannya supaya kembali tidak langsung keluar dari CRM.
+        history.replaceState({crm:1,depth:0,page:'inbox',contact:null},'','#inbox');
+        await goPage(start);
+      }
       // Chat yang sudah dihapus/tidak ada: daftar tetap tampil, hash dibersihkan.
-      if(state.page==='inbox' && isUuid(fromHash?.[1]?.c)) await openConversation(fromHash[1].c).catch(e=>{ notice(e.message,true); history.replaceState(history.state,'','#inbox'); });
+      if(chatId && state.page==='inbox') await openConversation(chatId).catch(e=>{
+        notice(e.message,true);
+        const top=nav.layers.at(-1); if(top?.id==='chat') Object.assign(top,{id:'stale',close(){}});
+        setHash('#inbox');
+      });
     } catch(e) { $('app').hidden=true;$('login').hidden=false; if(!e.message.includes('Unauthorized')) $('login-error').textContent=e.message==='Failed to fetch'?'API CRM tidak dapat dijangkau. Coba lagi nanti.':e.message; }
   }
   $('login-form').addEventListener('submit',e=>{e.preventDefault();action(async()=>{ $('login-error').textContent='';try{await post('/auth/login',{email:$('login-email').value,password:$('login-password').value});$('login-password').value='';await bootstrap();}catch(error){$('login-error').textContent=error.message;}});});

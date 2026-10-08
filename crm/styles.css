@@ -232,7 +232,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .task-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4) var(--space-10);font-size:var(--fs-11)}
 .task-meta .link-button{font-size:var(--fs-11)}
 .task-desc{font-size:var(--fs-11-5);color:var(--text2);white-space:pre-wrap}
-.due-chip{display:inline-block;font-size:var(--fs-10-5);font-weight:600;border-radius:5px;padding:1px var(--space-6);color:var(--text2);background:var(--card2);white-space:nowrap}
+.due-chip{display:inline-flex;align-items:center;gap:var(--space-4);font-size:var(--fs-10-5);font-weight:600;border-radius:5px;padding:1px var(--space-6);color:var(--text2);background:var(--card2);white-space:nowrap}
 .due-chip.overdue{color:var(--danger-soft);background:var(--danger-dim)}
 .due-chip.today{color:var(--warning);background:var(--warning-dim)}
 .due-chip.done{color:var(--success);background:var(--success-dim)}
@@ -410,6 +410,7 @@ body.wa-fullscreen{overflow:hidden}
 .wa-msg.in.tail .wa-bubble::before{left:-8px;clip-path:polygon(100% 0,0 0,100% 100%)}
 .wa-msg.out.tail .wa-bubble::before{right:-8px;clip-path:polygon(0 0,100% 0,0 100%)}
 .wa-text{white-space:pre-wrap}
+.wa-media{display:inline-flex;align-items:center;gap:var(--space-4);color:var(--text2)}
 /* Ruang kosong selebar jam+centang supaya meta tidak menimpa baris terakhir (teknik WhatsApp). */
 .wa-spacer{display:inline-block;width:46px;height:1px}
 .wa-spacer.out{width:66px}

@@ -24,6 +24,30 @@ Label ikut otomatis. Panel muncul di dalam `<dialog>` terdekat (top layer) atau 
 cari muncul kalau opsinya ≥ 8. Pengecualian: `<select multiple>`, `size>1`, atau atribut `data-native`.
 Di tes Playwright pilih lewat UI (klik `#id-trigger` → klik `.csel-item`), bukan `selectOption`.
 
+## Navigasi & tombol kembali
+
+Gestur geser-kembali Android = `history.back()`, jadi riwayat browser adalah tumpukan layar CRM
+(`nav` di `app.js`). Inbox = dasar; halaman lain, profil kontak, chat & info kontak saat layar
+penuh, laci menu, panel notifikasi, dan dialog masing-masing satu entri. Kembali menutup yang
+teratas; dari Inbox kembali = keluar.
+
+- Buka sesuatu yang menumpuk lewat `pushLayer(id, tutup)`; tutup dari UI lewat `dismiss(id)` —
+  **jangan** memanggil fungsi tutupnya langsung, nanti entrinya tertinggal dan gestur berikutnya
+  "mati". Pindah lewat menu/notifikasi `goPage()` (kembali → Inbox); tautan dari isi halaman
+  `openPage()` (kembali → halaman asal). Jangan pakai `history.replaceState`/`pushState` sendiri;
+  mengganti URL entri sekarang (chat dibuka/ditutup di desktop) lewat `setHash()`.
+- Chat terbuka = `#inbox?c=<id>` (tautan, push, muat ulang). Di ponsel URL itu milik entri lapisan
+  chat; di desktop menggantikan URL entri Inbox. Muat ulang saat chat layar penuh terbuka
+  menjadikan entri teratas lapisan chat lagi, supaya kembali tetap menutupnya.
+- `<dialog>` juga ditutup browser tanpa history (Escape, CloseWatcher di Chrome Android);
+  event `close` membuang entrinya.
+- Uji: blok "Tombol/gestur kembali" di `check-crm.mjs` (`page.goBack()` = gestur).
+
+## Ikon
+
+Ikon dari `ICONS` (Lucide, SVG `currentColor`) lewat `icon(nama, ukuran)`. **Tanpa emoji** di UI —
+label, chip, pratinjau, maupun pesan (aturan design system).
+
 ## Pengembangan lokal
 
 Jalankan Worker pada `localhost:8787`, lalu layani folder `crm/` secara statis, misalnya `python -m http.server 8789 --directory crm`. URL API lokal dipilih otomatis jika hostname CRM `localhost` atau `127.0.0.1`.
@@ -38,7 +62,8 @@ Tanpa server lokal: file `crm/` disajikan dari disk di `https://crm.test`, dan s
 `https://api.lacosindonesia.com/**` dicegat fixture. Request ke host lain dihitung sebagai error,
 jadi "tidak ada yang sampai ke produksi" ikut dibuktikan. Mencakup Inbox, Pipeline (drag & drop,
 draft order ERP), follow-up, kontak + nilai pelanggan, daftar kerja nomor WA, impor kontak
-(`tools/fixtures/kontak.vcf`/`.csv`), laporan, notifikasi, sidebar/laci, 375–1440 px dua tema.
+(`tools/fixtures/kontak.vcf`/`.csv`), laporan, notifikasi, sidebar/laci, tombol/gestur kembali,
+375–1440 px dua tema.
 Keluar dengan kode 1 kalau ada FAIL atau error console di luar `ALLOWED_ERRORS`. CI `crm.yml` (job `ui`)
 menjalankannya di tiap PR dan sebelum deploy; versi Playwright dipin di workflow.
 
