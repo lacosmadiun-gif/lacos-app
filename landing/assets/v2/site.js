@@ -155,6 +155,7 @@
   /* ── tanpa GSAP (CDN gagal): semua tetap tampil & bisa dipakai ── */
   if (!hasGsap) {
     const l = $('#loader'); if (l) l.style.display = 'none';
+    $$('[data-logo-wall-block]').forEach(b => { b.hidden = true; });  // dinding logo butuh GSAP
     $$('[data-tabs]').forEach(nav => {
       const btns = $$('[role="tab"]', nav);
       btns.forEach(t => t.addEventListener('click', () => btns.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); const p = document.getElementById(x.getAttribute('aria-controls')); if (p) p.hidden = !on; })));
@@ -322,6 +323,69 @@
       const dist = Math.hypot(x - e.pageX, y - e.pageY);
       if (dist < shockRadius && !el._busy) { const f = Math.max(0, 1 - dist / shockRadius); push(el, (x - e.pageX) * shockPower * f, (y - e.pageY) * shockPower * f); }
     }));
+  });
+
+  /* ── dinding logo: kotak-kotak kubus yang berputar ke belakang dari sisi atas, acak ──
+     Data /public/brand-logos; logo ditautkan ke /portfolio?brand= hanya bila brand itu punya
+     proyek (aturan marquee beranda lama). Logo yang tidak tampil jadi antrean cadangan, sehingga
+     tak pernah ada dua logo sama di layar. */
+  $$('[data-logo-wall]').forEach(async wall => {
+    const block = wall.closest('[data-logo-wall-block]') || wall;
+    let logos, active;
+    try {
+      const [lr, pr] = await Promise.all([fetch(LACOS.API + '/public/brand-logos'), fetch(LACOS.API + '/public/portfolio').catch(() => null)]);
+      logos = lr.ok ? await lr.json() : [];
+      const pf = pr && pr.ok ? await pr.json() : [];
+      active = new Set((Array.isArray(pf) ? pf : pf.data || []).flatMap(p => p.brand_slugs || []).map(s => String(s).toLowerCase()));
+    } catch (e) { logos = []; }
+    logos = (Array.isArray(logos) ? logos : []).filter(l => l && l.url);
+    if (!logos.length) { block.hidden = true; return; }
+    for (let i = logos.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [logos[i], logos[j]] = [logos[j], logos[i]]; }
+
+    const markup = l => {
+      const name = LACOS.esc(l.nama || 'Klien LACOS');
+      const inv = /(^|[-_/])white([-_.]|$)/i.test(l.url) ? ' class="lw-invert"' : '';
+      const img = `<img src="${LACOS.esc(l.url)}" alt="${name}" loading="lazy" decoding="async"${inv}>`;
+      const slug = String(l.portfolio_slug || '');
+      return slug && active.has(slug.toLowerCase())
+        ? `<a href="/portfolio?brand=${encodeURIComponent(slug)}" title="${name}">${img}</a>`
+        : `<span title="${name}">${img}</span>`;
+    };
+    let slots = [], queue = [], cells = [], cols = 0, timer = 0, visible = false, last = -1;
+    const busy = new Set();
+    function build() {
+      const desktop = innerWidth > 900, c = desktop ? 6 : 3, rows = desktop ? 2 : 3;
+      if (c === cols) return;
+      cols = c;
+      const n = Math.min(logos.length, c * rows);
+      slots = logos.slice(0, n); queue = logos.slice(n);
+      wall.innerHTML = slots.map(l => `<div class="lw-cell"><div class="lw-cube"><div class="lw-face lw-face--front">${markup(l)}</div><div class="lw-face lw-face--bottom" aria-hidden="true"></div></div></div>`).join('');
+      cells = [...wall.children];
+      busy.clear(); last = -1;
+    }
+    function flip() {
+      if (!queue.length || !hasGsap || reduce) return;
+      const free = cells.map((_, i) => i).filter(i => !busy.has(i) && i !== last);
+      if (!free.length) return;
+      const i = free[Math.floor(Math.random() * free.length)];
+      const cube = cells[i].firstElementChild, front = cube.children[0], bottom = cube.children[1];
+      const incoming = queue.shift();
+      bottom.innerHTML = markup(incoming);
+      busy.add(i); last = i;
+      const h = cells[i].offsetHeight, st = { deg: 0 };
+      const paint = () => { cube.style.transform = `translateZ(${-h / 2}px) rotateX(${st.deg}deg)`; };
+      gsap.to(st, { deg: 90, duration: 0.8, ease: 'loader', onUpdate: paint, onComplete() {
+        queue.push(slots[i]); slots[i] = incoming;
+        front.innerHTML = bottom.innerHTML; bottom.innerHTML = '';
+        st.deg = 0; paint(); busy.delete(i);
+      } });
+    }
+    const loop = () => { clearTimeout(timer); timer = setTimeout(() => { if (visible && !document.hidden) flip(); loop(); }, 1200 + Math.random() * 1200); };
+    build();
+    addEventListener('resize', () => build());
+    if (!hasGsap || reduce || !queue.length) return;
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '0px 0px -10% 0px' }).observe(wall);
+    loop();
   });
 
   /* ── tab memantul: initBouncyContentTabs (travel .35, settle .25, overshoot 16) ── */

@@ -325,6 +325,9 @@
 
   /* ulasan */
   .reviews { padding: 0 0 92px; text-align: center; }
+  .clients { margin-bottom: 64px; }
+  .clients .logo-wall { margin-top: 24px; }
+  @media (min-width: 900.02px) { .clients { margin-bottom: 120px; } .clients .logo-wall { margin-top: 32px; } }
   .reviews .t-display { margin-top: 35px; }
   .reviews .lead { max-width: 457px; margin: 24px auto 0; }
   .reviews .rv-grid { margin-top: 56px; }
@@ -572,6 +575,10 @@
 <!-- ───────── ULASAN ───────── -->
 <section class="reviews" aria-label="Ulasan pelanggan">
   <div class="wrap">
+    <div class="clients" data-logo-wall-block>
+      <span class="t-mono pill" fade-block>Dipercaya oleh</span>
+      <div class="logo-wall" data-logo-wall aria-label="Brand &amp; instansi klien LACOS" fade-block></div>
+    </div>
     <span class="t-mono pill" fade-block>Ulasan Google</span>
     <h2 class="t-display" split-text>5.0 dari 5.</h2>
     <p class="t-body lead" fade-text fade-delay="0.5">Rata-rata penilaian dari pelanggan LACOS di Google Business — pemilik usaha, instansi, dan pelanggan perorangan di Madiun.</p>
