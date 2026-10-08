@@ -29,7 +29,7 @@
 
             if (!buckets.length) {
               cont.innerHTML = '<div class="card stagger">'
-                + '<div class="pk-empty">Belum ada pendapatan pada periode ini.</div>'
+                + '<div class="empty-sm">Belum ada pendapatan pada periode ini.</div>'
                 + '</div>';
               return;
             }

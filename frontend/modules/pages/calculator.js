@@ -791,10 +791,10 @@
             // Cap 80 awal agar render cepat; ketik untuk tampilkan lebih
             const show = all.slice(0, 80);
             if (!all.length)
-              return '<div class="mc-empty">Tidak ada bahan yang cocok</div>';
+              return '<div class="empty-sm">Tidak ada bahan yang cocok</div>';
             const more =
               all.length > 80
-                ? `<div class="mc-empty" style="font-size:10.5px;padding:10px 14px">+${all.length - 80} lainnya — ketik untuk filter</div>`
+                ? `<div class="empty-sm" style="font-size:10.5px;padding:10px 14px">+${all.length - 80} lainnya — ketik untuk filter</div>`
                 : '';
             return (
               show

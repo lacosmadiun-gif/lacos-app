@@ -223,6 +223,10 @@
       <a href="#progress">Progress &amp; Stepper</a>
       <a href="#toast">Toast</a>
       <a href="#modal">Modal</a>
+      <a href="#konfirmasi">Konfirmasi</a>
+      <a href="#kosong">Empty State</a>
+      <a href="#skeleton">Skeleton</a>
+      <a href="#mobile-nav">Bottom Nav &amp; Sheet</a>
 
       <div class="sg-nav-group">Detail</div>
       <a href="#kanban">Kartu Kanban</a>
@@ -1067,6 +1071,81 @@
               </div>
             </div>
             <div class="sg-code"><b>.overlay</b> (blur) &gt; <b>.modal</b> &gt; <b>.mhd</b>(.mtitle) + <b>.mbd</b> + <b>.mft</b></div>
+          </div>
+        </section>
+
+        <!-- ═══════════ KONFIRMASI ═══════════ -->
+        <section class="sg-sec" id="konfirmasi">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Dialog Konfirmasi</h3></div>
+            <p>Satu dialog untuk semua aksi yang tidak bisa dibatalkan: <code>showConfirm(judul, pesan, onOk, labelOk = 'Hapus', onCancel)</code>. Jangan pakai <code>confirm()</code> bawaan browser — tidak bisa di-theme dan memblokir halaman. Dibuka lewat <code>oModal()</code>, jadi selalu di atas overlay lain (z ≥ 20000), termasuk PDF designer.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="justify-content:center;background:rgba(0,0,0,.35)">
+              <div class="modal" style="max-width:360px;text-align:center;padding:32px 28px;position:relative">
+                <div style="width:56px;height:56px;background:var(--accent-dim);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                </div>
+                <div style="font-size:16px;font-weight:800;letter-spacing:-.4px;margin-bottom:8px">Hapus template?</div>
+                <div style="font-size:13px;color:var(--text2);margin-bottom:26px;line-height:1.5">Template ini akan dihapus permanen.</div>
+                <div style="display:flex;gap:10px;justify-content:center"><button class="btn btn-ghost" style="min-width:90px">Batal</button><button class="btn btn-danger" style="min-width:90px">Hapus</button></div>
+              </div>
+            </div>
+            <div class="sg-code"><b>showConfirm</b>('Hapus template?', 'Template ini akan dihapus permanen.', async () =&gt; { … }) · label OK lain: argumen ke-4 (mis. 'Timpa')</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ EMPTY STATE ═══════════ -->
+        <section class="sg-sec" id="kosong">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Empty State</h3></div>
+            <p>Halaman/panel: <code>.empty</code> + bagian opsional <code>.empty-title</code>, <code>.empty-sub</code>, <code>.empty-act</code>. Popover, dropdown, hasil pencarian: <code>.empty-sm</code> — berdiri sendiri, <b>bukan</b> modifier <code>.empty</code>. Varian ber-scope yang sengaja tetap: <code>.kanban-col-empty</code>, <code>.od-check-empty</code>, <code>.bl-empty</code>.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="gap:16px;align-items:stretch">
+              <div class="card" style="flex:1;min-width:260px">
+                <div class="empty">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+                  <div class="empty-title">Belum ada order</div>
+                  <div class="empty-sub">Order baru muncul di sini setelah dibuat dari tombol Order Baru.</div>
+                  <div class="empty-act"><button class="btn btn-acc">Order Baru</button></div>
+                </div>
+              </div>
+              <div class="card" style="flex:0 0 240px;padding:0">
+                <div class="empty-sm">Tidak ada notifikasi baru</div>
+              </div>
+            </div>
+            <div class="sg-code"><b>.empty</b> &gt; svg(22) + <b>.empty-title</b> + <b>.empty-sub</b> + <b>.empty-act</b> · ringkas: <b>.empty-sm</b></div>
+          </div>
+        </section>
+
+        <!-- ═══════════ SKELETON ═══════════ -->
+        <section class="sg-sec" id="skeleton">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Skeleton Loading</h3></div>
+            <p>Placeholder selama fetch — pengganti teks "Memuat…". Shimmer berhenti saat <code>prefers-reduced-motion</code>.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="align-items:flex-start;gap:16px">
+              <div class="sk-kcard" style="width:280px">
+                <div class="sk-row"><span class="sk sk-circle" style="width:28px;height:28px"></span><div class="sk-col" style="flex:1"><span class="sk sk-text sk-w60"></span><span class="sk sk-text sk-sm sk-w40"></span></div></div>
+                <div class="sk-col" style="margin-top:12px"><span class="sk sk-text"></span><span class="sk sk-text sk-w80"></span></div>
+              </div>
+              <span class="sk sk-block" style="width:200px;height:96px"></span>
+            </div>
+            <div class="sg-code"><b>.sk</b> + .sk-text (.sk-sm · .sk-lg · .sk-w25/40/60/80) · .sk-circle · .sk-block · tata letak: .sk-row · .sk-col · .sk-kcard</div>
+          </div>
+        </section>
+
+        <!-- ═══════════ BOTTOM NAV & SHEET ═══════════ -->
+        <section class="sg-sec" id="mobile-nav">
+          <div class="sg-sec-hd"><div class="sg-sec-hd-top"><h3>Bottom Nav &amp; Sheet (HP)</h3></div>
+            <p>Hanya di tier HP (<code>--sampai-hp</code>, ≤ 767.98px): sidebar disembunyikan, <code>.bottom-nav</code> tampil di bawah dengan empat modul + "Lainnya" (grid <code>.more-menu</code>). Modal yang terdaftar di <code>SHEET_MODAL_IDS</code> (<code>mobile-shell.js</code>) menjadi sheet layar penuh dengan tombol kembali dan swipe-down. Demo di bawah dirender di iframe 390px dengan <code>app.css</code> yang sama, jadi media query HP benar-benar aktif.</p></div>
+          <div class="sg-block">
+            <div class="sg-demo" style="justify-content:center">
+              <iframe title="Bottom nav pada lebar HP" style="width:390px;height:72px;border:1px solid var(--border2);border-radius:var(--r);background:var(--bg)" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=utf-8&gt;&lt;link rel=stylesheet href=&quot;https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap&quot;&gt;&lt;link rel=stylesheet href=&quot;./assets/app.css&quot;&gt;&lt;/head&gt;&lt;body&gt;&lt;nav class=&quot;bottom-nav&quot;&gt;
+&lt;div class=&quot;ni bnav-item on&quot;&gt;&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;&lt;rect width=&quot;7&quot; height=&quot;7&quot; x=&quot;3&quot; y=&quot;3&quot; rx=&quot;1&quot;/&gt;&lt;rect width=&quot;7&quot; height=&quot;7&quot; x=&quot;14&quot; y=&quot;3&quot; rx=&quot;1&quot;/&gt;&lt;rect width=&quot;7&quot; height=&quot;7&quot; x=&quot;14&quot; y=&quot;14&quot; rx=&quot;1&quot;/&gt;&lt;rect width=&quot;7&quot; height=&quot;7&quot; x=&quot;3&quot; y=&quot;14&quot; rx=&quot;1&quot;/&gt;&lt;/svg&gt;&lt;span class=&quot;bnav-label&quot;&gt;Dashboard&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ni bnav-item&quot;&gt;&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;&lt;path d=&quot;M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2&quot;/&gt;&lt;rect x=&quot;9&quot; y=&quot;3&quot; width=&quot;6&quot; height=&quot;4&quot; rx=&quot;1&quot;/&gt;&lt;/svg&gt;&lt;span class=&quot;bnav-label&quot;&gt;Penjualan&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ni bnav-item&quot;&gt;&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;&lt;path d=&quot;M12 8v4l3 3&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;9&quot;/&gt;&lt;/svg&gt;&lt;span class=&quot;bnav-label&quot;&gt;Timeline&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;ni bnav-item&quot;&gt;&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;&lt;path d=&quot;M20 7 12 3 4 7v10l8 4 8-4z&quot;/&gt;&lt;path d=&quot;m4 7 8 4 8-4&quot;/&gt;&lt;path d=&quot;M12 21V11&quot;/&gt;&lt;/svg&gt;&lt;span class=&quot;bnav-label&quot;&gt;Bahan&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;bnav-item&quot;&gt;&lt;svg width=&quot;16&quot; height=&quot;16&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;1&quot;/&gt;&lt;circle cx=&quot;19&quot; cy=&quot;12&quot; r=&quot;1&quot;/&gt;&lt;circle cx=&quot;5&quot; cy=&quot;12&quot; r=&quot;1&quot;/&gt;&lt;/svg&gt;&lt;span class=&quot;bnav-label&quot;&gt;Lainnya&lt;/span&gt;&lt;/div&gt;
+&lt;/nav&gt;&lt;script&gt;(function(){var pb=parent.document.body,f=function(){document.body.classList.toggle(&quot;light&quot;,pb.classList.contains(&quot;light&quot;))};f();new MutationObserver(f).observe(pb,{attributes:true,attributeFilter:[&quot;class&quot;]});})();&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+            </div>
+            <div class="sg-code"><b>nav.bottom-nav</b> &gt; <b>.ni.bnav-item</b>(svg 18 + .bnav-label) · sheet: <b>.overlay.is-sheet</b> &gt; .modal (animasi sheet-in) + .sheet-back-btn</div>
           </div>
         </section>
 

@@ -1280,7 +1280,6 @@
     .tb-notif-item.read .tb-notif-title { color: var(--text2); font-weight: 600; }
     .tb-notif-item.read .tb-notif-body { color: var(--text3); }
     .tb-notif-item.read .tb-notif-ic { background: var(--card2); color: var(--text3); }
-    .tb-notif-empty { padding: 28px 14px; text-align: center; font-size: var(--fs-12); color: var(--text3); }
 
     /* ── ACTIVITY TIMELINE FEED (Log Aktivitas Modal - Universal Desktop & Mobile) ── */
     .act-timeline {
@@ -2886,7 +2885,8 @@
     .mat-konv-badge { font-size: var(--fs-10); font-weight: 700; padding: 2px 7px; border-radius: 20px; background: var(--accent-dim); color: var(--accent); }
     /* JANGAN pakai class `empty` telanjang di sini: ada .empty global (padding 36px,
        text-align center) yang bikin badge melar jadi kotak besar. Modifier harus
-       ber-scope — konvensi yang sama dipakai .mc-empty/.kanban-col-empty/dst. */
+       ber-scope — konvensi yang sama dipakai .kanban-col-empty/.od-check-empty/dst.
+       Empty ringkas generik: .empty-sm (bukan modifier .empty). */
     .mat-konv-badge.is-empty { background: var(--card); color: var(--text3); }
     .mat-konv-chev { flex-shrink: 0; color: var(--text3); transition: transform var(--dur-160); }
     .mat-konv-toggle.open .mat-konv-chev { transform: rotate(180deg); }
@@ -3287,6 +3287,23 @@
       text-align: center;
       color: var(--text3);
     }
+
+    /* ── Empty state — pola resmi (GAP G14) ──
+       Halaman/panel: .empty, opsional dengan bagian di bawah ini.
+         <div class="empty">
+           <svg width="22" height="22" …/>                (ikon Lucide, ukuran fitur)
+           <div class="empty-title">Belum ada order</div>
+           <div class="empty-sub">Order baru muncul di sini setelah dibuat.</div>
+           <div class="empty-act"><button class="btn btn-acc">Order Baru</button></div>
+         </div>
+       Popover, dropdown, daftar pencarian: .empty-sm (berdiri sendiri, bukan
+       modifier .empty — lihat catatan .mat-konv-badge soal .empty yang melar).
+       Varian ber-scope yang sengaja tetap: .kanban-col-empty (kolom 11px),
+       .od-check-empty (inline), .bl-empty (kartu blog), .pdfd-empty-band (kanvas). */
+    .empty-title { margin-top: var(--space-10); font-size: var(--fs-13); font-weight: 700; color: var(--text2); }
+    .empty-sub { margin: var(--space-4) auto 0; max-width: 42ch; font-size: var(--fs-12); line-height: 1.5; color: var(--text3); }
+    .empty-act { margin-top: var(--space-14); }
+    .empty-sm { padding: 28px 16px; text-align: center; font-size: var(--fs-12); color: var(--text3); }
 
     /* .stagger: reveal-in animation dihapus (kosmetik, bikin "kedip" tiap pindah halaman).
        Class ini masih dipakai di markup — sengaja dibiarkan no-op, bukan dihapus dari HTML. */
@@ -4127,13 +4144,6 @@
             font-size: var(--fs-10-5);
             color: var(--text2);
             margin-top: var(--space-1);
-          }
-
-          .srch-empty {
-            padding: 20px;
-            text-align: center;
-            color: var(--text3);
-            font-size: var(--fs-12);
           }
 
           /* ── Order tabs ── */
@@ -6745,13 +6755,6 @@
             margin-top: var(--space-2);
           }
 
-          .mc-empty {
-            padding: 20px 14px;
-            font-size: var(--fs-12);
-            color: var(--text3);
-            text-align: center;
-          }
-
           .mode-toggle {
             display: flex;
             background: var(--card2);
@@ -7685,7 +7688,6 @@
 .pk-row.is-belum .pk-label { color: var(--warning); }
 .pk-row.is-belum .pk-bar-fill { background: var(--warning); }
 
-.pk-empty { padding: 28px 16px; text-align: center; color: var(--text3); font-size: 12px; }
 
 .pk-note {
   padding: 10px 16px 14px; font-size: 11px; color: var(--text3);

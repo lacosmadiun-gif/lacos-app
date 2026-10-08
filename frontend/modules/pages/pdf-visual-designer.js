@@ -1332,10 +1332,11 @@
           }
 
           function _dsDeleteBand(bandId) {
-            if (!confirm('Hapus band ini beserta semua elemennya?')) return;
-            _dsJson.bands = (_dsJson.bands||[]).filter(b => b.id !== bandId);
-            _dsSelBandId = _dsJson.bands[0]?.id || null; _dsSelIds = [];
-            _dsSaveSnap(); _dsRenderCanvas(); _dsRenderProps();
+            showConfirm('Hapus band?', 'Band ini beserta semua elemennya akan dihapus.', () => {
+              _dsJson.bands = (_dsJson.bands||[]).filter(b => b.id !== bandId);
+              _dsSelBandId = _dsJson.bands[0]?.id || null; _dsSelIds = [];
+              _dsSaveSnap(); _dsRenderCanvas(); _dsRenderProps();
+            });
           }
 
           function _dsDeleteSel() {
