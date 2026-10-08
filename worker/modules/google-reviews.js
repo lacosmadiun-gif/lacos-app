@@ -28,6 +28,20 @@ const json = (body, status, headers, maxAge = 0) => new Response(JSON.stringify(
   },
 });
 
+// Alasan penolakan Google tanpa isi pesan mentah (pesan bisa memuat nomor project):
+// cukup status + kode reason, mis. "403 PERMISSION_DENIED SERVICE_DISABLED".
+async function googleError(stage, res) {
+  let status = '', reason = '';
+  try {
+    const e = (await res.json())?.error || {};
+    status = e.status || '';
+    reason = (e.details || []).map(d => d.reason).filter(Boolean)[0] || '';
+  } catch { }
+  const err = new Error([stage, res.status, status, reason].filter(Boolean).join(' '));
+  err.detail = [res.status, status, reason].filter(Boolean).join(' ');
+  return err;
+}
+
 async function cached(key, ttl, load) {
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const req = new Request(`https://cache.internal/google-reviews/${encodeURIComponent(key)}`);
@@ -57,10 +71,10 @@ async function resolvePlaceId(env, fetchImpl) {
       },
       body: JSON.stringify({ textQuery: query, languageCode: 'id', regionCode: 'ID' }),
     });
-    if (!res.ok) throw new Error(`searchText ${res.status}`);
+    if (!res.ok) throw await googleError('searchText', res);
     const data = await res.json();
     const id = data?.places?.[0]?.id;
-    if (!id) throw new Error('Place tidak ditemukan');
+    if (!id) throw Object.assign(new Error('Place tidak ditemukan'), { detail: 'PLACE_NOT_FOUND' });
     return id;
   });
 }
@@ -97,12 +111,12 @@ export async function handleGoogleReviews(env, pubCors, fetchImpl = fetch) {
           'X-Goog-FieldMask': 'rating,userRatingCount,reviews,googleMapsUri',
         },
       });
-      if (!res.ok) throw new Error(`details ${res.status}`);
+      if (!res.ok) throw await googleError('details', res);
       return normalizePlace(await res.json());
     });
     return json(data, 200, pubCors, 60 * 30);
   } catch (e) {
     console.error('[google-reviews]', e?.message || e);
-    return json({ error: 'Ulasan Google tidak tersedia' }, 502, pubCors);
+    return json({ error: 'Ulasan Google tidak tersedia', detail: e?.detail || null }, 502, pubCors);
   }
 }
