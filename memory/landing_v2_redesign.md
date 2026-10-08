@@ -8,6 +8,7 @@ dibiarkan untuk klien yang masih menyimpan cache lama. Catatan `landing_multipag
 
 ## Struktur
 
+- Aksen `--accent` = `#cd232c` = merah logo (diagonal kanan mark), satu merah brand dengan cetak & logo; hover `--accent-deep` `#b11c24`. Dulu `#c02428`/`#a61d21` (diseragamkan 2026-10-08). UI aplikasi ERP memakai `#e8293a` — versi layar gelap, lihat `frontend/styles/_tokens.css`.
 - `assets/v2/site.css` + `site.js` — design system & animasi. GSAP 3.13.0 + ScrollTrigger,
   SplitText, CustomEase, InertiaPlugin, Observer, Lenis 1.3.4 (jsDelivr, versi dipin).
 - Animasi dipasang lewat atribut: `split-text`, `fade-text`, `fade-block`, `data-hero-headline`,
