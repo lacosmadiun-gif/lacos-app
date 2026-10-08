@@ -473,6 +473,25 @@ body.wa-fullscreen{overflow:hidden}
 .wa-value .stat-value{font-size:var(--fs-14)}
 .wa-info-section .profile-row{padding:var(--space-8) 0}
 .wa-load-older{align-self:center;margin:var(--space-4) 0 var(--space-8)}
+/* Triase Inbox: badge SLA (teks, bukan warna saja), bilah status di chat, tunda, pengaturan */
+.wa-sla{flex:none;font-size:var(--fs-10-5);font-weight:700;border-radius:999px;padding:0 var(--space-6);border:1px solid transparent;white-space:nowrap}
+.wa-sla.wait{color:var(--text2);border-color:var(--border2)}
+.wa-sla.warn{color:var(--bdg-amber);background:color-mix(in srgb,var(--bdg-amber) 12%,transparent);border-color:color-mix(in srgb,var(--bdg-amber) 30%,transparent)}
+.wa-sla.late{color:var(--bdg-red);background:color-mix(in srgb,var(--bdg-red) 12%,transparent);border-color:color-mix(in srgb,var(--bdg-red) 30%,transparent)}
+.wa-sort{display:flex;align-items:center;gap:var(--space-8);font-size:var(--fs-11-5);color:var(--text2)}
+.wa-sort .csel{flex:1;min-width:0}
+.wa-triage{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-6) var(--space-10);padding:var(--space-8) var(--space-12);background:var(--card);border-bottom:1px solid var(--border)}
+.wa-triage-text{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-6);font-size:var(--fs-12);color:var(--text2);min-width:0}
+.wa-triage-actions{display:flex;flex-wrap:wrap;gap:var(--space-6)}
+.snooze-presets{display:grid;gap:var(--space-8);margin:var(--space-12) 0}
+.snooze-presets .btn{justify-content:space-between;white-space:normal}
+.snooze-presets small{font-weight:500;color:var(--text3)}
+.inbox-settings h4{font-size:var(--fs-12);color:var(--text3);margin:var(--space-12) 0 var(--space-6)}
+.inbox-settings h4:first-child{margin-top:0}
+.inbox-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-8)}
+.inbox-settings-grid .field{margin:0}
+.inbox-members{display:grid;gap:0}
+.inbox-members .check-field{margin:var(--space-4) 0}
 .wa-files{display:grid;gap:var(--space-4)}
 .wa-file{display:flex;align-items:center;gap:var(--space-8);padding:var(--space-6) var(--space-8);border-radius:var(--r-sm);text-decoration:none;color:var(--text);font-size:var(--fs-12-5)}
 .wa-file:hover{background:var(--card2)}

@@ -14,10 +14,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/tokens.css?v=20261008-kembali">
-  <link rel="stylesheet" href="/styles.css?v=20261008-kembali">
-  <script src="/csel.js?v=20261008-kembali" defer></script>
-  <script src="/app.js?v=20261008-kembali" defer></script>
+  <link rel="stylesheet" href="/tokens.css?v=20261008-inbox-f1">
+  <link rel="stylesheet" href="/styles.css?v=20261008-inbox-f1">
+  <script src="/csel.js?v=20261008-inbox-f1" defer></script>
+  <script src="/app.js?v=20261008-inbox-f1" defer></script>
 </head>
 <body>
   <script>try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.body.classList.add('light')}catch(e){}</script>
@@ -59,9 +59,10 @@
         <div id="wa" class="wa">
           <aside class="wa-list" aria-label="Daftar chat">
             <div class="wa-list-head">
-              <div class="wa-list-title"><h2>Chat</h2><div class="wa-list-actions"><button id="pilot-send" class="btn btn-ghost" type="button" hidden>Kirim pesan uji</button><button id="quick-replies-btn" class="wa-icon-btn" type="button" title="Balasan cepat" aria-label="Balasan cepat"></button></div></div>
+              <div class="wa-list-title"><h2>Chat</h2><div class="wa-list-actions"><button id="pilot-send" class="btn btn-ghost" type="button" hidden>Kirim pesan uji</button><button id="quick-replies-btn" class="wa-icon-btn" type="button" title="Balasan cepat" aria-label="Balasan cepat"></button><button id="inbox-settings-btn" class="wa-icon-btn" type="button" title="Pengaturan Inbox" aria-label="Pengaturan Inbox" hidden></button></div></div>
               <label class="wa-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="conversation-search" type="search" placeholder="Cari nama atau nomor" aria-label="Cari chat"></label>
               <div id="conversation-filters" class="chips" role="group" aria-label="Filter chat"><button class="chip active" type="button" data-filter="all" aria-pressed="true">Semua</button><button class="chip" type="button" data-filter="unread" aria-pressed="false">Belum dibaca</button><button class="chip" type="button" data-filter="mine" aria-pressed="false">Milik saya</button><button class="chip" type="button" data-filter="open" aria-pressed="false">Terbuka</button><button class="chip" type="button" data-filter="closed" aria-pressed="false">Selesai</button></div>
+              <div id="conversation-sort-row" class="wa-sort" hidden><label for="conversation-sort">Urutkan</label><select id="conversation-sort"><option value="waiting">Paling lama menunggu</option><option value="recent">Terbaru</option></select></div>
             </div>
             <div id="conversation-list" class="wa-chats"></div>
           </aside>

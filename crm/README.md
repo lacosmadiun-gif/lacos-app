@@ -85,6 +85,33 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
   menawarkan "Lanjut buat draft order".
 - **Deep link** `#inbox?c=<id percakapan>` membuka chat itu; hash mengikuti chat yang sedang terbuka.
 
+### Triase, SLA, pembagian chat (`features.inbox_triage`)
+
+- **State turunan, bukan kolom status:** *perlu dibalas* = ada pesan masuk sesudah
+  `greatest(pesan keluar terakhir, handled_at)` (`waiting_since` di `crm_inbox_list_v2`); *menunggu
+  pelanggan* = `waiting_customer_at` > pesan masuk terakhir; *ditunda* = `snoozed_until` > sekarang dan
+  belum ada pesan masuk sejak `snoozed_at`. Pesan masuk membangunkan chat dengan sendirinya. Rumus
+  yang sama ada di `worker/modules/crm/sla.js` (`triageState`) dan `crm/app.js` (`triage`).
+- **SLA** dihitung dalam **menit kerja** (`sla.js`): jam kerja & target dari `settings.crm_policy`,
+  hari libur dari kalender perusahaan HR (`attendance_calendar` + `workDates`). Worker mengirim
+  `sla_warn_at`/`sla_due_at` ABSOLUT, frontend hanya membandingkan dengan jam. Giliran yang mulai
+  sebelum `crm_policy.sla_since` tidak diberi SLA (riwayat yang diimpor tidak tampil terlambat).
+- **"Sudah dibalas di HP"** (`PATCH {handled:true}`), *Menunggu pelanggan*, dan *Selesai* menutup
+  giliran (`handled_at`) dan mencatat audit `conversation_handled {waiting_since, minutes, sla, within}`
+  — sumber laporan waktu tangani selama CRM belum mengirim pesan sendiri.
+- **Pembagian otomatis** (`inbound.js`): penanggung jawab yang masih boleh menangani Inbox → pemilik
+  peluang terbuka nomor itu → bergilir di antara anggota `crm_assignment` (giliran =
+  `last_assigned_at` tertua). PATCH bersyarat `assignee_id=is.null`, jadi "Ambil"
+  (`POST /crm/conversations/:id/claim`, 409 kalau kalah cepat) selalu menang.
+- **Notifikasi:** `crm_message` saat pesan masuk (webhook → `ctx.waitUntil(onInbound)`; satu per
+  giliran, `ref_id` = `<id chat>@<waiting_since>`; pesan > 60 menit atau sebelum `sla_since` diabaikan),
+  `crm_sla` (cron, saat lewat ambang peringatan), `crm_snooze` (cron, tunda habis). Penerima:
+  penanggung jawab; chat tanpa PJ → semua pemegang `crm:view` + `crm:inbox_manage`. Push membuka
+  `#inbox?c=<id>`.
+- **Pengaturan Inbox** (ikon di daftar chat, admin saja): `GET/PATCH /crm/settings`. `PUT /settings` ERP
+  membuang kunci `crm_policy`, jadi halaman Pengaturan ERP tidak bisa menimpanya.
+- `GET /crm/users?scope=crm` = semua user aktif ber-`crm:view` (admin ikut) dengan tanda `can_inbox`.
+
 ## Fitur yang bergantung pada ERP
 
 - **Penawaran** adalah draft order ERP (dibuat lewat handler order ERP) dan SPH-nya dibuat di ERP. CRM tidak menyimpan dokumen penawaran sendiri; tautan "Buka order & SPH di ERP" memakai `?order=<id>#penjualan`.
@@ -97,7 +124,7 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
 
 ## Migrasi CRM
 
-`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, dan `20261008104036_crm_opportunity_details` diterapkan ke produksi pada 2026-10-08 (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
+`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, dan `20261008174245_crm_inbox_triase` diterapkan ke produksi pada 2026-10-08 (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
 
 ## Rilis
 

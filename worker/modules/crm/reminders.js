@@ -4,13 +4,15 @@
 // langkah lain tetap jalan, dan fungsi ini TIDAK PERNAH melempar error supaya
 // publikasi artikel di cron yang sama tidak ikut gagal.
 import { sendPushToMany } from '../web-push.js';
+import { crmDb, loadPolicy, inboxUsers, autoAssign, notifyConversation } from './inbound.js';
+import { slaFor, triageState, calendarRange } from './sla.js';
 
 const CRM_TASK_TYPES = ['crm_opportunity', 'crm_conversation', 'crm_lead', 'crm_customer'];
 const CRM_URL = 'https://crm.lacosindonesia.com/';
 const WIB_MS = 7 * 3600e3;
 
 export async function runCrmReminders({ sbFetch, env, now = new Date(), push = sendPushToMany, sync = null }) {
-  const result = { synced: 0, due_sent: 0, digests_sent: 0, leads_sent: 0, errors: [] };
+  const result = { synced: 0, due_sent: 0, digests_sent: 0, leads_sent: 0, assigned: 0, sla_sent: 0, snooze_sent: 0, errors: [] };
   const get = async (path) => {
     const r = await sbFetch(env, path);
     if (!r.ok) throw new Error(typeof r.data === 'object' ? (r.data?.message || JSON.stringify(r.data)) : String(r.data));
@@ -101,6 +103,56 @@ export async function runCrmReminders({ sbFetch, env, now = new Date(), push = s
       result.leads_sent++;
     }
   });
+
+  // 4–6. Inbox (migrasi crm_inbox_triase). Peringatan utama "chat baru" dikirim
+  //      webhook saat pesan masuk; cron ini cadangan untuk yang bergantung WAKTU
+  //      (SLA, tunda habis) dan penampung penugasan yang gagal saat itu.
+  let inbox = null;
+  await step('inbox_load', async () => {
+    const probe = await sbFetch(env, '/crm_assignment?select=user_id&limit=1');
+    if (!probe.ok) return;                       // migrasi belum diterapkan: diam
+    const db = crmDb(env, sbFetch);
+    const [rows, policy, users] = await Promise.all([db.rpc('crm_inbox_list_v2', { p_user: null, p_closed: 0 }), loadPolicy(db), inboxUsers(db)]);
+    const open = (Array.isArray(rows) ? rows : []).filter((c) => c.status === 'open');
+    const since = open.map((c) => c.waiting_since).filter(Boolean);
+    const range = calendarRange(since, now.getTime());
+    const calendar = since.length ? await db.get(`/attendance_calendar?calendar_date=gte.${range.from}&calendar_date=lte.${range.to}&select=calendar_date,day_type`) : [];
+    inbox = { db, open, policy, users, calendar };
+  });
+  if (inbox) {
+    const { db, open, policy, users, calendar } = inbox;
+    const ctx = { db, env, sbFetch, push };
+    const tracked = (c) => Boolean(slaFor(c.waiting_since, policy, calendar));
+    const awaiting = open.filter((c) => triageState(c, now.getTime()).awaiting && tracked(c));
+    await step('inbox_assign', async () => {
+      if (!policy.auto_assign) return;
+      const ok = new Set(users.map((u) => u.id));
+      for (const c of awaiting.filter((x) => !x.assignee_id || !ok.has(x.assignee_id))) {
+        const pick = await autoAssign(db, c, users, now);
+        if (pick && pick.reason !== 'kept') result.assigned++;
+      }
+    });
+    await step('inbox_sla', async () => {
+      for (const c of awaiting) {
+        const sla = slaFor(c.waiting_since, policy, calendar);
+        if (Date.parse(sla.sla_warn_at) > now.getTime()) continue;
+        const late = Date.parse(sla.sla_due_at) <= now.getTime();
+        const clock = new Date(Date.parse(c.waiting_since) + WIB_MS).toISOString().slice(11, 16).replace(':', '.');
+        result.sla_sent += await notifyConversation(ctx, c, users, { type: 'crm_sla', ref: `${c.id}@${c.waiting_since}`,
+          title: late ? 'Chat lewat SLA' : 'Chat hampir lewat SLA', body: `${c.phone_norm} menunggu balasan sejak ${clock} WIB` }) ? 1 : 0;
+      }
+    });
+    await step('inbox_snooze', async () => {
+      const from = now.getTime() - 30 * 60e3;
+      for (const c of open) {
+        const until = Date.parse(c.snoozed_until);
+        if (!(until <= now.getTime() && until > from)) continue;
+        if (Date.parse(c.last_inbound_at) > Date.parse(c.snoozed_at)) continue;   // pelanggan menulis: sudah diberi tahu webhook
+        result.snooze_sent += await notifyConversation(ctx, c, users, { type: 'crm_snooze', ref: `${c.id}@${c.snoozed_until}`,
+          title: 'Chat yang ditunda kembali', body: `${c.phone_norm} — waktunya ditindaklanjuti` }) ? 1 : 0;
+      }
+    });
+  }
 
   return result;
 }

@@ -38,6 +38,8 @@ const ALLOWED_ERRORS = [
   /status of 404 .*\/crm\/contacts\/6289900011122$/,
   // nomor yang sudah dipakai pelanggan lain ditolak
   /status of 409 .*\/crm\/customers\/[0-9a-f-]+\/phone$/,
+  // chat yang sudah diambil orang lain saat menekan "Ambil"
+  /status of 409 .*\/crm\/conversations\/[0-9a-f-]+\/claim$/,
   // deep link #inbox?c= ke chat yang tidak ada
   /status of 404 .*\/crm\/conversations\/00000000-0000-4000-8000-000000009999$/,
 ];
@@ -130,16 +132,26 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[]}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
     const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true'},body:JSON.stringify(body)});
     if(m==='OPTIONS') return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,PATCH','Access-Control-Allow-Headers':'Content-Type'}});
-    if(p==='/crm/session') return json({user:{id:ME,name:'Sari CS',role:'cs',permissions}});
+    if(p==='/crm/session') return json({user:{id:ME,name:'Sari CS',role,permissions}});
     if(p==='/crm/health') return json({channel:'disconnected',features});
     if(p==='/crm/tasks' && m==='GET') return json(u.searchParams.get('status')==='done'?[{...tasks()[0],id:id(1009),status:'done',completed_at:at(-5*H),title:'Kirim daftar harga'}]:tasks());
     if(m!=='GET' && req.postData()) bodies.push({path:p,method:m,body:JSON.parse(req.postData())});
+    // Triase (Fase 1): daftar v2 + tenggat, pengguna CRM, pengaturan Inbox, ambil chat.
+    if(triage) {
+      if(p==='/crm/conversations') return json(triage.rows());
+      if(p==='/crm/users' && u.searchParams.get('scope')==='crm') return json([{id:ME,nama:'Sari CS',can_inbox:true},{id:OTHER,nama:'Dewi CS',can_inbox:true},{id:id(1401),nama:'Pemantau',can_inbox:false}]);
+      if(p==='/crm/settings' && m==='GET') return json(triage.settings);
+      if(p==='/crm/settings' && m==='PATCH') { Object.assign(triage.settings.policy,JSON.parse(req.postData())); return json(triage.settings); }
+      if(p.endsWith('/claim') && m==='POST') return p.includes(id(604))?json({error:'Chat ini sudah diambil Dewi CS'},409):json({id:p.split('/')[3],assignee_id:ME});
+      if(p==='/notifications' && m==='GET') return json(triage.notifs);
+      if(p==='/crm/reports') return json({...report,features,inbox:{...report.inbox,triage:triage.report}});
+    }
     if(p==='/crm/catalog') return json(catalog);
     if(p.endsWith('/erp-order') && m==='GET') return p.includes(id(302))?json({order:{id:id(902),nomor_order:'INV-20261001-003',status:'negotiation',diskon:5,tax_ppn:false,total:10402500,paid:0},items:[{id:'i1',tipe:'produk',nama:'Huruf timbul akrilik',qty:12,satuan:'huruf',harga_satuan:850000},{id:'i2',tipe:'custom',nama:'Pemasangan',qty:1,satuan:'paket',harga_satuan:750000}],documents:[{doc_number:'SPH-INV-20261001-003-V1',version:1,created_at:new Date(Date.now()-16*864e5).toISOString()}]}):json({error:'Belum ada order ERP untuk peluang ini'},404);
     if(p.endsWith('/erp-order') && m==='POST') { await new Promise(r=>setTimeout(r,150)); return json({order_id:id(903),nomor_order:'INV-20261009-004',total:2612500},201); }
@@ -1085,6 +1097,128 @@ for (const [width,theme] of [[1280,'dark'],[375,'light']]) {
   }
 }
 
+// ── Inbox Fase 1: triase, SLA, ambil, tunda, pengaturan ─────────────────────
+// Waktu relatif ke jam ASLI browser: badge SLA membandingkan tenggat dengan Date.now().
+const M=60e3;
+function triageFixture() {
+  details[id(606)]={conversation:{id:id(606),phone_norm:'6281234567003',status:'open',assignee_id:OTHER,labels:[]},messages:[msg(61,'inbound','Oke kak, saya tanya bos dulu ya',2)],notes:[],attachments:[]};
+  const base={labels:[],last_direction:'inbound',last_status:'received',snoozed_until:null,snoozed_at:null,waiting_customer_at:null,handled_at:null,sla_warn_at:null,sla_due_at:null};
+  return {
+    rows:()=>[
+      {...base,id:id(601),phone_norm:'6281234567002',status:'open',assignee_id:ME,unread:2,last_body:'Kalau ukuran 150x50 bisa juga kak?',last_created_at:at(-12*M),last_inbound_at:at(-12*M),waiting_since:at(-20*M),sla_warn_at:at(-10*M),sla_due_at:at(-5*M)},
+      {...base,id:id(602),phone_norm:'6281234567001',status:'open',assignee_id:null,unread:1,last_body:'Desainnya kapan jadi kak?',last_created_at:at(-11*M),last_inbound_at:at(-11*M),waiting_since:at(-11*M),sla_warn_at:at(-1*M),sla_due_at:at(4*M)},
+      {...base,id:id(603),phone_norm:'6281234567005',status:'closed',assignee_id:null,unread:0,last_body:'Terima kasih 🙏',last_created_at:at(-120*60*M),last_inbound_at:at(-120*60*M),waiting_since:null},
+      {...base,id:id(604),phone_norm:'6289900011122',status:'open',assignee_id:null,unread:1,last_body:null,last_kind:'media',last_created_at:at(-3*60*M),last_inbound_at:at(-3*60*M),waiting_since:at(-3*60*M),snoozed_until:at(2*60*M),snoozed_at:at(-60*M)},
+      {...base,id:id(606),phone_norm:'6281234567003',status:'open',assignee_id:OTHER,unread:0,last_body:'Oke kak, saya tanya bos dulu ya',last_created_at:at(-2*60*M),last_inbound_at:at(-2*60*M),waiting_since:null,waiting_customer_at:at(-30*M)},
+    ],
+    settings:{available:true,policy:{sla_minutes:15,warn_minutes:10,work_start:'08:00',work_end:'17:00',workdays_per_week:6,auto_assign:true,sla_since:at(-7*24*60*M)},
+      members:[{user_id:ME,enabled:true,last_assigned_at:null}],users:[{id:ME,nama:'Sari CS'},{id:OTHER,nama:'Dewi CS'}]},
+    notifs:[{id:id(1311),user_id:ME,type:'crm_sla',title:'Chat lewat SLA',body:'6281234567002 menunggu balasan sejak 10.40 WIB',ref_id:`${id(601)}@${at(-20*M)}`,read:false,created_at:at(-5*M)},
+      {id:id(1312),user_id:ME,type:'crm_message',title:'Chat dari 6281234567001',body:'Desainnya kapan jadi kak?',ref_id:`${id(602)}@${at(-11*M)}`,read:false,created_at:at(-11*M)}],
+    report:{awaiting:2,late:1,handled:{count:6,avg_minutes:12,within_sla:5/6},by_agent:[{name:'Sari CS',awaiting:1,late:1,handled:4,avg_minutes:14,within_sla:0.75},{name:'Belum ditugaskan',awaiting:1,late:0,handled:0,avg_minutes:null,within_sla:null},{name:'Dewi CS',awaiting:0,late:0,handled:2,avg_minutes:8,within_sla:1}]},
+  };
+}
+const TRIAGE_FEATURES={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true,inbox_triage:true};
+{
+  const fx=triageFixture(), bodies=[], log=[];
+  const {ctx,page}=await newContext({width:1280,label:'triage-1280'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage'],log,bodies,features:TRIAGE_FEATURES,triage:fx,role:'admin'});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  const chipText=f=>page.locator(`#conversation-filters [data-filter="${f}"]`).textContent();
+  const names=()=>page.locator('#conversation-list .wa-row-name').allTextContents();
+  check('[triage] default view is "Perlu dibalas" with its count', (await page.locator('#conversation-filters .chip.active').getAttribute('data-filter'))==='needs' && (await chipText('needs'))==='Perlu dibalas · 2');
+  check('[triage] counts on Belum ditugaskan and Ditunda', (await chipText('unassigned'))==='Belum ditugaskan · 2' && (await chipText('snoozed'))==='Ditunda · 1');
+  check('[triage] longest waiting first', JSON.stringify(await names())===JSON.stringify(['Budi Santoso','Toko Kopi Senja']));
+  const late=page.locator('.wa-row',{hasText:'Budi Santoso'}).locator('.wa-sla.late'), warn=page.locator('.wa-row',{hasText:'Toko Kopi Senja'}).locator('.wa-sla.warn');
+  check('[triage] SLA badges carry text, not just colour', (await late.textContent())==='Lewat SLA' && (await warn.textContent())==='Segera balas');
+  check('[triage] row label announces the SLA state', (await page.locator('.wa-row',{hasText:'Budi Santoso'}).getAttribute('aria-label')).includes('Lewat target balas'));
+  await shot(page,'triage-list-1280-dark.png');
+  await pick(page,'#conversation-sort','Terbaru'); await page.waitForTimeout(150);
+  check('[triage] sort by latest activity flips the order', JSON.stringify(await names())===JSON.stringify(['Toko Kopi Senja','Budi Santoso']));
+  await page.click('#conversation-filters [data-filter="snoozed"]'); await page.waitForTimeout(150);
+  // Nomor 628990…122 sudah ditautkan ke "Hendra Wijaya" oleh skenario daftar kerja nomor WA di atas.
+  check('[triage] Ditunda lists the snoozed chat with a pill', JSON.stringify(await names())===JSON.stringify(['Hendra Wijaya']) && (await page.locator('.wa-row .wa-pill').first().textContent())==='Ditunda');
+  await page.click('#conversation-filters [data-filter="waiting"]'); await page.waitForTimeout(150);
+  check('[triage] Menunggu pelanggan lists the right chat', JSON.stringify(await names())===JSON.stringify(['CV Maju Jaya']));
+  await page.click('#conversation-filters [data-filter="needs"]'); await page.waitForTimeout(150);
+
+  // Chat yang belum ditugaskan & hampir lewat: Ambil + Sudah dibalas di HP
+  await page.locator('.wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(500);
+  const bar=page.locator('.wa-triage');
+  check('[triage] chat shows waiting state with the SLA badge', (await bar.textContent()).includes('Menunggu balasan sejak') && await bar.locator('.wa-sla.warn').count()===1);
+  check('[triage] Ambil and Sudah dibalas di HP offered', await bar.locator('button',{hasText:'Ambil'}).count()===1 && await bar.locator('button',{hasText:'Sudah dibalas di HP'}).count()===1);
+  await shot(page,'triage-chat-1280-dark.png');
+  log.length=0; bodies.length=0;
+  await bar.locator('button',{hasText:'Ambil'}).click(); await page.waitForTimeout(600);
+  check('[triage] Ambil posts a claim', log.includes(`POST /crm/conversations/${id(602)}/claim`) && (await page.locator('#notice').textContent()).includes('milik Anda'));
+  await page.locator('.wa-triage button',{hasText:'Sudah dibalas di HP'}).click(); await page.waitForTimeout(700);
+  check('[triage] "Sudah dibalas di HP" sends handled:true', bodies.some(b=>b.path===`/crm/conversations/${id(602)}`&&b.method==='PATCH'&&b.body.handled===true));
+
+  // Panel info: penanggung jawab hanya yang boleh menangani Inbox; tunda & menunggu pelanggan
+  await page.click('.wa-chat-who'); await page.waitForTimeout(300);
+  const opts=await page.locator('#conversation-info select').first().locator('option').allTextContents();
+  check('[triage] assignee list = CRM users who can handle the inbox', JSON.stringify(opts)===JSON.stringify(['Belum ditugaskan','Sari CS','Dewi CS']));
+  bodies.length=0;
+  await page.locator('#conversation-info button',{hasText:'Menunggu pelanggan'}).click(); await page.waitForTimeout(700);
+  check('[triage] "Menunggu pelanggan" sends waiting_customer:true', bodies.some(b=>b.body.waiting_customer===true));
+  await page.locator('#conversation-info button',{hasText:'Tunda…'}).click(); await page.waitForTimeout(300);
+  check('[triage] snooze dialog offers 3 presets + custom', await page.locator('.snooze-presets .btn').count()===3 && await page.locator('#dialog-body input[type="datetime-local"]').count()===1);
+  await shot(page,'triage-snooze-1280-dark.png');
+  bodies.length=0;
+  await page.locator('.snooze-presets .btn',{hasText:'Besok 09.00'}).click(); await page.waitForTimeout(700);
+  const snooze=bodies.find(b=>b.body.snoozed_until);
+  check('[triage] "Besok 09.00" snoozes until tomorrow 09:00 local', snooze && new Date(snooze.body.snoozed_until).getHours()===9 && new Date(snooze.body.snoozed_until).getDate()===new Date(Date.now()+864e5).getDate() && !(await page.evaluate(()=>document.getElementById('dialog').open)));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+
+  // Ambil yang kalah cepat → pesan jelas, daftar disegarkan
+  await page.click('#conversation-filters [data-filter="snoozed"]'); await page.waitForTimeout(150);
+  await page.locator('.wa-row').first().click(); await page.waitForTimeout(500);
+  check('[triage] snoozed chat shows until when, with Batal tunda', (await page.locator('.wa-triage').textContent()).includes('Ditunda sampai') && await page.locator('.wa-triage button',{hasText:'Batal tunda'}).count()===1);
+  await page.locator('.wa-triage button',{hasText:'Ambil'}).click(); await page.waitForTimeout(600);
+  check('[triage] losing a claim race says who has it', (await page.locator('#notice').textContent()).includes('Dewi CS') && await page.locator('#notice').evaluate(n=>n.classList.contains('error')));
+
+  // Pengaturan Inbox (admin)
+  check('[triage] settings button visible for admin', await page.locator('#inbox-settings-btn').isVisible());
+  await page.click('#inbox-settings-btn'); await page.waitForTimeout(400);
+  check('[triage] settings prefilled from policy', (await page.locator('#dialog-body input[type="number"]').first().inputValue())==='15' && (await page.locator('#dialog-body input[type="time"]').first().inputValue())==='08:00');
+  await shot(page,'triage-settings-1280-dark.png');
+  bodies.length=0;
+  await page.fill('#dialog-body input[type="number"] >> nth=0','20');
+  await page.locator('#dialog-body .check-field',{hasText:'Bagikan chat baru'}).locator('input').uncheck();
+  await page.locator('#dialog-body .inbox-members .check-field',{hasText:'Dewi CS'}).locator('input').check();
+  await page.click('#dialog-actions button:has-text("Simpan")'); await page.waitForTimeout(600);
+  const saved=bodies.find(b=>b.path==='/crm/settings');
+  check('[triage] settings PATCH carries policy + members', saved && saved.body.sla_minutes===20 && saved.body.auto_assign===false && JSON.stringify(saved.body.members)===JSON.stringify([ME,OTHER]) && !('reset_sla_since' in saved.body));
+
+  // Notifikasi chat membuka chat-nya
+  await page.click('#notif-btn'); await page.waitForTimeout(300);
+  await page.locator('#notif-panel .notif-item',{hasText:'Chat lewat SLA'}).click(); await page.waitForTimeout(700);
+  check('[triage] SLA notification opens that chat', (await page.locator('.wa-chat-head').textContent()).includes('Budi Santoso') && await page.evaluate(()=>location.hash)===`#inbox?c=${id(601)}`);
+
+  // Laporan
+  await goto(page,'reports'); await page.waitForTimeout(400);
+  const card=page.locator('.report-card',{hasText:'Inbox & SLA'});
+  check('[triage] report: Inbox & SLA card with per-agent rows', await card.count()===1 && await card.locator('tbody tr').count()===3 && (await card.textContent()).includes('83% tepat SLA'));
+  check('[triage] report KPI mentions late chats', (await page.locator('.stat-tile',{hasText:'Chat menunggu balasan'}).textContent()).includes('1 lewat SLA'));
+  await shot(page,'triage-report-1280-dark.png',{fullPage:true});
+  await ctx.close();
+}
+{
+  const fx=triageFixture();
+  const {ctx,page}=await newContext({width:375,theme:'light',label:'triage-375'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log:[],features:TRIAGE_FEATURES,triage:fx});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  check('[triage 375] settings hidden for non-admin', await page.locator('#inbox-settings-btn').isHidden());
+  await shot(page,'triage-list-375-light.png');
+  let sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`[triage 375] list without sideways scroll (${sw})`, sw<=375);
+  await page.locator('.wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(500);
+  await shot(page,'triage-chat-375-light.png');
+  const barBox=await page.locator('.wa-triage').boundingBox();
+  sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`[triage 375] triage bar fits the screen (${sw})`, sw<=375 && barBox && barBox.x>=0 && barBox.x+barBox.width<=375.5);
+  await ctx.close();
+}
 await browser.close();
 console.log(checks.join('\n'));
 console.log(errors.length?`CONSOLE ERRORS:\n${errors.join('\n')}`:'no console errors');
