@@ -69,7 +69,7 @@
   }
 }
 
-@media (--dari-desktop) {
+@media (--dari-900) {
   .hr-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -315,7 +315,7 @@
   }
 }
 
-@media (--dari-desktop) {
+@media (--dari-900) {
   .hr-pay-body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -1,6 +1,6 @@
 /* ── MODUL ABSENSI (ATTENDANCE) ───────────────────────────────────────────
    Mobile-first: aturan dasar untuk viewport tersempit (HP), lalu diperlebar
-   lewat @media (--dari-560), @media (--dari-tablet), @media (--dari-desktop).
+   lewat @media (--dari-560), @media (--dari-tablet), @media (--dari-900).
    ────────────────────────────────────────────────────────────────────────── */
 
 /* ── 1. Executive Stat Cards (KPI Overview) ────────────────────────────── */
@@ -86,7 +86,7 @@
   }
 }
 
-@media (--dari-desktop) {
+@media (--dari-900) {
   .att-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

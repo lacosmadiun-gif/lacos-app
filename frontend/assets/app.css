@@ -33,6 +33,16 @@
    Hanya breakpoint yang dipakai ULANG yang diberi nama. Yang sekali pakai
    (1120, 1100, 820, 620) dibiarkan literal — memberi nama pada nilai sekali
    pakai cuma menambah lapisan tanpa memperjelas apa pun.
+
+   TIER RESMI (sama dengan design-system/mobile-webapp-brief.md §4):
+     HP       ≤ 767.98px     --sampai-hp       bottom nav, tabel → kartu, modal → sheet
+     tablet   768–1024px     --tablet          layout desktop, sidebar dipaksa collapsed
+     desktop  ≥ 1024.02px    (default, tanpa media query)
+   Ambang lain di bawah adalah titik lipat KOMPONEN, bukan tier, dan dinamai
+   menurut angkanya (--sampai-900, --sampai-800, --sampai-560) supaya tidak
+   tertukar dengan tier. GAP G8: pasangan 900 dulu bernama --sampai-tablet /
+   --dari-desktop, padahal "desktop" di brief berarti ≥1024 — lebar 901–1024
+   disebut desktop oleh yang satu dan tablet oleh yang lain.
    ────────────────────────────────────────────────────────────── */
 
 /* Tier utama — dipakai 2x. Blok mobile terbesar app.css.
@@ -41,9 +51,10 @@
 /* Tablet sempit — dipakai 1x tapi berpasangan dengan --dari-tablet,
    jadi dinamai supaya hubungannya terbaca. */
 
-/* Dipakai 3x — ambang tempat layout 2 kolom modal order dilipat. */
+/* Dipakai 3x — ambang tempat layout 2 kolom modal order dilipat.
+   (Dulu bernama --sampai-tablet; lihat TIER RESMI di atas.) */
 
-/* Pasangan min-width dari --sampai-tablet, untuk komponen yang ditulis
+/* Pasangan min-width dari --sampai-900, untuk komponen yang ditulis
    mobile-first. Bukan 900, karena `max-width: 900px` mencakup 900 itu sendiri
    — lawannya harus mulai DI ATAS 900 supaya tidak ada lebar yang kena
    dua-duanya.
@@ -61,7 +72,7 @@
 
 /* Pasangan min-width dari --sampai-560, untuk komponen yang ditulis
    mobile-first (baris nama bahan kalkulator). Epsilon .02 — alasannya
-   sama seperti --dari-desktop di atas. */
+   sama seperti --dari-900 di atas. */
 /* ══════════════════════════════════════════════════════════════
    TOKEN — SATU-SATUNYA SUMBER NILAI DESAIN
    ══════════════════════════════════════════════════════════════
@@ -4752,7 +4763,7 @@
           }
           .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
           /* Anak flex TIDAK boleh menyusut.
-             Mulai dari --dari-desktop kolom ini punya tinggi terbatas dengan
+             Mulai dari --dari-900 kolom ini punya tinggi terbatas dengan
              overflow-y:auto. Anak flex defaultnya `flex-shrink: 1`, jadi
              begitu isinya meluap browser memampatkan mereka — dan yang paling
              kecil kena paling parah. Terukur: <details class="od-acc"> yang
@@ -8478,7 +8489,7 @@
 }
 /* ── MODUL ABSENSI (ATTENDANCE) ───────────────────────────────────────────
    Mobile-first: aturan dasar untuk viewport tersempit (HP), lalu diperlebar
-   lewat @media (--dari-560), @media (--dari-tablet), @media (--dari-desktop).
+   lewat @media (--dari-560), @media (--dari-tablet), @media (--dari-900).
    ────────────────────────────────────────────────────────────────────────── */
 
 /* ── 1. Executive Stat Cards (KPI Overview) ────────────────────────────── */

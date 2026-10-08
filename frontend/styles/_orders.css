@@ -226,7 +226,7 @@
 }
 
 /* Desktop enhancement: Subtabs hidden, all sections displayed side-by-side in split layout */
-@media (--dari-desktop) {
+@media (--dari-900) {
   .ord-m-subtabs {
     display: none;
   }

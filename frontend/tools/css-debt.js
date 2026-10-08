@@ -253,7 +253,7 @@ const SARAN = {
     'yang pernah masuk lewat pola ini, 38 tidak mengalahkan apa pun.',
     '',
     'Yang benar: tulis keadaan HP sebagai aturan DASAR, lalu tingkatkan ke atas',
-    'dengan @media (--dari-tablet) / (--dari-desktop).',
+    'dengan @media (--dari-tablet) / (--dari-900).',
     '',
     'Kalau !important benar-benar perlu, biasanya lawannya atribut style= di',
     'markup — dan yang harus dihapus atributnya, bukan ditambah !important.',

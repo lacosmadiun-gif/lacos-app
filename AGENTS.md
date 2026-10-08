@@ -169,7 +169,7 @@ until the next build silently overwrites it. CI fails the build if the two
 are out of sync.
 
 **Write mobile-first.** Base rule = narrowest state, enhance upward with
-`min-width` (`@media (--dari-tablet)`, `@media (--dari-desktop)`). Do NOT
+`min-width` (`@media (--dari-tablet)`, `@media (--dari-900)`). Do NOT
 write a desktop base and override it in a `max-width` block.
 
 That is not a style preference — it is the direct cause of nearly every

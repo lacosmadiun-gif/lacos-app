@@ -42,7 +42,7 @@ sempit sebagai aturan dasar, lalu tingkatkan ke atas dengan `min-width`:
 /* base = HP */
 .contoh { grid-template-columns: 1fr; border-top: 1px solid var(--border); }
 
-@media (--dari-desktop) {
+@media (--dari-900) {
   .contoh { grid-template-columns: 1.45fr 1fr; border-top: none; border-left: 1px solid var(--border); }
 }
 ```
@@ -54,7 +54,7 @@ satu-satunya jalan keluar adalah `!important`.
 
 Contoh yang sudah dikonversi: `.od-split` / `.od-split-main` / `.od-split-rail`
 (layout dua kolom modal order) — dulu tersebar di 4 tempat, sekarang base +
-satu blok `--dari-desktop`.
+satu blok `--dari-900`.
 
 **Yang TIDAK ikut dipindah ke base:** aturan yang artinya memang beda per
 lebar, bukan sekadar penyesuaian. Contohnya penjaga `overflow-x` di HP —

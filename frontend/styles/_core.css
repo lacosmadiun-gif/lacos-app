@@ -1727,7 +1727,7 @@
       font-size: var(--fs-11);
     }
 
-    @media (--sampai-tablet) {
+    @media (--sampai-900) {
       .master-summary,
       .master-detail-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4406,7 +4406,7 @@
           }
           .od-split-main { padding: 16px 20px; display: flex; flex-direction: column; gap: 0; min-width: 0; }
           /* Anak flex TIDAK boleh menyusut.
-             Mulai dari --dari-desktop kolom ini punya tinggi terbatas dengan
+             Mulai dari --dari-900 kolom ini punya tinggi terbatas dengan
              overflow-y:auto. Anak flex defaultnya `flex-shrink: 1`, jadi
              begitu isinya meluap browser memampatkan mereka — dan yang paling
              kecil kena paling parah. Terukur: <details class="od-acc"> yang
@@ -4439,7 +4439,7 @@
           /* Dari desktop ke atas: dua kolom bersebelahan, masing-masing
              bergulir sendiri, dan .od-split berhenti jadi area gulir. Garis
              panel pindah dari atas ke kiri. */
-          @media (--dari-desktop) {
+          @media (--dari-900) {
             .od-split { grid-template-columns: 1.45fr 1fr; overflow: hidden; }
             .od-split-main,
             .od-split-rail {
@@ -4507,7 +4507,7 @@
           /* .od-rail-btns dihapus — tidak ada satu pun markup yang memakainya
              (dicek repo-wide di js/html/ts). Tombol dokumen dirender dengan
              grid inline di orders-detail-modal.js, bukan kelas ini. */
-          @media (--sampai-tablet) {
+          @media (--sampai-900) {
             .od-modal-split { width: 96vw !important; }
             /* .od-split & .od-split-rail tidak perlu diatur ulang di sini —
                1 kolom, garis atas, dan batas tinggi 45vh sudah jadi keadaan
@@ -4568,7 +4568,7 @@
             /* `max-height: none` yang dulu di sini sudah tidak perlu: batas
                45vh pada rail hilang bersama pemisahan area gulir. */
           }
-          @media (--dari-desktop) {
+          @media (--dari-900) {
             #mo-ord.timeline-card-mode .od-split {
               grid-template-columns: minmax(0, 1fr) 304px;
             }
@@ -4682,7 +4682,7 @@
           #mo-ord.timeline-card-mode .od-rail-footer {
             margin-top: 0;
           }
-          @media (--sampai-tablet) {
+          @media (--sampai-900) {
             /* .od-split & .od-split-rail sudah benar dari keadaan dasar. */
             #mo-ord.timeline-card-mode .od-snapshot-badges {
               justify-content: flex-start;
