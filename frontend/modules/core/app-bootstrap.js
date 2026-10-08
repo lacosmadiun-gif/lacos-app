@@ -66,7 +66,7 @@
              'po-from','po-to',
              'gr-date','bayar-date',
              'of-tanggal','if-tanggal','tr-tanggal',
-             'jm-tanggal'].forEach(id => dpInit(id));
+             'jm-tanggal', 'lg-next-due', 'lgb-tanggal'].forEach(id => dpInit(id));
             dpInit('po-from', { onChange: () => rPengadaan() });
             dpInit('po-to',   { onChange: () => rPengadaan() });
             dpInit('peng-month', { monthOnly: true, ph: 'Semua Bulan', onChange: () => { rPengadaan(); rHutang(); } });
@@ -184,7 +184,7 @@
             const _startPage = (_hashPage && _hashPerm && hasPermission(_hashPerm.perm))
               ? _hashPage
               : (firstAllowed ? firstAllowed.page : 'dash');
-            Promise.resolve(go(_startPage)).then(openDeepLinkedOrder).catch(() => {});
+            Promise.resolve(go(_startPage)).then(openDeepLinkedOrder).then(openDeepLinkedKeuangan).catch(() => {});
             initTimelineRealtime(); // mulai realtime notifikasi sejak login
             initPushSubscription().catch(() => {});
           }
@@ -199,6 +199,17 @@
             if (!/^[0-9a-f-]{36}$/i.test(id) || !hasPermission('penjualan')) return;
             if (document.querySelector('.page.on')?.id !== 'page-penjualan') await go('penjualan');
             if (typeof openOrd === 'function') await openOrd(id);
+          }
+
+          // Notifikasi push tagihan langganan: /?keuangan=langganan membuka tab itu.
+          async function openDeepLinkedKeuangan(tab = new URLSearchParams(location.search).get('keuangan')) {
+            if (!tab) return;
+            if (new URLSearchParams(location.search).has('keuangan')) {
+              history.replaceState(history.state, '', location.pathname + location.hash);
+            }
+            if (tab !== 'langganan' || !hasPermission('keuangan')) return;
+            window.__keuTabAwal = tab;
+            await go('keuangan');
           }
 
           // ── PUSH NOTIFICATION REGISTRATION ──
@@ -246,6 +257,8 @@
                 const params = new URLSearchParams(ev.data.url.split('?')[1] || '');
                 const orderId = params.get('order');
                 if (orderId) openOrd(orderId).catch(() => {});
+                const keuTab = params.get('keuangan');
+                if (keuTab) openDeepLinkedKeuangan(keuTab).catch(() => {});
               }
             });
           }

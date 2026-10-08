@@ -440,7 +440,7 @@ body.wa-fullscreen{overflow:hidden}
 .wa-file small{color:var(--text3)}
 @media(min-width:760px){
   .app{display:grid;grid-template-columns:200px minmax(0,1fr)}
-  .sidebar{position:sticky;top:0;inset:auto;z-index:auto;width:auto;height:100vh;padding:var(--space-20) var(--space-10) var(--space-12);transform:none;visibility:visible;transition:none}
+  .sidebar{position:sticky;inset:auto;top:0;z-index:auto;width:auto;height:100vh;padding:var(--space-20) var(--space-10) var(--space-12);transform:none;visibility:visible;transition:none}
   .brand{padding:var(--space-4) var(--space-8)}
   .nav{margin-top:var(--space-12)}
   .nav-links{margin-top:0}

@@ -87,7 +87,7 @@ body.cms-nav-open .cms-side { transform: none; visibility: visible; transition: 
 
 @media (min-width: 760px) {
   .cms-app { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
-  .cms-side { position: sticky; top: 0; inset: auto; z-index: auto; width: auto; height: 100vh; padding: var(--space-20) var(--space-10) var(--space-12); transform: none; visibility: visible; transition: none; }
+  .cms-side { position: sticky; inset: auto; top: 0; z-index: auto; width: auto; height: 100vh; padding: var(--space-20) var(--space-10) var(--space-12); transform: none; visibility: visible; transition: none; }
   .cms-brand { padding: var(--space-4) var(--space-8); }
   .cms-nav { margin-top: var(--space-12); }
   .cms-nav-links { margin-top: 0; }

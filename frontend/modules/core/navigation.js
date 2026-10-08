@@ -108,7 +108,9 @@
               loadAndRenderOrders();
             }
             if (p === 'keuangan') {
-              switchKeuTab(_keuView || _finTab);
+              // __keuTabAwal: tab yang diminta dari luar halaman (notifikasi langganan).
+              switchKeuTab(window.__keuTabAwal || _keuView || _finTab);
+              window.__keuTabAwal = null;
             }
             if (p === 'timeline') {
               renderTimelineSkeleton();

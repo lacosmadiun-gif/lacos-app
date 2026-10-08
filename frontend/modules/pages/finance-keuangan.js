@@ -164,7 +164,7 @@
           }
 
           function switchKeuTab(tab, btn) {
-            const VIEWS = ['transaksi', 'akun', 'jurnal', 'coa', 'laporan'];
+            const VIEWS = ['transaksi', 'akun', 'langganan', 'jurnal', 'coa', 'laporan'];
             const view = VIEWS.includes(tab) ? tab : 'transaksi';
             _keuView = view;
             if (!['laporan'].includes(view)) _finTab = view;
@@ -173,11 +173,13 @@
               b.classList.toggle('on', b.dataset.view === view);
             });
 
+            // `hidden` ikut di-set: view/aksi yang lebih baru (Langganan) disembunyikan
+            // lewat atribut hidden di markup, bukan style inline (anggaran ratchet).
             VIEWS.forEach(v => {
               const el = document.getElementById(`view-${v}`);
-              if (el) el.style.display = v === view ? '' : 'none';
+              if (el) { el.style.display = v === view ? '' : 'none'; el.hidden = v !== view; }
               const act = document.getElementById(`nav-act-${v}`);
-              if (act) act.style.display = v === view ? '' : 'none';
+              if (act) { act.style.display = v === view ? '' : 'none'; act.hidden = v !== view; }
             });
 
             const period = document.getElementById('keu-period');
@@ -209,6 +211,8 @@
                 rKeuSummaryAkun();
                 rKeuSummary(from, to);
               });
+            } else if (view === 'langganan') {
+              loadLangganan();
             } else if (view === 'jurnal') {
               initJurnalPeriod();
               loadJurnal();
