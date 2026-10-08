@@ -30,11 +30,11 @@ terbiasa dengan ERP/CRM.
   `https://cms.lacosindonesia.com` (tanpa itu, penjaga Origin menolak login dengan 403).
 - Boot sama dengan ERP: `/auth/me` → `/auth/refresh` → `/auth/me` → login. Refresh di jam ke-7
   (token 8 jam). Bearer fallback untuk Safari macOS dan mode dev `?api=prod`.
-- Gerbang = `hasPermission('marketing')`, subset `CHILD_IMPLIES_PARENT` ERP. **Hanya di klien.**
-  Rute Worker konten (`/portfolio*`, `/articles*`, `/brand-logos*`, `/media/*`, `/ai/generate-*`,
-  `/settings`) cuma menuntut login — celah lama, bukan akibat pemisahan. Rencana L12: gerbang
-  `marketing` untuk *tulis* portfolio/articles/brand-logos/AI; jangan gerbang `/media/*` (dipakai
-  Produk ERP) dan `/settings` (dipakai Settings ERP).
+- Gerbang = `hasPermission('marketing')`, subset `CHILD_IMPLIES_PARENT` ERP — di klien CMS **dan**,
+  sejak L12 (2026-10-08), di Worker: request tulis (non-GET) ke `/portfolio*`, `/articles*`,
+  `/brand-logos*`, `/ai/generate-*` tanpa izin `marketing` → 403 (`worker/index.js`, blok "KONTEN
+  SITUS"). GET tetap cukup login. `/media/*` dan `/settings` sengaja TIDAK digerbang — dipakai
+  Produk dan Pengaturan ERP.
 - Logout di satu app (ERP/CRM/CMS) mengeluarkan semuanya — cookie-nya sama.
 
 ## Perubahan perilaku dibanding ERP (disengaja)

@@ -35,8 +35,8 @@ Login memakai akun ERP. Cookie sesi milik `api.lacosindonesia.com` dan *same-sit
 juga **Keluar**. Gerbang aplikasi = izin `marketing` (sama dengan menu Portofolio/Blog/Media lama di ERP);
 akun tanpa izin itu melihat layar "tidak punya izin".
 
-> Gerbang ini baru di sisi klien. Worker saat ini hanya menuntut "sudah login" untuk rute konten —
-> gerbang server ada di rencana L12.
+> Sejak 2026-10-08 Worker juga menegakkan izin `marketing` untuk menulis portfolio, artikel, logo
+> klien, dan AI (403 tanpa izin). Media dan pengaturan situs masih cukup login karena dipakai ERP.
 
 Login dari `*.pages.dev` (preview) gagal CORS — normal. Pakai domain kustom.
 

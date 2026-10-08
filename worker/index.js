@@ -3021,6 +3021,19 @@ ${portfolioUrls}
       return handleAttendance(request, env, origin, 'import-xls', u);
     }
 
+    // ── KONTEN SITUS: tulis hanya untuk izin marketing ───────────────────────
+    // Portfolio, artikel, logo klien, dan generator AI artikel sebelumnya cukup
+    // "sudah login" — akun operator mana pun bisa mengubah isi lacosindonesia.com.
+    // Gerbangnya sama dengan CMS (cms.lacosindonesia.com) dan menu lama ERP.
+    // GET tetap login-only. /media/* dan /settings sengaja TIDAK digerbang:
+    // dipakai juga oleh Produk dan Pengaturan ERP.
+    if (request.method !== 'GET' && request.method !== 'OPTIONS'
+        && (/^\/(portfolio|articles|brand-logos)(\/|$)/.test(path) || path.startsWith('/ai/generate-'))) {
+      const u = await requireAuth(request, env);
+      if (!u) return err('Unauthorized', 401, origin);
+      if (!hasPermission(u, 'marketing')) return err('Forbidden — butuh izin Marketing untuk mengubah konten situs', 403, origin);
+    }
+
     // ── MEDIA UPLOAD / DELETE (protected) ────────────────────────────────────
     if (path === '/media/upload' && request.method === 'POST') {
       const u = await requireAuth(request, env);

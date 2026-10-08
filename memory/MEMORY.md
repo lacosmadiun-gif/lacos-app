@@ -26,7 +26,7 @@
 
 ## Webapp Desktop — Modul Utama
 - [CRM Lacos](project_crm.md) — Inbox bersama, Pipeline, penawaran = draft order ERP, pengingat & notifikasi, nilai pelanggan, Campaign opt-in/approval, izin CRM di User Manager, dan batas provider WhatsApp
-- [CMS Konten](project_cms.md) — cms.lacosindonesia.com: portofolio/artikel/media/hero/logo dipisah dari ERP, auth same-site, gerbang izin masih klien-saja, urutan rilis
+- [CMS Konten](project_cms.md) — cms.lacosindonesia.com: portofolio/artikel/media/hero/logo dipisah dari ERP, auth same-site, gerbang izin marketing di klien + Worker (L12), urutan rilis
 - [Transisi Manager & Reset Keuangan](project_manager_transition_finreset.md) — cutover 25 Agustus 2026, temuan trial balance, 2 bug jurnal/neraca yang sudah difix
 - [SDM & Kontrak Kerja](project_sdm_kontrak_kerja.md) — peta jabatan 7 orang, gap kepatuhan Disnaker/BPJS, status SOP, temuan corong SPH & rework dari ERP
 - [HR, Absensi & Payroll](project_hr_attendance_payroll.md) — model izin eksak + self-service, pemisahan tugas, ADMS pending approval & secret agent, finalisasi payroll atomik dengan jurnal wajib, batas potongan, urutan deploy audit 30 Sep 2026
