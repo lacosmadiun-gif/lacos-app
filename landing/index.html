@@ -486,7 +486,8 @@
 <!-- ───────── VIDEO ───────── -->
 <section class="video" aria-label="Video workshop">
   <!-- TODO(video): ganti dengan video workshop/pemasangan 16:9 -->
-  <video id="section-video" src="https://media.lacosindonesia.com/uploads/0516-1-1839e6.mp4" autoplay muted loop playsinline preload="metadata" poster="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg"></video>
+  <!-- data-src, bukan src: dimuat heroFromCms() saat mendekati layar (file puluhan MB) -->
+  <video id="section-video" data-src="https://media.lacosindonesia.com/uploads/0516-1-1839e6.mp4" muted loop playsinline preload="none" aria-hidden="true" poster="https://media.lacosindonesia.com/portfolio/huruf-timbul-madiun-huruf-timbul-menyala-madiun-lacos-f24ae6.jpg"></video>
 </section>
 
 <!-- ───────── TENTANG ───────── -->
@@ -822,12 +823,29 @@
   // Hero dari CMS (Pengaturan situs): video desktop/HP + poster. Foto di markup tetap tampil
   // sampai video benar-benar berputar, lalu video memudar masuk — tidak ada layar hitam.
   // Video baru dimuat setelah halaman selesai (file ±20–30 MB tidak boleh menghambat muat awal).
+  // Video seksi bawah baru diunduh saat mendekati layar, dan memakai video yang BUKAN video hero.
   (function heroFromCms() {
     const media = document.getElementById('hero-media'), img = document.getElementById('hero-img');
     const sectionVid = document.getElementById('section-video');
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    fetch(LACOS.API + '/public/site-settings').then(r => (r.ok ? r.json() : {})).then(s => {
-      const src = (innerWidth <= 768 && s.hero_video_mobile_url) ? s.hero_video_mobile_url : (s.hero_video_url || '');
+    const settings = fetch(LACOS.API + '/public/site-settings').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+    const heroSrc = s => (innerWidth <= 768 && s.hero_video_mobile_url) ? s.hero_video_mobile_url : (s.hero_video_url || '');
+
+    if (sectionVid && !reduceMotion && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        io.disconnect();
+        settings.then(s => {
+          const hero = heroSrc(s);
+          sectionVid.src = [sectionVid.dataset.src, s.hero_video_url, s.hero_video_mobile_url].find(u => u && u !== hero) || sectionVid.dataset.src;
+          sectionVid.play().catch(() => {});
+        });
+      }, { rootMargin: '300px 0px' });
+      io.observe(sectionVid);
+    }
+
+    settings.then(s => {
+      const src = heroSrc(s);
       if (!src) { if (s.hero_poster_url) img.src = s.hero_poster_url; return; }
       if (reduceMotion) return;
       const start = () => {
@@ -837,26 +855,21 @@
         v.src = src; media.appendChild(v);
         v.addEventListener('playing', () => v.classList.add('on'), { once: true });
         v.play().catch(() => {});
-        // video di bagian bawah halaman jangan sama dengan yang sedang diputar di hero
-        if (sectionVid && sectionVid.getAttribute('src') === src) {
-          const alt = [s.hero_video_mobile_url, s.hero_video_url].find(u => u && u !== src);
-          if (alt) { sectionVid.src = alt; sectionVid.play().catch(() => {}); }
-        }
       };
       document.readyState === 'complete' ? start() : addEventListener('load', start, { once: true });
-    }).catch(() => {});
+    });
   })();
 
-  // Slider foto: proyek terbaru dari Portfolio CMS (foto pertama tiap proyek, tanpa video & tanpa
-  // file hasil generator AI). Gagal/kurang dari 4 foto → daftar cadangan di markup yang dipakai.
+  // Slider foto: proyek terbaru dari Portfolio CMS (foto pertama tiap proyek, tanpa video).
+  // File bernama chatgpt-image*/image-gen* adalah foto asli yang dirapikan AI — tetap ditampilkan.
+  // Gagal/kurang dari 4 foto → daftar cadangan di markup yang dipakai.
   (function workMarquee() {
     const wrap = document.getElementById('marquee'), list = wrap.querySelector('.marquee__list');
-    const isAi = u => /chatgpt-image|image-gen/i.test(u || '');
     fetch(LACOS.API + '/public/portfolio').then(r => r.json()).then(d => {
       const items = Array.isArray(d) ? d : (d.data || d.items || []);
       const picks = [];
       for (const p of items) {
-        const photo = [p.foto_url, ...(p.foto_urls || [])].find(u => u && !LACOS.isVideo(u) && !isAi(u));
+        const photo = [p.foto_url, ...(p.foto_urls || [])].find(u => u && !LACOS.isVideo(u));
         if (photo) picks.push({ src: photo, alt: p.judul || p.title || 'Proyek LACOS' });
         if (picks.length >= 10) break;
       }
