@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20261008-design-system-gap';
+  globalScope.APP_MODULE_VERSION = '20261008-design-system-gap-2';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -72,17 +72,6 @@
     template: [
       'pages/pdf-template-manager.js',
       'pages/pdf-visual-designer.js',
-    ],
-    portfolio: [
-      'pages/portfolio.js',
-    ],
-    blog: [
-      'pages/blog.js',
-    ],
-    media: [
-      'pages/hero-media-settings.js',
-      'pages/brand-logos.js',
-      'pages/media-tabs.js',
     ],
     database: [
       'pages/material-import-export.js',

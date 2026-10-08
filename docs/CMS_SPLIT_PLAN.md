@@ -2,7 +2,7 @@
 
 > Disusun 2026-10-08 (riset read-only di branch `claude/nifty-planck-i5cz9z`, HEAD `dcaefbb`).
 > Nomor baris mengacu ke kondisi saat itu — cek ulang sebelum mengedit.
-> Status eksekusi: Fase 1 (L1–L11) selesai di branch ini 2026-10-08 — commit terpisah: worker CORS, `cms/` + workflow, dokumen. Belum dirilis (lihat §8). L12 (gerbang izin server) dan Fase 2–3 belum.
+> Status eksekusi: Fase 1 (L1–L11) selesai di branch ini 2026-10-08 — commit terpisah: worker CORS, `cms/` + workflow, dokumen. Belum dirilis (lihat §8). Fase 2 (cabut menu ERP) selesai 2026-10-08. L12 (gerbang izin server) dan Fase 3 belum.
 
 ## 1. Konteks (temuan riset yang menentukan rencana)
 

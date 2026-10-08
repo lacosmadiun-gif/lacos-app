@@ -10,7 +10,7 @@ katalog & harga, template PDF, leads (di CRM). Rencana lengkap: `docs/CMS_SPLIT_
 
 ## Isi folder
 
-| File | Asal |
+| File | Asal (berkas ERP aslinya dihapus 2026-10-08 — lihat riwayat git) |
 |---|---|
 | `index.html` | shell CMS + markup halaman/modal yang disalin dari `frontend/index.html` |
 | `app.js` | runtime: `api()`, auth + Bearer fallback, izin, `toast`, modal, `showConfirm`, tema, router hash |
@@ -32,7 +32,7 @@ Router: `#portofolio`, `#artikel`, `#media`, `#situs`.
 
 Login memakai akun ERP. Cookie sesi milik `api.lacosindonesia.com` dan *same-site* dengan
 `cms.lacosindonesia.com`, jadi login di salah satu app (ERP/CRM/CMS) berlaku di semuanya — begitu
-juga **Keluar**. Gerbang aplikasi = izin `marketing` (sama dengan menu Portofolio/Blog/Media di ERP);
+juga **Keluar**. Gerbang aplikasi = izin `marketing` (sama dengan menu Portofolio/Blog/Media lama di ERP);
 akun tanpa izin itu melihat layar "tidak punya izin".
 
 > Gerbang ini baru di sisi klien. Worker saat ini hanya menuntut "sudah login" untuk rute konten —

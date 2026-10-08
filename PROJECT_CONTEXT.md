@@ -39,7 +39,7 @@ Worker pakai modular handlers di `worker/modules/`. Deploy worker wajib `npm ins
 
 CRM memakai skema `20261007021037_crm_core.sql` yang hanya diakses Worker, modul `worker/modules/crm-handler.js`, dan private R2 `lacos-crm-private`. UI memakai token ERP yang disinkronkan lewat `node crm/tools/sync-erp-tokens.mjs`. Kanal WhatsApp sengaja nonaktif; jangan mengaktifkan send atau webhook tanpa adapter resmi dan uji nomor nyata. Detail di `memory/project_crm.md`.
 
-CMS konten (`cms/`) memindahkan Portofolio, Artikel, Media Library, hero beranda, dan logo klien dari menu ERP ke `cms.lacosindonesia.com`. Kode halaman di-port dari `frontend/modules/pages/*` (perbedaan ditandai `CMS:`), memakai rute Worker yang sama, tanpa tabel baru. Menu lama di ERP tetap ada selama transisi (Fase 2 mencabutnya). Rencana: `docs/CMS_SPLIT_PLAN.md`; catatan: `memory/project_cms.md`.
+CMS konten (`cms/`) memindahkan Portofolio, Artikel, Media Library, hero beranda, dan logo klien dari menu ERP ke `cms.lacosindonesia.com`. Kode halaman di-port dari `frontend/modules/pages/*` (perbedaan ditandai `CMS:`), memakai rute Worker yang sama, tanpa tabel baru. Sejak 2026-10-08 halaman itu **dicabut dari ERP** (Fase 2): sidebar ERP hanya punya tautan "CMS Konten" yang membuka tab baru. Rencana: `docs/CMS_SPLIT_PLAN.md`; catatan: `memory/project_cms.md`.
 
 ---
 
