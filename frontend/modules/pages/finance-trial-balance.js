@@ -75,7 +75,7 @@
 
               return `<tr style="background:var(--card);border-bottom:1px solid var(--border)">
                 <td colspan="5" style="padding:8px 14px;">
-                  <span style="font-size:11px;font-weight:700;text-transform:uppercase;background:${color}22;color:${color};padding:3px 10px;border-radius:10px;">${label}</span>
+                  <span style="font-size:11px;font-weight:700;text-transform:uppercase;background:color-mix(in srgb, ${color} 13%, transparent);color:${color};padding:3px 10px;border-radius:10px;">${label}</span>
                   <span style="font-size:12px;font-weight:700;float:right;color:var(--text2);">${idr(tD > tK ? tD - tK : tK - tD)}</span>
                 </td>
               </tr>${itemRows}`;

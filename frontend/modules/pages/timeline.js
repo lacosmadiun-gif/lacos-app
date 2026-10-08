@@ -448,10 +448,10 @@
 
           const _stc = (window.stColor || ((n, fb) => fb)); // warna kolom dari token :root (fallback hex)
           const TL_COLS = [
-            { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', color:_stc('--st-blue','#4fa3e0'), statuses:['confirmed'] },
-            { key:'desain',  label:'Desain',   sub:'Proses kreatif',      color:_stc('--st-purple','#a78bfa'), statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
-            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   color:_stc('--st-orange','#fb923c'), statuses:['ready_for_production','in_production'] },
-            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      color:_stc('--st-teal','#14b8a6'), statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
+            { key:'antrian', label:'Antrian',  sub:'Menunggu dikerjakan', get color(){ return _stc('--st-blue','#4fa3e0'); }, statuses:['confirmed'] },
+            { key:'desain',  label:'Desain',   sub:'Proses kreatif',      get color(){ return _stc('--st-purple','#a78bfa'); }, statuses:['design_in_progress','design_review','revision_requested','design_approved'] },
+            { key:'produksi',label:'Produksi', sub:'Cetak & finishing',   get color(){ return _stc('--st-orange','#fb923c'); }, statuses:['ready_for_production','in_production'] },
+            { key:'serah',   label:'Finalisasi', sub:'Koordinasi CS',      get color(){ return _stc('--st-teal','#14b8a6'); }, statuses:['production_done','handover_pending','picked_up','installation_scheduled','installation_done'] },
           ];
 
           const TL_STEP = {
@@ -552,7 +552,7 @@
               </div>
               <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px">
-                <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid ${sm.color}33">${esc(TL_STEP[o.status] || sm.label)}</span>
+                <span class="kcard-type" style="font-size:11px;padding:3px 8px;color:${sm.color};background:${sm.bg};border:1px solid color-mix(in srgb, ${sm.color} 20%, transparent)">${esc(TL_STEP[o.status] || sm.label)}</span>
                 ${Array.isArray(o.labels) && o.labels.length ? o.labels.map(l=>`<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:${esc(l.color)}22;color:${esc(l.color)};border:1px solid ${esc(l.color)}44;font-weight:600;white-space:nowrap">${esc(l.text)}</span>`).join('') : ''}
               </div>
               ${thumbHtml}

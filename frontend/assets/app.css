@@ -104,7 +104,9 @@
 
       /* Status palette — SATU sumber warna status order.
          Dibaca CSS & JS (kanban/list/modal) via getComputedStyle.
-         Theme-agnostic: nilai sama di light & dark (samakan perilaku lama).
+         Mode terang menimpanya di body.light (nilai gelap tak terbaca di card putih).
+         JS membacanya dari document.body SAAT RENDER (order-workflow.js) — bukan dari
+         :root saat load — supaya ikut tema.
          Hex eksplisit WAJIB — JS menempel alpha `${color}NN`, jadi harus hex 6-digit. */
       --st-nego:    #eab308;
       --st-blue:    #4fa3e0;
@@ -3301,6 +3303,20 @@
       --info-dim: rgba(37, 99, 235, 0.11);
       --warning: #b45309;
       --warning-dim: rgba(180, 83, 9, 0.13);
+
+      /* Status order terang — tetap hex 6-digit (JS menempel alpha `${color}NN`).
+         Nilai gelap 1.9–2.8:1 di card putih; ini semua >= 4.9:1. GAP G2 */
+      --st-nego:    #a16207;
+      --st-blue:    #2563eb;
+      --st-purple:  #7c3aed;
+      --st-amber:   #b45309;
+      --st-orange:  #c2410c;
+      --st-green:   #047857;
+      --st-green2:  #15803d;
+      --st-teal:    #0f766e;
+      --st-emerald: #065f46;
+      --st-sky:     #0369a1;
+      --st-red:     #b91c1c;
       --bdg-mint:   #0d9488;
       --bdg-gray:   #475569;
       --bdg-amber:  #a16207;
