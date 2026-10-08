@@ -709,3 +709,72 @@ test('contact without ERP customer has no value block',async()=>{
   assert.equal(r.body.value,null);
   assert.deepEqual(r.body.orders,[]);
 });
+
+// ── Nomor WA pelanggan ───────────────────────────────────────────────────────
+const C_NONUM='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const C_OTHER='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+function phoneRoute(extra={}){
+  return (path,options)=>{
+    if(path.startsWith('/customers?id=eq.')&&(!options.method||options.method==='GET')){
+      const id=path.slice('/customers?id=eq.'.length,'/customers?id=eq.'.length+36);
+      return ({[C_NONUM]:[{id:C_NONUM,nama:'Toko Lama',telepon:null}],[C_OTHER]:[{id:C_OTHER,nama:'CV Lain',telepon:'081211112222'}]})[id]||[];
+    }
+    if(path.startsWith('/customers?id=eq.')&&options.method==='PATCH') return [{id:path.split('eq.')[1],nama:'Toko Lama',telepon:JSON.parse(options.body).telepon}];
+    if(path.startsWith('/customers?')) return [{id:C_NONUM,nama:'Toko Lama',telepon:null},{id:C_OTHER,nama:'CV Lain',telepon:'081211112222'}];
+    if(path.startsWith('/leads?')) return extra.leads||[];
+    if(path.startsWith('/orders?')&&options.method==='PATCH') return [{id:'o1'},{id:'o2'}];
+    return [];
+  };
+}
+const work=['crm:view','crm:inbox_manage'];
+
+test('phone: invalid 422, unknown customer 404, needs work permission',async()=>{
+  const {handler}=setup(phoneRoute(),{permissions:work,kind:'cs'});
+  assert.equal((await handler(request(`/crm/customers/${C_NONUM}/phone`,'PATCH',{phone:'123'}),{},'',user(work))).status,422);
+  assert.equal((await handler(request(`/crm/customers/${USER_ID}/phone`,'PATCH',{phone:'081299990000'}),{},'',user(work))).status,404);
+  const view=setup(phoneRoute());
+  assert.equal((await view.handler(request(`/crm/customers/${C_NONUM}/phone`,'PATCH',{phone:'081299990000'}),{},'',user())).status,403);
+  assert.equal(view.writes.length,0);
+});
+
+test('phone: saves normalized number, fills only running orders with blank snapshot, audits source',async()=>{
+  const {handler,writes}=setup(phoneRoute(),{permissions:work,kind:'cs'});
+  const r=await handler(request(`/crm/customers/${C_NONUM}/phone`,'PATCH',{phone:'0812-9999-0000',source:'chat'}),{},'',user(work));
+  assert.equal(r.status,200);
+  assert.equal(r.body.contact_key,'6281299990000'); assert.equal(r.body.orders_filled,2);
+  const cust=writes.find(w=>w.path===`/customers?id=eq.${C_NONUM}`);
+  assert.equal(JSON.parse(cust.options.body).telepon,'6281299990000');
+  const ord=writes.find(w=>w.path.startsWith('/orders?'));
+  assert.match(ord.path,/customer_id=eq\.cccccccc/); assert.match(ord.path,/status=not\.in\.\(done,cancelled\)/); assert.match(ord.path,/customer_telp\.is\.null/);
+  const a=JSON.parse(writes.find(w=>w.path==='/crm_audit').options.body);
+  assert.equal(a.action,'customer_phone_set'); assert.equal(a.details.source,'chat'); assert.equal(a.details.previous,null);
+});
+
+test('phone: never overwrites silently or gives one number to two people',async()=>{
+  const {handler,writes}=setup(phoneRoute(),{permissions:work,kind:'cs'});
+  const keep=await handler(request(`/crm/customers/${C_OTHER}/phone`,'PATCH',{phone:'081299990000'}),{},'',user(work));
+  assert.equal(keep.status,409); assert.match(keep.body.error,/sudah punya nomor 6281211112222/);
+  const taken=await handler(request(`/crm/customers/${C_NONUM}/phone`,'PATCH',{phone:'081211112222'}),{},'',user(work));
+  assert.equal(taken.status,409); assert.match(taken.body.error,/pelanggan CV Lain/);
+  assert.equal(writes.length,0);
+  const lead=setup(phoneRoute({leads:[{id:'l1',nama:'Orang Lain',whatsapp:'081277776666',status:'new'}]}),{permissions:work,kind:'cs'});
+  const r=await lead.handler(request(`/crm/customers/${C_NONUM}/phone`,'PATCH',{phone:'081277776666'}),{},'',user(work));
+  assert.equal(r.status,409); assert.match(r.body.error,/lead Orang Lain/);
+  const same=setup(phoneRoute({leads:[{id:'l2',nama:'toko lama ',whatsapp:'081277776666',status:'contacted'}]}),{permissions:work,kind:'cs'});
+  assert.equal((await same.handler(request(`/crm/customers/${C_NONUM}/phone`,'PATCH',{phone:'081277776666'}),{},'',user(work))).status,200,'lead with the same name is the same person');
+});
+
+test('phone import: per-row results, limit, same number twice in one file',async()=>{
+  const {handler}=setup(phoneRoute(),{permissions:work,kind:'cs'});
+  assert.equal((await handler(request('/crm/customers/phones','POST',{items:[]}),{},'',user(work))).status,422);
+  assert.equal((await handler(request('/crm/customers/phones','POST',{items:Array.from({length:101},()=>({customer_id:C_NONUM,phone:'081299990000'}))}),{},'',user(work))).status,422);
+  const r=await handler(request('/crm/customers/phones','POST',{items:[
+    {customer_id:C_NONUM,phone:'081299990000'},
+    {customer_id:C_OTHER,phone:'081299990000'},
+    {customer_id:C_OTHER,phone:'nope'},
+  ]}),{},'',user(work));
+  assert.equal(r.status,200);
+  assert.equal(r.body.saved,1); assert.equal(r.body.failed,2);
+  assert.match(r.body.results[1].error,/baris lain/);
+  assert.match(r.body.results[2].error,/tidak valid/);
+});

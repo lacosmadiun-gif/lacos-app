@@ -3,10 +3,9 @@ import { disconnectedCrmProvider } from './provider.js';
 import { kirimiPilotReady, sendKirimiPilotMessage } from './kirimi-pilot.js';
 import { getPpnRate } from '../tax-settings-helper.js';
 import { enrichOrdersWithTotals } from '../orders-core-handler.js';
+import { normalizeWhatsapp } from '../whatsapp-phone.js';
 export function normalizeCrmPhone(raw) {
-  let digits = String(raw || '').replace(/\D/g, '');
-  if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
-  return /^62\d{8,13}$/.test(digits) ? digits : null;
+  return normalizeWhatsapp(raw);
 }
 
 export function mergeCrmContacts(customers = [], leads = [], consents = []) {
@@ -243,6 +242,34 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       allRows(env, 'crm_marketing_consents', 'phone_norm,status'),
     ]);
     return mergeCrmContacts(customers, leads, consents);
+  };
+  // Satu jalur untuk mengisi nomor WA pelanggan ERP: manual, dari chat, atau impor
+  // kontak HP. Tidak pernah menimpa nomor lain diam-diam, dan tidak membiarkan satu
+  // nomor dipakai dua orang (kontak CRM digabung per nomor). Disimpan "62…", sama
+  // seperti nomor yang ditulis CRM saat membuat pelanggan dari lead.
+  const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const setCustomerPhone = async (env, user, customerId, rawPhone, { source = 'manual', replace = false, rows = null } = {}) => {
+    if (!uuid(customerId)) return { status:422, error:'Pelanggan tidak valid' };
+    const phone = normalizeCrmPhone(rawPhone);
+    if (!phone) return { status:422, error:'Nomor WhatsApp tidak valid (contoh 0812xxxxxxx)' };
+    const customer = (await api(env,`/customers?id=eq.${customerId}&select=id,nama,telepon&limit=1`))[0];
+    if (!customer) return { status:404, error:'Pelanggan tidak ditemukan' };
+    const current = normalizeCrmPhone(customer.telepon);
+    if (current === phone) return { status:200, customer, phone, orders_filled:0 };
+    if (current && !replace) return { status:409, error:`${customer.nama} sudah punya nomor ${current}` };
+    const owner = (rows || await contacts(env)).find(c => c.phone_norm === phone);
+    const otherCustomer = owner?.customers.find(c => c.id !== customerId);
+    if (otherCustomer) return { status:409, error:`Nomor ini sudah dipakai pelanggan ${otherCustomer.nama}` };
+    const otherLead = owner?.leads.find(l => !sameName(l.nama, customer.nama));
+    if (otherLead) return { status:409, error:`Nomor ini milik lead ${otherLead.nama}. Samakan namanya di ERP dulu supaya tidak tercampur.` };
+    const updated = await api(env,`/customers?id=eq.${customerId}`,{ method:'PATCH', body:JSON.stringify({ telepon:phone }) });
+    // Snapshot nomor di order yang masih berjalan (SPH/invoice membacanya). Order
+    // selesai/batal tidak diubah supaya dokumen lama tetap seperti saat dicetak.
+    const filled = await api(env,`/orders?customer_id=eq.${customerId}&status=not.in.(done,cancelled)&or=(customer_telp.is.null,customer_telp.eq.)`,
+      { method:'PATCH', body:JSON.stringify({ customer_telp:phone }) }).catch(() => []);
+    const ordersFilled = Array.isArray(filled) ? filled.length : 0;
+    await audit(env,user,'customer_phone_set','customer',customerId,{ phone, previous:current, source, orders_filled:ordersFilled }).catch(() => {});
+    return { status:200, customer:updated?.[0] || { ...customer, telepon:phone }, phone, orders_filled:ordersFilled };
   };
   const audienceFilter = (input) => {
     const source = Array.isArray(input?.source) ? [...new Set(input.source.filter(v => ['customer','lead'].includes(v)))] : ['customer','lead'];
@@ -738,6 +765,35 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const rows = await patch(env,'leads',id,update);
         await audit(env,user,'lead_status_changed','lead',id,{ from:current[0].status, to:body.status });
         return ok(rows[0],origin);
+      }
+      const phoneMatch = path.match(/^\/crm\/customers\/([^/]+)\/phone$/);
+      if (phoneMatch && method === 'PATCH') {
+        if (!canWork(user)) return err('Akses ditolak',403,origin);
+        const body = await read(request);
+        const source = ['manual','chat'].includes(body?.source) ? body.source : 'manual';
+        const r = await setCustomerPhone(env,user,phoneMatch[1],body?.phone,{ source, replace:body?.replace === true });
+        if (r.error) return err(r.error,r.status,origin);
+        return ok({ customer:r.customer, phone:r.phone, contact_key:r.phone, orders_filled:r.orders_filled },origin);
+      }
+      // Impor kontak HP: CS sudah meninjau tiap pasangan di browser; file aslinya tidak pernah dikirim.
+      if (path === '/crm/customers/phones' && method === 'POST') {
+        if (!canWork(user)) return err('Akses ditolak',403,origin);
+        const body = await read(request);
+        const items = Array.isArray(body?.items) ? body.items : [];
+        if (!items.length || items.length > 100) return err('Kirim 1–100 pasangan pelanggan dan nomor',422,origin);
+        const rows = await contacts(env), claimed = new Map(), results = [];
+        for (const item of items) {
+          const phone = normalizeCrmPhone(item?.phone);
+          if (phone && claimed.has(phone) && claimed.get(phone) !== item?.customer_id) {
+            results.push({ customer_id:item?.customer_id ?? null, ok:false, error:'Nomor ini dipakai baris lain di impor yang sama' });
+            continue;
+          }
+          const r = await setCustomerPhone(env,user,item?.customer_id,item?.phone,{ source:'import', rows });
+          if (r.error) { results.push({ customer_id:item?.customer_id ?? null, ok:false, error:r.error }); continue; }
+          claimed.set(r.phone, item.customer_id);
+          results.push({ customer_id:item.customer_id, ok:true, phone:r.phone, orders_filled:r.orders_filled });
+        }
+        return ok({ saved:results.filter(r => r.ok).length, failed:results.filter(r => !r.ok).length, results },origin);
       }
       if (path === '/crm/leads' && method === 'POST') {
         if (!canWork(user)) return err('Akses ditolak',403,origin);
