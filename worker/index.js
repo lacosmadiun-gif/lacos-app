@@ -24,10 +24,11 @@ import { createToolsHandler } from './modules/tools-handler.js';
 import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
-import { createCrmHandler } from './modules/crm-handler.js';
-import { disconnectedCrmProvider } from './modules/crm-provider.js';
-import { handleCrmDualhookWebhook } from './modules/crm-dualhook-webhook.js';
-import { handleCrmKirimiWebhook } from './modules/crm-kirimi-webhook.js';
+import { createCrmHandler } from './modules/crm/handler.js';
+import { disconnectedCrmProvider } from './modules/crm/provider.js';
+import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
+import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
+import { runCrmReminders } from './modules/crm/reminders.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -343,7 +344,15 @@ async function sbFetch(env, path, options = {}) {
   return { ok: res.ok, status: res.status, data, headers: res.headers };
 }
 
-const handleCrm = createCrmHandler({ sbFetch, ok, err, respond, provider: disconnectedCrmProvider });
+// CRM membuat & mengubah order lewat handler ERP yang sama (nomor, guard transisi,
+// Trello, timeline), bukan menulis tabel orders sendiri. Dibungkus arrow supaya
+// handleOrders (didefinisikan di bawah) baru dibaca saat dipanggil.
+const handleCrm = createCrmHandler({ sbFetch, ok, err, respond, provider: disconnectedCrmProvider,
+  erp: {
+    orders: (request, env, id, user, ctx) => handleOrders(request, env, '', id, user, ctx),
+    orderItems: (request, env, orderId) => handleOrderItems(request, env, '', orderId, undefined),
+  },
+});
 
 const { handleOrderTimeline, handleTimelineOrders } = createTimelineHandlers({
   sbFetch,
@@ -2841,7 +2850,10 @@ async function handlePush(request, env, origin, sub, user) {
       if (!endpoint || !p256dh || !auth) return err('endpoint, p256dh, auth wajib', 400, origin);
 
       // Upsert — kalau endpoint sudah ada, update user_id-nya (re-login di browser yang sama)
-      const { ok: o } = await sbFetch(env, '/push_subscriptions', {
+      // on_conflict=endpoint (unique index push_subscriptions_endpoint_idx): tanpa ini
+      // merge-duplicates memakai primary key, jadi subscribe ulang di browser yang sama
+      // gagal 409 alih-alih memperbarui user_id (docs/WEB_PUSH_INVESTIGATION.md).
+      const { ok: o } = await sbFetch(env, '/push_subscriptions?on_conflict=endpoint', {
         method: 'POST',
         headers: { 'Prefer': 'resolution=merge-duplicates' },
         body: JSON.stringify({ user_id: user.userId, endpoint, p256dh, auth }),
@@ -3252,7 +3264,7 @@ ATURAN:
       return err('Unauthorized', 401, origin);
     }
 
-    if (path.startsWith('/crm/')) return handleCrm(request, env, origin, user);
+    if (path.startsWith('/crm/')) return handleCrm(request, env, origin, user, ctx);
 
     const routed = composeProtectedRoutes({
       path,
@@ -3317,5 +3329,8 @@ ATURAN:
   // artikel yang jadwalnya (scheduled_at) sudah lewat.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(publishScheduledArticles(env));
+    // Pengingat follow-up, ringkasan pagi, lead baru, dan sinkron status order ERP.
+    // runCrmReminders tidak pernah melempar; catch hanya jaring pengaman.
+    ctx.waitUntil(runCrmReminders({ sbFetch, env, sync: handleCrm.syncFromErp }).catch((e) => console.warn('[crm-reminders]', e?.message || e)));
   },
 };

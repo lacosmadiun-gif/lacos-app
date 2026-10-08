@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kirimiPilotReady, sendKirimiPilotMessage } from '../modules/crm-kirimi-pilot.js';
-import { handleCrmKirimiWebhook } from '../modules/crm-kirimi-webhook.js';
+import { kirimiPilotReady, sendKirimiPilotMessage } from '../modules/crm/kirimi-pilot.js';
+import { handleCrmKirimiWebhook } from '../modules/crm/kirimi-webhook.js';
 
 const config = {
   CRM_KIRIMI_PILOT_ENABLED:'true',

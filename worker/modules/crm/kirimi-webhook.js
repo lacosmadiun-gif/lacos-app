@@ -2,7 +2,7 @@
 // callback path is a bearer secret. Only the explicitly allowlisted text event
 // from the test device/recipient is eligible for Inbox; everything is archived
 // privately so unexpected payloads can be reviewed without guessing a schema.
-import { kirimiPilotReady } from './crm-kirimi-pilot.js';
+import { kirimiPilotReady } from './kirimi-pilot.js';
 const MAX_BODY_BYTES = 256 * 1024;
 const PREFIX = 'crm-webhooks/kirimi-quarantine/';
 const plain = (message, status) => new Response(message, { status, headers: { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' } });

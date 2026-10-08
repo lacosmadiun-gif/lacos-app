@@ -184,9 +184,21 @@
             const _startPage = (_hashPage && _hashPerm && hasPermission(_hashPerm.perm))
               ? _hashPage
               : (firstAllowed ? firstAllowed.page : 'dash');
-            go(_startPage);
+            Promise.resolve(go(_startPage)).then(openDeepLinkedOrder).catch(() => {});
             initTimelineRealtime(); // mulai realtime notifikasi sejak login
             initPushSubscription().catch(() => {});
+          }
+
+          // Tautan dari CRM (crm.lacosindonesia.com): ?order=<id>#penjualan membuka detail
+          // order langsung, tempat SPH dibuat & dicetak. Query dibuang supaya refresh
+          // tidak membuka modal yang sama lagi.
+          async function openDeepLinkedOrder() {
+            const id = new URLSearchParams(location.search).get('order');
+            if (!id) return;
+            history.replaceState(history.state, '', location.pathname + location.hash);
+            if (!/^[0-9a-f-]{36}$/i.test(id) || !hasPermission('penjualan')) return;
+            if (document.querySelector('.page.on')?.id !== 'page-penjualan') await go('penjualan');
+            if (typeof openOrd === 'function') await openOrd(id);
           }
 
           // ── PUSH NOTIFICATION REGISTRATION ──

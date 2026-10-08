@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleCrmDualhookWebhook } from '../modules/crm-dualhook-webhook.js';
+import { handleCrmDualhookWebhook } from '../modules/crm/dualhook-webhook.js';
 
 const pathToken = 'callback-path-token-long-enough-for-tests';
 const verifyToken = 'verification-token-long-enough';

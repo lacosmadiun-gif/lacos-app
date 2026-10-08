@@ -120,6 +120,16 @@ Valid transitions:
 
 **Why terminal:** Journals are created at 'done' status. Reversing requires complex GL reconciliation. Current design prevents that complexity by making done irreversible.
 
+**Nomor WhatsApp wajib saat konfirmasi (2026-10-09).** `draft/negotiation → confirmed`
+(dan `POST /orders` yang langsung melewati tahap penawaran) ditolak 422 tanpa nomor WA
+valid — Produksi maupun Direct. Nomor di `customers.telepon` pelanggan yang tertaut
+cukup dan disalin ke snapshot `orders.customer_telp`. Nomor yang diketik di order
+mengisi `customers.telepon` yang masih kosong (tidak pernah menimpa). Normalisasi
+satu tempat: `worker/modules/whatsapp-phone.js` (`0812…`/`+62…` → `62812…`) — CRM
+menggabungkan kontak per nomor hasil fungsi ini, jadi jangan menulis aturan kedua.
+Alasannya data: per Okt 2026, 0 dari 310 order dan 222 dari 223 pelanggan tanpa nomor,
+sehingga CRM tidak tersambung ke pelanggan mana pun.
+
 ### Order Types Reference
 
 Current schema allows: design_prod, file_prod, retail, direct
