@@ -29,8 +29,34 @@ jobs:
           cmp crm/csel.js cms/csel.js || { echo "::error::crm/csel.js dan cms/csel.js berbeda — ubah keduanya bersamaan."; exit 1; }
           node --check crm/tools/check-crm.mjs
 
+  # Uji UI sungguhan: Chromium + seluruh API dicegat fixture (tidak menyentuh
+  # produksi). Sebelumnya CI hanya `node --check` skripnya, jadi regresi UI baru
+  # ketahuan kalau ada yang ingat menjalankannya lokal.
+  ui:
+    runs-on: ubuntu-latest
+    env:
+      PLAYWRIGHT_VERSION: '1.56.1'   # samakan dengan lokal; jangan `latest`
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pasang Playwright + Chromium
+        run: |
+          npm install -g "playwright@${PLAYWRIGHT_VERSION}"
+          npx -y "playwright@${PLAYWRIGHT_VERSION}" install --with-deps chromium
+      - name: check-crm.mjs
+        run: PW="$(npm root -g)/playwright" node crm/tools/check-crm.mjs shots
+      - name: Screenshot kalau gagal
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crm-shots
+          path: shots
+          retention-days: 7
+
   deploy:
-    needs: gate
+    needs: [gate, ui]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production

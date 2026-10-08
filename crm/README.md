@@ -39,7 +39,8 @@ Tanpa server lokal: file `crm/` disajikan dari disk di `https://crm.test`, dan s
 jadi "tidak ada yang sampai ke produksi" ikut dibuktikan. Mencakup Inbox, Pipeline (drag & drop,
 draft order ERP), follow-up, kontak + nilai pelanggan, daftar kerja nomor WA, impor kontak
 (`tools/fixtures/kontak.vcf`/`.csv`), laporan, notifikasi, sidebar/laci, 375–1440 px dua tema.
-Keluar dengan kode 1 kalau ada FAIL atau error console di luar `ALLOWED_ERRORS`.
+Keluar dengan kode 1 kalau ada FAIL atau error console di luar `ALLOWED_ERRORS`. CI `crm.yml` (job `ui`)
+menjalankannya di tiap PR dan sebelum deploy; versi Playwright dipin di workflow.
 
 Fixture bermutasi sepanjang jalan (nomor tersimpan, kontak baru), jadi urutan blok bermakna;
 tambahkan skenario baru di akhir. `CHROMIUM=/path/ke/chrome` kalau Playwright tidak menemukan
@@ -47,6 +48,17 @@ browser-nya sendiri.
 
 Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifikasi di HP
 (termasuk iPhone dari Layar Utama), dan apa pun yang menyentuh kanal WhatsApp.
+
+## Inbox
+
+- **Thread = halaman terbaru.** `GET /crm/conversations/:id` mengirim 200 item terbaru (pesan + catatan
+  internal digabung, urut naik), `has_more`, dan `before`; "Muat pesan lebih lama" meminta
+  `?before=<created_at item tertua>`. UI menyimpan semua yang sudah dimuat per id, jadi poll 20 detik
+  tidak menghapus halaman lama.
+- **Konteks pelanggan** di panel info: nilai pelanggan, peluang terbuka (`opportunities` dari
+  `/crm/contacts/:key`, tanpa sinkron ERP), dan 3 order terakhir. Peluang yang baru dibuat langsung
+  menawarkan "Lanjut buat draft order".
+- **Deep link** `#inbox?c=<id percakapan>` membuka chat itu; hash mengikuti chat yang sedang terbuka.
 
 ## Fitur yang bergantung pada ERP
 
