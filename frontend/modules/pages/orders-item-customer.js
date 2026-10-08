@@ -69,11 +69,27 @@
             list.style.display = 'block';
           }
 
+          // Aturan nomor WA sama dengan worker/modules/whatsapp-phone.js.
+          function ordWhatsapp(raw) {
+            let d = String(raw || '').replace(/\D/g, '');
+            if (d.startsWith('0')) d = '62' + d.slice(1);
+            return /^62\d{8,13}$/.test(d) ? d : null;
+          }
+          function ordHasWhatsapp(o) {
+            if (ordWhatsapp(o?.customer_telp)) return true;
+            const cust = o?.customer_id ? CUSTOMERS.find((c) => String(c.id) === String(o.customer_id)) : null;
+            return Boolean(ordWhatsapp(cust?.telepon));
+          }
+          // Nomor yang sudah diketik di modal ikut ke pelanggan baru.
+          function ordTypedWhatsapp() {
+            return ordWhatsapp(document.getElementById('ord-telp-inp')?.value) || ordWhatsapp(_oj?.customer_telp);
+          }
           async function ordAddNewCust(nama) {
             if (!nama || !nama.trim()) return;
             ordCustHide();
             try {
-              const newCust = await api('POST', '/customers', { nama: nama.trim() });
+              const telepon = ordTypedWhatsapp();
+              const newCust = await api('POST', '/customers', { nama: nama.trim(), ...(telepon ? { telepon } : {}) });
               if (newCust?.id) {
                 CUSTOMERS.unshift(newCust);
                 ordCustPick(newCust.nama, newCust.id);
@@ -105,7 +121,8 @@
               if (!_oj.customer_id) {
                 // Walk-in baru: auto-create customer
                 try {
-                  const newCust = await api('POST', '/customers', { nama: trimmed });
+                  const telepon = ordTypedWhatsapp();
+                  const newCust = await api('POST', '/customers', { nama: trimmed, ...(telepon ? { telepon } : {}) });
                   if (newCust?.id) { CUSTOMERS.unshift(newCust); cust = newCust; }
                 } catch { }
               } else {
@@ -118,8 +135,10 @@
                 } catch { }
               }
             }
+            // Pelanggan tanpa nomor tidak menghapus nomor yang sudah diketik di order;
+            // Worker lalu mengisikannya ke data pelanggan.
             const customerContact = cust ? {
-              customer_telp: String(cust.telepon || '').trim() || null,
+              customer_telp: String(cust.telepon || '').trim() || String(_oj.customer_telp || '').trim() || null,
               customer_email: String(cust.email || '').trim() || null,
             } : {};
             try {
@@ -145,12 +164,21 @@
           }
           async function saveOrdTelp(val) {
             if (!_oj) return;
+            const trimmed = val.trim();
+            if (trimmed === String(_oj.customer_telp || '').trim()) return;
+            if (trimmed && !ordWhatsapp(trimmed)) toast('Nomor WhatsApp tidak valid (contoh 0812xxxxxxx)', 'error');
             try {
-              await api('PUT', `/orders/${_oj.id}`, { customer_telp: val.trim() || null });
-              _oj.customer_telp = val.trim() || null;
+              await api('PUT', `/orders/${_oj.id}`, { customer_telp: trimmed || null });
+              _oj.customer_telp = trimmed || null;
               const idx = ORDERS.findIndex((o) => o.id === _oj.id);
               if (idx >= 0) ORDERS[idx].customer_telp = _oj.customer_telp;
               syncOrdRowPatch(_oj.id, { customer_telp: _oj.customer_telp });
+              // Worker mengisi nomor ke data pelanggan yang masih kosong; samakan cache lokal.
+              const norm = ordWhatsapp(trimmed);
+              const cust = norm && _oj.customer_id ? CUSTOMERS.find((c) => String(c.id) === String(_oj.customer_id)) : null;
+              if (cust && !String(cust.telepon || '').trim()) cust.telepon = norm;
+              // Tombol Konfirmasi bergantung pada nomor ini.
+              if (['draft', 'negotiation'].includes(_oj.status)) renderOrdModal();
             } catch { }
           }
           async function saveOrdEmail(val) {

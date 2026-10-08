@@ -2,6 +2,7 @@ import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { sendPushToMany } from './web-push.js';
 import { getPpnRate } from './tax-settings-helper.js';
+import { normalizeWhatsapp } from './whatsapp-phone.js';
 
 const STATUS_ACTIONS = {
   'draft→negotiation': 'Order masuk tahap negosiasi',
@@ -23,6 +24,26 @@ const STATUS_ACTIONS = {
   'installation_done→done': 'Order selesai',
   'confirmed→done': 'Order direct selesai',
 };
+
+const PHONE_REQUIRED_MSG = 'Isi nomor WhatsApp pelanggan sebelum order dikonfirmasi.';
+
+// Nomor WA untuk order yang akan dikonfirmasi: dari body, snapshot order, lalu master
+// pelanggan. Mengembalikan null kalau tidak ada yang valid. copyToOrder diisi kalau
+// nomor hanya ada di master pelanggan (snapshot order perlu diisi).
+async function confirmationPhone(sbFetch, env, id, body) {
+  if (normalizeWhatsapp(body.customer_telp)) return { copyToOrder: null };
+  let customerId = body.customer_id || null;
+  if (id) {
+    const res = await sbFetch(env, `/orders?id=eq.${id}&select=customer_id,customer_telp`);
+    const row = res.ok && Array.isArray(res.data) ? res.data[0] : null;
+    if (normalizeWhatsapp(row?.customer_telp)) return { copyToOrder: null };
+    if (!('customer_id' in body)) customerId = row?.customer_id || null;
+  }
+  if (!customerId) return null;
+  const cRes = await sbFetch(env, `/customers?id=eq.${customerId}&select=telepon`);
+  const telepon = cRes.ok && Array.isArray(cRes.data) ? cRes.data[0]?.telepon : null;
+  return normalizeWhatsapp(telepon) ? { copyToOrder: telepon } : null;
+}
 
 const VALID_TRANSITIONS = {
   draft: ['negotiation', 'confirmed', 'cancelled'],
@@ -141,7 +162,7 @@ function ordersSort(url) {
   return `${sortBy}.${sortDir}`;
 }
 
-async function enrichOrdersWithTotals(sbFetch, env, orders) {
+export async function enrichOrdersWithTotals(sbFetch, env, orders) {
   if (!orders.length) return orders;
   const ids = orders.map((o) => o.id).filter(Boolean);
   if (!ids.length) return orders;
@@ -254,6 +275,12 @@ export function createOrdersCoreHandler({
     }
     if (method === 'POST') {
       const body = await request.json();
+      // Order yang langsung lahir di luar tahap penawaran tunduk pada aturan yang sama
+      // dengan konfirmasi di PUT: wajib nomor WhatsApp pelanggan.
+      if (body.status && !['draft', 'negotiation', 'cancelled'].includes(body.status)
+        && !(await confirmationPhone(sbFetch, env, null, body))) {
+        return err(PHONE_REQUIRED_MSG, 422, origin);
+      }
       body.nomor_order = await generateOrderNumber(sbFetch, env);
       body.updated_at = new Date().toISOString();
       const { ok: saveOk, data } = await sbFetch(env, '/orders', { method: 'POST', body: JSON.stringify(body) });
@@ -323,6 +350,12 @@ export function createOrdersCoreHandler({
         if (!Array.isArray(chkItems) || chkItems.length === 0) {
           return err('Order harus memiliki minimal 1 item sebelum dikonfirmasi.', 422, origin);
         }
+        // Wajib nomor WhatsApp: CRM mengunci kontak per nomor WA, dan tanpa nomor
+        // order ini tidak tersambung ke pelanggan mana pun. Nomor di master pelanggan
+        // cukup — disalin ke snapshot order supaya SPK/invoice ikut menampilkannya.
+        const phone = await confirmationPhone(sbFetch, env, id, body);
+        if (!phone) return err(PHONE_REQUIRED_MSG, 422, origin);
+        if (phone.copyToOrder) body.customer_telp = phone.copyToOrder;
       }
 
       // 1.4 Pre-cancel: cek stok sudah keluar
@@ -494,6 +527,16 @@ export function createOrdersCoreHandler({
       }
       if (!patchRes.ok) return err('Gagal update order', 500, origin);
       const updated = Array.isArray(patchRes.data) ? patchRes.data[0] : patchRes.data;
+
+      // Nomor WA yang diketik di order ikut mengisi master pelanggan yang masih kosong
+      // (tidak pernah menimpa nomor yang sudah ada). CRM membaca nomor dari master.
+      const typedPhone = normalizeWhatsapp(body.customer_telp);
+      if (typedPhone && updated?.customer_id) {
+        const wb = await sbFetch(env, `/customers?id=eq.${updated.customer_id}&or=(telepon.is.null,telepon.eq.)`, {
+          method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ telepon: typedPhone }),
+        }).catch(() => null);
+        if (wb && !wb.ok) console.warn('[orders] tulis balik nomor pelanggan gagal', id);
+      }
 
       if (newStatus && oldStatus !== newStatus && user) {
         const fromStatus = oldStatus || null;

@@ -297,6 +297,22 @@
               ]
             },
             {
+              cat: 'CRM (crm.lacosindonesia.com)',
+              icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+              // Datar, sama alasannya dengan HR: pohon menghapus induk saat tidak
+              // semua anak dicentang, dan CS memang tidak punya izin menyetujui
+              // campaign — role CS akan kehilangan crm:view saat disimpan.
+              // Worker CRM mencocokkan kunci persis (tanpa turunan induk), jadi
+              // crm:view wajib ada untuk izin CRM mana pun.
+              items: [
+                { key: 'crm:view', label: 'Buka CRM (wajib untuk semua izin CRM lain)' },
+                { key: 'crm:inbox_manage', label: 'Balas Inbox, Balasan Cepat, Catat Opt-out, Lead & Follow-up' },
+                { key: 'crm:pipeline_manage', label: 'Kelola Pipeline, Buat Draft Order Penawaran & Konfirmasi Deal' },
+                { key: 'crm:campaign_manage', label: 'Buat Draft Template & Campaign WhatsApp' },
+                { key: 'crm:campaign_approve', label: 'Setujui Campaign Buatan Orang Lain' },
+              ]
+            },
+            {
               cat: 'Pengaturan System',
               icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>`,
               items: [
@@ -333,7 +349,9 @@
             cs: [
               'dashboard', 'penjualan:view', 'penjualan:create', 'penjualan:edit', 'penjualan:discount', 'penjualan:payments', 'penjualan:documents',
               'timeline:view', 'timeline:cs_actions', 'timeline:revision_request', 'timeline:checklist_edit', 'timeline:set_deadline', 'timeline:print_spk', 'timeline:upload_attachment',
-              'pelanggan:view', 'pelanggan:manage', 'produk:view', 'calc:view', 'absensi:view'
+              'pelanggan:view', 'pelanggan:manage', 'produk:view', 'calc:view', 'absensi:view',
+              // Sama dengan seed migrasi crm_core; tanpa ini preset CS mencabut akses CRM.
+              'crm:view', 'crm:inbox_manage', 'crm:pipeline_manage', 'crm:campaign_manage'
             ],
             design: [
               'dashboard', 'timeline:view', 'timeline:design_actions', 'timeline:upload_proof', 'timeline:approve_design', 'timeline:checklist_edit', 'timeline:set_deadline', 'timeline:print_spk', 'timeline:upload_attachment',

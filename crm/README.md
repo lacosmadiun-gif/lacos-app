@@ -19,6 +19,20 @@ Jangan mengedit `tokens.css` secara langsung. Tambahkan aturan layout dan kompon
 
 Jalankan Worker pada `localhost:8787`, lalu layani folder `crm/` secara statis, misalnya `python -m http.server 8789 --directory crm`. URL API lokal dipilih otomatis jika hostname CRM `localhost` atau `127.0.0.1`.
 
+## Fitur yang bergantung pada ERP
+
+- **Penawaran** adalah draft order ERP (dibuat lewat handler order ERP) dan SPH-nya dibuat di ERP. CRM tidak menyimpan dokumen penawaran sendiri; tautan "Buka order & SPH di ERP" memakai `?order=<id>#penjualan`.
+- **Status order ERP mengalir balik** ke tahap peluang (Deal / Gagal) saat Pipeline atau Laporan dibuka dan lewat cron 5 menit.
+- **Notifikasi** memakai tabel `notifications` dan push ERP. `sw.js` dan `site.webmanifest` di folder ini diperlukan supaya push bisa jalan dari `crm.lacosindonesia.com` (termasuk iPhone setelah "Tambah ke Layar Utama").
+- **Nilai pelanggan** dihitung dari order ERP dengan rumus total yang sama seperti daftar order ERP; penawaran dan order batal tidak dihitung.
+- **Izin** diatur di User Manager ERP, grup "CRM". `crm:view` wajib untuk izin CRM lain.
+- **Nomor WhatsApp** adalah kunci kontak CRM. ERP menolak konfirmasi order tanpa nomor WA; nomor pelanggan lama diisi dari daftar kerja "Nomor belum valid", profil, tautan chat, atau impor kontak HP (vCard/CSV, diproses di browser).
+- **Penawaran yang dibuat langsung di ERP** otomatis masuk Pipeline kalau pelanggannya bernomor; yang belum bisa masuk ditampilkan di atas Pipeline beserta alasannya.
+
+## Migrasi CRM
+
+`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, dan `20261008104036_crm_opportunity_details` diterapkan ke produksi pada 2026-10-08 (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
+
 ## Rilis
 
 Urutan aman: migrasi Supabase → Worker pada domain API → penyesuaian ERP/landing → Pages CRM. Jangan mempublikasikan frontend CRM sebelum skema dan Worker yang cocok aktif. Kredensial dan webhook WhatsApp hanya boleh berada di Worker setelah provider dan nomor tervalidasi.

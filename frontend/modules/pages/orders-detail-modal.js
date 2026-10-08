@@ -468,6 +468,9 @@
                   const hasCust = o.customer_nama && o.customer_nama.trim();
                   const hasItems = _ojItems.length > 0;
                   if (!hasCust || !hasItems) { actDisabled = true; actHint = !hasCust ? 'Isi nama pelanggan dulu' : 'Tambah minimal 1 item dulu'; }
+                  // Sama dengan penjaga di Worker: konfirmasi wajib nomor WhatsApp
+                  // (di order, atau di data pelanggan yang tertaut).
+                  else if (nxt.next === 'confirmed' && typeof ordHasWhatsapp === 'function' && !ordHasWhatsapp(o)) { actDisabled = true; actHint = 'Isi nomor WhatsApp pelanggan dulu'; }
                 }
               }
               if (hasPermission('penjualan') && o.status === 'design_review') {
@@ -777,7 +780,7 @@
                         onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                       <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-popover);max-height:180px;overflow-y:auto"></div>
                     </div>
-                    <input class="inp u-w100 u-border" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
+                    <input class="inp u-w100 u-border" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. WhatsApp" title="Nomor WhatsApp pelanggan — wajib sebelum order dikonfirmasi"
                       onblur="saveOrdTelp(this.value)" ${lockOrdEdits ? 'disabled' : ''}>
                   </div>
                   <input class="inp u-w100 u-border" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
@@ -820,7 +823,7 @@
                       onblur="setTimeout(()=>{ordCustHide();saveOrdCustomer(document.getElementById('ord-cust-inp')?.value||'');},200)" autocomplete="off" style="width:100%;box-sizing:border-box" ${lockOrdEdits ? 'disabled' : ''}>
                     <div id="ord-cust-list" class="mc-dd" style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-popover);max-height:180px;overflow-y:auto"></div>
                   </div>
-                  <input class="inp u-w100 u-border" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. telepon"
+                  <input class="inp u-w100 u-border" id="ord-telp-inp" type="tel" value="${esc(o.customer_telp || '')}" placeholder="No. WhatsApp" title="Nomor WhatsApp pelanggan — wajib sebelum order dikonfirmasi"
                     onblur="saveOrdTelp(this.value)" ${lockOrdEdits ? 'disabled' : ''}>
                   <input class="inp u-w100 u-border" id="ord-email-inp" type="email" value="${esc(o.customer_email || '')}" placeholder="Email"
                     onblur="saveOrdEmail(this.value)" ${lockOrdEdits ? 'disabled' : ''}>
