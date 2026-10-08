@@ -37,6 +37,18 @@ dibiarkan untuk klien yang masih menyimpan cache lama. Catatan `landing_multipag
   `/portfolio?brand=` hanya bila brand punya proyek).
 - `/estimasi`: perilaku simulator identik dengan versi lama (harga & deep link diuji round-trip).
 
+## Ulasan Google (sejak 2026-10-08)
+
+- Worker `GET /public/google-reviews` (`worker/modules/google-reviews.js`) → Places API (New) Place
+  Details: rating, jumlah ulasan, maks 5 ulasan pilihan Google. Cache edge 6 jam (Place ID 30 hari).
+- Butuh secret Worker `GOOGLE_PLACES_KEY` (Google Cloud, billing aktif, key dibatasi ke Places API
+  (New)). Opsional var `GOOGLE_PLACE_ID`; tanpa itu ID dicari sekali via Text Search
+  `GOOGLE_PLACE_QUERY` (default "LACOS Advertising Madiun") — pastikan hasilnya profil yang benar.
+- Tanpa kunci / gagal → 503/502, beranda memakai judul "5.0 dari 5." + 6 kartu cadangan di markup.
+  Ulasan < 3 → rating & jumlah dari Google, kartu tetap cadangan.
+- Teks ulasan ditampilkan apa adanya + nama penulis bertaut ke profilnya (ketentuan Google).
+  **Jangan** menambah `aggregateRating` ke JSON-LD (ulasan self-serving LocalBusiness).
+
 ## Masih terbuka saat rilis
 
 Foto/angka spesifikasi/cerita Tentang sebagian placeholder; katalog Huruf Timbul "Mulai Rp 0/cm"

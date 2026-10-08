@@ -1,5 +1,6 @@
 import opentype from 'opentype.js';
 import { serveAttachmentThumbnail } from './modules/attachment-thumbnail.js';
+import { handleGoogleReviews } from './modules/google-reviews.js';
 import { TIMELINE_ACTIVE_STATUSES } from './modules/workflow.js';
 import { createTimelineHandlers } from './modules/timeline-handlers.js';
 import { createOrderPaymentHandler } from './modules/order-payment-handler.js';
@@ -1795,6 +1796,11 @@ async function handlePublic(request, env, path, pubCors) {
     } catch (e) {
       return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: { 'Content-Type': 'application/json', ...pubCors } });
     }
+  }
+
+  // GET /public/google-reviews — rating & ulasan profil Google (worker/modules/google-reviews.js)
+  if (path === '/public/google-reviews' && method === 'GET') {
+    return handleGoogleReviews(env, pubCors);
   }
 
   // GET /public/site-settings
