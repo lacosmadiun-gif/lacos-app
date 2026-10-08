@@ -11,7 +11,7 @@ const [, , pagePath = '/index.html', prefix = 'chk'] = process.argv;
     await ctx.addInitScript(() => { try { sessionStorage.setItem('lacos-loader-seen', '1'); } catch (e) {} });
     await ctx.route('https://lacos.test/**', route => {
       let u = new URL(route.request().url()).pathname;
-      if (u.endsWith('/')) u += 'index.html';
+      if (u.endsWith('/') || (fs.existsSync(path.join(ROOT, u)) && fs.statSync(path.join(ROOT, u)).isDirectory())) u = u.replace(/\/?$/, '/index.html');
       let f = path.join(ROOT, u);
       if (!fs.existsSync(f) && fs.existsSync(f + '.html')) f += '.html';
       if (!fs.existsSync(f) && /^\/media\/[^/]+$/.test(u)) f = path.join(ROOT, 'media/article.html');
