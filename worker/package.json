@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test:crm": "node --test tests/crm-handler.test.mjs tests/crm-migration.test.mjs tests/crm-dualhook-webhook.test.mjs tests/crm-kirimi-pilot.test.mjs",
+    "test:crm": "node --test tests/crm-handler.test.mjs tests/crm-migration.test.mjs tests/crm-dualhook-webhook.test.mjs tests/crm-kirimi-pilot.test.mjs tests/crm-reminders.test.mjs",
     "predeploy": "node scripts/guard-deploy.js",
     "deploy": "wrangler deploy"
   },

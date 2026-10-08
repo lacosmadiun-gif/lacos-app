@@ -6,12 +6,17 @@
   <meta name="theme-color" content="#0e0e12">
   <meta name="robots" content="noindex,nofollow">
   <title>CRM | Lacos Indonesia</title>
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/pwa-icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lacos CRM">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/tokens.css?v=20261007-erp">
-  <link rel="stylesheet" href="/styles.css?v=20261009-erpq">
-  <script src="/app.js?v=20261009-erpq" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261009-notif">
+  <script src="/app.js?v=20261009-notif" defer></script>
 </head>
 <body>
   <script>try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))document.body.classList.add('light')}catch(e){}</script>
@@ -38,10 +43,10 @@
         <button class="nav-item" data-page="campaign" type="button">Campaign</button>
         <button class="nav-item" data-page="reports" type="button">Laporan</button>
       </nav>
-      <div class="sidebar-bottom"><a href="https://app.lacosindonesia.com/" target="_blank" rel="noopener">Buka ERP</a><button id="logout" type="button">Keluar</button></div>
+      <div class="sidebar-bottom"><button id="push-toggle" type="button" hidden>Aktifkan notifikasi</button><a href="https://app.lacosindonesia.com/" target="_blank" rel="noopener">Buka ERP</a><button id="logout" type="button">Keluar</button></div>
     </aside>
     <div class="workspace">
-      <header class="topbar"><div><small class="eyebrow">WORKSPACE / <span id="breadcrumb">INBOX</span></small><h1 id="page-title">Inbox</h1></div><div class="top-actions"><span id="channel-badge" class="badge disconnected">WhatsApp belum terhubung</span><span id="user-name" class="user-name"></span><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Ganti tema" title="Ganti tema"><svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z"/></svg></button></div></header>
+      <header class="topbar"><div><small class="eyebrow">WORKSPACE / <span id="breadcrumb">INBOX</span></small><h1 id="page-title">Inbox</h1></div><div class="top-actions"><span id="channel-badge" class="badge disconnected">WhatsApp belum terhubung</span><span id="user-name" class="user-name"></span><button id="notif-btn" class="theme-toggle notif-btn" type="button" aria-label="Notifikasi" aria-haspopup="dialog" aria-expanded="false" title="Notifikasi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="notif-dot" class="notif-dot" hidden></span></button><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Ganti tema" title="Ganti tema"><svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5 9 9 0 1 0 20.5 14.5Z"/></svg></button></div></header>
       <section id="page-inbox" class="page page-inbox">
         <div id="wa" class="wa">
           <aside class="wa-list" aria-label="Daftar chat">
@@ -82,6 +87,7 @@
       </section>
     </div>
   </div>
+  <div id="notif-panel" class="notif-panel" role="dialog" aria-label="Notifikasi" hidden></div>
   <dialog id="dialog"><form method="dialog" class="dialog-shell"><div class="dialog-heading"><h2 id="dialog-title"></h2><button class="icon-button" type="button" id="dialog-close" aria-label="Tutup">×</button></div><div id="dialog-body"></div><div id="dialog-actions" class="dialog-actions"></div></form></dialog>
 </body>
 </html>

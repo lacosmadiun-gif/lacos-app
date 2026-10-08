@@ -28,6 +28,7 @@ import { createCrmHandler } from './modules/crm/handler.js';
 import { disconnectedCrmProvider } from './modules/crm/provider.js';
 import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
 import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
+import { runCrmReminders } from './modules/crm/reminders.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -2848,7 +2849,10 @@ async function handlePush(request, env, origin, sub, user) {
       if (!endpoint || !p256dh || !auth) return err('endpoint, p256dh, auth wajib', 400, origin);
 
       // Upsert — kalau endpoint sudah ada, update user_id-nya (re-login di browser yang sama)
-      const { ok: o } = await sbFetch(env, '/push_subscriptions', {
+      // on_conflict=endpoint (unique index push_subscriptions_endpoint_idx): tanpa ini
+      // merge-duplicates memakai primary key, jadi subscribe ulang di browser yang sama
+      // gagal 409 alih-alih memperbarui user_id (docs/WEB_PUSH_INVESTIGATION.md).
+      const { ok: o } = await sbFetch(env, '/push_subscriptions?on_conflict=endpoint', {
         method: 'POST',
         headers: { 'Prefer': 'resolution=merge-duplicates' },
         body: JSON.stringify({ user_id: user.userId, endpoint, p256dh, auth }),
@@ -3324,5 +3328,8 @@ ATURAN:
   // artikel yang jadwalnya (scheduled_at) sudah lewat.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(publishScheduledArticles(env));
+    // Pengingat follow-up, ringkasan pagi, lead baru, dan sinkron status order ERP.
+    // runCrmReminders tidak pernah melempar; catch hanya jaring pengaman.
+    ctx.waitUntil(runCrmReminders({ sbFetch, env, sync: handleCrm.syncFromErp }).catch((e) => console.warn('[crm-reminders]', e?.message || e)));
   },
 };

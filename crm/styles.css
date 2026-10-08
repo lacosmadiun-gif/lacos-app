@@ -268,6 +268,20 @@ body.light .reports,body.light .viz-tip{--viz-1:#2a78d6;--viz-2:#eb6834}
 .erp-items{margin:var(--space-4) 0;padding-left:var(--space-18);font-size:var(--fs-12);color:var(--text2);display:grid;gap:var(--space-2)}
 .profile-list>a.btn{justify-self:start;margin-top:var(--space-6)}
 .report-table tr.stale td:last-child{color:var(--warning)}
+/* Notifikasi */
+.notif-btn{position:relative}
+.notif-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--card)}
+.notif-panel{position:fixed;z-index:var(--z-popover);top:calc(var(--crm-topbar-h,64px) - 6px);right:var(--space-12);width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);overflow-y:auto;background:var(--card);border:1px solid var(--border2);border-radius:var(--r);box-shadow:var(--shadow-lg)}
+.notif-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);padding:var(--space-10) var(--space-12);background:var(--card);border-bottom:1px solid var(--border)}
+.notif-head .btn{min-height:30px;padding:var(--space-4) var(--space-10)}
+.notif-list{display:grid}
+.notif-empty{padding:var(--space-16) var(--space-12)}
+.notif-item{display:grid;gap:var(--space-2);text-align:left;border:0;border-bottom:1px solid var(--border);background:transparent;color:inherit;padding:var(--space-10) var(--space-12) var(--space-10) var(--space-24);position:relative}
+.notif-item:hover{background:var(--card2)}
+.notif-item strong{font-size:var(--fs-12-5)}
+.notif-item span{font-size:var(--fs-12);color:var(--text2);overflow-wrap:anywhere}
+.notif-item small{font-size:var(--fs-11);color:var(--text3)}
+.notif-item.unread::before{content:"";position:absolute;left:var(--space-10);top:16px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 /* ── Inbox gaya WhatsApp. Tata letak & interaksi meniru WhatsApp; warna, tipografi,
    radius, dan spasi tetap dari token ERP (tokens.css). Mobile-first. ── */
 .page-inbox{padding:0}

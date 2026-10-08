@@ -84,6 +84,7 @@
     state.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
     document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.page===(page==='contact'?'contacts':page)));
     $('page-title').textContent=names[page]; $('breadcrumb').textContent=page==='contact'?'KONTAK / PROFIL':names[page].toUpperCase();
+    if(page!=='contact' && location.hash!==`#${page}`) history.replaceState(history.state,'',`#${page}`);
     window.scrollTo(0,0);
     if(page==='inbox') loading($('conversation-list'));
     if(page==='pipeline') loading($('pipeline-board'));
@@ -475,7 +476,7 @@
   }
   window.addEventListener('popstate',()=>{ if(state.chat && !history.state?.crmChat) closeChat(); });
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape' || state.page!=='inbox' || $('dialog').open) return;
+    if(e.key!=='Escape' || state.page!=='inbox' || $('dialog').open || !$('notif-panel').hidden) return;
     if(state.infoOpen) toggleInfo(false); else if(state.chat) (history.state?.crmChat?history.back():closeChat());
   });
   window.matchMedia?.('(max-width:759.98px)').addEventListener?.('change',()=>setChatOpen(Boolean(state.chat)));
@@ -1034,6 +1035,66 @@
     dialog('Konfirmasi order',box,[button('Batal',closeDialog),button('Konfirmasi order',()=>action(async()=>{ const r=await post(`/crm/opportunities/${o.id}/confirm`); closeDialog(); notice(`Order ${r.nomor_order||''} dikonfirmasi · Deal`); await refreshOpportunityViews(); }),'primary')]);
   }
 
+  // ── Notifikasi CRM: tabel notifications ERP, tipe crm_* milik user ini ──────
+  state.notifs=[];
+  const notifRoutes={ crm_followup:['tasks'], crm_digest:['tasks'], crm_lead:['contacts',{filter:'new'}] };
+  async function loadNotifs() {
+    const rows=await api('/notifications').catch(()=>null); if(!rows) return;
+    // Admin ERP menerima notifikasi semua orang dari /notifications; lonceng CRM hanya milik sendiri.
+    state.notifs=rows.filter(n=>String(n.type).startsWith('crm_') && n.user_id===state.user.id);
+    const unread=state.notifs.filter(n=>!n.read).length;
+    $('notif-dot').hidden=!unread; $('notif-btn').setAttribute('aria-label',unread?`Notifikasi, ${unread} belum dibaca`:'Notifikasi');
+    if(!$('notif-panel').hidden) renderNotifs();
+  }
+  function renderNotifs() {
+    const head=ce('div','notif-head'); head.append(ce('strong','','Notifikasi'));
+    const unread=state.notifs.filter(n=>!n.read);
+    if(unread.length) head.append(button('Tandai semua dibaca',()=>action(async()=>{ await Promise.all(unread.map(n=>post(`/notifications/${n.id}/read`))); await loadNotifs(); })));
+    const list=ce('div','notif-list');
+    if(!state.notifs.length) list.append(ce('p','muted notif-empty','Belum ada notifikasi. Pengingat follow-up dan lead baru muncul di sini.'));
+    state.notifs.slice(0,30).forEach(n=>{
+      const b=ce('button',`notif-item${n.read?'':' unread'}`); b.type='button'; b.append(ce('strong','',n.title),ce('span','',n.body),ce('small','',fmtDate(n.created_at)));
+      b.addEventListener('click',()=>action(async()=>{ closeNotifs(); if(!n.read) post(`/notifications/${n.id}/read`).then(loadNotifs).catch(()=>{}); const [page,params]=notifRoutes[n.type]||['inbox']; await routeTo(page,params); }));
+      list.append(b);
+    });
+    $('notif-panel').replaceChildren(head,list);
+  }
+  function openNotifs() { renderNotifs(); $('notif-panel').hidden=false; $('notif-btn').setAttribute('aria-expanded','true'); loadNotifs(); }
+  function closeNotifs() { $('notif-panel').hidden=true; $('notif-btn').setAttribute('aria-expanded','false'); }
+  $('notif-btn').addEventListener('click',e=>{ e.stopPropagation(); if($('notif-panel').hidden) openNotifs(); else closeNotifs(); });
+  document.addEventListener('click',e=>{ if(!$('notif-panel').hidden && !$('notif-panel').contains(e.target)) closeNotifs(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('notif-panel').hidden) { closeNotifs(); $('notif-btn').focus(); } });
+  let notifPoll=null;
+  function startNotifPoll() { if(notifPoll) return; loadNotifs(); notifPoll=setInterval(()=>{ if(document.visibilityState==='visible') loadNotifs(); },60000); }
+  // Hash = halaman (#tasks, #contacts?filter=new). Dipakai tautan notifikasi & refresh.
+  async function routeTo(page,params={}) { if(page==='contacts' && params?.filter && contactFilters[params.filter]) state.contactFilter=params.filter; await loadPage(page); }
+  function routeFromHash(hash) { const [page,query]=String(hash||'').replace(/^#/,'').split('?'); return names[page] && page!=='contact' ? [page,Object.fromEntries(new URLSearchParams(query||''))] : null; }
+  // ── Push di perangkat ini (pola sama dengan initPushSubscription ERP) ────────
+  const pushSupported=()=>'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const isIos=()=>/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.navigator.standalone;
+  const vapidKey=(b64)=>{ const s=(b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'); return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
+  const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+  async function pushRegistration() { await navigator.serviceWorker.register('/sw.js'); return navigator.serviceWorker.ready; }
+  async function updatePushToggle() {
+    const btn=$('push-toggle');
+    if(!pushSupported()) { btn.hidden=!isIos(); btn.textContent='Notifikasi di iPhone'; btn.dataset.mode='ios'; return; }
+    btn.hidden=false; btn.dataset.mode='';
+    const reg=await pushRegistration().catch(()=>null); const sub=reg?await reg.pushManager.getSubscription().catch(()=>null):null;
+    btn.textContent=sub?'Matikan notifikasi':(Notification.permission==='denied'?'Notifikasi diblokir':'Aktifkan notifikasi');
+  }
+  $('push-toggle').addEventListener('click',()=>action(async()=>{
+    if($('push-toggle').dataset.mode==='ios') return notice('Di iPhone: buka CRM di Safari → Bagikan → Tambah ke Layar Utama, lalu buka dari ikon itu dan aktifkan notifikasi.');
+    const reg=await pushRegistration(); const existing=await reg.pushManager.getSubscription();
+    if(existing) { await api('/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:existing.endpoint})}).catch(()=>{}); await existing.unsubscribe(); notice('Notifikasi dimatikan di perangkat ini'); return updatePushToggle(); }
+    if(Notification.permission==='denied') throw new Error('Izin notifikasi diblokir di browser. Aktifkan lewat pengaturan situs.');
+    if(await Notification.requestPermission()!=='granted') throw new Error('Izin notifikasi tidak diberikan');
+    const {public_key}=await api('/push/vapid-public-key'); if(!public_key) throw new Error('Notifikasi belum dikonfigurasi di server');
+    const sub=await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:vapidKey(public_key) });
+    await post('/push/subscribe',{ endpoint:sub.endpoint, p256dh:b64url(sub.getKey('p256dh')), auth:b64url(sub.getKey('auth')) });
+    notice('Notifikasi aktif di perangkat ini'); await updatePushToggle();
+  }));
+  if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',ev=>{ if(ev.data?.type!=='PUSH_CLICK') return; const r=routeFromHash(String(ev.data.url).split('#')[1]); if(r) action(()=>routeTo(...r)); });
+
   async function loadCampaigns() { const [campaigns,templates]=await Promise.all([api('/crm/campaigns'),api('/crm/templates')]); state.campaigns=campaigns;state.templates=templates;renderCampaigns(); }
   function renderCampaigns() {
     const manage=allowed('crm:campaign_manage');
@@ -1225,7 +1286,9 @@
       $('pilot-send').hidden=!health.pilot?.ready;
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
       $('new-lead').hidden=!canWork(); $('new-task').hidden=!canWork();
-      loadOpenTasks();
+      loadOpenTasks(); startNotifPoll(); updatePushToggle().catch(()=>{});
+      const fromHash=routeFromHash(location.hash);
+      if(fromHash) { state.page=fromHash[0]; if(fromHash[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter; }
       $('new-template').hidden=!allowed('crm:campaign_manage');
       $('new-campaign').hidden=!allowed('crm:campaign_manage');
       await loadPage(state.page);
