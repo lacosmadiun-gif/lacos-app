@@ -39,6 +39,8 @@ const TASK_ENTITIES = {
   crm_lead:{ table:'leads', fields:'id,nama,whatsapp' },
   crm_customer:{ table:'customers', fields:'id,nama,telepon' },
 };
+const LEAD_STALE_MS = 24 * 3600e3;   // lead "belum dihubungi" dianggap telat
+const QUIET_DAYS = 7;                 // peluang tanpa perubahan & follow-up = terbengkalai
 const OPPORTUNITY_SELECT = '*,customer:customers(nama),lead:leads(nama),erp_order:orders(nomor_order,status),owner:app_users!crm_opportunities_owner_id_fkey(nama)';
 
 export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider }) {
@@ -503,6 +505,31 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       }
 
       // ── Lead baru dari CRM, langsung ke tabel leads ERP ──────────────────
+      if (path === '/crm/leads/summary' && method === 'GET') {
+        const rows = await api(env,'/leads?status=eq.new&select=id,created_at&order=created_at.asc&limit=1000');
+        const staleBefore = new Date(Date.now() - LEAD_STALE_MS).toISOString();
+        return ok({ new_count:rows.length, oldest_new_at:rows[0]?.created_at || null, stale_count:rows.filter(r => r.created_at && r.created_at < staleBefore).length },origin);
+      }
+      const leadMatch = path.match(/^\/crm\/leads\/([0-9a-f-]+)$/i);
+      if (leadMatch && method === 'PATCH') {
+        if (!canWork(user)) return err('Akses ditolak',403,origin);
+        const id = leadMatch[1];
+        if (!uuid(id)) return err('ID tidak valid',422,origin);
+        const body = await read(request);
+        if (body?.status === 'converted') return err('Status "jadi pelanggan" hanya lewat konversi peluang',422,origin);
+        if (!['new','contacted','closed'].includes(body?.status)) return err('Status lead tidak valid',422,origin);
+        const current = await api(env,`/leads?id=eq.${id}&select=id,status,catatan&limit=1`);
+        if (!current.length) return err('Lead tidak ditemukan',404,origin);
+        const update = { status:body.status, updated_at:new Date().toISOString() };
+        const note = text(body?.catatan,2000);
+        if (note) {
+          const stamp = new Intl.DateTimeFormat('id-ID',{ timeZone:'Asia/Jakarta', dateStyle:'short', timeStyle:'short' }).format(new Date());
+          update.catatan = `${current[0].catatan ? `${current[0].catatan}\n` : ''}[${stamp} · ${text(user.nama || user.email,60) || 'CRM'}] ${note}`.slice(-8000);
+        }
+        const rows = await patch(env,'leads',id,update);
+        await audit(env,user,'lead_status_changed','lead',id,{ from:current[0].status, to:body.status });
+        return ok(rows[0],origin);
+      }
       if (path === '/crm/leads' && method === 'POST') {
         if (!canWork(user)) return err('Akses ditolak',403,origin);
         const body = await read(request);
@@ -526,7 +553,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           allRows(env,'crm_opportunities',`id,stage,amount_estimate,owner_id,created_at,updated_at,order_id${feat.opportunity_details?',source,lost_reason,expected_close_date':''},owner:app_users!crm_opportunities_owner_id_fkey(nama)`),
           allRows(env,'crm_audit','action,entity_id,details,created_at',`&entity_type=eq.opportunity&created_at=gte.${since}&action=in.(convert_to_order,opportunity_stage_changed,opportunity_updated)&order=created_at.asc`),
           feat.inbox_reads ? api(env,'/rpc/crm_inbox_list',{ method:'POST', body:JSON.stringify({ p_user:user.userId, p_limit:500 }) }) : api(env,'/crm_conversations?select=id,status,assignee_id&limit=500'),
-          api(env,`/staff_tasks?entity_type=in.(${Object.keys(TASK_ENTITIES).join(',')})&status=neq.done&select=id,due_at,assigned_user_id,assignee:app_users!staff_tasks_assigned_user_id_fkey(nama)&limit=1000`),
+          api(env,`/staff_tasks?entity_type=in.(${Object.keys(TASK_ENTITIES).join(',')})&status=neq.done&select=id,due_at,assigned_user_id,entity_type,entity_id,assignee:app_users!staff_tasks_assigned_user_id_fkey(nama)&limit=1000`),
         ]);
         const amount = (o) => Number(o?.amount_estimate) || 0;
         const byId = new Map(opps.map(o => [o.id,o]));
@@ -567,7 +594,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const openConvs = convs.filter(c => c.status === 'open');
         return ok({
           days, since, generated_at:nowIso, features:feat,
-          pipeline:{ open_count:open.length, open_value:open.reduce((s,o) => s + amount(o),0), stages:stagesOut },
+          pipeline:{ open_count:open.length, open_value:open.reduce((s,o) => s + amount(o),0), stages:stagesOut,
+            quiet_count:open.filter(o => Date.parse(o.updated_at) < now - QUIET_DAYS*864e5 && !tasks.some(t => t.entity_type === 'crm_opportunity' && t.entity_id === o.id)).length },
           period:{
             created:opps.filter(o => o.created_at >= since).length,
             won:wonRows.length, won_value:wonRows.reduce((s,o) => s + amount(o),0),

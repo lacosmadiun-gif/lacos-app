@@ -415,7 +415,7 @@ test('reports: win rate from conversions vs losses in the period',async()=>{
     if(path.startsWith('/crm_opportunities?')) return path.includes('limit=1&')||path.endsWith('limit=1')?[]:[
       {id:A,stage:'deal',amount_estimate:5000000,owner_id:USER_ID,owner:{nama:'Sari'},created_at:recent},
       {id:B,stage:'lost',amount_estimate:2000000,owner_id:USER_ID,owner:{nama:'Sari'},created_at:recent,lost_reason:'Harga'},
-      {id:C,stage:'quote',amount_estimate:3000000,owner_id:null,created_at:recent},
+      {id:C,stage:'quote',amount_estimate:3000000,owner_id:null,created_at:recent,updated_at:new Date(Date.now()-10*864e5).toISOString()},
     ];
     if(path.startsWith('/crm_audit?')&&path.includes('action=in.')) return [
       {action:'convert_to_order',entity_id:A,details:{},created_at:recent},
@@ -440,4 +440,38 @@ test('reports: win rate from conversions vs losses in the period',async()=>{
   assert.equal(r.body.tasks.overdue,1);
   assert.equal(r.body.weeks.length,8);
   assert.equal(r.body.weeks.at(-1).won,1);
+  assert.equal(r.body.pipeline.quiet_count,1,'quote idle 10 days without follow-up');
+});
+
+test('lead summary counts new leads and those waiting more than 24 hours',async()=>{
+  const old=new Date(Date.now()-30*3600e3).toISOString(), fresh=new Date(Date.now()-2*3600e3).toISOString();
+  const {handler}=setup(path=>path.startsWith('/leads?')?[{id:'a',created_at:old},{id:'b',created_at:fresh}]:[]);
+  const r=await handler(request('/crm/leads/summary'),{},'',user());
+  assert.deepEqual(r.body,{new_count:2,oldest_new_at:old,stale_count:1});
+});
+
+test('lead status: converted only via conversion, notes are appended with a stamp',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/leads?')?[{id:LEAD_ID,status:'new',catatan:'dari website'}]:[],worker);
+  const conv=await handler(request(`/crm/leads/${LEAD_ID}`,'PATCH',{status:'converted'}),{},'',user());
+  assert.equal(conv.status,422);
+  const bad=await handler(request(`/crm/leads/${LEAD_ID}`,'PATCH',{status:'hilang'}),{},'',user());
+  assert.equal(bad.status,422);
+  assert.equal(writes.length,0);
+  const ok1=await handler(request(`/crm/leads/${LEAD_ID}`,'PATCH',{status:'closed',catatan:'Sudah beli di tempat lain'}),{},'',{...user(),nama:'Sari'});
+  assert.equal(ok1.status,200);
+  const body=JSON.parse(writes.find(w=>w.path.startsWith('/leads?')).options.body);
+  assert.equal(body.status,'closed');
+  assert.match(body.catatan,/^dari website\n\[.+ · Sari\] Sudah beli di tempat lain$/);
+  const auditRow=JSON.parse(writes.find(w=>w.path==='/crm_audit').options.body);
+  assert.deepEqual(auditRow.details,{from:'new',to:'closed'});
+});
+
+test('lead status needs work permission and an existing lead',async()=>{
+  const viewer=setup(()=>[]);
+  const denied=await viewer.handler(request(`/crm/leads/${LEAD_ID}`,'PATCH',{status:'contacted'}),{},'',user());
+  assert.equal(denied.status,403);
+  const missing=setup(()=>[],worker);
+  const r=await missing.handler(request(`/crm/leads/${LEAD_ID}`,'PATCH',{status:'contacted'}),{},'',user());
+  assert.equal(r.status,404);
+  assert.equal(missing.writes.length,0);
 });
