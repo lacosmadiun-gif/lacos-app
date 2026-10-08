@@ -47,6 +47,7 @@ const MAX_DISCOUNT_PCT = 10;          // kebijakan diskon dari CRM; ERP tetap bi
 const SPH_STALE_DAYS = 14;
 const ERP_OPEN = ['draft','negotiation'];              // order ERP yang masih "penawaran"
 const WON_ACTIONS = ['convert_to_order','deal_confirmed','deal_from_erp'];
+const DORMANT_DAYS = 180;             // pelanggan "tidak order > 6 bulan"
 const LEAD_STALE_MS = 24 * 3600e3;   // lead "belum dihubungi" dianggap telat
 const QUIET_DAYS = 7;                 // peluang tanpa perubahan & follow-up = terbengkalai
 const OPPORTUNITY_SELECT = '*,customer:customers(nama),lead:leads(nama),erp_order:orders(nomor_order,status),owner:app_users!crm_opportunities_owner_id_fkey(nama)';
@@ -194,6 +195,30 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
     }
     return changed;
   };
+  // Nilai pelanggan dari order ERP. Draft/negosiasi = penawaran (bukan penjualan),
+  // dibatalkan tidak dihitung. Total per order = rumus enrichOrdersWithTotals ERP.
+  const customerValue = (orders) => {
+    const real = orders.filter(o => !ERP_OPEN.includes(o.status) && o.status !== 'cancelled');
+    const sum = (f) => Math.round(real.reduce((s,o) => s + f(o),0));
+    const dates = real.map(o => o.created_at).filter(Boolean).sort();
+    const last = dates.at(-1) || null;
+    return { orders:real.length, quotes_in_erp:orders.filter(o => ERP_OPEN.includes(o.status)).length, cancelled:orders.filter(o => o.status === 'cancelled').length,
+      lifetime_total:sum(o => o.total), paid:sum(o => Math.min(o.paid, o.total)), outstanding:sum(o => Math.max(0, o.total - o.paid)),
+      first_order_at:dates[0] || null, last_order_at:last, days_since_last_order:last ? Math.floor((Date.now() - Date.parse(last))/864e5) : null, repeat:real.length >= 2 };
+  };
+  // Agregasi seluruh order sekaligus (untuk daftar kontak); rumus sama dengan enrichOrdersWithTotals.
+  const allOrderTotals = async (env) => {
+    const [orders, items, pays] = await Promise.all([
+      allRows(env,'orders','*','&order=id.asc'),
+      allRows(env,'order_items','order_id,qty,harga_satuan','&order=id.asc'),
+      allRows(env,'order_payments','order_id,nominal','&order=id.asc'),
+    ]);
+    const sub = new Map(), paid = new Map();
+    items.forEach(i => sub.set(i.order_id, (sub.get(i.order_id) || 0) + (Number(i.qty) || 0) * (Number(i.harga_satuan) || 0)));
+    pays.forEach(p => paid.set(p.order_id, (paid.get(p.order_id) || 0) + (Number(p.nominal) || 0)));
+    return orders.map(o => { const st = sub.get(o.id) || 0, flat = Number(o.diskon_flat) || 0;
+      return { id:o.id, customer_id:o.customer_id, status:o.status, created_at:o.created_at, total:flat > 0 ? Math.max(0, st - flat) : st * (1 - (Number(o.diskon) || 0)/100), paid:paid.get(o.id) || 0 }; });
+  };
   const erpFail = (e, origin) => e instanceof CrmConflict ? err(e.message, e.status === 422 ? 422 : 409, origin) : null;
   const canWork = (user) => can(user,'crm:inbox_manage') || can(user,'crm:pipeline_manage');
   const isoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(`${v}T00:00:00Z`));
@@ -272,7 +297,15 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       }
       if (path === '/crm/contacts' && method === 'GET') {
         const search = text(url.searchParams.get('search'),80).toLowerCase();
-        const rows = await contacts(env);
+        let rows = await contacts(env);
+        if (url.searchParams.get('with') === 'value') {
+          const byCustomer = new Map();
+          (await allOrderTotals(env)).forEach(o => { if (o.customer_id) { if (!byCustomer.has(o.customer_id)) byCustomer.set(o.customer_id, []); byCustomer.get(o.customer_id).push(o); } });
+          rows = rows.map(c => c.customers.length ? { ...c, value:customerValue(c.customers.flatMap(x => byCustomer.get(x.id) || [])) } : c);
+          const segment = url.searchParams.get('segment');
+          if (segment === 'repeat') rows = rows.filter(c => c.value?.repeat).sort((a,b) => b.value.lifetime_total - a.value.lifetime_total);
+          if (segment === 'dormant') rows = rows.filter(c => c.value?.orders > 0 && c.value.days_since_last_order >= DORMANT_DAYS).sort((a,b) => b.value.lifetime_total - a.value.lifetime_total);
+        }
         return ok(rows.filter(c => !search || c.name.toLowerCase().includes(search) ||
           c.phone_norm?.includes(search) || String(c.customers[0]?.telepon || c.leads[0]?.whatsapp || '').toLowerCase().includes(search)).slice(0,300), origin);
       }
@@ -283,8 +316,10 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const contact = (await contacts(env)).find(c => c.contact_key === key);
         if (!contact) return err('Kontak tidak ditemukan',404,origin);
         const ids = contact.customers.map(c => c.id);
-        const orders = ids.length ? await api(env, `/orders?customer_id=in.(${ids.join(',')})&select=id,nomor_order,status,created_at,customer_nama&order=created_at.desc&limit=50`) : [];
-        return ok({ ...contact, orders }, origin);
+        const raw = ids.length ? await api(env, `/orders?customer_id=in.(${ids.join(',')})&select=*&order=created_at.desc&limit=500`) : [];
+        const orders = (await enrichOrdersWithTotals(sbFetch, env, raw)).map(o => ({ id:o.id, nomor_order:o.nomor_order, status:o.status, created_at:o.created_at,
+          customer_nama:o.customer_nama, total:Math.round(o._total || 0), paid:Math.round(o._paid || 0) }));
+        return ok({ ...contact, orders:orders.slice(0,50), value:ids.length ? customerValue(orders) : null }, origin);
       }
       if (path === '/crm/consents/opt-out' && method === 'POST') {
         if (!can(user, 'crm:inbox_manage')) return err('Akses ditolak',403,origin);

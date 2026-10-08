@@ -635,3 +635,77 @@ test('open quote value follows the ERP order total',async()=>{
   assert.ok(w,'estimate updated');
   assert.equal(JSON.parse(w.options.body).amount_estimate,10402500);
 });
+
+const CUST_A='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const CUST_B='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const daysAgo=(n)=>new Date(Date.now()-n*864e5).toISOString();
+function valueRoute(seen=[]){
+  return path=>{
+    seen.push(path);
+    if(path.startsWith('/customers?')) return [{id:CUST_A,nama:'PT Repeat',telepon:'081200000001'},{id:CUST_B,nama:'Toko Lama',telepon:'081200000002'}];
+    if(path.startsWith('/leads?')||path.startsWith('/crm_marketing_consents?')) return [];
+    if(path.startsWith('/orders?')) {
+      const all=[
+        {id:'r1',customer_id:CUST_A,status:'done',created_at:daysAgo(40),diskon:10},
+        {id:'r2',customer_id:CUST_A,status:'in_production',created_at:daysAgo(3),diskon:0},
+        {id:'r3',customer_id:CUST_A,status:'cancelled',created_at:daysAgo(20),diskon:0},
+        {id:'r4',customer_id:CUST_A,status:'negotiation',created_at:daysAgo(1),diskon:0},
+        {id:'d1',customer_id:CUST_B,status:'done',created_at:daysAgo(400),diskon:0,diskon_flat:50000},
+      ];
+      return path.includes('customer_id=in.')?all.filter(o=>path.includes(o.customer_id)):all;
+    }
+    if(path.startsWith('/order_items?')) return [
+      {order_id:'r1',qty:2,harga_satuan:1000000},{order_id:'r2',qty:1,harga_satuan:500000},
+      {order_id:'r3',qty:1,harga_satuan:9000000},{order_id:'r4',qty:1,harga_satuan:7000000},{order_id:'d1',qty:1,harga_satuan:300000},
+    ];
+    if(path.startsWith('/order_payments?')) return [
+      {order_id:'r1',nominal:2000000},{order_id:'r2',nominal:100000},{order_id:'r3',nominal:1000000},{order_id:'d1',nominal:250000},
+    ];
+    return [];
+  };
+}
+
+test('customer value: ERP total formula, quotes and cancelled excluded, overpay never negative',async()=>{
+  const {handler}=setup(valueRoute());
+  const r=await handler(request(`/crm/contacts/628120000000${1}`),{},'',user());
+  assert.equal(r.status,200);
+  const v=r.body.value;
+  assert.equal(v.orders,2,'done + in production');
+  assert.equal(v.quotes_in_erp,1); assert.equal(v.cancelled,1);
+  assert.equal(v.lifetime_total,2300000,'2 jt x 90% + 500 rb');
+  assert.equal(v.paid,1900000,'overpaid r1 capped at its total');
+  assert.equal(v.outstanding,400000);
+  assert.equal(v.repeat,true);
+  assert.equal(v.days_since_last_order,3);
+  const r4=r.body.orders.find(o=>o.id==='r4');
+  assert.equal(r4.total,7000000,'quote rows still show their own total');
+});
+
+test('contact list: value only on request; dormant and repeat segments',async()=>{
+  const seen=[];
+  const {handler}=setup(valueRoute(seen));
+  const plain=await handler(request('/crm/contacts'),{},'',user());
+  assert.equal(plain.body.length,2);
+  assert.ok(plain.body.every(c=>c.value===undefined));
+  assert.ok(!seen.some(p=>p.startsWith('/orders?')||p.startsWith('/order_items?')),'default list stays cheap');
+
+  const dormant=await handler(request('/crm/contacts?with=value&segment=dormant'),{},'',user());
+  assert.deepEqual(dormant.body.map(c=>c.name),['Toko Lama']);
+  assert.equal(dormant.body[0].value.lifetime_total,250000,'flat discount wins over %');
+  assert.equal(dormant.body[0].value.outstanding,0);
+
+  const repeat=await handler(request('/crm/contacts?with=value&segment=repeat'),{},'',user());
+  assert.deepEqual(repeat.body.map(c=>c.name),['PT Repeat']);
+
+  const all=await handler(request('/crm/contacts?with=value'),{},'',user());
+  assert.equal(all.body.length,2);
+  assert.ok(all.body.every(c=>c.value));
+});
+
+test('contact without ERP customer has no value block',async()=>{
+  const {handler}=setup(path=>path.startsWith('/leads?')?[{id:'l1',nama:'Lead',whatsapp:'081299999999',status:'new'}]:[]);
+  const r=await handler(request('/crm/contacts/6281299999999'),{},'',user());
+  assert.equal(r.status,200);
+  assert.equal(r.body.value,null);
+  assert.deepEqual(r.body.orders,[]);
+});
