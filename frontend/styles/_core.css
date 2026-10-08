@@ -19,7 +19,7 @@
       --accent-glow: rgba(232, 41, 58, 0.28);
       --text: #f0f0f5;
       --text2: #8b8b9e;
-      --text3: #6b6b82;
+      --text3: #85859c;   /* 4.95:1 di card — dulu #6b6b82 (3.44:1), GAP G3 */
       --font: 'Plus Jakarta Sans', sans-serif;
       --mono: 'JetBrains Mono', monospace;
       --r: 12px;
@@ -3227,7 +3227,7 @@
       --accent-glow: rgba(232, 41, 58, 0.18);
       --text: #1a1a2e;
       --text2: #5a5a78;
-      --text3: #9898b2;
+      --text3: #686884;   /* 5.38:1 di card — dulu #9898b2 (2.81:1), GAP G3 */
 
       /* Semantik terang — langkah lebih gelap dari keluarga warna yang sama, semua
          >= 4.5:1 di --card #fff. Sebelumnya hanya --success yang ditimpa; info,
