@@ -1,0 +1,778 @@
+// Uji UI CRM dengan SELURUH https://api.lacosindonesia.com/** dicegat fixture —
+// tidak ada request ke API produksi, tidak ada data nyata yang berubah.
+//
+//   PW=$(npm root -g)/playwright node crm/tools/check-crm.mjs [folder-screenshot]
+//
+// File crm/ disajikan dari disk lewat ctx.route di https://crm.test (tanpa
+// server lokal). Di host selain localhost, app.js memakai API produksi — jadi
+// semua panggilan API pasti lewat mock di bawah; yang tidak di-mock dijawab
+// 404, tidak pernah diteruskan ke luar.
+//
+// Memeriksa: Inbox (gaya WhatsApp), Pipeline (drag & drop, penawaran ERP),
+// follow-up, kontak + nilai pelanggan, daftar kerja nomor WA, impor kontak,
+// laporan, notifikasi, sidebar/laci, tanpa scroll samping di 375–1440 px,
+// dua tema. Keluar dengan kode 1 kalau ada FAIL atau error console yang
+// tidak ada di ALLOWED_ERRORS.
+//
+// Fixture di bawah BERMUTASI sepanjang jalan (nomor tersimpan, kontak baru),
+// jadi urutan blok bermakna — tambahkan skenario baru di akhir.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PW || 'playwright');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const FIX = path.join(HERE, 'fixtures');
+const OUT = process.argv[2] || '';
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+const ORIGIN = 'https://crm.test';
+const BASE = `${ORIGIN}/`;
+const API = 'https://api.lacosindonesia.com';
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+// Respons gagal yang memang bagian skenario — browser tetap mencatatnya sebagai
+// error console. Error console lain = gagal.
+const ALLOWED_ERRORS = [
+  // profil untuk nomor chat yang belum jadi kontak
+  /status of 404 .*\/crm\/contacts\/6289900011122$/,
+  // nomor yang sudah dipakai pelanggan lain ditolak
+  /status of 409 .*\/crm\/customers\/[0-9a-f-]+\/phone$/,
+];
+const ME='11111111-1111-4111-8111-111111111111', OTHER='22222222-2222-4222-8222-222222222222';
+const id=(n)=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const now=Date.parse('2026-10-08T03:00:00Z'), ago=(h)=>new Date(now-h*3600e3).toISOString();
+const contacts=[
+  {contact_key:'6281234567001',phone_norm:'6281234567001',name:'Toko Kopi Senja',customers:[{id:id(101),nama:'Toko Kopi Senja',telepon:'081234567001'}],leads:[],marketing_consent:'opted_in',ambiguous:false},
+  {contact_key:'6281234567002',phone_norm:'6281234567002',name:'Budi Santoso',customers:[],leads:[{id:id(201),nama:'Budi Santoso',whatsapp:'081234567002',status:'new',created_at:ago(30),brief:'Neon flex nama cafe 120x40 cm'}],marketing_consent:'unknown',ambiguous:false},
+  {contact_key:'6281234567003',phone_norm:'6281234567003',name:'CV Maju Jaya',customers:[{id:id(102),nama:'CV Maju Jaya',telepon:'081234567003'}],leads:[{id:id(202),nama:'Pak Rahmat',whatsapp:'081234567003',status:'contacted',created_at:ago(200)}],marketing_consent:'opted_in',ambiguous:true},
+  {contact_key:`customer-${id(103)}`,phone_norm:null,name:'Klinik Sehat Madiun',customers:[{id:id(103),nama:'Klinik Sehat Madiun',telepon:'-'}],leads:[],marketing_consent:'unknown',ambiguous:false},
+  {contact_key:'6281234567005',phone_norm:'6281234567005',name:'Rumah Makan Pecel Bu Darmi',customers:[{id:id(104),nama:'Rumah Makan Pecel Bu Darmi',telepon:'081234567005'}],leads:[],marketing_consent:'opted_out',ambiguous:false},
+];
+const opps=[
+  {id:id(301),title:'Neon box logo 2x1 m',stage:'prospect',phone_norm:'6281234567002',amount_estimate:4500000,order_id:null,updated_at:ago(5),lead:{nama:'Budi Santoso'},customer:null,owner_id:ME,owner:{nama:'Sari CS'},erp_order:null},
+  {id:id(302),title:'Huruf timbul akrilik fasad',stage:'quote',phone_norm:'6281234567001',amount_estimate:12750000,order_id:id(902),updated_at:ago(30),customer:{nama:'Toko Kopi Senja'},lead:null,owner_id:ME,owner:{nama:'Sari CS'},erp_order:{nomor_order:'INV-20261001-003',status:'negotiation'}},
+  {id:id(303),title:'Signage indoor 3 titik',stage:'negotiation',phone_norm:'6281234567005',amount_estimate:8200000,order_id:null,updated_at:ago(24*9),customer:{nama:'Rumah Makan Pecel Bu Darmi'},lead:null,owner:null,erp_order:null},
+  {id:id(304),title:'Neon flex menu board',stage:'deal',phone_norm:'6281234567001',amount_estimate:3100000,order_id:id(901),updated_at:ago(72),customer:{nama:'Toko Kopi Senja'},lead:null,owner_id:OTHER,owner:{nama:'Admin'},erp_order:{nomor_order:'LCS-2610-0042',status:'design_in_progress'}},
+  {id:id(305),title:'Billboard jalan raya',stage:'lost',phone_norm:'6281234567002',amount_estimate:0,order_id:null,updated_at:ago(200),lead:{nama:'Budi Santoso'},customer:null,owner:null,erp_order:null},
+];
+const templates=[
+  {id:id(401),name:'Promo Ramadan',body:'Halo {{nama}}, ada diskon 15% untuk neon box selama Ramadan.\nBalas pesan ini untuk konsultasi gratis.',provider_status:'not_submitted'},
+  {id:id(402),name:'Follow-up penawaran',body:'Halo {{nama}}, penawaran kami masih berlaku sampai akhir bulan.',provider_status:'approved'},
+];
+const campaigns=[
+  {id:id(501),name:'Ramadan 2027 – pelanggan',template_id:id(401),status:'draft',audience_count:0,created_by:ME,created_at:ago(3),scheduled_at:ago(-200),audience_filter:{source:['customer']}},
+  {id:id(502),name:'Follow-up leads Oktober',template_id:id(402),status:'pending_approval',audience_count:2,created_by:ME,created_at:ago(20),audience_filter:{source:['lead']}},
+  {id:id(503),name:'Reaktivasi pelanggan lama',template_id:id(402),status:'approved',audience_count:1,created_by:OTHER,created_at:ago(60),audience_filter:{source:['customer']}},
+];
+const conversations=[
+  {id:id(601),phone_norm:'6281234567002',status:'open',assignee_id:ME,labels:['neon','prioritas'],updated_at:ago(1),last_body:'Kalau ukuran 150x50 bisa juga kak? Sekalian minta contoh warnanya ya',last_direction:'inbound',last_status:'received',last_created_at:ago(0.2),unread:2},
+  {id:id(602),phone_norm:'6281234567001',status:'open',assignee_id:OTHER,labels:[],updated_at:ago(26),last_body:'Siap kak, desainnya kami kirim besok pagi',last_direction:'outbound',last_status:'read',last_created_at:ago(26),unread:0},
+  {id:id(603),phone_norm:'6281234567005',status:'closed',assignee_id:null,labels:['selesai'],updated_at:ago(120),last_body:'Terima kasih, pesanan sudah diterima 🙏',last_direction:'inbound',last_status:'received',last_created_at:ago(120),unread:0},
+  {id:id(604),phone_norm:'6289900011122',status:'open',assignee_id:null,labels:[],updated_at:ago(400),last_body:null,last_kind:'media',last_direction:'inbound',last_status:'received',last_created_at:ago(400),unread:1},
+];
+const msg=(n,dir,body,h,status)=>({id:id(700+n),direction:dir,kind:'text',body,status:status||(dir==='inbound'?'received':'read'),created_at:ago(h)});
+const details={
+  [id(601)]:{conversation:conversations[0],messages:[
+    msg(1,'inbound','Halo kak, mau tanya harga neon flex 120x40 cm buat nama cafe',27),
+    msg(2,'outbound','Halo kak Budi 👋 untuk 120x40 cm mulai Rp 1.450.000 sudah termasuk adaptor dan pemasangan area Madiun.',26.5),
+    msg(3,'outbound','Boleh dikirim logo atau tulisan yang diinginkan?',26.4),
+    msg(4,'inbound','Ini kak tulisannya "Senja Coffee", warna putih hangat',3),
+    msg(5,'outbound','Siap, kami buatkan mockup dulu ya kak',2.5,'delivered'),
+    msg(6,'inbound','Oke kak ditunggu',0.4),
+    msg(7,'inbound','Kalau ukuran 150x50 bisa juga kak? Sekalian minta contoh warnanya ya',0.2),
+  ],notes:[{id:id(801),body:'Minta kirim contoh desain sebelum Jumat. Customer sensitif harga, tawarkan opsi akrilik 3 mm.',author:{nama:'Sari CS'},created_at:ago(2.4)}],attachments:[{id:id(851),filename:'mockup-senja-coffee-v1.pdf',mime_type:'application/pdf',byte_size:842000,created_at:ago(2)}]},
+  [id(602)]:{conversation:conversations[1],messages:[msg(11,'inbound','Desainnya kapan jadi kak?',27),msg(12,'outbound','Siap kak, desainnya kami kirim besok pagi',26)],notes:[],attachments:[]},
+  [id(603)]:{conversation:conversations[2],messages:[msg(21,'inbound','Terima kasih, pesanan sudah diterima 🙏',120)],notes:[],attachments:[]},
+  [id(604)]:{conversation:conversations[3],messages:[{id:id(731),direction:'inbound',kind:'media',body:null,status:'received',created_at:ago(400)}],notes:[],attachments:[]},
+};
+const orders=[
+  {id:id(904),nomor_order:'LCS-2610-0050',status:'negotiation',created_at:ago(30),total:3200000,paid:0},
+  {id:id(901),nomor_order:'LCS-2610-0042',status:'design_in_progress',created_at:ago(72),total:6000000,paid:3000000},
+  {id:id(902),nomor_order:'LCS-2609-0031',status:'done',created_at:ago(24*40),total:8450000,paid:8450000},
+  {id:id(905),nomor_order:'LCS-2608-0020',status:'cancelled',created_at:ago(24*70),total:2500000,paid:0},
+  {id:id(903),nomor_order:'LCS-2607-0012',status:'done',created_at:ago(24*90),total:4000000,paid:0},
+];
+const valueOf={
+  '6281234567001':{orders:3,quotes_in_erp:1,cancelled:1,lifetime_total:18450000,paid:11450000,outstanding:7000000,first_order_at:ago(24*90),last_order_at:ago(72),days_since_last_order:3,repeat:true},
+  '6281234567003':{orders:2,quotes_in_erp:0,cancelled:0,lifetime_total:7200000,paid:7200000,outstanding:0,first_order_at:ago(24*500),last_order_at:ago(24*250),days_since_last_order:250,repeat:true},
+  [`customer-${id(103)}`]:{orders:0,quotes_in_erp:1,cancelled:0,lifetime_total:0,paid:0,outstanding:0,first_order_at:null,last_order_at:null,days_since_last_order:null,repeat:false},
+  '6281234567005':{orders:1,quotes_in_erp:0,cancelled:0,lifetime_total:1450000,paid:1450000,outstanding:0,first_order_at:ago(24*20),last_order_at:ago(24*20),days_since_last_order:20,repeat:false},
+};
+
+const quickReplies={available:true,items:[
+  {id:id(951),shortcut:'harga',body:'Halo kak {nama}, neon flex mulai Rp 1.450.000 untuk 120x40 cm, sudah termasuk adaptor.'},
+  {id:id(952),shortcut:'alamat',body:'Workshop Lacos: Jl. Contoh No. 1, Madiun. Buka Senin–Sabtu 08.00–17.00.'},
+]};
+const H=3600e3, at=(ms)=>new Date(Date.now()+ms).toISOString();
+const tasks=()=>[
+  {id:id(1001),entity_type:'crm_conversation',entity_id:id(601),title:'Kirim mockup Senja Coffee',status:'todo',due_at:at(-3*H),assigned_user_id:ME,assignee:{nama:'Sari CS'},entity:{type:'crm_conversation',id:id(601),phone_norm:'6281234567002',title:null,name:null}},
+  {id:id(1002),entity_type:'crm_opportunity',entity_id:id(302),title:'Telepon soal penawaran huruf timbul',status:'todo',due_at:at(Math.min(2*H,(new Date().setUTCHours(23,30,0,0)-Date.now()))),assigned_user_id:ME,assignee:{nama:'Sari CS'},entity:{type:'crm_opportunity',id:id(302),phone_norm:'6281234567001',title:'Huruf timbul akrilik fasad',name:null}},
+  {id:id(1003),entity_type:'crm_lead',entity_id:id(201),title:'Tanya ukuran pasti',status:'todo',due_at:at(50*H),assigned_user_id:OTHER,assignee:{nama:'Dewi CS'},description:'Customer minta dihubungi setelah jam 3',entity:{type:'crm_lead',id:id(201),phone_norm:'6281234567002',title:null,name:'Budi Santoso'}},
+];
+const report={days:30,since:at(-30*24*H),generated_at:at(0),features:{inbox_reads:true,quick_replies:true,opportunity_details:true},
+  pipeline:{open_count:3,open_value:25450000,quiet_count:1,stages:[{stage:'prospect',count:1,value:4500000},{stage:'quote',count:1,value:12750000},{stage:'negotiation',count:1,value:8200000},{stage:'deal',count:4,value:21300000},{stage:'lost',count:2,value:6000000}]},
+  period:{created:9,won:4,won_value:21300000,lost:2,win_rate:4/6},
+  lost_reasons:[{key:'Harga terlalu mahal',count:1,value:4000000},{key:'Tidak ada respons',count:1,value:2000000}],
+  sources:[{key:'whatsapp',count:4,value:18000000},{key:'instagram',count:3,value:9000000},{key:'Belum diisi',count:2,value:3000000}],
+  owners:[{owner_id:ME,name:'Sari CS',open:2,open_value:17250000,won:3,won_value:18200000,lost:1},{owner_id:OTHER,name:'Admin',open:0,open_value:0,won:1,won_value:3100000,lost:1},{owner_id:null,name:'Tanpa owner',open:1,open_value:8200000,won:0,won_value:0,lost:0}],
+  weeks:[0,1,2,3,4,5,6,7].map(i=>({week_start:new Date(Date.now()-(7-i)*7*24*H).toISOString().slice(0,10),created:[1,0,2,1,3,2,1,2][i],won:[0,0,1,0,1,1,0,1][i],won_value:[0,0,5e6,0,4e6,9e6,0,3.1e6][i]})),
+  quotes:{drafted:{count:1,value:4500000},waiting:{count:2,value:18602500},stale:{count:1,value:10402500,days:14},top_waiting:[{opportunity_id:id(302),order_id:id(902),nomor_order:'INV-20261001-003',status:'negotiation',title:'Huruf timbul akrilik fasad',total:10402500,sph_number:'SPH-INV-20261001-003-V1',days_waiting:16},{opportunity_id:id(301),order_id:id(904),nomor_order:'INV-20261006-001',status:'negotiation',title:'Neon box logo 2x1 m',total:8200000,sph_number:'SPH-INV-20261006-001-V1',days_waiting:3}]},
+  inbox:{open:3,unassigned:1,awaiting_reply:2},tasks:{open:3,overdue:1,overdue_by:[{name:'Sari CS',count:1}]}};
+const quoteRow={id:id(1101),opportunity_id:id(302),quote_number:'PNW-2610-0007',version:1,status:'sent',items:[{product_id:id(1201),name:'Huruf timbul akrilik',qty:12,unit:'huruf',unit_price:850000,line_total:10200000,spec:'akrilik 3 mm, LED putih'},{product_id:null,name:'Pemasangan',qty:1,unit:'paket',unit_price:750000,line_total:750000}],subtotal:10950000,discount_pct:5,discount_amount:547500,ppn_rate:0,ppn_amount:0,total:10402500,valid_until:new Date(Date.now()+10*864e5).toISOString().slice(0,10),sent_at:new Date(Date.now()-16*864e5).toISOString(),created_at:new Date(Date.now()-17*864e5).toISOString(),notes:'Harga sudah termasuk desain.',terms:['Harga berlaku sampai tanggal yang tercantum pada dokumen.','Produksi dimulai setelah DP 50%.']};
+const catalog={ppn_rate:0.12,max_discount_pct:10,items:[{id:id(1201),nama:'Huruf timbul akrilik',kode_produk:'HT-01',harga_jual:850000,satuan:'huruf',pricing_model:'letter'},{id:id(1202),nama:'Neon box 2 sisi',kode_produk:'NB-02',harga_jual:1200000,satuan:'m²',pricing_model:'area'},{id:id(1203),nama:'Neon flex custom',kode_produk:'NF-01',harga_jual:95000,satuan:'cm',pricing_model:'neon'}]};
+let pendingQuotes=[];
+const normPhone=(raw)=>{ let d=String(raw||'').replace(/\D/g,''); if(d.startsWith('0')) d='62'+d.slice(1); return /^62\d{8,13}$/.test(d)?d:null; };
+function setPhone(customerId,phone) {
+  const c=contacts.find(x=>x.customers[0]?.id===customerId); if(!c) return null;
+  const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
+  return c;
+}
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[]}) {
+  await page.route(`${API}/**`, async route=>{
+    const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
+    log.push(`${m} ${p}`);
+    const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true'},body:JSON.stringify(body)});
+    if(m==='OPTIONS') return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Methods':'GET,POST,PATCH','Access-Control-Allow-Headers':'Content-Type'}});
+    if(p==='/crm/session') return json({user:{id:ME,name:'Sari CS',role:'cs',permissions}});
+    if(p==='/crm/health') return json({channel:'disconnected',features});
+    if(p==='/crm/tasks' && m==='GET') return json(u.searchParams.get('status')==='done'?[{...tasks()[0],id:id(1009),status:'done',completed_at:at(-5*H),title:'Kirim daftar harga'}]:tasks());
+    if(m!=='GET' && req.postData()) bodies.push({path:p,method:m,body:JSON.parse(req.postData())});
+    if(p==='/crm/catalog') return json(catalog);
+    if(p.endsWith('/erp-order') && m==='GET') return p.includes(id(302))?json({order:{id:id(902),nomor_order:'INV-20261001-003',status:'negotiation',diskon:5,tax_ppn:false,total:10402500,paid:0},items:[{id:'i1',tipe:'produk',nama:'Huruf timbul akrilik',qty:12,satuan:'huruf',harga_satuan:850000},{id:'i2',tipe:'custom',nama:'Pemasangan',qty:1,satuan:'paket',harga_satuan:750000}],documents:[{doc_number:'SPH-INV-20261001-003-V1',version:1,created_at:new Date(Date.now()-16*864e5).toISOString()}]}):json({error:'Belum ada order ERP untuk peluang ini'},404);
+    if(p.endsWith('/erp-order') && m==='POST') { await new Promise(r=>setTimeout(r,150)); return json({order_id:id(903),nomor_order:'INV-20261009-004',total:2612500},201); }
+    if(p.endsWith('/confirm') && m==='POST') { await new Promise(r=>setTimeout(r,150)); return json({order_id:id(902),nomor_order:'INV-20261001-003',stage:'deal'}); }
+    if(p==='/notifications' && m==='GET') return json([
+      {id:id(1301),user_id:ME,type:'crm_followup',title:'Follow-up terlambat',body:'Kirim mockup Senja Coffee',ref_id:id(1001),read:false,created_at:at(-H)},
+      {id:id(1302),user_id:ME,type:'crm_lead',title:'Lead baru dari website',body:'Budi Santoso · 081234567002 · Neon flex nama cafe',ref_id:id(201),read:false,created_at:at(-2*H)},
+      {id:id(1303),user_id:ME,type:'crm_digest',title:'Follow-up hari ini',body:'1 terlambat, 1 jatuh tempo hari ini',ref_id:'x',read:true,created_at:at(-5*H)},
+      {id:id(1304),user_id:OTHER,type:'crm_lead',title:'Bukan milik saya',body:'x',ref_id:'y',read:false,created_at:at(-H)},
+      {id:id(1305),user_id:ME,type:'order',title:'Order ERP',body:'bukan CRM',ref_id:'z',read:false,created_at:at(-H)}]);
+    if(p.startsWith('/notifications/') && m==='POST') return json({});
+    if(p==='/push/vapid-public-key') return json({public_key:'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'});
+    if(p==='/crm/leads/summary') return json({new_count:1,oldest_new_at:ago(30),stale_count:1});
+    if(p.startsWith('/crm/leads/') && m==='PATCH') { await new Promise(r=>setTimeout(r,150)); return json({}); }
+    if(p==='/crm/reports') return json({...report,days:Number(u.searchParams.get('days'))||30,features,lost_reasons:features.opportunity_details?report.lost_reasons:null,sources:features.opportunity_details?report.sources:null});
+    if(p.endsWith('/activity')) return json([{id:1,action:'task_created',details:{title:'Telepon soal penawaran',due_at:at(2*H)},created_at:at(-H),actor:{nama:'Sari CS'}},{id:2,action:'opportunity_updated',details:{stage:'quote',amount_estimate:12750000,source:'instagram'},created_at:at(-20*H),actor:{nama:'Sari CS'}},{id:3,action:'opportunity_created',details:{},created_at:at(-30*H),actor:{nama:'Sari CS'}}]);
+    if(p==='/crm/leads' && m==='POST') { await new Promise(r=>setTimeout(r,200)); return json({id:id(299),nama:'Rina',contact_key:'6281234567001'},201); }
+    if(p==='/crm/erp-quotes/pending') return json({items:pendingQuotes,count:pendingQuotes.length});
+    const phoneM=p.match(/^\/crm\/customers\/([^/]+)\/phone$/);
+    if(phoneM && m==='PATCH') { const b=JSON.parse(req.postData()); const n=normPhone(b.phone);
+      if(!n) return json({error:'Nomor WhatsApp tidak valid (contoh 0812xxxxxxx)'},422);
+      if(contacts.some(c=>c.phone_norm===n)) return json({error:`Nomor ini sudah dipakai pelanggan ${contacts.find(c=>c.phone_norm===n).name}`},409);
+      const c=setPhone(phoneM[1],n); return json({customer:c.customers[0],phone:n,contact_key:n,orders_filled:1}); }
+    if(p==='/crm/customers/phones' && m==='POST') { const items=JSON.parse(req.postData()).items;
+      const results=items.map(it=>{ const n=normPhone(it.phone); if(n==='6281277778888') return {customer_id:it.customer_id,ok:false,error:'Nomor ini sudah dipakai pelanggan Toko Lain'}; setPhone(it.customer_id,n); return {customer_id:it.customer_id,ok:true,phone:n,orders_filled:0}; });
+      return json({saved:results.filter(r=>r.ok).length,failed:results.filter(r=>!r.ok).length,results}); }
+    if(p==='/crm/users') return json([{id:ME,nama:'Sari CS'},{id:OTHER,nama:'Dewi CS'}]);
+    if(p==='/crm/contacts') { const q=(u.searchParams.get('search')||'').toLowerCase(); log.push(`CONTACTS ${u.search}`);
+      let rows=contacts.filter(c=>!q||c.name.toLowerCase().includes(q)||c.phone_norm?.includes(q));
+      if(u.searchParams.get('with')==='value') { rows=rows.map(c=>c.customers.length?{...c,value:valueOf[c.contact_key]}:c); const seg=u.searchParams.get('segment');
+        if(seg==='repeat') rows=rows.filter(c=>c.value?.repeat); if(seg==='dormant') rows=rows.filter(c=>c.value?.orders>0&&c.value.days_since_last_order>=180);
+        if(seg) rows.sort((a,b)=>b.value.lifetime_total-a.value.lifetime_total); }
+      return json(rows); }
+    if(p.startsWith('/crm/contacts/')) { const c=contacts.find(x=>x.contact_key===decodeURIComponent(p.split('/').pop())); return c?json({...c,orders:c.customers.length&&valueOf[c.contact_key]?.orders?orders:(valueOf[c.contact_key]?.quotes_in_erp?[{id:id(990),nomor_order:'LCS-2610-0060',status:'negotiation',created_at:ago(48),total:2750000,paid:0}]:[]),value:c.customers.length?valueOf[c.contact_key]||null:null}):json({error:'Kontak tidak ditemukan'},404); }
+    if(p==='/crm/conversations') return json(conversations);
+    if(p.startsWith('/crm/conversations/') && m==='GET') return json(details[p.split('/')[3]]);
+    if(p.endsWith('/read') && m==='POST') return json({read:true});
+    if(p==='/crm/opportunities' && m==='GET') return json(opps);
+    if(p.startsWith('/crm/opportunities/') && m==='PATCH') { await new Promise(r=>setTimeout(r,400)); return json({}); }
+    if(p==='/crm/templates') return json(templates);
+    if(p==='/crm/quick-replies' && m==='GET') return json(quick);
+    if(p==='/crm/campaigns') return json(campaigns);
+    if(m!=='GET') { await new Promise(r=>setTimeout(r,400)); return json({}); }
+    return json({error:'not mocked'},404);
+  });
+}
+
+const browser=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
+const errors=[]; const checks=[];
+const check=(name,cond)=>{ checks.push(`${cond?'PASS':'FAIL'} ${name}`); };
+const shot=(page,name,opts={})=>OUT?page.screenshot({path:path.join(OUT,name),...opts}):null;
+function serve(route) {
+  const u=decodeURIComponent(new URL(route.request().url()).pathname);
+  let f=path.join(ROOT,u);
+  if(!f.startsWith(ROOT+path.sep)||!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(ROOT,'index.html');
+  return route.fulfill({status:200,body:fs.readFileSync(f),headers:{'content-type':TYPES[path.extname(f)]||'text/plain'}});
+}
+// Satu pintu untuk SEMUA context: file CRM dari disk, font Google dikosongkan,
+// service worker diblok, error console dicatat dengan label skenario.
+async function newContext({width,theme='dark',label=`${width}/${theme}`,init}={}) {
+  const ctx=await browser.newContext({viewport:{width,height:width<500?812:860},deviceScaleFactor:width<500?2:1,serviceWorkers:'block'});
+  await ctx.route(`${ORIGIN}/**`,serve);
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.fulfill({status:200,contentType:'text/css',body:''}));
+  await ctx.addInitScript(t=>{ try{localStorage.setItem('theme',t)}catch{} },theme);
+  if(init) await ctx.addInitScript(init);
+  const page=await ctx.newPage();
+  page.on('console',msg=>{ if(msg.type()!=='error') return; const line=`${msg.text()} ${msg.location().url}`; if(!ALLOWED_ERRORS.some(re=>re.test(line))) errors.push(`${label}: ${line}`); });
+  page.on('pageerror',e=>errors.push(`${label}: ${e.message}`));
+  // Bukti "tidak ada yang lolos keluar": host lain = error, bukan sekadar asumsi.
+  page.on('request',req=>{ const h=new URL(req.url()).host; if(!/^(crm\.test|api\.lacosindonesia\.com|fonts\.(googleapis|gstatic)\.com)$/.test(h)&&!req.url().startsWith('data:')) errors.push(`${label}: request keluar ke ${req.url()}`); });
+  return {ctx,page};
+}
+async function open(width,theme,permissions=['crm:view','crm:inbox_manage','crm:pipeline_manage','crm:campaign_manage'],quick,features,bodies) {
+  const {ctx,page}=await newContext({width,theme}); const log=[];
+  await page.addInitScript(()=>{ window.__printed=0; window.print=()=>{ window.__printed++; }; });
+  await mockApi(page,{permissions,log,...(quick?{quick}:{}),...(features?{features}:{}),...(bodies?{bodies}:{})});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(300);
+  return {page,ctx,log};
+}
+const goto=async(page,name)=>{ const item=page.locator(`.nav-item[data-page="${name}"]`); if(!(await item.isVisible())) { await page.click('#nav-toggle'); await page.waitForTimeout(300); } await item.click(); await page.waitForTimeout(350); };
+
+for (const width of [375,1280]) for (const theme of ['dark','light']) {
+  const {page,ctx}=await open(width,theme);
+  await shot(page,`inbox-list-${width}-${theme}.png`,{fullPage:width<500});
+  await page.click('#conversation-list .wa-row'); await page.waitForTimeout(500);
+  await shot(page,`inbox-chat-${width}-${theme}.png`);
+  await page.click('.wa-chat-who'); await page.waitForTimeout(300);
+  await shot(page,`inbox-info-${width}-${theme}.png`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  if(width<500){ await page.click('.wa-back'); await page.waitForTimeout(300); }
+  for (const name of ['pipeline','tasks','reports','campaign','contacts']) { await goto(page,name); await page.waitForTimeout(150); await shot(page,`${name}-${width}-${theme}.png`,{fullPage:true}); }
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`no horizontal page scroll at ${width}/${theme} (scrollWidth=${sw})`, sw<=width);
+  await ctx.close();
+}
+
+// Behaviour checks at 1280 dark
+{
+  const {page,ctx,log}=await open(1280,'dark');
+  // Double click on Simpan in "Ubah peluang" sends one PATCH
+  await goto(page,'pipeline');
+  await page.click('.pipeline-card >> text=Ubah');
+  await page.fill('#dialog-body input[type=text]','Neon box logo 2x1 m (revisi)');
+  const save=page.locator('#dialog-actions button',{hasText:'Simpan'});
+  await save.dblclick(); await page.waitForTimeout(900);
+  check('double click on Simpan sends exactly one PATCH', log.filter(l=>l.startsWith('PATCH /crm/opportunities/')).length===1);
+  check('converted opportunity shows ERP order number', await page.locator('.pipeline-card', {hasText:'LCS-2610-0042'}).count()===1);
+  check('converted opportunity has no edit/convert buttons', await page.locator('.pipeline-card', {hasText:'LCS-2610-0042'}).locator('.card-actions button').count()===0);
+  await goto(page,'inbox');
+  check('unread badge on unread chat', (await page.locator('.wa-row.unread .wa-unread').first().textContent())==='2');
+  check('unread filter chip shows count', (await page.locator('#conversation-filters [data-filter="unread"]').textContent()).includes('2'));
+  await page.click('#conversation-filters [data-filter="unread"]');
+  check('unread filter shows only unread chats', await page.locator('#conversation-list .wa-row').count()===2);
+  await page.click('#conversation-filters [data-filter="all"]');
+  check('outbound preview shows read ticks', await page.locator('.wa-row .wa-ticks.read').count()===1);
+  check('media preview label', (await page.locator('#conversation-list').textContent()).includes('Media'));
+  await page.click('#conversation-list .wa-row >> nth=0'); await page.waitForTimeout(400);
+  check('opening chat marks it read on server', log.some(l=>l==='POST /crm/conversations/'+id(601)+'/read'));
+  check('opening chat clears its unread badge', await page.locator('.wa-row.active .wa-unread').count()===0);
+  check('day separators rendered', await page.locator('.wa-day').count()>=2);
+  check('bubbles grouped (tail only on first of a run)', await page.locator('.wa-msg.out.tail').count()<await page.locator('.wa-msg.out').count());
+  check('note appears inline in thread with author', (await page.locator('.wa-note .wa-note-head').first().textContent()).includes('Sari CS'));
+  const atBottom=await page.evaluate(()=>{const t=document.getElementById('wa-thread');return t.scrollHeight-t.scrollTop-t.clientHeight<4;});
+  check('thread opens scrolled to latest message', atBottom);
+  check('reply mode disabled while channel disconnected', await page.locator('.wa-mode',{hasText:'Balas'}).isDisabled());
+  check('composer defaults to internal note mode', await page.locator('.wa-mode.active').textContent()==='Catatan internal');
+  const ta=page.locator('.wa-composer textarea');
+  await ta.fill('baris satu'); await ta.press('Shift+Enter'); await ta.type('baris dua');
+  check('Shift+Enter inserts newline without sending', (await ta.inputValue()).includes('\n') && !log.some(l=>l.endsWith('/notes')));
+  await ta.press('Enter'); await page.waitForTimeout(700);
+  check('Enter saves the note once', log.filter(l=>l==='POST /crm/conversations/'+id(601)+'/notes').length===1);
+  await page.click('.wa-chat-who'); await page.waitForTimeout(250);
+  check('info panel opens from header', await page.locator('#conversation-info').isVisible());
+  await page.click('#conversation-info >> text=Ubah label'); await page.focus('#dialog-body input'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+  check('Enter in single-input dialog keeps it open', await page.evaluate(()=>document.getElementById('dialog').open));
+  await page.click('#dialog-close');
+  check('info shows private attachment', (await page.locator('#conversation-info').textContent()).includes('mockup-senja-coffee-v1.pdf'));
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  check('Escape closes info panel', await page.locator('#conversation-info').isHidden());
+  // Campaign: approved campaign shows waiting badge, not a send button
+  await goto(page,'campaign');
+  check('no send button while channel disconnected', await page.locator('#campaign-list button',{hasText:/Kirim sekarang|Jadwalkan/}).count()===0);
+  check('approved campaign shows waiting badge', await page.locator('#campaign-list .badge',{hasText:'Menunggu kanal WhatsApp'}).count()===1);
+  check('campaign row shows template name', await page.locator('#campaign-list small',{hasText:'Template: Promo Ramadan'}).count()===1);
+  check('only unsubmitted template is editable', await page.locator('#template-list button',{hasText:'Edit'}).count()===1);
+  // Contacts filters
+  await goto(page,'contacts');
+  const countFor=async f=>{ await page.click(`#contact-filters [data-filter="${f}"]`); await page.waitForTimeout(250); return page.locator('#contact-list .row-button').count(); };
+  check('filter opt-in', await countFor('opted_in')===2);
+  check('filter perlu tinjau', await countFor('review')===1);
+  await page.click('#contact-filters [data-filter="invalid"]'); await page.waitForTimeout(300);
+  check('filter nomor belum valid', await page.locator('#contact-list .phone-row').count()===1);
+  check('filter semua', await countFor('all')===5);
+  check('default contact list does not ask for value', !log.find(l=>l.startsWith('CONTACTS')).includes('with=value') && log.filter(l=>l.startsWith('CONTACTS ')&&l.includes('with=value')).every(l=>/with=value(&segment=|$)/.test(l)));
+  check('repeat chip loads value segment from server', await countFor('repeat')===2 && log.includes('CONTACTS ?search=&with=value&segment=repeat'));
+  const repeatText=(await page.locator('#contact-list').textContent()).replace(/\s/g,' ');
+  check('repeat rows sorted by value with summary line', repeatText.indexOf('Toko Kopi Senja')<repeatText.indexOf('CV Maju Jaya') && repeatText.includes('Rp 18,5 jt · 3 order · terakhir 3 hari lalu'));
+  check('outstanding shown as badge', repeatText.includes('Sisa Rp 7 jt'));
+  check('count says pelanggan sorted by value', (await page.locator('#contact-count').textContent()).includes('urut nilai order terbesar'));
+  await shot(page,`contacts-repeat-1280-dark.png`,{fullPage:true});
+  check('dormant chip lists customers idle > 6 months', await countFor('dormant')===1 && (await page.locator('#contact-list').textContent()).includes('terakhir 8 bulan lalu'));
+  check('back to Semua reloads without value', await countFor('all')===5 && !(await page.locator('#contact-list').textContent()).includes('order · terakhir'));
+  check('no raw consent values', !(await page.locator('#contact-list').textContent()).match(/opted_in|opted_out|unknown/));
+  // Contact page -> Buat peluang prefills contact
+  await page.click('#contact-list .row-button >> text=Toko Kopi Senja'); await page.waitForTimeout(500);
+  check('contact list opens profile page', await page.locator('#page-contact').isVisible() && (await page.locator('#contact-page h2').textContent())==='Toko Kopi Senja');
+  check('profile lists opportunities for that number', await page.locator('#contact-page .profile-card',{hasText:'Peluang (2)'}).count()===1);
+  check('profile shows conversation with last message', (await page.locator('#contact-page').textContent()).includes('Siap kak, desainnya kami kirim besok pagi'));
+  check('nav keeps Kontak active on profile', await page.locator('.nav-item.active').getAttribute('data-page')==='contacts');
+  const valueCard=page.locator('#contact-page .profile-card',{hasText:'Nilai pelanggan'});
+  check('profile shows customer value card with 4 tiles', await valueCard.count()===1 && await valueCard.locator('.stat-tile').count()===4);
+  const vt=(await valueCard.textContent()).replace(/\s/g,' ');
+  check('value tiles: total, paid, outstanding, last order', vt.includes('Rp 18,5 jt') && vt.includes('3 order · repeat') && vt.includes('Rp 11,5 jt') && vt.includes('62% dari total') && vt.includes('Rp 7 jt') && vt.includes('3 hari lalu'));
+  check('outstanding tile flagged', await valueCard.locator('.stat-tile.attention').count()===1);
+  check('excluded quotes/cancelled explained', vt.includes('1 penawaran (draft/negosiasi) dan 1 order batal tidak dihitung.'));
+  check('full rupiah on hover', await valueCard.locator('.stat-value').first().getAttribute('title')==='Rp 18.450.000'.replace(' ','\u00a0'));
+  const ordersCard=page.locator('#contact-page .profile-card',{hasText:'Order ERP (5)'});
+  const ot=(await ordersCard.textContent()).replace(/\s/g,' ');
+  check('order rows carry ERP label, total and payment badge', ot.includes('Lunas') && ot.includes('DP 50%') && ot.includes('Belum bayar') && ot.includes('Dibatalkan') && ot.includes('penawaran Rp 3.200.000') && ot.includes('Rp 8.450.000'));
+  check('unpaid finished order flagged amber', await ordersCard.locator('.badge.disconnected',{hasText:'Belum bayar'}).count()===1);
+  check('order number links to the ERP order', (await ordersCard.locator('a.profile-link').first().getAttribute('href')).endsWith(`?order=${id(904)}#penjualan`));
+  await shot(page,`contact-page-1280-dark.png`,{fullPage:true});
+  await page.click('#contact-page >> text=Buat peluang'); await page.waitForTimeout(700);
+  check('Buat peluang from contact preselects that contact', await page.locator('#dialog-body select >> nth=0').inputValue()==='6281234567001');
+  await shot(page,`opportunity-prefill-1280-dark.png`);
+  await page.click('#dialog-close');
+  await page.click('#contact-page .profile-back'); await page.waitForTimeout(400);
+  check('profile back returns to contact list', await page.locator('#page-contacts').isVisible());
+  // Pipeline: drag & drop + filters
+  await goto(page,'pipeline');
+  log.length=0;
+  await page.dragAndDrop('.pipeline-card:has-text("Neon box logo") >> nth=0','.pipeline-column[data-stage="negotiation"]'); await page.waitForTimeout(700);
+  check('drag to another stage sends one PATCH with that stage', log.filter(l=>l.startsWith('PATCH /crm/opportunities/')).length===1);
+  check('dragged card moves to target column immediately', await page.locator('.pipeline-column[data-stage="negotiation"] .pipeline-card',{hasText:'Neon box logo'}).count()===1);
+  await page.dragAndDrop('.pipeline-card:has-text("Huruf timbul") >> nth=0','.pipeline-column[data-stage="deal"]'); await page.waitForTimeout(300);
+  check('drop on Deal opens the ERP confirm dialog instead of patching', await page.evaluate(()=>document.getElementById('dialog').open) && (await page.locator('#dialog-title').textContent())==='Konfirmasi order');
+  await page.click('#dialog-close');
+  check('converted card is not draggable', await page.locator('.pipeline-card',{hasText:'LCS-2610-0042'}).getAttribute('draggable')===null);
+  await page.fill('#pipeline-search','kopi'); await page.waitForTimeout(300);
+  check('pipeline search filters cards', await page.locator('.pipeline-card').count()===2);
+  await page.fill('#pipeline-search',''); await page.selectOption('#pipeline-owner','none'); await page.waitForTimeout(200);
+  check('owner filter "Tanpa owner"', await page.locator('.pipeline-card').count()===2);
+  await page.selectOption('#pipeline-owner','all');
+  await shot(page,`pipeline-toolbar-1280-dark.png`);
+  await page.click('.pipeline-card >> nth=0 >> .pipeline-contact'); await page.waitForTimeout(500);
+  check('pipeline contact name opens profile', await page.locator('#page-contact').isVisible());
+  // Quick replies
+  await goto(page,'inbox'); await page.click('#conversation-list .wa-row >> nth=0'); await page.waitForTimeout(400);
+  const qta=page.locator('.wa-composer textarea');
+  await qta.fill(''); await qta.type('Siap kak. /ha'); await page.waitForTimeout(150);
+  check('typing /ha shows quick reply popup', await page.locator('.wa-qr').isVisible() && await page.locator('.wa-qr-item').count()===1);
+  await shot(page,`quick-reply-popup-1280-dark.png`);
+  await qta.press('Enter'); await page.waitForTimeout(150);
+  const qv=await qta.inputValue();
+  check('Enter inserts reply with first name and does not send', qv.startsWith('Siap kak. Halo kak Budi, neon flex') && !log.some(l=>l.endsWith('/notes')));
+  await qta.type(' /zzz'); await page.waitForTimeout(100);
+  check('unknown shortcut shows empty hint', (await page.locator('.wa-qr').textContent()).includes('Tidak ada pintasan'));
+  await qta.press('Escape'); await page.waitForTimeout(100);
+  check('Escape closes popup but keeps the chat open', await page.locator('.wa-qr').isHidden() && await page.locator('.wa-chat-head').isVisible());
+  await page.click('#quick-replies-btn'); await page.waitForTimeout(400);
+  check('quick reply manager lists items', (await page.locator('#dialog-body').textContent()).includes('/alamat'));
+  await shot(page,`quick-reply-manager-1280-dark.png`);
+  await page.click('#dialog-close');
+  // Inbox info -> profile; number without ERP record
+  await page.click('#conversation-list .wa-row >> nth=3'); await page.waitForTimeout(400);
+  await page.click('.wa-chat-who'); await page.click('#conversation-info >> text=Simpan sebagai lead'); await page.waitForTimeout(300);
+  check('unknown number: lead dialog prefilled with the chat number', (await page.locator('#dialog-body input[type=tel]').inputValue())==='6289900011122');
+  await page.click('#dialog-close');
+  await ctx.close();
+}
+// Quick replies while the migration is missing
+{
+  const {page,ctx}=await open(1280,'dark',undefined,{available:false,items:[]});
+  await page.click('#conversation-list .wa-row'); await page.waitForTimeout(400);
+  await page.locator('.wa-composer textarea').type('/');  await page.waitForTimeout(100);
+  check('missing migration: popup explains instead of failing', (await page.locator('.wa-qr').textContent()).includes('migrasi'));
+  await ctx.close();
+}
+for (const width of [1024,1440]) {
+  const {page,ctx}=await open(width,'dark');
+  await page.click('#conversation-list .wa-row'); await page.waitForTimeout(400);
+  await page.click('.wa-chat-who'); await page.waitForTimeout(300);
+  await shot(page,`inbox-info-${width}-dark.png`);
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`no horizontal page scroll at ${width} with info open`, sw<=width);
+  await ctx.close();
+}
+// Read-only CS (no manage permissions)
+{
+  const {page,ctx}=await open(375,'dark',['crm:view']);
+  await page.click('#conversation-list .wa-row'); await page.waitForTimeout(500);
+  check('mobile: chat opens fullscreen', await page.evaluate(()=>{const r=document.getElementById('conversation-detail').getBoundingClientRect();return r.top===0&&r.width===innerWidth&&r.height===innerHeight;}));
+  check('view-only: composer locked', await page.locator('.wa-composer.locked').count()===1 && await page.locator('.wa-composer textarea').count()===0);
+  await shot(page,`inbox-viewonly-375-dark.png`);
+  await page.click('.wa-chat-who'); await page.waitForTimeout(250);
+  check('view-only: no assignee select', await page.locator('#conversation-info select').count()===0);
+  check('view-only: no status toggle', await page.locator('#conversation-info button',{hasText:/Tandai selesai|Buka lagi/}).count()===0);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  await page.goBack(); await page.waitForTimeout(300);
+  check('mobile: browser back returns to chat list', await page.locator('#conversation-detail').isHidden() && await page.locator('#conversation-list').isVisible());
+  await goto(page,'pipeline');
+  check('view-only: no Buat peluang button', await page.locator('#new-opportunity').isHidden());
+  check('view-only: no card actions', await page.locator('.pipeline-card .card-actions button').count()===0);
+  await goto(page,'campaign');
+  check('view-only: no create buttons', await page.locator('#new-campaign').isHidden() && await page.locator('#new-template').isHidden());
+  await ctx.close();
+}
+// Draft survives a re-render of the chat
+{
+  const {ctx,page}=await newContext({width:1280,label:'draft'}); const log=[];
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(300);
+  await page.click('#conversation-list .wa-row'); await page.waitForTimeout(400);
+  await page.locator('.wa-composer textarea').fill('draf belum selesai');
+  await page.click('.wa-mode >> text=Catatan internal'); await page.waitForTimeout(100);
+  await page.click('.wa-chat-who'); await page.waitForTimeout(200);
+  await page.click('#conversation-info >> text=Tandai selesai'); await page.waitForTimeout(900);
+  check('draft survives chat re-render after an edit', (await page.locator('.wa-composer textarea').inputValue())==='draf belum selesai');
+  await ctx.close();
+}
+{
+  const {ctx,page}=await newContext({width:375,label:'contact-375'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage'],log:[]});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(300);
+  await goto(page,'contacts'); await page.waitForTimeout(300);
+  await page.click('#contact-list .row-button >> text=Toko Kopi Senja'); await page.waitForTimeout(500);
+  await shot(page,`contact-page-375-dark.png`,{fullPage:true});
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`contact page fits 375 (scrollWidth=${sw})`, sw<=375);
+  await page.click('#contact-page .profile-back'); await page.waitForTimeout(300);
+  await page.click('#contact-list .row-button >> text=Klinik Sehat Madiun'); await page.waitForTimeout(500);
+  check('customer with only a quote explains it', (await page.locator('#contact-page').textContent()).includes('Belum ada order berjalan. 1 penawaran masih draft/negosiasi di ERP.'));
+  await page.click('#contact-page .profile-back'); await page.waitForTimeout(300);
+  await page.click('#contact-list .row-button >> text=Budi Santoso'); await page.waitForTimeout(500);
+  check('lead-only contact has no value card', await page.locator('#contact-page .profile-card',{hasText:'Nilai pelanggan'}).count()===0);
+  await page.click('#contact-page .profile-back'); await page.waitForTimeout(300);
+  await page.click('#contact-filters [data-filter="dormant"]'); await page.waitForTimeout(400);
+  await shot(page,`contacts-dormant-375-dark.png`,{fullPage:true});
+  const sw2=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`dormant list fits 375 (scrollWidth=${sw2})`, sw2<=375);
+  await ctx.close();
+}
+
+// ── CRM proper: follow-up, lead, detail peluang, laporan ──
+{
+  const {page,ctx,log}=await open(1280,'dark');
+  check('nav badge counts my overdue + today follow-ups', (await page.locator('#tasks-badge').textContent())==='2');
+  await goto(page,'tasks'); await page.waitForTimeout(300);
+  check('tasks page opens on Hari ini with 1 row', await page.locator('#task-list .task-row').count()===1);
+  check('filter chips carry counts', (await page.locator('#task-filters [data-filter="overdue"]').textContent())==='Terlambat · 1');
+  await page.click('#task-filters [data-filter="overdue"]'); await page.waitForTimeout(300);
+  check('overdue row is marked overdue', await page.locator('#task-list .task-row.overdue').count()===1);
+  log.length=0; await page.click('#task-list .task-check'); await page.waitForTimeout(500);
+  check('checking a follow-up PATCHes status done', log.includes('PATCH /crm/tasks/'+id(1001)));
+  await page.selectOption('#task-scope','all'); await page.click('#task-filters [data-filter="upcoming"]'); await page.waitForTimeout(300);
+  check('team scope shows colleague follow-ups', (await page.locator('#task-list').textContent()).includes('Dewi CS'));
+  await page.click('#task-filters [data-filter="done"]'); await page.waitForTimeout(300);
+  check('done tab loads completed follow-ups', (await page.locator('#task-list').textContent()).includes('Kirim daftar harga'));
+  await shot(page,`tasks-done-1280-dark.png`);
+  // follow-up from chat
+  await goto(page,'inbox'); await page.click('#conversation-list .wa-row >> nth=0'); await page.waitForTimeout(400);
+  await page.click('.wa-chat-head [aria-label="Tambah follow-up"]'); await page.waitForTimeout(200);
+  await page.click('.due-presets >> text=Besok 09.00');
+  const dueVal=await page.locator('#dialog-body input[type=datetime-local]').inputValue();
+  check('preset fills tomorrow 09:00', dueVal.endsWith('T09:00'));
+  await shot(page,`followup-dialog-1280-dark.png`);
+  log.length=0; await page.click('#dialog-actions >> text=Simpan'); await page.waitForTimeout(500);
+  check('follow-up from chat POSTs to /crm/tasks', log.includes('POST /crm/tasks'));
+  await page.click('.wa-chat-who'); await page.waitForTimeout(250);
+  check('info panel lists the chat follow-up', (await page.locator('#conversation-info').textContent()).includes('Kirim mockup Senja Coffee'));
+  await page.keyboard.press('Escape');
+  // missing contact -> save as lead
+  await page.click('#conversation-list .wa-row >> nth=3'); await page.waitForTimeout(400); await page.click('.wa-chat-who'); await page.waitForTimeout(250);
+  check('chat with unknown number offers "Simpan sebagai lead"', await page.locator('#conversation-info >> text=Simpan sebagai lead').count()===1);
+  await page.keyboard.press('Escape');
+  // pipeline: lost reason + detail
+  await goto(page,'pipeline');
+  check('pipeline board fits 1280 without sideways scroll', await page.evaluate(()=>{const b=document.getElementById('pipeline-board');return b.scrollWidth<=b.clientWidth+1;}));
+  check('card shows next follow-up chip', await page.locator('.pipeline-card',{hasText:'Huruf timbul'}).locator('.due-chip').count()>=1);
+  await page.dragAndDrop('.pipeline-card:has-text("Signage indoor") >> nth=0','.pipeline-column[data-stage="lost"]'); await page.waitForTimeout(300);
+  check('drop on Gagal asks for a reason', (await page.locator('#dialog-title').textContent())==='Tandai gagal');
+  log.length=0; await page.click('#dialog-actions >> text=Tandai gagal'); await page.waitForTimeout(200);
+  check('reason is required before saving', await page.evaluate(()=>document.getElementById('dialog').open) && !log.some(l=>l.startsWith('PATCH')));
+  await page.selectOption('#dialog-body select >> nth=0','Harga terlalu mahal'); await page.click('#dialog-actions >> text=Tandai gagal'); await page.waitForTimeout(500);
+  check('lost with reason PATCHes once', log.filter(l=>l.startsWith('PATCH /crm/opportunities/')).length===1);
+  await page.click('.pipeline-card .pipeline-title >> text=Huruf timbul akrilik fasad'); await page.waitForTimeout(400);
+  check('opportunity detail shows activity timeline', (await page.locator('#dialog-body .timeline').textContent()).includes('Follow-up dibuat'));
+  check('activity text is human readable', (await page.locator('#dialog-body .timeline').textContent()).includes('sumber Instagram'));
+  await shot(page,`opportunity-detail-1280-dark.png`);
+  await page.click('#dialog-actions >> text=Ubah'); await page.waitForTimeout(200);
+  check('edit dialog has source + target closing', await page.locator('#dialog-body select').count()>=2 && await page.locator('#dialog-body input[type=date]').count()===1);
+  await page.click('#dialog-close');
+  // add lead
+  await goto(page,'contacts'); await page.click('#new-lead'); await page.waitForTimeout(150);
+  await page.fill('#dialog-body input[type=text]','Rina'); await page.fill('#dialog-body input[type=tel]','081300001111');
+  log.length=0; await page.click('#dialog-actions >> text=Simpan lead'); await page.waitForTimeout(900);
+  check('add lead POSTs and opens the new profile', log.includes('POST /crm/leads') && await page.locator('#page-contact').isVisible());
+  check('profile shows follow-up card', (await page.locator('#contact-page').textContent()).includes('Follow-up ('));
+  // reports
+  await goto(page,'reports'); await page.waitForTimeout(400);
+  check('reports: eight KPI tiles (with quotes)', await page.locator('#reports .stat-tile').count()===8);
+  check('reports: win rate rendered', (await page.locator('.stat-tile >> nth=2').textContent()).includes('67%'));
+  check('reports: 8 trend weeks', await page.locator('.trend-group').count()===8);
+  await page.hover('.trend-group >> nth=6'); await page.waitForTimeout(100);
+  check('reports: hover shows tooltip with both series', await page.locator('.viz-tip').isVisible() && (await page.locator('.viz-tip').textContent()).includes('peluang baru'));
+  await page.focus('.hbar-row >> nth=1'); await page.waitForTimeout(100);
+  check('reports: keyboard focus shows the same tooltip', (await page.locator('.viz-tip').textContent()).includes('Penawaran'));
+  await page.click('.trend >> text=Tampilkan tabel');
+  check('reports: trend has a table view', await page.locator('.trend table').isVisible() && await page.locator('.trend table tbody tr').count()===8);
+  await page.click('#report-range [data-days="90"]'); await page.waitForTimeout(400);
+  check('reports: period filter refetches', log.some(l=>l==='GET /crm/reports'));
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`reports fit 1280 (scrollWidth=${sw})`, sw<=1280);
+  await ctx.close();
+}
+// Without the details migration
+{
+  const {page,ctx}=await open(375,'light',undefined,undefined,{inbox_reads:false,quick_replies:false,opportunity_details:false});
+  await goto(page,'reports'); await page.waitForTimeout(400);
+  check('no-migration reports explain missing breakdowns', (await page.locator('#reports').textContent()).includes('migrasi detail peluang'));
+  await shot(page,`reports-nomigration-375-light.png`,{fullPage:true});
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`reports fit 375 (scrollWidth=${sw})`, sw<=375);
+  await goto(page,'pipeline');
+  await page.click('.pipeline-card >> nth=0 >> text=Ubah'); await page.waitForTimeout(200);
+  check('no-migration edit dialog hides source/target fields', await page.locator('#dialog-body input[type=date]').count()===0);
+  await page.click('#dialog-close');
+  await page.dragAndDrop('.pipeline-card:has-text("Signage indoor") >> nth=0','.pipeline-column[data-stage="lost"]'); await page.waitForTimeout(400);
+  check('no-migration drop on Gagal moves directly', await page.evaluate(()=>!document.getElementById('dialog').open));
+  await ctx.close();
+}
+// ── Batch 3: triase lead + pipeline diam ──
+{
+  const {page,ctx,log}=await open(1280,'dark');
+  check('contacts nav badge shows new leads', (await page.locator('#contacts-badge').textContent())==='1');
+  await goto(page,'contacts');
+  check('Lead baru chip carries the count', (await page.locator('#contact-filters [data-filter="new"]').textContent())==='Lead baru · 1');
+  await page.click('#contact-filters [data-filter="new"]');
+  check('Lead baru filter lists only new leads', await page.locator('#contact-list .row-button').count()===1);
+  check('stale lead flagged', (await page.locator('#contact-list').textContent()).includes('Belum dihubungi > 24 jam'));
+  await page.click('#contact-list .row-button'); await page.waitForTimeout(500);
+  check('profile shows Indonesian lead status', (await page.locator('#contact-page').textContent()).includes('Lead · Baru'));
+  log.length=0; await page.click('#contact-page >> text=Tandai sudah dihubungi'); await page.waitForTimeout(600);
+  check('mark contacted PATCHes the lead', log.includes('PATCH /crm/leads/'+id(201)));
+  await page.click('#contact-page >> text=Tutup lead'); await page.waitForTimeout(150);
+  await page.fill('#dialog-body textarea','Sudah beli di tempat lain'); log.length=0;
+  await page.click('#dialog-actions >> text=Tutup lead'); await page.waitForTimeout(600);
+  check('close lead PATCHes once', log.filter(l=>l.startsWith('PATCH /crm/leads/')).length===1);
+  await shot(page,`lead-profile-1280-dark.png`,{fullPage:true});
+  await goto(page,'pipeline');
+  check('quiet opportunity flagged "Diam N hari"', await page.locator('.pipeline-card .due-chip',{hasText:/^Diam \d+ hari$/}).count()>=1);
+  await page.selectOption('#pipeline-focus','quiet'); await page.waitForTimeout(200);
+  const quietCards=await page.locator('.pipeline-card').count();
+  check('Terbengkalai focus keeps only quiet cards', quietCards>=1 && quietCards<5);
+  await page.selectOption('#pipeline-focus','all');
+  await goto(page,'reports'); await page.waitForTimeout(300);
+  check('reports show Peluang terbengkalai tile', (await page.locator('#reports').textContent()).includes('Peluang terbengkalai'));
+  await ctx.close();
+}
+for (const width of [800,1024]) {
+  const {page,ctx}=await open(width,'dark'); await goto(page,'pipeline');
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`pipeline toolbar fits ${width} (scrollWidth=${sw})`, sw<=width);
+  await shot(page,`pipeline-toolbar-${width}-dark.png`);
+  await ctx.close();
+}
+// ── Batch 3: penawaran = draft order ERP + SPH ERP ──
+{
+  const bodies=[];
+  const {page,ctx,log}=await open(1280,'dark',undefined,undefined,undefined,bodies);
+  await goto(page,'pipeline');
+  const linked=page.locator('.pipeline-card',{hasText:'Huruf timbul'});
+  check('linked card shows ERP order + status', (await linked.textContent()).includes('Penawaran INV-20261001-003 · Negosiasi'));
+  check('linked card deep-links to the ERP order', (await linked.locator('a').getAttribute('href'))===`https://app.lacosindonesia.com/?order=${id(902)}#penjualan`);
+  check('linked open order offers Konfirmasi, not Buat penawaran', await linked.locator('.card-actions button',{hasText:'Konfirmasi'}).count()===1 && await linked.locator('.card-actions button',{hasText:'Buat penawaran'}).count()===0);
+  await page.click('.pipeline-card .pipeline-title >> text=Huruf timbul akrilik fasad'); await page.waitForTimeout(400);
+  const detail=(await page.locator('#dialog-body').textContent()).replace(/\s/g,' ');
+  check('detail shows ERP items, total and SPH version', detail.includes('Huruf timbul akrilik') && detail.includes('Rp 10.402.500') && detail.includes('SPH-INV-20261001-003-V1'));
+  await shot(page,`erp-order-detail-1280-dark.png`);
+  log.length=0; await page.click('#dialog-actions >> text=Konfirmasi order'); await page.waitForTimeout(200);
+  await page.click('#dialog-actions >> text=Konfirmasi order'); await page.waitForTimeout(500);
+  check('confirm goes through /confirm', log.includes('POST /crm/opportunities/'+id(302)+'/confirm'));
+  await page.click('.pipeline-card .pipeline-title >> text=Neon box logo 2x1 m'); await page.waitForTimeout(400);
+  check('unlinked detail explains next step', (await page.locator('#dialog-body').textContent()).includes('Buat draft order ERP untuk mulai SPH'));
+  await page.click('#dialog-actions >> text=Buat penawaran'); await page.waitForTimeout(400);
+  check('editor opens wide', await page.evaluate(()=>document.querySelector('.dialog-shell').classList.contains('wide')));
+  await page.fill('.quote-pick input','neon box'); await page.waitForTimeout(100);
+  await page.click('.quote-result >> text=Neon box 2 sisi');
+  await page.fill('.quote-item >> nth=0 >> input >> nth=1','200'); await page.fill('.quote-item >> nth=0 >> input >> nth=2','100'); await page.waitForTimeout(100);
+  check('area item: 200×100 cm becomes 2 m²', (await page.locator('.quote-item >> nth=0 >> input[type=number] >> nth=2').inputValue())==='2');
+  await page.click('#dialog-body >> text=Tambah item kustom');
+  await page.fill('.quote-item >> nth=1 >> input >> nth=0','Pemasangan'); await page.fill('.quote-item >> nth=1 >> input[type=number] >> nth=1','350000');
+  await page.fill('.quote-settings input[type=number]','15'); await page.waitForTimeout(100);
+  check('discount above 10% warns', (await page.locator('.quote-totals').textContent()).includes('Diskon maksimal 10%'));
+  await page.fill('.quote-settings input[type=number]','5'); await page.waitForTimeout(100);
+  check('live total = (2×1.200.000 + 350.000) − 5%', (await page.locator('.quote-total-row.grand').textContent()).replace(/\s/g,' ').includes('2.612.500'));
+  await shot(page,`erp-order-editor-1280-dark.png`);
+  await page.click('#dialog-actions >> text=Buat draft order ERP'); await page.waitForTimeout(900);
+  const created=bodies.find(b=>b.path.endsWith('/erp-order'));
+  check('POST erp-order carries 2 items, dims and 5% discount', created && created.body.items.length===2 && created.body.items[0].panjang==='200' && created.body.discount_pct===5 && created.body.ppn===false && !('valid_until' in created.body));
+  check('success tells CS to continue the SPH in ERP', (await page.locator('#notice').textContent()).includes('Lanjutkan SPH di ERP'));
+  await page.keyboard.press('Escape');
+  await goto(page,'reports'); await page.waitForTimeout(400);
+  check('reports: waiting SPH tile + ERP-linked table', (await page.locator('#reports').textContent()).includes('Penawaran menunggu') && await page.locator('#reports table a',{hasText:'INV-20261001-003'}).count()===1);
+  await ctx.close();
+}
+{
+  const {page,ctx}=await open(375,'light');
+  await goto(page,'pipeline');
+  await page.click('.pipeline-card .pipeline-title >> text=Neon box logo 2x1 m'); await page.waitForTimeout(400);
+  await page.click('#dialog-actions >> text=Buat penawaran'); await page.waitForTimeout(400);
+  await page.fill('.quote-pick input','huruf'); await page.click('.quote-result >> nth=0'); await page.waitForTimeout(150);
+  check('letter product shows calculator hint', (await page.locator('.quote-item').textContent()).includes('Kalkulator ERP'));
+  check('editor fits 375 without sideways scroll', await page.evaluate(()=>{const d=document.querySelector('dialog');return d.scrollWidth<=d.clientWidth+1;}));
+  await shot(page,`erp-order-editor-375-light.png`);
+  await ctx.close();
+}
+// ── Batch 3: notifikasi ──
+{
+  const {page,ctx,log}=await open(1280,'dark');
+  check('bell shows unread dot', await page.locator('#notif-dot').isVisible());
+  await page.click('#notif-btn'); await page.waitForTimeout(300);
+  const items=page.locator('#notif-panel .notif-item');
+  check('panel lists only my crm_* notifications', await items.count()===3 && !(await page.locator('#notif-panel').textContent()).includes('Bukan milik saya') && !(await page.locator('#notif-panel').textContent()).includes('Order ERP'));
+  check('unread items marked', await page.locator('#notif-panel .notif-item.unread').count()===2);
+  await shot(page,`notif-panel-1280-dark.png`);
+  log.length=0; await items.first().click(); await page.waitForTimeout(600);
+  check('click follow-up notification opens Tugas and marks read', await page.locator('#page-tasks').isVisible() && log.includes('POST /notifications/'+id(1301)+'/read'));
+  check('panel closes after navigating', await page.locator('#notif-panel').isHidden());
+  check('URL hash follows the page', await page.evaluate(()=>location.hash)==='#tasks');
+  await page.click('#notif-btn'); await page.waitForTimeout(200);
+  await page.locator('#notif-panel .notif-item',{hasText:'Lead baru'}).click(); await page.waitForTimeout(600);
+  check('lead notification opens Kontak filtered on Lead baru', await page.locator('#page-contacts').isVisible() && await page.locator('#contact-filters .chip.active').getAttribute('data-filter')==='new');
+  await page.click('#notif-btn'); await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  check('Escape closes the panel', await page.locator('#notif-panel').isHidden());
+  check('push toggle offered when supported', (await page.locator('#push-toggle').textContent())==='Aktifkan notifikasi' && await page.locator('#push-toggle').isVisible());
+  await ctx.close();
+}
+{
+  const {ctx,page}=await newContext({width:375,label:'no-push',init:()=>{ delete window.PushManager; }});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log:[]});
+  await page.goto(BASE+'#contacts?filter=new'); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(600);
+  check('deep link #contacts?filter=new lands on filtered Kontak', await page.locator('#page-contacts').isVisible() && await page.locator('#contact-filters .chip.active').getAttribute('data-filter')==='new');
+  check('push toggle hidden when push is unsupported (non-iOS)', await page.locator('#push-toggle').isHidden());
+  await ctx.close();
+}
+// ── Nomor WA: daftar kerja, impor kontak, tautkan chat, catatan Pipeline ──
+{
+  contacts.push(
+    {contact_key:`customer-${id(105)}`,phone_norm:null,name:'Bengkel Jaya Motor',customers:[{id:id(105),nama:'Bengkel Jaya Motor',telepon:null}],leads:[],marketing_consent:'unknown',ambiguous:false},
+    {contact_key:`customer-${id(106)}`,phone_norm:null,name:'Hendra Wijaya',customers:[{id:id(106),nama:'Hendra Wijaya',telepon:null}],leads:[],marketing_consent:'unknown',ambiguous:false},
+  );
+  valueOf[`customer-${id(105)}`]={orders:2,quotes_in_erp:1,cancelled:0,lifetime_total:5400000,paid:5400000,outstanding:0,first_order_at:ago(24*60),last_order_at:ago(24*5),days_since_last_order:5,repeat:true};
+  valueOf[`customer-${id(106)}`]={orders:1,quotes_in_erp:0,cancelled:0,lifetime_total:950000,paid:950000,outstanding:0,first_order_at:ago(24*30),last_order_at:ago(24*30),days_since_last_order:30,repeat:false};
+  pendingQuotes=[{order_id:'a',nomor_order:'LCS-2610-0060',reason:'no_phone'},{order_id:'b',nomor_order:'LCS-2610-0061',reason:'no_phone'},{order_id:'c',nomor_order:'LCS-2610-0062',reason:'ambiguous'}];
+  const bodies=[];
+  const {page,ctx,log}=await open(1280,'dark',undefined,undefined,undefined,bodies);
+  await goto(page,'pipeline'); await page.waitForTimeout(300);
+  const note=(await page.locator('#pipeline-notice').textContent()||'').replace(/\s/g,' ');
+  check('pipeline notes ERP quotes that could not be imported', await page.locator('#pipeline-notice').isVisible() && note.includes('3 penawaran ERP belum masuk Pipeline: 2 nomor WA pelanggan kosong, 1 nomornya dipakai lebih dari satu pelanggan.'));
+  await shot(page,`pipeline-erp-pending-1280-dark.png`);
+  await page.click('#pipeline-notice >> text=Lengkapi nomor WA'); await page.waitForTimeout(500);
+  check('notice opens the phone worklist (page)', await page.locator('#page-contacts').isVisible());
+  check('notice opens the phone worklist (chip)', await page.locator('#contact-filters .chip.active').getAttribute('data-filter')==='invalid');
+  check('notice opens the phone worklist (value load)', log.includes('CONTACTS ?search=&with=value'));
+  const rows=page.locator('#contact-list .phone-row');
+  check('worklist: customers without number, open quotes first', await rows.count()===3 && (await rows.nth(0).textContent()).includes('Bengkel Jaya Motor') && (await rows.nth(1).textContent()).includes('Klinik Sehat Madiun'));
+  check('worklist row explains why it matters', (await rows.nth(0).textContent()).includes('1 penawaran terbuka · 2 order · terakhir 5 hari lalu') && (await rows.nth(0).textContent()).includes('Belum masuk Pipeline'));
+  check('worklist count line', (await page.locator('#contact-count').textContent()).includes('3 pelanggan tanpa nomor WA'));
+  await rows.nth(0).locator('input').fill('0812-3456-7001'); await rows.nth(0).locator('button[type=submit]').click(); await page.waitForTimeout(300);
+  check('number used by someone else is refused with their name', (await page.locator('#notice').textContent()).includes('sudah dipakai pelanggan Toko Kopi Senja') && await rows.count()===3);
+  await shot(page,`phone-worklist-1280-dark.png`,{fullPage:true});
+  // Impor kontak HP (vCard)
+  await page.click('#import-contacts'); await page.waitForTimeout(200);
+  await page.setInputFiles('#dialog-body input[type=file]',path.join(FIX,'kontak.vcf')); await page.waitForTimeout(500);
+  const imp=page.locator('#dialog-body .import-row');
+  check('import: candidates per customer without number', await imp.count()===3);
+  const impText=(await page.locator('#dialog-body').textContent()).replace(/\s/g,' ');
+  check('import: exact name preselected, similar left for review', await imp.filter({hasText:'Bengkel Jaya Motor'}).locator('input[type=checkbox]').isChecked() && !(await imp.filter({hasText:'Hendra Wijaya'}).locator('input[type=checkbox]').isChecked()) && impText.includes('(mirip)'));
+  check('import: number already used elsewhere cannot be picked', await imp.filter({hasText:'Klinik Sehat Madiun'}).locator('input[type=checkbox]').isDisabled() && impText.includes('6281234567001 sudah dipakai Toko Kopi Senja'));
+  check('import: file stays in the browser (no upload before saving)', !log.some(l=>l.startsWith('POST /crm/customers/phones')));
+  await imp.filter({hasText:'Hendra Wijaya'}).locator('input[type=checkbox]').check();
+  check('import: save button counts checked pairs', (await page.locator('#dialog-actions .btn-acc').textContent())==='Simpan 2 nomor');
+  await shot(page,`import-contacts-1280-dark.png`);
+  await page.click('#dialog-actions .btn-acc'); await page.waitForTimeout(600);
+  const sent=bodies.find(b=>b.path==='/crm/customers/phones');
+  check('import: only the checked pairs are sent', sent && sent.body.items.length===2 && sent.body.items.every(i=>Object.keys(i).sort().join()==='customer_id,phone'));
+  const res=(await page.locator('#dialog-body').textContent()).replace(/\s/g,' ');
+  check('import: per-row result summary', res.includes('1 nomor tersimpan, 1 gagal.') && res.includes('Hendra Wijaya: Nomor ini sudah dipakai pelanggan Toko Lain'));
+  await page.click('#dialog-close'); await page.waitForTimeout(300);
+  check('worklist refreshes after import', await rows.count()===2 && !(await page.locator('#contact-list').textContent()).includes('Bengkel Jaya Motor'));
+  // CSV Google Contacts: dua nomor untuk satu nama -> tidak dicentang otomatis
+  await page.click('#import-contacts'); await page.waitForTimeout(200);
+  await page.setInputFiles('#dialog-body input[type=file]',path.join(FIX,'kontak.csv')); await page.waitForTimeout(500);
+  const hen=page.locator('#dialog-body .import-row',{hasText:'Hendra Wijaya'});
+  check('import CSV: two numbers for one name -> pick manually', await hen.locator('option').count()===2 && !(await hen.locator('input[type=checkbox]').isChecked()));
+  await page.click('#dialog-close');
+  // Saran tautkan di dialog lead
+  await page.click('#new-lead'); await page.waitForTimeout(200);
+  await page.fill('#dialog-body input >> nth=0','Pak Hendra Wijaya'); await page.waitForTimeout(450);
+  check('lead dialog suggests linking an old customer instead', await page.locator('.lead-hint').isVisible() && (await page.locator('.lead-hint').textContent()).includes('Mungkin pelanggan lama: Hendra Wijaya'));
+  await shot(page,`lead-hint-1280-dark.png`);
+  await page.click('#dialog-close');
+  // Profil tanpa nomor: isi langsung
+  await page.click('#contact-list .phone-row >> text=Klinik Sehat Madiun'); await page.waitForTimeout(500);
+  check('profile without number offers an inline form', await page.locator('#contact-page .profile-phone input[type=tel]').count()===1);
+  await shot(page,`profile-phone-1280-dark.png`,{fullPage:true});
+  await page.fill('#contact-page .profile-phone input','0812 5555 0000'); await page.click('#contact-page .profile-phone button[type=submit]'); await page.waitForTimeout(600);
+  check('saved number reopens the profile on the number', await page.locator('#contact-page .profile-phone').count()===0 && (await page.locator('#contact-page .profile-hero').textContent()).includes('6281255550000'));
+  // Chat dari nomor tak dikenal -> tautkan ke pelanggan lama
+  await goto(page,'inbox'); await page.click('#conversation-list .wa-row >> nth=3'); await page.waitForTimeout(400); await page.click('.wa-chat-who'); await page.waitForTimeout(250);
+  await page.click('#conversation-info >> text=Pelanggan lama? Tautkan'); await page.waitForTimeout(400);
+  check('link dialog lists customers without number', (await page.locator('#dialog-body .link-option').count())===1 && (await page.locator('#dialog-body').textContent()).includes('Hendra Wijaya'));
+  await shot(page,`link-customer-1280-dark.png`);
+  await page.click('#dialog-body .link-option'); await page.waitForTimeout(600);
+  const link=bodies.find(b=>b.path===`/crm/customers/${id(106)}/phone`);
+  check('linking saves the chat number to that customer (source chat)', link && link.body.phone==='6289900011122' && link.body.source==='chat');
+  check('chat now shows the linked profile', (await page.locator('#conversation-info').textContent()).includes('Lihat profil kontak'));
+  await ctx.close();
+}
+{
+  pendingQuotes=[];
+  const {page,ctx}=await open(375,'light');
+  await goto(page,'pipeline'); await page.waitForTimeout(300);
+  check('no pending ERP quotes -> no notice', await page.locator('#pipeline-notice').isHidden());
+  contacts.push({contact_key:`customer-${id(107)}`,phone_norm:null,name:'Warung Makan Sederhana Bu Tini',customers:[{id:id(107),nama:'Warung Makan Sederhana Bu Tini',telepon:null}],leads:[],marketing_consent:'unknown',ambiguous:false});
+  await goto(page,'contacts'); await page.click('#contact-filters [data-filter="invalid"]'); await page.waitForTimeout(400);
+  await shot(page,`phone-worklist-375-light.png`,{fullPage:true});
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`phone worklist fits 375 (scrollWidth=${sw})`, sw<=375);
+  await page.click('#import-contacts'); await page.waitForTimeout(200);
+  await page.setInputFiles('#dialog-body input[type=file]',path.join(FIX,'kontak.vcf')); await page.waitForTimeout(500);
+  await shot(page,`import-contacts-375-light.png`);
+  const dw=await page.evaluate(()=>{ const d=document.querySelector('#dialog'); return d.scrollWidth<=d.clientWidth+1; });
+  check('import dialog fits 375', dw);
+  await ctx.close();
+}
+// ── Sidebar: desktop rapi, ponsel = laci ──
+for (const theme of ['dark','light']) {
+  const {page,ctx}=await open(1280,theme); await page.waitForTimeout(400);
+  check(`[${theme}] desktop: sidebar visible, menu button hidden`, await page.locator('#sidebar').isVisible() && await page.locator('#nav-toggle').isHidden());
+  check(`[${theme}] desktop: account block shows name, role, initials`, (await page.locator('#user-name').textContent())==='Sari CS' && (await page.locator('#user-role').textContent())==='CS' && (await page.locator('#account-avatar').textContent())==='SC');
+  const xs=await page.evaluate(()=>[...document.querySelectorAll('#sidebar .nav-item:not([hidden]) .nav-icon')].map(el=>Math.round(el.getBoundingClientRect().left)));
+  check(`[${theme}] desktop: every menu icon on one left edge (${[...new Set(xs)].join(',')})`, xs.length>=7 && new Set(xs).size===1);
+  const badgeRight=await page.evaluate(()=>{ const b=document.getElementById('tasks-badge').getBoundingClientRect(), i=document.querySelector('.nav-item[data-page="tasks"]').getBoundingClientRect(); return Math.round(i.right-b.right); });
+  check(`[${theme}] desktop: badge sits at the right edge (${badgeRight}px)`, badgeRight>=8 && badgeRight<=16);
+  check(`[${theme}] desktop: active item marked for screen readers`, await page.locator('.nav-item[aria-current="page"]').count()===1);
+  check(`[${theme}] desktop: logout is a labelled button`, (await page.locator('#logout').getAttribute('aria-label'))==='Keluar');
+  await shot(page,`nav-1280-${theme}.png`);
+  await ctx.close();
+}
+for (const theme of ['dark','light']) {
+  const {page,ctx,log}=await open(375,theme); await page.waitForTimeout(500);
+  check(`[${theme}] mobile: drawer closed, menu button shown`, await page.locator('#sidebar').isHidden() && await page.locator('#nav-toggle').isVisible());
+  check(`[${theme}] mobile: dot on menu button when badges are waiting`, await page.locator('#nav-dot').isVisible());
+  const top=await page.evaluate(()=>Math.round(document.querySelector('.page:not([hidden])').getBoundingClientRect().top));
+  check(`[${theme}] mobile: content starts right under one header (${top}px)`, top<=100);
+  await shot(page,`nav-closed-375-${theme}.png`);
+  await page.click('#nav-toggle'); await page.waitForTimeout(350);
+  check(`[${theme}] mobile: drawer opens with backdrop`, await page.locator('#sidebar').isVisible() && await page.locator('#nav-backdrop').isVisible() && (await page.locator('#nav-toggle').getAttribute('aria-expanded'))==='true');
+  check(`[${theme}] mobile: focus moves into the drawer`, await page.evaluate(()=>document.getElementById('sidebar').contains(document.activeElement)));
+  await shot(page,`nav-drawer-375-${theme}.png`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+  check(`[${theme}] mobile: Escape closes and returns focus`, await page.locator('#sidebar').isHidden() && await page.evaluate(()=>document.activeElement?.id==='nav-toggle'));
+  await page.click('#nav-toggle'); await page.waitForTimeout(300); await page.mouse.click(360,400); await page.waitForTimeout(350);
+  check(`[${theme}] mobile: tapping outside closes`, await page.locator('#sidebar').isHidden());
+  await page.click('#nav-toggle'); await page.waitForTimeout(300); await page.click('.nav-item[data-page="reports"]'); await page.waitForTimeout(500);
+  check(`[${theme}] mobile: picking a menu item navigates and closes`, await page.locator('#page-reports').isVisible() && await page.locator('#sidebar').isHidden());
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`[${theme}] mobile: no sideways scroll (${sw})`, sw<=375);
+  await ctx.close();
+}
+await browser.close();
+console.log(checks.join('\n'));
+console.log(errors.length?`CONSOLE ERRORS:\n${errors.join('\n')}`:'no console errors');
+const failed=checks.filter(c=>c.startsWith('FAIL')).length;
+console.log(`\n${checks.length-failed}/${checks.length} lolos${errors.length?`, ${errors.length} error console`:''}`);
+process.exitCode=failed||errors.length?1:0;
