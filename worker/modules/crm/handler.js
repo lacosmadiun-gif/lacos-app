@@ -32,6 +32,8 @@ export function mergeCrmContacts(customers = [], leads = [], consents = []) {
   })).sort((a,b) => a.name.localeCompare(b.name, 'id'));
 }
 
+const OPPORTUNITY_SELECT = '*,customer:customers(nama),lead:leads(nama),erp_order:orders(nomor_order,status),owner:app_users!crm_opportunities_owner_id_fkey(nama)';
+
 export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider }) {
   const can = (user, permission) => Array.isArray(user?.permissions) &&
     (user.permissions.includes('all') || user.permissions.includes(permission));
@@ -190,7 +192,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (!sub && method === 'GET') {
           const [messages, notes, attachments] = await Promise.all([
             api(env,`/crm_messages?conversation_id=eq.${id}&select=id,direction,kind,body,status,created_at&order=created_at.asc&limit=200`),
-            api(env,`/crm_notes?conversation_id=eq.${id}&select=id,body,created_by,created_at&order=created_at.asc&limit=200`),
+            api(env,`/crm_notes?conversation_id=eq.${id}&select=id,body,created_by,created_at,author:app_users!crm_notes_created_by_fkey(nama)&order=created_at.asc&limit=200`),
             api(env,`/crm_attachments?conversation_id=eq.${id}&select=id,filename,mime_type,byte_size,created_at&order=created_at.asc&limit=200`),
           ]);
           return ok({ conversation:found[0],messages,notes,attachments },origin);
@@ -233,7 +235,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const asciiName = filename.replace(/[^\x20-\x7e]|["\\]/g,'_');
         return new Response(object.body,{ headers:{ 'Content-Type':rows[0].mime_type, 'Content-Disposition':`attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`, 'Cache-Control':'private, no-store', ...{ 'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true' } } });
       }
-      if (path === '/crm/opportunities' && method === 'GET') return ok(await api(env,'/crm_opportunities?select=*&order=updated_at.desc&limit=300'),origin);
+      if (path === '/crm/opportunities' && method === 'GET') return ok(await api(env,`/crm_opportunities?select=${OPPORTUNITY_SELECT}&order=updated_at.desc&limit=300`),origin);
       if (path === '/crm/opportunities' && method === 'POST') {
         if (!can(user,'crm:pipeline_manage')) return err('Akses ditolak',403,origin);
         const body = await read(request); const phone = normalizeCrmPhone(body?.phone);
@@ -254,7 +256,9 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (sub === 'convert' && method === 'POST') {
           try {
             const result = await api(env,'/rpc/crm_convert_opportunity',{ method:'POST',body:JSON.stringify({ p_id:id,p_actor:user.userId }) });
-            return ok({ order_id:result },origin);
+            // The order already exists at this point; a failed lookup must not turn into a 500.
+            const order = uuid(result) ? await api(env,`/orders?id=eq.${result}&select=nomor_order&limit=1`).catch(() => []) : [];
+            return ok({ order_id:result, nomor_order:order[0]?.nomor_order || null },origin);
           } catch (e) {
             const expected = ['Peluang tidak ditemukan','Peluang gagal tidak dapat dijadikan order',
               'Nomor pelanggan berubah; periksa tautan kontak',
@@ -266,13 +270,26 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           }
         }
         if (!sub && method === 'PATCH') {
-          const body = await read(request);
-          if (!['prospect','quote','negotiation','lost'].includes(body?.stage)) return err('Tahap tidak valid',422,origin);
+          const body = await read(request); const update = {};
+          if (body?.stage !== undefined) {
+            if (!['prospect','quote','negotiation','lost'].includes(body.stage)) return err('Tahap tidak valid',422,origin);
+            update.stage = body.stage;
+          }
+          if (body?.title !== undefined) {
+            update.title = text(body.title,200);
+            if (!update.title) return err('Judul wajib diisi',422,origin);
+          }
+          if (body?.amount_estimate !== undefined) {
+            const amount = Number(body.amount_estimate);
+            if (!Number.isFinite(amount) || amount < 0) return err('Estimasi nilai tidak valid',422,origin);
+            update.amount_estimate = amount;
+          }
+          if (!Object.keys(update).length) return err('Tidak ada perubahan',422,origin);
           const current = await api(env,`/crm_opportunities?id=eq.${id}&limit=1`);
           if (!current.length) return err('Peluang tidak ditemukan',404,origin);
           if (current[0].order_id) return err('Peluang sudah menjadi order',409,origin);
-          const rows = await patch(env,'crm_opportunities',id,{ stage:body.stage,updated_at:new Date().toISOString() });
-          await audit(env,user,'opportunity_stage_changed','opportunity',id,{ stage:body.stage });
+          const rows = await patch(env,'crm_opportunities',id,{ ...update,updated_at:new Date().toISOString() });
+          await audit(env,user,update.stage && Object.keys(update).length === 1 ? 'opportunity_stage_changed' : 'opportunity_updated','opportunity',id,update);
           return ok(rows[0],origin);
         }
       }
@@ -284,6 +301,25 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const rows = await insert(env,'crm_templates',{ name,body:content,language:'id',created_by:user.userId });
         await audit(env,user,'template_created','template',rows[0].id);
         return respond(rows[0],201,origin);
+      }
+      const tmplMatch = path.match(/^\/crm\/templates\/([0-9a-f-]+)$/i);
+      if (tmplMatch && method === 'PATCH') {
+        if (!can(user,'crm:campaign_manage')) return err('Akses ditolak',403,origin);
+        const id = tmplMatch[1];
+        if (!uuid(id)) return err('ID tidak valid',422,origin);
+        const body = await read(request); const update = {};
+        if (body?.name !== undefined) { update.name = text(body.name,120); if (!update.name) return err('Nama template wajib diisi',422,origin); }
+        if (body?.body !== undefined) { update.body = text(body.body,4096); if (!update.body) return err('Isi template wajib diisi',422,origin); }
+        if (!Object.keys(update).length) return err('Tidak ada perubahan',422,origin);
+        // Approval covers the message text: once a campaign using this template left draft,
+        // editing it would change an approved message without a second approval.
+        const locked = await api(env,`/crm_campaigns?template_id=eq.${id}&status=not.in.(draft,cancelled)&select=id&limit=1`);
+        if (locked.length) return err('Template dipakai campaign yang sudah diajukan; buat template baru',409,origin);
+        // A template already submitted to a provider is frozen; edits must go through a new template.
+        const rows = await api(env,`/crm_templates?id=eq.${id}&provider_status=eq.not_submitted`,{ method:'PATCH', body:JSON.stringify({ ...update,updated_at:new Date().toISOString() }) });
+        if (!rows.length) return err('Template tidak ditemukan atau sudah diajukan ke provider',409,origin);
+        await audit(env,user,'template_updated','template',id);
+        return ok(rows[0],origin);
       }
       if (path === '/crm/campaigns' && method === 'GET') return ok(await api(env,'/crm_campaigns?select=*&order=created_at.desc&limit=200'),origin);
       if (path === '/crm/campaigns' && method === 'POST') {

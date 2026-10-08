@@ -158,3 +158,67 @@ test('known order-conversion conflict is returned without creating a deal',async
   assert.equal(result.status,409);
   assert.match(result.body.error,/beberapa pelanggan/);
 });
+
+const OPP_ID='55555555-5555-4555-8555-555555555555';
+const TEMPLATE_ID='66666666-6666-4666-8666-666666666666';
+const pipelineUser=user(['crm:view','crm:pipeline_manage']);
+
+test('opportunity list embeds contact, owner and ERP order names',async()=>{
+  let seen='';
+  const {handler}=setup(path=>{ if(path.startsWith('/crm_opportunities?')) seen=path; return []; });
+  const result=await handler(request('/crm/opportunities'),{},'',user());
+  assert.equal(result.status,200);
+  assert.match(seen,/customer:customers\(nama\)/);
+  assert.match(seen,/owner:app_users!crm_opportunities_owner_id_fkey\(nama\)/);
+  assert.match(seen,/erp_order:orders\(nomor_order,status\)/);
+});
+
+test('opportunity edit accepts title and amount, rejects invalid values and converted deals',async()=>{
+  const opp={id:OPP_ID,stage:'prospect',order_id:null};
+  const {handler,writes}=setup(path=>path.startsWith('/crm_opportunities?')?[opp]:[],{permissions:['crm:view','crm:pipeline_manage'],kind:'cs'});
+  const ok1=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',{title:'  Neon box  ',amount_estimate:'1500000'}),{},'',pipelineUser);
+  assert.equal(ok1.status,200);
+  const body=JSON.parse(writes.find(w=>w.path.startsWith('/crm_opportunities?')).options.body);
+  assert.equal(body.title,'Neon box');
+  assert.equal(body.amount_estimate,1500000);
+  assert.equal(body.stage,undefined);
+  for (const bad of [{title:'  '},{amount_estimate:-1},{amount_estimate:'abc'},{stage:'deal'},{}]) {
+    const r=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',bad),{},'',pipelineUser);
+    assert.equal(r.status,422,JSON.stringify(bad));
+  }
+  opp.order_id=CAMPAIGN_ID;
+  const converted=await handler(request(`/crm/opportunities/${OPP_ID}`,'PATCH',{title:'Baru'}),{},'',pipelineUser);
+  assert.equal(converted.status,409);
+});
+
+test('conversion returns the ERP order number',async()=>{
+  const {handler}=setup(path=>path==='/rpc/crm_convert_opportunity'?CAMPAIGN_ID:path.startsWith('/orders?')?[{nomor_order:'LCS-0042'}]:[],{permissions:['crm:view','crm:pipeline_manage'],kind:'cs'});
+  const result=await handler(request(`/crm/opportunities/${OPP_ID}/convert`,'POST'),{},'',pipelineUser);
+  assert.equal(result.status,200);
+  assert.deepEqual(result.body,{order_id:CAMPAIGN_ID,nomor_order:'LCS-0042'});
+});
+
+test('template edit requires permission and only touches unsubmitted templates',async()=>{
+  const denied=setup(()=>[]);
+  const r1=await denied.handler(request(`/crm/templates/${TEMPLATE_ID}`,'PATCH',{name:'X'}),{},'',user());
+  assert.equal(r1.status,403);
+  assert.equal(denied.writes.length,0);
+  const manage={permissions:['crm:view','crm:campaign_manage'],kind:'cs'};
+  const ok1=setup(path=>path.startsWith('/crm_templates?')?[{id:TEMPLATE_ID,name:'Promo'}]:[],manage);
+  const r2=await ok1.handler(request(`/crm/templates/${TEMPLATE_ID}`,'PATCH',{name:'Promo',body:'Halo {{nama}}'}),{},'',user());
+  assert.equal(r2.status,200);
+  assert.match(ok1.writes[0].path,/provider_status=eq\.not_submitted/);
+  const frozen=setup(()=>[],manage);
+  const r3=await frozen.handler(request(`/crm/templates/${TEMPLATE_ID}`,'PATCH',{body:'Baru'}),{},'',user());
+  assert.equal(r3.status,409);
+  const empty=setup(()=>[],manage);
+  const r4=await empty.handler(request(`/crm/templates/${TEMPLATE_ID}`,'PATCH',{name:' '}),{},'',user());
+  assert.equal(r4.status,422);
+});
+
+test('template used by a submitted campaign cannot be edited',async()=>{
+  const {handler,writes}=setup(path=>path.startsWith('/crm_campaigns?')?[{id:CAMPAIGN_ID}]:[{id:TEMPLATE_ID}],{permissions:['crm:view','crm:campaign_manage'],kind:'cs'});
+  const result=await handler(request(`/crm/templates/${TEMPLATE_ID}`,'PATCH',{body:'Isi baru'}),{},'',user());
+  assert.equal(result.status,409);
+  assert.equal(writes.length,0);
+});

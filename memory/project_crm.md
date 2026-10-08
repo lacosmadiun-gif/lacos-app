@@ -6,6 +6,8 @@ Frontend statis berada di `crm/`. `crm/tokens.css` dihasilkan dari `frontend/sty
 
 Backend di `worker/modules/crm/handler.js` mengecek permission CRM dari role ERP saat setiap request, bukan hanya menu/JWT lama. Tabel baru di migrasi `20261007021037_crm_core.sql` diberi RLS dan tidak mengizinkan akses langsung `anon`/`authenticated`. Lampiran berada di private R2 `lacos-crm-private` dan diunduh lewat Worker setelah auth. Semua CS dapat melihat Inbox; satu assignee disimpan per percakapan.
 
+UI menyembunyikan aksi yang pasti ditolak: tombol kirim (Inbox dan campaign) hanya muncul kalau `/crm/health` melaporkan channel selain `disconnected`, dan kontrol yang butuh izin kelola disembunyikan dari user tanpa izin itu. Peluang bisa diedit (judul, estimasi nilai, tahap selain Deal) lewat `PATCH /crm/opportunities/:id`; Deal tetap hanya lewat konversi. Template hanya bisa diedit selama `provider_status = not_submitted`, karena template yang sudah diajukan ke provider dibekukan.
+
 Kontak ditampilkan dari `customers` dan `leads` berdasarkan nomor ter-normalisasi, tanpa menyalin order. Nomor yang mengarah ke identitas ambigu ditandai dan tidak bisa dijadikan peluang sampai diperbaiki. Konversi peluang memakai RPC transaksi agar draft order ERP berhasil sebelum tahap berubah menjadi Deal. Tahap desain/produksi tetap di Timeline ERP.
 
 Landing mengirim `brief` dengan benar dan memiliki checkbox opt-in promosi terpisah. Leads lama tidak diberi opt-in otomatis. Campaign hanya dapat diajukan jika audiens memiliki opt-in aktif; admin ERP lain (bukan pembuat) wajib menyetujui. Pratinjau biaya belum dapat memberikan angka sampai provider dan tarif dipilih.

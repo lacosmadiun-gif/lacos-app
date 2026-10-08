@@ -91,6 +91,7 @@ textarea{min-height:90px;resize:vertical}
 .note{border-left:3px solid var(--accent);padding:var(--space-8) var(--space-12);margin:var(--space-8) 0;background:var(--accent-dim);font-size:var(--fs-12)}
 .contact-context{border:1px solid var(--border);border-radius:var(--r-sm);padding:var(--space-12);background:var(--bg2)}
 .contact-context h4{margin:0 0 var(--space-8)}
+.contact-context p{font-size:var(--fs-12)}
 .contact-context p+p{margin-top:var(--space-6)}
 .detail-controls{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:var(--space-16)}
 .detail-controls select{max-width:200px}
@@ -122,6 +123,32 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .contact-detail dt{color:var(--text3)}
 .contact-detail dd{margin:0;overflow-wrap:anywhere}
 .contact-detail ul{font-size:var(--fs-12);padding-left:var(--space-18)}
+.row-button.selected{background:var(--accent-dim)}
+.row-badges{display:flex;flex-wrap:wrap;gap:var(--space-4)}
+.template-body{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.loading p{font-size:var(--fs-12)}
+.filter-bar{display:grid;gap:var(--space-8);padding:var(--space-10) var(--space-14);border-bottom:1px solid var(--border)}
+.chips{display:flex;gap:var(--space-6);overflow-x:auto;padding-bottom:var(--space-2)}
+.chip{flex:0 0 auto;border:1px solid var(--border2);background:var(--card);color:var(--text2);border-radius:999px;padding:var(--space-4) var(--space-12);font-size:var(--fs-11-5);font-weight:500;white-space:nowrap}
+.chip:hover{background:var(--card2);color:var(--text)}
+.chip.active{background:var(--accent-dim);border-color:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--accent2);font-weight:700}
+.back-link{margin-bottom:var(--space-10)}
+.note small{display:block;color:var(--text3);margin-top:var(--space-4);font-size:var(--fs-11)}
+.composer{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-8);margin-top:var(--space-12)}
+.composer textarea{min-height:64px}
+.composer .btn{justify-self:end}
+.composer-hint{color:var(--text3);font-size:var(--fs-11);line-height:1.5}
+.pipeline-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-8);padding:var(--space-8)}
+.pipeline-head h3{padding:0}
+.pipeline-head small{font-size:var(--fs-11);color:var(--text2);font-family:var(--mono);white-space:nowrap}
+.pipeline-empty{font-size:var(--fs-11);color:var(--text3);padding:var(--space-8)}
+.pipeline-card p.pipeline-contact{margin:var(--space-4) 0 0}
+.pipeline-card p.pipeline-amount{color:var(--text);font-weight:700;font-size:var(--fs-12-5);margin:var(--space-6) 0 var(--space-4)}
+.pipeline-card p.pipeline-order{color:var(--text);margin:var(--space-8) 0 var(--space-2)}
+.pipeline-card small{display:block;font-size:var(--fs-10-5);color:var(--text3);line-height:1.45}
+.pipeline-card a{font-size:var(--fs-11)}
+.card-actions{display:flex;flex-wrap:wrap;gap:var(--space-6);margin-top:var(--space-6)}
+.card-actions .btn{margin-top:0}
 @media(min-width:760px){
   .app{display:grid;grid-template-columns:200px minmax(0,1fr)}
   .sidebar{height:100vh;position:sticky;top:0;border-bottom:0;border-right:1px solid var(--border);padding:var(--space-20) var(--space-10)}
@@ -140,4 +167,6 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   .inbox-layout{grid-template-columns:minmax(260px,350px) minmax(0,1fr)}
   .two-column{grid-template-columns:1.2fr .8fr}
   .pipeline-board{grid-template-columns:repeat(5,minmax(220px,1fr))}
+  .back-link{display:none}
+  .filter-bar{grid-template-columns:minmax(0,1fr) auto;align-items:center}
 }
