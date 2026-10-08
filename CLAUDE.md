@@ -350,7 +350,7 @@ cd frontend && npm install   # sekali per clone
 npm run css                  # styles/ -> assets/app.css
 ```
 
-**Token di `:root` / `body.light` `_core.css` berubah?** CRM dan CMS memakai salinannya.
+**Token di `styles/_tokens.css` berubah?** CRM dan CMS memakai salinannya.
 Jalankan juga (dari root repo) — CI `crm.yml`/`cms.yml` menolak deploy kalau basi:
 
 ```bash

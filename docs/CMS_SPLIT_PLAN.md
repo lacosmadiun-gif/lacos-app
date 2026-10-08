@@ -59,7 +59,7 @@ di-port memakai fungsi global + `onclick` inline, sama seperti modul ERP). Boot 
 3. Tim sudah memakai ERP + CRM dengan tampilan yang sama.
 4. Tujuan "live preview" lebih tepat dicapai dengan menyematkan landing asli (iframe) di CMS — lihat Fase 3.
 
-`cms/tokens.css` dihasilkan dari `frontend/styles/_core.css` oleh `cms/tools/sync-erp-tokens.mjs`.
+`cms/tokens.css` dihasilkan dari `frontend/styles/_tokens.css` oleh `cms/tools/sync-erp-tokens.mjs`.
 `cms/styles.css` ditulis mobile-first dengan breakpoint literal (tanpa PostCSS).
 
 ### 2.4 Lingkup per modul

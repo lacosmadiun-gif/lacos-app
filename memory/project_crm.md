@@ -2,7 +2,7 @@
 
 CRM berjalan di `crm.lacosindonesia.com` sebagai Cloudflare Pages `lacos-crm` dan memakai Worker ERP yang sama pada `api.lacosindonesia.com`. Alamat Worker lama `db-app-worker.lacosmadiun.workers.dev` tetap aktif selama klien lama masih menggunakannya. Cookie host-only di domain API memakai `Secure; SameSite=Lax`, sehingga ERP dan CRM dapat memakai sesi yang sama; sesi lama di `workers.dev` tidak otomatis pindah.
 
-Frontend statis berada di `crm/`. `crm/tokens.css` dihasilkan dari `frontend/styles/_core.css` lewat `node crm/tools/sync-erp-tokens.mjs`; aturan komponen CRM berada di `crm/styles.css`. CI memeriksa sinkronisasi token dan sintaks JS sebelum deploy Pages.
+Frontend statis berada di `crm/`. `crm/tokens.css` dihasilkan dari `frontend/styles/_tokens.css` lewat `node crm/tools/sync-erp-tokens.mjs`; aturan komponen CRM berada di `crm/styles.css`. CI memeriksa sinkronisasi token dan sintaks JS sebelum deploy Pages.
 
 Backend di `worker/modules/crm-handler.js` mengecek permission CRM dari role ERP saat setiap request, bukan hanya menu/JWT lama. Tabel baru di migrasi `20261007021037_crm_core.sql` diberi RLS dan tidak mengizinkan akses langsung `anon`/`authenticated`. Lampiran berada di private R2 `lacos-crm-private` dan diunduh lewat Worker setelah auth. Semua CS dapat melihat Inbox; satu assignee disimpan per percakapan.
 

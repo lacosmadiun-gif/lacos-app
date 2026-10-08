@@ -59,9 +59,9 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Desktop webapp local source is advanced and not safe to deploy alone.
 - Worker and DB schema must be checked before promoting advanced webapp frontend.
 - Worker auto-deploys from `main` via `.github/workflows/worker.yml` (push touching `worker/**`). Manual Wrangler deploy is a fallback only.
-- CRM auto-deploys from `main` via `.github/workflows/crm.yml` (push touching `crm/**`); its design tokens are generated from `frontend/styles/_core.css`.
+- CRM auto-deploys from `main` via `.github/workflows/crm.yml` (push touching `crm/**`); its design tokens are generated from `frontend/styles/_tokens.css`.
 - CRM shares ERP auth and data through the canonical Worker API. WhatsApp sending/webhook remains disconnected until a provider and the Lacos number are verified; no demo chat or send queue is created.
-- CMS auto-deploys from `main` via `.github/workflows/cms.yml` (push touching `cms/**`); tokens are generated from `frontend/styles/_core.css` like CRM. Release order: Worker CORS allowlist first, then Pages project `lacos-cms`, then the custom domain. See `cms/README.md` and `docs/CMS_SPLIT_PLAN.md`.
+- CMS auto-deploys from `main` via `.github/workflows/cms.yml` (push touching `cms/**`); tokens are generated from `frontend/styles/_tokens.css` like CRM. Release order: Worker CORS allowlist first, then Pages project `lacos-cms`, then the custom domain. See `cms/README.md` and `docs/CMS_SPLIT_PLAN.md`.
 - Mobile project was scrapped 2026-07-23; `mobile/` no longer exists in this repo.
 - `supabase/migrations/` is now aligned with the linked production migration history.
 - `supabase/seed.sql` and `supabase/local-only-migrations/` are local-dev assets, not production migrations.

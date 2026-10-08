@@ -20,7 +20,7 @@ katalog & harga, template PDF, leads (di CRM). Rencana lengkap: `docs/CMS_SPLIT_
 | `pages/blog.js` | port `pages/blog.js` |
 | `pages/site.js` | port `pages/hero-media-settings.js` + `pages/brand-logos.js` + picker hero |
 | `styles.css` | dasar & kerangka CMS + **salinan CSS komponen ERP** + penyesuaian CMS |
-| `tokens.css` | HASIL GENERATE dari `frontend/styles/_core.css` — jangan diedit |
+| `tokens.css` | HASIL GENERATE dari `frontend/styles/_tokens.css` — jangan diedit |
 
 Perbedaan dari kode ERP ditandai komentar `CMS:` supaya port mudah dibandingkan dengan aslinya.
 Yang diganti: custom select ERP → `<select>` native, datepicker + dial jam → `<input type="date">`

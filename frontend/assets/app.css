@@ -86,6 +86,11 @@
      - styles/app.css         (di-import sebelum _core.css)
      - design-system/*.html   (mockup me-link file ini langsung, tidak lagi
                                menyalin :root sendiri)
+     - crm/tokens.css, cms/tokens.css
+                              (salinan HASIL GENERATE — setelah mengubah file ini
+                               jalankan node crm/tools/sync-erp-tokens.mjs dan
+                               node cms/tools/sync-erp-tokens.mjs; CI menolak
+                               deploy CRM/CMS kalau basi)
    Dicerminkan oleh Design System artifact (tokens.json) — kalau nilai di sini
    berubah, perbarui juga artifact-nya.
 

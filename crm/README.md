@@ -4,7 +4,7 @@ Frontend statis untuk `crm.lacosindonesia.com`. Semua data dan sesi berasal dari
 
 ## Design system ERP
 
-`tokens.css` dihasilkan dari blok `:root` dan `body.light` dalam `frontend/styles/_core.css`. `styles.css` memakai token itu untuk tipografi, warna, spasi, permukaan, status, dan kontrol. Tema memakai preferensi `theme` di `localStorage`, sama seperti ERP.
+`tokens.css` dihasilkan dari blok `:root` dan `body.light` dalam `frontend/styles/_tokens.css`. `styles.css` memakai token itu untuk tipografi, warna, spasi, permukaan, status, dan kontrol. Tema memakai preferensi `theme` di `localStorage`, sama seperti ERP.
 
 Sesudah token ERP berubah, jalankan:
 
