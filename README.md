@@ -26,6 +26,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 | `landing/` | Public website and SEO/article routes | Cloudflare Pages `lacos-landing` |
 | `frontend/` | Desktop webapp | Cloudflare Pages `database-app-csk` |
 | `crm/` | CRM Inbox, Pipeline, Campaign; ERP design system tokens | Cloudflare Pages `lacos-crm` |
+| `cms/` | Content CMS: portfolio, articles, media library, homepage hero, client logos | Cloudflare Pages `lacos-cms` |
 | `worker/` | Cloudflare Worker API | Worker `db-app-worker` |
 | `supabase/` | Supabase config, production-aligned migration history, local seed | DB workflow; seed is local only |
 | `memory/` | Detailed notes and audits | Documentation |
@@ -43,6 +44,8 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 | Webapp Pages project | `database-app-csk` |
 | CRM | `https://crm.lacosindonesia.com` |
 | CRM Pages project | `lacos-crm` |
+| CMS | `https://cms.lacosindonesia.com` |
+| CMS Pages project | `lacos-cms` |
 | Worker API (canonical) | `https://api.lacosindonesia.com` |
 | Worker API (legacy, still enabled) | `https://db-app-worker.lacosmadiun.workers.dev` |
 | Supabase | `bliujbwzqyhiedqmcdnl.supabase.co` |
@@ -58,6 +61,7 @@ Do not assume `memory/` has been read. Root docs must be enough to prevent the n
 - Worker auto-deploys from `main` via `.github/workflows/worker.yml` (push touching `worker/**`). Manual Wrangler deploy is a fallback only.
 - CRM auto-deploys from `main` via `.github/workflows/crm.yml` (push touching `crm/**`); its design tokens are generated from `frontend/styles/_core.css`.
 - CRM shares ERP auth and data through the canonical Worker API. WhatsApp sending/webhook remains disconnected until a provider and the Lacos number are verified; no demo chat or send queue is created.
+- CMS auto-deploys from `main` via `.github/workflows/cms.yml` (push touching `cms/**`); tokens are generated from `frontend/styles/_core.css` like CRM. Release order: Worker CORS allowlist first, then Pages project `lacos-cms`, then the custom domain. See `cms/README.md` and `docs/CMS_SPLIT_PLAN.md`.
 - Mobile project was scrapped 2026-07-23; `mobile/` no longer exists in this repo.
 - `supabase/migrations/` is now aligned with the linked production migration history.
 - `supabase/seed.sql` and `supabase/local-only-migrations/` are local-dev assets, not production migrations.
