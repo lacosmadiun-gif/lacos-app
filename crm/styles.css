@@ -467,9 +467,11 @@ body.wa-fullscreen{overflow:hidden}
 .wa-info-grid .btn{justify-self:start}
 .wa-info-erp{display:grid;gap:var(--space-8)}
 .wa-brief{font-size:var(--fs-12-5);line-height:1.55;padding:var(--space-8) var(--space-10);border-left:3px solid var(--border2);background:var(--bg2);border-radius:var(--r-sm)}
-.wa-orders{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-6)}
-.wa-orders li{display:grid;font-size:var(--fs-12-5)}
-.wa-orders small{color:var(--text3);font-size:var(--fs-11)}
+.wa-value{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-8)}
+.wa-value .stat-tile{padding:var(--space-8) var(--space-10);background:var(--card2)}
+.wa-value .stat-value{font-size:var(--fs-14)}
+.wa-info-section .profile-row{padding:var(--space-8) 0}
+.wa-load-older{align-self:center;margin:var(--space-4) 0 var(--space-8)}
 .wa-files{display:grid;gap:var(--space-4)}
 .wa-file{display:flex;align-items:center;gap:var(--space-8);padding:var(--space-6) var(--space-8);border-radius:var(--r-sm);text-decoration:none;color:var(--text);font-size:var(--fs-12-5)}
 .wa-file:hover{background:var(--card2)}

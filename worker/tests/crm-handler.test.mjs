@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCrmHandler, mergeCrmContacts, normalizeCrmPhone } from '../modules/crm/handler.js';
+import { createCrmHandler, mergeCrmContacts, normalizeCrmPhone, threadPage } from '../modules/crm/handler.js';
 
 const USER_ID='11111111-1111-4111-8111-111111111111';
 const ADMIN_ID='22222222-2222-4222-8222-222222222222';
@@ -255,6 +255,82 @@ test('marking a conversation read upserts only the caller marker',async()=>{
   const body=JSON.parse(writes[0].options.body);
   assert.equal(body.user_id,USER_ID);
   assert.equal(body.conversation_id,CONVERSATION_ID);
+});
+
+// ── Linimasa chat: halaman terbaru + kursor ─────────────────────────────────
+const at=(n)=>`2026-10-08T03:${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}.${String(n).padStart(6,'0')}+00:00`;
+test('threadPage: newest items across messages and notes, ascending, cursor at the oldest',()=>{
+  const messages=Array.from({length:6},(_,i)=>({id:`m${i}`,created_at:at(i*2)})).reverse();   // 0,2,4,6,8,10
+  const notes=Array.from({length:6},(_,i)=>({id:`n${i}`,created_at:at(i*2+1)})).reverse();     // 1,3,5,7,9,11
+  const p=threadPage(messages,notes,5);
+  assert.deepEqual(p.messages.map(m=>m.id),['m4','m5'],'8, 10');
+  assert.deepEqual(p.notes.map(n=>n.id),['n3','n4','n5'],'7, 9, 11');
+  assert.equal(p.has_more,true);
+  assert.equal(p.before,at(7));
+  const last=threadPage([{id:'m0',created_at:at(0)}],[],5);
+  assert.equal(last.has_more,false); assert.equal(last.before,null);
+});
+
+test('threadPage: items sharing the boundary timestamp move to the next page, never skipped',()=>{
+  const same='2026-10-08T03:00:00.5+00:00';
+  const messages=[{id:'new',created_at:'2026-10-08T03:00:01+00:00'},{id:'a',created_at:same},{id:'b',created_at:'2026-10-08T03:00:00.500000+00:00'}];
+  const p=threadPage(messages,[],2);
+  assert.deepEqual(p.messages.map(m=>m.id),['new'],'a (in page) and b (beyond) share a timestamp');
+  assert.equal(p.before,'2026-10-08T03:00:01+00:00');
+  const micro=threadPage([{id:'x',created_at:'2026-10-08T03:00:00.0005+00:00'},{id:'y',created_at:'2026-10-08T03:00:00.0004+00:00'}],[],1);
+  assert.deepEqual(micro.messages.map(m=>m.id),['x'],'sub-millisecond order kept');
+});
+
+test('conversation detail: newest page first, before cursor, no attachments on older pages',async()=>{
+  const seen=[];
+  const {handler}=setup(path=>{
+    seen.push(path);
+    if(path.startsWith('/crm_conversations?')) return [{id:CONVERSATION_ID,phone_norm:'6281200000001'}];
+    if(path.startsWith('/crm_messages?')) return [{id:'m2',direction:'inbound',created_at:at(2)},{id:'m1',direction:'inbound',created_at:at(1)}];
+    if(path.startsWith('/crm_notes?')) return [];
+    if(path.startsWith('/crm_attachments?')) return [{id:'f1'}];
+    return [];
+  });
+  const first=await handler(request(`/crm/conversations/${CONVERSATION_ID}`),{},'',user());
+  assert.equal(first.status,200);
+  assert.deepEqual(first.body.messages.map(m=>m.id),['m1','m2']);
+  assert.equal(first.body.has_more,false);
+  assert.deepEqual(first.body.attachments,[{id:'f1'}]);
+  const msgQuery=seen.find(p=>p.startsWith('/crm_messages?'));
+  assert.match(msgQuery,/order=created_at\.desc,id\.desc&limit=201$/);
+  assert.doesNotMatch(msgQuery,/created_at=lt\./);
+
+  seen.length=0;
+  const cursor=at(1);
+  const older=await handler(request(`/crm/conversations/${CONVERSATION_ID}?before=${encodeURIComponent(cursor)}`),{},'',user());
+  assert.equal(older.status,200);
+  assert.equal(older.body.attachments,undefined);
+  assert.ok(!seen.some(p=>p.startsWith('/crm_attachments?')));
+  for(const table of ['crm_messages','crm_notes'])
+    assert.ok(seen.find(p=>p.startsWith(`/${table}?`)).includes(`created_at=lt.${encodeURIComponent(cursor)}`),`${table} filtered with an encoded cursor (+ must not become a space)`);
+
+  for(const bad of ['kemarin','2026-10-08','2026-10-08T03:00:00+00:00)&id=gt.0'])
+    assert.equal((await handler(request(`/crm/conversations/${CONVERSATION_ID}?before=${encodeURIComponent(bad)}`),{},'',user())).status,422,bad);
+});
+
+const CTX_CUSTOMER='abababab-abab-4bab-8bab-abababababab', CTX_LEAD='bcbcbcbc-bcbc-4cbc-8cbc-bcbcbcbcbcbc';
+test('contact detail lists open opportunities by phone, customer or lead without syncing ERP',async()=>{
+  const seen=[];
+  const {handler,writes}=setup(path=>{
+    seen.push(path);
+    if(path.startsWith('/customers?')) return [{id:CTX_CUSTOMER,nama:'PT Kontak',telepon:'081200000001'}];
+    if(path.startsWith('/leads?')) return [{id:CTX_LEAD,nama:'PT Kontak',whatsapp:'081200000001',status:'new'}];
+    if(path.startsWith('/crm_opportunities?')) return [{id:OPP_ID,title:'Neon',stage:'quote'}];
+    return [];
+  });
+  const r=await handler(request('/crm/contacts/6281200000001'),{},'',user());
+  assert.equal(r.status,200);
+  assert.deepEqual(r.body.opportunities.map(o=>o.id),[OPP_ID]);
+  const q=seen.find(p=>p.startsWith('/crm_opportunities?'));
+  assert.ok(q.includes(`or=(phone_norm.eq.6281200000001,customer_id.in.(${CTX_CUSTOMER}),lead_id.in.(${CTX_LEAD}))`));
+  assert.ok(q.includes('stage=not.in.(deal,lost)'));
+  assert.ok(q.includes('owner:app_users!crm_opportunities_owner_id_fkey(nama)'),'same shape as the pipeline, so the detail dialog works');
+  assert.equal(writes.length,0,'no ERP status sync from a read');
 });
 
 const QR_ID='77777777-7777-4777-8777-777777777777';

@@ -51,6 +51,27 @@ const LEAD_STALE_MS = 24 * 3600e3;   // lead "belum dihubungi" dianggap telat
 const QUIET_DAYS = 7;                 // peluang tanpa perubahan & follow-up = terbengkalai
 const OPPORTUNITY_SELECT = '*,customer:customers(nama),lead:leads(nama),erp_order:orders(nomor_order,status),owner:app_users!crm_opportunities_owner_id_fkey(nama)';
 
+// Linimasa chat = pesan + catatan digabung, dibuka dari yang terbaru. Kursor
+// `before` = created_at item tertua di halaman (string apa adanya dari PostgREST).
+export const THREAD_PAGE = 200;
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}(?::?\d{2})?)$/;
+// Kunci urut berpresisi mikrodetik; Date.parse memotong ke milidetik. Supabase
+// selalu mengirim UTC, jadi offset boleh diabaikan.
+const tsKey = (v) => { const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?/.exec(String(v || ''));
+  return m ? `${m[1]}T${m[2]}.${(m[3] || '').padEnd(6,'0')}` : String(v || ''); };
+// Masukan: maksimal size+1 baris terbaru dari tiap tabel. Keluaran tetap urut naik
+// seperti respons lama. Item yang ber-timestamp sama dengan item pertama di luar
+// halaman ditahan ke halaman berikutnya, supaya filter `lt` tidak melompatinya.
+export function threadPage(messages, notes, size = THREAD_PAGE) {
+  const all = [...messages.map(row => ({ kind:'m', at:tsKey(row.created_at), row })), ...notes.map(row => ({ kind:'n', at:tsKey(row.created_at), row }))]
+    .sort((a,b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
+  const has_more = all.length > size;
+  let page = all.slice(0, size);
+  if (has_more) { const kept = page.filter(x => x.at !== all[size].at); if (kept.length) page = kept; }
+  const pick = (kind) => page.filter(x => x.kind === kind).map(x => x.row).reverse();
+  return { messages:pick('m'), notes:pick('n'), has_more, before:has_more ? page.at(-1).row.created_at : null };
+}
+
 class CrmConflict extends Error {}
 
 export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null }) {
@@ -401,11 +422,18 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         if (!/^62\d{8,13}$/.test(key) && !/^(?:customer|lead)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)) return err('Kontak tidak valid',422,origin);
         const contact = (await contacts(env)).find(c => c.contact_key === key);
         if (!contact) return err('Kontak tidak ditemukan',404,origin);
-        const ids = contact.customers.map(c => c.id);
-        const raw = ids.length ? await api(env, `/orders?customer_id=in.(${ids.join(',')})&select=*&order=created_at.desc&limit=500`) : [];
+        const ids = contact.customers.map(c => c.id), leadIds = contact.leads.map(l => l.id);
+        // Peluang terbuka untuk panel konteks Inbox. Sengaja bukan /crm/opportunities:
+        // endpoint itu menjalankan sinkron status ERP tiap dibuka.
+        const owns = [contact.phone_norm ? `phone_norm.eq.${contact.phone_norm}` : null, ids.length ? `customer_id.in.(${ids.join(',')})` : null,
+          leadIds.length ? `lead_id.in.(${leadIds.join(',')})` : null].filter(Boolean);
+        const [raw, opportunities] = await Promise.all([
+          ids.length ? api(env, `/orders?customer_id=in.(${ids.join(',')})&select=*&order=created_at.desc&limit=500`) : [],
+          api(env, `/crm_opportunities?or=(${owns.join(',')})&stage=not.in.(deal,lost)&select=${OPPORTUNITY_SELECT}&order=updated_at.desc&limit=20`),
+        ]);
         const orders = (await enrichOrdersWithTotals(sbFetch, env, raw)).map(o => ({ id:o.id, nomor_order:o.nomor_order, status:o.status, created_at:o.created_at,
           customer_nama:o.customer_nama, total:Math.round(o._total || 0), paid:Math.round(o._paid || 0) }));
-        return ok({ ...contact, orders:orders.slice(0,50), value:ids.length ? customerValue(orders) : null }, origin);
+        return ok({ ...contact, orders:orders.slice(0,50), value:ids.length ? customerValue(orders) : null, opportunities }, origin);
       }
       if (path === '/crm/consents/opt-out' && method === 'POST') {
         if (!can(user, 'crm:inbox_manage')) return err('Akses ditolak',403,origin);
@@ -472,12 +500,17 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           return respond(rows[0],201,origin);
         }
         if (!sub && method === 'GET') {
+          // Halaman terbaru dulu. Dulu urut naik + limit 200 = chat panjang hanya
+          // menampilkan 200 pesan TERTUA dan pesan baru tidak pernah muncul.
+          const before = url.searchParams.get('before');
+          if (before !== null && (!TIMESTAMP.test(before) || !Number.isFinite(Date.parse(before)))) return err('Kursor tidak valid',422,origin);
+          const older = before ? `&created_at=lt.${encodeURIComponent(before)}` : '';
           const [messages, notes, attachments] = await Promise.all([
-            api(env,`/crm_messages?conversation_id=eq.${id}&select=id,direction,kind,body,status,created_at&order=created_at.asc&limit=200`),
-            api(env,`/crm_notes?conversation_id=eq.${id}&select=id,body,created_by,created_at,author:app_users!crm_notes_created_by_fkey(nama)&order=created_at.asc&limit=200`),
-            api(env,`/crm_attachments?conversation_id=eq.${id}&select=id,filename,mime_type,byte_size,created_at&order=created_at.asc&limit=200`),
+            api(env,`/crm_messages?conversation_id=eq.${id}${older}&select=id,direction,kind,body,status,created_at&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
+            api(env,`/crm_notes?conversation_id=eq.${id}${older}&select=id,body,created_by,created_at,author:app_users!crm_notes_created_by_fkey(nama)&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
+            before ? null : api(env,`/crm_attachments?conversation_id=eq.${id}&select=id,filename,mime_type,byte_size,created_at&order=created_at.asc&limit=200`),
           ]);
-          return ok({ conversation:found[0],messages,notes,attachments },origin);
+          return ok({ conversation:found[0], ...threadPage(messages, notes), ...(attachments ? { attachments } : {}) },origin);
         }
         if (!sub && method === 'PATCH') {
           if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
