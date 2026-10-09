@@ -293,10 +293,11 @@ Sesudah deploy, cek `postgres_logs` untuk constraint violation. Jangan menunggu
 user melapor.
 
 **Menerapkan lewat alat Supabase (`apply_migration`):** alat itu menggantung sampai
-timeout pada migrasi yang memuat `DROP` (policy, fungsi, constraint) — DB tidak
-tersentuh, tapi migrasinya juga tidak jalan (2026-10-08, 5× berturut-turut). Pecah
-migrasinya: bagian tanpa `DROP` lewat alat, bagian `DROP` dijalankan pemilik di SQL
-Editor. Nama file disamakan dengan versi yang tercatat di `supabase_migrations`
+timeout pada migrasi yang memuat `DROP` (policy, fungsi, constraint) **atau `DELETE`**
+(migrasi pembersihan data) — DB tidak tersentuh, tapi migrasinya juga tidak jalan
+(2026-10-08, 5× berturut-turut; 2026-10-09 lagi untuk `DELETE` tanpa `DROP`). Pecah
+migrasinya: bagian tanpa `DROP`/`DELETE` lewat alat, sisanya dijalankan pemilik di SQL
+Editor (dibungkus `BEGIN … COMMIT` + `INSERT INTO supabase_migrations.schema_migrations`). Nama file disamakan dengan versi yang tercatat di `supabase_migrations`
 (cek `list_migrations` sesudah menerapkan).
 
 **Fungsi RPC baru yang mengembalikan baris: `RETURNS jsonb`, bukan `RETURNS TABLE`.**
