@@ -40,6 +40,8 @@ const ALLOWED_ERRORS = [
   /status of 409 .*\/crm\/customers\/[0-9a-f-]+\/phone$/,
   // chat yang sudah diambil orang lain saat menekan "Ambil"
   /status of 409 .*\/crm\/conversations\/[0-9a-f-]+\/claim$/,
+  // batas pemakaian asisten AI (skenario sengaja)
+  /status of 429 .*\/crm\/ai$/,
   // deep link #inbox?c= ke chat yang tidak ada
   /status of 404 .*\/crm\/conversations\/00000000-0000-4000-8000-000000009999$/,
 ];
@@ -132,7 +134,7 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null,ai=null}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
@@ -154,6 +156,8 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
       if(p==='/crm/reports') return json({...report,features,inbox:{...report.inbox,triage:triage.report}});
     }
     if(p==='/crm/search') { const q=u.searchParams.get('q'); log.push(`SEARCH ${q}`); return json(search?search(q):{available:true,terms:[],results:[]}); }
+    if(p==='/crm/ai' && m==='POST') { const b=JSON.parse(req.postData()); log.push(`AI ${b.task}${'text' in b?' paste':''}`);
+      const r=ai?ai(b):{status:503,body:{error:'Asisten AI dimatikan.'}}; await new Promise(res=>setTimeout(res,120)); return json(r.body,r.status||200); }
     if(p==='/crm/catalog') return json(catalog);
     if(p.endsWith('/erp-order') && m==='GET') return p.includes(id(302))?json({order:{id:id(902),nomor_order:'INV-20261001-003',status:'negotiation',diskon:5,tax_ppn:false,total:10402500,paid:0},items:[{id:'i1',tipe:'produk',nama:'Huruf timbul akrilik',qty:12,satuan:'huruf',harga_satuan:850000},{id:'i2',tipe:'custom',nama:'Pemasangan',qty:1,satuan:'paket',harga_satuan:750000}],documents:[{doc_number:'SPH-INV-20261001-003-V1',version:1,created_at:new Date(Date.now()-16*864e5).toISOString()}]}):json({error:'Belum ada order ERP untuk peluang ini'},404);
     if(p.endsWith('/erp-order') && m==='POST') { await new Promise(r=>setTimeout(r,150)); return json({order_id:id(903),nomor_order:'INV-20261009-004',total:2612500},201); }
@@ -1407,6 +1411,119 @@ function longThread602() {
   await second.page.locator('#conversation-search').fill('neon box'); await second.page.waitForTimeout(500);
   check('[search unavailable] stops asking and shows the plain empty state', log2.filter(l=>l.startsWith('SEARCH')).length===1 && await second.page.locator('#conversation-list .wa-found').count()===0 && await second.page.locator('#conversation-list .empty-state').count()===1);
   await second.ctx.close();
+}
+// ── Inbox Fase 4: asisten AI ────────────────────────────────────────────────
+const AI_FEATURES={...SEARCH_FEATURES,ai:true,ai_key:true};
+// Jawaban Worker yang sudah dibentuk (shapeResult/mapExtract); harga = harga katalog.
+function aiReplies(b) {
+  if(b.text!==undefined && b.text.includes('limit')) return { status:429, body:{ error:'Batas 30 panggilan AI per jam tercapai. Coba lagi nanti.' } };
+  const base={ task:b.task, cached:false, fallback:false, served_model:'claude-opus-5-5', truncated:false, run_id:id(1501), created_at:at(0) };
+  if(b.task==='ringkas') return { body:{ ...base, cached:b.text===undefined?false:true, result:{ ringkasan:`Pelanggan minta neon box 120x40 ${XSS}`, kebutuhan:['Neon box 120x40 cm','Warna putih hangat'], langkah_berikut:['Kirim mockup sebelum Jumat'] } } };
+  if(b.task==='balas') return { body:{ ...base, result:{ balasan:'Halo kak, untuk ukuran 150x50 harganya [harga]. Mockup kami kirim besok ya kak 🙏', dipakai:['harga'], perlu_dicek:['Harga neon box 150x50'] } } };
+  return { body:{ ...base, result:{ judul:'Neon box Kopi Senja', tenggat:'2026-10-20', lokasi:'Madiun', total:Math.round(0.96*1200000), items:[
+    { product_id:id(1202), name:'Neon box 2 sisi', detail:'neon box · 120×40 cm · 2 sisi', qty:0.96, unit:'m²', unit_price:1200000, pricing_model:'area', panjang:120, lebar:40, from_catalog:true },
+    { product_id:null, name:'Pemasangan', detail:'lantai 2', qty:1, unit:'pcs', unit_price:0, pricing_model:null, panjang:null, lebar:null, from_catalog:false } ] } } };
+}
+const clipboardStub=()=>{ window.__copied=null; Object.defineProperty(navigator,'clipboard',{ configurable:true, value:{ writeText:async(t)=>{ window.__copied=t; } } }); };
+{
+  // Fitur mati: tanpa tombol di daftar maupun di kepala chat.
+  const {ctx,page}=await newContext({width:1280,label:'ai-off'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log:[],features:SEARCH_FEATURES,triage:triageFixture()});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  await page.locator('.wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(400);
+  check('[ai off] no AI buttons before the switch is on', await page.locator('#ai-paste-btn').isHidden() && await page.locator('[aria-label="Asisten AI"]').count()===0);
+  await ctx.close();
+}
+{
+  longThread602();
+  const fx=triageFixture(), bodies=[], log=[];
+  const {ctx,page}=await newContext({width:1280,label:'ai-1280',init:clipboardStub});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage'],log,bodies,features:AI_FEATURES,triage:fx,ai:aiReplies});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  check('[ai] paste button in the chat list header', await page.locator('#ai-paste-btn').isVisible());
+  await page.locator('.wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(500);
+  await page.click('[aria-label="Asisten AI"]'); await page.waitForTimeout(250);
+  check('[ai] chat dialog offers the three tasks', (await page.locator('#dialog-title').textContent())==='Asisten AI' && JSON.stringify(await page.locator('.ai-tasks button').allTextContents())===JSON.stringify(['Ringkas','Draf balasan','Ekstrak pesanan']));
+  check('[ai] dialog says the chat goes to Anthropic', (await page.locator('.ai-foot').textContent()).includes('Anthropic'));
+
+  // Ringkas: isi dari model tetap teks; Simpan sebagai catatan = satu POST catatan.
+  await page.locator('.ai-tasks button',{hasText:'Ringkas'}).click(); await page.waitForTimeout(30);
+  check('[ai] waiting state locks the task buttons', await page.locator('.ai-wait').count()===1 && await page.locator('.ai-tasks button:disabled').count()===3);
+  await page.waitForTimeout(400);
+  check('[ai] summary rendered as text, model markup never becomes an element', (await page.locator('.ai-summary').textContent()).includes('<img src=x') && await page.locator('#dialog img').count()===0 && await page.evaluate(()=>window.__xss)===undefined);
+  check('[ai] summary lists shown', await page.locator('.ai-list li').count()===3);
+  check('[ai] request carries the chat id, not text', bodies.some(b=>b.path==='/crm/ai'&&b.body.task==='ringkas'&&b.body.conversation_id===id(602)&&!('text' in b.body)));
+  await shot(page,'ai-summary-1280-dark.png');
+  bodies.length=0; await page.locator('.ai-actions button',{hasText:'Simpan sebagai catatan'}).click(); await page.waitForTimeout(600);
+  const note=bodies.find(b=>b.path===`/crm/conversations/${id(602)}/notes`);
+  check('[ai] save summary → one internal note', note && note.body.body.startsWith('Ringkasan AI: Pelanggan minta neon box') && note.body.body.includes('\n- Kirim mockup sebelum Jumat') && bodies.filter(b=>b.path.endsWith('/notes')).length===1);
+
+  // Draf balasan: hanya Salin selama WA belum tersambung.
+  await page.click('[aria-label="Asisten AI"]'); await page.waitForTimeout(200);
+  await page.locator('.ai-tasks button',{hasText:'Draf balasan'}).click(); await page.waitForTimeout(500);
+  check('[ai] reply draft editable, gaps flagged', (await page.locator('.ai-draft').inputValue()).includes('[harga]') && (await page.locator('.ai-out .warning').textContent()).includes('Cek dulu') && (await page.locator('.ai-out').textContent()).includes('/harga'));
+  check('[ai] no "insert into reply" while WhatsApp is disconnected', await page.locator('.ai-actions button',{hasText:'Masukkan'}).count()===0);
+  await page.locator('.ai-draft').fill('Halo kak, disunting CS'); await page.locator('.ai-actions button',{hasText:'Salin'}).click(); await page.waitForTimeout(150);
+  check('[ai] copy takes the edited draft', await page.evaluate(()=>window.__copied)==='Halo kak, disunting CS');
+
+  // Ekstrak → peluang → draft order berisi item dengan harga katalog.
+  await page.locator('.ai-tasks button',{hasText:'Ekstrak pesanan'}).click(); await page.waitForTimeout(500);
+  check('[ai] extracted items: catalog vs custom, catalog total', await page.locator('.ai-item').count()===2 && (await page.locator('.ai-item').nth(1).textContent()).includes('Kustom') && (await page.locator('.ai-total').textContent()).includes('1.152.000'));
+  await shot(page,'ai-extract-1280-dark.png');
+  await page.locator('.ai-actions button',{hasText:'Buat peluang + draft order'}).click(); await page.waitForTimeout(600);
+  check('[ai] opportunity dialog prefilled from the extraction', (await page.locator('#dialog-title').textContent()).includes('Buat peluang') && (await page.locator('#dialog-body input >> nth=1').inputValue())==='Neon box Kopi Senja' && (await page.locator('#dialog-body input[type=number]').first().inputValue())==='1152000' && (await page.locator('#dialog-body select').first().inputValue())==='6281234567001');
+  await page.click('#dialog-actions button:has-text("Buat peluang")'); await page.waitForTimeout(700);
+  check('[ai] next step mentions the prepared items', (await page.locator('#dialog-body').textContent()).includes('2 item dari asisten AI'));
+  await page.click('#dialog-actions button:has-text("Lanjut buat draft order")'); await page.waitForTimeout(700);
+  const firstPrice=await page.locator('.quote-item').first().locator('input[type=number]').last().inputValue();
+  check('[ai] draft order starts with the extracted items at catalog prices', await page.locator('.quote-item').count()===2 && firstPrice==='1200000' && (await page.locator('.quote-item').first().locator('input').first().inputValue()).startsWith('Neon box 2 sisi — '));
+  await shot(page,'ai-draft-order-1280-dark.png');
+  await page.click('#dialog-actions button:has-text("Batal")'); await page.waitForTimeout(200);
+
+  // Tempel percakapan dari kepala daftar.
+  await page.click('#ai-paste-btn'); await page.waitForTimeout(200);
+  check('[ai] paste dialog has the text box', (await page.locator('#dialog-title').textContent()).includes('tempel percakapan') && await page.locator('#dialog-body textarea').count()===1);
+  log.length=0; await page.locator('.ai-tasks button',{hasText:'Ringkas'}).click(); await page.waitForTimeout(200);
+  check('[ai] empty paste is refused locally (no paid call)', (await page.locator('.ai-result .warning').textContent()).includes('Tempel percakapannya dulu') && !log.some(l=>l.startsWith('AI ')));
+  await page.locator('#dialog-body textarea').fill('Pelanggan: kak saya mau neon box 120x40\nTim: siap kak');
+  await page.locator('.ai-tasks button',{hasText:'Ringkas'}).click(); await page.waitForTimeout(500);
+  check('[ai] pasted text sent as text; cached answer marked', log.includes('AI ringkas paste') && (await page.locator('.ai-meta').textContent()).includes('Dari cache'));
+  await page.locator('#dialog-body textarea').fill('Pelanggan: test limit kak, tolong dibantu ya');
+  await page.locator('.ai-tasks button',{hasText:'Ringkas'}).click(); await page.waitForTimeout(500);
+  check('[ai] limit error shown in the dialog', (await page.locator('.ai-result .warning').textContent()).includes('Batas 30 panggilan'));
+  await page.click('#dialog-actions button:has-text("Tutup")');
+  await ctx.close();
+}
+{
+  // 375 px: hasil ekstraksi tanpa scroll samping.
+  const fx=triageFixture();
+  const {ctx,page}=await newContext({width:375,theme:'light',label:'ai-375'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage'],log:[],features:AI_FEATURES,triage:fx,ai:aiReplies});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  await page.click('#ai-paste-btn'); await page.waitForTimeout(250);
+  await page.locator('#dialog-body textarea').fill('Pelanggan: mau neon box 120x40 dua sisi, dipasang lantai 2 ya kak');
+  await page.locator('.ai-tasks button',{hasText:'Ekstrak pesanan'}).click(); await page.waitForTimeout(500);
+  await shot(page,'ai-extract-375-light.png');
+  const sw=await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.querySelector('#dialog')?.scrollWidth||0));
+  check(`[ai 375] extraction fits without sideways scroll (${sw})`, sw<=375 && await page.locator('.ai-item').count()===2);
+  await ctx.close();
+}
+{
+  // Pengaturan Inbox (admin): saklar + batas harian + pemakaian; tanpa kunci → peringatan.
+  const fx=triageFixture(), bodies=[];
+  fx.settings={...fx.settings, policy:{...fx.settings.policy, ai_enabled:false, ai_daily_limit:100}, ai_key:false, ai_usage:{ today_calls:3, today_cost_usd:0.21, month_calls:40, month_cost_usd:2.8 }};
+  const {ctx,page}=await newContext({width:1280,label:'ai-settings'});
+  await mockApi(page,{permissions:['all'],log:[],bodies,features:{...SEARCH_FEATURES,ai:false,ai_key:false},triage:fx,role:'admin'});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  await page.click('#inbox-settings-btn'); await page.waitForTimeout(400);
+  const txt=await page.locator('#dialog-body').textContent();
+  check('[ai settings] section shows usage and the missing-key warning', txt.includes('Asisten AI') && txt.includes('Hari ini 3 panggilan') && txt.includes('CRM_ANTHROPIC_API_KEY'));
+  await page.locator('#dialog-body label.check-field',{hasText:'Asisten AI (Claude)'}).locator('input').check();
+  await page.locator('#dialog-body label.field',{hasText:'Batas panggilan per hari'}).locator('input').fill('40');
+  await page.click('#dialog-actions button:has-text("Simpan")'); await page.waitForTimeout(700);
+  const saved=bodies.find(b=>b.path==='/crm/settings'&&b.method==='PATCH');
+  check('[ai settings] switch + daily limit saved', saved && saved.body.ai_enabled===true && saved.body.ai_daily_limit===40);
+  await ctx.close();
 }
 await browser.close();
 console.log(checks.join('\n'));

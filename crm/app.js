@@ -213,6 +213,7 @@
     clip:'<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',
     bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     sliders:'<path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    spark:'<path d="M10 3.5 11.9 9l5.6 1.9-5.6 1.9L10 18.5l-1.9-5.7L2.5 10.9 8.1 9z"/><path d="M18 3v4M16 5h4M18 16v4M16 18h4"/>',
   };
   function icon(name, size=20) {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -256,6 +257,7 @@
   const triageOn=()=>Boolean(state.health?.features?.inbox_triage);
   const collabOn=()=>Boolean(state.health?.features?.inbox_collab);
   const searchOn=()=>Boolean(state.health?.features?.inbox_search);
+  const aiOn=()=>Boolean(state.health?.features?.ai) && allowed('crm:inbox_manage');
   function triage(c,now=Date.now()) {
     const t=v=>v?Date.parse(v):NaN, lastIn=t(c.last_inbound_at);
     const snoozed=c.status==='open' && t(c.snoozed_until)>now && !(lastIn>t(c.snoozed_at));
@@ -589,7 +591,7 @@
     const text=ce('span','wa-chat-who-text'); const owner=state.users.find(u=>u.id===conv.assignee_id)?.nama;
     text.append(ce('strong','',chatTitle()),ce('small','',[conv.phone_norm,conversationStatuses[conv.status]||conv.status,owner?`PJ: ${owner}`:null].filter(Boolean).join(' · ')));
     who.append(avatar(chatTitle(),conv.phone_norm),text); who.addEventListener('click',()=>toggleInfo());
-    if(canWork()) head.append(who,iconButton('clock','Tambah follow-up',()=>taskDialog({entity_type:'crm_conversation',entity_id:id,label:chatTitle()},async()=>renderInfo())),iconButton('info','Info kontak',()=>toggleInfo(),state.infoOpen?'active':''));
+    if(canWork()) head.append(who,...(aiOn()?[iconButton('spark','Asisten AI',()=>aiDialog(id))]:[]),iconButton('clock','Tambah follow-up',()=>taskDialog({entity_type:'crm_conversation',entity_id:id,label:chatTitle()},async()=>renderInfo())),iconButton('info','Info kontak',()=>toggleInfo(),state.infoOpen?'active':''));
     else head.append(who,iconButton('info','Info kontak',()=>toggleInfo(),state.infoOpen?'active':''));
     const thread=ce('div','wa-thread'); thread.id='wa-thread'; thread.setAttribute('role','log'); thread.setAttribute('aria-label',`Percakapan dengan ${chatTitle()}`);
     thread.append(threadItems(threadView(state.chat)));
@@ -842,6 +844,96 @@
     box.append(ce('p','muted','Chat disembunyikan dari "Perlu dibalas" sampai waktunya, lalu muncul lagi dan penanggung jawab diberi tahu. Pesan baru dari pelanggan langsung membangunkannya.'),presets,custom.wrap);
     dialog('Tunda chat',box,[button('Batal',closeDialog),button('Tunda',()=>action(()=>apply(new Date(custom.input.value))),'primary')]);
   }
+  // ── Asisten AI (features.ai): ringkas, draf balasan, ekstrak pesanan ────────
+  // Dari chat (conversationId) atau dari percakapan yang ditempel (null). Hasil
+  // hanya ditampilkan lewat textContent; setiap aksi tetap diklik CS.
+  const AI_TASK_BUTTONS=[['ringkas','Ringkas'],['balas','Draf balasan'],['ekstrak','Ekstrak pesanan']];
+  function aiDialog(conversationId=null) {
+    const box=ce('div','ai-panel'); let paste=null;
+    if(!conversationId) {
+      paste=field('Tempel percakapan WhatsApp','textarea'); paste.input.rows=7; paste.input.maxLength=20000;
+      paste.input.placeholder='Salin chat dari WhatsApp di HP, lalu tempel di sini.';
+      const count=ce('small','muted ai-count','0 / 20.000 karakter');
+      paste.input.addEventListener('input',()=>{ count.textContent=`${paste.input.value.length.toLocaleString('id-ID')} / 20.000 karakter`; });
+      box.append(paste.wrap,count);
+    }
+    const tasks=ce('div','ai-tasks'), out=ce('div','ai-result'); out.setAttribute('aria-live','polite');
+    const buttons=AI_TASK_BUTTONS.map(([task,label])=>{
+      const b=ce('button','btn btn-ghost',label); b.type='button'; b.dataset.task=task;
+      b.addEventListener('click',async()=>{
+        if(buttons.some(x=>x.disabled)) return;
+        if(paste && paste.input.value.trim().length<20) { out.replaceChildren(ce('p','warning','Tempel percakapannya dulu (minimal 20 karakter).')); return; }
+        buttons.forEach(x=>{ x.disabled=true; x.classList.toggle('active',x===b); });
+        out.replaceChildren(ce('p','muted ai-wait','Menunggu AI… biasanya 10–30 detik.'));
+        try { renderAiResult(out,await post('/crm/ai',{ task, ...(conversationId?{conversation_id:conversationId}:{text:paste.input.value}) }),conversationId); }
+        catch(e) { out.replaceChildren(ce('p','warning',e.message)); }
+        finally { buttons.forEach(x=>{ x.disabled=false; }); }
+      });
+      return b;
+    });
+    tasks.append(...buttons);
+    box.append(tasks,out,ce('p','muted ai-foot','Dibuat AI (Claude) — periksa sebelum dipakai. Isi chat dikirim ke Anthropic untuk diproses.'));
+    dialog(conversationId?'Asisten AI':'Asisten AI · tempel percakapan',box,[button('Tutup',closeDialog)]);
+    $('dialog').querySelector('.dialog-shell').classList.add('wide');
+  }
+  const aiList=(items)=>{ const ul=ce('ul','ai-list'); items.forEach(t=>ul.append(ce('li','',t))); return ul; };
+  function renderAiResult(out,r,conversationId) {
+    const res=r.result, wrap=ce('div','ai-out'), acts=ce('div','ai-actions');
+    const meta=[r.cached?'Dari cache — tidak ditagih lagi':null, r.fallback?`Dijawab model cadangan (${r.served_model})`:null, r.truncated?'Chat panjang: hanya bagian terakhir yang dibaca':null].filter(Boolean);
+    if(meta.length) { const m=ce('div','ai-meta'); meta.forEach(t=>m.append(ce('span','wa-pill',t))); wrap.append(m); }
+    if(r.task==='ringkas') {
+      wrap.append(ce('p','ai-summary',res.ringkasan||'—'));
+      if(res.kebutuhan.length) wrap.append(ce('h4','','Kebutuhan'),aiList(res.kebutuhan));
+      if(res.langkah_berikut.length) wrap.append(ce('h4','','Langkah berikut'),aiList(res.langkah_berikut));
+      if(conversationId) acts.append(button('Simpan sebagai catatan',()=>action(async()=>{
+        const lines=[`Ringkasan AI: ${res.ringkasan}`, ...(res.kebutuhan.length?['Kebutuhan:',...res.kebutuhan.map(t=>`- ${t}`)]:[]), ...(res.langkah_berikut.length?['Langkah berikut:',...res.langkah_berikut.map(t=>`- ${t}`)]:[])];
+        await post(`/crm/conversations/${conversationId}/notes`,{ body:lines.join('\n').slice(0,4000) });
+        closeDialog(); notice('Ringkasan disimpan sebagai catatan internal'); if(state.chat?.id===conversationId) await refreshChat(true);
+      }),'primary'));
+    } else if(r.task==='balas') {
+      const draft=ce('textarea','ai-draft'); draft.value=res.balasan; draft.rows=5; draft.setAttribute('aria-label','Draf balasan (boleh disunting)');
+      wrap.append(draft);
+      if(res.perlu_dicek.length) wrap.append(ce('p','warning','Cek dulu sebelum dikirim:'),aiList(res.perlu_dicek));
+      if(res.dipakai.length) wrap.append(ce('p','muted',`Memakai balasan cepat: ${res.dipakai.map(s=>`/${s}`).join(', ')}`));
+      acts.append(button('Salin',()=>action(async()=>{
+        try { await navigator.clipboard.writeText(draft.value); } catch { draft.select(); document.execCommand('copy'); }
+        notice('Draf disalin. Tempel di WhatsApp.');
+      }),'primary'));
+      // Selama kanal WA belum terhubung composer hanya menulis catatan internal — draf
+      // untuk pelanggan tidak boleh masuk ke sana (akan tersimpan sebagai catatan).
+      if(conversationId && channelReady() && state.chat?.id===conversationId) acts.append(button('Masukkan ke balasan',()=>{
+        state.chat.composerMode='reply'; state.chat.draft=draft.value; closeDialog(); renderChat(); $('conversation-detail').querySelector('.wa-composer textarea')?.focus();
+      }));
+    } else {
+      const head=[res.judul?`“${res.judul}”`:null, res.tenggat?`Tenggat ${fmtDay(res.tenggat)}`:null, res.lokasi?`Lokasi ${res.lokasi}`:null].filter(Boolean);
+      if(head.length) wrap.append(ce('p','ai-summary',head.join(' · ')));
+      const list=ce('div','ai-items');
+      if(!res.items.length) list.append(ce('p','muted','Tidak ada barang yang bisa dikenali dari percakapan.'));
+      res.items.forEach(it=>{
+        const row=ce('div','ai-item'), main=ce('div','ai-item-main');
+        main.append(ce('strong','',it.name),ce('small','',[it.from_catalog?'Katalog':'Kustom — isi harganya',it.detail].filter(Boolean).join(' · ')));
+        row.append(main,ce('span','ai-item-price',`${Number(it.qty).toLocaleString('id-ID')} ${it.unit} × ${rupiah(it.unit_price)}`));
+        list.append(row);
+      });
+      wrap.append(list,ce('p','ai-total',`Perkiraan total (harga katalog): ${rupiah(res.total)}`));
+      if(res.items.some(it=>!it.from_catalog)) wrap.append(ce('p','muted','Item kustom berharga 0 — isi harganya di draft order.'));
+      if(res.items.length && allowed('crm:pipeline_manage')) acts.append(button('Buat peluang + draft order',()=>action(async()=>{
+        const phone=conversationId && state.chat?.id===conversationId ? state.chat.data.conversation.phone_norm : '';
+        state.contacts=await api('/crm/contacts');
+        opportunityDialog({ phone, title:res.judul, amount:res.total, source:conversationId?'whatsapp':undefined,
+          items:res.items.map(it=>({ ...it, name:(it.detail?`${it.name} — ${it.detail}`:it.name).slice(0,200) })) });
+      }),'primary'));
+    }
+    if(acts.childNodes.length) wrap.append(acts);
+    out.replaceChildren(wrap);
+  }
+  $('ai-paste-btn').replaceChildren(icon('spark'));
+  $('ai-paste-btn').addEventListener('click',()=>aiDialog(null));
+  async function refreshAiFeature() {
+    try { state.health=await api('/crm/health'); } catch { return; }
+    $('ai-paste-btn').hidden=!aiOn();
+    if(state.chat) renderChat();
+  }
   async function inboxSettingsDialog() {
     const data=await api('/crm/settings'); if(!data.available) throw new Error('Pengaturan Inbox belum tersedia: migrasi database belum diterapkan');
     const p=data.policy, box=ce('div','inbox-settings');
@@ -860,10 +952,23 @@
     box.append(ce('h4','','Jam kerja & SLA'),grid,ce('p','muted','Hari libur mengikuti kalender perusahaan di HR. Pesan di luar jam kerja mulai dihitung saat jam kerja berikutnya.'),
       ce('h4','','Pembagian chat'),auto.wrap,ce('p','muted','Ikut pembagian bergilir:'),memberBox,
       ce('h4','','Mulai hitung'),ce('p','muted',p.sla_since?`SLA dihitung untuk pesan sejak ${fmtDate(p.sla_since)}.`:'SLA dihitung untuk semua pesan.'),reset.wrap);
+    // Asisten AI: hanya kalau Worker sudah mengenalnya (ai_key ada di respons).
+    const aiSection='ai_key' in data;
+    const aiSwitch=check('Asisten AI (Claude): ringkasan, draf balasan, dan ekstrak pesanan',Boolean(p.ai_enabled));
+    const aiLimit=field('Batas panggilan per hari (seluruh tim)','number',String(p.ai_daily_limit??100)); aiLimit.input.min='1'; aiLimit.input.max='1000'; aiLimit.input.step='1';
+    if(aiSection) {
+      const u=data.ai_usage, usd=(n)=>`US$${Number(n||0).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+      box.append(ce('h4','','Asisten AI'),aiSwitch.wrap,aiLimit.wrap,
+        ...(data.ai_key?[]:[ce('p','warning','Kunci API belum dipasang di Worker (secret CRM_ANTHROPIC_API_KEY). Asisten tetap mati sampai kunci dipasang.')]),
+        ...(u?[ce('p','muted ai-usage',`Hari ini ${u.today_calls} panggilan · ±${usd(u.today_cost_usd)}. Bulan ini ${u.month_calls} panggilan · ±${usd(u.month_cost_usd)}.`)]:[]),
+        ce('p','muted','Isi chat yang diproses dikirim ke Anthropic. Batas per orang: 30 panggilan per jam. Hasil yang sama tidak ditagih dua kali.'));
+    }
     dialog('Pengaturan Inbox',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{
       await patch('/crm/settings',{ sla_minutes:Number(sla.input.value), warn_minutes:Number(warn.input.value), work_start:start.input.value, work_end:end.input.value,
-        workdays_per_week:Number(days.input.value), auto_assign:auto.input.checked, members:members.filter(m=>m.input.checked).map(m=>m.id), ...(reset.input.checked?{reset_sla_since:true}:{}) });
+        workdays_per_week:Number(days.input.value), auto_assign:auto.input.checked, members:members.filter(m=>m.input.checked).map(m=>m.id), ...(reset.input.checked?{reset_sla_since:true}:{}),
+        ...(aiSection?{ ai_enabled:aiSwitch.input.checked, ai_daily_limit:Number(aiLimit.input.value) }:{}) });
       closeDialog(); notice('Pengaturan Inbox disimpan'); state.conversations=await api('/crm/conversations'); renderInbox(); refreshTriageBar();
+      if(aiSection) await refreshAiFeature();
     }),'primary')]);
   }
   function startInboxPoll() {
@@ -1145,6 +1250,8 @@
   function opportunityDialog(prefill=null) {
     const box=ce('div'); const search=field('Cari kontak ERP (nama atau nomor)','text',prefill?.phone||''); const select=field('Kontak','select','', [['','Pilih kontak']]); const title=field('Judul peluang'); const amount=field('Estimasi nilai (Rp)','number','0');
     title.input.placeholder='Mis. Neon box toko 2x1 m'; amount.input.min='0';
+    if(prefill?.title) title.input.value=prefill.title;
+    if(prefill?.amount) amount.input.value=String(prefill.amount);
     const extra=details()?detailFields(prefill?.source?{source:prefill.source}:{}):null;
     box.append(search.wrap,select.wrap,title.wrap,amount.wrap,...(extra?.wraps||[]));
     let searchSeq=0, searchTimer;
@@ -1154,14 +1261,14 @@
       if(!select.input.value) throw new Error('Pilih kontak dulu');
       const created=await post('/crm/opportunities',{phone:select.input.value,title:title.input.value,amount_estimate:amount.input.value,...(extra?extra.values():{})});
       closeDialog(); await refreshOpportunityViews(); notice('Peluang dibuat');
-      nextStepDialog(created);
+      nextStepDialog(created,prefill?.items);
     }),'primary')]);
   }
   // Langkah berikut sesudah peluang dibuat: langsung susun penawaran (draft order ERP).
-  function nextStepDialog(o) {
+  function nextStepDialog(o,items) {
     if(!o?.id) return;
-    const box=ce('div'); box.append(ce('p','',`Peluang “${o.title}” dibuat.`),ce('p','muted','Susun penawarannya sekarang? Draft order dibuat di ERP; SPH dicetak dari ERP seperti biasa.'));
-    dialog('Lanjut ke penawaran?',box,[button('Nanti',closeDialog),button('Lanjut buat draft order',()=>action(()=>erpOrderDialog(o)),'primary')]);
+    const box=ce('div'); box.append(ce('p','',`Peluang “${o.title}” dibuat.`),ce('p','muted',items?.length?`Susun penawarannya sekarang? ${items.length} item dari asisten AI sudah disiapkan di draft order.`:'Susun penawarannya sekarang? Draft order dibuat di ERP; SPH dicetak dari ERP seperti biasa.'));
+    dialog('Lanjut ke penawaran?',box,[button('Nanti',closeDialog),button('Lanjut buat draft order',()=>action(()=>erpOrderDialog(o,{items})),'primary')]);
   }
   $('new-opportunity').addEventListener('click',()=>action(async()=>{state.contacts=await api('/crm/contacts');opportunityDialog();}));
   function editOpportunityDialog(o,after=refreshOpportunityViews) {
@@ -1519,9 +1626,11 @@
     return { subtotal, discount, ppn, total:subtotal-discount+ppn };
   }
   function erpLink(id,label='Buka order & SPH di ERP',variant='btn btn-ghost') { const a=ce('a',variant,label); a.href=erpOrderUrl(id); a.target='_blank'; a.rel='noopener'; return a; }
-  async function erpOrderDialog(o) {
+  // opts.items: item siap pakai (mis. hasil ekstrak AI — harga sudah harga katalog dari Worker).
+  async function erpOrderDialog(o,opts={}) {
     const catalog=await loadCatalog(), maxDisc=catalog.max_discount_pct??10;
-    const items=[];
+    const items=(opts.items||[]).map(it=>({ product_id:it.product_id||null, name:String(it.name||'').slice(0,200), qty:it.qty||1, unit:it.unit||'pcs', unit_price:Number(it.unit_price)||0,
+      ...(it.pricing_model?{pricing_model:it.pricing_model}:{}), ...(it.pricing_model==='area'?{panjang:it.panjang??'',lebar:it.lebar??''}:{}) }));
     const box=ce('div','quote-editor');
     box.append(ce('p','muted',`Membuat draft order ERP untuk “${o.title}”. Setelah itu SPH dibuat & dicetak di ERP dengan template yang sama seperti biasa.`));
     const pick=ce('div','quote-pick'); const search=field('Tambah dari katalog produk ERP'); search.input.placeholder='Ketik nama atau kode produk';
@@ -2125,6 +2234,7 @@
         b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',off?'WA nonaktif':'WA aktif')); b.title=full; }
       $('pilot-send').hidden=!health.pilot?.ready;
       setupTriage();
+      $('ai-paste-btn').hidden=!aiOn();
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
       $('new-lead').hidden=!canWork(); $('import-contacts').hidden=!canWork(); $('new-task').hidden=!canWork();
       loadOpenTasks(); startNotifPoll(); updatePushToggle().catch(()=>{});

@@ -7,7 +7,7 @@ const wib = (s) => new Date(`${s}+07:00`).toISOString();
 const P = crmPolicy({});
 
 test('policy defaults: 15 min SLA, warn at 10, Mon–Sat 08:00–17:00, invalid values fall back',()=>{
-  assert.deepEqual({ ...P, sla_since:undefined }, { sla_minutes:15, warn_minutes:10, work_start:'08:00', work_end:'17:00', workdays_per_week:6, auto_assign:true, sla_since:undefined });
+  assert.deepEqual({ ...P, sla_since:undefined }, { sla_minutes:15, warn_minutes:10, work_start:'08:00', work_end:'17:00', workdays_per_week:6, auto_assign:true, sla_since:undefined, ai_enabled:false, ai_daily_limit:100 });
   const bad = crmPolicy({ sla_minutes:'x', warn_minutes:99, work_start:'25:00', work_end:'07:00', workdays_per_week:9, auto_assign:'ya', sla_since:'kemarin' });
   assert.equal(bad.sla_minutes,15); assert.equal(bad.warn_minutes,15,'warning never after the deadline');
   assert.equal(bad.work_start,'08:00'); assert.equal(bad.work_end,'17:00','end before start falls back');
@@ -16,6 +16,14 @@ test('policy defaults: 15 min SLA, warn at 10, Mon–Sat 08:00–17:00, invalid 
   assert.match(policyPatch({ sla_minutes:0 }).error,/sla_minutes/);
   assert.match(policyPatch({ work_end:'5 sore' }).error,/work_end/);
   assert.match(policyPatch({ workdays_per_week:6.5 }).error,/workdays_per_week/);
+});
+
+test('AI policy: off by default, only a real true turns it on, daily limit 1–1000',()=>{
+  assert.equal(crmPolicy({ ai_enabled:'true' }).ai_enabled,false,'a string never enables paid calls');
+  assert.equal(crmPolicy({ ai_enabled:true, ai_daily_limit:5000 }).ai_daily_limit,100);
+  assert.deepEqual(policyPatch({ ai_enabled:true, ai_daily_limit:40 }).out,{ ai_enabled:true, ai_daily_limit:40 });
+  assert.match(policyPatch({ ai_enabled:1 }).error,/ai_enabled/);
+  assert.match(policyPatch({ ai_daily_limit:0 }).error,/ai_daily_limit/);
 });
 
 test('deadline inside working hours is plain wall-clock',()=>{

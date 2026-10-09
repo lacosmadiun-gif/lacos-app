@@ -3,8 +3,11 @@
 > Rencana yang disetujui pemilik pada 2026-10-08 (teks asli, ditujukan kepadanya). Satu PR per fase,
 > merge menunggu persetujuannya.
 >
-> **Status:** Fase 0 selesai (PR #29), Fase 1 selesai (PR #32), Fase 2 selesai (PR #33). Fase 3
-> dikerjakan; migrasi `20261009001932_crm_inbox_cari` sudah di produksi. Penyimpangan Fase 3: detail
+> **Status:** Fase 0 selesai (PR #29), Fase 1 selesai (PR #32), Fase 2 selesai (PR #33), Fase 3 selesai
+> (PR #34). Fase 4 dikerjakan; migrasi `20261009091022_crm_inbox_ai` sudah di produksi. Penyimpangan
+> Fase 4: satu rute `POST /crm/ai` untuk chat maupun teks tempel (bukan `/crm/conversations/:id/ai`);
+> katalog dikirim ke model **tanpa harga**; catatan internal tidak dikirim untuk draf balasan; pengaturan
+> `ai_enabled`/`ai_daily_limit` di `crm_policy` (jsonb, tanpa kolom baru). Penyimpangan Fase 3: detail
 > chat **tidak** diberi `around=<id>`. Lompat ke pesan lama memakai kursor `before` yang sudah ada,
 > diulang di browser sampai pesannya termuat (maks 10 halaman = 2.000 item); satu jalur halaman
 > saja, tanpa celah antara halaman "sekitar" dan halaman terbaru. `crm_search` menerima

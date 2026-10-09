@@ -397,7 +397,7 @@ test('health reports which optional migrations are live',async()=>{
     ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view']}}]}
     : path.startsWith('/crm_quick_replies') ? {ok:false,data:{message:"Could not find the table 'public.crm_quick_replies' in the schema cache"}} : {ok:true,data:[]};
   const result=await createCrmHandler({sbFetch,...helpers})(request('/crm/health'),{},'',user());
-  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true,inbox_collab:true,inbox_search:true});
+  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true,inbox_collab:true,inbox_search:true,ai:false,ai_key:false});
   assert.equal(result.body.channel,'disconnected');
 });
 
@@ -1208,4 +1208,169 @@ test('search needs crm:view',async()=>{
   const {handler,writes}=setup(()=>[], {permissions:['orders:view'],kind:'cs'});
   assert.equal((await handler(request('/crm/search?q=akrilik'),{},'',user(['orders:view']))).status,403);
   assert.equal(writes.length,0);
+});
+
+// ── Fase 4: asisten AI ───────────────────────────────────────────────────────
+const okOut=(data,extra={})=>({ kind:'ok', data, stop_reason:'end_turn', served_model:'claude-opus-5-5', fallback:false,
+  usage:{ input_tokens:900, output_tokens:150, cache_read_tokens:0, cache_write_tokens:0 }, cost_usd:0.0066, duration_ms:1200, ...extra });
+function fakeAi(impl=()=>okOut({ ringkasan:'Minta neon box', kebutuhan:['120x40'], langkah_berikut:['Kirim mockup'] }),key='sk-test'){
+  const calls=[];
+  return { calls, model:'claude-opus-5-5', keyOf:()=>key, complete:async(_env,job)=>{ calls.push(job); return impl(job); } };
+}
+// Satu mock untuk semua tes AI: kebijakan, chat, katalog, balasan cepat, dan crm_ai_runs
+// (insert disimpan; pencarian cache membaca baris yang tersimpan).
+function aiSetup({ ai=fakeAi(), policy={ ai_enabled:true, ai_daily_limit:100 }, extra={}, auth={ permissions:manager, kind:'cs' }, hourly=0, daily=0 }={}){
+  const calls=[], runs=[];
+  const sbFetch=async(_env,path,options={})=>{
+    const method=options.method||'GET', body=options.body?JSON.parse(options.body):null;
+    calls.push({ path, method, body });
+    const data=(()=>{
+      if(path.startsWith(`/app_users?id=eq.${USER_ID}&select=id,active,role,`)) return [{ id:USER_ID, active:true, role:auth.kind, roles:{ kind:auth.kind, nama:auth.kind, permissions:auth.permissions } }];
+      for(const [prefix,v] of Object.entries(extra)) if(path.startsWith(prefix)) return typeof v==='function'?v(path,options):v;
+      if(path==='/settings?id=eq.1&select=crm_policy') return [{ crm_policy:policy }];
+      if(path==='/crm_ai_runs'&&method==='POST'){ const row={ id:`99999999-9999-4999-8999-${String(runs.length+1).padStart(12,'0')}`, created_at:new Date().toISOString(), ...body }; runs.push(row); return [row]; }
+      if(path.startsWith('/crm_ai_runs?input_hash=eq.')){ const h=path.match(/input_hash=eq\.([0-9a-f]+)/)[1]; return runs.filter(r=>r.input_hash===h&&r.status==='ok').slice(-1); }
+      if(path.startsWith('/crm_ai_runs?user_id=eq.')) return Array.from({length:hourly},(_,i)=>({ id:i }));
+      if(path.startsWith('/crm_ai_runs?status=neq.error')) return Array.from({length:daily},(_,i)=>({ id:i }));
+      if(path.startsWith('/crm_ai_runs?created_at=gte.')) return runs;
+      if(path.startsWith(`/crm_conversations?id=eq.${CONVERSATION_ID}`)) return [{ id:CONVERSATION_ID }];
+      if(path.startsWith('/crm_messages?')) return [
+        { direction:'inbound', body:'Kalau 150x50 bisa kak?', created_at:minsAgo(5) },
+        { direction:'outbound', body:'Bisa kak', created_at:minsAgo(10) },
+        { direction:'inbound', body:'Halo, neon box 120x40 berapa?', created_at:minsAgo(20) },
+      ];
+      if(path.startsWith('/crm_notes?')) return [{ body:'Pelanggan sensitif harga', author:{ nama:'Sari' }, created_at:minsAgo(8) }];
+      if(path.startsWith('/crm_quick_replies?')) return [{ shortcut:'harga', body:'Neon flex mulai Rp 1.450.000' },{ shortcut:'alamat', body:'Jl. Contoh 1' }];
+      if(path.startsWith('/products?')) return [
+        { id:'p-neon', nama:'Neon box 2 sisi', kode_produk:'NB-02', harga_jual:1200000, satuan:'m²', pricing_model:'area', kategori:'Neon' },
+        { id:'p-huruf', nama:'Huruf timbul akrilik', kode_produk:'HT-01', harga_jual:850000, satuan:'huruf', pricing_model:'letter', kategori:'Huruf' },
+      ];
+      return [];
+    })();
+    return data&&data[FAIL]?{ ok:false, data:{ message:data[FAIL] } }:{ ok:true, data };
+  };
+  return { handler:createCrmHandler({ sbFetch, ...helpers, ai }), calls, runs, ai };
+}
+const aiPost=(handler,body,u=user(manager))=>handler(request('/crm/ai','POST',body),{},'',u);
+
+test('AI: permission, validation, and every switch is checked before the model is called',async()=>{
+  const { handler, ai } = aiSetup();
+  const viewer = aiSetup({ auth:{ permissions:['crm:view'], kind:'cs' } });
+  assert.equal((await aiPost(viewer.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID },user(['crm:view']))).status,403);
+  assert.equal((await aiPost(handler,{ task:'puisi', conversation_id:CONVERSATION_ID })).status,422);
+  assert.equal((await aiPost(handler,{ task:'ringkas' })).status,422,'needs a chat or pasted text');
+  assert.equal((await aiPost(handler,{ task:'ringkas', conversation_id:CONVERSATION_ID, text:'x'.repeat(50) })).status,422,'not both');
+  assert.equal((await aiPost(handler,{ task:'ringkas', text:'halo' })).status,422,'too short');
+  const long = await aiPost(handler,{ task:'ringkas', text:'x'.repeat(20001) });
+  assert.equal(long.status,422); assert.match(long.body.error,/20\.000/,'too long is refused, never silently cut');
+  assert.equal((await aiPost(handler,{ task:'ringkas', conversation_id:'bukan-uuid' })).status,422);
+
+  const noKey = aiSetup({ ai:fakeAi(undefined,null) });
+  const r1 = await aiPost(noKey.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(r1.status,503); assert.match(r1.body.error,/kunci API/);
+  const off = aiSetup({ policy:{ ai_enabled:false } });
+  const r2 = await aiPost(off.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(r2.status,503); assert.match(r2.body.error,/dimatikan/);
+  const noTable = aiSetup({ extra:{ '/crm_ai_runs?select=id&limit=1':fail("Could not find the table 'public.crm_ai_runs'") } });
+  const r3 = await aiPost(noTable.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(r3.status,503); assert.match(r3.body.error,/migrasi/);
+  const empty = aiSetup({ extra:{ '/crm_messages?':[], '/crm_notes?':[] } });
+  assert.equal((await aiPost(empty.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID })).status,422,'empty chat → paste instead');
+  for (const s of [{ ai }, noKey, off, noTable, empty]) assert.equal(s.ai.calls.length,0,'no paid call on any refusal path');
+});
+
+test('AI summary from a chat: transcript oldest-first with notes, run recorded with usage, repeat is served from cache',async()=>{
+  const { handler, ai, runs } = aiSetup();
+  const r = await aiPost(handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(r.status,200);
+  assert.deepEqual(r.body.result,{ ringkasan:'Minta neon box', kebutuhan:['120x40'], langkah_berikut:['Kirim mockup'] });
+  assert.equal(r.body.cached,false); assert.equal(r.body.truncated,false);
+  const job = ai.calls[0];
+  assert.match(job.user,/<transkrip>\n\[[^\]]+\] Pelanggan: Halo, neon box 120x40 berapa\?\n[^\n]+Tim: Bisa kak\n[^\n]+Catatan internal \(Sari\)[^\n]+\n[^\n]+Pelanggan: Kalau 150x50/);
+  assert.equal(job.reference,'');
+  assert.equal(runs.length,1);
+  assert.deepEqual({ ...runs[0], id:undefined, created_at:undefined, input_hash:undefined, duration_ms:undefined },{
+    id:undefined, created_at:undefined, input_hash:undefined, duration_ms:undefined,
+    user_id:USER_ID, conversation_id:CONVERSATION_ID, task:'ringkas', source:'conversation', model:'claude-opus-5-5', status:'ok',
+    result:{ ringkasan:'Minta neon box', kebutuhan:['120x40'], langkah_berikut:['Kirim mockup'] }, stop_reason:'end_turn', refusal_category:null,
+    served_model:'claude-opus-5-5', fallback:false, input_tokens:900, output_tokens:150, cache_read_tokens:0, cache_write_tokens:0, cost_usd:0.0066 });
+  assert.match(runs[0].input_hash,/^[0-9a-f]{64}$/);
+
+  const again = await aiPost(handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(again.body.cached,true); assert.equal(again.body.run_id,runs[0].id);
+  assert.equal(ai.calls.length,1,'same input is not paid twice'); assert.equal(runs.length,1);
+});
+
+test('AI reply draft: internal notes never sent, only approved quick replies as reference',async()=>{
+  const ai = fakeAi(()=>okOut({ balasan:'Bisa kak, untuk 150x50 [harga].', dipakai:['harga','ngarang'], perlu_dicek:['harga 150x50'] }));
+  const { handler, calls } = aiSetup({ ai });
+  const r = await aiPost(handler,{ task:'balas', conversation_id:CONVERSATION_ID });
+  assert.equal(r.status,200);
+  assert.deepEqual(r.body.result,{ balasan:'Bisa kak, untuk 150x50 [harga].', dipakai:['harga'], perlu_dicek:['harga 150x50'] });
+  assert.ok(!calls.some(c=>c.path.startsWith('/crm_notes?')),'notes are not even read');
+  assert.ok(!ai.calls[0].user.includes('Catatan internal'));
+  assert.equal(ai.calls[0].reference,'<balasan_cepat>\n/harga: Neon flex mulai Rp 1.450.000\n/alamat: Jl. Contoh 1\n</balasan_cepat>');
+});
+
+test('AI order extraction from pasted text: prices come from the catalog, never from the model',async()=>{
+  const ai = fakeAi(()=>okOut({ judul:'Neon box Senja', tenggat:'2026-10-20', lokasi:'Madiun', items:[
+    { katalog_no:1, nama:'neon box', jumlah:1, panjang_cm:120, lebar_cm:40, bahan:'', catatan:'' },
+    { katalog_no:7, nama:'Pasang', jumlah:1, panjang_cm:0, lebar_cm:0, bahan:'', catatan:'' },
+  ] }));
+  const { handler, runs } = aiSetup({ ai });
+  const r = await aiPost(handler,{ task:'ekstrak', text:'Pelanggan: mau neon box 120x40 buat toko, dipasang di Madiun ya kak' });
+  assert.equal(r.status,200);
+  const [neon, custom] = r.body.result.items;
+  assert.deepEqual([neon.product_id,neon.unit_price,neon.qty,neon.unit],['p-neon',1200000,0.48,'m²']);
+  assert.deepEqual([custom.product_id,custom.unit_price],[null,0]);
+  assert.equal(r.body.result.total,Math.round(0.48*1200000));
+  assert.match(ai.calls[0].reference,/^<katalog>\n1\. Neon box 2 sisi \[NB-02\] — per m², Neon\n2\. Huruf timbul akrilik/);
+  assert.ok(!/1200000|850000/.test(ai.calls[0].reference),'catalog prices are never sent to the model');
+  assert.deepEqual([runs[0].source,runs[0].conversation_id],['paste',null]);
+});
+
+test('AI limits: 30 calls per user per hour and the organisation daily cap; nothing is called past them',async()=>{
+  const hour = aiSetup({ hourly:30 });
+  const r1 = await aiPost(hour.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(r1.status,429); assert.match(r1.body.error,/per jam/);
+  const day = aiSetup({ daily:5, policy:{ ai_enabled:true, ai_daily_limit:5 } });
+  const r2 = await aiPost(day.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(r2.status,429); assert.match(r2.body.error,/harian/);
+  assert.equal(hour.ai.calls.length+day.ai.calls.length,0);
+  assert.ok(day.calls.some(c=>c.path.startsWith('/crm_ai_runs?status=neq.error&created_at=gte.')&&c.path.endsWith('limit=5')));
+});
+
+test('AI refusals and API errors are recorded and reported; unexpected errors are not disguised',async()=>{
+  const refused = aiSetup({ ai:fakeAi(()=>({ ...okOut(null), kind:'refusal', data:undefined, category:'cyber', stop_reason:'refusal' })) });
+  const r1 = await aiPost(refused.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(r1.status,422); assert.match(r1.body.error,/menolak.*cyber/);
+  assert.deepEqual([refused.runs[0].status,refused.runs[0].refusal_category,refused.runs[0].result],['refusal','cyber',null]);
+  const cut = aiSetup({ ai:fakeAi(()=>({ ...okOut(null), kind:'max_tokens' })) });
+  assert.equal((await aiPost(cut.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID })).status,502);
+  const busy = aiSetup({ ai:fakeAi(()=>{ throw Object.assign(new Error('Layanan AI sedang sibuk.'),{ kind:'busy', status:429 }); }) });
+  const r3 = await aiPost(busy.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID });
+  assert.equal(r3.status,429); assert.equal(busy.runs[0].status,'error'); assert.equal(busy.runs[0].error,'busy');
+  const bug = aiSetup({ ai:fakeAi(()=>{ throw new TypeError('bug'); }) });
+  assert.equal((await aiPost(bug.handler,{ task:'ringkas', conversation_id:CONVERSATION_ID })).status,500);
+  assert.equal(bug.runs.length,0);
+});
+
+test('AI health + settings: feature needs key, table and the switch; usage summed for the settings dialog',async()=>{
+  const on = aiSetup();
+  const h = await on.handler(request('/crm/health'),{},'',user(manager));
+  assert.equal(h.body.features.ai,true); assert.equal(h.body.features.ai_key,true);
+  const off = aiSetup({ policy:{ ai_enabled:false } });
+  assert.equal((await off.handler(request('/crm/health'),{},'',user(manager))).body.features.ai,false);
+  const noKey = aiSetup({ ai:fakeAi(undefined,null) });
+  const nk = (await noKey.handler(request('/crm/health'),{},'',user(manager))).body.features;
+  assert.deepEqual([nk.ai,nk.ai_key],[false,false]);
+  assert.ok(!noKey.calls.some(c=>c.path.startsWith('/crm_ai_runs')),'no probe without a key');
+
+  const today = new Date().toISOString();
+  const used = aiSetup({ extra:{ '/crm_ai_runs?created_at=gte.':[
+    { cost_usd:'0.0500', status:'ok', created_at:today },{ cost_usd:'0.0300', status:'refusal', created_at:today },
+    { cost_usd:'0', status:'error', created_at:today },{ cost_usd:'0.1000', status:'ok', created_at:'2000-01-01T00:00:00Z' } ] } });
+  const s = await used.handler(request('/crm/settings'),{},'',user(manager));
+  assert.equal(s.body.ai_key,true);
+  assert.deepEqual(s.body.ai_usage,{ today_calls:2, today_cost_usd:0.08, month_calls:3, month_cost_usd:0.18 });
 });

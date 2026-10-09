@@ -27,6 +27,7 @@ import { createHttpHelpers } from './modules/http.js';
 import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
 import { createCrmHandler } from './modules/crm/handler.js';
+import { createCrmAi } from './modules/crm/ai.js';
 import { disconnectedCrmProvider } from './modules/crm/provider.js';
 import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
 import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
@@ -351,6 +352,7 @@ async function sbFetch(env, path, options = {}) {
 // Trello, timeline), bukan menulis tabel orders sendiri. Dibungkus arrow supaya
 // handleOrders (didefinisikan di bawah) baru dibaca saat dipanggil.
 const handleCrm = createCrmHandler({ sbFetch, ok, err, respond, provider: disconnectedCrmProvider,
+  ai: createCrmAi(),
   erp: {
     orders: (request, env, id, user, ctx) => handleOrders(request, env, '', id, user, ctx),
     orderItems: (request, env, orderId) => handleOrderItems(request, env, '', orderId, undefined),
