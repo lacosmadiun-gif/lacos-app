@@ -109,7 +109,8 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
   penanggung jawab; chat tanpa PJ → semua pemegang `crm:view` + `crm:inbox_manage`. Push membuka
   `#inbox?c=<id>`.
 - **Pengaturan Inbox** (ikon di daftar chat, admin saja): `GET/PATCH /crm/settings`. `PUT /settings` ERP
-  membuang kunci `crm_policy`, jadi halaman Pengaturan ERP tidak bisa menimpanya.
+  menolak perubahan `crm_policy` (dan kolom lain di luar daftar penulis UI-nya — lihat CLAUDE.md), jadi
+  kebijakan Inbox hanya berubah lewat sini.
 - `GET /crm/users?scope=crm` = semua user aktif ber-`crm:view` (admin ikut) dengan tanda `can_inbox`.
 
 ### Kolaborasi (`features.inbox_collab`)
