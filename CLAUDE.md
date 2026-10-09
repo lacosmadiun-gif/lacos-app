@@ -185,10 +185,12 @@ dan mengunci (mis. saklar HPP periodik). Kolom yang nilainya sama dengan yang te
 dilewati, jadi klien yang mengirim balik objek GET utuh tetap jalan. Kolom baru yang
 ditulis lewat `PUT /settings` wajib didaftarkan di `SETTINGS_WRITABLE` beserta izinnya.
 
-**HR adalah pengecualian** — `hr-handler.js` dan `payroll-handler.js` menjaga izin
-per-rute lewat `hasPermission` yang dioper dari `index.js`. Data HR memuat gaji
-pokok, KTP, alamat, dan rekening bank; sebelumnya seluruh rute `/hr/*` hanya
-menuntut "sudah login", sehingga operator mana pun bisa membacanya.
+**HR adalah pengecualian** — `hr-handler.js`, `payroll-handler.js`, dan
+`attendance-handler.js` menjaga izin per-rute lewat `hrCaps` / `attendanceCaps`
+(`hr-common.js`, izin EKSAK — izin induk tidak memberi izin anak), bukan
+`hasPermission` Worker. Data HR memuat gaji pokok, KTP, alamat, dan rekening bank;
+sebelumnya seluruh rute `/hr/*` hanya menuntut "sudah login", sehingga operator
+mana pun bisa membacanya.
 
 | Rute | Izin |
 |---|---|
@@ -196,9 +198,31 @@ menuntut "sudah login", sehingga operator mana pun bisa membacanya.
 | `GET /hr/employees` | `hr:view` — tanpa izin, dipersempit ke profil sendiri |
 | `POST /hr/leaves`, `/hr/overtime` | siapa saja, tapi `user_id` **dipaksa** ke pemilik sesi |
 | `PUT /hr/leaves/:id`, `/hr/overtime/:id` | `hr:leave_manage` / `hr:overtime_manage` |
-| `GET/POST /hr/loans` | `hr:loan_manage` — pencairan uang bukan self-service |
+| `GET/POST /hr/loans` | `hr:loan_manage` — pencairan uang bukan self-service; tanpa izin GET = kasbon sendiri (`hr:view` saja TIDAK cukup, 2026-10-09) |
 | `/hr/payroll/calculate`, `/settings` (GET) | `hr:payroll_view` |
 | `/hr/payroll/finalize`, `/:id/pay`, `/settings` (PUT) | `hr:payroll_process` |
+| `POST /attendance/import-xls` | `absensi:import` (CS) atau `absensi:manage_all` |
+| rute `/attendance/*` lain (device, mapping, koreksi, kalender, laporan) | `absensi:manage_all` |
+
+**Absensi — aturan sejak audit 2026-10-09** (HR belum dipakai di produksi per tanggal
+itu: 0 karyawan, 0 payroll, 0 log absensi):
+
+- **ADMS hanya untuk perangkat ber-`attendance_devices.source = 'adms'`.** `/iclock/*` tidak
+  berautentikasi; dulu perangkat apa pun berstatus `online` diterima — termasuk ID agent
+  (`ZKT-LOCAL-01` ada di repo) dan namespace impor XLS — jadi siapa pun bisa mengirim tap
+  palsu yang masuk payroll. `source`: `adms` (daftar sendiri → pending → disetujui),
+  `agent` (jalur bersecret), `xls` (impor). NULL ditolak; menyetujui perangkat NULL di tab
+  Device menjadikannya `adms`.
+- **Dilacak mulai tap pertama.** Hari sebelum tap mesin pertama karyawan (RPC
+  `hr_attendance_first_tap`, `attendance-policy.js` `trackedSince`) = `untracked`, bukan
+  mangkir. Dulu cukup "punya mapping PIN", sehingga hari sebelum mesin dipakai memotong
+  gaji/kuota. Karyawan yang belum pernah tap tidak dilacak sama sekali.
+- **Pulang cepat** (`settings.attendance_end_time`, NULL = mati): tap pulang sebelum jam
+  pulang → `early_leave_minutes`; hanya penanda + menggugurkan reward kehadiran seperti
+  telat. **Tidak memotong gaji** (keputusan pemilik). Koreksi HR menghapus penandanya.
+- **Agent melapor `offline`** (+ `last_error`) saat tidak bisa membaca mesin; server tidak
+  menulis `last_sync_at`. Dulu agent mengirim `online` + log kosong — 278 sinkron "sukses"
+  tanpa satu tap (Mei & Agu 2026). Agent Python keluar di awal kalau `pyzk` tidak terpasang.
 
 ### Order Status Lifecycle & Cancellation Safety
 

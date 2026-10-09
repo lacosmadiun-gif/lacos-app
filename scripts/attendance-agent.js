@@ -224,14 +224,15 @@ function fetchLogsTCP() {
       }
     });
 
+    // null = mesin tidak menjawab sama sekali (beda dengan [] = menjawab, tanpa log).
     client.on('timeout', () => { client.destroy(); });
     client.on('close', () => {
-      if (!dataBuffers.length) return resolve([]);
+      if (!dataBuffers.length) return resolve(null);
       const fullBuf = Buffer.concat(dataBuffers);
       const logs = parseZKAttLogBuffer(fullBuf);
       resolve(logs);
     });
-    client.on('error', () => { client.destroy(); resolve([]); });
+    client.on('error', () => { client.destroy(); resolve(null); });
   });
 }
 
@@ -253,12 +254,12 @@ function fetchLogsUDP() {
     });
 
     socket.send(createZKUDPPacket(1000), CONFIG.DEVICE_PORT, CONFIG.DEVICE_IP, (err) => {
-      if (err) { socket.close(); resolve([]); }
+      if (err) { clearTimeout(timer); socket.close(); resolve(null); }
     });
 
     timer = setTimeout(() => {
       socket.close();
-      if (!dataBuffers.length) return resolve([]);
+      if (!dataBuffers.length) return resolve(null);
       const fullBuf = Buffer.concat(dataBuffers);
       resolve(parseZKAttLogBuffer(fullBuf));
     }, 3000);
@@ -270,13 +271,21 @@ async function syncCycle() {
   const now = new Date().toISOString();
   console.log(`[${new Date().toLocaleTimeString()}] Menghubungkan ke mesin absensi Wi-Fi (${CONFIG.DEVICE_IP})...`);
 
-  let logs = await fetchLogsTCP();
+  const tcp = await fetchLogsTCP();
+  let logs = tcp || [];
+  let udp = null;
   if (!logs.length) {
     console.log(`🔄 Mengabaikan TCP kosong, mencoba koneksi UDP ZKProtocol...`);
-    logs = await fetchLogsUDP();
+    udp = await fetchLogsUDP();
+    if (udp && udp.length) logs = udp;
   }
+  // Mesin tidak menjawab lewat TCP maupun UDP → laporkan OFFLINE. Dulu agent tetap
+  // mengirim 'online' + log kosong, sehingga ERP menampilkan "baru sinkron" padahal
+  // tidak ada satu tap pun yang terbaca.
+  const reachable = tcp !== null || udp !== null;
 
-  console.log(`📡 Log ditarik dari mesin (${CONFIG.DEVICE_IP}): ${logs.length} record.`);
+  if (reachable) console.log(`📡 Log ditarik dari mesin (${CONFIG.DEVICE_IP}): ${logs.length} record.`);
+  else console.log(`📴 Mesin ${CONFIG.DEVICE_IP}:${CONFIG.DEVICE_PORT} tidak menjawab (TCP & UDP).`);
 
   // Kirim hanya log baru (sinkronisasi inkremental). Mesin menyimpan seluruh
   // riwayat, dan dulu seluruhnya dikirim ulang tiap 30 detik.
@@ -295,7 +304,8 @@ async function syncCycle() {
       connection_type: 'wlan',
       ip: CONFIG.DEVICE_IP,
       port: CONFIG.DEVICE_PORT,
-      status: 'online',
+      status: reachable ? 'online' : 'offline',
+      error: reachable ? null : `Mesin ${CONFIG.DEVICE_IP}:${CONFIG.DEVICE_PORT} tidak menjawab (TCP & UDP)`,
     },
     sync_started_at: now,
     sync_finished_at: new Date().toISOString(),
@@ -304,6 +314,7 @@ async function syncCycle() {
 
   try {
     const result = await postToErp('/attendance/agent/sync-logs', payload);
+    if (!reachable) return console.log('📴 Status OFFLINE dilaporkan ke ERP.');
     if (newest) saveState({ ...state, lastPunchTime: newest });
     console.log(`🎉 Sync berhasil! ${fresh.length} log dikirim, ${result.inserted || 0} log baru tersimpan di ERP${result.rejected ? `, ${result.rejected} ditolak (waktu tidak wajar)` : ''}.`);
   } catch (err) {

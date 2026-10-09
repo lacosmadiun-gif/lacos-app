@@ -1,6 +1,6 @@
 import { validateDeps } from './contracts.js';
-import { getPayrollSettings, buildPayrollSettingsPatch, payrollSettingsResponse } from './payroll-helper.js';
-import { buildAttendanceLedger, employmentRange, summarizeAttendance, workDates } from './attendance-policy.js';
+import { getPayrollSettings, buildPayrollSettingsPatch, clockOrderError, payrollSettingsResponse } from './payroll-helper.js';
+import { buildAttendanceLedger, employmentRange, summarizeAttendance, trackedSinceMap, workDates } from './attendance-policy.js';
 import {
   asArray, attendanceCaps, hrCaps, isUuid, isIsoDate, isMonth, todayWib, monthWib,
   wibDayStartUtc, addDays, monthBounds, parseWibTimestamp, cleanText, sbFetchAll,
@@ -75,9 +75,16 @@ async function safeJson(request) {
   try { return await request.json(); } catch { return {}; }
 }
 
-async function fetchTrackedEmployeeIds(sbFetch, env) {
-  const res = await sbFetchAll(sbFetch, env, '/attendance_device_users?employee_id=not.is.null&select=employee_id&order=id.asc');
-  return new Set(asArray(res.data).map(r => r.employee_id).filter(Boolean));
+/**
+ * Tap pertama per karyawan (RPC hr_attendance_first_tap). Hari sebelum tap pertama tidak
+ * dihitung mangkir — dulu cukup "punya mapping PIN", sehingga hari sebelum mesin dipakai
+ * memotong gaji. Gagal dibaca → laporan gagal (bukan diam-diam "tidak ada yang dilacak").
+ */
+async function fetchFirstTaps(sbFetch, env) {
+  const res = await sbFetch(env, '/rpc/hr_attendance_first_tap', { method: 'POST', body: '{}' });
+  return res.ok && res.data && typeof res.data === 'object'
+    ? { ok: true, data: res.data }
+    : { ok: false, error: 'Gagal memuat tap pertama mesin absensi' };
 }
 
 /**
@@ -193,43 +200,53 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     return null;
   }
 
-  /** Device agent: terautentikasi secret, boleh mendaftar sendiri — kecuali diblokir admin */
+  /**
+   * Device agent: terautentikasi secret, boleh mendaftar sendiri — kecuali diblokir admin.
+   * `device.status === 'offline'` = agent jalan tapi TIDAK bisa membaca mesin (mesin mati,
+   * IP salah, pustaka pyzk tidak terpasang). Dulu agent tetap mengirim 'online' + log
+   * kosong, sehingga perangkat tampak "online, baru sinkron" padahal tak satu tap pun masuk.
+   */
   async function upsertAgentDevice(env, device) {
     const agentDeviceId = text(device.agent_device_id || device.id || device.serial || 'default-zkteco');
     if (!RE_SN.test(agentDeviceId)) throw Object.assign(new Error('ID device tidak valid'), { status: 400 });
+    if (XLS_DEVICE_IDS.has(agentDeviceId)) throw Object.assign(new Error('ID device dipakai impor XLS'), { status: 400 });
     const ip = text(device.ip);
     if (!ip) throw Object.assign(new Error('Device IP wajib diisi'), { status: 400 });
     const now = new Date().toISOString();
 
     const { data: rows } = await sbFetch(
       env,
-      `/attendance_devices?agent_device_id=eq.${encodeURIComponent(agentDeviceId)}&select=id,agent_device_id,status&limit=1`,
+      `/attendance_devices?agent_device_id=eq.${encodeURIComponent(agentDeviceId)}&select=id,agent_device_id,status,source&limit=1`,
     );
     const existing = asArray(rows)[0];
     if (existing?.status === 'blocked') throw Object.assign(new Error('Device diblokir admin'), { status: 403 });
+    const reachable = text(device.status) !== 'offline';
 
     const payload = {
       name: cleanText(device.name, 120) || 'ZKTeco Device',
       connection_type: ['lan', 'wlan'].includes(device.connection_type) ? device.connection_type : 'lan',
       ip,
       port: Number(device.port) || 4370,
+      status: reachable ? 'online' : 'offline',
+      last_error: reachable ? null : (cleanText(device.error, 300) || 'Agent tidak bisa membaca mesin absensi'),
       last_seen_at: now,
       updated_at: now,
     };
+    // Sumber yang sudah tercatat tidak ditimpa (mis. mesin ADMS yang juga dibaca agent).
     const res = existing
       ? await sbFetch(env, `/attendance_devices?id=eq.${existing.id}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ ...payload, status: 'online' }),
+        body: JSON.stringify({ ...payload, ...(existing.source ? {} : { source: 'agent' }) }),
       })
       : await sbFetch(env, '/attendance_devices', {
         method: 'POST',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ ...payload, agent_device_id: agentDeviceId, status: 'online' }),
+        body: JSON.stringify({ ...payload, agent_device_id: agentDeviceId, source: 'agent' }),
       });
     const row = res.ok ? asArray(res.data)[0] : null;
     if (!row?.id) throw new Error('Gagal simpan device');
-    return row;
+    return { ...row, reachable };
   }
 
   async function handleAgentDeviceUsers(request, env, origin) {
@@ -303,11 +320,14 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     const inserted = saved.inserted;
 
     const nowIso = new Date().toISOString();
-    await sbFetch(env, `/attendance_devices?id=eq.${device.id}`, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ last_sync_at: nowIso, status: 'online', updated_at: nowIso }),
-    });
+    // Mesin tak terbaca → jangan catat "baru sinkron" (status offline sudah ditulis upsert).
+    if (device.reachable) {
+      await sbFetch(env, `/attendance_devices?id=eq.${device.id}`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ last_sync_at: nowIso, status: 'online', last_error: null, updated_at: nowIso }),
+      });
+    }
 
     // Satu baris riwayat hanya bila ada data baru. Agent menarik ulang semua log
     // tiap 30 detik; mencatat setiap siklus menghasilkan ±2.880 baris/hari.
@@ -328,7 +348,7 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       });
     }
 
-    return ok({ ok: true, device, received: rawLogs.length, accepted: logs.length, rejected, inserted, duplicates: Math.max(0, logs.length - inserted) }, origin);
+    return ok({ ok: true, device, reachable: device.reachable, received: rawLogs.length, accepted: logs.length, rejected, inserted, duplicates: Math.max(0, logs.length - inserted) }, origin);
   }
 
   // ── RUTE PENGGUNA ────────────────────────────────────────────────────────
@@ -344,20 +364,21 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
     const leaveFilter = employeeFilter ? `&employee_id=eq.${employeeFilter}` : '';
     const adjFilter = employeeFilter ? `&employee_id=eq.${employeeFilter}` : '';
 
-    const [empRes, logRes, leaveRes, adjRes, calRes, tracked, settings, usersRes] = await Promise.all([
+    const [empRes, logRes, leaveRes, adjRes, calRes, firstTaps, settings, usersRes] = await Promise.all([
       sbFetchAll(sbFetch, env, empPath),
       sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(toExclusive))}${logFilter}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
       sbFetchAll(sbFetch, env, `/leave_requests?status=eq.approved&start_date=lte.${to}&end_date=gte.${from}${leaveFilter}&select=id,user_id,employee_id,leave_type,reason,start_date,end_date,status&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_day_adjustments?attendance_date=gte.${from}&attendance_date=lte.${to}${adjFilter}&select=*&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=gte.${from}&calendar_date=lte.${to}&select=*&order=calendar_date.asc`),
-      fetchTrackedEmployeeIds(sbFetch, env),
+      fetchFirstTaps(sbFetch, env),
       getPayrollSettings(sbFetch, env),
       sbFetchAll(sbFetch, env, '/attendance_device_users?employee_id=not.is.null&select=agent_device_id,device_user_id,name,employee_id&order=id.asc'),
     ]);
-    for (const r of [empRes, logRes, leaveRes, adjRes, calRes]) {
+    for (const r of [empRes, logRes, leaveRes, adjRes, calRes, firstTaps]) {
       if (!r.ok) throw new Error(r.error || 'Gagal memuat data absensi');
     }
     const employees = asArray(empRes.data);
+    const tracked = trackedSinceMap(firstTaps.data, employees);
     const calendar = asArray(calRes.data);
     const ledger = reportEnd
       ? buildAttendanceLedger({
@@ -472,12 +493,115 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         const { patch, error } = buildPayrollSettingsPatch(body);
         if (error) return err(error, 400, origin);
         const before = payrollSettingsResponse(await getPayrollSettings(sbFetch, env));
+        const order = clockOrderError(patch, before);
+        if (order) return err(order, 400, origin);
         const saved = await sbFetch(env, '/settings?id=eq.1', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
         if (!saved.ok) return err('Gagal menyimpan kebijakan absensi', 500, origin);
         await logHrAudit(sbFetch, env, { entity: 'payroll_settings', action: 'update', actorId: caps.selfId, before, after: patch });
         return ok(payrollSettingsResponse(await getPayrollSettings(sbFetch, env)), origin);
       }
       return err('Method tidak diizinkan', 405, origin);
+    }
+
+    // ── Import XLS ZKTeco ──────────────────────────────────────────────────
+    // Boleh untuk absensi:import (CS) — rute ini hanya MENAMBAH log mentah dari file mesin;
+    // koreksi, mapping, dan kalender tetap butuh absensi:manage_all di bawah.
+    if (sub === 'import-xls') {
+      if (!caps.import) return deny(origin, 'absensi:import');
+      if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
+      const body = await safeJson(request);
+      const logs = asArray(body.logs);
+      // Namespace device dikunci ke nama import. Dulu klien bebas memilih
+      // agent_device_id, sehingga import bisa menimpa metadata device asli dan
+      // mencampur log XLS ke namespace mesin ADMS.
+      const devId = text(body.agent_device_id) || 'zkteco-xls-import';
+      if (!XLS_DEVICE_IDS.has(devId)) return err('Namespace import tidak valid', 400, origin);
+      if (!logs.length) return ok({ ok: true, inserted: 0, duplicates: 0, total: 0, rejected: 0 }, origin);
+      if (logs.length > MAX_IMPORT_ROWS) return err(`Maksimal ${MAX_IMPORT_ROWS} baris per import`, 413, origin);
+
+      const now = Date.now();
+      let rejected = 0;
+      const clean = [];
+      for (const l of logs) {
+        const pin = text(l.device_user_id);
+        const punchTime = parseDeviceTime(l.punch_time);
+        if (!RE_PIN.test(pin) || !punchTime || !plausiblePunch(punchTime, now)) { rejected += 1; continue; }
+        clean.push({
+          pin,
+          name: cleanText(l.employee_name, 120),
+          punchTime,
+          punch: text(l.punch || '0').slice(0, 8),
+          status: text(l.status || '0').slice(0, 8),
+          verify: text(l.verify_type).slice(0, 8),
+          raw: {
+            uid: pin,
+            name: cleanText(l.raw?.name ?? l.employee_name, 120),
+            date: isIsoDate(l.raw?.date) ? l.raw.date : null,
+            time: /^\d{2}:\d{2}$/.test(String(l.raw?.time || '')) ? l.raw.time : null,
+            punch_index: Number.isInteger(l.raw?.punch_index) ? l.raw.punch_index : null,
+          },
+        });
+      }
+      if (!clean.length) return err('Tidak ada baris import yang valid', 400, origin);
+
+      // Device import: dibuat sekali, metadata tidak pernah ditimpa.
+      const devRes = await sbFetch(env, '/attendance_devices?on_conflict=agent_device_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify({
+          agent_device_id: devId, name: 'ZKTeco XLS Import', connection_type: 'lan', ip: '', port: 4370,
+          status: 'online', source: 'xls', last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        }),
+      });
+      if (!devRes.ok) return err('Gagal menyiapkan device import', 500, origin);
+      const { data: devRow } = await sbFetch(env, `/attendance_devices?agent_device_id=eq.${encodeURIComponent(devId)}&select=id&limit=1`);
+      const deviceId = asArray(devRow)[0]?.id || null;
+
+      const namesByPin = new Map();
+      for (const l of clean) if (l.name && !namesByPin.has(l.pin)) namesByPin.set(l.pin, l.name);
+      const users = await upsertDeviceUsers(sbFetch, env, {
+        deviceId,
+        agentDeviceId: devId,
+        named: [...namesByPin.entries()].map(([pin, name]) => ({ device_user_id: pin, name })),
+        pinsOnly: clean.map(l => l.pin),
+      });
+      if (!users.ok) return err(users.error, 500, origin);
+
+      const pinMap = await fetchPinMap(sbFetch, env, devId);
+      if (!pinMap) return err('Gagal memuat mapping ID mesin — import dibatalkan, coba lagi', 500, origin);
+      const logRows = clean.map(l => ({
+        device_id: deviceId,
+        agent_device_id: devId,
+        device_user_id: l.pin,
+        app_user_id: pinMap.get(l.pin)?.app_user_id || null,
+        employee_id: pinMap.get(l.pin)?.employee_id || null,
+        punch_time: l.punchTime,
+        punch: l.punch,
+        status: l.status,
+        verify_type: l.verify || null,
+        raw: l.raw,
+      }));
+
+      const saved = await insertLogs(sbFetch, env, logRows);
+      if (!saved.ok) return err(`${saved.error} (${saved.inserted} baris pertama sudah tersimpan; import ulang aman karena duplikat dilewati)`, 500, origin);
+      const inserted = saved.inserted;
+      const duplicates = Math.max(0, logRows.length - inserted);
+
+      const nowIso = new Date().toISOString();
+      await sbFetch(env, '/attendance_sync_runs', {
+        method: 'POST',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          device_id: deviceId, agent_device_id: devId, started_at: nowIso, finished_at: nowIso,
+          log_count: logRows.length, inserted_count: inserted, duplicate_count: duplicates,
+          status: rejected ? 'partial' : 'success',
+        }),
+      });
+      await logHrAudit(sbFetch, env, {
+        entity: 'attendance_import', action: 'import_xls', actorId: caps.selfId,
+        after: { total: logs.length, valid: logRows.length, inserted, duplicates, rejected },
+      });
+      return ok({ ok: true, inserted, duplicates, rejected, total: logRows.length }, origin);
     }
 
     // Semua rute di bawah = pengelolaan absensi seluruh karyawan.
@@ -506,6 +630,9 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       const before = asArray(cur)[0];
       if (!before) return err('Device tidak ditemukan', 404, origin);
       const patch = { status: body.status, updated_at: new Date().toISOString() };
+      // Perangkat lama tanpa sumber yang DISETUJUI admin = mesin ADMS (satu-satunya jalur yang
+      // butuh persetujuan). Sumber agent/xls tidak pernah diubah dari sini.
+      if (body.status === 'online' && !before.source) patch.source = 'adms';
       const name = cleanText(body.name, 120);
       if (name) patch.name = name;
       const saved = await sbFetch(env, `/attendance_devices?id=eq.${id}`, {
@@ -782,18 +909,19 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       const date = url.searchParams.get('date') || todayWib();
       if (!isIsoDate(date)) return err('Tanggal tidak valid', 400, origin);
       const today = todayWib();
-      const [empRes, logRes, leaveRes, adjRes, calRes, tracked, settings, usersRes] = await Promise.all([
+      const [empRes, logRes, leaveRes, adjRes, calRes, firstTaps, settings, usersRes] = await Promise.all([
         sbFetchAll(sbFetch, env, `/employee_profiles?select=${EMPLOYEE_SELECT}&order=nama.asc.nullslast,id.asc`),
         sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(date))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(addDays(date, 1)))}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
         sbFetchAll(sbFetch, env, `/leave_requests?status=eq.approved&start_date=lte.${date}&end_date=gte.${date}&select=id,user_id,employee_id,leave_type,reason,start_date,end_date,status&order=id.asc`),
         sbFetchAll(sbFetch, env, `/attendance_day_adjustments?attendance_date=eq.${date}&select=*&order=id.asc`),
         sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=eq.${date}&select=*&order=calendar_date.asc`),
-        fetchTrackedEmployeeIds(sbFetch, env),
+        fetchFirstTaps(sbFetch, env),
         getPayrollSettings(sbFetch, env),
         sbFetchAll(sbFetch, env, '/attendance_device_users?employee_id=not.is.null&select=agent_device_id,device_user_id,name,employee_id&order=id.asc'),
       ]);
-      for (const r of [empRes, logRes, leaveRes, adjRes, calRes]) if (!r.ok) return err(r.error || 'Gagal memuat laporan', 500, origin);
+      for (const r of [empRes, logRes, leaveRes, adjRes, calRes, firstTaps]) if (!r.ok) return err(r.error || 'Gagal memuat laporan', 500, origin);
       const calendar = asArray(calRes.data);
+      const tracked = trackedSinceMap(firstTaps.data, asArray(empRes.data));
       const ledger = buildAttendanceLedger({
         employees: empRes.data, logs: logRes.data, leaves: leaveRes.data, adjustments: adjRes.data,
         calendar, settings, from: date, to: date, today, trackedEmployeeIds: tracked,
@@ -838,6 +966,8 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
             absent_days: summary.absent_days || 0,
             late_days: summary.late_days || 0,
             late_minutes: summary.late_minutes || 0,
+            early_leave_days: summary.early_leave_days || 0,
+            early_leave_minutes: summary.early_leave_minutes || 0,
             incomplete_days: summary.incomplete_days || 0,
             leave_days: summary.leave_days || 0,
             unpaid_leave_days: summary.unpaid_leave_days || 0,
@@ -850,104 +980,6 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         workdays: data.reportEnd ? workDates(data.from, data.reportEnd, data.settings, data.calendar).length : 0,
         rows: rows.sort((a, b) => a.employee_name.localeCompare(b.employee_name)),
       }, origin);
-    }
-
-    // ── Import XLS ZKTeco ──────────────────────────────────────────────────
-    if (sub === 'import-xls') {
-      if (method !== 'POST') return err('Method tidak diizinkan', 405, origin);
-      const body = await safeJson(request);
-      const logs = asArray(body.logs);
-      // Namespace device dikunci ke nama import. Dulu klien bebas memilih
-      // agent_device_id, sehingga import bisa menimpa metadata device asli dan
-      // mencampur log XLS ke namespace mesin ADMS.
-      const devId = text(body.agent_device_id) || 'zkteco-xls-import';
-      if (!XLS_DEVICE_IDS.has(devId)) return err('Namespace import tidak valid', 400, origin);
-      if (!logs.length) return ok({ ok: true, inserted: 0, duplicates: 0, total: 0, rejected: 0 }, origin);
-      if (logs.length > MAX_IMPORT_ROWS) return err(`Maksimal ${MAX_IMPORT_ROWS} baris per import`, 413, origin);
-
-      const now = Date.now();
-      let rejected = 0;
-      const clean = [];
-      for (const l of logs) {
-        const pin = text(l.device_user_id);
-        const punchTime = parseDeviceTime(l.punch_time);
-        if (!RE_PIN.test(pin) || !punchTime || !plausiblePunch(punchTime, now)) { rejected += 1; continue; }
-        clean.push({
-          pin,
-          name: cleanText(l.employee_name, 120),
-          punchTime,
-          punch: text(l.punch || '0').slice(0, 8),
-          status: text(l.status || '0').slice(0, 8),
-          verify: text(l.verify_type).slice(0, 8),
-          raw: {
-            uid: pin,
-            name: cleanText(l.raw?.name ?? l.employee_name, 120),
-            date: isIsoDate(l.raw?.date) ? l.raw.date : null,
-            time: /^\d{2}:\d{2}$/.test(String(l.raw?.time || '')) ? l.raw.time : null,
-            punch_index: Number.isInteger(l.raw?.punch_index) ? l.raw.punch_index : null,
-          },
-        });
-      }
-      if (!clean.length) return err('Tidak ada baris import yang valid', 400, origin);
-
-      // Device import: dibuat sekali, metadata tidak pernah ditimpa.
-      const devRes = await sbFetch(env, '/attendance_devices?on_conflict=agent_device_id', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-        body: JSON.stringify({
-          agent_device_id: devId, name: 'ZKTeco XLS Import', connection_type: 'lan', ip: '', port: 4370,
-          status: 'online', last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-        }),
-      });
-      if (!devRes.ok) return err('Gagal menyiapkan device import', 500, origin);
-      const { data: devRow } = await sbFetch(env, `/attendance_devices?agent_device_id=eq.${encodeURIComponent(devId)}&select=id&limit=1`);
-      const deviceId = asArray(devRow)[0]?.id || null;
-
-      const namesByPin = new Map();
-      for (const l of clean) if (l.name && !namesByPin.has(l.pin)) namesByPin.set(l.pin, l.name);
-      const users = await upsertDeviceUsers(sbFetch, env, {
-        deviceId,
-        agentDeviceId: devId,
-        named: [...namesByPin.entries()].map(([pin, name]) => ({ device_user_id: pin, name })),
-        pinsOnly: clean.map(l => l.pin),
-      });
-      if (!users.ok) return err(users.error, 500, origin);
-
-      const pinMap = await fetchPinMap(sbFetch, env, devId);
-      if (!pinMap) return err('Gagal memuat mapping ID mesin — import dibatalkan, coba lagi', 500, origin);
-      const logRows = clean.map(l => ({
-        device_id: deviceId,
-        agent_device_id: devId,
-        device_user_id: l.pin,
-        app_user_id: pinMap.get(l.pin)?.app_user_id || null,
-        employee_id: pinMap.get(l.pin)?.employee_id || null,
-        punch_time: l.punchTime,
-        punch: l.punch,
-        status: l.status,
-        verify_type: l.verify || null,
-        raw: l.raw,
-      }));
-
-      const saved = await insertLogs(sbFetch, env, logRows);
-      if (!saved.ok) return err(`${saved.error} (${saved.inserted} baris pertama sudah tersimpan; import ulang aman karena duplikat dilewati)`, 500, origin);
-      const inserted = saved.inserted;
-      const duplicates = Math.max(0, logRows.length - inserted);
-
-      const nowIso = new Date().toISOString();
-      await sbFetch(env, '/attendance_sync_runs', {
-        method: 'POST',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({
-          device_id: deviceId, agent_device_id: devId, started_at: nowIso, finished_at: nowIso,
-          log_count: logRows.length, inserted_count: inserted, duplicate_count: duplicates,
-          status: rejected ? 'partial' : 'success',
-        }),
-      });
-      await logHrAudit(sbFetch, env, {
-        entity: 'attendance_import', action: 'import_xls', actorId: caps.selfId,
-        after: { total: logs.length, valid: logRows.length, inserted, duplicates, rejected },
-      });
-      return ok({ ok: true, inserted, duplicates, rejected, total: logRows.length }, origin);
     }
 
     return err('Not found', 404, origin);
@@ -967,7 +999,10 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
 // di query string. Karena itu:
 //   - SN baru didaftarkan sebagai 'pending' dan lognya DITOLAK (HTTP 403, mesin
 //     menyimpan datanya dan mencoba lagi) sampai admin menyetujui device di tab
-//     Device. Device yang sudah terdaftar sebelum perubahan ini tetap berjalan.
+//     Device.
+//   - Hanya perangkat ber-source 'adms' yang diterima. ID agent (didaftarkan
+//     lewat jalur bersecret) dan namespace impor XLS selalu ditolak di sini —
+//     dulu keduanya lolos karena statusnya 'online'. Source NULL ditolak.
 //   - Device 'blocked' selalu ditolak.
 //   - Tap di masa depan / terlalu lama ditolak, body dibatasi 1 MB.
 // SN tertera di bodi mesin, jadi SN yang disetujui tetap bisa dipalsukan oleh
@@ -1021,7 +1056,7 @@ export function createAdmsPushHandler({ sbFetch }) {
   const reply = (body, status = 200) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
   async function findDevice(env, sn) {
-    const { data } = await sbFetch(env, `/attendance_devices?agent_device_id=eq.${encodeURIComponent(sn)}&select=id,status&limit=1`);
+    const { data } = await sbFetch(env, `/attendance_devices?agent_device_id=eq.${encodeURIComponent(sn)}&select=id,status,source&limit=1`);
     return asArray(data)[0] || null;
   }
 
@@ -1035,7 +1070,7 @@ export function createAdmsPushHandler({ sbFetch }) {
       headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
       body: JSON.stringify({
         agent_device_id: sn, name: `ZKTeco ${sn}`, connection_type: 'wlan', ip: ip || '', port: 4370,
-        status: 'pending', last_seen_at: now, updated_at: now,
+        status: 'pending', source: 'adms', last_seen_at: now, updated_at: now,
       }),
     }).catch(() => {});
   }
@@ -1049,7 +1084,10 @@ export function createAdmsPushHandler({ sbFetch }) {
     }).catch(() => {});
   }
 
-  const approved = (device) => device && device.status !== 'pending' && device.status !== 'blocked';
+  // Hanya perangkat yang MENDAFTAR lewat ADMS lalu disetujui admin. Dulu cukup "bukan pending/
+  // blocked" — ID agent (ZKT-LOCAL-01 ada di repo) dan namespace impor XLS ikut diterima, jadi
+  // siapa pun bisa mengirim tap palsu tanpa autentikasi. Sumber NULL (data lama) ditolak.
+  const approved = (device) => device && device.source === 'adms' && device.status !== 'pending' && device.status !== 'blocked';
 
   return async function handleAdmsPush(request, env) {
     const url = new URL(request.url);
@@ -1066,6 +1104,7 @@ export function createAdmsPushHandler({ sbFetch }) {
       await registerPending(env, sn, ip);
       return reply('ERROR: device belum disetujui', 403);
     }
+    if (device.source && device.source !== 'adms') return reply('ERROR: device bukan perangkat ADMS', 403);
     if (!approved(device)) return reply('ERROR: device belum disetujui', 403);
 
     // Device polling command — tidak ada command, balas OK

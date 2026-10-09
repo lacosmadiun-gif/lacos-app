@@ -39,6 +39,7 @@ function attDay(v) {
 
 // ── IZIN (eksak, cermin worker/modules/hr-common.js) ──────────────────────
 // absensi:view        → Absensi Saya (data diri sendiri)
+// absensi:import      → impor XLS mesin saja (CS)
 // absensi:manage_all  → semua tab pengelolaan
 // absensi:edit_clock  → isi jam masuk/pulang saat koreksi
 function attPerms() {
@@ -59,6 +60,7 @@ function attCaps() {
     admin: attPerms().includes('all'),
     manage,
     editClock,
+    import: manage || attHas('absensi:import'),
     self: manage || attHas('absensi:view'),
     policyView: manage || payrollView,
     policyEdit: payrollProcess,
@@ -82,6 +84,7 @@ function applyAttendanceAccess() {
     btn.hidden = btn.dataset.tab === 'me' ? !c.self : !c.manage;
   });
   document.querySelectorAll('#page-absensi [data-att-manage]').forEach(el => { el.hidden = !c.manage; });
+  document.querySelectorAll('#page-absensi [data-att-import]').forEach(el => { el.hidden = !c.import; });
   document.querySelectorAll('#page-absensi [data-att-policy]').forEach(el => { el.hidden = !c.policyView; });
   const allowed = (c.manage ? ATT_MANAGE_TABS : []).concat(c.self ? ['me'] : []);
   if (!allowed.includes(_attTab)) {
@@ -105,6 +108,11 @@ function attSyncFilterGroups() {
 /** Status yang dikelompokkan chip "Cuti & Izin" */
 function attStatusGroup(status) {
   return ['leave', 'sick', 'permission', 'unpaid'].includes(status) ? 'leave' : status;
+}
+/** Penanda pulang cepat (jam pulang di Kebijakan) — tidak memotong gaji, menggugurkan reward */
+function attEarlyLeave(r) {
+  const n = Number(r?.early_leave_minutes) || 0;
+  return n > 0 ? `<div class="u-t11 att-num-warn">Pulang cepat ${n} mnt</div>` : '';
 }
 function attDuration(minutes) {
   const n = Number(minutes) || 0;
@@ -225,7 +233,11 @@ async function loadAttendance() {
   const body = document.getElementById('att-body');
   const summary = document.getElementById('att-summary');
   if (!caps.self) {
-    if (body) body.innerHTML = '<div class="att-loading">Akun ini belum punya izin absensi. Minta admin memberi izin "Lihat Absensi Diri Sendiri".</div>';
+    if (body) {
+      body.innerHTML = caps.import
+        ? '<div class="att-loading">Akun ini hanya untuk mengimpor file XLS dari mesin absensi — pakai tombol <b>Import XLS</b> di atas. Rekap & koreksi absensi dikelola HR.</div>'
+        : '<div class="att-loading">Akun ini belum punya izin absensi. Minta admin memberi izin "Lihat Absensi Diri Sendiri".</div>';
+    }
     return;
   }
   if (body) body.innerHTML = '<div class="att-loading"><span class="spinner att-spin"></span>Memuat data absensi...</div>';
@@ -618,7 +630,7 @@ function renderAttendanceDaily(rows) {
                   <div>
                     <div class="u-fw700 u-t13">${esc(r.employee_name || 'Karyawan')}</div>
                     ${r.tracked === false
-                  ? '<div class="u-t11 u-danger">Belum dimapping ke ID mesin</div>'
+                  ? '<div class="u-t11 u-danger">Belum ada tap mesin (belum dimapping / sebelum tap pertama)</div>'
                   : `<div class="u-t11 u-text3">User ID: ${esc(r.device_user_id)}</div>`}
                   </div>
                 </div>
@@ -641,7 +653,7 @@ function renderAttendanceDaily(rows) {
                   : '<span class="u-text3">—</span>'}
               </td>
               <td><span class="u-fw700">${attDuration(r.total_minutes)}</span></td>
-              <td>${attStatusBadge(r.status)}</td>
+              <td>${attStatusBadge(r.status)}${attEarlyLeave(r)}</td>
               <td class="tdr">
                 ${r.employee_id && (!attIsMe(r.app_user_id) || attCaps().admin)
                   ? `<button class="btn btn-sm btn-ghost" onclick="openAttendanceAdjustment('${attArg(r.employee_id)}','${attArg(r.date)}','${attArg(r.status)}')">Ubah</button>`
@@ -697,7 +709,7 @@ function renderAttendanceMe(data) {
               <td>${r.check_in ? esc(attTime(r.check_in)) : '<span class="u-text3">—</span>'}</td>
               <td>${r.check_out ? esc(attTime(r.check_out)) : '<span class="u-text3">—</span>'}</td>
               <td>${attDuration(r.total_minutes)}</td>
-              <td>${attStatusBadge(r.status)}${r.late_minutes ? `<div class="u-t11 u-text3">${Number(r.late_minutes)} menit</div>` : ''}</td>
+              <td>${attStatusBadge(r.status)}${r.late_minutes ? `<div class="u-t11 u-text3">${Number(r.late_minutes)} menit</div>` : ''}${attEarlyLeave(r)}</td>
               <td class="u-t12">${esc(r.note || (r.source === 'adjustment' ? 'Koreksi HR' : ''))}</td>
             </tr>`).join('')}
         </tbody>
@@ -769,7 +781,7 @@ function renderAttendanceMonthly(rows) {
                   <div>
                     <div class="u-fw700 u-t13">${esc(r.employee_name || 'Karyawan')}</div>
                     ${r.tracked === false
-                  ? '<div class="u-t11 u-danger">Belum dimapping ke ID mesin</div>'
+                  ? '<div class="u-t11 u-danger">Belum ada tap mesin (belum dimapping / sebelum tap pertama)</div>'
                   : `<div class="u-t11 u-text3">User ID: ${esc(r.device_user_id)}</div>`}
                   </div>
                 </div>
@@ -777,7 +789,7 @@ function renderAttendanceMonthly(rows) {
               <td><span class="att-device-pill">${esc(r.device_user_id)}</span></td>
               <td class="tdr u-fw700 u-accent">${Number(r.present_days) || 0} hari</td>
               <td class="tdr u-fw600 ${Number(r.absent_days) > 0 ? 'u-danger' : 'u-text3'}">${Number(r.absent_days) || 0} hari</td>
-              <td class="tdr u-fw600 ${late > 0 ? 'u-danger' : 'u-text3'}">${late} kali${Number(r.late_minutes) ? `<div class="u-t11">${Number(r.late_minutes)} menit</div>` : ''}</td>
+              <td class="tdr u-fw600 ${late > 0 ? 'u-danger' : 'u-text3'}">${late} kali${Number(r.late_minutes) ? `<div class="u-t11">${Number(r.late_minutes)} menit</div>` : ''}${Number(r.early_leave_days) ? `<div class="u-t11 att-num-warn">pulang cepat ${Number(r.early_leave_days)}×</div>` : ''}</td>
               <td class="tdr ${inc > 0 ? 'att-num-warn' : 'u-text3'}">${inc} hari</td>
               <td class="tdr u-fw700">${attDuration(r.total_minutes)}</td>
             </tr>`;
@@ -1155,6 +1167,9 @@ async function openAttendancePolicyModal() {
           <div><label class="lbl">Toleransi Telat (menit)</label><input class="inp u-w100" id="att-policy-grace" type="number" min="0" max="240" ${dis} value="${Number(policy.attendance_grace_minutes) || 0}"></div>
         </div>
         <div class="hr-form-grid">
+          <div><label class="lbl">Jam Pulang</label><input class="inp u-w100" id="att-policy-end" type="time" ${dis} value="${esc(policy.attendance_end_time || '')}"><div class="u-t11 u-text3">Kosong = tidak dicek. Tap pulang sebelum jam ini ditandai "pulang cepat" dan menggugurkan reward — gaji tidak dipotong.</div></div>
+        </div>
+        <div class="hr-form-grid">
           <div><label class="lbl">Hari Kerja / Minggu</label><input class="inp u-w100" id="att-policy-workdays" type="number" min="1" max="7" ${dis} value="${Number(policy.payroll_workdays_per_week) || 6}"><div class="u-t11 u-text3">Dihitung dari Senin: 5 = Senin–Jumat, 6 = Senin–Sabtu.</div></div>
           <div><label class="lbl">Potongan / Menit Telat</label><input class="inp u-w100" id="att-policy-late-rate" type="number" min="0" ${dis} value="${Number(policy.attendance_late_deduction_per_minute) || 0}"></div>
         </div>
@@ -1163,7 +1178,7 @@ async function openAttendancePolicyModal() {
           <div><label class="lbl">Minimum Hari Hadir untuk Reward</label><input class="inp u-w100" id="att-policy-min-days" type="number" min="1" max="31" ${dis} value="${Number(policy.attendance_punctual_min_days) || 1}"></div>
         </div>
         <label class="u-flex u-ac u-g8 u-mb12"><input id="att-policy-use-leave" type="checkbox" ${dis} ${policy.attendance_absence_consumes_leave !== false ? 'checked' : ''}><span>Ketidakhadiran tanpa alasan memakai kuota cuti sebelum memotong gaji</span></label>
-        <div class="hr-note u-mb12">Nominal nol berarti aturan tersebut belum aktif. Karyawan yang belum dimapping ke ID mesin tidak dianggap mangkir dan tidak otomatis mendapat reward. Hanya tap pertama sebelum ±4 jam setelah jam masuk yang dihitung sebagai tap masuk; satu tap sore tidak dihitung telat.</div>
+        <div class="hr-note u-mb12">Nominal nol berarti aturan tersebut belum aktif. Karyawan dilacak mulai tap mesin pertamanya: hari sebelumnya (atau karyawan yang belum pernah tap) tidak dianggap mangkir dan tidak otomatis mendapat reward. Hanya tap pertama sebelum ±4 jam setelah jam masuk yang dihitung sebagai tap masuk; satu tap sore tidak dihitung telat.</div>
         <div class="hr-section">Pengecualian Kalender Kerja</div>
         ${caps.manage ? `
         <div class="hr-form-grid">
@@ -1187,6 +1202,7 @@ async function saveAttendancePolicy(event) {
     const num = (id) => Number(document.getElementById(id).value);
     const res = await api('PUT', '/hr/payroll/settings', {
       attendance_start_time: document.getElementById('att-policy-start').value,
+      attendance_end_time: document.getElementById('att-policy-end').value || null,
       attendance_grace_minutes: num('att-policy-grace'),
       payroll_workdays_per_week: num('att-policy-workdays'),
       attendance_late_deduction_per_minute: num('att-policy-late-rate'),
@@ -1251,8 +1267,14 @@ function renderAttendanceDevices(devices, runs) {
     }
     return `<div class="att-dev-actions"><button class="btn btn-sm btn-ghost" onclick="setAttendanceDeviceStatus('${id}','blocked', this)">Blokir</button></div>`;
   };
+  // Sumber perangkat: hanya 'adms' yang diterima endpoint /iclock tanpa autentikasi.
+  const sourceLabel = { adms: 'ADMS (push mesin)', agent: 'Agent PC kantor', xls: 'Impor XLS' };
+  // Agent mengirim tiap ±30 detik. Lama tak terdengar = PC/agent mati, bukan mesin.
+  const STALE_MS = 10 * 60 * 1000;
   const deviceRows = devices.length ? devices.map(d => {
-    const [dot, badge, label] = statusInfo(d.status);
+    const stale = d.source === 'agent' && d.status === 'online' && d.last_seen_at
+      && Date.now() - new Date(d.last_seen_at).getTime() > STALE_MS;
+    const [dot, badge, label] = stale ? ['offline', 'att-badge-mut', 'Agent tidak terdengar'] : statusInfo(d.status);
     return `
     <tr>
       <td class="tdn">
@@ -1260,14 +1282,15 @@ function renderAttendanceDevices(devices, runs) {
           <span class="att-status-dot ${dot}"></span>
           <div>
             <div class="u-fw700">${esc(d.name)}</div>
-            <div class="u-t11 u-text3">SN / ID: ${esc(d.agent_device_id)}</div>
+            <div class="u-t11 u-text3">SN / ID: ${esc(d.agent_device_id)}${d.source ? ` · ${esc(sourceLabel[d.source] || d.source)}` : ''}</div>
+            ${d.last_error ? `<div class="u-t11 u-danger">${esc(d.last_error)}</div>` : ''}
           </div>
         </div>
       </td>
       <td><span class="badge">${esc(d.connection_type || 'TCP/IP')}</span></td>
       <td><span class="att-device-pill">${esc(d.ip || '—')}${d.port ? `:${esc(d.port)}` : ''}</span></td>
       <td><span class="badge ${badge}">${esc(label)}</span></td>
-      <td><span class="u-text2">${attDate(d.last_sync_at || d.last_seen_at)}</span></td>
+      <td><span class="u-text2">${d.last_sync_at ? attDate(d.last_sync_at) : 'Belum pernah'}</span>${d.last_seen_at ? `<div class="u-t11 u-text3">terlihat ${esc(attDate(d.last_seen_at))}</div>` : ''}</td>
       <td class="tdr">${deviceActions(d)}</td>
     </tr>`;
   }).join('') : '<tr><td colspan="6" class="att-empty-desc u-tc">Belum ada terminal device terdaftar.</td></tr>';
@@ -1293,7 +1316,7 @@ function renderAttendanceDevices(devices, runs) {
             <th>Koneksi</th>
             <th>IP Address &amp; Port</th>
             <th>Status</th>
-            <th>Aktivitas Terakhir</th>
+            <th>Sinkron Terakhir</th>
             <th class="tdr">Aksi</th>
           </tr>
         </thead>

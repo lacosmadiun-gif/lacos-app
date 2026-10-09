@@ -598,13 +598,17 @@ export function createHrHandler({ sbFetch, ok, err, respond }) {
     // ── LOANS (KASBON) ───────────────────────────────────────────────────────
     if (resource === 'loans') {
       const canManage = hr.loanManage;
-      const select = '*,app_users!user_id(id,nama),employee_profiles!employee_id(id,nama,nik,user_id)';
+      // journal_entries!je_id: tanggal pencairan = tanggal jurnal kas keluar (created_at = saat
+      // diinput, UTC — bisa beda hari dengan tanggal yang dipilih).
+      const select = '*,app_users!user_id(id,nama),employee_profiles!employee_id(id,nama,nik,user_id),journal_entries!je_id(tanggal)';
 
       if (method === 'GET' && !id) {
+        // Kasbon orang lain hanya untuk hr:loan_manage. Dulu hr:view (direktori tanpa data
+        // sensitif) ikut melihat nominal & sisa kasbon semua karyawan.
         let scope = '';
-        if (!canManage && !hr.view) {
+        if (!canManage) {
           scope = await selfScope(env, hr.selfId);
-          if (scope === null) return deny(origin, 'hr:view');
+          if (scope === null) return deny(origin, 'hr:loan_manage');
         }
         const res = await sbFetchAll(sbFetch, env, `/employee_loans?select=${select}${scope}&order=created_at.desc,id.asc`, { maxRows: 2000 });
         if (!res.ok) return err('Gagal memuat kasbon', 500, origin);

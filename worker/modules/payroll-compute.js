@@ -20,7 +20,7 @@
 
 import {
   buildAttendanceLedger, calculateAttendanceCompensation, employmentRange,
-  summarizeAttendance, workDates,
+  summarizeAttendance, trackedSince, workDates,
 } from './attendance-policy.js';
 import { prorateMonthly } from './payroll-helper.js';
 
@@ -122,7 +122,8 @@ export function computePayrollItems({
   const items = scoped.map(({ emp, range }) => {
     const name = displayName(emp);
     const notes = [];
-    const tracked = !trackedEmployeeIds || trackedEmployeeIds.has(emp.id);
+    const since = trackedSince(trackedEmployeeIds, emp.id);
+    const tracked = since !== null;
 
     // Nominal di profil adalah angka BULANAN.
     const fullBasic = cycle === 'weekly'
@@ -199,8 +200,11 @@ export function computePayrollItems({
     }
     if (lateWaived > 0) warnings.push(`${name}: potongan telat ${formatIdr(lateWaived)} dibebaskan (batas potongan ${pct}%)`);
     if (!tracked) {
-      notes.push('Belum dimapping ke mesin absensi — hari tanpa data tidak dihitung mangkir, reward tidak otomatis');
-      warnings.push(`${name}: belum dimapping ke ID mesin — hari tanpa data tidak dihitung mangkir`);
+      notes.push('Belum ada tap di mesin absensi (belum dimapping atau belum pernah tap) — hari tanpa data tidak dihitung mangkir, reward tidak otomatis');
+      warnings.push(`${name}: belum ada tap di mesin absensi — hari tanpa data tidak dihitung mangkir`);
+    } else if (since && since > range.start) {
+      notes.push(`Tap mesin pertama ${since} — hari kerja sebelumnya tidak dihitung mangkir`);
+      warnings.push(`${name}: tap mesin pertama ${since} — hari kerja sebelumnya tidak dihitung mangkir`);
     }
 
     const net = Math.max(0, wage - late - loanDeduction);

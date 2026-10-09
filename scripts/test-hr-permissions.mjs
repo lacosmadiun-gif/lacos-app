@@ -70,6 +70,15 @@ const u = (permissions, extra = {}) => ({ userId: '11111111-1111-4111-8111-11111
 
   assert.equal(hasExactPerm(u(['absensi:view']), 'absensi:manage_all'), false);
   assert.equal(hasExactPerm(u(['absensi']), 'absensi:manage_all'), true);
+
+  // absensi:import (CS): impor XLS saja — bukan kelola, bukan absensi diri
+  const importer = attendanceCaps(u(['absensi:import']));
+  assert.equal(importer.import, true);
+  assert.equal(importer.manage, false);
+  assert.equal(importer.self, false);
+  assert.equal(attendanceCaps(u(['absensi:manage_all'])).import, true, 'pengelola tetap boleh impor');
+  assert.equal(attendanceCaps(u(['absensi:view'])).import, false);
+  assert.equal(attendanceCaps(u([], { role: 'cs' })).import, false);
 }
 
 // ── Validator ────────────────────────────────────────────────────────────

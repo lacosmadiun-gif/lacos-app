@@ -481,7 +481,10 @@
             if (!hidden) return;
             const now = new Date();
             const existing = _DP[id];
-            const initSel = hidden.value || (existing ? existing.sel : null) || null;
+            // Nilai input yang baru dirender = sumber kebenaran. Dulu jatuh ke pilihan lama
+            // (`existing.sel`) saat input kosong: modal cuti/deadline order berikutnya
+            // menampilkan tanggal modal sebelumnya, padahal nilai yang terkirim kosong.
+            const initSel = hidden.value || null;
             _DP[id] = { vY: now.getFullYear(), vM: now.getMonth(), sel: null, myMode: false, myY: now.getFullYear(), ph: opts.ph || (existing ? existing.ph : 'Pilih tanggal'), onChange: opts.onChange || (existing ? existing.onChange : null), disabled: opts.disabled || false, monthOnly: opts.monthOnly || (existing ? existing.monthOnly : false), quickDays: opts.quickDays !== undefined ? opts.quickDays : (existing ? existing.quickDays : null), getBaseDate: opts.getBaseDate !== undefined ? opts.getBaseDate : (existing ? existing.getBaseDate : null) };
             if (initSel) {
               const [y,m] = initSel.split('-').map(Number);

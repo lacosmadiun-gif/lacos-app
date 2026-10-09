@@ -1,9 +1,10 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import {
-  resolvePeriod, getPayrollSettings, payrollSettingsResponse, buildPayrollSettingsPatch,
+  resolvePeriod, getPayrollSettings, payrollSettingsResponse, buildPayrollSettingsPatch, clockOrderError,
 } from './payroll-helper.js';
 import { computePayrollItems, payrollAccrualLines } from './payroll-compute.js';
+import { trackedSinceMap } from './attendance-policy.js';
 import {
   asArray, hrCaps, isUuid, isIsoDate, todayWib, wibDayStartUtc, addDays, monthBounds,
   sbFetchAll, sbRpc, sbErrorMessage, logHrAudit, findClosedPeriod, closedPeriodMessage,
@@ -94,7 +95,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       sbFetchAll(sbFetch, env, `/attendance_logs?punch_time=gte.${encodeURIComponent(wibDayStartUtc(from))}&punch_time=lt.${encodeURIComponent(wibDayStartUtc(addDays(to, 1)))}&select=id,employee_id,app_user_id,punch_time&order=punch_time.asc,id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_day_adjustments?attendance_date=gte.${from}&attendance_date=lte.${to}&select=*&order=id.asc`),
       sbFetchAll(sbFetch, env, `/attendance_calendar?calendar_date=gte.${calFrom}&calendar_date=lte.${calTo}&select=*&order=calendar_date.asc`),
-      sbFetchAll(sbFetch, env, '/attendance_device_users?employee_id=not.is.null&select=employee_id&order=id.asc'),
+      // Tap pertama per karyawan — hari sebelumnya bukan mangkir (attendance-policy trackedSince).
+      sbFetch(env, '/rpc/hr_attendance_first_tap', { method: 'POST', body: '{}' }),
       sbFetch(env, `/payrolls?period_start=lte.${to}&period_end=gte.${from}&select=id,status,pay_cycle,period_start,period_end,payroll_items(employee_id)&order=period_start.asc`),
     ]);
     for (const r of [empRes, loanRes, otRes, leaveRes, logRes, adjRes, calRes, mapRes]) {
@@ -132,7 +134,7 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
       logs: logRes.data,
       adjustments: adjRes.data,
       calendar: calRes.data,
-      trackedEmployeeIds: new Set(mapRes.data.map(m => m.employee_id).filter(Boolean)),
+      trackedEmployeeIds: trackedSinceMap(mapRes.data, empRes.data),
       overlapping: asArray(overlapRes.data).filter(p => p.id !== excludePayrollId),
       restoredQuota,
       restoredLoan,
@@ -208,6 +210,8 @@ export function createPayrollHandler({ sbFetch, ok, err, respond }) {
         const { patch, error } = buildPayrollSettingsPatch(body);
         if (error) return err(error, 400, origin);
         const before = payrollSettingsResponse(await getPayrollSettings(sbFetch, env));
+        const order = clockOrderError(patch, before);
+        if (order) return err(order, 400, origin);
         const saved = await sbFetch(env, '/settings?id=eq.1', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
         if (!saved.ok) return err('Gagal simpan parameter payroll', 500, origin);
         await logHrAudit(sbFetch, env, { entity: 'payroll_settings', action: 'update', actorId: actor, before, after: patch });

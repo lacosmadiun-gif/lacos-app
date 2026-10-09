@@ -55,6 +55,12 @@ if len(AGENT_SECRET) < 16:
     print("AGENT_SECRET belum di-set (minimal 16 karakter, sama dengan ATTENDANCE_AGENT_TOKEN di Worker).")
     sys.exit(1)
 
+# Tanpa pyzk agent tidak bisa membaca mesin sama sekali. Dulu kondisi ini diam-diam
+# menghasilkan log kosong yang dilaporkan "online" — 278 sinkron tanpa satu tap pun.
+if ZK is None:
+    print("Pustaka pyzk belum terpasang. Jalankan: pip install pyzk requests")
+    sys.exit(1)
+
 print("====================================================")
 print("🚀 LACOS ERP - Python Wi-Fi Attendance Agent Running")
 print(f"📡 IP Mesin      : {DEVICE_IP}:{DEVICE_PORT}")
@@ -107,16 +113,20 @@ def sync_logs():
     now_str = datetime.now(WIB).isoformat()
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Menghubungkan ke mesin fingerprint ({DEVICE_IP})...")
 
-    logs = []
-    if ZK is not None:
+    # None = mesin tidak terbaca (beda dengan [] = terbaca, memang belum ada log).
+    logs = None
+    error = None
+    try:
+        logs = read_records(False)
+    except Exception as e:
+        print(f"⚠️ Gagal komunikasi ZKProtocol ({DEVICE_IP}): {e}")
         try:
-            logs = read_records(False)
-        except Exception as e:
-            print(f"⚠️ Gagal komunikasi ZKProtocol ({DEVICE_IP}): {e}")
-            try:
-                logs = read_records(True)
-            except Exception as e2:
-                print(f"⚠️ Gagal komunikasi UDP ZKProtocol ({DEVICE_IP}): {e2}")
+            logs = read_records(True)
+        except Exception as e2:
+            print(f"⚠️ Gagal komunikasi UDP ZKProtocol ({DEVICE_IP}): {e2}")
+            error = f"Mesin {DEVICE_IP}:{DEVICE_PORT} tidak terjangkau: {e2}"
+    reachable = logs is not None
+    logs = logs or []
 
     # Sinkronisasi inkremental: hanya log sejak log terakhir yang sudah terkirim.
     state = load_state()
@@ -138,7 +148,10 @@ def sync_logs():
             "connection_type": "wlan",
             "ip": DEVICE_IP,
             "port": DEVICE_PORT,
-            "status": "online"
+            # 'offline' = agent jalan tapi mesin tidak terbaca — ERP menampilkannya
+            # di tab Device, bukan "online, baru sinkron".
+            "status": "online" if reachable else "offline",
+            "error": None if reachable else error[:300],
         },
         "sync_started_at": now_str,
         "sync_finished_at": datetime.now(WIB).isoformat(),
@@ -154,10 +167,13 @@ def sync_logs():
         res = requests.post(f"{SERVER_URL}/attendance/agent/sync-logs", json=payload, headers=headers, timeout=30)
         if res.status_code == 200:
             data = res.json()
+            if not reachable:
+                print("📴 Mesin tidak terbaca — status OFFLINE dilaporkan ke ERP.")
+                return
             if newest:
                 state['lastPunchTime'] = newest
                 save_state(state)
-            print(f"🎉 Sync Berhasil! {len(fresh)} log dikirim, {data.get('inserted', 0)} log baru tersimpan di ERP.")
+            print(f"🎉 Sync Berhasil! {len(logs)} log di mesin, {len(fresh)} dikirim, {data.get('inserted', 0)} log baru tersimpan di ERP.")
         else:
             print(f"❌ Response Error ({res.status_code}): {res.text}")
     except Exception as err:

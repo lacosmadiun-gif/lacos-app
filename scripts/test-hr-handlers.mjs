@@ -559,6 +559,19 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
   assert.equal(patch?.remaining_amount, 0);
 }
 
+{
+  // Daftar kasbon: hr:view saja = kasbon sendiri; hr:loan_manage = semua (CLAUDE.md)
+  const HR_VIEWER = { userId: uid(10), permissions: ['hr:view'] };
+  const db = fakeDb([['GET', `/employee_profiles?user_id=eq.${HR_VIEWER.userId}`, { data: [{ id: EMP_2 }] }]]);
+  const { handleHr } = createHrHandler(deps(db.sbFetch));
+  assert.equal((await handleHr(req('GET'), ENV, ORIGIN, 'loans', HR_VIEWER)).status, 200);
+  assert.equal((await handleHr(req('GET'), ENV, ORIGIN, 'loans', LOAN_MGR)).status, 200);
+  const [mine, all] = db.find('GET', '/employee_loans?').map(c => c.path);
+  assert.match(mine, new RegExp(`or=\\(employee_id\\.eq\\.${EMP_2},user_id\\.eq\\.${HR_VIEWER.userId}\\)`));
+  assert.doesNotMatch(all, /or=\(/);
+  assert.match(all, /journal_entries!je_id\(tanggal\)/, 'tanggal pencairan dari jurnal');
+}
+
 // ── Absensi: agent & izin ────────────────────────────────────────────────
 
 {
@@ -627,6 +640,103 @@ const loanEmployee = (owner) => ({ id: EMP, user_id: owner, nama: 'Penerima', jo
   assert.equal(db.find('POST', '/attendance_day_adjustments').length + db.find('PATCH', '/attendance_day_adjustments').length, 0);
 }
 
+{
+  // Agent tidak bisa membaca mesin → status offline + alasan, BUKAN "online, baru sinkron"
+  const secret = 's'.repeat(32);
+  const db = fakeDb([
+    ['GET', '/attendance_devices?agent_device_id=eq.ZK002', { data: [{ id: uid(860), agent_device_id: 'ZK002', status: 'online', source: 'agent' }] }],
+    ['PATCH', `/attendance_devices?id=eq.${uid(860)}`, ({ body }) => ({ data: [{ id: uid(860), agent_device_id: 'ZK002', ...body }] })],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const res = await handleAttendance(
+    req('POST', { device: { agent_device_id: 'ZK002', ip: '192.168.1.10', status: 'offline', error: 'timed out' }, logs: [] }, { headers: { Authorization: `Bearer ${secret}` } }),
+    { ATTENDANCE_AGENT_TOKEN: secret }, ORIGIN, 'agent/sync', null,
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.data.reachable, false);
+  const patches = db.find('PATCH', '/attendance_devices');
+  assert.equal(patches.length, 1, 'tidak ada PATCH last_sync_at');
+  assert.equal(patches[0].body.status, 'offline');
+  assert.equal(patches[0].body.last_error, 'timed out');
+  assert.equal('source' in patches[0].body, false, 'sumber yang sudah ada tidak ditimpa');
+  assert.equal(db.find('POST', '/attendance_sync_runs').length, 0);
+}
+
+{
+  // Agent baru → sumber 'agent'; terbaca → last_sync_at + status online + last_error dihapus
+  const secret = 's'.repeat(32);
+  const db = fakeDb([
+    ['POST', '/attendance_devices', ({ body }) => ({ data: [{ id: uid(861), ...body }] })],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const res = await handleAttendance(
+    req('POST', { device: { agent_device_id: 'ZK003', ip: '192.168.1.11', status: 'online' }, logs: [] }, { headers: { Authorization: `Bearer ${secret}` } }),
+    { ATTENDANCE_AGENT_TOKEN: secret }, ORIGIN, 'agent/sync', null,
+  );
+  assert.equal(res.status, 200);
+  const created = db.find('POST', '/attendance_devices')[0].body;
+  assert.equal(created.source, 'agent');
+  assert.equal(created.status, 'online');
+  const sync = db.find('PATCH', `/attendance_devices?id=eq.${uid(861)}`)[0]?.body;
+  assert.ok(sync?.last_sync_at);
+  assert.equal(sync.last_error, null);
+  // Namespace impor XLS tidak bisa dipakai agent
+  const xls = await handleAttendance(
+    req('POST', { device: { agent_device_id: 'zkteco-xls-import', ip: '1.1.1.1' }, logs: [] }, { headers: { Authorization: `Bearer ${secret}` } }),
+    { ATTENDANCE_AGENT_TOKEN: secret }, ORIGIN, 'agent/sync', null,
+  );
+  assert.equal(xls.status, 400);
+}
+
+{
+  // absensi:import (CS): impor XLS boleh, pengelolaan lain tidak
+  const IMPORTER = { userId: uid(9), permissions: ['absensi:import'] };
+  const db = fakeDb();
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const call = (method, sub, body) => handleAttendance(req(method, body, { path: `/attendance/${sub}` }), ENV, ORIGIN, sub, IMPORTER);
+  const imp = await call('POST', 'import-xls', { agent_device_id: 'zkteco-xls-import', logs: [] });
+  assert.equal(imp.status, 200, imp.message);
+  for (const [m, sub] of [['GET', 'devices'], ['GET', 'mapping'], ['GET', 'logs'], ['PUT', 'adjustments'], ['PUT', 'calendar'], ['GET', 'me']]) {
+    assert.equal((await call(m, sub, {})).status, 403, `${m} ${sub}`);
+  }
+}
+
+{
+  // Setujui perangkat lama tanpa sumber → jadi ADMS; perangkat agent tidak diubah sumbernya
+  const db = fakeDb([
+    ['GET', `/attendance_devices?id=eq.${uid(870)}`, { data: [{ id: uid(870), status: 'online', source: null, name: 'Lama' }] }],
+    ['GET', `/attendance_devices?id=eq.${uid(871)}`, { data: [{ id: uid(871), status: 'blocked', source: 'agent', name: 'Agent' }] }],
+  ]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const approve = (id) => handleAttendance(req('PATCH', { status: 'online' }, { path: `/attendance/devices/${id}` }), ENV, ORIGIN, `devices/${id}`, ATT_MGR);
+  assert.equal((await approve(uid(870))).status, 200);
+  assert.equal((await approve(uid(871))).status, 200);
+  const [legacy, agent] = db.find('PATCH', '/attendance_devices').map(c => c.body);
+  assert.equal(legacy.source, 'adms');
+  assert.equal('source' in agent, false);
+}
+
+{
+  // Jam pulang harus setelah jam masuk (yang dikirim atau yang tersimpan)
+  const db = fakeDb([['GET', '/settings?id=eq.1', { data: [{ ...SETTINGS_ROW, attendance_start_time: '08:00:00' }] }]]);
+  const handleAttendance = createAttendanceHandler(deps(db.sbFetch));
+  const put = (body) => handleAttendance(req('PUT', body, { path: '/attendance/policy' }), ENV, ORIGIN, 'policy', PAYROLL_MGR);
+  assert.equal((await put({ attendance_end_time: '07:30' })).status, 400);
+  assert.equal((await put({ attendance_start_time: '09:00', attendance_end_time: '08:30' })).status, 400);
+  assert.equal((await put({ attendance_end_time: '25:00' })).status, 400);
+  assert.equal(db.find('PATCH', '/settings').length, 0);
+  assert.equal((await put({ attendance_end_time: '17:00' })).status, 200);
+  assert.deepEqual(db.find('PATCH', '/settings')[0].body, { attendance_end_time: '17:00' });
+  assert.equal((await put({ attendance_end_time: '' })).status, 200);
+  assert.deepEqual(db.find('PATCH', '/settings')[1].body, { attendance_end_time: null }, 'kosong = aturan mati');
+  // Jalur yang dipakai form kebijakan di UI (PUT /hr/payroll/settings) memakai aturan yang sama
+  const { handlePayroll } = createPayrollHandler(deps(db.sbFetch));
+  const viaPayroll = await handlePayroll(req('PUT', { attendance_end_time: '07:00' }), ENV, ORIGIN, 'settings', PAYROLL_MGR);
+  assert.equal(viaPayroll.status, 400);
+  assert.match(viaPayroll.message, /Jam pulang/);
+  assert.equal(db.find('PATCH', '/settings').length, 2);
+}
+
 // ── ADMS (push mesin) ────────────────────────────────────────────────────
 
 const adms = (sbFetch) => createAdmsPushHandler({ sbFetch });
@@ -641,6 +751,26 @@ const admsReq = (query, { method = 'GET', body, path = '/iclock/cdata' } = {}) =
   const reg = db.find('POST', '/attendance_devices')[0]?.body;
   assert.equal(reg?.agent_device_id, 'NEWSN01');
   assert.equal(reg?.status, 'pending');
+  assert.equal(reg?.source, 'adms');
+}
+
+{
+  // Tap palsu lewat ADMS memakai ID agent / namespace impor XLS / perangkat lama tanpa sumber:
+  // statusnya 'online', tapi bukan perangkat ADMS → ditolak, tidak ada log (audit 9 Okt 2026)
+  const local = new Date(Date.now() - 3600000 + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  const db = fakeDb([
+    ['GET', '/attendance_devices?agent_device_id=eq.ZKT-LOCAL-01', { data: [{ id: uid(850), status: 'online', source: 'agent' }] }],
+    ['GET', '/attendance_devices?agent_device_id=eq.zkteco-xls-import', { data: [{ id: uid(851), status: 'online', source: 'xls' }] }],
+    ['GET', '/attendance_devices?agent_device_id=eq.LAMA001', { data: [{ id: uid(852), status: 'online', source: null }] }],
+  ]);
+  const handle = adms(db.sbFetch);
+  for (const sn of ['ZKT-LOCAL-01', 'zkteco-xls-import', 'LAMA001']) {
+    const res = await handle(admsReq(`SN=${sn}&table=ATTLOG`, { method: 'POST', body: `7\t1\t${local}\t0\t0\n` }), ENV);
+    assert.equal(res.status, 403, sn);
+  }
+  assert.equal(db.find('POST', '/attendance_logs').length, 0);
+  assert.equal(db.find('POST', '/attendance_devices').length, 0, 'perangkat yang sudah ada tidak didaftarkan ulang');
+  assert.equal(db.find('PATCH', '/attendance_devices').length, 0);
 }
 
 {
@@ -670,7 +800,7 @@ const admsReq = (query, { method = 'GET', body, path = '/iclock/cdata' } = {}) =
   const wibStamp = (ms) => new Date(ms + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
   const local = wibStamp(Date.now() - 3600000);
   const db = fakeDb([
-    ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online' }] }],
+    ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online', source: 'adms' }] }],
     ['GET', '/attendance_device_users?agent_device_id=eq.OK00001', { data: [{ device_user_id: '7', employee_id: EMP, app_user_id: null }] }],
     ['POST', '/attendance_logs', ({ body }) => ({ data: body.map((_, i) => ({ id: uid(840 + i) })) })],
   ]);
@@ -687,7 +817,7 @@ const admsReq = (query, { method = 'GET', body, path = '/iclock/cdata' } = {}) =
   // Gagal simpan → error supaya mesin mengirim ulang (dulu dibalas "OK: 0")
   const wibStamp = new Date(Date.now() - 3600000 + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
   const db = fakeDb([
-    ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online' }] }],
+    ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online', source: 'adms' }] }],
     ['POST', '/attendance_logs', fail()],
   ]);
   const res = await adms(db.sbFetch)(admsReq('SN=OK00001&table=ATTLOG', { method: 'POST', body: `7\t1\t${wibStamp}\t0\t0\n` }), ENV);
@@ -751,7 +881,7 @@ const admsReq = (query, { method = 'GET', body, path = '/iclock/cdata' } = {}) =
   // ADMS: mapping PIN gagal dibaca → mesin diminta kirim ulang, log tidak disimpan tanpa karyawan
   const local = new Date(Date.now() - 3600000 + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
   const db = fakeDb([
-    ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online' }] }],
+    ['GET', '/attendance_devices?agent_device_id=eq.OK00001', { data: [{ id: uid(830), status: 'online', source: 'adms' }] }],
     ['GET', '/attendance_device_users?agent_device_id=eq.OK00001', fail()],
   ]);
   const res = await adms(db.sbFetch)(admsReq('SN=OK00001&table=ATTLOG', { method: 'POST', body: `7\t1\t${local}\t0\t0\n` }), ENV);
