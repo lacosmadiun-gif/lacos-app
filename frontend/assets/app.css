@@ -1817,6 +1817,7 @@
     .kcard-flag.done { color:var(--success-bright);border-color:rgba(52,211,153,.28);background:rgba(52,211,153,.1); }
     .kcard-qbtn {font-family:var(--font);border:1px solid rgba(255,255,255,.16);border-radius:var(--r-sm);padding:5px 10px;font-size:var(--fs-10);font-weight:800;cursor:pointer;white-space:nowrap;transition:all var(--dur-120);flex-shrink:0;background:var(--accent);color:#fff;/* box-shadow:0 8px 18px rgba(232,41,58,.22); */}
     .kcard-qbtn:hover { background:var(--accent2);transform:translateY(-1px);box-shadow:0 10px 22px rgba(232,41,58,.28); }
+    .kcard-qbtn:disabled { opacity:.6;cursor:default;transform:none;box-shadow:none; }
     .kcard-dl {margin-top:var(--space-10);padding-top:10px;border-top:1px solid var(--border);}
     .kcard-dl-row { display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--space-5); }
     .kcard-dl-label { font-size:var(--fs-10);font-weight:700;text-transform:uppercase;letter-spacing:.5px; }

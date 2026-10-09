@@ -155,6 +155,15 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
       if (sub === 'payments') return json(db.payments.filter(x => x.order_id === oid));
       return json([]);
     }
+    // Ganti status order: dibuat lambat seperti koneksi HP yang tersendat, supaya uji klik ganda
+    // benar-benar menekan tombol saat request pertama masih berjalan.
+    if (m === 'PUT' && /^\/orders\/[^/]+$/.test(p)) {
+      await new Promise(r => setTimeout(r, 600));
+      const o = db.orders.find(x => x.id === p.split('/')[2]);
+      let patch = {}; try { patch = JSON.parse(req.postData() || '{}'); } catch { }
+      if (o) Object.assign(o, patch);
+      return json(o || {}, o ? 200 : 404);
+    }
     if (p === '/customers') return json(db.customers);
     // ── notifikasi (bell) ──
     if (p === '/notifications' && m === 'GET') return notifs?.fail ? json({ error: 'Gagal ambil notifikasi' }, 500) : json(notifs ? notifs.rows : []);

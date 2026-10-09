@@ -416,10 +416,43 @@ export function createOrdersCoreHandler({
         return [...needs.values()];
       }
 
+      // 1.45 Klaim transisi status secara atomik — SEBELUM efek samping apa pun.
+      // Tap/klik ganda pada tombol status (koneksi lambat, tombol belum terkunci) pernah
+      // mengirim 2–3 PUT yang tiba bersamaan: semuanya membaca status lama yang sama, lolos
+      // validasi, lalu masing-masing menulis riwayat, notifikasi, push, dan memotong stok
+      // (INV-20260827-002, 12 Sep 2026: mutasi stok tercatat dua kali). PATCH bersyarat
+      // `status=eq.<lama>` hanya berhasil untuk satu request; sisanya berhenti di sini.
+      let statusClaimed = false;
+      if (newStatus && oldStatus && oldStatus !== newStatus) {
+        const claim = await sbFetch(env, `/orders?id=eq.${id}&status=eq.${encodeURIComponent(oldStatus)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: newStatus, updated_at: new Date().toISOString() }),
+        });
+        if (!claim.ok) return err('Gagal update order', 500, origin);
+        if (!Array.isArray(claim.data) || !claim.data.length) {
+          const { data: curD } = await sbFetch(env, `/orders?id=eq.${id}`);
+          const cur = Array.isArray(curD) ? curD[0] : null;
+          // Request kembar dari klik yang sama: tujuan sudah tercapai → idempoten, tanpa efek samping.
+          if (cur?.status === newStatus) return ok({ ...cur, duplicate: true }, origin);
+          return err(`Status order sudah berubah menjadi ${cur?.status || 'tidak diketahui'}. Muat ulang lalu coba lagi.`, 409, origin);
+        }
+        statusClaimed = true;
+      }
+      // Gagal sesudah klaim → kembalikan status, hanya kalau masih status hasil klaim ini.
+      const revertStatusClaim = async () => {
+        if (!statusClaimed) return;
+        await sbFetch(env, `/orders?id=eq.${id}&status=eq.${encodeURIComponent(newStatus)}`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ status: oldStatus }),
+        }).catch(() => null);
+      };
+      const revertOnThrow = async (e) => { await revertStatusClaim(); throw e; };
+
       const willDeductStock =
         (newStatus === 'production_done' && oldStatus && oldStatus !== 'production_done') ||
         (newStatus === 'done' && oldStatus !== 'done' && (oldOrderType === 'direct' || body.order_type === 'direct'));
-      const stockNeeds = willDeductStock ? await collectOrderStockNeeds(id) : [];
+      const stockNeeds = willDeductStock ? await collectOrderStockNeeds(id).catch(revertOnThrow) : [];
 
       // 1.5 Deduct stock SEBELUM patch status agar rollback bisa dilakukan jika gagal
       // Stok boleh minus — dicatat sebagai hutang material yang perlu diselesaikan
@@ -486,20 +519,24 @@ export function createOrdersCoreHandler({
             applied.push({ matId, stokLama, mutasiId: mutasi?.id || null });
           }
         }
-        await deductStockNeedsGuarded(stockNeeds, oldNomorOrder || id);
+        await deductStockNeedsGuarded(stockNeeds, oldNomorOrder || id).catch(revertOnThrow);
         if (deductErrors.length > 0) {
+          await revertStatusClaim();
           return err(`Gagal memotong stok material: ${deductErrors.join('; ')}`, 500, origin);
         }
       }
 
       body.updated_at = new Date().toISOString();
-      let patchRes = await sbFetch(env, `/orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+      let patchRes = await sbFetch(env, `/orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(body) }).catch(revertOnThrow);
       if (!patchRes.ok && newStatus === 'revision_requested' && 'revision_count' in body) {
         const retryBody = { ...body };
         delete retryBody.revision_count;
         patchRes = await sbFetch(env, `/orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(retryBody) });
       }
-      if (!patchRes.ok) return err('Gagal update order', 500, origin);
+      if (!patchRes.ok) {
+        await revertStatusClaim();
+        return err('Gagal update order', 500, origin);
+      }
       const updated = Array.isArray(patchRes.data) ? patchRes.data[0] : patchRes.data;
 
       // Nomor WA yang diketik di order ikut mengisi master pelanggan yang masih kosong
