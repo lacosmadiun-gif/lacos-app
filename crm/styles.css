@@ -513,6 +513,30 @@ body.wa-fullscreen{overflow:hidden}
 .wa-found-snippet .wa-pill{vertical-align:1px}
 .wa-msg.wa-hit .wa-bubble,.wa-note.wa-hit{animation:wa-hit 2.4s ease-out}
 @keyframes wa-hit{0%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
+/* Asisten AI: dialog tugas, hasil, item ekstraksi */
+.ai-panel{display:grid;gap:var(--space-10)}
+.ai-panel textarea{min-height:140px}
+.ai-count{justify-self:end;margin-top:calc(var(--space-6) * -1)}
+.ai-tasks{display:flex;flex-wrap:wrap;gap:var(--space-8)}
+.ai-tasks .btn.active{border-color:var(--accent);color:var(--text)}
+.ai-result:empty{display:none}
+.ai-wait{padding:var(--space-10) 0}
+.ai-out{display:grid;gap:var(--space-8);padding:var(--space-12);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card2)}
+.ai-out h4{font-size:var(--fs-12);color:var(--text3);margin-top:var(--space-4)}
+.ai-meta{display:flex;flex-wrap:wrap;gap:var(--space-6)}
+.ai-summary{font-size:var(--fs-13);line-height:1.55;overflow-wrap:anywhere}
+.ai-list{margin:0;padding-left:var(--space-18);display:grid;gap:var(--space-4);font-size:var(--fs-12-5);line-height:1.5;overflow-wrap:anywhere}
+.ai-draft{width:100%;min-height:120px;font:inherit;line-height:1.5}
+.ai-items{display:grid;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card)}
+.ai-item{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--space-4) var(--space-12);padding:var(--space-10) var(--space-12);border-bottom:1px solid var(--border)}
+.ai-item:last-child{border-bottom:0}
+.ai-item-main{display:grid;gap:var(--space-2);min-width:0;flex:1 1 220px}
+.ai-item-main strong{font-size:var(--fs-12-5);overflow-wrap:anywhere}
+.ai-item-main small{font-size:var(--fs-11);color:var(--text2);overflow-wrap:anywhere}
+.ai-item-price{font-size:var(--fs-12);color:var(--text2);white-space:nowrap}
+.ai-total{font-weight:700;font-size:var(--fs-13)}
+.ai-actions{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:var(--space-4)}
+.ai-foot{font-size:var(--fs-11)}
 .wa-files{display:grid;gap:var(--space-4)}
 .wa-file{display:flex;align-items:center;gap:var(--space-8);padding:var(--space-6) var(--space-8);border-radius:var(--r-sm);text-decoration:none;color:var(--text);font-size:var(--fs-12-5)}
 .wa-file:hover{background:var(--card2)}

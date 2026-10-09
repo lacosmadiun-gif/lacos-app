@@ -14,6 +14,8 @@ export const POLICY_DEFAULTS = Object.freeze({
   workdays_per_week: 6,     // Senin–Sabtu
   auto_assign: true,
   sla_since: null,          // pesan sebelum ini tidak dihitung SLA-nya
+  ai_enabled: false,        // asisten AI (Claude) — admin menyalakan di Pengaturan Inbox
+  ai_daily_limit: 100,      // panggilan model per hari WIB, seluruh organisasi
 });
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAY_MS = 864e5;
@@ -35,6 +37,8 @@ export function crmPolicy(raw = {}) {
     workdays_per_week: int(p.workdays_per_week, 1, 7, POLICY_DEFAULTS.workdays_per_week),
     auto_assign: typeof p.auto_assign === 'boolean' ? p.auto_assign : POLICY_DEFAULTS.auto_assign,
     sla_since: typeof p.sla_since === 'string' && Number.isFinite(Date.parse(p.sla_since)) ? p.sla_since : null,
+    ai_enabled: p.ai_enabled === true,
+    ai_daily_limit: int(p.ai_daily_limit, 1, 1000, POLICY_DEFAULTS.ai_daily_limit),
   };
 }
 
@@ -53,9 +57,15 @@ export function policyPatch(body = {}) {
     if (!HHMM.test(body[k])) return { error: `${k} harus berformat JJ:MM` };
     out[k] = body[k];
   }
-  if (body.auto_assign !== undefined) {
-    if (typeof body.auto_assign !== 'boolean') return { error: 'auto_assign harus true/false' };
-    out.auto_assign = body.auto_assign;
+  for (const k of ['auto_assign', 'ai_enabled']) {
+    if (body[k] === undefined) continue;
+    if (typeof body[k] !== 'boolean') return { error: `${k} harus true/false` };
+    out[k] = body[k];
+  }
+  if (body.ai_daily_limit !== undefined) {
+    const n = Number(body.ai_daily_limit);
+    if (!Number.isInteger(n) || n < 1 || n > 1000) return { error: 'ai_daily_limit harus bilangan bulat 1–1000' };
+    out.ai_daily_limit = n;
   }
   return { out };
 }

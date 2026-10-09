@@ -301,3 +301,49 @@ test('Inbox search: prefix AND match over messages + notes, marked snippets, spe
     await db.close();
   }
 });
+
+test('AI runs: append-only for the Worker, constrained values, idempotent re-run',async()=>{
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth; -- seperti Supabase
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE TABLE public.customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, telepon text, email text, created_at timestamptz DEFAULT now());
+      CREATE TABLE public.leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, whatsapp text NOT NULL, brief text, status text DEFAULT 'new', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      CREATE TABLE public.orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nomor_order text UNIQUE NOT NULL, customer_id uuid, customer_nama text, status text, order_type text, catatan text);
+      CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
+      CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
+      -- Supabase memberi service_role semua hak pada tabel baru; migrasi harus mencabutnya.
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+      GRANT USAGE ON SCHEMA public TO service_role;
+    `);
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261007021037_crm_core.sql', import.meta.url), 'utf8'));
+    const ai = await readFile(new URL('../../supabase/migrations/20261009091022_crm_inbox_ai.sql', import.meta.url), 'utf8');
+    await db.exec(ai);
+    await db.exec(ai);
+
+    const user='11111111-1111-4111-8111-111111111111', hash='a'.repeat(64);
+    await db.query("INSERT INTO public.app_users(id,role,active) VALUES ($1,'cs',true)",[user]);
+    const conv=(await db.query("INSERT INTO public.crm_conversations(phone_norm) VALUES ('6281800000001') RETURNING id")).rows[0].id;
+
+    await db.exec('SET ROLE service_role');
+    const row=(await db.query(`INSERT INTO public.crm_ai_runs(user_id,conversation_id,task,source,input_hash,status,result,model,input_tokens,output_tokens,cost_usd)
+      VALUES ($1,$2,'ringkas','conversation',$3,'ok','{"ringkasan":"x"}','claude-opus-5-5',1200,300,0.0108) RETURNING id,fallback,cache_read_tokens`,[user,conv,hash])).rows[0];
+    assert.equal(row.fallback,false); assert.equal(row.cache_read_tokens,0);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM public.crm_ai_runs')).rows[0].n,1,'Worker can read its runs (cache + limits)');
+    await assert.rejects(db.query("UPDATE public.crm_ai_runs SET cost_usd=0"),/permission denied/,'cost/audit rows cannot be rewritten');
+    await assert.rejects(db.query('DELETE FROM public.crm_ai_runs'),/permission denied/);
+    await db.exec('RESET ROLE');
+
+    await assert.rejects(db.query(`INSERT INTO public.crm_ai_runs(user_id,task,source,input_hash,status,model) VALUES ($1,'puisi','paste',$2,'ok','m')`,[user,hash]),/check/i);
+    await assert.rejects(db.query(`INSERT INTO public.crm_ai_runs(user_id,task,source,input_hash,status,model) VALUES ($1,'balas','paste','pendek','ok','m')`,[user]),/check/i);
+    await db.query(`INSERT INTO public.crm_ai_runs(user_id,task,source,input_hash,status,model) VALUES ($1,'ekstrak','paste',$2,'refusal','m')`,[user,hash]);
+    await db.query('DELETE FROM public.crm_conversations WHERE id=$1',[conv]);
+    assert.equal((await db.query("SELECT count(*)::int AS n FROM public.crm_ai_runs WHERE conversation_id IS NULL")).rows[0].n,2,'deleting a chat keeps its cost rows');
+
+    const access=await db.query("SELECT has_table_privilege('anon','public.crm_ai_runs','SELECT') AS a, has_table_privilege('authenticated','public.crm_ai_runs','INSERT') AS b");
+    assert.deepEqual(access.rows[0],{a:false,b:false});
+  } finally {
+    await db.close();
+  }
+});

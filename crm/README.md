@@ -143,6 +143,36 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
   terbaru; yang lebih lama dimuat lewat kursor `before` (sama dengan "Muat pesan lebih lama"),
   paling banyak 10 halaman.
 
+### Asisten AI (`features.ai`)
+
+Tiga tugas, dari chat (ikon bintang di kepala chat) atau dari **percakapan yang ditempel** (ikon yang sama
+di kepala daftar chat — berguna selama WhatsApp belum tersambung):
+
+| Tugas | Hasil | Aksi (selalu diklik CS) |
+|---|---|---|
+| Ringkas | ringkasan, kebutuhan, langkah berikut | Simpan sebagai catatan internal |
+| Draf balasan | draf (boleh disunting) + hal yang harus dicek | Salin. "Masukkan ke balasan" hanya kalau WA tersambung |
+| Ekstrak pesanan | judul, tenggat, lokasi, item | Buat peluang → draft order ERP berisi item tersebut |
+
+- **Model:** Claude Opus 5.5 (`claude-opus-5-5`), effort `low`, keluaran JSON terstruktur, refusal fallback
+  sisi server (`fallbacks: "default"`). Kode: `worker/modules/crm/ai.js` (SDK `@anthropic-ai/sdk`, dipin)
+  dan `ai-tasks.js` (prompt, skema, transkrip, pemetaan — tanpa SDK).
+- **Privasi:** isi chat yang diproses dikirim **hanya ke Anthropic** (bukan Groq yang dipakai AI artikel
+  CMS). Draf balasan tidak membaca catatan internal. Transkrip dibingkai sebagai data; perintah di dalamnya
+  diabaikan. Hasil hanya ditampilkan lewat `textContent`.
+- **Harga** item hasil ekstraksi selalu `harga_jual` katalog ERP saat itu. Model hanya melihat katalog
+  bernomor tanpa harga dan memilih nomor; nomor tak dikenal → item kustom berharga 0.
+- **Biaya & batas:** tiap panggilan dicatat di `crm_ai_runs` (append-only: token, `cost_usd`, model yang
+  menjawab, penolakan). Input yang sama (chat + referensi + tanggal) dijawab dari cache tanpa biaya. Batas
+  30 panggilan/jam/orang dan `ai_daily_limit` per hari WIB untuk seluruh tim (bawaan 100). Pemakaian hari
+  ini/bulan ini tampil di Pengaturan Inbox.
+- **Menyalakan:** pasang secret Worker `CRM_ANTHROPIC_API_KEY` (cadangan: `ANTHROPIC_API_KEY`), lalu admin
+  menyalakan "Asisten AI" di Pengaturan Inbox (`crm_policy.ai_enabled`, bawaan mati). Tanpa kunci, tabel,
+  atau saklar → `features.ai` false dan semua tombol AI tersembunyi.
+- `POST /crm/ai {task, conversation_id} | {task, text}` (`crm:inbox_manage`). Teks tempel 20–20.000
+  karakter (lebih panjang ditolak, tidak dipotong diam-diam); chat panjang memakai 200 item terbaru
+  sampai 20.000 karakter (`truncated:true`).
+
 ## Fitur yang bergantung pada ERP
 
 - **Penawaran** adalah draft order ERP (dibuat lewat handler order ERP) dan SPH-nya dibuat di ERP. CRM tidak menyimpan dokumen penawaran sendiri; tautan "Buka order & SPH di ERP" memakai `?order=<id>#penjualan`.
@@ -155,7 +185,7 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
 
 ## Migrasi CRM
 
-`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, `20261008174245_crm_inbox_triase` (2026-10-08), `20261009000018_crm_inbox_kolaborasi`, dan `20261009001932_crm_inbox_cari` (2026-10-09) diterapkan ke produksi (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
+`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, `20261008174245_crm_inbox_triase` (2026-10-08), `20261009000018_crm_inbox_kolaborasi`, `20261009001932_crm_inbox_cari`, dan `20261009091022_crm_inbox_ai` (2026-10-09) diterapkan ke produksi (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
 
 ## Rilis
 

@@ -7,6 +7,8 @@ import { normalizeWhatsapp } from '../whatsapp-phone.js';
 import { crmPolicy, policyPatch, slaFor, calendarRange, workMinutesBetween, triageState } from './sla.js';
 import { canInbox, waitingSince } from './inbound.js';
 import { sendPushToMany } from '../web-push.js';
+import { AI_TASKS, AI_PROMPT_VERSION, AI_MAX_CHARS, AI_MIN_PASTE, AI_USER_HOURLY, chatTranscript, userMessage, catalogReference,
+  quickReplyReference, inputHash, shapeResult, wibDayStart, wibMonthStart } from './ai-tasks.js';
 export function normalizeCrmPhone(raw) {
   return normalizeWhatsapp(raw);
 }
@@ -77,7 +79,9 @@ export function threadPage(messages, notes, size = THREAD_PAGE) {
 
 class CrmConflict extends Error {}
 
-export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany }) {
+// ai: klien Claude dari ai.js (createCrmAi), diinjeksi seperti erp — tes handler
+// memakai AI palsu dan tidak memuat SDK. null = asisten AI tidak tersedia.
+export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany, ai = null }) {
   const can = (user, permission) => Array.isArray(user?.permissions) &&
     (user.permissions.includes('all') || user.permissions.includes(permission));
   const api = async (env, path, options) => {
@@ -109,7 +113,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   // Which optional migrations are live. A probe is a 0-row read of a new object.
   const probe = async (env, path) => { try { await api(env, path); return true; } catch { return false; } };
   const features = async (env) => {
-    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table, inbox_collab, inbox_search] = await Promise.all([
+    const ai_key = Boolean(ai?.keyOf(env));
+    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table, inbox_collab, inbox_search, ai_table, ai_policy] = await Promise.all([
       probe(env,'/crm_conversation_reads?select=user_id&limit=1'),
       probe(env,'/crm_quick_replies?select=id&limit=1'),
       probe(env,'/crm_opportunities?select=expected_close_date,source,lost_reason&limit=1'),
@@ -117,10 +122,23 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       probe(env,'/crm_assignment?select=user_id&limit=1'),
       probe(env,'/crm_notes?select=mentions&limit=1'),
       searchReady(env),
+      ai_key ? aiReady(env) : false,
+      ai_key ? loadCrmPolicy(env).catch(() => null) : null,
     ]);
-    return { inbox_reads, quick_replies, opportunity_details, inbox_triage:triage_cols && triage_table, inbox_collab, inbox_search };
+    return { inbox_reads, quick_replies, opportunity_details, inbox_triage:triage_cols && triage_table, inbox_collab, inbox_search,
+      ai:ai_key && ai_table && Boolean(ai_policy?.ai_enabled), ai_key };
   };
   const collabReady = (env) => probe(env,'/crm_notes?select=mentions&limit=1');
+  const aiReady = (env) => probe(env,'/crm_ai_runs?select=id&limit=1');
+  // Pemakaian AI bulan ini (WIB) untuk Pengaturan Inbox. null = tabel belum ada.
+  const aiUsage = async (env, now = new Date()) => {
+    try {
+      const rows = await api(env,`/crm_ai_runs?created_at=gte.${encodeURIComponent(wibMonthStart(now))}&select=cost_usd,status,created_at&limit=10000`);
+      const day = Date.parse(wibDayStart(now)), usd = (list) => Math.round(list.reduce((n, r) => n + (Number(r.cost_usd) || 0), 0) * 100) / 100;
+      const calls = rows.filter(r => r.status !== 'error'), today = calls.filter(r => Date.parse(r.created_at) >= day);
+      return { today_calls:today.length, today_cost_usd:usd(today), month_calls:calls.length, month_cost_usd:usd(calls) };
+    } catch { return null; }
+  };
   // Probe = GET RPC tanpa kata kunci (p_terms default '{}' → selalu [], fungsi STABLE).
   // GET supaya pemeriksaan fitur tetap hanya-baca; pencarian sungguhan memakai POST.
   const searchCall = (env, terms, limit) => api(env,'/rpc/crm_search',{ method:'POST', body:JSON.stringify({ p_terms:terms, p_limit:limit }) });
@@ -502,12 +520,14 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
       if (path === '/crm/settings' && ['GET','PATCH'].includes(method)) {
         if (!(await triageReady(env))) return method === 'GET' ? ok({ available:false },origin) : err('Pengaturan Inbox belum tersedia: migrasi database belum diterapkan',503,origin);
         const payload = async () => {
-          const [policy, members, users] = await Promise.all([
+          const [policy, members, users, ai_usage] = await Promise.all([
             loadCrmPolicy(env),
             api(env,'/crm_assignment?select=user_id,enabled,last_assigned_at&order=last_assigned_at.asc.nullsfirst'),
             api(env,'/app_users?select=id,nama,roles(permissions)&active=eq.true&order=nama.asc'),
+            aiUsage(env),
           ]);
-          return { available:true, policy, members, users:users.filter(u => canInbox(u.roles?.permissions)).map(u => ({ id:u.id, nama:u.nama })) };
+          return { available:true, policy, members, users:users.filter(u => canInbox(u.roles?.permissions)).map(u => ({ id:u.id, nama:u.nama })),
+            ai_key:Boolean(ai?.keyOf(env)), ai_usage };
         };
         if (method === 'GET') return ok(await payload(),origin);
         if (user.role !== 'admin') return err('Hanya admin yang dapat mengubah pengaturan Inbox',403,origin);
@@ -557,6 +577,81 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (/crm_search/.test(String(e?.message)) && /schema cache|does not exist|Could not find/i.test(String(e?.message))) return ok({ available:false, terms, results:[] },origin);
           throw e;
         }
+      }
+      if (path === '/crm/ai' && method === 'POST') {
+        // Asisten AI (Claude Opus 5.5): ringkas / draf balasan / ekstrak pesanan, dari
+        // chat atau dari percakapan yang ditempel. Hasil hanya ditampilkan — aksi apa
+        // pun (simpan catatan, buat peluang) tetap diklik CS.
+        if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
+        const body = await read(request) || {};
+        const task = Object.hasOwn(AI_TASKS, body.task) ? body.task : null;
+        if (!task) return err('Tugas AI tidak dikenal',422,origin);
+        const paste = typeof body.text === 'string';
+        if (paste === Boolean(body.conversation_id)) return err('Kirim conversation_id atau text (tempel percakapan)',422,origin);
+        const pasted = paste ? body.text.trim() : '';
+        if (paste && pasted.length < AI_MIN_PASTE) return err(`Tempel percakapan minimal ${AI_MIN_PASTE} karakter`,422,origin);
+        if (paste && pasted.length > AI_MAX_CHARS) return err(`Percakapan terlalu panjang (maks ${AI_MAX_CHARS.toLocaleString('id-ID')} karakter). Tempel bagian terakhirnya saja.`,422,origin);
+        if (!paste && !uuid(body.conversation_id)) return err('ID percakapan tidak valid',422,origin);
+        if (!ai?.keyOf(env)) return err('Asisten AI belum dikonfigurasi: kunci API belum dipasang di Worker.',503,origin);
+        const [policy, table] = await Promise.all([loadCrmPolicy(env).catch(() => crmPolicy({})), aiReady(env)]);
+        if (!table) return err('Asisten AI belum tersedia: migrasi database belum diterapkan',503,origin);
+        if (!policy.ai_enabled) return err('Asisten AI dimatikan. Admin bisa menyalakannya di Pengaturan Inbox.',503,origin);
+
+        const def = AI_TASKS[task];
+        let transcript = pasted, truncated = false, conversationId = null;
+        if (!paste) {
+          const found = await api(env,`/crm_conversations?id=eq.${body.conversation_id}&select=id&limit=1`);
+          if (!found.length) return err('Percakapan tidak ditemukan',404,origin);
+          conversationId = found[0].id;
+          const [messages, notes] = await Promise.all([
+            api(env,`/crm_messages?conversation_id=eq.${conversationId}&select=direction,kind,body,created_at&order=created_at.desc&limit=${THREAD_PAGE}`),
+            def.notes ? api(env,`/crm_notes?conversation_id=eq.${conversationId}&select=body,created_at,author:app_users!crm_notes_created_by_fkey(nama)&order=created_at.desc&limit=${THREAD_PAGE}`) : [],
+          ]);
+          if (!messages.length && !notes.length) return err('Belum ada pesan di chat ini. Pakai "Tempel percakapan".',422,origin);
+          ({ text:transcript, truncated } = chatTranscript(messages, notes, { withNotes:def.notes, more:messages.length >= THREAD_PAGE }));
+        }
+        // Referensi yang sama untuk banyak panggilan (di-cache di sisi Anthropic).
+        // Katalog dikirim TANPA harga; harga dipasang lagi dari baris yang sama di bawah.
+        const [catalog, quick] = await Promise.all([
+          task === 'ekstrak' ? api(env,'/products?select=id,nama,kode_produk,harga_jual,satuan,pricing_model,kategori&order=nama.asc&limit=500') : [],
+          task === 'balas' ? api(env,'/crm_quick_replies?select=shortcut,body&order=shortcut.asc&limit=200').catch(() => []) : [],
+        ]);
+        const reference = task === 'ekstrak' ? catalogReference(catalog) : task === 'balas' ? quickReplyReference(quick) : '';
+        const userText = userMessage(transcript, { truncated });
+        const hash = await inputHash([ai.model, AI_PROMPT_VERSION, task, def.system, reference, userText]);
+        const reply = (row, extra) => ok({ task, result:shapeResult(task, row.result, { catalog, quickReplies:quick }), fallback:Boolean(row.fallback),
+          served_model:row.served_model, truncated, run_id:row.id, created_at:row.created_at, ...extra },origin);
+
+        // Cache: input yang sama (termasuk katalog/balasan cepat dan tanggal) tidak dibayar lagi.
+        const scope = paste ? `user_id=eq.${user.userId}&conversation_id=is.null` : `conversation_id=eq.${conversationId}`;
+        const [hit] = await api(env,`/crm_ai_runs?input_hash=eq.${hash}&task=eq.${task}&status=eq.ok&${scope}&select=id,result,served_model,fallback,created_at&order=created_at.desc&limit=1`);
+        if (hit) return reply(hit,{ cached:true });
+
+        // Batas pakai dihitung dari crm_ai_runs (galat sebelum model menjawab tidak dihitung).
+        const now = new Date();
+        const [mine, today] = await Promise.all([
+          api(env,`/crm_ai_runs?user_id=eq.${user.userId}&status=neq.error&created_at=gte.${encodeURIComponent(new Date(now.getTime() - 3600e3).toISOString())}&select=id&limit=${AI_USER_HOURLY}`),
+          api(env,`/crm_ai_runs?status=neq.error&created_at=gte.${encodeURIComponent(wibDayStart(now))}&select=id&limit=${policy.ai_daily_limit}`),
+        ]);
+        if (mine.length >= AI_USER_HOURLY) return err(`Batas ${AI_USER_HOURLY} panggilan AI per jam tercapai. Coba lagi nanti.`,429,origin);
+        if (today.length >= policy.ai_daily_limit) return err(`Batas harian asisten AI (${policy.ai_daily_limit} panggilan) tercapai. Admin bisa menaikkannya di Pengaturan Inbox.`,429,origin);
+
+        const run = { user_id:user.userId, conversation_id:conversationId, task, source:paste ? 'paste' : 'conversation', input_hash:hash, model:ai.model };
+        let out;
+        try { out = await ai.complete(env,{ system:def.system, reference, user:userText, schema:def.schema }); }
+        catch (e) {
+          if (!e?.kind) throw e;
+          await insert(env,'crm_ai_runs',{ ...run, status:'error', error:String(e.kind).slice(0,40) }).catch(() => {});
+          return err(e.message, e.status || 502, origin);
+        }
+        const [saved] = await insert(env,'crm_ai_runs',{ ...run, status:out.kind, result:out.kind === 'ok' ? out.data : null,
+          stop_reason:out.stop_reason || null, refusal_category:out.category || null, served_model:out.served_model || null, fallback:Boolean(out.fallback),
+          input_tokens:out.usage.input_tokens, output_tokens:out.usage.output_tokens, cache_read_tokens:out.usage.cache_read_tokens,
+          cache_write_tokens:out.usage.cache_write_tokens, cost_usd:out.cost_usd, duration_ms:out.duration_ms });
+        if (out.kind === 'refusal') return err(`AI menolak memproses percakapan ini${out.category ? ` (kategori: ${out.category})` : ''}. Kerjakan secara manual.`,422,origin);
+        if (out.kind === 'max_tokens') return err('Jawaban AI terpotong. Coba lagi.',502,origin);
+        if (out.kind !== 'ok') return err('Jawaban AI tidak terbaca. Coba lagi.',502,origin);
+        return reply({ ...saved, result:out.data },{ cached:false });
       }
       if (path === '/crm/conversations/bulk' && method === 'POST') {
         // Aksi massal berbasis himpunan: satu PATCH id=in.(…) atau satu RPC label, lalu
