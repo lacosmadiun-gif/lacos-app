@@ -148,6 +148,7 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
       if(p==='/crm/users' && u.searchParams.get('scope')==='crm') return json([{id:ME,nama:'Sari CS',can_inbox:true},{id:OTHER,nama:'Dewi CS',can_inbox:true},{id:id(1401),nama:'Pemantau',can_inbox:false}]);
       if(p==='/crm/settings' && m==='GET') return json(triage.settings);
       if(p==='/crm/settings' && m==='PATCH') { Object.assign(triage.settings.policy,JSON.parse(req.postData())); return json(triage.settings); }
+      if(p==='/crm/conversations/bulk' && m==='POST') return json({updated:JSON.parse(req.postData()).ids.length});
       if(p.endsWith('/claim') && m==='POST') return p.includes(id(604))?json({error:'Chat ini sudah diambil Dewi CS'},409):json({id:p.split('/')[3],assignee_id:ME});
       if(p==='/notifications' && m==='GET') return json(triage.notifs);
       if(p==='/crm/reports') return json({...report,features,inbox:{...report.inbox,triage:triage.report}});
@@ -1217,6 +1218,107 @@ const TRIAGE_FEATURES={inbox_reads:true,quick_replies:true,opportunity_details:t
   const barBox=await page.locator('.wa-triage').boundingBox();
   sw=await page.evaluate(()=>document.documentElement.scrollWidth);
   check(`[triage 375] triage bar fits the screen (${sw})`, sw<=375 && barBox && barBox.x>=0 && barBox.x+barBox.width<=375.5);
+  await ctx.close();
+}
+// ── Inbox Fase 2: @mention, aksi massal, pintasan keyboard ─────────────────
+const COLLAB_FEATURES={...TRIAGE_FEATURES,inbox_collab:true};
+{
+  const fx=triageFixture(), bodies=[], log=[];
+  details[id(602)].notes=[{id:id(821),body:'@Dewi CS tolong cek harga akrilik',mentions:[OTHER],author:{nama:'Sari CS'},created_at:at(-30*M)}];
+  fx.notifs.push({id:id(1313),user_id:ME,type:'crm_mention',title:'Dewi CS menyebut Anda',body:'@Sari CS cek CV Maju Jaya',ref_id:`${id(606)}@note:${id(822)}`,read:false,created_at:at(-2*M)});
+  const {ctx,page}=await newContext({width:1280,label:'collab-1280'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage','crm:pipeline_manage'],log,bodies,features:COLLAB_FEATURES,triage:fx,role:'admin'});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+
+  // @mention di catatan
+  await page.locator('.wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(500);
+  check('[collab] mentioned name highlighted in the note', (await page.locator('.wa-note .wa-mention').first().textContent())==='@Dewi CS');
+  const ta=page.locator('.wa-composer textarea');
+  check('[collab] note composer hints at @', (await ta.getAttribute('placeholder')).includes('@ sebut rekan'));
+  await ta.click(); await ta.type('Halo @de'); await page.waitForTimeout(150);
+  const picker=page.locator('.wa-composer .wa-qr:not([hidden])');
+  check('[collab] @ opens the people picker without the author', (await picker.locator('.wa-qr-item').allTextContents()).join('|')==='@Dewi CS');
+  await shot(page,'collab-mention-1280-dark.png');
+  await ta.press('Enter'); await ta.type('tolong cek'); await page.waitForTimeout(100);
+  check('[collab] picking inserts the full name', (await ta.inputValue())==='Halo @Dewi CS tolong cek');
+  bodies.length=0; await ta.press('Enter'); await page.waitForTimeout(700);
+  const sent=bodies.find(b=>b.path===`/crm/conversations/${id(602)}/notes`);
+  check('[collab] note carries the picked id', sent && JSON.stringify(sent.body.mentions)===JSON.stringify([OTHER]));
+  await ta.type('@de'); await page.keyboard.press('Enter'); await page.keyboard.press('Control+A'); await ta.type('tanpa sebut siapa pun');
+  bodies.length=0; await ta.press('Enter'); await page.waitForTimeout(700);
+  const plain=bodies.find(b=>b.path===`/crm/conversations/${id(602)}/notes`);
+  check('[collab] deleting the @name drops the mention', plain && !('mentions' in plain.body));
+  await ta.type('lihat @agus besok'); await page.waitForTimeout(150);
+  check('[collab] typing after @ with no match keeps the picker closed', await page.locator('.wa-composer .wa-qr:not([hidden])').count()===0);
+  await ta.fill('');
+
+  // Pintasan keyboard
+  await page.locator('.wa-thread').click({position:{x:5,y:5}}); await page.keyboard.press('k'); await page.waitForTimeout(600);
+  check('[collab] K opens the previous chat in the filtered list', (await page.locator('.wa-chat-head').textContent()).includes('Budi Santoso'));
+  await page.keyboard.press('Shift+Slash'); await page.waitForTimeout(250);
+  check('[collab] ? shows the shortcut list', (await page.locator('#dialog-title').textContent())==='Pintasan keyboard' && await page.locator('.shortcut-list kbd').count()>=10);
+  await shot(page,'collab-shortcuts-1280-dark.png');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  await page.locator('.wa-composer textarea').click(); await page.keyboard.type('jk'); await page.waitForTimeout(300);
+  check('[collab] shortcuts ignored while typing', (await page.locator('.wa-chat-head').textContent()).includes('Budi Santoso') && (await page.locator('.wa-composer textarea').inputValue())==='jk');
+  await page.locator('.wa-composer textarea').fill('');
+  await page.locator('.wa-thread').click({position:{x:5,y:5}});
+  bodies.length=0; await page.keyboard.press('e'); await page.waitForTimeout(700);
+  check('[collab] E closes the open chat', bodies.some(b=>b.path===`/crm/conversations/${id(601)}`&&b.method==='PATCH'&&b.body.status==='closed'));
+  await page.keyboard.press('/'); await page.waitForTimeout(100);
+  check('[collab] / focuses the chat search', await page.evaluate(()=>document.activeElement?.id)==='conversation-search');
+  await page.locator('#conversation-search').blur();
+
+  // Aksi massal
+  await page.click('#select-mode-btn'); await page.waitForTimeout(200);
+  check('[collab] select mode: checkboxes + bulk bar, actions off until something is picked', await page.locator('.wa-row .wa-check').count()===2 && await page.locator('#bulk-bar').isVisible() && await page.locator('#bulk-bar button',{hasText:'Tugaskan'}).isDisabled());
+  await page.locator('.wa-row').nth(0).click(); await page.locator('.wa-row').nth(1).click(); await page.waitForTimeout(150);
+  check('[collab] row click selects instead of opening', (await page.locator('#bulk-bar strong').textContent())==='2 dipilih' && await page.locator('.wa-row.picked').count()===2);
+  await shot(page,'collab-bulk-1280-dark.png');
+  await page.locator('#bulk-bar button',{hasText:'Tugaskan'}).click(); await page.waitForTimeout(300);
+  await pick(page,'#dialog-body select','Dewi CS');
+  bodies.length=0; await page.click('#dialog-actions button:has-text("Tugaskan")'); await page.waitForTimeout(700);
+  const bulk=bodies.find(b=>b.path==='/crm/conversations/bulk');
+  check('[collab] one bulk POST assigns both chats', bulk && bulk.body.action==='assign' && bulk.body.assignee_id===OTHER && bulk.body.ids.length===2 && bodies.filter(b=>b.path==='/crm/conversations/bulk').length===1);
+  check('[collab] select mode ends after the action', await page.locator('#bulk-bar').isHidden() && (await page.locator('#notice').textContent()).includes('2 chat ditugaskan'));
+  await page.click('#select-mode-btn'); await page.locator('#bulk-bar .link-button',{hasText:'Pilih semua'}).click(); await page.waitForTimeout(100);
+  await page.locator('#bulk-bar button',{hasText:'Label'}).click(); await page.waitForTimeout(250);
+  await page.fill('#dialog-body input >> nth=0','vip, prioritas'); await page.fill('#dialog-body input >> nth=1','lama');
+  bodies.length=0; await page.click('#dialog-actions button:has-text("Simpan")'); await page.waitForTimeout(700);
+  const lab=bodies.find(b=>b.path==='/crm/conversations/bulk');
+  check('[collab] bulk labels add/remove', lab && lab.body.action==='labels' && JSON.stringify(lab.body.add)===JSON.stringify(['vip','prioritas']) && JSON.stringify(lab.body.remove)===JSON.stringify(['lama']));
+  await page.click('#select-mode-btn'); await page.waitForTimeout(100); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  check('[collab] Escape leaves select mode', await page.locator('#bulk-bar').isHidden() && (await page.locator('#select-mode-btn').textContent())==='Pilih');
+
+  // Notifikasi mention membuka chat-nya
+  await page.click('#notif-btn'); await page.waitForTimeout(300);
+  await page.locator('#notif-panel .notif-item',{hasText:'menyebut Anda'}).click(); await page.waitForTimeout(700);
+  check('[collab] mention notification opens that chat', await page.evaluate(()=>location.hash)===`#inbox?c=${id(606)}`);
+  await ctx.close();
+}
+{
+  const fx=triageFixture();
+  const {ctx,page}=await newContext({width:375,theme:'light',label:'collab-375'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log:[],features:COLLAB_FEATURES,triage:fx});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  await page.click('#select-mode-btn'); await page.locator('.wa-row').first().click(); await page.waitForTimeout(200);
+  await shot(page,'collab-bulk-375-light.png');
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`[collab 375] bulk bar fits without sideways scroll (${sw})`, sw<=375 && await page.locator('#bulk-bar').isVisible());
+  await ctx.close();
+}
+{
+  // Tanpa migrasi kolaborasi: tidak ada picker @ dan tombol Label massal.
+  const fx=triageFixture();
+  const {ctx,page}=await newContext({width:1280,label:'collab-off'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log:[],features:TRIAGE_FEATURES,triage:fx});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  await page.locator('.wa-row',{hasText:'Toko Kopi Senja'}).click(); await page.waitForTimeout(400);
+  await page.locator('.wa-composer textarea').type('@de'); await page.waitForTimeout(150);
+  check('[collab off] no @ picker before the migration', await page.locator('.wa-composer .wa-qr:not([hidden])').count()===0);
+  await page.locator('.wa-composer textarea').fill('');
+  await page.click('#select-mode-btn'); await page.waitForTimeout(150);
+  check('[collab off] bulk bar without Label', await page.locator('#bulk-bar button',{hasText:'Label'}).count()===0 && await page.locator('#bulk-bar button',{hasText:'Tugaskan'}).count()===1);
   await ctx.close();
 }
 await browser.close();

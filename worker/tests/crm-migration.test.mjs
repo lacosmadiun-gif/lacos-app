@@ -211,3 +211,45 @@ test('Inbox triage: waiting_since, derived-state columns, closed cap, idempotent
     await db.close();
   }
 });
+
+test('Inbox collaboration: mentions default, set-based label RPC, idempotent re-run',async()=>{
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE TABLE public.customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, telepon text, email text, created_at timestamptz DEFAULT now());
+      CREATE TABLE public.leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, whatsapp text NOT NULL, brief text, status text DEFAULT 'new', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      CREATE TABLE public.orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nomor_order text UNIQUE NOT NULL, customer_id uuid, customer_nama text, status text, order_type text, catatan text);
+      CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
+      CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
+    `);
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261007021037_crm_core.sql', import.meta.url), 'utf8'));
+    const collab = await readFile(new URL('../../supabase/migrations/20261009000018_crm_inbox_kolaborasi.sql', import.meta.url), 'utf8');
+    await db.exec(collab);
+    await db.exec(collab);
+
+    const a=(await db.query("INSERT INTO public.crm_conversations(phone_norm,labels) VALUES ('6281800000001','{neon,prioritas}') RETURNING id")).rows[0].id;
+    const b=(await db.query("INSERT INTO public.crm_conversations(phone_norm,labels) VALUES ('6281800000002','{}') RETURNING id")).rows[0].id;
+    const c=(await db.query("INSERT INTO public.crm_conversations(phone_norm,labels) VALUES ('6281800000003','{lain}') RETURNING id")).rows[0].id;
+    const note=(await db.query("INSERT INTO public.crm_notes(conversation_id,body) VALUES ($1,'tanpa mention') RETURNING mentions",[a])).rows[0];
+    assert.deepEqual(note.mentions,[],'old inserts without the column get an empty list');
+
+    const labels=async(id)=>(await db.query('SELECT labels FROM public.crm_conversations WHERE id=$1',[id])).rows[0].labels;
+    const n=(await db.query("SELECT public.crm_conversation_labels($1::uuid[],'{vip,neon}','{prioritas}') AS n",[[a,b]])).rows[0].n;
+    assert.equal(n,2);
+    assert.deepEqual(await labels(a),['neon','vip'],'existing order kept, duplicate dropped, removal applied');
+    assert.deepEqual(await labels(b),['vip','neon']);
+    assert.deepEqual(await labels(c),['lain'],'chats outside p_ids untouched');
+
+    const many=Array.from({length:15},(_,i)=>`l${i}`);
+    await db.query("SELECT public.crm_conversation_labels($1::uuid[],$2::text[],'{}')",[[c],many]);
+    assert.equal((await labels(c)).length,12,'capped at 12 like a single-chat PATCH');
+    assert.equal((await labels(c))[0],'lain');
+
+    const access=await db.query("SELECT has_function_privilege('authenticated','public.crm_conversation_labels(uuid[],text[],text[])','EXECUTE') AS f");
+    assert.equal(access.rows[0].f,false);
+  } finally {
+    await db.close();
+  }
+});

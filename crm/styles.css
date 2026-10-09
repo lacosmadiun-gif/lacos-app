@@ -492,6 +492,19 @@ body.wa-fullscreen{overflow:hidden}
 .inbox-settings-grid .field{margin:0}
 .inbox-members{display:grid;gap:0}
 .inbox-members .check-field{margin:var(--space-4) 0}
+/* Kolaborasi: @mention, mode pilih + bilah aksi massal, daftar pintasan */
+.wa-mention{font-weight:700;color:var(--accent2)}
+.wa-select-btn{min-height:32px;padding:4px 12px}
+.wa-row.selecting{gap:var(--space-10)}
+.wa-check{flex:none;align-self:center;display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--border2);border-radius:6px;color:#fff}
+.wa-row.picked{background:var(--accent-dim)}
+.wa-row.picked .wa-check{background:var(--accent-grad);border-color:transparent}
+.wa-bulk{position:sticky;bottom:0;z-index:2;display:grid;gap:var(--space-8);padding:var(--space-10) var(--space-14);background:var(--card);border-top:1px solid var(--border);box-shadow:var(--shadow-lg)}
+.wa-bulk-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-8);font-size:var(--fs-12-5)}
+.wa-bulk-actions{display:flex;flex-wrap:wrap;gap:var(--space-6)}
+.shortcut-list{display:grid;grid-template-columns:auto 1fr;gap:var(--space-8) var(--space-14);align-items:center;margin:0}
+.shortcut-list dd{margin:0;font-size:var(--fs-12-5);color:var(--text2)}
+.shortcut-list kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid var(--border2);border-bottom-width:2px;border-radius:6px;background:var(--card2);font-family:var(--mono);font-size:var(--fs-11-5);text-align:center;white-space:nowrap}
 .wa-files{display:grid;gap:var(--space-4)}
 .wa-file{display:flex;align-items:center;gap:var(--space-8);padding:var(--space-6) var(--space-8);border-radius:var(--r-sm);text-decoration:none;color:var(--text);font-size:var(--fs-12-5)}
 .wa-file:hover{background:var(--card2)}
