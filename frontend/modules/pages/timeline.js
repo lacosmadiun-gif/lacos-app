@@ -361,7 +361,7 @@
                 if (isValidNextStage) {
                   tlQuickAction(order.id, nxt.next);
                 } else {
-                  toast(`⚠️ Drag ke kolom lain hanya berlaku untuk tahap pekerjaan berikutnya secara berurutan`, 'warning');
+                  toast(`Drag ke kolom lain hanya berlaku untuk tahap pekerjaan berikutnya secara berurutan`, 'warning');
                 }
                 return;
               }

@@ -1230,6 +1230,11 @@ async function handleSettings(request, env, origin) {
   }
   if (method === 'PUT') {
     const body = await request.json();
+    // Kebijakan Inbox CRM hanya lewat PATCH /crm/settings (khusus admin). Halaman
+    // Pengaturan ERP mengirim balik objek settings utuh hasil GET; tanpa ini ia bisa
+    // menimpa perubahan kebijakan yang dibuat di CRM sejak halaman itu dibuka.
+    // CATATAN: PUT /settings sendiri belum memeriksa izin apa pun — temuan terpisah.
+    if (body && typeof body === 'object') delete body.crm_policy;
     const { ok: o, data } = await sbFetch(env, '/settings?id=eq.1', {
       method: 'PATCH', body: JSON.stringify(body),
     });
@@ -2986,7 +2991,7 @@ ${portfolioUrls}
     // events remain private and quarantined until WABA/phone IDs are confirmed.
     if (path === '/crm/webhook') return err('Channel WhatsApp belum terhubung',503,origin);
     if (path.startsWith('/crm/webhook/')) return handleCrmDualhookWebhook(request, env);
-    if (path.startsWith('/crm/kirimi-webhook/')) return handleCrmKirimiWebhook(request, env, sbFetch);
+    if (path.startsWith('/crm/kirimi-webhook/')) return handleCrmKirimiWebhook(request, env, sbFetch, ctx);
 
     // Cookie-authenticated writes must originate from an allowed app origin.
     if (!['GET','HEAD','OPTIONS'].includes(request.method) &&

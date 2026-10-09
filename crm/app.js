@@ -34,13 +34,90 @@
   const topbar=document.querySelector('.topbar');
   const syncTopbar=()=>document.documentElement.style.setProperty('--crm-topbar-h',`${topbar.offsetHeight}px`);
   if(window.ResizeObserver) new ResizeObserver(syncTopbar).observe(topbar); else syncTopbar();
+  // ── Riwayat & tombol kembali (Android) ───────────────────────────────────
+  // Di Android, gestur geser-kembali = history.back(). Dulu pindah halaman
+  // memakai replaceState, jadi hampir tidak ada entri history dan sekali geser
+  // langsung keluar dari CRM. Sekarang tiap hal yang menumpuk punya satu entri:
+  // halaman selain Inbox, profil kontak, chat & info kontak saat layar penuh,
+  // laci menu, panel notifikasi, dialog. Kembali menutup yang paling atas.
+  // Inbox = dasar (depth 0): dari halaman lain kembali ke Inbox, dari Inbox
+  // keluar — pola navigasi bawah aplikasi Android.
+  //
+  // history.state = {crm:1, depth, page, contact}. Lapisan yang ditutup dari UI
+  // (×, Batal, latar, tombol ←) ikut membuang entrinya lewat history.go(-n),
+  // supaya gestur berikutnya tidak "mati". popstate hasil history.go() itu
+  // diabaikan, dan pushState yang terjadi sebelum traversal selesai ditunda —
+  // kalau tidak, traversal yang masih antre ikut membuang entri baru tersebut.
+  const nav={ layers:[], skip:0, queue:[] };
+  // Inbox dengan chat terbuka = #inbox?c=<id>: tautan & muat ulang membuka chat itu lagi.
+  const hashFor=(page)=>page==='contact'?`#${state.contactFrom||'contacts'}`:page==='inbox' && state.chat?`#inbox?c=${state.chat.id}`:`#${page}`;
+  function historyWrite(fn) { if(nav.skip) nav.queue.push(fn); else fn(); }
+  const hasLayer=(id)=>nav.layers.some(l=>l.id===id);
+  // close = menutup tampilan saja, TANPA menyentuh history.
+  function pushLayer(id,close,{page=state.page,contact,url=hashFor(page)}={}) {
+    nav.layers.push({ id, close, below:{ page:state.page, contact:state.contactKey, scroll:window.scrollY } });
+    const entry={ crm:1, depth:nav.layers.length, page, contact:contact ?? (page==='contact'?state.contactKey:null) };
+    historyWrite(()=>history.pushState(entry,'',url));
+  }
+  // Ganti URL entri sekarang tanpa menambah entri (chat dibuka/ditutup di desktop).
+  function setHash(url) { historyWrite(()=>{ if(location.hash!==url) history.replaceState(history.state,'',url); }); }
+  function closeAbove(depth) { nav.layers.splice(depth).reverse().forEach(l=>l.close()); }
+  // Halaman di bawah lapisan yang ditutup: muat ulang kalau berbeda, lalu
+  // kembalikan posisi gulir seperti sebelum lapisan dibuka.
+  function restore(below) {
+    if(!below?.page) return;
+    const scroll=()=>{ if(below.scroll) window.scrollTo(0,below.scroll); };
+    if(below.page==='contact') {
+      if(below.contact && (state.page!=='contact' || state.contactKey!==below.contact)) { state.contactKey=below.contact; action(()=>loadPage('contact').then(scroll)); }
+      return;
+    }
+    if(below.page!==state.page) action(()=>loadPage(below.page).then(scroll));
+  }
+  // Tutup lapisan `id` (dan yang di atasnya) dari UI, lalu buang entrinya.
+  // false = lapisan itu tidak terdaftar (mis. chat di desktop): tutup biasa.
+  function dismiss(id) {
+    let i=-1; for(let k=nav.layers.length-1;k>=0;k--) if(nav.layers[k].id===id) { i=k; break; }
+    if(i<0) return false;
+    const {below}=nav.layers[i], n=nav.layers.length-i;
+    closeAbove(i); nav.skip++; history.go(-n); restore(below);
+    return true;
+  }
+  window.addEventListener('popstate',e=>{
+    if(nav.skip) { if(--nav.skip===0) nav.queue.splice(0).forEach(fn=>fn()); return; }
+    const target=e.state?.crm ? e.state.depth : 0;
+    // Maju (forward) tidak didukung: lapisan yang sudah ditutup tidak bisa dibuka lagi.
+    if(target>nav.layers.length) { nav.skip++; history.go(nav.layers.length-target); return; }
+    const below=nav.layers[target]?.below;
+    closeAbove(target);
+    restore(e.state?.crm ? { page:e.state.page, contact:e.state.contact, scroll:below?.scroll } : { page:'inbox' });
+  });
+  // Pindah lewat menu/notifikasi: kosongkan tumpukan, lalu halaman tujuan di
+  // atas Inbox — kembali selalu ke Inbox, bukan menyusuri semua halaman.
+  async function goPage(page) {
+    // Entri 'stale' (dari sebelum muat ulang) milik dokumen lama: melompat ke
+    // sana memuat ulang halaman penuh dan tujuan ini hilang — biarkan di bawah.
+    const keep=nav.layers.filter(l=>l.id==='stale').length, n=nav.layers.length-keep;
+    if(n) { closeAbove(keep); nav.skip++; history.go(-n); }
+    if(page!=='inbox') pushLayer('page',()=>{},{page});
+    await loadPage(page);
+  }
+  // Masuk dari isi halaman (tombol/tautan): di atas halaman sekarang, kembali ke sini.
+  async function openPage(page) {
+    if(page!==state.page) pushLayer('page',()=>{},{page});
+    await loadPage(page);
+  }
+
   // Ponsel: menu samping jadi laci yang dibuka dari tombol di topbar. Desktop: selalu tampil.
-  function setNav(open) {
-    if(document.body.classList.contains('nav-open')===open) return;
+  function showNav(open) {
     document.body.classList.toggle('nav-open',open);
     $('nav-toggle').setAttribute('aria-expanded',String(open));
     $('nav-backdrop').hidden=!open;
     if(open) ($('sidebar').querySelector('.nav-item.active')||$('sidebar').querySelector('.nav-item')).focus();
+  }
+  function setNav(open) {
+    if(document.body.classList.contains('nav-open')===open) return;
+    if(open) { showNav(true); pushLayer('drawer',()=>showNav(false)); }
+    else if(!dismiss('drawer')) showNav(false);
   }
   $('nav-toggle').addEventListener('click',()=>setNav(true));
   $('nav-close').addEventListener('click',()=>{ setNav(false); $('nav-toggle').focus(); });
@@ -79,11 +156,16 @@
   function allowed(perm) { return state.user?.permissions?.includes('all') || state.user?.permissions?.includes(perm); }
   const channelReady = () => Boolean(state.health?.channel) && state.health.channel !== 'disconnected';
   const contactName = (phone) => state.contacts.find(x=>x.phone_norm===phone)?.name;
-  function closeDialog() { $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
+  function rawCloseDialog() { if($('dialog').open) $('dialog').close(); $('dialog-body').replaceChildren(); $('dialog-actions').replaceChildren(); }
+  function closeDialog() { if(!dismiss('dialog')) rawCloseDialog(); }
   $('dialog-close').addEventListener('click',closeDialog);
+  // Ditutup browser sendiri: Escape, atau gestur kembali Android lewat
+  // CloseWatcher (tanpa menyentuh history) — entrinya dibuang di sini. Kalau
+  // dialog baru sudah terbuka lagi saat event ini tiba, abaikan.
+  $('dialog').addEventListener('close',()=>{ if(!$('dialog').open && hasLayer('dialog')) dismiss('dialog'); });
   // The shell is <form method="dialog">: Enter in a lone input would close it without saving.
   $('dialog').querySelector('form').addEventListener('submit',e=>e.preventDefault());
-  function dialog(title,body,actions=[]) { $('dialog').querySelector('.dialog-shell').classList.remove('wide'); $('dialog-title').textContent=title; $('dialog-body').replaceChildren(body); $('dialog-actions').replaceChildren(...actions); $('dialog').showModal(); }
+  function dialog(title,body,actions=[]) { $('dialog').querySelector('.dialog-shell').classList.remove('wide'); $('dialog-title').textContent=title; $('dialog-body').replaceChildren(body); $('dialog-actions').replaceChildren(...actions); if(!$('dialog').open) { $('dialog').showModal(); pushLayer('dialog',rawCloseDialog); } }
   function field(label,type='text',value='',options=null) {
     const wrap=ce('label','field'); wrap.append(ce('span','',label)); let input;
     if(type==='textarea') { input=ce('textarea'); input.value=value; }
@@ -100,8 +182,6 @@
     state.page=page; document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==`page-${page}`);
     document.querySelectorAll('.nav-item[data-page]').forEach(el=>{ const on=el.dataset.page===(page==='contact'?'contacts':page); el.classList.toggle('active',on); if(on) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); });
     $('page-title').textContent=names[page]; $('breadcrumb').textContent=page==='contact'?'KONTAK / PROFIL':names[page].toUpperCase();
-    const hash=page==='inbox' && state.chat?`#inbox?c=${state.chat.id}`:`#${page}`;
-    if(page!=='contact' && location.hash!==hash) history.replaceState(history.state,'',hash);
     window.scrollTo(0,0);
     if(page==='inbox') loading($('conversation-list'));
     if(page==='pipeline') loading($('pipeline-board'));
@@ -115,7 +195,7 @@
     if(page==='tasks') { loading($('task-list')); await loadTasks(); }
     if(page==='reports') await loadReports();
   }
-  document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>{ setNav(false); action(()=>loadPage(b.dataset.page)); }));
+  document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.addEventListener('click',()=>action(()=>goPage(b.dataset.page))));
 
   // ── Inbox: tata letak dan interaksi WhatsApp, warna dari token ERP ─────────
   const ICONS = {
@@ -132,6 +212,7 @@
     chat:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
     clip:'<path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>',
     bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    sliders:'<path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   };
   function icon(name, size=20) {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -169,40 +250,87 @@
     const node=ce('span',`wa-ticks ${status}`); node.title=label; node.setAttribute('aria-label',label); node.append(icon(name,15)); return node;
   }
   const lastActivity=(c)=>c.last_created_at||c.last_message_at||c.updated_at;
+  // ── Triase (features.inbox_triage): state turunan, sama dengan triageState di
+  // worker/modules/crm/sla.js. Tenggat SLA datang absolut dari Worker (jam kerja
+  // dan libur sudah dihitung di sana), jadi di sini cukup dibandingkan dengan jam.
+  const triageOn=()=>Boolean(state.health?.features?.inbox_triage);
+  function triage(c,now=Date.now()) {
+    const t=v=>v?Date.parse(v):NaN, lastIn=t(c.last_inbound_at);
+    const snoozed=c.status==='open' && t(c.snoozed_until)>now && !(lastIn>t(c.snoozed_at));
+    const waitingCustomer=c.status==='open' && Number.isFinite(t(c.waiting_customer_at)) && !(lastIn>t(c.waiting_customer_at));
+    const awaiting=c.status==='open' && Boolean(c.waiting_since) && !snoozed;
+    const sla=!awaiting||!c.sla_due_at?null:now>=Date.parse(c.sla_due_at)?'late':now>=Date.parse(c.sla_warn_at)?'warn':'ok';
+    return { awaiting, snoozed, waitingCustomer:waitingCustomer&&!awaiting, sla };
+  }
+  const sinceShort=(iso)=>{ const m=Math.max(0,Math.floor((Date.now()-Date.parse(iso))/60e3)); return m<60?`${m} mnt`:m<1440?`${Math.floor(m/60)} jam`:`${Math.floor(m/1440)} hari`; };
+  const timeLabel=(iso)=>relativeDay(iso)==='Hari ini'?clock(iso):fmtDate(iso);
+  // Teks, bukan warna saja: "Lewat SLA" / "Segera balas" / lama menunggu.
+  function slaBadge(c) {
+    const s=triage(c); if(!s.awaiting) return null;
+    const [cls,text,label]=s.sla==='late'?['late','Lewat SLA',`Lewat target balas (${timeLabel(c.sla_due_at)})`]
+      :s.sla==='warn'?['warn','Segera balas',`Target balas ${timeLabel(c.sla_due_at)}`]
+      :['wait',sinceShort(c.waiting_since),`Menunggu balasan ${sinceShort(c.waiting_since)}`];
+    const node=ce('span',`wa-sla ${cls}`,text); node.title=label; node.setAttribute('aria-label',label); return node;
+  }
   const inboxFilters={
     all:()=>true,
     unread:c=>Number(c.unread)>0,
     mine:c=>c.assignee_id===state.user.id,
     open:c=>c.status==='open',
     closed:c=>c.status==='closed',
+    needs:c=>triage(c).awaiting,
+    unassigned:c=>c.status==='open' && !c.assignee_id,
+    waiting:c=>triage(c).waitingCustomer,
+    snoozed:c=>triage(c).snoozed,
   };
-  state.inboxFilter='all'; state.chat=null; state.infoOpen=false; state.quickReplies={available:null,items:[]};
+  const TRIAGE_CHIPS=[['needs','Perlu dibalas'],['mine','Milik saya'],['unassigned','Belum ditugaskan'],['unread','Belum dibaca'],['waiting','Menunggu pelanggan'],['snoozed','Ditunda'],['all','Semua'],['closed','Selesai']];
+  const COUNTED=['needs','unassigned','unread','snoozed'];
+  function setupTriage() {
+    if(!triageOn()) return;
+    $('conversation-filters').replaceChildren(...TRIAGE_CHIPS.map(([f,label])=>{ const b=ce('button','chip',label); b.type='button'; b.dataset.filter=f; b.dataset.label=label; b.addEventListener('click',()=>{ state.inboxFilter=f; renderInbox(); }); return b; }));
+    state.inboxFilter='needs'; state.inboxSort='waiting'; $('conversation-sort-row').hidden=false;
+    $('inbox-settings-btn').hidden=state.user?.role!=='admin';
+  }
+  // "Paling lama menunggu": giliran tertua dulu; yang tidak menunggu di belakang, terbaru dulu.
+  function sortRows(rows) {
+    if(!triageOn()) return rows;
+    const recent=(a,b)=>Date.parse(lastActivity(b))-Date.parse(lastActivity(a));
+    if(state.inboxSort!=='waiting') return [...rows].sort(recent);
+    const key=c=>triage(c).awaiting?Date.parse(c.waiting_since):Infinity;
+    return [...rows].sort((a,b)=>key(a)-key(b) || recent(a,b));
+  }
+  state.inboxFilter='all'; state.inboxSort='recent'; state.chat=null; state.infoOpen=false; state.quickReplies={available:null,items:[]};
   let inboxPoll=null;
 
   async function loadInbox() {
-    const [conversations,users,contacts,quick]=await Promise.all([api('/crm/conversations'),api('/crm/users'),api('/crm/contacts'),api('/crm/quick-replies').catch(()=>({available:false,items:[]})),loadOpenTasks()]);
+    const [conversations,users,contacts,quick]=await Promise.all([api('/crm/conversations'),api(triageOn()?'/crm/users?scope=crm':'/crm/users'),api('/crm/contacts'),api('/crm/quick-replies').catch(()=>({available:false,items:[]})),loadOpenTasks()]);
     state.conversations=conversations; state.users=users; state.contacts=contacts; state.quickReplies=quick; renderInbox(); startInboxPoll();
     if(!state.chat) $('conversation-detail').replaceChildren(chatPlaceholder());
   }
   function renderInbox() {
     const list=$('conversation-list'), q=$('conversation-search').value.trim().toLowerCase();
     document.querySelectorAll('#conversation-filters .chip').forEach(chip=>{ const active=chip.dataset.filter===state.inboxFilter; chip.classList.toggle('active',active); chip.setAttribute('aria-pressed',String(active)); });
-    const unreadTotal=state.conversations.filter(c=>Number(c.unread)>0).length;
-    const unreadChip=document.querySelector('#conversation-filters [data-filter="unread"]');
-    if(unreadChip) unreadChip.textContent=unreadTotal?`Belum dibaca · ${unreadTotal}`:'Belum dibaca';
-    const rows=state.conversations.filter(c=>(!q||c.phone_norm.includes(q)||contactName(c.phone_norm)?.toLowerCase().includes(q)) && inboxFilters[state.inboxFilter](c));
-    if(!rows.length) return empty(list,state.conversations.length?'Tidak ada chat yang cocok':'Belum ada chat',state.conversations.length?'Coba kata kunci atau filter lain.':'Chat WhatsApp muncul di sini setelah kanal terhubung.');
+    document.querySelectorAll('#conversation-filters .chip').forEach(chip=>{ const f=chip.dataset.filter; if(!COUNTED.includes(f)) return;
+      const label=chip.dataset.label||'Belum dibaca', n=state.conversations.filter(inboxFilters[f]).length; chip.textContent=n?`${label} · ${n}`:label; });
+    const rows=sortRows(state.conversations.filter(c=>(!q||c.phone_norm.includes(q)||contactName(c.phone_norm)?.toLowerCase().includes(q)) && inboxFilters[state.inboxFilter](c)));
+    if(!rows.length) return state.inboxFilter==='needs' && state.conversations.length && !q
+      ? empty(list,'Semua chat sudah dibalas','Chat yang menunggu balasan muncul di sini, paling lama menunggu di atas.')
+      : empty(list,state.conversations.length?'Tidak ada chat yang cocok':'Belum ada chat',state.conversations.length?'Coba kata kunci atau filter lain.':'Chat WhatsApp muncul di sini setelah kanal terhubung.');
     list.replaceChildren(...rows.map(c=>{
       const name=contactName(c.phone_norm)||c.phone_norm, unread=Number(c.unread)||0;
       const row=ce('button',`wa-row${unread?' unread':''}${c.id===state.selectedConversation?' active':''}`); row.type='button';
-      row.setAttribute('aria-label',`${name}${unread?`, ${unread} pesan belum dibaca`:''}`);
+      const sla=triageOn()?slaBadge(c):null, st=triageOn()?triage(c):{};
+      row.setAttribute('aria-label',`${name}${unread?`, ${unread} pesan belum dibaca`:''}${sla?`, ${sla.getAttribute('aria-label')}`:st.snoozed?', ditunda':''}`);
       const main=ce('span','wa-row-main'), top=ce('span','wa-row-top'), bottom=ce('span','wa-row-bottom');
       top.append(ce('strong','wa-row-name',name),ce('time','wa-row-time',listTime(lastActivity(c))));
       const preview=ce('span','wa-preview');
       if(c.last_direction==='outbound'){ const t=ticks(c.last_status); if(t) preview.append(t); }
-      preview.append(ce('span','',c.last_body ?? (c.last_kind==='media'?'📎 Media':c.last_kind?'Pesan':c.phone_norm)));
+      // Ikon Lucide, bukan emoji (aturan design system).
+      if(c.last_body==null && c.last_kind==='media') preview.append(icon('clip',14));
+      preview.append(ce('span','',c.last_body ?? (c.last_kind==='media'?'Media':c.last_kind?'Pesan':c.phone_norm)));
       bottom.append(preview);
       if(c.status==='closed') bottom.append(ce('span','wa-pill','Selesai'));
+      if(sla) bottom.append(sla); else if(st.snoozed) bottom.append(ce('span','wa-pill','Ditunda')); else if(st.waitingCustomer) bottom.append(ce('span','wa-pill','Menunggu pelanggan'));
       if(unread) bottom.append(ce('span','wa-unread',unread>99?'99+':String(unread)));
       main.append(top,bottom);
       if(c.labels?.length){ const labels=ce('span','wa-row-labels'); c.labels.slice(0,3).forEach(l=>labels.append(ce('span','wa-label',l))); main.append(labels); }
@@ -212,6 +340,9 @@
     }));
   }
   document.querySelectorAll('#conversation-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{ state.inboxFilter=chip.dataset.filter; renderInbox(); }));
+  $('conversation-sort').addEventListener('change',()=>{ state.inboxSort=$('conversation-sort').value; renderInbox(); });
+  $('inbox-settings-btn').replaceChildren(icon('sliders'));
+  $('inbox-settings-btn').addEventListener('click',()=>action(inboxSettingsDialog));
   $('quick-replies-btn').replaceChildren(icon('bolt'));
   $('quick-replies-btn').addEventListener('click',()=>quickReplyManager());
   $('conversation-search').addEventListener('input',renderInbox);
@@ -221,9 +352,13 @@
     $('wa').classList.toggle('chat-open',open);
     document.body.classList.toggle('wa-fullscreen',open && narrow());
   }
-  function closeChat() {
+  // Chat yang jadi lapisan (ponsel) ditutup lewat closeChatLayer: URL-nya ikut
+  // entri history di bawahnya, jadi jangan disentuh — saat popstate entri itu
+  // bisa saja halaman lain (chat dibuka dari Tugas).
+  const closeChatLayer=()=>closeChat(false);
+  function closeChat(syncUrl=true) {
     state.chat=null; state.selectedConversation=null; state.infoOpen=false; setChatOpen(false); renderInfo();
-    if(state.page==='inbox' && location.hash!=='#inbox') history.replaceState(history.state,'','#inbox');
+    if(syncUrl && state.page==='inbox') setHash('#inbox');
     const pane=$('conversation-detail'); pane.replaceChildren(chatPlaceholder()); renderInbox();
   }
   function chatPlaceholder() {
@@ -249,8 +384,8 @@
     state.chat={ id, data, contact, msgs:new Map(), notes:new Map(), hasMore:Boolean(data.has_more), cursor:data.before||null, composerMode:same?state.chat.composerMode:(channelReady()?'reply':'note'), draft:same?state.chat.draft:'' };
     absorb(state.chat,data);
     state.selectedConversation=id;
-    if(first && narrow() && !history.state?.crmChat) history.pushState({crmChat:id},'');
-    if(location.hash!==`#inbox?c=${id}`) history.replaceState(history.state,'',`#inbox?c=${id}`);
+    if(first && narrow() && !hasLayer('chat')) pushLayer('chat',closeChatLayer,{page:'inbox'});
+    else setHash(hashFor('inbox'));
     setChatOpen(true); renderChat(); renderInfo(); markRead(id);
   }
   async function loadOlder(btn) {
@@ -265,6 +400,12 @@
       thread.replaceChildren(threadItems(threadView(chat))); thread.scrollTop=thread.scrollHeight-fromBottom;
     } finally { btn.textContent='Muat pesan lebih lama'; }
   }
+  // Buka chat dari halaman lain (Tugas, profil kontak). Di ponsel chat layar
+  // penuh jadi satu lapisan di atas halaman asal: sekali kembali, pulang ke sana.
+  async function openChatFrom(id) {
+    if(state.page!=='inbox') pushLayer(narrow()?'chat':'page',narrow()?closeChatLayer:()=>{},{page:'inbox',url:`#inbox?c=${id}`});
+    await loadPage('inbox'); await openConversation(id);
+  }
   function markRead(id) {
     const c=state.conversations.find(x=>x.id===id);
     if(c) c.unread=0; renderInbox();
@@ -274,7 +415,7 @@
   function renderChat() {
     const {id,data}=state.chat, conv=data.conversation, pane=$('conversation-detail');
     const head=ce('header','wa-chat-head');
-    head.append(iconButton('back','Kembali ke daftar chat',()=>history.state?.crmChat?history.back():closeChat(),'wa-back'));
+    head.append(iconButton('back','Kembali ke daftar chat',()=>{ if(!dismiss('chat')) closeChat(); },'wa-back'));
     const who=ce('button','wa-chat-who'); who.type='button'; who.title='Info kontak';
     const text=ce('span','wa-chat-who-text'); const owner=state.users.find(u=>u.id===conv.assignee_id)?.nama;
     text.append(ce('strong','',chatTitle()),ce('small','',[conv.phone_norm,conversationStatuses[conv.status]||conv.status,owner?`PJ: ${owner}`:null].filter(Boolean).join(' · ')));
@@ -283,7 +424,7 @@
     else head.append(who,iconButton('info','Info kontak',()=>toggleInfo(),state.infoOpen?'active':''));
     const thread=ce('div','wa-thread'); thread.id='wa-thread'; thread.setAttribute('role','log'); thread.setAttribute('aria-label',`Percakapan dengan ${chatTitle()}`);
     thread.append(threadItems(threadView(state.chat)));
-    pane.replaceChildren(head,thread,composerBar(id));
+    pane.replaceChildren(...[head,triageBar(id),thread,composerBar(id)].filter(Boolean));
     thread.scrollTop=thread.scrollHeight;
   }
   function threadItems(data) {
@@ -303,7 +444,8 @@
       const m=item.m, out=m.direction==='outbound';
       const grouped=prev && prev.direction===m.direction; // prev resets on a new day or a note
       const wrap=ce('div',`wa-msg ${out?'out':'in'}${grouped?'':' tail'}`);
-      const bubble=ce('div','wa-bubble'); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'📎 Media':'Pesan'));
+      const bubble=ce('div','wa-bubble'); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
+      if(m.body==null && m.kind==='media') { const media=ce('span','wa-media'); media.append(icon('clip',14),ce('span','','Media')); body.append(media); }
       body.append(ce('span',`wa-spacer${out?' out':''}`));
       const meta=ce('span','wa-meta'); meta.append(ce('time','',clock(m.created_at))); if(out){ const t=ticks(m.status); if(t) meta.append(t); }
       bubble.append(body,meta); wrap.append(bubble); frag.append(wrap); prev=m;
@@ -443,17 +585,82 @@
     }
     if(inbound && document.visibilityState==='visible') markRead(chat.id);
   }
+  // ── Triase di chat: status giliran + aksi tercepat (Ambil, Sudah dibalas) ──
+  function triageBar(id) {
+    if(!triageOn()) return null;
+    const c=state.conversations.find(x=>x.id===id); if(!c || c.status!=='open') return null;
+    const s=triage(c), manage=allowed('crm:inbox_manage'), bar=ce('div','wa-triage'), text=ce('p','wa-triage-text'), acts=ce('div','wa-triage-actions');
+    if(s.awaiting) { text.append(`Menunggu balasan sejak ${timeLabel(c.waiting_since)}`); const b=slaBadge(c); if(b) text.append(' ',b);
+      if(manage) acts.append(button(channelReady()?'Tandai sudah dibalas':'Sudah dibalas di HP',()=>action(()=>updateConversation(id,{handled:true},'Giliran ini ditandai sudah dibalas')),'primary')); }
+    else if(s.snoozed) { text.append(`Ditunda sampai ${timeLabel(c.snoozed_until)}`); if(manage) acts.append(button('Batal tunda',()=>action(()=>updateConversation(id,{snoozed_until:null},'Tunda dibatalkan')))); }
+    else if(s.waitingCustomer) { text.append(`Menunggu balasan pelanggan sejak ${timeLabel(c.waiting_customer_at)}`); if(manage) acts.append(button('Batalkan',()=>action(()=>updateConversation(id,{waiting_customer:false},'Tidak lagi menunggu pelanggan')))); }
+    if(!c.assignee_id) { if(!text.childNodes.length) text.append('Belum ada penanggung jawab'); if(manage) acts.prepend(button('Ambil',()=>action(()=>claimConversation(id)))); }
+    if(!text.childNodes.length) return null;
+    bar.append(text,acts); return bar;
+  }
+  function refreshTriageBar() {
+    if(!state.chat) return;
+    const pane=$('conversation-detail'), old=pane.querySelector('.wa-triage'), fresh=triageBar(state.chat.id);
+    if(old && fresh) old.replaceWith(fresh); else if(old) old.remove(); else if(fresh) pane.querySelector('.wa-chat-head')?.after(fresh);
+  }
+  async function updateConversation(id,body,message) { await patch(`/crm/conversations/${id}`,body); await refreshAfterEdit(); notice(message); }
+  async function claimConversation(id) {
+    try { await post(`/crm/conversations/${id}/claim`); notice('Chat ini sekarang milik Anda'); }
+    finally { await refreshAfterEdit(); }   // 409: tampilkan siapa yang sudah mengambil
+  }
+  function snoozeDialog(id) {
+    const at=(days,h)=>{ const d=new Date(); d.setDate(d.getDate()+days); d.setHours(h,0,0,0); return d; };
+    const monday=at(((8-new Date().getDay())%7)||7,9);
+    const apply=async(d)=>{ if(!(d>new Date())) throw new Error('Pilih waktu di masa depan'); await patch(`/crm/conversations/${id}`,{snoozed_until:d.toISOString()}); closeDialog(); await refreshAfterEdit(); notice(`Ditunda sampai ${fmtDate(d)}`); };
+    const box=ce('div','snooze-dialog'), presets=ce('div','snooze-presets');
+    for(const [label,d] of [['1 jam lagi',new Date(Date.now()+36e5)],['Besok 09.00',at(1,9)],['Senin 09.00',monday]]) { const b=button(label,()=>action(()=>apply(d))); b.append(ce('small','',fmtDate(d))); presets.append(b); }
+    const custom=field('Atau pilih sendiri','datetime-local',localInput(new Date(Date.now()+3*36e5)));
+    box.append(ce('p','muted','Chat disembunyikan dari "Perlu dibalas" sampai waktunya, lalu muncul lagi dan penanggung jawab diberi tahu. Pesan baru dari pelanggan langsung membangunkannya.'),presets,custom.wrap);
+    dialog('Tunda chat',box,[button('Batal',closeDialog),button('Tunda',()=>action(()=>apply(new Date(custom.input.value))),'primary')]);
+  }
+  async function inboxSettingsDialog() {
+    const data=await api('/crm/settings'); if(!data.available) throw new Error('Pengaturan Inbox belum tersedia: migrasi database belum diterapkan');
+    const p=data.policy, box=ce('div','inbox-settings');
+    const sla=field('Target balas (menit kerja)','number',String(p.sla_minutes)), warn=field('Peringatan setelah (menit kerja)','number',String(p.warn_minutes));
+    const start=field('Jam mulai','time',p.work_start), end=field('Jam selesai','time',p.work_end);
+    const days=field('Hari kerja','select',String(p.workdays_per_week),[['5','Senin–Jumat'],['6','Senin–Sabtu'],['7','Setiap hari']]);
+    [sla,warn].forEach(f=>{ f.input.min='1'; f.input.step='1'; }); warn.input.min='0';
+    const grid=ce('div','inbox-settings-grid'); grid.append(sla.wrap,warn.wrap,start.wrap,end.wrap,days.wrap);
+    const check=(label,checked)=>{ const w=ce('label','check-field'), i=ce('input'); i.type='checkbox'; i.checked=checked; w.append(i,ce('span','',label)); return {wrap:w,input:i}; };
+    const auto=check('Bagikan chat baru otomatis: pemilik peluang dulu, lalu bergilir',p.auto_assign);
+    const enabled=new Set(data.members.filter(m=>m.enabled).map(m=>m.user_id));
+    const members=data.users.map(u=>({ id:u.id, ...check(u.nama,enabled.has(u.id)) }));
+    const memberBox=ce('div','inbox-members'); members.forEach(m=>memberBox.append(m.wrap));
+    if(!members.length) memberBox.append(ce('p','muted','Belum ada pengguna dengan izin kelola Inbox.'));
+    const reset=check('Mulai hitung SLA dari sekarang (misalnya sesudah impor riwayat chat)',false);
+    box.append(ce('h4','','Jam kerja & SLA'),grid,ce('p','muted','Hari libur mengikuti kalender perusahaan di HR. Pesan di luar jam kerja mulai dihitung saat jam kerja berikutnya.'),
+      ce('h4','','Pembagian chat'),auto.wrap,ce('p','muted','Ikut pembagian bergilir:'),memberBox,
+      ce('h4','','Mulai hitung'),ce('p','muted',p.sla_since?`SLA dihitung untuk pesan sejak ${fmtDate(p.sla_since)}.`:'SLA dihitung untuk semua pesan.'),reset.wrap);
+    dialog('Pengaturan Inbox',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{
+      await patch('/crm/settings',{ sla_minutes:Number(sla.input.value), warn_minutes:Number(warn.input.value), work_start:start.input.value, work_end:end.input.value,
+        workdays_per_week:Number(days.input.value), auto_assign:auto.input.checked, members:members.filter(m=>m.input.checked).map(m=>m.id), ...(reset.input.checked?{reset_sla_since:true}:{}) });
+      closeDialog(); notice('Pengaturan Inbox disimpan'); state.conversations=await api('/crm/conversations'); renderInbox(); refreshTriageBar();
+    }),'primary')]);
+  }
   function startInboxPoll() {
     if(inboxPoll) return;
     inboxPoll=setInterval(()=>{
       if(state.page!=='inbox' || document.visibilityState!=='visible') return;
-      api('/crm/conversations').then(rows=>{ state.conversations=rows; if(state.chat){ const c=rows.find(x=>x.id===state.chat.id); if(c) c.unread=0; } renderInbox(); }).catch(()=>{});
+      api('/crm/conversations').then(rows=>{ state.conversations=rows; if(state.chat){ const c=rows.find(x=>x.id===state.chat.id); if(c) c.unread=0; } renderInbox(); refreshTriageBar(); }).catch(()=>{});
       refreshChat().catch(()=>{});
     },20000);
   }
   function stopInboxPoll() { clearInterval(inboxPoll); inboxPoll=null; }
 
-  function toggleInfo(force) { state.infoOpen=force ?? !state.infoOpen; renderInfo(); $('conversation-detail').querySelector('.wa-chat-head .wa-icon-btn:last-child')?.classList.toggle('active',state.infoOpen); }
+  function setInfo(open) { state.infoOpen=open; renderInfo(); $('conversation-detail').querySelector('.wa-chat-head .wa-icon-btn:last-child')?.classList.toggle('active',open); }
+  // Di bawah 1280px info kontak menutupi chat (layar penuh) → lapisan sendiri.
+  const infoCovers=()=>!window.matchMedia?.('(min-width:1280px)').matches;
+  function toggleInfo(force) {
+    const open=force ?? !state.infoOpen;
+    if(open===state.infoOpen) return;
+    if(open) { setInfo(true); if(infoCovers()) pushLayer('info',()=>setInfo(false)); }
+    else if(!dismiss('info')) setInfo(false);
+  }
   function infoSection(title,...children) { const s=ce('section','wa-info-section'); s.append(ce('h4','',title),...children); return s; }
   function renderInfo() {
     const panel=$('conversation-info');
@@ -480,10 +687,18 @@
     const handling=ce('div','wa-info-grid');
     if(manage) {
       const assignee=ce('select'); assignee.setAttribute('aria-label','Penanggung jawab'); const blank=ce('option','','Belum ditugaskan'); blank.value=''; assignee.append(blank);
-      state.users.forEach(u=>{ const o=ce('option','',u.nama); o.value=u.id; assignee.append(o); }); assignee.value=conv.assignee_id||'';
+      state.users.filter(u=>u.can_inbox!==false || u.id===conv.assignee_id).forEach(u=>{ const o=ce('option','',u.nama); o.value=u.id; assignee.append(o); }); assignee.value=conv.assignee_id||'';
       assignee.addEventListener('change',()=>action(async()=>{ assignee.disabled=true; try { await patch(`/crm/conversations/${id}`,{assignee_id:assignee.value||null}); notice('Penanggung jawab diperbarui'); await refreshAfterEdit(); } finally { assignee.disabled=false; } }));
       const pj=ce('label','field'); pj.append(ce('span','','Penanggung jawab'),assignee); handling.append(pj);
-      handling.append(button(conv.status==='open'?'Tandai selesai':'Buka lagi',()=>action(async()=>{ await patch(`/crm/conversations/${id}`,{status:conv.status==='open'?'closed':'open'}); await refreshAfterEdit(); })));
+      const acts=ce('div','button-group');
+      acts.append(button(conv.status==='open'?'Tandai selesai':'Buka lagi',()=>action(async()=>{ await patch(`/crm/conversations/${id}`,{status:conv.status==='open'?'closed':'open'}); await refreshAfterEdit(); })));
+      const row=state.conversations.find(x=>x.id===id), st=row&&triageOn()?triage(row):null;
+      if(st && conv.status==='open') {
+        acts.append(st.snoozed?button('Batal tunda',()=>action(()=>updateConversation(id,{snoozed_until:null},'Tunda dibatalkan'))):button('Tunda…',()=>snoozeDialog(id)));
+        acts.append(st.waitingCustomer?button('Batalkan menunggu',()=>action(()=>updateConversation(id,{waiting_customer:false},'Tidak lagi menunggu pelanggan')))
+          :button('Menunggu pelanggan',()=>action(()=>updateConversation(id,{waiting_customer:true},'Ditandai menunggu balasan pelanggan'))));
+      }
+      handling.append(acts);
     } else {
       const owner=state.users.find(u=>u.id===conv.assignee_id)?.nama;
       handling.append(ce('p','muted',`Penanggung jawab: ${owner||(conv.assignee_id?'pengguna lain':'belum ditugaskan')} · ${conversationStatuses[conv.status]||conv.status}`));
@@ -543,10 +758,9 @@
     const data=await api(`/crm/conversations/${chat.id}`); if(state.chat!==chat) return;
     absorb(chat,data); chat.data=data; renderChat(); renderInfo();
   }
-  window.addEventListener('popstate',()=>{ if(state.chat && !history.state?.crmChat) closeChat(); });
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape' || state.page!=='inbox' || $('dialog').open || !$('notif-panel').hidden) return;
-    if(state.infoOpen) toggleInfo(false); else if(state.chat) (history.state?.crmChat?history.back():closeChat());
+    if(state.infoOpen) toggleInfo(false); else if(state.chat && !dismiss('chat')) closeChat();
   });
   window.matchMedia?.('(max-width:759.98px)').addEventListener?.('change',()=>setChatOpen(Boolean(state.chat)));
   function labelDialog(id,current) { const f=field('Label, pisahkan dengan koma','text',current.join(', '));const box=ce('div');box.append(f.wrap);dialog('Label percakapan',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{await patch(`/crm/conversations/${id}`,{labels:f.input.value.split(',').map(x=>x.trim()).filter(Boolean)});closeDialog();await refreshAfterEdit();notice('Label diperbarui');}),'primary')]); }
@@ -580,8 +794,8 @@
     const by=data.items.reduce((m,i)=>(m[i.reason]=(m[i.reason]||0)+1,m),{});
     const text=ce('p','',`${data.count} penawaran ERP belum masuk Pipeline: ${Object.entries(by).map(([r,n])=>`${n} ${pendingReasons[r]||r}`).join(', ')}.`);
     box.replaceChildren(text);
-    if(by.no_phone) box.append(button('Lengkapi nomor WA',()=>action(()=>routeTo('contacts',{filter:'invalid'}))));
-    else if(by.ambiguous) box.append(button('Tinjau kontak',()=>action(()=>routeTo('contacts',{filter:'review'}))));
+    if(by.no_phone) box.append(button('Lengkapi nomor WA',()=>action(()=>routeTo('contacts',{filter:'invalid'},{drill:true}))));
+    else if(by.ambiguous) box.append(button('Tinjau kontak',()=>action(()=>routeTo('contacts',{filter:'review'},{drill:true}))));
     box.hidden=false;
   }
   const QUIET_DAYS=7;
@@ -666,7 +880,7 @@
         if(o.expected_close_date && !['deal','lost'].includes(stage)) chips.append(ce('span',`due-chip ${o.expected_close_date<today()?'overdue':''}`.trim(),`Target ${new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short'}).format(new Date(`${o.expected_close_date}T00:00:00`))}`));
         if(stage==='lost' && o.lost_reason) chips.append(ce('span','due-chip',o.lost_reason));
         const next=opportunityTask(o);
-        if(next) { const d=dueInfo(next); chips.append(ce('span',`due-chip ${d.cls}`,`⏰ ${d.label}`)); }
+        if(next) { const d=dueInfo(next); const chip=ce('span',`due-chip ${d.cls}`); chip.append(icon('clock',12),ce('span','',d.label)); chips.append(chip); }
         else if(isQuiet(o)) { const q=ce('span','due-chip overdue',`Diam ${idleDays(o)} hari`); q.title='Hari sejak perubahan terakhir, tanpa follow-up terbuka'; chips.append(q); }
         if(chips.childElementCount) card.append(chips);
         card.append(ce('small','',`${o.owner?.nama?`Owner: ${o.owner.nama} · `:''}Diperbarui ${fmtDate(o.updated_at)}`));
@@ -827,7 +1041,7 @@
   const entityLabel={ crm_conversation:'Chat', crm_opportunity:'Peluang', crm_lead:'Lead', crm_customer:'Pelanggan' };
   function taskTarget(t) { return t.entity?.phone_norm ? contactName(t.entity.phone_norm) || t.entity.name || t.entity.phone_norm : t.entity?.name || 'Kontak'; }
   async function openTaskEntity(t) {
-    if(t.entity_type==='crm_conversation') { await loadPage('inbox'); return openConversation(t.entity_id); }
+    if(t.entity_type==='crm_conversation') return openChatFrom(t.entity_id);
     if(t.entity_type==='crm_opportunity') { const opps=await api('/crm/opportunities'); const o=opps.find(x=>x.id===t.entity_id); if(o) return opportunityDetail(o); throw new Error('Peluang tidak ditemukan'); }
     if(t.entity?.phone_norm) return openContactPage(t.entity.phone_norm);
     return openContactPage(`${t.entity_type==='crm_lead'?'lead':'customer'}-${t.entity_id}`);
@@ -1012,6 +1226,18 @@
     finally { root.classList.remove('refreshing'); }
   }
   document.querySelectorAll('#report-range .chip').forEach(c=>c.addEventListener('click',()=>{ state.reportDays=Number(c.dataset.days); action(loadReports); }));
+  // Inbox & SLA: yang menunggu sekarang + waktu tangani per giliran (audit "sudah dibalas"/selesai).
+  function inboxReportCard(t,days) {
+    const pct=(v)=>v===null?'—':`${Math.round(v*100)}%`, mins=(v)=>v===null?'—':`${v} mnt`;
+    const body=ce('div');
+    body.append(ce('p','muted',`${t.awaiting} menunggu sekarang · ${t.late} lewat SLA · ${t.handled.count} giliran ditangani, rata-rata ${mins(t.handled.avg_minutes)} kerja, ${pct(t.handled.within_sla)} tepat SLA`));
+    if(!t.by_agent.length) { body.append(ce('p','muted','Belum ada chat yang menunggu atau ditangani di periode ini.')); return reportCard(`Inbox & SLA · ${days} hari`,null,body); }
+    const scroll=ce('div','table-scroll'), table=ce('table','report-table'), hr=ce('tr'), thead=ce('thead'), tbody=ce('tbody');
+    ['Agen','Menunggu','Lewat SLA','Ditangani','Rata-rata','Tepat SLA'].forEach(h=>hr.append(ce('th','',h))); thead.append(hr);
+    t.by_agent.forEach(a=>{ const tr=ce('tr'); tr.append(ce('td','',a.name),ce('td','',String(a.awaiting)),ce('td','',String(a.late)),ce('td','',String(a.handled)),ce('td','',mins(a.avg_minutes)),ce('td','',pct(a.within_sla))); if(a.late) tr.classList.add('stale'); tbody.append(tr); });
+    table.append(thead,tbody); scroll.append(table); body.append(scroll);
+    return reportCard(`Inbox & SLA · ${days} hari`,'Waktu tangani dihitung dalam menit kerja, dari pesan pelanggan sampai ditandai sudah dibalas atau selesai',body);
+  }
   function renderReports() {
     const r=state.report, root=$('reports'); hideTip();
     $('report-updated').textContent=`Diperbarui ${fmtDate(r.generated_at)}`;
@@ -1021,7 +1247,7 @@
       statTile(`Menang ${r.days} hari`,rupiahShort(r.period.won_value),`${r.period.won} jadi order`),
       statTile('Win rate',r.period.win_rate===null?'—':`${Math.round(r.period.win_rate*100)}%`,`${r.period.won} menang · ${r.period.lost} gagal`),
       statTile(`Peluang baru ${r.days} hari`,String(r.period.created),'dibuat di periode ini'),
-      statTile('Chat menunggu balasan',r.inbox.awaiting_reply===null?'—':String(r.inbox.awaiting_reply),`${r.inbox.open} terbuka · ${r.inbox.unassigned} tanpa PJ`,r.inbox.awaiting_reply?'attention':''),
+      statTile('Chat menunggu balasan',r.inbox.awaiting_reply===null?'—':String(r.inbox.awaiting_reply),r.inbox.triage?`${r.inbox.triage.late} lewat SLA · ${r.inbox.unassigned} tanpa PJ`:`${r.inbox.open} terbuka · ${r.inbox.unassigned} tanpa PJ`,r.inbox.triage?.late||r.inbox.awaiting_reply?'attention':''),
       statTile('Follow-up terlambat',String(r.tasks.overdue),`${r.tasks.open} follow-up terbuka`,r.tasks.overdue?'attention':''),
       ...(r.quotes?[statTile('Penawaran menunggu',rupiahShort(r.quotes.waiting.value),`${r.quotes.waiting.count} SPH terkirim · ${r.quotes.stale.count} > ${r.quotes.stale.days} hari`,r.quotes.stale.count?'attention':'')]:[]),
       statTile('Peluang terbengkalai',String(r.pipeline.quiet_count??'—'),'tanpa perubahan & follow-up ≥ 7 hari',r.pipeline.quiet_count?'attention':''),
@@ -1050,6 +1276,7 @@
     const quoteCard=reportCard('Penawaran menunggu jawaban','Draft order ERP dengan SPH terkirim, belum dikonfirmasi; urut nilai terbesar',quoteBody);
     const grid=ce('div','report-grid');
     grid.append(stageCard,trendCard,quoteCard,lostCard,sourceCard,ownerCard,overdueCard);
+    if(r.inbox.triage) grid.append(inboxReportCard(r.inbox.triage,r.days));
     root.replaceChildren(kpis,grid);
   }
 
@@ -1153,6 +1380,7 @@
   state.notifs=[];
   // Rute per notifikasi (bukan per tipe), supaya notifikasi chat bisa membuka chat-nya: ['inbox',{c:id}].
   function notifRoute(n) {
+    if(['crm_message','crm_sla','crm_snooze'].includes(n.type)) return ['inbox',{c:String(n.ref_id||'').split('@')[0]}];
     if(n.type==='crm_followup' || n.type==='crm_digest') return ['tasks'];
     if(n.type==='crm_lead') return ['contacts',{filter:'new'}];
     return ['inbox'];
@@ -1170,26 +1398,29 @@
     const unread=state.notifs.filter(n=>!n.read);
     if(unread.length) head.append(button('Tandai semua dibaca',()=>action(async()=>{ await Promise.all(unread.map(n=>post(`/notifications/${n.id}/read`))); await loadNotifs(); })));
     const list=ce('div','notif-list');
-    if(!state.notifs.length) list.append(ce('p','muted notif-empty','Belum ada notifikasi. Pengingat follow-up dan lead baru muncul di sini.'));
+    if(!state.notifs.length) list.append(ce('p','muted notif-empty','Belum ada notifikasi. Chat baru, peringatan SLA, pengingat follow-up, dan lead baru muncul di sini.'));
     state.notifs.slice(0,30).forEach(n=>{
       const b=ce('button',`notif-item${n.read?'':' unread'}`); b.type='button'; b.append(ce('strong','',n.title),ce('span','',n.body),ce('small','',fmtDate(n.created_at)));
-      b.addEventListener('click',()=>action(async()=>{ closeNotifs(); if(!n.read) post(`/notifications/${n.id}/read`).then(loadNotifs).catch(()=>{}); const [page,params]=notifRoute(n); await routeTo(page,params); }));
+      // Tidak memanggil closeNotifs(): goPage() mengosongkan tumpukan, panel ikut tertutup.
+      b.addEventListener('click',()=>action(async()=>{ if(!n.read) post(`/notifications/${n.id}/read`).then(loadNotifs).catch(()=>{}); const [page,params]=notifRoute(n); await routeTo(page,params); }));
       list.append(b);
     });
     $('notif-panel').replaceChildren(head,list);
   }
-  function openNotifs() { renderNotifs(); $('notif-panel').hidden=false; $('notif-btn').setAttribute('aria-expanded','true'); loadNotifs(); }
-  function closeNotifs() { $('notif-panel').hidden=true; $('notif-btn').setAttribute('aria-expanded','false'); }
+  function showNotifs(open) { $('notif-panel').hidden=!open; $('notif-btn').setAttribute('aria-expanded',String(open)); }
+  function openNotifs() { renderNotifs(); showNotifs(true); pushLayer('notif',()=>showNotifs(false)); loadNotifs(); }
+  function closeNotifs() { if(!dismiss('notif')) showNotifs(false); }
   $('notif-btn').addEventListener('click',e=>{ e.stopPropagation(); if($('notif-panel').hidden) openNotifs(); else closeNotifs(); });
   document.addEventListener('click',e=>{ if(!$('notif-panel').hidden && !$('notif-panel').contains(e.target)) closeNotifs(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('notif-panel').hidden) { closeNotifs(); $('notif-btn').focus(); } });
   let notifPoll=null;
   function startNotifPoll() { if(notifPoll) return; loadNotifs(); notifPoll=setInterval(()=>{ if(document.visibilityState==='visible') loadNotifs(); },60000); }
   // Hash = halaman (#tasks, #contacts?filter=new, #inbox?c=<id chat>). Dipakai tautan notifikasi, push & refresh.
+  // drill: dari isi halaman (kembali ke halaman ini), bukan dari menu/notifikasi.
   const isUuid=(v)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||''));
-  async function routeTo(page,params={}) {
+  async function routeTo(page,params={},{drill=false}={}) {
     if(page==='contacts' && params?.filter && contactFilters[params.filter]) state.contactFilter=params.filter;
-    await loadPage(page);
+    await (drill?openPage(page):goPage(page));
     if(page==='inbox' && isUuid(params?.c)) await openConversation(params.c);
   }
   function routeFromHash(hash) { const [page,query]=String(hash||'').replace(/^#/,'').split('?'); return names[page] && page!=='contact' ? [page,Object.fromEntries(new URLSearchParams(query||''))] : null; }
@@ -1486,6 +1717,7 @@
   // ── Profil kontak: semua yang diketahui CRM & ERP tentang satu nomor ──────
   async function openContactPage(key) {
     if(state.page!=='contact') state.contactFrom=state.page;
+    pushLayer('contact',()=>{},{page:'contact',contact:key});
     state.contactKey=key; await loadPage('contact');
   }
   const stageBadge={ prospect:'neutral',quote:'neutral',negotiation:'disconnected',deal:'ok',lost:'neutral' };
@@ -1539,7 +1771,7 @@
   }
   async function renderContactPage() {
     const key=state.contactKey, root=$('contact-page');
-    const back=button(`← ${names[state.contactFrom]||'Kontak'}`,()=>action(()=>loadPage(state.contactFrom||'contacts'))); back.classList.add('profile-back');
+    const back=button(`← ${names[state.contactFrom]||'Kontak'}`,()=>{ if(!dismiss('contact')) action(()=>loadPage(state.contactFrom||'contacts')); }); back.classList.add('profile-back');
     let c;
     const [contactResult,opps,convs,users]=await Promise.all([
       api(`/crm/contacts/${encodeURIComponent(key)}`).then(v=>({v}),e=>({e})),
@@ -1576,7 +1808,7 @@
     if(c.leads.length) badges.append(ce('span','badge neutral','Lead'));
     heroText.append(badges);
     const actions=ce('div','button-group profile-actions');
-    if(conv) actions.append(button('Buka chat',()=>action(async()=>{ await loadPage('inbox'); await openConversation(conv.id); }),'primary'));
+    if(conv) actions.append(button('Buka chat',()=>action(()=>openChatFrom(conv.id)),'primary'));
     if(c.phone_norm && !c.ambiguous && allowed('crm:pipeline_manage')) actions.append(button('Buat peluang',()=>opportunityDialog({phone:c.phone_norm})));
     if(c.phone_norm && c.marketing_consent==='opted_in' && allowed('crm:inbox_manage')) actions.append(button('Catat opt-out',()=>action(async()=>{ await post('/crm/consents/opt-out',{phone:c.phone_norm,reason:'Permintaan pelanggan dicatat CS'}); notice('Opt-out tercatat'); await renderContactPage(); }),'danger'));
     hero.append(avatar(c.name,c.phone_norm||key,'xl'),heroText,actions);
@@ -1668,16 +1900,37 @@
       { const off=health.channel==='disconnected', b=$('channel-badge'), full=off?'WhatsApp belum terhubung':'WhatsApp terhubung';
         b.replaceChildren(ce('span','cb-long',full),ce('span','cb-short',off?'WA nonaktif':'WA aktif')); b.title=full; }
       $('pilot-send').hidden=!health.pilot?.ready;
+      setupTriage();
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
       $('new-lead').hidden=!canWork(); $('import-contacts').hidden=!canWork(); $('new-task').hidden=!canWork();
       loadOpenTasks(); startNotifPoll(); updatePushToggle().catch(()=>{});
       const fromHash=routeFromHash(location.hash);
-      if(fromHash) { state.page=fromHash[0]; if(fromHash[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter; }
+      if(fromHash?.[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter;
+      const start=fromHash?fromHash[0]:'inbox';
       $('new-template').hidden=!allowed('crm:campaign_manage');
       $('new-campaign').hidden=!allowed('crm:campaign_manage');
-      await loadPage(state.page);
+      const chatId=fromHash?.[0]==='inbox' && isUuid(fromHash[1].c) ? fromHash[1].c : null;
+      if(history.state?.crm) {
+        // Muat ulang: entri riwayat lama tetap ada; lapisannya tidak bisa dipulihkan,
+        // jadi diganti penanda kosong supaya kembali tetap turun satu tingkat.
+        nav.layers=Array.from({length:history.state.depth||0},()=>({id:'stale',close(){},below:null}));
+        // Chat layar penuh (ponsel) yang terbuka saat dimuat ulang = entri teratas ini.
+        const top=nav.layers.at(-1);
+        if(chatId && narrow() && history.state.page==='inbox') { if(top) Object.assign(top,{id:'chat',close:closeChatLayer}); else history.replaceState(history.state,'','#inbox'); }
+        if(history.state.page==='contact' && history.state.contact) { state.contactKey=history.state.contact; await loadPage('contact'); }
+        else await loadPage(history.state.page && names[history.state.page] ? history.state.page : start);
+      } else {
+        // Tautan langsung (#tasks dari push, bookmark): Inbox diselipkan di bawah
+        // halamannya supaya kembali tidak langsung keluar dari CRM.
+        history.replaceState({crm:1,depth:0,page:'inbox',contact:null},'','#inbox');
+        await goPage(start);
+      }
       // Chat yang sudah dihapus/tidak ada: daftar tetap tampil, hash dibersihkan.
-      if(state.page==='inbox' && isUuid(fromHash?.[1]?.c)) await openConversation(fromHash[1].c).catch(e=>{ notice(e.message,true); history.replaceState(history.state,'','#inbox'); });
+      if(chatId && state.page==='inbox') await openConversation(chatId).catch(e=>{
+        notice(e.message,true);
+        const top=nav.layers.at(-1); if(top?.id==='chat') Object.assign(top,{id:'stale',close(){}});
+        setHash('#inbox');
+      });
     } catch(e) { $('app').hidden=true;$('login').hidden=false; if(!e.message.includes('Unauthorized')) $('login-error').textContent=e.message==='Failed to fetch'?'API CRM tidak dapat dijangkau. Coba lagi nanti.':e.message; }
   }
   $('login-form').addEventListener('submit',e=>{e.preventDefault();action(async()=>{ $('login-error').textContent='';try{await post('/auth/login',{email:$('login-email').value,password:$('login-password').value});$('login-password').value='';await bootstrap();}catch(error){$('login-error').textContent=error.message;}});});

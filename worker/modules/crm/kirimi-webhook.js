@@ -3,6 +3,7 @@
 // from the test device/recipient is eligible for Inbox; everything is archived
 // privately so unexpected payloads can be reviewed without guessing a schema.
 import { kirimiPilotReady } from './kirimi-pilot.js';
+import { onInbound } from './inbound.js';
 const MAX_BODY_BYTES = 256 * 1024;
 const PREFIX = 'crm-webhooks/kirimi-quarantine/';
 const plain = (message, status) => new Response(message, { status, headers: { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' } });
@@ -52,7 +53,7 @@ async function ingestTestText(env, sbFetch, message) {
     `/crm_conversations?id=eq.${conversationId}&or=(last_message_at.is.null,last_message_at.lt.${encodeURIComponent(latest[0].created_at)})`, {
     method:'PATCH', body:JSON.stringify({ last_message_at:latest[0].created_at, updated_at:updatedAt }),
   });
-  return inserted.length > 0;
+  return { conversationId, inserted:inserted[0] || null };
 }
 
 function equalSecret(a, b) {
@@ -63,7 +64,7 @@ function equalSecret(a, b) {
   return diff === 0;
 }
 
-export async function handleCrmKirimiWebhook(request, env, sbFetch) {
+export async function handleCrmKirimiWebhook(request, env, sbFetch, ctx = null) {
   const token = String(env.CRM_KIRIMI_WEBHOOK_PATH_TOKEN || '');
   if (env.CRM_KIRIMI_PILOT_ENABLED !== 'true' || token.length < 32 || !env.CRM_PRIVATE_BUCKET) return plain('Webhook belum siap', 503);
   const supplied = new URL(request.url).pathname.slice('/crm/kirimi-webhook/'.length);
@@ -100,8 +101,13 @@ export async function handleCrmKirimiWebhook(request, env, sbFetch) {
   const message = testTextMessage(payload, env);
   if (message) {
     if (typeof sbFetch !== 'function') return plain('CRM database unavailable', 503);
-    try { await ingestTestText(env, sbFetch, message); }
+    let stored;
+    try { stored = await ingestTestText(env, sbFetch, message); }
     catch { return plain('CRM database unavailable', 503); }
+    // Pesan baru (bukan duplikat retry): buka lagi chat, tugaskan, beri tahu —
+    // sesudah respons, supaya Kirimi tidak menunggu dan tidak mengulang kirim.
+    if (stored.inserted && ctx?.waitUntil)
+      ctx.waitUntil(onInbound({ env, sbFetch, conversationId:stored.conversationId, messageAt:stored.inserted.created_at }));
   }
   return plain('OK', 200);
 }

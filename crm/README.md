@@ -24,6 +24,30 @@ Label ikut otomatis. Panel muncul di dalam `<dialog>` terdekat (top layer) atau 
 cari muncul kalau opsinya ≥ 8. Pengecualian: `<select multiple>`, `size>1`, atau atribut `data-native`.
 Di tes Playwright pilih lewat UI (klik `#id-trigger` → klik `.csel-item`), bukan `selectOption`.
 
+## Navigasi & tombol kembali
+
+Gestur geser-kembali Android = `history.back()`, jadi riwayat browser adalah tumpukan layar CRM
+(`nav` di `app.js`). Inbox = dasar; halaman lain, profil kontak, chat & info kontak saat layar
+penuh, laci menu, panel notifikasi, dan dialog masing-masing satu entri. Kembali menutup yang
+teratas; dari Inbox kembali = keluar.
+
+- Buka sesuatu yang menumpuk lewat `pushLayer(id, tutup)`; tutup dari UI lewat `dismiss(id)` —
+  **jangan** memanggil fungsi tutupnya langsung, nanti entrinya tertinggal dan gestur berikutnya
+  "mati". Pindah lewat menu/notifikasi `goPage()` (kembali → Inbox); tautan dari isi halaman
+  `openPage()` (kembali → halaman asal). Jangan pakai `history.replaceState`/`pushState` sendiri;
+  mengganti URL entri sekarang (chat dibuka/ditutup di desktop) lewat `setHash()`.
+- Chat terbuka = `#inbox?c=<id>` (tautan, push, muat ulang). Di ponsel URL itu milik entri lapisan
+  chat; di desktop menggantikan URL entri Inbox. Muat ulang saat chat layar penuh terbuka
+  menjadikan entri teratas lapisan chat lagi, supaya kembali tetap menutupnya.
+- `<dialog>` juga ditutup browser tanpa history (Escape, CloseWatcher di Chrome Android);
+  event `close` membuang entrinya.
+- Uji: blok "Tombol/gestur kembali" di `check-crm.mjs` (`page.goBack()` = gestur).
+
+## Ikon
+
+Ikon dari `ICONS` (Lucide, SVG `currentColor`) lewat `icon(nama, ukuran)`. **Tanpa emoji** di UI —
+label, chip, pratinjau, maupun pesan (aturan design system).
+
 ## Pengembangan lokal
 
 Jalankan Worker pada `localhost:8787`, lalu layani folder `crm/` secara statis, misalnya `python -m http.server 8789 --directory crm`. URL API lokal dipilih otomatis jika hostname CRM `localhost` atau `127.0.0.1`.
@@ -38,7 +62,8 @@ Tanpa server lokal: file `crm/` disajikan dari disk di `https://crm.test`, dan s
 `https://api.lacosindonesia.com/**` dicegat fixture. Request ke host lain dihitung sebagai error,
 jadi "tidak ada yang sampai ke produksi" ikut dibuktikan. Mencakup Inbox, Pipeline (drag & drop,
 draft order ERP), follow-up, kontak + nilai pelanggan, daftar kerja nomor WA, impor kontak
-(`tools/fixtures/kontak.vcf`/`.csv`), laporan, notifikasi, sidebar/laci, 375–1440 px dua tema.
+(`tools/fixtures/kontak.vcf`/`.csv`), laporan, notifikasi, sidebar/laci, tombol/gestur kembali,
+375–1440 px dua tema.
 Keluar dengan kode 1 kalau ada FAIL atau error console di luar `ALLOWED_ERRORS`. CI `crm.yml` (job `ui`)
 menjalankannya di tiap PR dan sebelum deploy; versi Playwright dipin di workflow.
 
@@ -60,6 +85,33 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
   menawarkan "Lanjut buat draft order".
 - **Deep link** `#inbox?c=<id percakapan>` membuka chat itu; hash mengikuti chat yang sedang terbuka.
 
+### Triase, SLA, pembagian chat (`features.inbox_triage`)
+
+- **State turunan, bukan kolom status:** *perlu dibalas* = ada pesan masuk sesudah
+  `greatest(pesan keluar terakhir, handled_at)` (`waiting_since` di `crm_inbox_list_v2`); *menunggu
+  pelanggan* = `waiting_customer_at` > pesan masuk terakhir; *ditunda* = `snoozed_until` > sekarang dan
+  belum ada pesan masuk sejak `snoozed_at`. Pesan masuk membangunkan chat dengan sendirinya. Rumus
+  yang sama ada di `worker/modules/crm/sla.js` (`triageState`) dan `crm/app.js` (`triage`).
+- **SLA** dihitung dalam **menit kerja** (`sla.js`): jam kerja & target dari `settings.crm_policy`,
+  hari libur dari kalender perusahaan HR (`attendance_calendar` + `workDates`). Worker mengirim
+  `sla_warn_at`/`sla_due_at` ABSOLUT, frontend hanya membandingkan dengan jam. Giliran yang mulai
+  sebelum `crm_policy.sla_since` tidak diberi SLA (riwayat yang diimpor tidak tampil terlambat).
+- **"Sudah dibalas di HP"** (`PATCH {handled:true}`), *Menunggu pelanggan*, dan *Selesai* menutup
+  giliran (`handled_at`) dan mencatat audit `conversation_handled {waiting_since, minutes, sla, within}`
+  — sumber laporan waktu tangani selama CRM belum mengirim pesan sendiri.
+- **Pembagian otomatis** (`inbound.js`): penanggung jawab yang masih boleh menangani Inbox → pemilik
+  peluang terbuka nomor itu → bergilir di antara anggota `crm_assignment` (giliran =
+  `last_assigned_at` tertua). PATCH bersyarat `assignee_id=is.null`, jadi "Ambil"
+  (`POST /crm/conversations/:id/claim`, 409 kalau kalah cepat) selalu menang.
+- **Notifikasi:** `crm_message` saat pesan masuk (webhook → `ctx.waitUntil(onInbound)`; satu per
+  giliran, `ref_id` = `<id chat>@<waiting_since>`; pesan > 60 menit atau sebelum `sla_since` diabaikan),
+  `crm_sla` (cron, saat lewat ambang peringatan), `crm_snooze` (cron, tunda habis). Penerima:
+  penanggung jawab; chat tanpa PJ → semua pemegang `crm:view` + `crm:inbox_manage`. Push membuka
+  `#inbox?c=<id>`.
+- **Pengaturan Inbox** (ikon di daftar chat, admin saja): `GET/PATCH /crm/settings`. `PUT /settings` ERP
+  membuang kunci `crm_policy`, jadi halaman Pengaturan ERP tidak bisa menimpanya.
+- `GET /crm/users?scope=crm` = semua user aktif ber-`crm:view` (admin ikut) dengan tanda `can_inbox`.
+
 ## Fitur yang bergantung pada ERP
 
 - **Penawaran** adalah draft order ERP (dibuat lewat handler order ERP) dan SPH-nya dibuat di ERP. CRM tidak menyimpan dokumen penawaran sendiri; tautan "Buka order & SPH di ERP" memakai `?order=<id>#penjualan`.
@@ -72,7 +124,7 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
 
 ## Migrasi CRM
 
-`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, dan `20261008104036_crm_opportunity_details` diterapkan ke produksi pada 2026-10-08 (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
+`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, dan `20261008174245_crm_inbox_triase` diterapkan ke produksi pada 2026-10-08 (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
 
 ## Rilis
 

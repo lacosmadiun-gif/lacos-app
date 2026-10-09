@@ -4,6 +4,8 @@ import { kirimiPilotReady, sendKirimiPilotMessage } from './kirimi-pilot.js';
 import { getPpnRate } from '../tax-settings-helper.js';
 import { enrichOrdersWithTotals } from '../orders-core-handler.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
+import { crmPolicy, policyPatch, slaFor, calendarRange, workMinutesBetween, triageState } from './sla.js';
+import { canInbox, waitingSince } from './inbound.js';
 export function normalizeCrmPhone(raw) {
   return normalizeWhatsapp(raw);
 }
@@ -106,12 +108,33 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   // Which optional migrations are live. A probe is a 0-row read of a new object.
   const probe = async (env, path) => { try { await api(env, path); return true; } catch { return false; } };
   const features = async (env) => {
-    const [inbox_reads, quick_replies, opportunity_details] = await Promise.all([
+    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table] = await Promise.all([
       probe(env,'/crm_conversation_reads?select=user_id&limit=1'),
       probe(env,'/crm_quick_replies?select=id&limit=1'),
       probe(env,'/crm_opportunities?select=expected_close_date,source,lost_reason&limit=1'),
+      probe(env,'/crm_conversations?select=handled_at,waiting_customer_at,snoozed_until,snoozed_at,assigned_at&limit=1'),
+      probe(env,'/crm_assignment?select=user_id&limit=1'),
     ]);
-    return { inbox_reads, quick_replies, opportunity_details };
+    return { inbox_reads, quick_replies, opportunity_details, inbox_triage:triage_cols && triage_table };
+  };
+  const triageReady = async (env) => (await Promise.all([
+    probe(env,'/crm_conversations?select=handled_at,waiting_customer_at,snoozed_until,snoozed_at,assigned_at&limit=1'),
+    probe(env,'/crm_assignment?select=user_id&limit=1'),
+  ])).every(Boolean);
+  // Kebijakan Inbox + kalender kerja untuk tenggat SLA (lihat sla.js).
+  const loadCrmPolicy = async (env) => crmPolicy((await api(env,'/settings?id=eq.1&select=crm_policy'))[0]?.crm_policy);
+  const calendarFor = async (env, sinces) => {
+    if (!sinces.length) return [];
+    const r = calendarRange(sinces);
+    return api(env,`/attendance_calendar?calendar_date=gte.${r.from}&calendar_date=lte.${r.to}&select=calendar_date,day_type`);
+  };
+  const withSla = (rows, policy, calendar) => rows.map(c => ({ ...c, sla_warn_at:null, sla_due_at:null,
+    ...(c.status === 'open' ? slaFor(c.waiting_since, policy, calendar) : null) }));
+  const inboxRows = async (env, userId, closed = 100) => {
+    const rows = await api(env,'/rpc/crm_inbox_list_v2',{ method:'POST', body:JSON.stringify({ p_user:userId, p_closed:closed }) });
+    const policy = await loadCrmPolicy(env);
+    const calendar = await calendarFor(env, rows.filter(c => c.status === 'open').map(c => c.waiting_since).filter(Boolean));
+    return { rows:withSla(rows, policy, calendar), policy, calendar };
   };
   const detailsMissing = (e) => { const m = String(e?.message || ''); return /expected_close_date|lost_reason|'source'/.test(m) && /schema cache|does not exist/i.test(m); };
   // Panggil handler ERP dengan request sintetis; error ERP diteruskan apa adanya.
@@ -398,6 +421,12 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           return err('Kirimi menolak pesan uji atau hasilnya belum pasti. Periksa dashboard sebelum mencoba lagi.',502,origin);
         }
       }
+      if (path === '/crm/users' && method === 'GET' && url.searchParams.get('scope') === 'crm') {
+        // Semua user aktif ber-crm:view (admin ikut), dengan tanda boleh menangani Inbox.
+        const rows = await api(env,'/app_users?select=id,nama,roles(permissions)&active=eq.true&order=nama.asc');
+        return ok(rows.filter(r => Array.isArray(r.roles?.permissions) && (r.roles.permissions.includes('all') || r.roles.permissions.includes('crm:view')))
+          .map(r => ({ id:r.id, nama:r.nama, can_inbox:canInbox(r.roles.permissions) })),origin);
+      }
       if (path === '/crm/users' && method === 'GET') {
         const rows = await api(env,'/app_users?select=id,nama,active,roles(kind)&active=eq.true&order=nama.asc');
         return ok(rows.filter(r => r.roles?.kind === 'cs' || r.id === user.userId).map(r => ({ id:r.id,nama:r.nama })),origin);
@@ -435,6 +464,47 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           customer_nama:o.customer_nama, total:Math.round(o._total || 0), paid:Math.round(o._paid || 0) }));
         return ok({ ...contact, orders:orders.slice(0,50), value:ids.length ? customerValue(orders) : null, opportunities }, origin);
       }
+      if (path === '/crm/settings' && ['GET','PATCH'].includes(method)) {
+        if (!(await triageReady(env))) return method === 'GET' ? ok({ available:false },origin) : err('Pengaturan Inbox belum tersedia: migrasi database belum diterapkan',503,origin);
+        const payload = async () => {
+          const [policy, members, users] = await Promise.all([
+            loadCrmPolicy(env),
+            api(env,'/crm_assignment?select=user_id,enabled,last_assigned_at&order=last_assigned_at.asc.nullsfirst'),
+            api(env,'/app_users?select=id,nama,roles(permissions)&active=eq.true&order=nama.asc'),
+          ]);
+          return { available:true, policy, members, users:users.filter(u => canInbox(u.roles?.permissions)).map(u => ({ id:u.id, nama:u.nama })) };
+        };
+        if (method === 'GET') return ok(await payload(),origin);
+        if (user.role !== 'admin') return err('Hanya admin yang dapat mengubah pengaturan Inbox',403,origin);
+        const body = await read(request) || {};
+        const { out, error } = policyPatch(body);
+        if (error) return err(error,422,origin);
+        const stored = (await api(env,'/settings?id=eq.1&select=crm_policy'))[0]?.crm_policy || {};
+        const next = { ...stored, ...out };
+        if (body.reset_sla_since === true) next.sla_since = nowIso();
+        const eff = { ...crmPolicy({}), ...next };
+        if (eff.work_end <= eff.work_start) return err('Jam selesai harus setelah jam mulai',422,origin);
+        if (eff.warn_minutes > eff.sla_minutes) return err('Peringatan tidak boleh lebih lambat dari target SLA',422,origin);
+        let members = null;
+        if (body.members !== undefined) {
+          if (!Array.isArray(body.members) || body.members.length > 100 || !body.members.every(uuid)) return err('Daftar pembagian tidak valid',422,origin);
+          members = [...new Set(body.members)];
+          if (members.length) {
+            const found = await api(env,`/app_users?id=in.(${members.join(',')})&active=eq.true&select=id,roles(permissions)`);
+            const eligible = new Set(found.filter(u => canInbox(u.roles?.permissions)).map(u => u.id));
+            if (!members.every(id => eligible.has(id))) return err('Ada pengguna yang tidak aktif atau tidak punya izin kelola Inbox',422,origin);
+          }
+        }
+        await api(env,'/settings?id=eq.1',{ method:'PATCH', body:JSON.stringify({ crm_policy:next }) });
+        if (members) {
+          // Satu upsert untuk yang ikut, satu PATCH untuk sisanya — tanpa loop per baris.
+          if (members.length) await api(env,'/crm_assignment?on_conflict=user_id',{ method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' },
+            body:JSON.stringify(members.map(user_id => ({ user_id, enabled:true, updated_at:nowIso() }))) });
+          await api(env,`/crm_assignment?${members.length ? `user_id=not.in.(${members.join(',')})` : 'user_id=not.is.null'}&enabled=eq.true`,{ method:'PATCH', body:JSON.stringify({ enabled:false, updated_at:nowIso() }) });
+        }
+        await audit(env,user,'inbox_settings_updated','settings',null,{ policy:out, ...(members ? { members } : {}), ...(body.reset_sla_since === true ? { sla_since:next.sla_since } : {}) }).catch(() => {});
+        return ok(await payload(),origin);
+      }
       if (path === '/crm/consents/opt-out' && method === 'POST') {
         if (!can(user, 'crm:inbox_manage')) return err('Akses ditolak',403,origin);
         const body = await read(request);
@@ -445,8 +515,10 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         return ok({ status:'opted_out' },origin);
       }
       if (path === '/crm/conversations' && method === 'GET') {
-        // Last message + per-user unread count. Falls back to the plain list while the
-        // 20261008103950 migration is not applied, so the Inbox never goes dark over it.
+        // v2 (triase + tenggat SLA) → v1 (belum dibaca) → daftar polos: Inbox tidak
+        // pernah gelap hanya karena migrasi belum diterapkan.
+        try { return ok((await inboxRows(env, user.userId)).rows,origin); }
+        catch (e) { console.warn('[crm] crm_inbox_list_v2 unavailable', String(e?.message || e).slice(0,200)); }
         try {
           const rows = await api(env, '/rpc/crm_inbox_list', { method:'POST', body:JSON.stringify({ p_user:user.userId }) });
           return ok(rows,origin);
@@ -456,7 +528,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const rows = await api(env, '/crm_conversations?select=*&order=updated_at.desc&limit=200');
         return ok(rows,origin);
       }
-      const convMatch = path.match(/^\/crm\/conversations\/([0-9a-f-]+)(?:\/(notes|attachments|send|read))?$/i);
+      const convMatch = path.match(/^\/crm\/conversations\/([0-9a-f-]+)(?:\/(notes|attachments|send|read|claim))?$/i);
       if (convMatch) {
         const [, id, sub] = convMatch;
         if (!uuid(id)) return err('ID tidak valid',422,origin);
@@ -467,6 +539,19 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           // Personal marker, so viewing is enough; no audit row for every chat opened.
           await api(env, '/crm_conversation_reads?on_conflict=conversation_id,user_id', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' }, body:JSON.stringify({ conversation_id:id, user_id:user.userId, last_read_at:new Date().toISOString() }) });
           return ok({ read:true },origin);
+        }
+        if (sub === 'claim' && method === 'POST') {
+          // "Ambil": PATCH bersyarat, jadi dua orang yang menekan bersamaan tidak saling timpa.
+          if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
+          if (!(await triageReady(env))) return err('Fitur ambil chat belum tersedia: migrasi database belum diterapkan',503,origin);
+          if (found[0].assignee_id === user.userId) return ok(found[0],origin);
+          const rows = await api(env,`/crm_conversations?id=eq.${id}&assignee_id=is.null`,{ method:'PATCH', body:JSON.stringify({ assignee_id:user.userId, assigned_at:nowIso(), updated_at:nowIso() }) });
+          if (!rows.length) {
+            const [cur] = await api(env,`/crm_conversations?id=eq.${id}&select=assignee:app_users!crm_conversations_assignee_id_fkey(nama)&limit=1`);
+            return err(`Chat ini sudah diambil ${cur?.assignee?.nama || 'orang lain'}`,409,origin);
+          }
+          await audit(env,user,'conversation_claimed','conversation',id).catch(() => {});
+          return ok(rows[0],origin);
         }
         if (sub === 'attachments' && method === 'POST') {
           if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
@@ -527,6 +612,45 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
             }
             update.assignee_id = body.assignee_id || null;
           }
+          // Triase (migrasi crm_inbox_triase). "Sudah dibalas", "menunggu pelanggan",
+          // dan "selesai" menutup giliran pelanggan (handled_at); pesan masuk berikutnya
+          // membuka giliran baru dengan sendirinya.
+          const triageKeys = ['snoozed_until','waiting_customer','handled'].filter(k => body?.[k] !== undefined);
+          const triage = triageKeys.length || update.assignee_id !== undefined || update.status === 'closed' ? await triageReady(env) : false;
+          if (triageKeys.length && !triage) return err('Fitur triase belum tersedia: migrasi database belum diterapkan',503,origin);
+          let handledVia = null;
+          if (body?.snoozed_until !== undefined) {
+            if (body.snoozed_until === null) { update.snoozed_until = null; update.snoozed_at = null; }
+            else {
+              const t = Date.parse(body.snoozed_until);
+              if (typeof body.snoozed_until !== 'string' || !Number.isFinite(t) || t <= Date.now() || t > Date.now() + 30*864e5) return err('Waktu tunda harus di masa depan, paling lama 30 hari',422,origin);
+              update.snoozed_until = new Date(t).toISOString(); update.snoozed_at = nowIso();
+            }
+          }
+          if (body?.waiting_customer !== undefined) {
+            if (typeof body.waiting_customer !== 'boolean') return err('waiting_customer harus true/false',422,origin);
+            update.waiting_customer_at = body.waiting_customer ? nowIso() : null;
+            if (body.waiting_customer) handledVia = 'waiting_customer';
+          }
+          if (body?.handled !== undefined) {
+            if (body.handled !== true) return err('handled hanya bisa true',422,origin);
+            handledVia = 'handled';
+          }
+          if (triage && update.status === 'closed') handledVia = handledVia || 'closed';
+          if (triage && update.assignee_id !== undefined) update.assigned_at = update.assignee_id ? nowIso() : null;
+          let handledAudit = null;
+          if (handledVia) {
+            const since = await waitingSince({ get:(p) => api(env,p) }, found[0]);
+            update.handled_at = nowIso();
+            if (since) {
+              const policy = await loadCrmPolicy(env);
+              const calendar = await calendarFor(env,[since]);
+              if (slaFor(since, policy, calendar)) {
+                const minutes = workMinutesBetween(since, update.handled_at, policy, calendar);
+                handledAudit = { waiting_since:since, minutes, sla:policy.sla_minutes, within:minutes <= policy.sla_minutes, via:handledVia };
+              }
+            }
+          }
           if (body?.labels !== undefined) {
             if (!Array.isArray(body.labels) || body.labels.length > 12) return err('Label tidak valid',422,origin);
             update.labels = [...new Set(body.labels.map(v => text(v,32)).filter(Boolean))];
@@ -535,6 +659,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           update.updated_at = new Date().toISOString();
           const rows = await patch(env,'crm_conversations',id,update);
           await audit(env,user,'conversation_updated','conversation',id,update);
+          if (handledAudit) await audit(env,user,'conversation_handled','conversation',id,handledAudit).catch(() => {});
           return ok(rows[0],origin);
         }
       }
@@ -914,7 +1039,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const [opps, events, convs, tasks] = await Promise.all([
           allRows(env,'crm_opportunities',`id,title,stage,amount_estimate,owner_id,created_at,updated_at,order_id,erp_order:orders(status,nomor_order)${feat.opportunity_details?',source,lost_reason,expected_close_date':''},owner:app_users!crm_opportunities_owner_id_fkey(nama)`),
           allRows(env,'crm_audit','action,entity_id,details,created_at',`&entity_type=eq.opportunity&created_at=gte.${since}&action=in.(${[...WON_ACTIONS,'lost_from_erp','opportunity_stage_changed','opportunity_updated'].join(',')})&order=created_at.asc`),
-          feat.inbox_reads ? api(env,'/rpc/crm_inbox_list',{ method:'POST', body:JSON.stringify({ p_user:user.userId, p_limit:500 }) }) : api(env,'/crm_conversations?select=id,status,assignee_id&limit=500'),
+          feat.inbox_triage ? inboxRows(env, user.userId, 0).then(r => r.rows)
+            : feat.inbox_reads ? api(env,'/rpc/crm_inbox_list',{ method:'POST', body:JSON.stringify({ p_user:user.userId, p_limit:500 }) }) : api(env,'/crm_conversations?select=id,status,assignee_id&limit=500'),
           api(env,`/staff_tasks?entity_type=in.(${Object.keys(TASK_ENTITIES).join(',')})&status=neq.done&select=id,due_at,assigned_user_id,entity_type,entity_id,assignee:app_users!staff_tasks_assigned_user_id_fkey(nama)&limit=1000`),
         ]);
         const amount = (o) => Number(o?.amount_estimate) || 0;
@@ -975,6 +1101,26 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         const overdue = tasks.filter(t => t.due_at && t.due_at < nowIso);
         const overdueBy = new Map(); overdue.forEach(t => { const k = t.assignee?.nama || 'Belum ditugaskan'; overdueBy.set(k,(overdueBy.get(k) || 0) + 1); });
         const openConvs = convs.filter(c => c.status === 'open');
+        // Triase: yang menunggu sekarang (dari daftar v2 + tenggat) dan waktu tangani
+        // per giliran dari audit conversation_handled (sumber laporan SLA selama belum
+        // ada pesan keluar dari CRM).
+        let triage = null;
+        if (feat.inbox_triage) {
+          const waiting = openConvs.filter(c => triageState(c, now).awaiting);
+          const late = waiting.filter(c => c.sla_due_at && Date.parse(c.sla_due_at) <= now);
+          const handled = await api(env,`/crm_audit?action=eq.conversation_handled&created_at=gte.${since}&select=details,actor_id,actor:app_users!crm_audit_actor_id_fkey(nama)&limit=5000`);
+          const userNames = new Map();
+          if (waiting.some(c => c.assignee_id)) (await api(env,`/app_users?id=in.(${[...new Set(waiting.map(c => c.assignee_id).filter(Boolean))].join(',')})&select=id,nama`)).forEach(u => userNames.set(u.id,u.nama));
+          const agents = new Map();
+          const agent = (key, name) => { if (!agents.has(key)) agents.set(key,{ name, awaiting:0, late:0, handled:0, minutes:0, within:0 }); return agents.get(key); };
+          waiting.forEach(c => { const a = agent(c.assignee_id || 'none', c.assignee_id ? userNames.get(c.assignee_id) || 'Pengguna lain' : 'Belum ditugaskan'); a.awaiting++; if (late.includes(c)) a.late++; });
+          handled.forEach(h => { const a = agent(h.actor_id || 'none', h.actor?.nama || 'Sistem'); a.handled++; a.minutes += Number(h.details?.minutes) || 0; if (h.details?.within) a.within++; });
+          const totalMin = handled.reduce((s,h) => s + (Number(h.details?.minutes) || 0),0), within = handled.filter(h => h.details?.within).length;
+          triage = { awaiting:waiting.length, late:late.length,
+            handled:{ count:handled.length, avg_minutes:handled.length ? Math.round(totalMin/handled.length) : null, within_sla:handled.length ? within/handled.length : null },
+            by_agent:[...agents.values()].map(({ minutes, within:w, ...a }) => ({ ...a, avg_minutes:a.handled ? Math.round(minutes/a.handled) : null, within_sla:a.handled ? w/a.handled : null }))
+              .sort((a,b) => b.late - a.late || b.awaiting - a.awaiting || b.handled - a.handled) };
+        }
         return ok({
           days, since, generated_at:nowIso, features:feat,
           pipeline:{ open_count:open.length, open_value:open.reduce((s,o) => s + amount(o),0), stages:stagesOut,
@@ -989,7 +1135,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           owners:[...owners.values()].sort((a,b) => b.open_value + b.won_value - a.open_value - a.won_value),
           weeks,
           inbox:{ open:openConvs.length, unassigned:openConvs.filter(c => !c.assignee_id).length,
-            awaiting_reply:feat.inbox_reads ? openConvs.filter(c => c.last_direction === 'inbound').length : null },
+            awaiting_reply:feat.inbox_triage ? triage.awaiting : feat.inbox_reads ? openConvs.filter(c => c.last_direction === 'inbound').length : null,
+            ...(triage ? { triage } : {}) },
           quotes,
           tasks:{ open:tasks.length, overdue:overdue.length, overdue_by:[...overdueBy].map(([name,count]) => ({ name,count })).sort((a,b) => b.count - a.count) },
         },origin);
