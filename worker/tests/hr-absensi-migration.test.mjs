@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
-const SQL = await readFile(new URL('../../supabase/migrations/20261009130000_hr_absensi_celah.sql', import.meta.url), 'utf8');
+const SQL = await readFile(new URL('../../supabase/migrations/20261009122456_hr_absensi_celah.sql', import.meta.url), 'utf8');
 const uid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 // Bentuk produksi per 9 Okt 2026: 3 perangkat agent (2 punya riwayat sync), 1 pendaftaran ADMS
