@@ -681,6 +681,24 @@ for (const width of [800,1024]) {
   check('push toggle hidden when push is unsupported (non-iOS)', await page.locator('#push-toggle').isHidden());
   await ctx.close();
 }
+// Langganan yang sudah ada dikirim ulang saat boot bertanda app 'crm' — worker memilih
+// langganan per aplikasi, jadi user yang memasang ERP dan CRM tidak menerima push dobel.
+{
+  const {ctx,page}=await newContext({width:1280,label:'push-resync',init:()=>{
+    Object.defineProperty(Notification,'permission',{get:()=>'granted'});
+    const sub={endpoint:'https://push.test/crm-1',getKey:()=>new Uint8Array([1,2,3]).buffer,unsubscribe:async()=>true};
+    const reg={pushManager:{getSubscription:async()=>sub,subscribe:async()=>sub}};
+    Object.defineProperty(navigator.serviceWorker,'ready',{get:()=>Promise.resolve(reg)});
+    navigator.serviceWorker.register=async()=>reg;
+  }});
+  const bodies=[];
+  await mockApi(page,{permissions:['crm:view'],log:[],bodies});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(600);
+  const subs=bodies.filter(b=>b.method==='POST'&&b.path==='/push/subscribe');
+  check('push: existing subscription re-sent on boot tagged app crm', subs.length===1 && subs[0].body.app==='crm' && subs[0].body.endpoint==='https://push.test/crm-1');
+  check('push toggle offers turning off when subscribed', (await page.locator('#push-toggle').textContent())==='Matikan notifikasi');
+  await ctx.close();
+}
 // ── Nomor WA: daftar kerja, impor kontak, tautkan chat, catatan Pipeline ──
 {
   contacts.push(

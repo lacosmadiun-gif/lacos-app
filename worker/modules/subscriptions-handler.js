@@ -149,7 +149,7 @@ export async function runSubscriptionReminders({ sbFetch, env, now = new Date(),
     const users = await get('/app_users?active=eq.true&select=id,roles(permissions)');
     const penerima = users.filter((u) => isFinanceUser(u.roles?.permissions)).map((u) => u.id);
     if (!penerima.length) return result;
-    const subs = await get(`/push_subscriptions?user_id=in.(${penerima.join(',')})&select=id,user_id,endpoint,p256dh,auth`);
+    const subs = await get(`/push_subscriptions?user_id=in.(${penerima.join(',')})&select=id,user_id,endpoint,p256dh,auth,app`);
 
     for (const c of baru) {
       const s = c.subscriptions || {};
@@ -164,7 +164,7 @@ export async function runSubscriptionReminders({ sbFetch, env, now = new Date(),
         body: JSON.stringify(penerima.map((uid) => ({ user_id: uid, title, body, type: 'subscription_due', ref_id: c.id, read: false }))),
       });
       if (!ins.ok) throw new Error('Gagal menyimpan notifikasi');
-      if (subs.length) await push(subs, { title, body, tag: `langganan-${c.id}`, url: '/?keuangan=langganan' }, env, sbFetch).catch(() => {});
+      if (subs.length) await push(subs, { title, body, tag: `langganan-${c.id}`, url: '/?keuangan=langganan' }, env, sbFetch, { app: 'erp' }).catch(() => {});
       result.notified++;
     }
   } catch (e) {

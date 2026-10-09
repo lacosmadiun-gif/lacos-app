@@ -49,9 +49,9 @@ export async function notifyOrderStatus({ sbFetch, env, orderId, order, newStatu
   if (!ins.ok) console.warn('[notif] gagal simpan notifikasi order:', ins.status, typeof ins.data === 'string' ? ins.data : JSON.stringify(ins.data));
 
   if (recipients.length) {
-    const { data: subs } = await sbFetch(env, `/push_subscriptions?user_id=in.(${recipients.join(',')})&select=id,endpoint,p256dh,auth`);
+    const { data: subs } = await sbFetch(env, `/push_subscriptions?user_id=in.(${recipients.join(',')})&select=id,user_id,endpoint,p256dh,auth,app`);
     if (Array.isArray(subs) && subs.length) {
-      await sendPush(subs, { title: trigger.title, body, tag: `order-${orderId}`, url: `/?order=${orderId}` }, env, sbFetch);
+      await sendPush(subs, { title: trigger.title, body, tag: `order-${orderId}`, url: `/?order=${orderId}` }, env, sbFetch, { app: 'erp' });
     }
   }
   return { target, recipients };

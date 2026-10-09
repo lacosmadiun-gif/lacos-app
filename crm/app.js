@@ -1763,13 +1763,17 @@
   const vapidKey=(b64)=>{ const s=(b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'); return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
   const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
   async function pushRegistration() { await navigator.serviceWorker.register('/sw.js'); return navigator.serviceWorker.ready; }
-  async function updatePushToggle() {
+  const pushBody=(sub)=>({ endpoint:sub.endpoint, p256dh:b64url(sub.getKey('p256dh')), auth:b64url(sub.getKey('auth')), app:'crm' });
+  async function updatePushToggle({resync=false}={}) {
     const btn=$('push-toggle');
     const label=btn.querySelector('.nav-label');
     if(!pushSupported()) { btn.hidden=!isIos(); label.textContent='Notifikasi di iPhone'; btn.dataset.mode='ios'; return; }
     btn.hidden=false; btn.dataset.mode='';
     const reg=await pushRegistration().catch(()=>null); const sub=reg?await reg.pushManager.getSubscription().catch(()=>null):null;
     label.textContent=sub?'Matikan notifikasi':(Notification.permission==='denied'?'Notifikasi diblokir':'Aktifkan notifikasi');
+    // Kirim ulang tiap boot: mengikat perangkat ke user yang login dan menandai baris lama
+    // dengan app 'crm' (worker memilih langganan per aplikasi — tanpa itu push ERP+CRM dobel).
+    if(resync && sub && Notification.permission==='granted') post('/push/subscribe',pushBody(sub)).catch(()=>{});
   }
   $('push-toggle').addEventListener('click',()=>action(async()=>{
     if($('push-toggle').dataset.mode==='ios') return notice('Di iPhone: buka CRM di Safari → Bagikan → Tambah ke Layar Utama, lalu buka dari ikon itu dan aktifkan notifikasi.');
@@ -1779,7 +1783,7 @@
     if(await Notification.requestPermission()!=='granted') throw new Error('Izin notifikasi tidak diberikan');
     const {public_key}=await api('/push/vapid-public-key'); if(!public_key) throw new Error('Notifikasi belum dikonfigurasi di server');
     const sub=await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:vapidKey(public_key) });
-    await post('/push/subscribe',{ endpoint:sub.endpoint, p256dh:b64url(sub.getKey('p256dh')), auth:b64url(sub.getKey('auth')) });
+    await post('/push/subscribe',pushBody(sub));
     notice('Notifikasi aktif di perangkat ini'); await updatePushToggle();
   }));
   if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',ev=>{ if(ev.data?.type!=='PUSH_CLICK') return; const r=routeFromHash(String(ev.data.url).split('#')[1]); if(r) action(()=>routeTo(...r)); });
@@ -2237,7 +2241,7 @@
       $('ai-paste-btn').hidden=!aiOn();
       $('new-opportunity').hidden=!allowed('crm:pipeline_manage');
       $('new-lead').hidden=!canWork(); $('import-contacts').hidden=!canWork(); $('new-task').hidden=!canWork();
-      loadOpenTasks(); startNotifPoll(); updatePushToggle().catch(()=>{});
+      loadOpenTasks(); startNotifPoll(); updatePushToggle({resync:true}).catch(()=>{});
       const fromHash=routeFromHash(location.hash);
       if(fromHash?.[1].filter && contactFilters[fromHash[1].filter]) state.contactFilter=fromHash[1].filter;
       const start=fromHash?fromHash[0]:'inbox';

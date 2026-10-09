@@ -29,8 +29,8 @@ export async function runCrmReminders({ sbFetch, env, now = new Date(), push = s
     : new Set();
   const pushTo = async (userIds, payload) => {
     if (!userIds.length) return;
-    const subs = await get(`/push_subscriptions?user_id=in.(${userIds.join(',')})&select=id,user_id,endpoint,p256dh,auth`);
-    if (subs.length) await push(subs, payload, env, sbFetch);
+    const subs = await get(`/push_subscriptions?user_id=in.(${userIds.join(',')})&select=id,user_id,endpoint,p256dh,auth,app`);
+    if (subs.length) await push(subs, payload, env, sbFetch, { app: 'crm' });
   };
   const step = async (name, fn) => {
     try { await fn(); } catch (e) {

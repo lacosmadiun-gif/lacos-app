@@ -149,12 +149,41 @@ export async function sendWebPush(subscription, payload, env) {
   }
 }
 
+// ERP dan CRM berbagi tabel push_subscriptions. Tanpa pemilihan, user yang mengaktifkan
+// notifikasi di kedua aplikasi (terpasang berdua di HP / dua tab) menerima tiap push dua
+// kali. Aturan per user, berjenjang:
+//   1. langganan aplikasi tujuan;
+//   2. kalau tidak ada: langganan lama tanpa `app` (NULL — klien sebelum kolom ini ada,
+//      belum dibuka ulang; bisa ERP bisa CRM);
+//   3. kalau tidak ada juga: langganan aplikasi lain (supaya push tidak hilang — service
+//      worker-nya membaca `app` di payload untuk membuka aplikasi yang benar).
+export function choosePushTargets(subscriptions, app) {
+  if (!app) return subscriptions || [];
+  const byUser = new Map();
+  for (const sub of subscriptions || []) {
+    const key = sub.user_id || `_${sub.id || sub.endpoint}`;
+    if (!byUser.has(key)) byUser.set(key, []);
+    byUser.get(key).push(sub);
+  }
+  const out = [];
+  for (const subs of byUser.values()) {
+    const own = subs.filter(s => s.app === app);
+    const unknown = subs.filter(s => !s.app);
+    out.push(...(own.length ? own : unknown.length ? unknown : subs));
+  }
+  return out;
+}
+
 // Kirim ke banyak subscriptions, auto-cleanup yang expired.
 // Penghapusan di-await: kalau tidak, ia bisa terpotong begitu waitUntil pemanggil selesai.
-export async function sendPushToMany(subscriptions, payload, env, sbFetch) {
-  if (!subscriptions?.length) return { sent: 0, expired: 0, failed: 0 };
+// opts.app ('erp' | 'crm'): pilih langganan aplikasi itu (choosePushTargets) dan ikut
+// dikirim di payload supaya service worker aplikasi lain tahu ke mana harus membuka.
+export async function sendPushToMany(subscriptions, payload, env, sbFetch, opts = {}) {
+  const targets = choosePushTargets(subscriptions, opts.app);
+  if (!targets.length) return { sent: 0, expired: 0, failed: 0 };
+  const body = opts.app ? { ...payload, app: opts.app } : payload;
   const results = await Promise.allSettled(
-    subscriptions.map(sub => sendWebPush(sub, payload, env).then(r => ({ sub, r })))
+    targets.map(sub => sendWebPush(sub, body, env).then(r => ({ sub, r })))
   );
   const done = results.filter(r => r.status === 'fulfilled').map(r => r.value);
   const expiredIds = done.filter(v => v.r?.expired).map(v => v.sub.id).filter(Boolean);

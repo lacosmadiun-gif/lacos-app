@@ -19,6 +19,7 @@ import { createOrderDocumentsHandler } from './modules/order-documents-handler.j
 import { createTaskHandler } from './modules/task-handler.js';
 import { createLabelsHandler } from './modules/labels-handler.js';
 import { createNotificationsHandler } from './modules/notifications-handler.js';
+import { createPushHandler } from './modules/push-handler.js';
 import { createHrHandler } from './modules/hr-handler.js';
 import { createPayrollHandler } from './modules/payroll-handler.js';
 import { createToolsHandler } from './modules/tools-handler.js';
@@ -432,6 +433,7 @@ const { handleOrderDocuments } = createOrderDocumentsHandler({ sbFetch, ok, err,
 const handleTasks     = createTaskHandler({ sbFetch, ok, err, respond, trelloEnsureChecklist, trelloAddCheckItem, trelloSetCheckItemState, trelloDeleteCheckItem });
 const handleLabels    = createLabelsHandler({ sbFetch, ok, err });
 const { handleNotifications, handleNotificationRead } = createNotificationsHandler({ sbFetch, ok, err, corsHeaders });
+const { handlePush } = createPushHandler({ sbFetch, ok, err });
 // Data HR memuat gaji, KTP, dan rekening bank, jadi tiap rute di dalamnya
 // menjaga izinnya sendiri. Modul HR/payroll/absensi memakai pengecekan izin
 // EKSAK dari modules/hr-common.js, bukan hasPermission di bawah: hasPermission
@@ -2853,45 +2855,7 @@ async function handleRoles(request, env, origin, id, user) {
   return err('Method tidak diizinkan', 405, origin);
 }
 
-// ── PUSH NOTIFICATIONS ───────────────────────────────────────────────────────
-// POST /push/subscribe   — simpan browser push subscription
-// DELETE /push/subscribe — hapus subscription (unsubscribe)
-async function handlePush(request, env, origin, sub, user) {
-  if (!user) return err('Unauthorized', 401, origin);
-  const method = request.method;
-
-  if (sub === 'subscribe') {
-    if (method === 'POST') {
-      let body;
-      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
-      const { endpoint, p256dh, auth } = body || {};
-      if (!endpoint || !p256dh || !auth) return err('endpoint, p256dh, auth wajib', 400, origin);
-
-      // Upsert — kalau endpoint sudah ada, update user_id-nya (re-login di browser yang sama)
-      // on_conflict=endpoint (unique index push_subscriptions_endpoint_idx): tanpa ini
-      // merge-duplicates memakai primary key, jadi subscribe ulang di browser yang sama
-      // gagal 409 alih-alih memperbarui user_id (docs/WEB_PUSH_INVESTIGATION.md).
-      const { ok: o } = await sbFetch(env, '/push_subscriptions?on_conflict=endpoint', {
-        method: 'POST',
-        headers: { 'Prefer': 'resolution=merge-duplicates' },
-        body: JSON.stringify({ user_id: user.userId, endpoint, p256dh, auth }),
-      });
-      if (!o) return err('Gagal simpan subscription', 500, origin);
-      return ok({ ok: true }, origin);
-    }
-
-    if (method === 'DELETE') {
-      let body;
-      try { body = await request.json(); } catch { return err('Body tidak valid', 400, origin); }
-      const { endpoint } = body || {};
-      if (!endpoint) return err('endpoint wajib', 400, origin);
-      await sbFetch(env, `/push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}&user_id=eq.${user.userId}`, { method: 'DELETE' });
-      return ok({ ok: true }, origin);
-    }
-  }
-
-  return err('Not found', 404, origin);
-}
+// ── PUSH NOTIFICATIONS ── lihat modules/push-handler.js (subscribe, unsubscribe, uji)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN ROUTER

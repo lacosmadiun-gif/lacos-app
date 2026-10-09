@@ -783,8 +783,8 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (notify.length) {
             const title = `${user.nama || 'Rekan'} menyebut Anda`, preview = note.slice(0,120);
             await insert(env,'notifications',notify.map(user_id => ({ user_id, title, body:preview, type:'crm_mention', ref_id:`${id}@note:${rows[0].id}`, read:false }))).catch(() => {});
-            const subs = await api(env,`/push_subscriptions?user_id=in.(${notify.join(',')})&select=id,user_id,endpoint,p256dh,auth`).catch(() => []);
-            if (subs.length) await push(subs,{ title, body:preview, tag:`crm-mention-${rows[0].id}`, url:`https://crm.lacosindonesia.com/#inbox?c=${id}` },env,sbFetch).catch(() => {});
+            const subs = await api(env,`/push_subscriptions?user_id=in.(${notify.join(',')})&select=id,user_id,endpoint,p256dh,auth,app`).catch(() => []);
+            if (subs.length) await push(subs,{ title, body:preview, tag:`crm-mention-${rows[0].id}`, url:`https://crm.lacosindonesia.com/#inbox?c=${id}` },env,sbFetch,{ app:'crm' }).catch(() => {});
           }
           return respond(rows[0],201,origin);
         }

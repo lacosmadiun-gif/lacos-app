@@ -115,7 +115,11 @@ for (const [who, expect] of [['admin', ['Karyawan', 'Payroll & Gaji']], ['staf',
     { id: N(2), user_id: 'u-desain', role_tag: null, type: 'crm_followup', ref_id: 'task-1', title: 'Follow-up jatuh tempo', body: 'Telepon "Kafe <Senja>"', read: false, created_at: '2026-10-08T01:00:00Z' },
     { id: N(3), user_id: null, role_tag: 'design', type: 'order', ref_id: id(904), title: 'Revisi Diminta', body: 'LCS-2610-0050 · Klinik Sehat Madiun', read: true, created_at: '2026-10-01T03:00:00Z' },
   ] };
-  const { ctx, page, log } = await open({ user: USERS.desain, notifs, label: 'bell-desain' });
+  // Izin "belum ditanya" dipasang eksplisit: Chromium headless melaporkan 'denied'.
+  const { ctx, page, log } = await open({ user: USERS.desain, notifs, label: 'bell-desain', init: () => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'default' });
+    Notification.requestPermission = () => { window.__izinDiminta = true; return Promise.resolve('default'); };
+  } });
   const badgeOn = () => page.locator('#tb-notif-badge').isVisible();
   check('bell: titik belum-dibaca tampil saat boot', await badgeOn());
   check('bell: tombol berlabel & tertutup', (await page.getAttribute('#tb-notif-btn', 'aria-label')) === 'Notifikasi' && (await page.getAttribute('#tb-notif-btn', 'aria-expanded')) === 'false');
@@ -124,7 +128,7 @@ for (const [who, expect] of [['admin', ['Karyawan', 'Payroll & Gaji']], ['staf',
   check('bell: 3 notifikasi, 2 belum dibaca', (await page.locator('.tb-notif-item').count()) === 3 && (await page.locator('.tb-notif-item.unread').count()) === 2);
   check('bell: isi di-escape (tanpa tag liar)', (await text(page, '.tb-notif-item >> nth=1')).includes('Telepon "Kafe <Senja>"') && await page.locator('#tb-notif-list senja').count() === 0);
   check('bell: notifikasi CRM menaut ke CRM', (await page.getAttribute('.tb-notif-item >> nth=1', 'href')) === 'https://crm.lacosindonesia.com/#tasks');
-  check('bell: tombol aktifkan notifikasi (izin hanya dari klik)', await page.locator('#tb-notif-push .tb-notif-push-btn').isVisible());
+  check('bell: tombol aktifkan notifikasi (izin hanya dari klik)', await page.locator('#tb-notif-push .tb-notif-push-btn').isVisible() && !(await page.evaluate(() => window.__izinDiminta)));
   await shot(page, 'bell-desain-1440.png');
   // Notifikasi baru masuk saat panel terbuka → panel ikut diperbarui tanpa ditutup-buka.
   notifs.rows.unshift({ id: N(4), user_id: null, role_tag: 'design', type: 'order', ref_id: id(907), title: 'Revisi Diminta', body: 'LCS-2610-0047 · Rumah Makan Pecel Bu Darmi', read: false, created_at: '2026-10-08T02:59:00Z' });
@@ -167,6 +171,37 @@ for (const [who, expect] of [['admin', ['Karyawan', 'Payroll & Gaji']], ['staf',
   const box = await page.locator('#tb-dd-notif').boundingBox();
   check('bell 390: panel di dalam layar, tanpa scroll samping', box && box.x >= 0 && box.x + box.width <= 390 && (await overflowX(page)) <= 0);
   await shot(page, 'bell-desain-390-light.png');
+  await ctx.close();
+}
+// iPhone di tab Safari: PushManager tidak ada → petunjuk Tambah ke Layar Utama, bukan kotak kosong
+{
+  const { ctx, page } = await open({ user: USERS.desain, width: 390, label: 'bell-iphone',
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+    init: () => { delete window.PushManager; } });
+  await page.click('#tb-notif-btn'); await page.waitForTimeout(400);
+  check('bell iPhone: petunjuk Tambah ke Layar Utama', (await text(page, '#tb-notif-push')).includes('Tambah ke Layar Utama') && await page.locator('#tb-notif-push .tb-notif-push-btn').count() === 0);
+  await shot(page, 'bell-iphone-390.png');
+  await ctx.close();
+}
+// Izin sudah diberikan: langganan dikirim ulang bertanda app erp, tombol notifikasi uji → POST /push/test
+{
+  const { ctx, page, bodies } = await open({ user: USERS.desain, label: 'bell-push-uji', init: () => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    const sub = { endpoint: 'https://push.test/erp-1', getKey: () => new Uint8Array([1, 2, 3]).buffer, unsubscribe: async () => true };
+    const reg = { pushManager: { getSubscription: async () => sub, subscribe: async () => sub } };
+    Object.defineProperty(navigator.serviceWorker, 'ready', { get: () => Promise.resolve(reg) });
+    navigator.serviceWorker.register = async () => reg;
+    navigator.serviceWorker.getRegistration = async () => reg;
+  } });
+  const subs = () => bodies.filter(b => b.m === 'POST' && b.p === '/push/subscribe');
+  check('push: boot mengirim ulang langganan bertanda app erp', subs().length >= 1 && subs().every(b => b.body.app === 'erp' && b.body.endpoint === 'https://push.test/erp-1'));
+  await page.click('#tb-notif-btn'); await page.waitForTimeout(400);
+  check('bell: izin aktif → keterangan + tombol notifikasi uji', (await text(page, '#tb-notif-push')).includes('Notifikasi aktif di perangkat ini') && (await text(page, '#tb-notif-push .tb-notif-push-btn')) === 'Kirim notifikasi uji');
+  await page.click('#tb-notif-push .tb-notif-push-btn'); await page.waitForTimeout(800);
+  const uji = bodies.filter(b => b.m === 'POST' && b.p === '/push/test');
+  check('bell: notifikasi uji = 1 POST /push/test untuk perangkat ini', uji.length === 1 && uji[0].body.endpoint === 'https://push.test/erp-1' && uji[0].body.app === 'erp');
+  check('bell: notifikasi uji → toast konfirmasi, tombol kembali aktif', (await text(page, '#toast')).includes('Notifikasi uji dikirim') && !(await page.locator('#tb-notif-push .tb-notif-push-btn').isDisabled()));
+  await shot(page, 'bell-push-uji-1440.png');
   await ctx.close();
 }
 // /notifications gagal di latar → tanpa toast error (dulu satu toast per broadcast order)

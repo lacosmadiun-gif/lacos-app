@@ -185,7 +185,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   const taskMatch = path.match(/^\/tasks(?:\/([^/]+))?$/);
   if (taskMatch) return handleTasks(request, env, origin, taskMatch[1] || null, null, user, ctx);
 
-  const pushMatch = path.match(/^\/push\/(subscribe)$/);
+  const pushMatch = path.match(/^\/push\/(subscribe|test)$/);
   if (pushMatch) return handlePush(request, env, origin, pushMatch[1], user);
 
   const notificationsMatch = path.match(/^\/notifications(?:\/([^/]+))?$/);

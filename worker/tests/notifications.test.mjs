@@ -193,3 +193,77 @@ test('order: assignee ber-kind cocok & aktif → pribadi; assignee nonaktif → 
   assert.equal(await notifyOrderStatus({ sbFetch, env: {}, orderId: ORDER, order: {}, newStatus: 'design_review' }), null);
   assert.equal(calls.length, 0);
 });
+
+// ── Push per aplikasi (ERP & CRM berbagi push_subscriptions) ──
+import { choosePushTargets } from '../modules/web-push.js';
+import { createPushHandler } from '../modules/push-handler.js';
+
+test('choosePushTargets: aplikasi tujuan → baris lama tanpa app → aplikasi lain', () => {
+  const subs = [
+    { id: 'a-erp', user_id: 'A', app: 'erp' }, { id: 'a-crm', user_id: 'A', app: 'crm' }, // A pasang dua-duanya
+    { id: 'b-crm', user_id: 'B', app: 'crm' },                                         // B hanya CRM
+    { id: 'c-lama', user_id: 'C', app: null }, { id: 'c-erp', user_id: 'C', app: 'erp' }, // C: baris lama + ERP
+    { id: 'd-lama', user_id: 'D', app: null },                                         // D: baris lama saja
+    { id: 'e-lama', user_id: 'E', app: null }, { id: 'e-crm', user_id: 'E', app: 'crm' }, // E: ERP lama (belum dibuka ulang) + CRM
+  ];
+  const ids = (app) => choosePushTargets(subs, app).map(s => s.id).sort();
+  assert.deepEqual(ids('erp'), ['a-erp', 'b-crm', 'c-erp', 'd-lama', 'e-lama']);
+  assert.deepEqual(ids('crm'), ['a-crm', 'b-crm', 'c-lama', 'd-lama', 'e-crm']);
+  assert.equal(choosePushTargets(subs, undefined).length, subs.length, 'tanpa app = perilaku lama');
+});
+
+test('order: push diberi tanda app erp (satu notifikasi per user walau ERP+CRM terpasang)', async () => {
+  const { sbFetch, calls } = fakeSb([
+    ['GET', /^\/app_users\?active=eq\.true/, () => USERS],
+    ['POST', /^\/notifications$/, () => ({ ok: true, status: 201, data: '' })],
+    ['GET', /^\/push_subscriptions\?/, () => [
+      { id: 's1', user_id: PROD_ID, endpoint: 'https://push.test/erp', p256dh: 'p', auth: 'a', app: 'erp' },
+      { id: 's2', user_id: PROD_ID, endpoint: 'https://push.test/crm', p256dh: 'p', auth: 'a', app: 'crm' },
+    ]],
+  ]);
+  let opts;
+  await notifyOrderStatus({ sbFetch, env: {}, orderId: ORDER, order: {}, newStatus: 'ready_for_production', sendPush: async (_s, _p, _e, _sb, o) => { opts = o; } });
+  assert.deepEqual(opts, { app: 'erp' });
+  assert.match(calls.find(c => c.path.startsWith('/push_subscriptions')).path, /select=id,user_id,endpoint,p256dh,auth,app$/);
+});
+
+test('POST /push/subscribe menyimpan app; klien lama tanpa app tidak menimpa kolomnya', async () => {
+  const { sbFetch, calls } = fakeSb([['POST', /^\/push_subscriptions\?on_conflict=endpoint$/, () => ({ ok: true, status: 201, data: '' })]]);
+  const h = createPushHandler({ sbFetch, ...helpers });
+  const post = (body) => h.handlePush(new Request('https://api.test/push/subscribe', { method: 'POST', body: JSON.stringify(body) }), {}, '', 'subscribe', DESAINER);
+  assert.equal((await post({ endpoint: 'https://push.test/1', p256dh: 'p', auth: 'a', app: 'crm' })).status, 200);
+  assert.deepEqual(calls[0].body, { user_id: DESAIN_ID, endpoint: 'https://push.test/1', p256dh: 'p', auth: 'a', app: 'crm' });
+  await post({ endpoint: 'https://push.test/2', p256dh: 'p', auth: 'a' });
+  assert.equal('app' in calls[1].body, false);
+  await post({ endpoint: 'https://push.test/3', p256dh: 'p', auth: 'a', app: 'lain' });
+  assert.equal('app' in calls[2].body, false);
+  assert.equal((await post({ endpoint: 'http://bukan-https', p256dh: 'p', auth: 'a' })).status, 400);
+});
+
+test('POST /push/test: kirim ke perangkat ini saja; belum terdaftar 404; kedaluwarsa dihapus 410', async () => {
+  const row = { id: 's1', endpoint: 'https://push.test/1', p256dh: 'p', auth: 'a' };
+  const mk = (rows, result) => {
+    const sent = [];
+    const { sbFetch, calls } = fakeSb([
+      ['GET', /^\/push_subscriptions\?endpoint=eq\./, () => rows],
+      ['DELETE', /^\/push_subscriptions\?id=eq\./, () => ({ ok: true, status: 204, data: '' })],
+    ]);
+    const h = createPushHandler({ sbFetch, ...helpers, send: async (sub, payload) => { sent.push({ sub, payload }); return result; } });
+    const call = (body) => h.handlePush(new Request('https://api.test/push/test', { method: 'POST', body: JSON.stringify(body) }), {}, '', 'test', DESAINER);
+    return { call, sent, calls };
+  };
+  const okCase = mk([row], { ok: true, status: 201 });
+  assert.equal((await okCase.call({ endpoint: row.endpoint, app: 'erp' })).status, 200);
+  assert.equal(okCase.sent.length, 1);
+  assert.equal(okCase.sent[0].payload.title, 'Notifikasi uji');
+  assert.match(okCase.calls[0].path, new RegExp(`user_id=eq\\.${DESAIN_ID}`), 'hanya langganan milik sendiri');
+
+  assert.equal((await mk([], { ok: true }).call({ endpoint: row.endpoint })).status, 404);
+  const expired = mk([row], { ok: false, expired: true });
+  assert.equal((await expired.call({ endpoint: row.endpoint })).status, 410);
+  assert.ok(expired.calls.some(c => c.method === 'DELETE' && c.path === '/push_subscriptions?id=eq.s1'));
+  const ditolak = await json(await mk([row], { ok: false, status: 403 }).call({ endpoint: row.endpoint }));
+  assert.equal(ditolak.status, 502);
+  assert.match(ditolak.body.error, /HTTP 403/);
+  assert.equal((await createPushHandler({ sbFetch: async () => ({}), ...helpers }).handlePush(new Request('https://api.test/push/test', { method: 'POST', body: '{}' }), {}, '', 'test', null)).status, 401);
+});

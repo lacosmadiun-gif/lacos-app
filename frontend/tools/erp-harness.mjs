@@ -194,9 +194,12 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
 // Satu pintu untuk SEMUA context: file ERP dari disk, Supabase diblok, jam dikunci,
 // service worker diblok, error console & request keluar dicatat per skenario.
 // `errors` menampung error console & request keluar dari semua context.
-export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, path: startPath = '/' } = {}) {
+// `userAgent` & `init` (fungsi untuk addInitScript) dipakai skenario perangkat: iPhone
+// tanpa PushManager, atau izin notifikasi yang sudah diberikan (SW di-stub, karena diblok).
+export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, path: startPath = '/', userAgent, init } = {}) {
   label = label || `${width}/${theme}`;
-  const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta' });
+  const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta', ...(userAgent ? { userAgent } : {}) });
+  if (init) await ctx.addInitScript(init);
   await ctx.route(`${ORIGIN}/**`, serve);
   await ctx.route(/supabase\.co/, r => r.abort());
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
