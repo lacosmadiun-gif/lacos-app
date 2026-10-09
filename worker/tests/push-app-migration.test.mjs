@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const mig = name => readFile(new URL(`../../supabase/migrations/${name}`, import.meta.url), 'utf8');
 const CREATE = await mig('20260707110000_create_push_subscriptions.sql');
-const SQL = await mig('20261009110000_push_subscriptions_app.sql');
+const SQL = await mig('20261009094938_push_subscriptions_app.sql');
 const USER = '00000000-0000-4000-8000-000000000901';
 
 test('migrasi push_subscriptions.app: kolom nullable, hanya erp/crm, baris lama utuh, bisa diulang', async () => {
