@@ -83,8 +83,8 @@ export async function notifyConversation({ db, env, sbFetch, push = sendPushToMa
   const to = conv.assignee_id && users.some(u => u.id === conv.assignee_id) ? [conv.assignee_id] : users.map(u => u.id);
   if (!to.length) return 0;
   await db.insert('/notifications', to.map(user_id => ({ user_id, title, body, type, ref_id: ref, read: false })));
-  const subs = await db.get(`/push_subscriptions?user_id=in.(${to.join(',')})&select=id,user_id,endpoint,p256dh,auth`);
-  if (subs.length) await push(subs, { title, body, tag: `crm-chat-${conv.id}`, url: `${CRM_URL}#inbox?c=${conv.id}` }, env, sbFetch).catch(() => {});
+  const subs = await db.get(`/push_subscriptions?user_id=in.(${to.join(',')})&select=id,user_id,endpoint,p256dh,auth,app`);
+  if (subs.length) await push(subs, { title, body, tag: `crm-chat-${conv.id}`, url: `${CRM_URL}#inbox?c=${conv.id}` }, env, sbFetch, { app: 'crm' }).catch(() => {});
   return to.length;
 }
 

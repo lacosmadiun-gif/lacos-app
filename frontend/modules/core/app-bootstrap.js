@@ -249,7 +249,9 @@
             // endpoint, jadi ini mengikat perangkat ke user yang SEDANG login (bukan user
             // sebelumnya di browser yang sama) dan memulihkan baris yang dihapus server (410).
             const keys = { p256dh: _arrayToB64url(sub.getKey('p256dh')), auth: _arrayToB64url(sub.getKey('auth')) };
-            await api('POST', '/push/subscribe', { endpoint: sub.endpoint, ...keys }, { silent: true });
+            // app: 'erp' — worker memilih langganan per aplikasi supaya user yang memasang ERP
+            // dan CRM berdua tidak menerima tiap push dua kali.
+            await api('POST', '/push/subscribe', { endpoint: sub.endpoint, ...keys, app: 'erp' }, { silent: true });
             return true;
           }
           async function unsubscribePushForLogout() {
@@ -260,14 +262,27 @@
             await api('DELETE', '/push/subscribe', { endpoint: sub.endpoint }, { silent: true }).catch(() => {});
             await sub.unsubscribe().catch(() => {});
           }
+          // iPhone/iPad (termasuk iPadOS yang mengaku Mac). Push web di iOS hanya ada di
+          // aplikasi yang dibuka dari Layar Utama, iOS 16.4+ — di tab Safari PushManager tidak ada.
+          const _isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          const _isStandalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
           function renderPushPrompt() {
             const box = document.getElementById('tb-notif-push');
             if (!box) return;
-            if (!pushSupported() || Notification.permission === 'granted') {
-              box.hidden = true;
+            box.hidden = false;
+            if (!pushSupported()) {
+              box.innerHTML = _isIos() && !_isStandalone()
+                ? '<span class="tb-notif-push-note">Di iPhone, notifikasi hanya bisa lewat aplikasi: buka Safari → Bagikan → <b>Tambah ke Layar Utama</b>, lalu buka Lacos App dari ikon itu dan aktifkan di sini.</span>'
+                : _isIos()
+                  ? '<span class="tb-notif-push-note">Notifikasi butuh iOS 16.4 atau lebih baru. Perbarui iOS, lalu buka lagi Lacos App.</span>'
+                  : '<span class="tb-notif-push-note">Browser ini belum mendukung notifikasi push.</span>';
               return;
             }
-            box.hidden = false;
+            if (Notification.permission === 'granted') {
+              box.innerHTML = '<span class="tb-notif-push-note">Notifikasi aktif di perangkat ini.</span>'
+                + '<button type="button" class="tb-notif-push-btn" onclick="testPushFromBell(this)">Kirim notifikasi uji</button>';
+              return;
+            }
             box.innerHTML = Notification.permission === 'denied'
               ? '<span class="tb-notif-push-note">Notifikasi diblokir di pengaturan browser.</span>'
               : '<button type="button" class="tb-notif-push-btn" onclick="enablePushFromBell(this)">Aktifkan notifikasi di perangkat ini</button>';
@@ -284,6 +299,27 @@
               renderPushPrompt();
             }
           }
+          // Push uji ke perangkat INI saja (worker: POST /push/test). Membuktikan seluruh jalur
+          // — kunci server, layanan push, service worker, izin di HP — tanpa mengubah order.
+          async function testPushFromBell(btn) {
+            if (btn?.disabled) return;
+            const label = btn?.textContent;
+            if (btn) { btn.disabled = true; btn.textContent = 'Mengirim…'; }
+            try {
+              await subscribePush(); // pastikan langganan perangkat ini terdaftar atas user yang login
+              const reg = await _swReady();
+              const sub = await reg.pushManager.getSubscription();
+              if (!sub) throw new Error('Perangkat ini belum terdaftar untuk notifikasi');
+              const res = await api('POST', '/push/test', { endpoint: sub.endpoint, app: 'erp' });
+              if (res) toast('Notifikasi uji dikirim — cek panel notifikasi perangkat ini');
+            } catch (e) {
+              // api() sudah menampilkan pesan dari server; ini untuk kegagalan di browser
+              if (!/HTTP|Push uji|terdaftar|kedaluwarsa/.test(e?.message || '')) toast(e?.message || 'Notifikasi uji gagal', 'error');
+            } finally {
+              if (btn) { btn.disabled = false; btn.textContent = label; }
+            }
+          }
+          window.testPushFromBell = testPushFromBell;
           window.enablePushFromBell = enablePushFromBell;
 
           function _vapidB64ToUint8(b64) {

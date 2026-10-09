@@ -153,6 +153,16 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
   tidak terlihat). Baris in-app ditulis sebelum push.
 - Izin push hanya diminta dari tombol di panel bell (tidak otomatis saat boot). Langganan
   push dikirim ulang tiap boot (mengikat endpoint ke user yang login) dan dilepas saat logout.
+- **Push per aplikasi (2026-10-09).** ERP & CRM berbagi `push_subscriptions`; kolom `app`
+  (`erp`/`crm`, NULL = klien lama) diisi saat subscribe/kirim ulang tiap boot. Pengirim
+  memanggil `sendPushToMany(…, { app })` → `choosePushTargets` per user: langganan aplikasi
+  tujuan → baris NULL → aplikasi lain (push tidak hilang; `app` ikut di payload supaya SW
+  aplikasi lain membuka URL yang benar). Tanpa ini user yang memasang ERP+CRM menerima
+  tiap push dua kali. Rute push di `worker/modules/push-handler.js`.
+- Panel bell: iPhone di tab Safari (tanpa `PushManager`) → petunjuk *Tambah ke Layar
+  Utama*; izin aktif → tombol **Kirim notifikasi uji** (`POST /push/test {endpoint, app}`,
+  hanya ke perangkat itu; 404 belum terdaftar, 410 kedaluwarsa, 502 + sebab kalau VAPID /
+  layanan push menolak).
 
 ### RLS & Permissions
 - Finance endpoints memerlukan auth (diperlindungi)

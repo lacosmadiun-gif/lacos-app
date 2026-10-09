@@ -904,7 +904,8 @@
     .tb-notif-push-btn { width: 100%; padding: var(--space-8) var(--space-10); border: 1px solid var(--border2); border-radius: var(--r-sm); background: var(--card2); color: var(--text); font-family: var(--font); font-size: var(--fs-11-5); font-weight: 600; cursor: pointer; transition: border-color var(--dur-150); }
     .tb-notif-push-btn:hover { border-color: var(--accent); }
     .tb-notif-push-btn:disabled { opacity: .6; cursor: default; }
-    .tb-notif-push-note { display: block; font-size: var(--fs-11); color: var(--text3); text-align: center; }
+    .tb-notif-push-note { display: block; font-size: var(--fs-11); line-height: 1.45; color: var(--text3); text-align: center; }
+    .tb-notif-push-note + .tb-notif-push-btn { margin-top: var(--space-8); }
 
     /* ── ACTIVITY TIMELINE FEED (Log Aktivitas Modal - Universal Desktop & Mobile) ── */
     .act-timeline {
