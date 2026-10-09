@@ -112,6 +112,23 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
   membuang kunci `crm_policy`, jadi halaman Pengaturan ERP tidak bisa menimpanya.
 - `GET /crm/users?scope=crm` = semua user aktif ber-`crm:view` (admin ikut) dengan tanda `can_inbox`.
 
+### Kolaborasi (`features.inbox_collab`)
+
+- **@mention di catatan internal:** ketik `@` di mode catatan, pilih rekan. Id yang dipilih disimpan
+  di state (bukan di-parse dari teks) dan hanya dikirim kalau teks `@Nama`-nya masih ada.
+  Worker memvalidasi (pengguna aktif ber-`crm:view`, maksimal 10), menyimpan ke
+  `crm_notes.mentions`, lalu memberi tahu tiap orang yang disebut kecuali penulis
+  (`crm_mention`, `ref_id` = `<id chat>@note:<id catatan>`, push ke `#inbox?c=`). Nama yang disebut
+  disorot di catatan, dirender lewat text node.
+- **Aksi massal:** tombol "Pilih" → centang chat → Tugaskan / Label (+/−) / Tunda / Selesai.
+  `POST /crm/conversations/bulk {ids ≤ 100, action}` berbasis himpunan: satu PATCH `id=in.(…)` atau
+  satu RPC `crm_conversation_labels`, lalu satu insert audit (termasuk `conversation_handled` untuk
+  giliran yang ditutup). Loop per chat sengaja dihindari karena kena batas subrequest Workers.
+- **Pintasan keyboard** (perangkat ber-pointer halus saja, `?` untuk daftar): J/K pindah chat,
+  E selesai, W menunggu pelanggan, Z tunda, A ambil, L label, N catatan, R balas (jadi catatan
+  selama WhatsApp belum terhubung), `/` cari, Esc tutup. Diabaikan saat mengetik atau dialog terbuka.
+- Deteksi "sedang dibuka orang lain" ditunda sampai ada ≥ 2 CS.
+
 ## Fitur yang bergantung pada ERP
 
 - **Penawaran** adalah draft order ERP (dibuat lewat handler order ERP) dan SPH-nya dibuat di ERP. CRM tidak menyimpan dokumen penawaran sendiri; tautan "Buka order & SPH di ERP" memakai `?order=<id>#penjualan`.
@@ -124,7 +141,7 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
 
 ## Migrasi CRM
 
-`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, dan `20261008174245_crm_inbox_triase` diterapkan ke produksi pada 2026-10-08 (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
+`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, `20261008174245_crm_inbox_triase` (2026-10-08), dan `20261009000018_crm_inbox_kolaborasi` (2026-10-09) diterapkan ke produksi (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
 
 ## Rilis
 

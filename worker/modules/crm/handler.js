@@ -6,6 +6,7 @@ import { enrichOrdersWithTotals } from '../orders-core-handler.js';
 import { normalizeWhatsapp } from '../whatsapp-phone.js';
 import { crmPolicy, policyPatch, slaFor, calendarRange, workMinutesBetween, triageState } from './sla.js';
 import { canInbox, waitingSince } from './inbound.js';
+import { sendPushToMany } from '../web-push.js';
 export function normalizeCrmPhone(raw) {
   return normalizeWhatsapp(raw);
 }
@@ -76,7 +77,7 @@ export function threadPage(messages, notes, size = THREAD_PAGE) {
 
 class CrmConflict extends Error {}
 
-export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null }) {
+export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconnectedCrmProvider, erp = null, push = sendPushToMany }) {
   const can = (user, permission) => Array.isArray(user?.permissions) &&
     (user.permissions.includes('all') || user.permissions.includes(permission));
   const api = async (env, path, options) => {
@@ -108,14 +109,38 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   // Which optional migrations are live. A probe is a 0-row read of a new object.
   const probe = async (env, path) => { try { await api(env, path); return true; } catch { return false; } };
   const features = async (env) => {
-    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table] = await Promise.all([
+    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table, inbox_collab] = await Promise.all([
       probe(env,'/crm_conversation_reads?select=user_id&limit=1'),
       probe(env,'/crm_quick_replies?select=id&limit=1'),
       probe(env,'/crm_opportunities?select=expected_close_date,source,lost_reason&limit=1'),
       probe(env,'/crm_conversations?select=handled_at,waiting_customer_at,snoozed_until,snoozed_at,assigned_at&limit=1'),
       probe(env,'/crm_assignment?select=user_id&limit=1'),
+      probe(env,'/crm_notes?select=mentions&limit=1'),
     ]);
-    return { inbox_reads, quick_replies, opportunity_details, inbox_triage:triage_cols && triage_table };
+    return { inbox_reads, quick_replies, opportunity_details, inbox_triage:triage_cols && triage_table, inbox_collab };
+  };
+  const collabReady = (env) => probe(env,'/crm_notes?select=mentions&limit=1');
+  const canView = (perms) => Array.isArray(perms) && (perms.includes('all') || perms.includes('crm:view'));
+  // Waktu tunda: masa depan, paling lama 30 hari. null = batal tunda.
+  const snoozeValue = (v) => {
+    if (v === null) return { until:null };
+    const t = Date.parse(v);
+    if (typeof v !== 'string' || !Number.isFinite(t) || t <= Date.now() || t > Date.now() + 30*864e5) return { error:'Waktu tunda harus di masa depan, paling lama 30 hari' };
+    return { until:new Date(t).toISOString() };
+  };
+  const labelList = (v) => Array.isArray(v) && v.length <= 12 ? [...new Set(v.map(x => text(x,32)).filter(Boolean))] : null;
+  // Giliran yang ditutup (sudah dibalas / menunggu pelanggan / selesai) → baris audit
+  // conversation_handled dengan menit kerja. Satu kebijakan + satu kalender untuk semua.
+  const handledAudits = async (env, user, rows, at, via) => {
+    const turns = rows.filter(c => c.waiting_since);
+    if (!turns.length) return [];
+    const policy = await loadCrmPolicy(env);
+    const calendar = await calendarFor(env, turns.map(c => c.waiting_since));
+    return turns.filter(c => slaFor(c.waiting_since, policy, calendar)).map(c => {
+      const minutes = workMinutesBetween(c.waiting_since, at, policy, calendar);
+      return { actor_id:user.userId, action:'conversation_handled', entity_type:'conversation', entity_id:c.id,
+        details:{ waiting_since:c.waiting_since, minutes, sla:policy.sla_minutes, within:minutes <= policy.sla_minutes, via } };
+    });
   };
   const triageReady = async (env) => (await Promise.all([
     probe(env,'/crm_conversations?select=handled_at,waiting_customer_at,snoozed_until,snoozed_at,assigned_at&limit=1'),
@@ -514,6 +539,52 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         await audit(env,user,'opt_out','consent',null,{ phone });
         return ok({ status:'opted_out' },origin);
       }
+      if (path === '/crm/conversations/bulk' && method === 'POST') {
+        // Aksi massal berbasis himpunan: satu PATCH id=in.(…) atau satu RPC label, lalu
+        // satu insert audit berisi banyak baris. Loop per chat kena batas subrequest Workers.
+        if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
+        const body = await read(request) || {};
+        const ids = Array.isArray(body.ids) ? [...new Set(body.ids)] : [];
+        if (!ids.length || ids.length > 100 || !ids.every(uuid)) return err('Pilih 1–100 chat',422,origin);
+        const at = nowIso(), action = body.action, inIds = `id=in.(${ids.join(',')})`;
+        const needsTriage = ['snooze','waiting_customer'].includes(action);
+        const triage = needsTriage || ['assign','close'].includes(action) ? await triageReady(env) : false;
+        if (needsTriage && !triage) return err('Fitur triase belum tersedia: migrasi database belum diterapkan',503,origin);
+        let update = null, via = null, details = { bulk:true, action };
+        if (action === 'assign') {
+          if (body.assignee_id && !uuid(body.assignee_id)) return err('Penanggung jawab tidak valid',422,origin);
+          if (body.assignee_id) {
+            const users = await api(env,`/app_users?id=eq.${body.assignee_id}&select=id,active&limit=1`);
+            if (!users[0] || users[0].active === false) return err('Pengguna tidak aktif',422,origin);
+          }
+          update = { assignee_id:body.assignee_id || null, ...(triage ? { assigned_at:body.assignee_id ? at : null } : {}) };
+          details.assignee_id = update.assignee_id;
+        } else if (action === 'labels') {
+          const add = labelList(body.add ?? []), remove = labelList(body.remove ?? []);
+          if (!add || !remove || (!add.length && !remove.length)) return err('Label tidak valid',422,origin);
+          if (!(await collabReady(env))) return err('Label massal belum tersedia: migrasi database belum diterapkan',503,origin);
+          const count = await api(env,'/rpc/crm_conversation_labels',{ method:'POST', body:JSON.stringify({ p_ids:ids, p_add:add, p_remove:remove }) });
+          await insert(env,'crm_audit',ids.map(entity_id => ({ actor_id:user.userId, action:'conversation_updated', entity_type:'conversation', entity_id, details:{ ...details, add, remove } }))).catch(() => {});
+          return ok({ updated:Number(count) || 0 },origin);
+        } else if (action === 'close') { update = { status:'closed' }; via = 'closed'; }
+        else if (action === 'reopen') update = { status:'open' };
+        else if (action === 'snooze') {
+          const snooze = snoozeValue(body.snoozed_until ?? undefined);
+          if (snooze.error || !snooze.until) return err(snooze.error || 'Waktu tunda wajib diisi',422,origin);
+          update = { snoozed_until:snooze.until, snoozed_at:at }; details.snoozed_until = snooze.until;
+        } else if (action === 'waiting_customer') { update = { waiting_customer_at:at }; via = 'waiting_customer'; }
+        else return err('Aksi tidak dikenal',422,origin);
+        // Menutup giliran: satu bacaan daftar v2 untuk waiting_since semua chat terpilih.
+        let handled = [];
+        if (via && triage) {
+          update.handled_at = at;
+          const open = (await inboxRows(env, user.userId, 0)).rows.filter(c => ids.includes(c.id));
+          handled = await handledAudits(env, user, open, at, via);
+        }
+        const rows = await api(env,`/crm_conversations?${inIds}`,{ method:'PATCH', body:JSON.stringify({ ...update, updated_at:at }) });
+        await insert(env,'crm_audit',[...rows.map(r => ({ actor_id:user.userId, action:'conversation_updated', entity_type:'conversation', entity_id:r.id, details })), ...handled]).catch(() => {});
+        return ok({ updated:rows.length },origin);
+      }
       if (path === '/crm/conversations' && method === 'GET') {
         // v2 (triase + tenggat SLA) → v1 (belum dibaca) → daftar polos: Inbox tidak
         // pernah gelap hanya karena migrasi belum diterapkan.
@@ -580,8 +651,27 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (!can(user,'crm:inbox_manage')) return err('Akses ditolak',403,origin);
           const body = await read(request); const note = text(body?.body,4000);
           if (!note) return err('Catatan wajib diisi',422,origin);
-          const rows = await insert(env,'crm_notes',{ conversation_id:id, body:note, created_by:user.userId });
-          await audit(env,user,'note_added','conversation',id);
+          // @mention: id dipilih di UI, divalidasi di sini. Sebelum migrasi kolaborasi
+          // kolom mentions belum ada — catatan tetap tersimpan, mention diabaikan.
+          let mentions = [];
+          if (body?.mentions !== undefined && await collabReady(env)) {
+            if (!Array.isArray(body.mentions) || body.mentions.length > 10 || !body.mentions.every(uuid)) return err('Mention tidak valid (maksimal 10 orang)',422,origin);
+            mentions = [...new Set(body.mentions)];
+            if (mentions.length) {
+              const found = await api(env,`/app_users?id=in.(${mentions.join(',')})&active=eq.true&select=id,roles(permissions)`);
+              const reachable = new Set(found.filter(u => canView(u.roles?.permissions)).map(u => u.id));
+              if (!mentions.every(m => reachable.has(m))) return err('Ada orang yang disebut tidak aktif atau tidak punya akses CRM',422,origin);
+            }
+          }
+          const rows = await insert(env,'crm_notes',{ conversation_id:id, body:note, created_by:user.userId, ...(mentions.length ? { mentions } : {}) });
+          await audit(env,user,'note_added','conversation',id,mentions.length ? { mentions } : {});
+          const notify = mentions.filter(m => m !== user.userId);
+          if (notify.length) {
+            const title = `${user.nama || 'Rekan'} menyebut Anda`, preview = note.slice(0,120);
+            await insert(env,'notifications',notify.map(user_id => ({ user_id, title, body:preview, type:'crm_mention', ref_id:`${id}@note:${rows[0].id}`, read:false }))).catch(() => {});
+            const subs = await api(env,`/push_subscriptions?user_id=in.(${notify.join(',')})&select=id,user_id,endpoint,p256dh,auth`).catch(() => []);
+            if (subs.length) await push(subs,{ title, body:preview, tag:`crm-mention-${rows[0].id}`, url:`https://crm.lacosindonesia.com/#inbox?c=${id}` },env,sbFetch).catch(() => {});
+          }
           return respond(rows[0],201,origin);
         }
         if (!sub && method === 'GET') {
@@ -592,7 +682,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           const older = before ? `&created_at=lt.${encodeURIComponent(before)}` : '';
           const [messages, notes, attachments] = await Promise.all([
             api(env,`/crm_messages?conversation_id=eq.${id}${older}&select=id,direction,kind,body,status,created_at&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
-            api(env,`/crm_notes?conversation_id=eq.${id}${older}&select=id,body,created_by,created_at,author:app_users!crm_notes_created_by_fkey(nama)&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
+            api(env,`/crm_notes?conversation_id=eq.${id}${older}&select=*,author:app_users!crm_notes_created_by_fkey(nama)&order=created_at.desc,id.desc&limit=${THREAD_PAGE+1}`),
             before ? null : api(env,`/crm_attachments?conversation_id=eq.${id}&select=id,filename,mime_type,byte_size,created_at&order=created_at.asc&limit=200`),
           ]);
           return ok({ conversation:found[0], ...threadPage(messages, notes), ...(attachments ? { attachments } : {}) },origin);
@@ -620,12 +710,9 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           if (triageKeys.length && !triage) return err('Fitur triase belum tersedia: migrasi database belum diterapkan',503,origin);
           let handledVia = null;
           if (body?.snoozed_until !== undefined) {
-            if (body.snoozed_until === null) { update.snoozed_until = null; update.snoozed_at = null; }
-            else {
-              const t = Date.parse(body.snoozed_until);
-              if (typeof body.snoozed_until !== 'string' || !Number.isFinite(t) || t <= Date.now() || t > Date.now() + 30*864e5) return err('Waktu tunda harus di masa depan, paling lama 30 hari',422,origin);
-              update.snoozed_until = new Date(t).toISOString(); update.snoozed_at = nowIso();
-            }
+            const snooze = snoozeValue(body.snoozed_until);
+            if (snooze.error) return err(snooze.error,422,origin);
+            update.snoozed_until = snooze.until; update.snoozed_at = snooze.until ? nowIso() : null;
           }
           if (body?.waiting_customer !== undefined) {
             if (typeof body.waiting_customer !== 'boolean') return err('waiting_customer harus true/false',422,origin);
@@ -638,18 +725,11 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           }
           if (triage && update.status === 'closed') handledVia = handledVia || 'closed';
           if (triage && update.assignee_id !== undefined) update.assigned_at = update.assignee_id ? nowIso() : null;
-          let handledAudit = null;
+          let handled = [];
           if (handledVia) {
             const since = await waitingSince({ get:(p) => api(env,p) }, found[0]);
             update.handled_at = nowIso();
-            if (since) {
-              const policy = await loadCrmPolicy(env);
-              const calendar = await calendarFor(env,[since]);
-              if (slaFor(since, policy, calendar)) {
-                const minutes = workMinutesBetween(since, update.handled_at, policy, calendar);
-                handledAudit = { waiting_since:since, minutes, sla:policy.sla_minutes, within:minutes <= policy.sla_minutes, via:handledVia };
-              }
-            }
+            handled = await handledAudits(env, user, [{ id, waiting_since:since }], update.handled_at, handledVia);
           }
           if (body?.labels !== undefined) {
             if (!Array.isArray(body.labels) || body.labels.length > 12) return err('Label tidak valid',422,origin);
@@ -659,7 +739,7 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
           update.updated_at = new Date().toISOString();
           const rows = await patch(env,'crm_conversations',id,update);
           await audit(env,user,'conversation_updated','conversation',id,update);
-          if (handledAudit) await audit(env,user,'conversation_handled','conversation',id,handledAudit).catch(() => {});
+          if (handled.length) await insert(env,'crm_audit',handled).catch(() => {});
           return ok(rows[0],origin);
         }
       }

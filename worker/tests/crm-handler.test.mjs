@@ -397,7 +397,7 @@ test('health reports which optional migrations are live',async()=>{
     ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view']}}]}
     : path.startsWith('/crm_quick_replies') ? {ok:false,data:{message:"Could not find the table 'public.crm_quick_replies' in the schema cache"}} : {ok:true,data:[]};
   const result=await createCrmHandler({sbFetch,...helpers})(request('/crm/health'),{},'',user());
-  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true});
+  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true,inbox_collab:true});
   assert.equal(result.body.channel,'disconnected');
 });
 
@@ -940,6 +940,8 @@ function triageRoute(extra={}){
   return {route,calls};
 }
 const manager=['crm:view','crm:inbox_manage'];
+// Audit bisa satu baris atau banyak baris dalam satu insert.
+const auditRows=(calls)=>calls.filter(c=>c.path==='/crm_audit').flatMap(c=>[].concat(c.body));
 
 test('inbox list v2 carries absolute SLA deadlines; closed chats get none',async()=>{
   const {route,calls}=triageRoute({'/rpc/crm_inbox_list_v2':[
@@ -976,7 +978,7 @@ test('"sudah dibalas di HP" closes the turn and audits working minutes against t
   const r=await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{handled:true}),{},'',user(manager));
   assert.equal(r.status,200);
   assert.ok(calls.find(c=>c.method==='PATCH'&&c.path===`/crm_conversations?id=eq.${CONVERSATION_ID}`).body.handled_at);
-  const a=calls.find(c=>c.path==='/crm_audit'&&c.body.action==='conversation_handled').body.details;
+  const a=auditRows(calls).find(b=>b.action==='conversation_handled').details;
   assert.equal(a.via,'handled'); assert.equal(a.sla,15); assert.equal(a.within,false);
   assert.ok(a.minutes>=18&&a.minutes<=21,`${a.minutes} working minutes`);
   assert.equal((await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{handled:false}),{},'',user(manager))).status,422);
@@ -993,7 +995,7 @@ test('waiting for customer and closing both close the turn; nothing awaiting →
   assert.equal(p.status,'closed'); assert.ok(p.handled_at,'reopening later must not resurrect the old turn');
   await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{waiting_customer:false}),{},'',user(manager));
   assert.equal(calls.filter(c=>c.method==='PATCH').at(-1).body.waiting_customer_at,null);
-  assert.ok(!calls.some(c=>c.path==='/crm_audit'&&c.body.action==='conversation_handled'));
+  assert.ok(!auditRows(calls).some(b=>b.action==='conversation_handled'));
   assert.equal((await handler(request(`/crm/conversations/${CONVERSATION_ID}`,'PATCH',{waiting_customer:'ya'}),{},'',user(manager))).status,422);
 });
 
@@ -1079,4 +1081,89 @@ test('reports: inbox triage — awaiting, late, per agent, handle time from audi
   const sari=t.by_agent.find(a=>a.name==='Sari');
   assert.deepEqual({awaiting:sari.awaiting,late:sari.late,handled:sari.handled,avg:sari.avg_minutes},{awaiting:1,late:1,handled:2,avg:20});
   assert.equal(t.by_agent.find(a=>a.name==='Belum ditugaskan').awaiting,1);
+});
+
+// ── Fase 2: mention & aksi massal ───────────────────────────────────────────
+const DEWI='66666666-6666-4666-8666-666666666666', GONE='77777777-7777-4777-8777-777777777778';
+function collabSetup(extra={},auth={permissions:manager,kind:'cs'}){
+  // extra lebih dulu: prefix yang lebih spesifik (mis. probe kolom mentions) menang.
+  const {route,calls}=triageRoute({
+    ...extra,
+    '/crm_notes':(path,o)=>o.method==='POST'?[{id:'99999999-9999-4999-8999-999999999990',...JSON.parse(o.body)}]:[],
+  });
+  const people=[{id:DEWI,active:true,roles:{permissions:['crm:view']}},{id:USER_ID,active:true,roles:{permissions:['crm:view','crm:inbox_manage']}}];
+  route.users=(path)=>people.filter(u=>path.includes(u.id));
+  const pushes=[];
+  const writes=[];
+  const sbFetch=async(_env,path,options={})=>{
+    if(options.method && options.method!=='GET') writes.push({path,options});
+    const session=[{id:USER_ID,active:true,role:auth.kind,roles:{kind:auth.kind,nama:auth.kind,permissions:auth.permissions}}];
+    const data=path.startsWith(`/app_users?id=eq.${USER_ID}&select=id,active,role,`)?session:path.startsWith('/app_users?')?route.users(path):route(path,options);
+    return data&&data[FAIL]?{ok:false,data:{message:data[FAIL]}}:{ok:true,data};
+  };
+  const handler=createCrmHandler({sbFetch,...helpers,push:async(subs,payload)=>{ pushes.push({subs,payload}); }});
+  return {handler,calls,pushes};
+}
+
+test('note mentions: validated, stored, one notification per mentioned person (not the author)',async()=>{
+  const {handler,calls,pushes}=collabSetup({'/push_subscriptions?':[{id:'s1',user_id:DEWI,endpoint:'https://push.example/1'}]});
+  const r=await handler(request(`/crm/conversations/${CONVERSATION_ID}/notes`,'POST',{body:'@Dewi tolong cek harga',mentions:[DEWI,USER_ID,DEWI]}),{},'',{...user(manager),nama:'Sari'});
+  assert.equal(r.status,201);
+  const note=calls.find(c=>c.path==='/crm_notes'&&c.method==='POST').body;
+  assert.deepEqual(note.mentions,[DEWI,USER_ID],'deduplicated');
+  const notes=calls.find(c=>c.path==='/notifications').body;
+  assert.deepEqual(notes.map(n=>n.user_id),[DEWI],'the author is not notified');
+  assert.equal(notes[0].type,'crm_mention'); assert.equal(notes[0].title,'Sari menyebut Anda');
+  assert.equal(notes[0].ref_id,`${CONVERSATION_ID}@note:99999999-9999-4999-8999-999999999990`);
+  assert.equal(pushes[0].payload.url,`https://crm.lacosindonesia.com/#inbox?c=${CONVERSATION_ID}`);
+
+  for(const bad of [[GONE],['bukan-uuid'],Array.from({length:11},()=>DEWI)])
+    assert.equal((await handler(request(`/crm/conversations/${CONVERSATION_ID}/notes`,'POST',{body:'x',mentions:bad}),{},'',user(manager))).status,422);
+});
+
+test('note mentions before the collaboration migration: note saved, mentions ignored',async()=>{
+  const {handler,calls}=collabSetup({'/crm_notes?select=mentions':fail('column crm_notes.mentions does not exist')});
+  const r=await handler(request(`/crm/conversations/${CONVERSATION_ID}/notes`,'POST',{body:'catatan',mentions:[DEWI]}),{},'',user(manager));
+  assert.equal(r.status,201);
+  assert.equal(calls.find(c=>c.path==='/crm_notes'&&c.method==='POST').body.mentions,undefined);
+  assert.ok(!calls.some(c=>c.path==='/notifications'));
+});
+
+test('bulk: set-based — one PATCH with id=in.(…) and one audit insert for many chats',async()=>{
+  const ids=[CONVERSATION_ID,'45454545-4545-4545-8545-454545454545'];
+  const {handler,calls}=collabSetup({'/crm_conversations?id=in.':(path,o)=>o.method==='PATCH'?ids.map(id=>({id})):[],
+    '/rpc/crm_inbox_list_v2':[{id:CONVERSATION_ID,status:'open',waiting_since:minsAgo(20)},{id:ids[1],status:'open',waiting_since:null}]});
+  const r=await handler(request('/crm/conversations/bulk','POST',{ids,action:'close'}),{},'',user(manager));
+  assert.equal(r.status,200); assert.equal(r.body.updated,2);
+  const patches=calls.filter(c=>c.method==='PATCH'&&c.path.startsWith('/crm_conversations'));
+  assert.equal(patches.length,1); assert.equal(patches[0].path,`/crm_conversations?id=in.(${ids.join(',')})`);
+  assert.equal(patches[0].body.status,'closed'); assert.ok(patches[0].body.handled_at);
+  const audits=calls.filter(c=>c.path==='/crm_audit');
+  assert.equal(audits.length,1,'one insert');
+  assert.equal(audits[0].body.filter(b=>b.action==='conversation_updated').length,2);
+  assert.equal(audits[0].body.filter(b=>b.action==='conversation_handled').length,1,'only the chat that was awaiting a reply');
+});
+
+test('bulk: labels via one RPC; assign stamps assigned_at; validation and permissions',async()=>{
+  const ids=[CONVERSATION_ID];
+  const {handler,calls}=collabSetup({'/rpc/crm_conversation_labels':3,'/crm_conversations?id=in.':(p,o)=>o.method==='PATCH'?[{id:CONVERSATION_ID}]:[]});
+  const r=await handler(request('/crm/conversations/bulk','POST',{ids,action:'labels',add:[' vip ','vip'],remove:['lama']}),{},'',user(manager));
+  assert.equal(r.status,200); assert.equal(r.body.updated,3);
+  assert.deepEqual(calls.find(c=>c.path==='/rpc/crm_conversation_labels').body,{p_ids:ids,p_add:['vip'],p_remove:['lama']});
+  await handler(request('/crm/conversations/bulk','POST',{ids,action:'assign',assignee_id:USER_ID}),{},'',user(manager));
+  const assign=calls.filter(c=>c.method==='PATCH').at(-1).body;
+  assert.equal(assign.assignee_id,USER_ID); assert.ok(assign.assigned_at);
+
+  const status=async(body,u=user(manager))=>(await handler(request('/crm/conversations/bulk','POST',body),{},'',u)).status;
+  assert.equal(await status({ids:[],action:'close'}),422);
+  assert.equal(await status({ids:Array.from({length:101},(_,i)=>`45454545-4545-4545-8545-${String(i).padStart(12,'0')}`),action:'close'}),422);
+  assert.equal(await status({ids:['x'],action:'close'}),422);
+  assert.equal(await status({ids,action:'hapus'}),422);
+  assert.equal(await status({ids,action:'labels',add:[],remove:[]}),422);
+  assert.equal(await status({ids,action:'snooze',snoozed_until:minsAgo(5)}),422);
+  assert.equal(await status({ids,action:'snooze'}),422);
+  const viewer=collabSetup({}, {permissions:['crm:view'],kind:'cs'});
+  assert.equal((await viewer.handler(request('/crm/conversations/bulk','POST',{ids,action:'close'}),{},'',user())).status,403);
+  const old=collabSetup({'/crm_assignment':fail('missing')});
+  assert.equal((await old.handler(request('/crm/conversations/bulk','POST',{ids,action:'snooze',snoozed_until:new Date(Date.now()+36e5).toISOString()}),{},'',user(manager))).status,503);
 });

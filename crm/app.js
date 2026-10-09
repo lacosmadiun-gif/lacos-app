@@ -254,6 +254,7 @@
   // worker/modules/crm/sla.js. Tenggat SLA datang absolut dari Worker (jam kerja
   // dan libur sudah dihitung di sana), jadi di sini cukup dibandingkan dengan jam.
   const triageOn=()=>Boolean(state.health?.features?.inbox_triage);
+  const collabOn=()=>Boolean(state.health?.features?.inbox_collab);
   function triage(c,now=Date.now()) {
     const t=v=>v?Date.parse(v):NaN, lastIn=t(c.last_inbound_at);
     const snoozed=c.status==='open' && t(c.snoozed_until)>now && !(lastIn>t(c.snoozed_at));
@@ -290,6 +291,7 @@
     $('conversation-filters').replaceChildren(...TRIAGE_CHIPS.map(([f,label])=>{ const b=ce('button','chip',label); b.type='button'; b.dataset.filter=f; b.dataset.label=label; b.addEventListener('click',()=>{ state.inboxFilter=f; renderInbox(); }); return b; }));
     state.inboxFilter='needs'; state.inboxSort='waiting'; $('conversation-sort-row').hidden=false;
     $('inbox-settings-btn').hidden=state.user?.role!=='admin';
+    $('select-mode-btn').hidden=!allowed('crm:inbox_manage');
   }
   // "Paling lama menunggu": giliran tertua dulu; yang tidak menunggu di belakang, terbaru dulu.
   function sortRows(rows) {
@@ -300,6 +302,7 @@
     return [...rows].sort((a,b)=>key(a)-key(b) || recent(a,b));
   }
   state.inboxFilter='all'; state.inboxSort='recent'; state.chat=null; state.infoOpen=false; state.quickReplies={available:null,items:[]};
+  state.selecting=false; state.selected=new Set(); state.visibleIds=[];
   let inboxPoll=null;
 
   async function loadInbox() {
@@ -313,12 +316,16 @@
     document.querySelectorAll('#conversation-filters .chip').forEach(chip=>{ const f=chip.dataset.filter; if(!COUNTED.includes(f)) return;
       const label=chip.dataset.label||'Belum dibaca', n=state.conversations.filter(inboxFilters[f]).length; chip.textContent=n?`${label} · ${n}`:label; });
     const rows=sortRows(state.conversations.filter(c=>(!q||c.phone_norm.includes(q)||contactName(c.phone_norm)?.toLowerCase().includes(q)) && inboxFilters[state.inboxFilter](c)));
+    state.visibleIds=rows.map(c=>c.id);
+    const known=new Set(state.conversations.map(c=>c.id)); [...state.selected].forEach(x=>{ if(!known.has(x)) state.selected.delete(x); });
+    renderBulkBar();
     if(!rows.length) return state.inboxFilter==='needs' && state.conversations.length && !q
       ? empty(list,'Semua chat sudah dibalas','Chat yang menunggu balasan muncul di sini, paling lama menunggu di atas.')
       : empty(list,state.conversations.length?'Tidak ada chat yang cocok':'Belum ada chat',state.conversations.length?'Coba kata kunci atau filter lain.':'Chat WhatsApp muncul di sini setelah kanal terhubung.');
     list.replaceChildren(...rows.map(c=>{
       const name=contactName(c.phone_norm)||c.phone_norm, unread=Number(c.unread)||0;
-      const row=ce('button',`wa-row${unread?' unread':''}${c.id===state.selectedConversation?' active':''}`); row.type='button';
+      const picked=state.selecting && state.selected.has(c.id);
+      const row=ce('button',`wa-row${unread?' unread':''}${c.id===state.selectedConversation&&!state.selecting?' active':''}${state.selecting?' selecting':''}${picked?' picked':''}`); row.type='button';
       const sla=triageOn()?slaBadge(c):null, st=triageOn()?triage(c):{};
       row.setAttribute('aria-label',`${name}${unread?`, ${unread} pesan belum dibaca`:''}${sla?`, ${sla.getAttribute('aria-label')}`:st.snoozed?', ditunda':''}`);
       const main=ce('span','wa-row-main'), top=ce('span','wa-row-top'), bottom=ce('span','wa-row-bottom');
@@ -335,12 +342,98 @@
       main.append(top,bottom);
       if(c.labels?.length){ const labels=ce('span','wa-row-labels'); c.labels.slice(0,3).forEach(l=>labels.append(ce('span','wa-label',l))); main.append(labels); }
       row.append(avatar(name,c.phone_norm),main);
-      row.addEventListener('click',()=>action(()=>openConversation(c.id)));
+      if(state.selecting) {
+        const box=ce('span','wa-check'); if(picked) box.append(icon('check',14)); row.prepend(box);
+        row.setAttribute('aria-pressed',String(picked)); row.setAttribute('aria-label',`Pilih ${row.getAttribute('aria-label')}`);
+        row.addEventListener('click',()=>{ if(state.selected.has(c.id)) state.selected.delete(c.id); else state.selected.add(c.id); renderInbox(); });
+      } else row.addEventListener('click',()=>action(()=>openConversation(c.id)));
       return row;
     }));
   }
   document.querySelectorAll('#conversation-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{ state.inboxFilter=chip.dataset.filter; renderInbox(); }));
   $('conversation-sort').addEventListener('change',()=>{ state.inboxSort=$('conversation-sort').value; renderInbox(); });
+  // ── Aksi massal: mode pilih + bilah bawah. Satu POST /crm/conversations/bulk per aksi.
+  function setSelecting(on) {
+    state.selecting=on; if(!on) state.selected.clear();
+    $('select-mode-btn').textContent=on?'Batal':'Pilih'; $('select-mode-btn').setAttribute('aria-pressed',String(on));
+    renderInbox();
+  }
+  $('select-mode-btn').addEventListener('click',()=>setSelecting(!state.selecting));
+  async function bulkRun(body,message) {
+    const ids=[...state.selected]; if(!ids.length) return;
+    const r=await post('/crm/conversations/bulk',{ids,...body});
+    const touchesChat=state.chat && ids.includes(state.chat.id);
+    closeDialog(); setSelecting(false);
+    if(touchesChat) await refreshAfterEdit(); else { state.conversations=await api('/crm/conversations'); renderInbox(); }
+    notice(`${r.updated??ids.length} chat ${message}`);
+  }
+  function bulkAssignDialog() {
+    const f=field('Penanggung jawab','select','',[['','Belum ditugaskan'],...state.users.filter(u=>u.can_inbox!==false).map(u=>[u.id,u.nama])]);
+    const box=ce('div'); box.append(ce('p','muted',`${state.selected.size} chat terpilih.`),f.wrap);
+    dialog('Tugaskan chat',box,[button('Batal',closeDialog),button('Tugaskan',()=>action(()=>bulkRun({action:'assign',assignee_id:f.input.value||null},'ditugaskan')),'primary')]);
+  }
+  function bulkLabelDialog() {
+    const add=field('Tambah label (pisahkan dengan koma)'), remove=field('Hapus label (pisahkan dengan koma)');
+    const split=(v)=>v.split(',').map(x=>x.trim()).filter(Boolean);
+    const box=ce('div'); box.append(ce('p','muted',`${state.selected.size} chat terpilih. Label lain tidak berubah.`),add.wrap,remove.wrap);
+    dialog('Label chat',box,[button('Batal',closeDialog),button('Simpan',()=>action(async()=>{ const a=split(add.input.value), r=split(remove.input.value); if(!a.length&&!r.length) throw new Error('Isi label yang ditambah atau dihapus'); await bulkRun({action:'labels',add:a,remove:r},'diperbarui labelnya'); }),'primary')]);
+  }
+  function renderBulkBar() {
+    const bar=$('bulk-bar'); bar.hidden=!state.selecting;
+    if(!state.selecting) return bar.replaceChildren();
+    const n=state.selected.size, allPicked=state.visibleIds.length>0 && state.visibleIds.every(x=>state.selected.has(x));
+    const all=ce('button','link-button',allPicked?'Kosongkan':'Pilih semua'); all.type='button';
+    all.addEventListener('click',()=>{ state.visibleIds.forEach(x=>allPicked?state.selected.delete(x):state.selected.add(x)); renderInbox(); });
+    const head=ce('div','wa-bulk-head'); head.append(ce('strong','',`${n} dipilih`),all);
+    const acts=ce('div','wa-bulk-actions');
+    const act=(label,fn)=>{ const b=button(label,fn); b.disabled=!n; return b; };
+    acts.append(act('Tugaskan',bulkAssignDialog));
+    if(collabOn()) acts.append(act('Label',bulkLabelDialog));
+    acts.append(act('Tunda',()=>snoozeDialog(null,d=>bulkRun({action:'snooze',snoozed_until:d.toISOString()},`ditunda sampai ${fmtDate(d)}`))),
+      act('Selesai',()=>action(()=>bulkRun({action:'close'},'ditandai selesai'))));
+    bar.replaceChildren(head,acts);
+  }
+
+  // ── Pintasan keyboard (hanya perangkat ber-pointer halus, halaman Inbox) ──
+  const SHORTCUTS=[['J / K','Chat berikut / sebelumnya'],['E','Tandai selesai'],['W','Menunggu pelanggan'],['Z','Tunda…'],['A','Ambil chat'],['L','Ubah label'],['N','Tulis catatan internal'],['R','Balas (jadi catatan selama WhatsApp belum terhubung)'],['/','Cari chat'],['?','Daftar pintasan ini'],['Esc','Tutup info, chat, atau mode pilih']];
+  function shortcutHelp() {
+    const list=ce('dl','shortcut-list'); SHORTCUTS.forEach(([k,v])=>{ const kbd=ce('kbd','',k); const dt=ce('dt'); dt.append(kbd); list.append(dt,ce('dd','',v)); });
+    dialog('Pintasan keyboard',list,[button('Tutup',closeDialog)]);
+  }
+  function focusComposer(mode) {
+    if(!state.chat || !allowed('crm:inbox_manage')) return;
+    if(state.chat.composerMode!==mode) { state.chat.composerMode=mode; $('conversation-detail').querySelector('.wa-composer')?.replaceWith(composerBar(state.chat.id)); }
+    $('conversation-detail').querySelector('.wa-composer textarea')?.focus();
+  }
+  function stepChat(delta) {
+    const ids=state.visibleIds; if(!ids.length) return;
+    const i=state.chat?ids.indexOf(state.chat.id):-1;
+    const next=ids[i<0?(delta>0?0:ids.length-1):Math.min(ids.length-1,Math.max(0,i+delta))];
+    if(next && next!==state.chat?.id) action(()=>openConversation(next));
+  }
+  document.addEventListener('keydown',e=>{
+    if(state.page!=='inbox' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if(!window.matchMedia?.('(pointer:fine)').matches) return;
+    if(e.target.closest?.('input,textarea,select,[contenteditable="true"]') || $('dialog').open || !$('notif-panel').hidden) return;
+    if(e.key==='Escape' && state.selecting) { setSelecting(false); return; }
+    const k=e.key.length===1?e.key.toLowerCase():e.key, chat=state.chat, row=chat&&state.conversations.find(x=>x.id===chat.id);
+    const manage=allowed('crm:inbox_manage'), open=row?.status==='open';
+    const run=(fn)=>{ e.preventDefault(); fn(); };
+    if(k==='?') return run(shortcutHelp);
+    if(k==='/') return run(()=>$('conversation-search').focus());
+    if(k==='j') return run(()=>stepChat(1));
+    if(k==='k') return run(()=>stepChat(-1));
+    if(!chat) return;
+    if(k==='n') return run(()=>focusComposer('note'));
+    if(k==='r') return run(()=>focusComposer(channelReady()?'reply':'note'));
+    if(!manage) return;
+    if(k==='l') return run(()=>labelDialog(chat.id,chat.data.conversation.labels||[]));
+    if(k==='e' && open) return run(()=>action(()=>updateConversation(chat.id,{status:'closed'},'Chat ditandai selesai')));
+    if(!triageOn() || !open) return;
+    if(k==='w') return run(()=>action(()=>updateConversation(chat.id,{waiting_customer:true},'Ditandai menunggu balasan pelanggan')));
+    if(k==='z') return run(()=>snoozeDialog(chat.id));
+    if(k==='a' && !row.assignee_id) return run(()=>action(()=>claimConversation(chat.id)));
+  });
   $('inbox-settings-btn').replaceChildren(icon('sliders'));
   $('inbox-settings-btn').addEventListener('click',()=>action(inboxSettingsDialog));
   $('quick-replies-btn').replaceChildren(icon('bolt'));
@@ -438,7 +531,7 @@
       const day=dayKey(new Date(item.at));
       if(day!==lastDay){ frag.append(ce('div','wa-day',relativeDay(item.at))); lastDay=day; prev=null; }
       if(item.type==='note'){
-        const note=ce('div','wa-note'); note.append(ce('span','wa-note-head',`Catatan internal · ${item.n.author?.nama||'Tim'}`),ce('p','',item.n.body),ce('time','',clock(item.at)));
+        const note=ce('div','wa-note'); note.append(ce('span','wa-note-head',`Catatan internal · ${item.n.author?.nama||'Tim'}`),noteBody(item.n),ce('time','',clock(item.at)));
         frag.append(note); prev=null; continue;
       }
       const m=item.m, out=m.direction==='outbound';
@@ -452,6 +545,58 @@
     }
     return frag;
   }
+  // Isi catatan; "@Nama" yang benar-benar di-mention (id di n.mentions) disorot.
+  // Hanya text node + span: isi catatan tidak pernah lewat innerHTML.
+  function noteBody(n) {
+    const p=ce('p'), body=String(n.body||'');
+    const names=(n.mentions||[]).map(id=>state.users.find(u=>u.id===id)?.nama).filter(Boolean).sort((a,b)=>b.length-a.length);
+    if(!names.length) { p.textContent=body; return p; }
+    const re=new RegExp(`@(${names.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')})`,'g');
+    let last=0;
+    for(const m of body.matchAll(re)) { p.append(document.createTextNode(body.slice(last,m.index)),ce('span','wa-mention',m[0])); last=m.index+m[0].length; }
+    p.append(document.createTextNode(body.slice(last))); return p;
+  }
+  // Picker "@" di mode catatan, pola sama dengan quickReplyPicker. Id yang dipilih
+  // disimpan di state.chat.mentions (nama → id), tidak di-parse dari teks.
+  function mentionPicker(input,onInsert) {
+    const el=ce('div','wa-qr'); el.hidden=true; el.setAttribute('role','listbox'); el.setAttribute('aria-label','Sebut rekan');
+    let matches=[], index=0, token=null;
+    const close=()=>{ el.hidden=true; token=null; input.removeAttribute('aria-activedescendant'); };
+    // Nama boleh berspasi ("Sari CS"); spasi di akhir atau ganda = selesai menyebut.
+    const tokenAtCaret=()=>{ const before=input.value.slice(0,input.selectionStart); const m=before.match(/(^|\s)@([\p{L}\p{N} ._-]{0,30})$/u); return m && !/\s{2}|\s$/.test(m[2]) ? {start:before.length-m[2].length-1,query:m[2].toLowerCase()} : null; };
+    function insert(u) {
+      const text=`@${u.nama} `, end=input.selectionStart;
+      input.value=input.value.slice(0,token.start)+text+input.value.slice(end);
+      (state.chat.mentions||=new Map()).set(u.nama,u.id);
+      const caret=token.start+text.length; input.setSelectionRange(caret,caret); close(); onInsert(); input.focus();
+    }
+    function render() {
+      el.replaceChildren();
+      matches.forEach((u,i)=>{
+        const opt=ce('div',`wa-qr-item${i===index?' active':''}`); opt.id=`mn-${u.id}`; opt.setAttribute('role','option'); opt.setAttribute('aria-selected',String(i===index));
+        opt.append(ce('strong','',`@${u.nama}`)); opt.addEventListener('mousedown',e=>{ e.preventDefault(); insert(u); }); el.append(opt);
+      });
+      input.setAttribute('aria-activedescendant',`mn-${matches[index].id}`);
+    }
+    function update() {
+      token=tokenAtCaret(); if(!token) return close();
+      matches=(state.users||[]).filter(u=>u.id!==state.user.id && u.nama.toLowerCase().includes(token.query)).slice(0,6);
+      // Tidak ada yang cocok = orang sedang menulis biasa sesudah "@": jangan ganggu.
+      if(!matches.length) return close();
+      index=0; el.hidden=false; render();
+    }
+    function handleKey(e) {
+      if(el.hidden) return false;
+      if(e.key==='Escape') { e.preventDefault(); e.stopPropagation(); close(); return true; }
+      if(!matches.length) return false;
+      if(e.key==='ArrowDown'||e.key==='ArrowUp') { e.preventDefault(); index=(index+(e.key==='ArrowDown'?1:matches.length-1))%matches.length; render(); return true; }
+      if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab') { e.preventDefault(); insert(matches[index]); return true; }
+      return false;
+    }
+    return { el, update, handleKey, close };
+  }
+  // Hanya mention yang teks "@Nama"-nya masih ada di catatan yang dikirim.
+  const mentionIds=(text)=>[...(state.chat?.mentions||new Map())].filter(([name])=>text.includes(`@${name}`)).map(([,id])=>id);
   function composerBar(id) {
     const bar=ce('footer','wa-composer');
     if(!allowed('crm:inbox_manage')) { bar.classList.add('locked'); bar.append(ce('p','wa-composer-note','Membalas atau menulis catatan butuh izin kelola Inbox.')); return bar; }
@@ -470,13 +615,15 @@
     // Draft lives in state so a re-render (poll, assignee change) never eats what is being typed.
     input.value=state.chat.draft||''; requestAnimationFrame(grow);
     const quick=quickReplyPicker(input,()=>{ state.chat.draft=input.value; grow(); });
-    input.addEventListener('input',()=>{ state.chat.draft=input.value; grow(); quick.update(); });
+    const mention=mode==='note' && collabOn() ? mentionPicker(input,()=>{ state.chat.draft=input.value; grow(); }) : null;
+    if(mention) input.placeholder='Tulis catatan internal · / balasan cepat · @ sebut rekan';
+    input.addEventListener('input',()=>{ state.chat.draft=input.value; grow(); quick.update(); mention?.update(); });
     const send=ce('button','wa-send'); send.type='button'; send.append(icon(mode==='note'?'note':'send')); send.setAttribute('aria-label',mode==='note'?'Simpan catatan':'Kirim'); send.title=send.getAttribute('aria-label');
     const submit=async()=>{
       const text=input.value.trim(); if(!text || send.disabled) return;
       send.disabled=true; input.disabled=true;
       try {
-        if(mode==='note') await post(`/crm/conversations/${id}/notes`,{body:text});
+        if(mode==='note') { const mentions=mention?mentionIds(text):[]; await post(`/crm/conversations/${id}/notes`,{body:text,...(mentions.length?{mentions}:{})}); state.chat.mentions=new Map(); }
         else await post(`/crm/conversations/${id}/send`,{body:text});
         input.value=''; state.chat.draft=''; await refreshChat(true);
       } catch(e) { notice(e.message,true); }
@@ -484,10 +631,10 @@
     };
     send.addEventListener('click',submit);
     // WhatsApp Web: Enter mengirim, Shift+Enter baris baru.
-    input.addEventListener('keydown',e=>{ if(quick.handleKey(e)) return; if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); submit(); } });
-    input.addEventListener('blur',()=>setTimeout(quick.close,150));
+    input.addEventListener('keydown',e=>{ if(quick.handleKey(e) || mention?.handleKey(e)) return; if(e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); submit(); } });
+    input.addEventListener('blur',()=>setTimeout(()=>{ quick.close(); mention?.close(); },150));
     row.append(input,send);
-    bar.append(quick.el,modes,row);
+    bar.append(quick.el,...(mention?[mention.el]:[]),modes,row);
     if(!channelReady()) bar.append(ce('p','wa-composer-note','Kanal WhatsApp belum terhubung. Balas pelanggan lewat aplikasi WhatsApp; catat hasilnya di sini.'));
     return bar;
   }
@@ -608,10 +755,11 @@
     try { await post(`/crm/conversations/${id}/claim`); notice('Chat ini sekarang milik Anda'); }
     finally { await refreshAfterEdit(); }   // 409: tampilkan siapa yang sudah mengambil
   }
-  function snoozeDialog(id) {
+  // submit(date) dipakai satu chat (PATCH) maupun aksi massal (POST bulk).
+  function snoozeDialog(id,submit=async(d)=>{ await patch(`/crm/conversations/${id}`,{snoozed_until:d.toISOString()}); closeDialog(); await refreshAfterEdit(); notice(`Ditunda sampai ${fmtDate(d)}`); }) {
     const at=(days,h)=>{ const d=new Date(); d.setDate(d.getDate()+days); d.setHours(h,0,0,0); return d; };
     const monday=at(((8-new Date().getDay())%7)||7,9);
-    const apply=async(d)=>{ if(!(d>new Date())) throw new Error('Pilih waktu di masa depan'); await patch(`/crm/conversations/${id}`,{snoozed_until:d.toISOString()}); closeDialog(); await refreshAfterEdit(); notice(`Ditunda sampai ${fmtDate(d)}`); };
+    const apply=async(d)=>{ if(!(d>new Date())) throw new Error('Pilih waktu di masa depan'); await submit(d); };
     const box=ce('div','snooze-dialog'), presets=ce('div','snooze-presets');
     for(const [label,d] of [['1 jam lagi',new Date(Date.now()+36e5)],['Besok 09.00',at(1,9)],['Senin 09.00',monday]]) { const b=button(label,()=>action(()=>apply(d))); b.append(ce('small','',fmtDate(d))); presets.append(b); }
     const custom=field('Atau pilih sendiri','datetime-local',localInput(new Date(Date.now()+3*36e5)));
@@ -759,7 +907,7 @@
     absorb(chat,data); chat.data=data; renderChat(); renderInfo();
   }
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Escape' || state.page!=='inbox' || $('dialog').open || !$('notif-panel').hidden) return;
+    if(e.key!=='Escape' || state.page!=='inbox' || $('dialog').open || !$('notif-panel').hidden || state.selecting) return;
     if(state.infoOpen) toggleInfo(false); else if(state.chat && !dismiss('chat')) closeChat();
   });
   window.matchMedia?.('(max-width:759.98px)').addEventListener?.('change',()=>setChatOpen(Boolean(state.chat)));
@@ -1380,7 +1528,7 @@
   state.notifs=[];
   // Rute per notifikasi (bukan per tipe), supaya notifikasi chat bisa membuka chat-nya: ['inbox',{c:id}].
   function notifRoute(n) {
-    if(['crm_message','crm_sla','crm_snooze'].includes(n.type)) return ['inbox',{c:String(n.ref_id||'').split('@')[0]}];
+    if(['crm_message','crm_sla','crm_snooze','crm_mention'].includes(n.type)) return ['inbox',{c:String(n.ref_id||'').split('@')[0]}];
     if(n.type==='crm_followup' || n.type==='crm_digest') return ['tasks'];
     if(n.type==='crm_lead') return ['contacts',{filter:'new'}];
     return ['inbox'];
