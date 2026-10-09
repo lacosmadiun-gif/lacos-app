@@ -1,5 +1,5 @@
 (function attachModuleManifest(globalScope) {
-  globalScope.APP_MODULE_VERSION = '20261009-push-app';
+  globalScope.APP_MODULE_VERSION = '20261009-nota-png';
 
   globalScope.APP_CDN_LIBS = {
     XLSX:       'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
@@ -24,6 +24,10 @@
     QUILL_CSS:  'https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css',
     APEXCHARTS: 'https://cdnjs.cloudflare.com/ajax/libs/apexcharts/5.5.0/apexcharts.min.js',
     THREE:      'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    // pdf.js 3.x = UMD (window.pdfjsLib), cocok dengan ensureLib; 4.x hanya ESM.
+    // Dipakai untuk mengubah PDF nota jadi PNG yang SAMA PERSIS dengan cetakan A4.
+    PDFJS:        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+    PDFJS_WORKER: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
   };
 
   globalScope.APP_MODULE_SCRIPTS = [

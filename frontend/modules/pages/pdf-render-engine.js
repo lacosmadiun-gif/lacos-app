@@ -245,7 +245,10 @@
             doc.save(filename || 'LACOS_' + Date.now() + '.pdf');
           }
 
-          function showPdfPreviewModal(url, filename) {
+          // opts.image = { name, text }: tampilkan tombol kirim/salin dokumen sebagai PNG
+          // (nota untuk pelanggan retail lewat WhatsApp). Gambarnya dibuat dari PDF yang
+          // sama yang sedang dipratinjau, jadi isinya persis cetakan A4.
+          function showPdfPreviewModal(url, filename, opts = {}) {
             const old = document.getElementById('mo-pdf-preview');
             if (old) {
               const oldIframe = old.querySelector('iframe');
@@ -255,6 +258,11 @@
             const overlay = document.createElement('div');
             overlay.className = 'overlay';
             overlay.id = 'mo-pdf-preview';
+            _pdfPreviewImage = opts.image ? { url, name: opts.image.name, text: opts.image.text || '', blob: null } : null;
+            const imgIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
+            const imageButtons = _pdfPreviewImage ? `
+                  <button class="btn btn-ghost u-flex u-ac u-g6" id="pdf-img-send" onclick="sendPdfPreviewImage()" title="Kirim sebagai gambar PNG (sama dengan cetakan A4)">${imgIcon}${_canShareImageFile() ? 'Kirim gambar' : 'Unduh gambar'}</button>
+                  ${_canCopyImage() ? `<button class="btn btn-ghost u-flex u-ac u-g6" id="pdf-img-copy" onclick="copyPdfPreviewImage()" title="Salin gambar, lalu tempel (Ctrl+V) di chat WhatsApp pelanggan">${imgIcon}Salin gambar</button>` : ''}` : '';
             overlay.innerHTML = `
               <div class="modal" style="width:min(900px,96vw);height:90vh;overflow:hidden;display:flex;flex-direction:column">
                 <div class="mhd" style="flex-shrink:0">
@@ -266,8 +274,8 @@
                 <div style="flex:1;min-height:0;overflow:hidden">
                   <iframe id="pdf-preview-iframe" src="${url}" style="width:100%;height:100%;border:none;display:block" title="Preview PDF"></iframe>
                 </div>
-                <div class="mft" style="flex-shrink:0">
-                  <button class="btn btn-ghost" onclick="closePdfPreview()">Tutup</button>
+                <div class="mft pdf-prev-ft" style="flex-shrink:0">
+                  <button class="btn btn-ghost" onclick="closePdfPreview()">Tutup</button>${imageButtons}
                   ${(typeof printNotaDotMatrixHTML === 'function' && typeof _oj !== 'undefined' && _oj) ? `
                   <button class="btn btn-ghost" onclick="printNotaDotMatrixHTML()" style="display:flex;align-items:center;gap:6px" title="Cetak format khusus printer Dot Matrix (Continuous Form 29.7cm)">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
@@ -285,6 +293,116 @@
               </div>`;
             document.body.appendChild(overlay);
             oModal('mo-pdf-preview');
+            // HP: gambar disiapkan di latar, supaya share() masih dalam jendela ketukan.
+            if (_pdfPreviewImage && _canShareImageFile()) _pdfPreviewPng().catch(() => {});
+          }
+
+          // ── Dokumen → PNG (kirim ke pelanggan) ─────────────────────────────────
+          let _pdfPreviewImage = null;
+          function _canShareImageFile() {
+            try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'nota.png', { type: 'image/png' })] })); }
+            catch (_) { return false; }
+          }
+          const _canCopyImage = () => !!(navigator.clipboard?.write && typeof ClipboardItem !== 'undefined');
+
+          // Semua halaman PDF digambar ke satu kanvas, ditumpuk ke bawah. Skala 2 = lebar
+          // ±1190 px untuk A4: tajam di HP, dan WhatsApp tetap mengecilkannya sendiri.
+          // Skala diturunkan untuk dokumen panjang supaya tidak melewati batas kanvas
+          // Safari iOS (±16,7 juta piksel).
+          async function pdfUrlToPngBlob(url) {
+            await AppModuleLoader.ensureLib(APP_CDN_LIBS.PDFJS);
+            const lib = window.pdfjsLib;
+            lib.GlobalWorkerOptions.workerSrc = APP_CDN_LIBS.PDFJS_WORKER;
+            const data = new Uint8Array(await (await fetch(url)).arrayBuffer());
+            // isEvalSupported:false = mitigasi CVE-2024-4367 (pdf.js < 4.2.67; 4.x hanya ESM).
+            // PDF-nya buatan aplikasi sendiri, tapi font template bisa diunggah admin.
+            const pdf = await lib.getDocument({ data, isEvalSupported: false }).promise;
+            try {
+              const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
+              const scale = Math.min(2, Math.sqrt(15e6 / (first.width * first.height * pdf.numPages)));
+              const pages = [];
+              for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const vp = page.getViewport({ scale });
+                const c = document.createElement('canvas');
+                c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                pages.push(c);
+              }
+              // Kertas kosong di bawah isi halaman terakhir dipangkas (nota satu-dua item
+              // ≈ separuh A4 kosong): isinya tetap persis, gelembung WhatsApp tidak penuh putih.
+              const last = pages[pages.length - 1];
+              const heights = pages.map(p => p.height);
+              heights[heights.length - 1] = Math.min(last.height, _contentBottom(last) + Math.round(24 * scale));
+              const out = document.createElement('canvas');
+              out.width = Math.max(...pages.map(p => p.width));
+              out.height = heights.reduce((n, h) => n + h, 0);
+              const octx = out.getContext('2d');
+              octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, out.width, out.height);
+              let y = 0;
+              pages.forEach((p, i) => { octx.drawImage(p, 0, y); y += heights[i]; });
+              return await new Promise((resolve, reject) => out.toBlob(b => (b ? resolve(b) : reject(new Error('Gagal membuat gambar'))), 'image/png'));
+            } finally { pdf.destroy(); }
+          }
+          // Baris terbawah yang bukan putih (+1); 0 kalau halaman kosong.
+          function _contentBottom(c) {
+            const { data, width, height } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+            for (let y = height - 1; y >= 0; y--) {
+              for (let i = y * width * 4, end = i + width * 4; i < end; i += 4) {
+                if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) return y + 1;
+              }
+            }
+            return 0;
+          }
+          // Satu janji per pratinjau: prefetch dan klik berbagi hasil yang sama.
+          function _pdfPreviewPng(btn) {
+            const st = _pdfPreviewImage;
+            if (!st) return Promise.reject(new Error('Tidak ada dokumen'));
+            if (!st.png) {
+              st.png = pdfUrlToPngBlob(st.url).then(b => { st.blob = b; return b; });
+              st.png.catch(() => { if (_pdfPreviewImage === st) st.png = null; });
+            }
+            if (btn && !st.blob) {
+              const label = btn.lastChild.textContent;
+              btn.disabled = true; btn.lastChild.textContent = 'Membuat gambar…';
+              st.png.catch(() => {}).finally(() => { btn.disabled = false; btn.lastChild.textContent = label; });
+            }
+            return st.png;
+          }
+          // HP: lembar bagikan sistem → pilih WhatsApp → gambar langsung terkirim.
+          // Laptop (tanpa berbagi file): unduh PNG.
+          async function sendPdfPreviewImage() {
+            const st = _pdfPreviewImage;
+            try {
+              const blob = await _pdfPreviewPng(document.getElementById('pdf-img-send'));
+              const file = new File([blob], st.name, { type: 'image/png' });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], text: st.text }); }
+                catch (e) {
+                  if (e?.name === 'AbortError') return;
+                  // Safari menolak share() kalau jeda sejak ketukan terlalu lama (gambar
+                  // baru selesai dibuat). Gambarnya sudah siap: ketukan berikutnya langsung.
+                  if (e?.name === 'NotAllowedError') { toast('Gambar siap — ketuk "Kirim gambar" sekali lagi'); return; }
+                  throw e;
+                }
+                return;
+              }
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob); a.download = st.name;
+              document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+              toast('Gambar diunduh — lampirkan di chat WhatsApp pelanggan');
+            } catch (e) { toast('Gagal membuat gambar: ' + e.message, 'error'); }
+          }
+          // Laptop: salin ke clipboard lalu tempel (Ctrl+V) di WhatsApp Web/Desktop.
+          // ClipboardItem menerima Promise, jadi izin clipboard tetap terikat ke klik.
+          async function copyPdfPreviewImage() {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': _pdfPreviewPng(document.getElementById('pdf-img-copy')) })]);
+              toast('Gambar disalin — tempel (Ctrl+V) di chat WhatsApp pelanggan');
+            } catch (e) { toast('Gagal menyalin gambar: ' + e.message, 'error'); }
           }
 
           function closePdfPreview() {
@@ -292,6 +410,7 @@
             if (!mo) return;
             const iframe = mo.querySelector('iframe');
             if (iframe?.src?.startsWith('blob:')) URL.revokeObjectURL(iframe.src);
+            _pdfPreviewImage = null;
             cModal('mo-pdf-preview');
             setTimeout(() => document.getElementById('mo-pdf-preview')?.remove(), 120);
           }
@@ -329,7 +448,7 @@
               if (data.qr_url) { try { data.qr_dataurl = await _qrToDataUrl(data.qr_url); } catch (_) {} }
               try {
                 const blobUrl = await renderDesignToPdf(tpl.design_json, data, filename, { preview: true });
-                if (blobUrl) showPdfPreviewModal(blobUrl, filename || 'LACOS_' + Date.now() + '.pdf');
+                if (blobUrl) showPdfPreviewModal(blobUrl, filename || 'LACOS_' + Date.now() + '.pdf', { image: opts.image });
               } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
               return;
             }
@@ -342,7 +461,7 @@
               if (typeof _DESIGN_JSON_STARTERS !== 'undefined' && _DESIGN_JSON_STARTERS[type]) {
                 try {
                   const blobUrl = await renderDesignToPdf(_DESIGN_JSON_STARTERS[type], data, filename, { preview: true });
-                  if (blobUrl) showPdfPreviewModal(blobUrl, filename || 'LACOS_' + type + '_' + Date.now() + '.pdf');
+                  if (blobUrl) showPdfPreviewModal(blobUrl, filename || 'LACOS_' + type + '_' + Date.now() + '.pdf', { image: opts.image });
                 } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
                 return;
               }
@@ -436,7 +555,7 @@
                 }
               }
               const blobUrl = URL.createObjectURL(pdf.output('blob'));
-              showPdfPreviewModal(blobUrl, filename || 'LACOS_' + type + '_' + Date.now() + '.pdf');
+              showPdfPreviewModal(blobUrl, filename || 'LACOS_' + type + '_' + Date.now() + '.pdf', { image: opts.image });
             } catch (e) { toast('Gagal render PDF: ' + e.message, 'error'); }
             finally { container.innerHTML = ''; }
           }

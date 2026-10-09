@@ -20,6 +20,25 @@
 - Deadline/target selesai input di modal (`saveOrdDeadline`)
 - Finance toggle (eye icon): tampilkan HPP + margin per item — via `hasPermission('keuangan')`
 
+## Nota untuk pelanggan retail — PNG + Dot Matrix (2026-10-09)
+
+Order retail: nota dikirim ke pelanggan sebagai **gambar PNG** lewat WhatsApp, lalu
+dicetak fisik (**Dot Matrix**) saat pengambilan. Keduanya dari pratinjau Nota (`printNota()`).
+
+- PNG = halaman PDF pratinjau yang SAMA (faktur A4, template aktif maupun
+  `_printNotaLegacy`), dirasterisasi pdf.js 3.11.174 (`APP_CDN_LIBS.PDFJS`, UMD) di
+  `pdfUrlToPngBlob()` (`pdf-render-engine.js`). Bukan layout kedua — jangan membuat versi
+  "khusus gambar" yang bisa berbeda isi dari cetakan.
+- Skala 2 (lebar ±1191 px), diturunkan untuk dokumen panjang (batas kanvas Safari iOS);
+  kertas kosong di bawah isi halaman terakhir dipangkas.
+- Tombol muncul hanya kalau pemanggil mengoper `{ image: { name, text } }` ke
+  `generatePdf(…, opts)` / `showPdfPreviewModal(url, filename, opts)` — sekarang hanya nota.
+  HP: **Kirim gambar** (Web Share → pilih WhatsApp); gambar disiapkan di latar begitu
+  pratinjau terbuka, karena Safari menolak `share()` kalau jeda sejak ketukan terlalu lama
+  (`NotAllowedError` → "ketuk sekali lagi", ketukan kedua langsung). Laptop: **Unduh gambar**
+  + **Salin gambar** (clipboard, tempel Ctrl+V di WhatsApp Web).
+- Uji: `frontend/tools/check-erp.mjs` bagian 9.
+
 ## Gap Yang Sudah Difix ✅
 
 | ID | Prioritas | Deskripsi | Status |
@@ -40,7 +59,7 @@
 
 ## Batasan Yang Tidak Boleh Diubah
 
-- **Signature `generatePdf('invoice', data, filename, fallbackFn)`** — dipakai `printNota()`
+- **Signature `generatePdf('invoice', data, filename, fallbackFn, opts)`** — dipakai `printNota()` (`opts.image` = tombol PNG)
 - **`ORDER_STATUS_META` & `ORDER_NEXT_MAP`** di `order-workflow.js` — dipakai Timeline juga
 - **`openOrdFromPembukuan(id)` & `openOrdFromTimeline(id)`** — dipanggil dari Keuangan & Timeline
 - **`_ordModalSource` flag** — `'penjualan' | 'timeline' | 'pembukuan'`

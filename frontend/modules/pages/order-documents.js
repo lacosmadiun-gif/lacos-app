@@ -190,10 +190,13 @@
               tempat_tanggal: signerCity + ', ' + _orderDocDate(new Date()),
             };
           }
+          // Nota untuk pelanggan retail: pratinjau PDF + tombol kirim/salin sebagai PNG
+          // (gambar = halaman PDF yang sama). Cetak fisik saat pengambilan: Dot Matrix.
+          const _notaImage = () => ({ name: 'Nota-' + _oj.nomor_order + '.png', text: 'Nota ' + _oj.nomor_order + ' — Lacos Indonesia' });
           async function printNota() {
             if (!_oj) return;
             const data = await buildOrderPdfData('invoice');
-            await generatePdf('invoice', data, 'Nota-' + _oj.nomor_order + '.pdf', _printNotaLegacy);
+            await generatePdf('invoice', data, 'Nota-' + _oj.nomor_order + '.pdf', _printNotaLegacy, { image: _notaImage() });
           }
 
           async function printNotaDotMatrixHTML() {
@@ -1009,7 +1012,7 @@
             doc.text('Dicetak: ' + new Date().toLocaleDateString('id-ID') + '  |  ' + (currentEmail || ''), mL, botY + 5);
 
             const blobUrl = URL.createObjectURL(doc.output('blob'));
-            showPdfPreviewModal(blobUrl, 'Nota-' + _oj.nomor_order + '.pdf');
+            showPdfPreviewModal(blobUrl, 'Nota-' + _oj.nomor_order + '.pdf', { image: _notaImage() });
           }
 
           // ── GLOBAL SEARCH ──
