@@ -232,12 +232,16 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       last_seen_at: now,
       updated_at: now,
     };
-    // Sumber yang sudah tercatat tidak ditimpa (mis. mesin ADMS yang juga dibaca agent).
+    // Sumber yang sudah tercatat tidak ditimpa (mis. mesin ADMS yang juga dibaca agent) —
+    // KECUALI pendaftaran ADMS yang belum pernah disetujui: siapa pun bisa membuatnya lewat
+    // /iclock tanpa autentikasi. Kalau dibiarkan 'adms', agent menyetel statusnya online dan
+    // /iclock ikut menerima SN itu tanpa persetujuan admin.
+    const keepSource = existing?.source && !(existing.source === 'adms' && existing.status === 'pending');
     const res = existing
       ? await sbFetch(env, `/attendance_devices?id=eq.${existing.id}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ ...payload, ...(existing.source ? {} : { source: 'agent' }) }),
+        body: JSON.stringify({ ...payload, ...(keepSource ? {} : { source: 'agent' }) }),
       })
       : await sbFetch(env, '/attendance_devices', {
         method: 'POST',
@@ -554,8 +558,17 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
         }),
       });
       if (!devRes.ok) return err('Gagal menyiapkan device import', 500, origin);
-      const { data: devRow } = await sbFetch(env, `/attendance_devices?agent_device_id=eq.${encodeURIComponent(devId)}&select=id&limit=1`);
+      const { data: devRow } = await sbFetch(env, `/attendance_devices?agent_device_id=eq.${encodeURIComponent(devId)}&select=id,source,status&limit=1`);
       const deviceId = asArray(devRow)[0]?.id || null;
+      // Baris lama dengan ID impor tapi sumber lain (mis. didaftarkan lewat /iclock sebelum
+      // impor pertama) diluruskan jadi 'xls' — supaya tidak pernah bisa disetujui sebagai ADMS.
+      if (deviceId && asArray(devRow)[0]?.source !== 'xls') {
+        await sbFetch(env, `/attendance_devices?id=eq.${deviceId}`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ source: 'xls', status: 'online', name: 'ZKTeco XLS Import', updated_at: new Date().toISOString() }),
+        });
+      }
 
       const namesByPin = new Map();
       for (const l of clean) if (l.name && !namesByPin.has(l.pin)) namesByPin.set(l.pin, l.name);
@@ -632,7 +645,13 @@ export function createAttendanceHandler({ sbFetch, ok, err, respond }) {
       const patch = { status: body.status, updated_at: new Date().toISOString() };
       // Perangkat lama tanpa sumber yang DISETUJUI admin = mesin ADMS (satu-satunya jalur yang
       // butuh persetujuan). Sumber agent/xls tidak pernah diubah dari sini.
-      if (body.status === 'online' && !before.source) patch.source = 'adms';
+      // ID namespace impor tidak pernah jadi ADMS — dulu menyetujuinya membuka /iclock untuk tap
+      // palsu atas nama impor XLS.
+      if (XLS_DEVICE_IDS.has(before.agent_device_id) || before.source === 'xls') {
+        if (before.source !== 'xls') patch.source = 'xls';
+      } else if (body.status === 'online' && !before.source) {
+        patch.source = 'adms';
+      }
       const name = cleanText(body.name, 120);
       if (name) patch.name = name;
       const saved = await sbFetch(env, `/attendance_devices?id=eq.${id}`, {
@@ -1098,6 +1117,8 @@ export function createAdmsPushHandler({ sbFetch }) {
     const ip = text(request.headers.get('CF-Connecting-IP')).slice(0, 64);
 
     if (!RE_SN.test(sn)) return reply('ERROR: SN tidak valid', 400);
+    // Namespace impor XLS bukan mesin: tidak didaftarkan, tidak disentuh, selalu ditolak.
+    if (XLS_DEVICE_IDS.has(sn)) return reply('ERROR: device bukan perangkat ADMS', 403);
 
     const device = await findDevice(env, sn);
     if (!device) {
