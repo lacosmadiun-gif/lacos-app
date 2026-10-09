@@ -111,6 +111,8 @@ export const USERS = {
   staf: { userId: 'u-staf', email: 'dewi@lacos.test', nama: 'Dewi Produksi', role: 'production', permissions: ['dashboard', 'timeline', 'self_service'] },
   // Bagian gaji: boleh lihat payroll, tidak boleh kelola data karyawan
   gaji: { userId: 'u-gaji', email: 'gaji@lacos.test', nama: 'Rina Keuangan', role: 'cs', permissions: ['dashboard', 'keuangan', 'self_service', 'hr:payroll_view'] },
+  // Kasir: boleh input pembayaran, tidak boleh refund (izin eksak penjualan:refund)
+  kasir: { userId: 'u-kasir', email: 'kasir@lacos.test', nama: 'Kiki Kasir', role: 'cs', permissions: ['dashboard', 'penjualan:view', 'penjualan:payments'] },
   // Bentuk produksi: role = nama peran (bebas), roleCategory = kind; tanpa izin penjualan
   desain: { userId: 'u-desain', email: 'desi@lacos.test', nama: 'Desi Desain', role: 'Designer', roleCategory: 'design', permissions: ['timeline:view', 'timeline:design_actions', 'timeline:upload_proof'] },
 };
@@ -159,6 +161,21 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
       if (sub === 'payments') return json(db.payments.filter(x => x.order_id === oid));
       return json([]);
     }
+    // Pembayaran & refund: lambat seperti HP supaya uji klik ganda benar-benar menekan
+    // tombol saat request pertama masih berjalan. Refund disimpan negatif seperti Worker.
+    const pm = p.match(/^\/orders\/([^/]+)\/payments$/);
+    if (pm && m === 'POST') {
+      await new Promise(r => setTimeout(r, 500));
+      let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch { }
+      const row = { id: `pay-baru-${db.payments.length + 1}`, order_id: pm[1], tipe: b.tipe, nominal: b.tipe === 'refund' ? -Math.abs(Number(b.nominal)) : Number(b.nominal), catatan: b.catatan || null, created_at: '2026-10-08T05:00:00Z', tanggal: '2026-10-08T05:00:00Z', nomor_seq: null };
+      db.payments.push(row);
+      return json(row, 201);
+    }
+    if (pm && m === 'DELETE') {
+      db.payments = db.payments.filter(x => x.id !== q.get('id'));
+      return json({ ok: true });
+    }
+    if (p === '/finance/closed-periods' && m === 'GET') return json([{ id: 'cp-agt', period_start: '2026-08-01', period_end: '2026-08-31', je_id: null }]);
     // Ganti status order: dibuat lambat seperti koneksi HP yang tersendat, supaya uji klik ganda
     // benar-benar menekan tombol saat request pertama masih berjalan.
     if (m === 'PUT' && /^\/orders\/[^/]+$/.test(p)) {

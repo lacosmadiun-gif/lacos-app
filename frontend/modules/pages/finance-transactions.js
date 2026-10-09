@@ -180,7 +180,8 @@
               const hasSource = r.ref_id;
               let keteranganCell = '';
               if (hasSource) {
-                const clickHandler = isInflow || r.source_type === 'manual'
+                // Refund order = order_payment yang keluar; tetap buka ordernya.
+                const clickHandler = isInflow || r.source_type === 'manual' || r.source_type === 'order_payment'
                   ? `openOrdFromPembukuan('${r.ref_id}')`
                   : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`;
                 keteranganCell = `<a href="#" onclick="${clickHandler}; return false;" style="color:var(--accent);cursor:pointer;text-decoration:none;font-weight:600;display:flex;align-items:center;gap:4px">${esc(r.keterangan || '—')}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>`;
@@ -190,9 +191,10 @@
               if (r.kategori) {
                 keteranganCell += `<span style="margin-left:6px;font-size:10px;color:var(--text3);background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(r.kategori)}</span>`;
               }
-              const _srcBadgeLabel = { order_payment:'Penjualan', purchase:'Pembelian', hutang_payment:'Bayar Hutang', subscription:'Langganan', manual:'Manual' };
-              const _srcBadgeColor = r.source_type === 'manual' ? 'var(--text3)' : 'var(--success-bright)';
-              const sourceBadge = `<span style="margin-left:6px;font-size:10px;color:${_srcBadgeColor};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${_srcBadgeLabel[r.source_type] || r.source_type || 'Manual'}</span>`;
+              const _srcBadgeLabel = { order_payment:'Penjualan', refund:'Refund', purchase:'Pembelian', hutang_payment:'Bayar Hutang', subscription:'Langganan', manual:'Manual' };
+              const _srcKey = r.source_type === 'order_payment' && !isInflow ? 'refund' : r.source_type;
+              const _srcBadgeColor = r.source_type === 'manual' ? 'var(--text3)' : _srcKey === 'refund' ? 'var(--danger-soft)' : 'var(--success-bright)';
+              const sourceBadge = `<span style="margin-left:6px;font-size:10px;color:${_srcBadgeColor};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(_srcBadgeLabel[_srcKey] || r.source_type || 'Manual')}</span>`;
               keteranganCell += sourceBadge;
               // tanggal adalah DATE-only → parse dengan noon lokal agar tidak terpengaruh UTC offset
               const dateStr = r.tanggal
@@ -222,10 +224,10 @@
               const tipeBg = isInflow ? 'var(--success-dim)' : 'rgba(232,41,58,.12)';
               const hasSource = r.ref_id;
               const clickHandler = hasSource
-                ? (isInflow || r.source_type === 'manual' ? `openOrdFromPembukuan('${r.ref_id}')` : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`)
+                ? (isInflow || r.source_type === 'manual' || r.source_type === 'order_payment' ? `openOrdFromPembukuan('${r.ref_id}')` : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`)
                 : '';
-              const _srcLbl = { order_payment: 'Penjualan', purchase: 'Pembelian', hutang_payment: 'Bayar Hutang', subscription: 'Langganan', manual: 'Manual' };
-              const srcLabel = _srcLbl[r.source_type] || r.source_type || 'Manual';
+              const _srcLbl = { order_payment: 'Penjualan', refund: 'Refund', purchase: 'Pembelian', hutang_payment: 'Bayar Hutang', subscription: 'Langganan', manual: 'Manual' };
+              const srcLabel = _srcLbl[r.source_type === 'order_payment' && !isInflow ? 'refund' : r.source_type] || r.source_type || 'Manual';
               const dateStr = r.tanggal
                 ? new Date(r.tanggal + 'T12:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
                 : new Date(r.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -253,7 +255,7 @@
                 PEMBUKUAN = PEMBUKUAN.filter(r => r.id !== id);
                 rPembukuan();
                 toast('Catatan dihapus');
-              } catch { toast('Gagal hapus'); }
+              } catch (e) { toast('Gagal hapus: ' + (e?.message || ''), 'error'); }
             }, 'Hapus');
           }
 
@@ -318,7 +320,7 @@
             await loadCoaTree();
             document.getElementById('of-nominal').value = '';
             document.getElementById('of-keterangan').value = '';
-            document.getElementById('of-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('of-tanggal').value = dateInputLocal(new Date());
             document.getElementById('of-is-kerugian').checked = false;
             document.getElementById('of-kerugian-qty').value = '';
             document.getElementById('of-kerugian-satuan').value = '';
@@ -336,16 +338,17 @@
             oModal('mo-outflow');
           }
 
-          async function saveOutflow() {
+          function saveOutflow() { return sekaliJalan('saveOutflow', _saveOutflow); }
+          async function _saveOutflow() {
             const nominal = parseFloat(document.getElementById('of-nominal').value) || 0;
             if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
             const coa_kode = csVal('of-coa') || null;
             if (!coa_kode) { toast('Pilih akun tujuan'); return; }
             const keterangan = document.getElementById('of-keterangan').value.trim() || null;
             const account_id = csVal('of-account') || null;
-            const dateStr = document.getElementById('of-tanggal').value || new Date().toISOString().slice(0, 10);
-            const now = new Date();
-            const tanggal = new Date(`${dateStr}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`).toISOString();
+            // Tanggal dikirim apa adanya (YYYY-MM-DD). Dulu digabung jam sekarang lalu
+            // diubah ke ISO UTC — input pukul 00.00–06.59 WIB tercatat sehari sebelumnya.
+            const tanggal = document.getElementById('of-tanggal').value || dateInputLocal(new Date());
 
             const isKerugian = document.getElementById('of-is-kerugian').checked;
             const kerugianMatId = isKerugian ? csVal('of-mat-id') : null;
@@ -375,7 +378,7 @@
             await loadCoaTree();
             document.getElementById('if-nominal').value = '';
             document.getElementById('if-keterangan').value = '';
-            document.getElementById('if-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('if-tanggal').value = dateInputLocal(new Date());
             _populateAccountSelects('if-account');
             csSetVal('if-account', '');
             csSetVal('if-coa', '');
@@ -386,15 +389,14 @@
             oModal('mo-inflow');
           }
 
-          async function saveInflow() {
+          function saveInflow() { return sekaliJalan('saveInflow', _saveInflow); }
+          async function _saveInflow() {
             const nominal = parseFloat(document.getElementById('if-nominal').value) || 0;
             if (!nominal || nominal <= 0) { toast('Nominal harus diisi'); return; }
             const coa_kode = csVal('if-coa') || null;
             const keterangan = document.getElementById('if-keterangan').value.trim() || null;
             const account_id = csVal('if-account') || null;
-            const dateStr = document.getElementById('if-tanggal').value || new Date().toISOString().slice(0, 10);
-            const now = new Date();
-            const tanggal = new Date(`${dateStr}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`).toISOString();
+            const tanggal = document.getElementById('if-tanggal').value || dateInputLocal(new Date());
             try {
               const saved = await api('POST', '/pembukuan', { tipe: 'inflow', nominal, coa_kode, keterangan, tanggal, account_id });
               PEMBUKUAN.unshift({ ...saved, tipe: 'inflow' });
@@ -402,7 +404,7 @@
               cModal('mo-inflow');
               rPembukuan();
               toast('Pemasukan dicatat');
-            } catch { toast('Gagal simpan pemasukan'); }
+            } catch (e) { toast('Gagal simpan pemasukan: ' + (e?.message || ''), 'error'); }
           }
 
           // ── COA ───────────────────────────────────────────────────────────────────
@@ -437,12 +439,12 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:16px">
             ${ACCOUNTS.map(a => `
               <div class="card stagger" style="padding:16px 18px">
-                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px">${a.tipe}</div>
-                <div style="font-size:14px;font-weight:700">${a.nama}</div>
+                <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px">${esc(a.tipe)}</div>
+                <div style="font-size:14px;font-weight:700">${esc(a.nama)}</div>
                 <div style="font-size:20px;font-weight:800;margin:6px 0 10px;${a.saldo < 0 ? 'color:var(--danger)' : 'color:var(--accent)'}">${finRp(a.saldo)}</div>
                 <div style="display:flex;gap:6px">
                   <button class="btn btn-ghost btn-sm" onclick="openEditAkun('${a.id}')">Edit</button>
-                  <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteAkun('${a.id}','${a.nama.replace(/'/g, "\\'")}')">Hapus</button>
+                  <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteAkun('${a.id}')">Hapus</button>
                 </div>
               </div>`).join('')}
           </div>
@@ -492,14 +494,16 @@
             oModal('mo-akun');
           }
 
-          async function saveAkun() {
+          function saveAkun() { return sekaliJalan('saveAkun', _saveAkun); }
+          async function _saveAkun() {
             const nama = document.getElementById('ak-nama').value.trim();
             const tipe = csVal('ak-tipe');
             const saldo_awal = parseFloat(document.getElementById('ak-saldo').value) || 0;
             if (!nama) { toast('Nama akun wajib diisi'); return; }
             try {
               if (_akunEditId) {
-                await api('PUT', `/finance/accounts/${_akunEditId}`, { nama, tipe, saldo_awal });
+                const res = await api('PUT', `/finance/accounts/${_akunEditId}`, { nama, tipe, saldo_awal });
+                if (res?.jurnal_warning) toast(res.jurnal_warning, 'warn');
               } else {
                 const res = await api('POST', '/finance/accounts', { nama, tipe, saldo_awal });
                 if (res?.coa_warning) toast(res.coa_warning, 'warn');
@@ -508,10 +512,13 @@
               await loadAkun();
               rAkun();
               toast(_akunEditId ? 'Akun diperbarui' : 'Akun ditambahkan + COA entry dibuat');
-            } catch { toast('Gagal simpan akun'); }
+            } catch (e) { toast('Gagal simpan akun: ' + (e?.message || ''), 'error'); }
           }
 
-          function deleteAkun(id, nama) {
+          function deleteAkun(id) {
+            // Nama dicari dari cache, bukan dioper lewat onclick — nama berisi kutip
+            // atau tag HTML dulu bisa merusak atribut onclick-nya.
+            const nama = ACCOUNTS.find(a => a.id === id)?.nama || '';
             showConfirm('Hapus Akun', `Hapus akun "${nama}"?`, async () => {
               try {
                 await api('DELETE', `/finance/accounts/${id}`);
@@ -528,7 +535,7 @@
             document.getElementById('mo-transfer-title').textContent = 'Transfer Antar Akun';
             _populateAccountSelects('tr-from', 'tr-to');
             document.getElementById('tr-nominal').value = '';
-            document.getElementById('tr-tanggal').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('tr-tanggal').value = dateInputLocal(new Date());
             document.getElementById('tr-keterangan').value = '';
             oModal('mo-transfer');
           }
@@ -550,11 +557,12 @@
             oModal('mo-transfer');
           }
 
-          async function saveTransfer() {
+          function saveTransfer() { return sekaliJalan('saveTransfer', _saveTransfer); }
+          async function _saveTransfer() {
             const from_account_id = csVal('tr-from');
             const to_account_id = csVal('tr-to');
             const nominal = parseFloat(document.getElementById('tr-nominal').value) || 0;
-            const tanggal = document.getElementById('tr-tanggal').value || new Date().toISOString().slice(0, 10);
+            const tanggal = document.getElementById('tr-tanggal').value || dateInputLocal(new Date());
             const keterangan = document.getElementById('tr-keterangan').value.trim() || null;
             if (!from_account_id || !to_account_id) { toast('Pilih akun asal dan tujuan'); return; }
             if (from_account_id === to_account_id) { toast('Akun asal dan tujuan harus berbeda'); return; }
@@ -569,7 +577,7 @@
               await loadAkun();
               rAkun();
               toast(_transferEditId ? 'Transfer diperbarui' : 'Transfer berhasil dicatat');
-            } catch { toast('Gagal simpan transfer'); }
+            } catch (e) { toast('Gagal simpan transfer: ' + (e?.message || ''), 'error'); }
           }
 
           function deleteTransfer(id) {
@@ -580,7 +588,7 @@
                 await loadAkun();
                 rAkun();
                 toast('Transfer dihapus');
-              } catch { toast('Gagal hapus transfer', 'error'); }
+              } catch (e) { toast('Gagal hapus transfer: ' + (e?.message || ''), 'error'); }
             });
           }
 

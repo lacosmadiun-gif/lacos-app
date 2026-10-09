@@ -1,3 +1,5 @@
+import { todayWib } from './hr-common.js';
+
 /**
  * createJournalEntry — insert a balanced double-entry journal record.
  * Uses sbFetch (PostgREST) to match the worker's existing pattern.
@@ -28,8 +30,14 @@
  * bocor sampai ke laporan. Membulatkan tiap baris sendiri-sendiri bisa membuat
  * total debit ≠ total kredit, jadi sisa pembulatan dilempar ke baris bernilai
  * terbesar — dampak relatifnya paling kecil di situ.
+ *
+ * HANYA sisa pembulatan. Dulu selisih berapa pun ikut diserap, sehingga jurnal
+ * yang memang tidak seimbang (bug perhitungan pemanggil) lolos diam-diam dengan
+ * satu baris dibengkokkan, dan pemeriksaan balance di bawah tidak pernah gagal.
+ * Pembulatan tiap baris bergeser paling banyak 0,5 — selisih asal yang lebih
+ * besar dari jumlah baris bukan pembulatan, dan dibiarkan ditolak.
  */
-function roundLinesToRupiah(lines) {
+export function roundLinesToRupiah(lines) {
   const rounded = lines.map(l => ({
     ...l,
     debit:  Math.round(Number(l.debit)  || 0),
@@ -40,6 +48,9 @@ function roundLinesToRupiah(lines) {
   const totalKredit = rounded.reduce((s, l) => s + l.kredit, 0);
   const selisih     = totalDebit - totalKredit;
   if (selisih === 0) return rounded;
+
+  const selisihAsal = lines.reduce((s, l) => s + (Number(l.debit) || 0) - (Number(l.kredit) || 0), 0);
+  if (Math.abs(selisihAsal) > lines.length) return rounded; // bukan pembulatan — biar validasi menolak
 
   // Selisih > 0 → debit kelebihan, kurangi dari sisi debit. Sebaliknya untuk kredit.
   const sisi      = selisih > 0 ? 'debit' : 'kredit';
@@ -86,7 +97,7 @@ export async function createJournalEntry(sbFetch, env, { tanggal, memo, source_t
   const { ok: entryOk, data: entryData } = await sbFetch(env, '/journal_entries', {
     method: 'POST',
     body: JSON.stringify({
-      tanggal: tanggal || new Date().toISOString().slice(0, 10),
+      tanggal: tanggal || todayWib(),
       memo: memo || null,
       source_type: source_type || null,
       source_id: source_id || null,

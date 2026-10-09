@@ -7,7 +7,8 @@
 // scroll samping), order + penjaga nomor WA saat konfirmasi, laporan keuangan
 // (P&L, P&L per order, arus kas, neraca), katalog produk, gerbang izin HR, dan bell
 // notifikasi (desainer: klik membuka order, tandai semua, logout membersihkan), dan
-// nota retail sebagai PNG (unduh/salin di laptop, lembar bagikan di HP).
+// nota retail sebagai PNG (unduh/salin di laptop, lembar bagikan di HP), refund &
+// konfirmasi hapus pembayaran, serta tutup buku (tanggal default, Buka Kembali = Admin).
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -334,6 +335,56 @@ const bukaNota = async page => {
   check('nota HP 390: semua tombol pratinjau muat (tanpa terpotong)', lebar.sw <= lebar.cw, JSON.stringify(lebar));
   check('nota HP 390: tanpa scroll samping', (await overflowX(page)) <= 0);
   await shot(page, 'nota-pratinjau-390.png');
+  await ctx.close();
+}
+
+// 11. Refund ke pelanggan + konfirmasi hapus pembayaran (order 901, DP Rp 3.000.000)
+{
+  const { ctx, page, log, bodies } = await open({ label: 'refund' });
+  await go(page, 'penjualan', 1200);
+  await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(800);
+  const tombol = page.locator('#mo-ord button', { hasText: 'Refund ke pelanggan' });
+  check('refund: tombol tampil untuk order yang sudah dibayar', (await tombol.count()) >= 1);
+  await tombol.first().click(); await page.waitForTimeout(300);
+  await page.fill('#refund-nom', '500.000');
+  await page.evaluate(() => csSetVal('refund-account-sel', ACCOUNTS[0].id));
+  await page.fill('#refund-note', 'Ukuran dikecilkan');
+  await page.locator('#refund-add-btn').click(); await page.waitForTimeout(300);
+  check('refund: minta konfirmasi dulu', await page.locator('#mo-confirm').evaluate(el => el.classList.contains('on')));
+  log.length = 0; bodies.length = 0;
+  await page.locator('#conf-ok-btn').dblclick(); await page.waitForTimeout(1500);
+  const posts = log.filter(l => l === `POST /orders/${id(901)}/payments`).length;
+  const kirim = bodies.find(b => b.p === `/orders/${id(901)}/payments`)?.body || {};
+  check('refund: klik ganda = 1 POST', posts === 1, `${posts} POST`);
+  check('refund: body tipe refund, nominal & akun', kirim.tipe === 'refund' && kirim.nominal === 500000 && !!kirim.account_id && kirim.catatan === 'Ukuran dikecilkan', JSON.stringify(kirim));
+  const det = await text(page, '#mo-ord');
+  check('refund: baris Refund −Rp tampil, terbayar jadi bersih', /Refund/i.test(det) && det.includes('−Rp') && det.includes('2.500.000'), det.slice(0, 200));
+  await shot(page, 'order-refund-1440.png');
+  // Hapus pembayaran wajib konfirmasi — dulu satu tap langsung menghapus beserta jurnalnya
+  log.length = 0;
+  await page.locator('#mo-ord .od-pay-row button[aria-label="Hapus"]').first().click(); await page.waitForTimeout(300);
+  check('hapus pembayaran: minta konfirmasi dulu', await page.locator('#mo-confirm').evaluate(el => el.classList.contains('on')) && !log.some(l => l.startsWith('DELETE ')));
+  await page.locator('#mo-confirm .btn-ghost').click(); await page.waitForTimeout(300);
+  check('hapus pembayaran: batal = tidak ada DELETE', !log.some(l => l.startsWith('DELETE ')));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ user: USERS.kasir, label: 'refund-kasir' });
+  await go(page, 'penjualan', 1200);
+  await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(800);
+  check('refund: kasir tanpa izin refund tidak melihat tombolnya', (await page.locator('#mo-ord button', { hasText: 'Refund ke pelanggan' }).count()) === 0);
+  await ctx.close();
+}
+
+// 12. Tutup buku: default akhir bulan lalu (jam dikunci 8 Okt 2026); Buka Kembali hanya Admin
+for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
+  const { ctx, page } = await open({ user: USERS[who], label: `tutup-buku-${who}` });
+  await go(page, 'keuangan', 1200);
+  await page.evaluate(() => switchKeuTab('laporan')); await page.waitForTimeout(600);
+  await page.evaluate(() => switchLaporanTab('close-period')); await page.waitForTimeout(1200);
+  check(`tutup buku (${who}): tanggal default 2026-09-30`, (await page.locator('#close-period-inp').inputValue()) === '2026-09-30');
+  const reopen = await page.locator('#laporan-cont button', { hasText: 'Buka Kembali' }).count();
+  check(`tutup buku (${who}): tombol Buka Kembali ${adminSaja ? 'tampil' : 'tersembunyi'}`, adminSaja ? reopen === 1 : reopen === 0);
   await ctx.close();
 }
 

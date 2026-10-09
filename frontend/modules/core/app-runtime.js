@@ -156,6 +156,19 @@
           }
           window.can = can;
 
+          // Izin EKSAK — cermin hasExactPerm di worker/modules/hr-common.js: 'all', modul
+          // induknya ('penjualan' untuk 'penjualan:refund'), atau kunci itu sendiri. Dipakai
+          // untuk aksi yang Worker periksa eksak (refund, tulis keuangan). hasPermission di
+          // atas berjalan naik ke induk, jadi pemegang 'penjualan:payments' ikut lolos
+          // 'penjualan:refund' — tombolnya muncul lalu Worker menolak.
+          function hasExactPermission(perm) {
+            if (!Array.isArray(_userPermissions)) return false;
+            if (_userPermissions.includes('all') || _userPermissions.includes(perm)) return true;
+            const idx = perm.indexOf(':');
+            return idx > 0 && _userPermissions.includes(perm.slice(0, idx));
+          }
+          window.hasExactPermission = hasExactPermission;
+
           function applyPermissions(scope = document) {
             if (!scope || typeof scope.querySelectorAll !== 'function') return;
             scope.querySelectorAll('[data-perm]').forEach(el => {

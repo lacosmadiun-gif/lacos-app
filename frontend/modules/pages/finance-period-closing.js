@@ -13,7 +13,7 @@
 
           function closePeriod(periodEnd, tanpaOpname = false) {
             if (!periodEnd) { toast('Pilih tanggal akhir periode', 'error'); return; }
-            const jalankan = async () => {
+            const jalankan = () => sekaliJalan('close-period', async () => {
               try {
                 await api('POST', `/finance/close-period?period_end=${encodeURIComponent(periodEnd)}${tanpaOpname ? '&tanpa_opname=1' : ''}`, {});
                 toast('Periode berhasil ditutup');
@@ -27,13 +27,13 @@
                 }
                 toast('Gagal tutup periode: ' + (e.message || e), 'error');
               }
-            };
+            }, 'close-period-btn');
             if (tanpaOpname) { jalankan(); return; }
             showConfirm('Tutup Periode', `Tutup periode hingga ${periodEnd}? Aksi ini tidak dapat dibatalkan.`, jalankan, 'Tutup');
           }
 
           function reopenPeriod(periodId) {
-            showConfirm('Buka Kembali Periode', 'Buka kembali periode ini? Hanya admin yang dapat melakukan ini.', async () => {
+            showConfirm('Buka Kembali Periode', 'Buka kembali periode ini? Hanya admin yang dapat melakukan ini.', () => sekaliJalan('reopen-period', async () => {
               try {
                 await api('POST', `/finance/reopen-period?period_id=${encodeURIComponent(periodId)}`, {});
                 toast('Periode berhasil dibuka kembali');
@@ -41,7 +41,7 @@
               } catch (e) {
                 toast('Gagal buka periode: ' + (e.message || e), 'error');
               }
-            }, 'Buka');
+            }), 'Buka');
           }
 
           function _buildInvReconSection() {
@@ -112,9 +112,14 @@
             const cont = document.getElementById('laporan-cont');
             if (!cont) return;
 
-            const isAdmin = hasPermission('admin') || hasPermission('keuangan');
+            // Buka kembali periode = hanya Admin (Worker menolak selain 'all').
+            const isAdmin = hasExactPermission('all');
+            const canClose = hasExactPermission('keuangan:period_closing');
+            // Default = akhir bulan lalu. Dulu hari ini — periode yang belum berakhir
+            // tidak boleh ditutup (Worker menolaknya).
             const dateInputLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            const today = dateInputLocal(new Date());
+            const now = new Date();
+            const today = dateInputLocal(new Date(now.getFullYear(), now.getMonth(), 0));
 
             const closedRows = FIN_CLOSED_PERIODS.map(period => `
               <tr style="border-bottom:1px solid var(--border);">
@@ -137,7 +142,7 @@
                     </div>
                     <input type="hidden" id="close-period-inp" value="${today}">
                   </div>
-                  <button class="btn btn-blue" onclick="closePeriod(document.getElementById('close-period-inp').value)" style="padding:10px 20px;margin-top:10px;">Tutup Periode</button>
+                  <button class="btn btn-blue" id="close-period-btn" onclick="closePeriod(document.getElementById('close-period-inp').value)" style="padding:10px 20px;margin-top:10px;${canClose ? '' : 'display:none'}">Tutup Periode</button>
                 </div>
 
                 <div>

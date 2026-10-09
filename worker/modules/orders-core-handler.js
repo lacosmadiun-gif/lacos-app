@@ -1,5 +1,6 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
+import { todayWib } from './hr-common.js';
 import { notifyOrderStatus } from './order-notifications.js';
 import { getPpnRate } from './tax-settings-helper.js';
 import { normalizeWhatsapp } from './whatsapp-phone.js';
@@ -422,6 +423,25 @@ export function createOrdersCoreHandler({
       // validasi, lalu masing-masing menulis riwayat, notifikasi, push, dan memotong stok
       // (INV-20260827-002, 12 Sep 2026: mutasi stok tercatat dua kali). PATCH bersyarat
       // `status=eq.<lama>` hanya berhasil untuk satu request; sisanya berhenti di sini.
+      // 1.44 Order selesai = jurnal pendapatan/HPP bertanggal hari ini (WIB). Periode
+      // terkunci ditolak SEBELUM klaim status & potong stok — dulu cek ini berjalan
+      // sesudahnya, jadi order yang ditolak tertinggal 'done' tanpa jurnal sama sekali.
+      // Gagal-tertutup: kalau tidak bisa memastikan periodenya terbuka, jangan selesaikan.
+      if (newStatus === 'done' && oldStatus !== 'done') {
+        const hariIni = todayWib();
+        const cpRes = await sbFetch(env,
+          `/closed_periods?period_start=lte.${hariIni}&period_end=gte.${hariIni}&select=id,period_start,period_end&limit=1`);
+        if (!cpRes.ok) return err('Gagal memeriksa periode tutup buku — coba lagi', 503, origin);
+        const cp = Array.isArray(cpRes.data) ? cpRes.data[0] : null;
+        if (cp) {
+          return err(
+            `Periode ${cp.period_start} s/d ${cp.period_end} sudah ditutup — tidak bisa selesaikan order dalam periode terkunci. Buka kembali periode dulu dari menu Tutup Buku.`,
+            422,
+            origin,
+          );
+        }
+      }
+
       let statusClaimed = false;
       if (newStatus && oldStatus && oldStatus !== newStatus) {
         const claim = await sbFetch(env, `/orders?id=eq.${id}&status=eq.${encodeURIComponent(oldStatus)}`, {
@@ -579,24 +599,9 @@ export function createOrdersCoreHandler({
         // 4-1001/4-1002 tetap hidup di COA karena memegang jurnal sebelum 25 Agt 2026.
         const revenueCoa = '4-1001';
         const nomorDone = oldNomorOrder || updated?.nomor_order || id;
-        const todayDone = new Date().toISOString().slice(0, 10);
-
-        // ── Closed-period guard: reject order-done if today's date falls in a locked period ──
-        // Posting journals into a closed period corrupts the GL — fail fast instead.
-        {
-          const { data: cpCheck } = await sbFetch(
-            env,
-            `/closed_periods?period_start=lte.${todayDone}&period_end=gte.${todayDone}&select=id,period_start,period_end&limit=1`,
-          );
-          if (Array.isArray(cpCheck) && cpCheck.length > 0) {
-            const cp = cpCheck[0];
-            return err(
-              `Periode ${cp.period_start} s/d ${cp.period_end} sudah ditutup — tidak bisa selesaikan order dalam periode terkunci. Buka kembali periode dulu dari menu Tutup Buku.`,
-              422,
-              origin,
-            );
-          }
-        }
+        // Tanggal WIB: dengan UTC, order yang selesai pukul 00.00–06.59 WIB terjurnal kemarin.
+        // Periode tertutup sudah dicek sebelum klaim status (1.44).
+        const todayDone = todayWib();
 
         // Ambil item (untuk DPP + HPP) dan total pembayaran yang sudah diterima.
         // Data ini di-fetch di sini (sebelum response) sehingga COGS warnings bisa
@@ -627,7 +632,9 @@ export function createOrdersCoreHandler({
         const subDone = itemsDone.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0), 0);
         const diskonFlatDone = Number(updated?.diskon_flat) || 0;
         const dppDone = diskonFlatDone > 0 ? Math.max(0, subDone - diskonFlatDone) : subDone * (1 - (Number(updated?.diskon) || 0) / 100);
-        const sumPaid = paysDone.reduce((s, p) => s + (Number(p.nominal) || 0), 0);
+        // Bersih (refund bernilai negatif). Tidak pernah < 0 — POST refund & hapus pembayaran
+        // menjaganya; clamp di sini supaya jurnal pendapatan tidak pernah timpang.
+        const sumPaid = Math.max(0, paysDone.reduce((s, p) => s + (Number(p.nominal) || 0), 0));
 
         // ── 2. COGS computation (eager, before response, so warnings surface to frontend) ──
         // Mixed jasa model: items are routed into 3 buckets:
@@ -791,7 +798,14 @@ export function createOrdersCoreHandler({
         const revenueSplit = [];
         {
           const perBucket = new Map(); // "coa\u0000kategori" → nominal
-          const rasio = subDone > 0 ? dppDone / subDone : 0;
+          // Dibagi atas baris bernilai positif saja (baris ≤ 0 dilewati di bawah),
+          // supaya jumlah alokasi persis dppDone. roundLinesToRupiah hanya menyerap
+          // sisa pembulatan — item bernilai negatif tidak boleh mengandalkannya.
+          const brutoPositif = itemsDone.reduce((s, it) => {
+            const b = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
+            return b > 0 ? s + b : s;
+          }, 0);
+          const rasio = brutoPositif > 0 ? dppDone / brutoPositif : 0;
 
           for (const it of itemsDone) {
             const bruto = (Number(it.qty) || 0) * (Number(it.harga_satuan) || 0);
@@ -847,7 +861,10 @@ export function createOrdersCoreHandler({
         // dulu; sisanya menambah Piutang. PPh mengurangi tagihan yang masih terbuka
         // lebih dulu, baru Uang Muka.
         const kelebihanUangMuka = Math.max(0, sumPaid - dppDone);
-        const piutangTerbuka    = Math.max(0, dppDone - sumPaid);
+        // Tagihan yang masih terbuka SESUDAH PPN dijurnal = DPP + PPN − dibayar. Dulu
+        // PPN tidak ikut, sehingga order PPN+PPh yang dibayar DPP+PPN−PPh mengkredit
+        // PPh ke Uang Muka: Uang Muka & Piutang sama-sama tersisa sebesar PPh.
+        const piutangTerbuka = (ppnAmt) => Math.max(0, dppDone + ppnAmt - sumPaid);
 
         const sisiLawanPpn = (nominal) => {
           const dariUangMuka = Math.min(nominal, kelebihanUangMuka);
@@ -858,8 +875,8 @@ export function createOrdersCoreHandler({
           return lines;
         };
 
-        const sisiLawanPph = (nominal) => {
-          const kePiutang  = Math.min(nominal, piutangTerbuka);
+        const sisiLawanPph = (nominal, ppnAmt) => {
+          const kePiutang  = Math.min(nominal, piutangTerbuka(ppnAmt));
           const keUangMuka = nominal - kePiutang;
           const lines = [];
           if (kePiutang  > 0) lines.push({ coa_kode: '1-1200', debit: 0, kredit: kePiutang  });
@@ -870,7 +887,10 @@ export function createOrdersCoreHandler({
         // ── Journal writes: fire via waitUntil (tidak blok response) ──
         const recognizeTask = (async () => {
           // ── 1. Pengakuan pendapatan (full DPP, accrual) ──
-          const { data: existingJe } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&select=id&limit=1`);
+          // Cek jurnal PENDAPATAN-nya, bukan sembarang order_done: jurnal HPP juga
+          // order_done, dan kalau hanya HPP yang terbentuk, repost dulu melewatkan
+          // pendapatannya selamanya.
+          const { data: existingJe } = await sbFetch(env, `/journal_entries?source_type=eq.order_done&source_id=eq.${id}&memo=like.Pengakuan%20Pendapatan*&select=id&limit=1`);
           if ((!Array.isArray(existingJe) || existingJe.length === 0) && dppDone > 0) {
             // Uang muka yang sudah diterima dipakai untuk menutup pendapatan;
             // sisanya jadi Piutang Usaha (revenue diakui penuh saat selesai).
@@ -948,9 +968,9 @@ export function createOrdersCoreHandler({
           const taxPpnDone = !!(updated?.tax_ppn);
           const taxPphDone = !!(updated?.tax_pph);
           if ((taxPpnDone || taxPphDone) && dppDone > 0) {
+            const ppnRate = taxPpnDone ? await getPpnRate(sbFetch, env) : 0;
+            const ppnAmt = taxPpnDone ? Math.round(dppDone * ppnRate) : 0;
             if (taxPpnDone) {
-              const ppnRate = await getPpnRate(sbFetch, env);
-              const ppnAmt = Math.round(dppDone * ppnRate);
               const ppnPct = Math.round(ppnRate * 100);
               const { data: exPpn } = await sbFetch(env, `/journal_entries?source_type=eq.order_ppn&source_id=eq.${id}&select=id&limit=1`);
               if ((!Array.isArray(exPpn) || exPpn.length === 0) && ppnAmt > 0) {
@@ -968,7 +988,7 @@ export function createOrdersCoreHandler({
                 await createJournalEntry(sbFetch, env, {
                   tanggal: todayDone, memo: `PPh 23 2% — ${nomorDone}`, source_type: 'order_pph', source_id: id,
                   created_by: user?.userId || null,
-                  lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, ...sisiLawanPph(pphAmt)],
+                  lines: [{ coa_kode: '1-1400', debit: pphAmt, kredit: 0 }, ...sisiLawanPph(pphAmt, ppnAmt)],
                 }).catch(e => console.warn('[journal] order_pph gagal:', e.message));
               }
             }

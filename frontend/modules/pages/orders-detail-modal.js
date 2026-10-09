@@ -426,6 +426,11 @@
             const canEditFields = !isReadOnly && isDraft;
             const canEditCommercial = !isReadOnly && !['done', 'cancelled'].includes(o.status);
             const canManagePayment = !isReadOnly;
+            // Refund: izin eksak penjualan:refund (Worker memeriksa hal yang sama). Order yang
+            // sudah selesai hanya bisa merefund kelebihan bayar — pendapatannya sudah diakui.
+            const canRefundPerm = canManagePayment && hasExactPermission('penjualan:refund');
+            const refundMax = o.status === 'done' ? Math.max(0, -sisa) : Math.max(0, paid);
+            const canRefund = showFinanceValues && canRefundPerm && refundMax > 0;
             const lockOrdEdits = !canEditFields; // alias lama: gating khusus EDIT FIELD order
             // canEditItems: tambah/edit/hapus item — dibuka sepanjang fase desain, dikunci begitu
             // "Kirim File ke Produksi" (status jadi ready_for_production ke atas), karena setelah itu
@@ -573,12 +578,16 @@
             }).join('');
             // ── Pay rows ──
             const payRows = _ojPays.map(p => {
-              const tipeLabel = p.tipe === 'dp' && p.nomor_seq ? `DP #${p.nomor_seq}` : p.tipe;
-              return `<div class="od-pay-row">
-                <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);min-width:72px">${tipeLabel}</span>
-                <span style="flex:1;font-weight:500">${idr(p.nominal)}</span>
+              // Refund tersimpan sebagai baris bernilai negatif (tipe 'refund').
+              const isRefund = p.tipe === 'refund' || Number(p.nominal) < 0;
+              const tipeLabel = p.tipe === 'dp' && p.nomor_seq ? `DP #${p.nomor_seq}` : isRefund ? 'Refund' : p.tipe;
+              // Pembayaran order selesai tidak bisa dihapus (Worker menolak) — pakai Refund.
+              const bisaHapus = isRefund ? canRefundPerm : (canManagePayment && o.status !== 'done');
+              return `<div class="od-pay-row"${isRefund && p.catatan ? ` title="${esc(p.catatan)}"` : ''}>
+                <span style="font-size:10px;font-weight:700;text-transform:uppercase;color:${isRefund ? 'var(--danger-soft)' : 'var(--text3)'};min-width:72px">${esc(tipeLabel)}</span>
+                <span style="flex:1;font-weight:500${isRefund ? ';color:var(--danger-soft)' : ''}">${isRefund ? '−' + idr(Math.abs(Number(p.nominal) || 0)) : idr(p.nominal)}</span>
                 <span class="u-t10 u-text3">${new Date(p.created_at).toLocaleDateString('id-ID')}</span>
-                <button aria-label="Hapus" class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${canManagePayment ? 'block' : 'none'}">${xS}</button>
+                <button aria-label="${isRefund ? 'Batalkan refund' : 'Hapus'}" class="btn-icon" onclick="delOrdPay('${p.id}')" style="display:${bisaHapus ? 'block' : 'none'}">${xS}</button>
               </div>`;
             }).join('');
             // ── Summary HTML (for rail) ──
@@ -610,17 +619,30 @@
               : `<div class="od-seg mini" id="pay-tipe-seg">
                   <button data-v="pelunasan" class="on" onclick="setPayTipe('pelunasan')">Pelunasan</button>
                 </div>`;
-            const payFormHtml = (showFinanceValues && canManagePayment && sisa > 0) ? `
+            // ── Refund form (uang kembali ke pelanggan → Dr Uang Muka / Cr kas-bank) ──
+            const refundFormHtml = !canRefund ? '' : _ordRefundOpenFor === o.id ? `
+              <div class="u-mb6">
+                <div class="od-section-title u-mb6">Refund ke Pelanggan</div>
+                <div class="u-flex u-ac u-g6 u-mb6">
+                  <input class="inp spn u-f1 u-border" id="refund-nom" type="text" inputmode="numeric" placeholder="Maks ${idr(refundMax)}" autocomplete="off" oninput="this.value=fmtNomInput(this.value)">
+                  <button class="btn btn-ghost btn-sm u-shrink0" onclick="toggleRefundForm(false)">Batal</button>
+                  <button class="btn btn-acc btn-sm u-shrink0" id="refund-add-btn" onclick="addOrdRefund(${refundMax})">Refund</button>
+                </div>
+                <input class="inp u-w100 u-border u-mb6" id="refund-note" type="text" maxlength="200" placeholder="Alasan refund (opsional)">
+                ${_cselHtml('refund-account-sel', [{val:'',label:'— Akun asal uang —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
+              </div>`
+              : `<button class="btn btn-ghost btn-sm u-mb6" onclick="toggleRefundForm(true)">Refund ke pelanggan</button>`;
+            const payFormHtml = ((showFinanceValues && canManagePayment && sisa > 0) ? `
               <div>
                 <div class="od-section-title" style="margin-bottom:6px">Catat Pembayaran</div>
                 ${_payTipeHtml}
                 <div style="display:flex;gap:6px;align-items:center;margin:6px 0">
                   <input class="inp spn u-f1 u-border" id="pay-nom" type="text" inputmode="numeric" placeholder="Nominal..." autocomplete="off" oninput="this.value=fmtNomInput(this.value)">
                   <button class="btn btn-ghost btn-sm" onclick="fillPayNominal(${sisa})" style="flex-shrink:0;font-size:11px;padding:0 8px;height:33px;white-space:nowrap;min-height:33px">Isi Sisa</button>
-                  <button class="btn btn-acc btn-sm" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center;min-height:33px" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
+                  <button class="btn btn-acc btn-sm" id="pay-add-btn" onclick="addOrdPay()" style="flex-shrink:0;width:33px;height:33px;padding:0;display:flex;align-items:center;justify-content:center;min-height:33px" title="Catat"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg></button>
                 </div>
                 ${_cselHtml('pay-account-sel', [{val:'',label:'— Pilih akun —'}, ...ACCOUNTS.map(a => ({val:a.id,label:`${esc(a.nama)} (${a.tipe})`}))], '', 'font-size:11px')}
-              </div>` : '';
+              </div>` : '') + refundFormHtml;
             // ── Snapshot banner ──
             const snapBannerHtml = isTimelineSnapshot
               ? ''

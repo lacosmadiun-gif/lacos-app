@@ -109,7 +109,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (orderDocMatch) return handleOrderDocuments(request, env, origin, orderDocMatch[1], orderDocMatch[2], user);
 
   const payMatch = path.match(/^\/orders\/([^/]+)\/payments$/);
-  if (payMatch) return handleOrderPayments(request, env, origin, payMatch[1], ctx);
+  if (payMatch) return handleOrderPayments(request, env, origin, payMatch[1], ctx, user);
 
   const itemMatch = path.match(/^\/orders\/([^/]+)\/items(?:\/([^/]+))?$/);
   if (itemMatch) return handleOrderItems(request, env, origin, itemMatch[1], itemMatch[2]);
@@ -128,7 +128,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   if (path === '/stok-mutasi') return handleStokMutasi(request, env, origin);
 
   const pbMatch = path.match(/^\/pembukuan(?:\/([^/]+))?$/);
-  if (pbMatch) return handlePembukuan(request, env, origin, pbMatch[1]);
+  if (pbMatch) return handlePembukuan(request, env, origin, pbMatch[1], user);
 
   const purchaseMatch = path.match(/^\/purchases(?:\/([^/]+)(?:\/(items|receipts|void)(?:\/([^/]+))?)?)?$/);
   if (purchaseMatch) return handlePurchases(request, env, origin, ['purchases', purchaseMatch[1], purchaseMatch[2], purchaseMatch[3]].filter((v, i) => i === 0 || v != null), ctx);

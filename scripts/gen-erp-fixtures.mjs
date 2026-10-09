@@ -26,6 +26,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = `${REPO}/frontend/tools/fixtures`;
 
 const { createFinanceHandler } = await import(`${REPO}/worker/modules/finance/handler.ts`);
+const { createPostgrestEmulator } = await import('./postgrest-emulator.mjs');
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 const uid = (prefix8, n) => `${prefix8}-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -604,7 +605,9 @@ JE.forEach((e, i) => {
   }
 });
 
-// ── Minimal PostgREST emulator ───────────────────────────────────────────────
+// ── PostgREST emulator (scripts/postgrest-emulator.mjs) ─────────────────────
+// max_rows 1000 seperti Supabase: laporan yang tidak memaging akan kehilangan
+// baris begitu data sintetisnya melewati 1000 — sama seperti produksi.
 const DB = {
   journal_entries: journalEntries,
   journal_lines: journalLines,
@@ -616,102 +619,19 @@ const DB = {
   materials: materialsDb,
   products: productsDb,
   closed_periods: [],
+  // Metode HPP perpetual (bawaan) — dibaca laporan penjualan & pengeluaran.
+  settings: [{ id: 1, hpp_method: 'perpetual', hpp_periodic_since: null }],
+  stock_counts: [],
 };
-const REL = {
-  journal_entries: { journal_lines: { table: 'journal_lines', many: true, fk: 'journal_entry_id' } },
-  journal_lines: { chart_of_accounts: { table: 'chart_of_accounts', many: false, local: 'coa_id' } },
-};
-function splitTop(s) {
-  const out = []; let depth = 0, cur = '';
-  for (const ch of s) {
-    if (ch === '(') depth++;
-    if (ch === ')') depth--;
-    if (ch === ',' && depth === 0) { out.push(cur); cur = ''; continue; }
-    cur += ch;
-  }
-  if (cur) out.push(cur);
-  return out;
-}
-function parseSelect(s) {
-  return splitTop(s).map(tok => {
-    const m = tok.match(/^([^()]+)\((.*)\)$/);
-    return m ? { name: m[1], children: parseSelect(m[2]) } : { name: tok };
-  });
-}
-const isNumLike = (v) => typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v));
-function cmp(a, b) {
-  if (isNumLike(a) && isNumLike(b)) return Number(a) - Number(b);
-  return String(a).localeCompare(String(b));
-}
-function match(val, opExpr) {
-  let neg = false;
-  if (opExpr.startsWith('not.')) { neg = true; opExpr = opExpr.slice(4); }
-  const dot = opExpr.indexOf('.');
-  const op = opExpr.slice(0, dot), arg = decodeURIComponent(opExpr.slice(dot + 1));
-  let r;
-  if (op === 'is') r = arg === 'null' ? val === null : String(val) === arg;
-  else if (val === null || val === undefined) return false;
-  else if (op === 'eq') r = String(val) === arg;
-  else if (op === 'neq') r = String(val) !== arg;
-  else if (op === 'gt') r = cmp(val, arg) > 0;
-  else if (op === 'gte') r = cmp(val, arg) >= 0;
-  else if (op === 'lt') r = cmp(val, arg) < 0;
-  else if (op === 'lte') r = cmp(val, arg) <= 0;
-  else if (op === 'like' || op === 'ilike') {
-    const re = new RegExp('^' + arg.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', op === 'ilike' ? 'i' : '');
-    r = re.test(String(val));
-  } else if (op === 'in') r = arg.replace(/^\(|\)$/g, '').split(',').includes(String(val));
-  else throw new Error(`op ${op} not supported`);
-  return neg ? !r : r;
-}
-function project(table, row, sel, embFilters, prefix = '') {
-  const out = {};
-  for (const f of sel) {
-    if (f.name === '*') { for (const [k, v] of Object.entries(row)) if (!k.startsWith('_')) out[k] = v; continue; }
-    if (f.children) {
-      const rel = REL[table]?.[f.name];
-      if (!rel) throw new Error(`no relation ${table}.${f.name}`);
-      const path = prefix ? `${prefix}.${f.name}` : f.name;
-      if (rel.many) {
-        let kids = DB[rel.table].filter(k => k[rel.fk] === row.id);
-        for (const [col, expr] of embFilters.filter(x => x.path === path)) kids = kids.filter(k => match(k[col], expr));
-        out[f.name] = kids.map(k => project(rel.table, k, f.children, embFilters, path));
-      } else {
-        const tgt = DB[rel.table].find(k => k.id === row[rel.local]) || null;
-        out[f.name] = tgt ? project(rel.table, tgt, f.children, embFilters, path) : null;
-      }
-      continue;
-    }
-    out[f.name] = row[f.name] ?? null;
-  }
-  return out;
-}
-const calls = [];
-async function sbFetch(_env, path, opts = {}) {
-  calls.push(path);
-  if (opts.method && opts.method !== 'GET') throw new Error(`write attempted: ${opts.method} ${path}`);
-  const [tpath, qs = ''] = path.split('?');
-  const table = tpath.replace(/^\//, '');
-  if (!DB[table]) throw new Error(`unknown table ${table}`);
-  let select = [{ name: '*' }], order = null, limit = Infinity, offset = 0;
-  const filters = [], emb = [];
-  for (const part of qs ? qs.split('&') : []) {
-    const eq = part.indexOf('=');
-    const k = part.slice(0, eq), v = part.slice(eq + 1);
-    if (k === 'select') select = parseSelect(v);
-    else if (k === 'order') order = v.split(',').map(x => { const [c, d] = x.split('.'); return [c, d === 'desc' ? -1 : 1]; });
-    else if (k === 'limit') limit = Number(v);
-    else if (k === 'offset') offset = Number(v);
-    else if (k.includes('.')) { const i = k.lastIndexOf('.'); emb.push(Object.assign([k.slice(i + 1), v], { path: k.slice(0, i) })); }
-    else filters.push([k, v]);
-  }
-  for (const e of emb) e.path = e.path; // keep
-  const embFilters = emb.map(e => Object.assign([e[0], e[1]], { path: e.path }));
-  let rows = DB[table].filter(r => filters.every(([c, expr]) => match(r[c], expr)));
-  if (order) rows = rows.slice().sort((a, b) => { for (const [c, d] of order) { const x = cmp(a[c] ?? '', b[c] ?? ''); if (x) return x * d; } return 0; });
-  rows = rows.slice(offset, offset + limit);
-  return { ok: true, status: 200, data: rows.map(r => project(table, r, select, embFilters)) };
-}
+const { sbFetch } = createPostgrestEmulator({
+  tables: DB,
+  readOnly: true,
+  maxRows: 1000,
+  relations: {
+    journal_entries: { journal_lines: { table: 'journal_lines', many: true, fk: 'journal_entry_id' } },
+    journal_lines: { chart_of_accounts: { table: 'chart_of_accounts', many: false, local: 'coa_id' } },
+  },
+});
 
 // ── Run the real worker handler ──────────────────────────────────────────────
 const ok = (data) => ({ status: 200, data });
