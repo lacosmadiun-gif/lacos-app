@@ -54,9 +54,24 @@ Perubahan yang menggerakkan uang/kuota tercatat di `hr_audit_log` (tab Riwayat d
 - Mingguan: gaji dan cicilan kasbon bulanan diprorata per hari kerja.
 - Cek tutup buku (`findClosedPeriod`) fail-closed: gagal membaca = aksi ditolak.
 
+## Audit 9 Okt 2026 (branch `claude/hr-celah`)
+
+Status produksi saat audit: modul belum dipakai (0 profil, 0 payroll, 0 log absensi; tidak ada role
+ber-izin `hr:*`/`absensi:*` selain admin). Agent pernah sinkron 278× (Mei & Agu) dengan 0 log.
+- ADMS menerima hanya `attendance_devices.source = 'adms'` (tap palsu lewat ID agent/XLS ditutup).
+- Dilacak mulai tap pertama (`hr_attendance_first_tap`) — hari sebelumnya `untracked`.
+- Pulang cepat: `settings.attendance_end_time`, penanda + gugurkan reward, tanpa potongan.
+- Izin `absensi:import` (impor XLS saja) — diberikan ke role ber-`kind = 'cs'`. Migrasi 30 Sep yang
+  memberi `absensi:manage_all` ke `roles.nama = 'cs'` tidak mengenai apa pun (nama di produksi
+  "Customer Service").
+- Agent melapor `offline` + `last_error`; `GET /hr/loans` tanpa `hr:loan_manage` = kasbon sendiri.
+- UI: date picker tidak lagi membawa tanggal modal sebelumnya (`dpInitFromEl`, global), tanggal
+  kasbon dari jurnal, peringatan payroll di dialog.
+
 ## Belum diimplementasikan
 
 BPJS, THR, PPh21, rumus pengali lembur PP 35/2021 (1/173), KPI, shift / setengah hari Sabtu / jadwal per karyawan,
+idempotensi kasbon di server (UI sudah terkunci), race overlap cuti/lembur tanpa constraint DB,
 reset & carry-over kuota tahunan, riwayat kontrak PKWT, approval payroll dua orang.
 
 ## Uji

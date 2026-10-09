@@ -47,7 +47,41 @@ export function attendancePolicyDefaults(settings = {}) {
     absenceConsumesLeave: settings.absenceConsumesLeave ?? settings.attendance_absence_consumes_leave ?? true,
     punctualReward: Math.max(0, Number(settings.punctualReward ?? settings.attendance_punctual_reward) || 0),
     punctualMinDays: Math.max(1, Number(settings.punctualMinDays ?? settings.attendance_punctual_min_days) || 1),
+    // Jam pulang (HH:MM) atau null = aturan pulang cepat mati.
+    endTime: normalizeClock(settings.endTime ?? settings.attendance_end_time),
   };
+}
+
+function normalizeClock(value) {
+  const v = String(value ?? '').slice(0, 5);
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null;
+}
+
+/**
+ * Tap pertama per karyawan (RPC hr_attendance_first_tap: { employees: {id: tgl},
+ * users: {app_user_id: tgl} }) → Map(employee_id → 'YYYY-MM-DD'). Karyawan tanpa tap sama
+ * sekali tidak masuk Map: belum ada bukti ia memakai mesin, jadi hari kosongnya bukan mangkir.
+ */
+export function trackedSinceMap(firstTap, employees = []) {
+  const byEmployee = firstTap?.employees || {};
+  const byUser = firstTap?.users || {};
+  const out = new Map();
+  for (const e of employees) {
+    const dates = [byEmployee[e.id], e.user_id ? byUser[e.user_id] : null].filter(Boolean).sort();
+    if (dates.length) out.set(e.id, String(dates[0]).slice(0, 10));
+  }
+  return out;
+}
+
+/**
+ * Sejak kapan karyawan dilacak mesin: '' = seluruh periode, 'YYYY-MM-DD' = sejak tanggal
+ * itu, null = tidak dilacak. `tracked`: null (semua — dipakai tes), Set (lama: punya mapping
+ * PIN), atau Map dari trackedSinceMap.
+ */
+export function trackedSince(tracked, employeeId) {
+  if (!tracked) return '';
+  if (tracked instanceof Map) return tracked.has(employeeId) ? (tracked.get(employeeId) || '') : null;
+  return tracked.has(employeeId) ? '' : null;
 }
 
 export function workDates(from, to, settings = {}, calendar = []) {
@@ -97,12 +131,17 @@ export function effectiveTaps(dayLogs = []) {
  *   leave/sick/permission — cuti/izin berbayar
  *   unpaid            — cuti di luar tanggungan (dipotong, tidak memakan kuota)
  *   absent            — tidak ada tap & tidak ada alasan
- *   untracked         — karyawan belum dimapping ke mesin, jadi tidak bisa
- *                       dibuktikan mangkir (dulu dihitung mangkir penuh begitu
- *                       ada satu koreksi di periode itu)
+ *   untracked         — belum ada bukti karyawan memakai mesin pada hari itu:
+ *                       belum dimapping, atau hari sebelum tap pertamanya. Tidak
+ *                       bisa dibuktikan mangkir (dulu hari sebelum mesin/mapping
+ *                       dipakai terhitung mangkir dan memotong gaji)
  *   upcoming          — hari ini / hari depan yang belum ada tap-nya
  *
- * @param {Set<string>|null} trackedEmployeeIds  karyawan yang punya mapping PIN.
+ * Pulang cepat (jam pulang diisi): hari hadir/telat yang tap pulangnya sebelum jam pulang
+ * diberi `early_leave_minutes`. Hanya penanda — tidak memotong gaji — tapi menggugurkan
+ * reward kehadiran seperti telat (summarizeAttendance).
+ *
+ * @param {Map<string,string>|Set<string>|null} trackedEmployeeIds  lihat trackedSince.
  *   null = anggap semua ter-track (dipakai tes).
  */
 export function buildAttendanceLedger({
@@ -132,14 +171,16 @@ export function buildAttendanceLedger({
   const rows = [];
   const threshold = timeToMinutes(policy.startTime) + policy.graceMinutes;
   const checkinCutoff = threshold + SINGLE_TAP_CHECKIN_WINDOW_MINUTES;
+  const endMinute = policy.endTime ? timeToMinutes(policy.endTime) : null;
 
   for (const employee of employees) {
     const range = employmentRange(employee, from, to);
     if (!range) continue;
-    const tracked = !trackedEmployeeIds || trackedEmployeeIds.has(employee.id);
+    const since = trackedSince(trackedEmployeeIds, employee.id);
 
     for (const date of dates) {
       if (date < range.start || date > range.end) continue;
+      const tracked = since !== null && date >= since;
       const key = `${employee.id}:${date}`;
       const adjustment = adjustmentsBy.get(key);
       if (adjustment?.status === 'holiday' || adjustment?.status === 'off') continue;
@@ -157,6 +198,7 @@ export function buildAttendanceLedger({
       let checkIn = null;
       let checkOut = null;
       let lateMinutes = 0;
+      let earlyLeaveMinutes = 0;
       let source = 'system';
 
       if (taps.length) {
@@ -168,6 +210,7 @@ export function buildAttendanceLedger({
           checkOut = new Date(last).toISOString();
           lateMinutes = Math.max(0, wibMinuteOfDay(checkIn) - threshold);
           status = lateMinutes > 0 ? 'late' : 'present';
+          if (endMinute !== null) earlyLeaveMinutes = Math.max(0, endMinute - wibMinuteOfDay(checkOut));
         } else {
           // Satu tap efektif. Tap pagi = tap masuk (telat dihitung darinya);
           // tap sore = tap pulang, jam masuk tidak diketahui. Dulu satu tap
@@ -199,6 +242,8 @@ export function buildAttendanceLedger({
         lateMinutes = status === 'late' && checkIn
           ? Math.max(0, wibMinuteOfDay(checkIn) - threshold)
           : 0;
+        // Koreksi HR = keputusan HR atas hari itu; penanda pulang cepat dari mesin tidak dibawa.
+        earlyLeaveMinutes = 0;
         source = 'adjustment';
       }
 
@@ -212,6 +257,7 @@ export function buildAttendanceLedger({
         check_out: checkOut,
         punch_count: dayLogs.length,
         late_minutes: lateMinutes,
+        early_leave_minutes: earlyLeaveMinutes,
         source,
         tracked,
         note: adjustment?.note || leave?.reason || null,
@@ -235,6 +281,8 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     upcoming_days: 0,
     late_days: 0,
     late_minutes: 0,
+    early_leave_days: 0,
+    early_leave_minutes: 0,
     attendance_reward: 0,
     details: [],
   }]));
@@ -253,17 +301,23 @@ export function summarizeAttendance(ledger, employees = [], settings = {}, optio
     if (row.status === 'upcoming') summary.upcoming_days += 1;
     if (row.status === 'late' || Number(row.late_minutes) > 0) summary.late_days += 1;
     summary.late_minutes += Number(row.late_minutes) || 0;
+    if (Number(row.early_leave_minutes) > 0) {
+      summary.early_leave_days += 1;
+      summary.early_leave_minutes += Number(row.early_leave_minutes);
+    }
   }
 
   for (const summary of byEmployee.values()) {
     // Reward = hadir lengkap & tepat waktu yang BISA dibuktikan. Hari
     // incomplete ikut menggugurkan: kalau tidak, lupa tap masuk saat telat
     // justru menyelamatkan reward. Karyawan tanpa mapping mesin tidak bisa
-    // dibuktikan tepat waktu, jadi tidak otomatis dapat reward.
+    // dibuktikan tepat waktu, jadi tidak otomatis dapat reward. Pulang cepat
+    // menggugurkan reward seperti telat (keputusan pemilik, 9 Okt 2026).
     const eligible = options.rewardEnabled !== false
       && summary.expected_days > 0
       && summary.present_days >= policy.punctualMinDays
       && summary.late_days === 0
+      && summary.early_leave_days === 0
       && summary.absent_days === 0
       && summary.incomplete_days === 0
       && summary.untracked_days === 0;

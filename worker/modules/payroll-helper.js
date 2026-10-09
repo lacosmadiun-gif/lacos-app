@@ -109,6 +109,7 @@ export const PAYROLL_SETTINGS_FALLBACK = Object.freeze({
   overtimeRate: 25000,
   workdaysPerWeek: 6,
   startTime: '08:00',
+  endTime: null,
   graceMinutes: 0,
   lateRate: 0,
   absenceConsumesLeave: true,
@@ -126,6 +127,7 @@ export function mapPayrollSettings(row = {}) {
     overtimeRate: Math.max(0, finiteOr(row.overtime_rate_per_hour, f.overtimeRate)),
     workdaysPerWeek: Math.min(7, Math.max(1, Math.round(finiteOr(row.payroll_workdays_per_week, f.workdaysPerWeek)))),
     startTime: String(row.attendance_start_time || f.startTime).slice(0, 5),
+    endTime: row.attendance_end_time ? String(row.attendance_end_time).slice(0, 5) : f.endTime,
     graceMinutes: Math.max(0, finiteOr(row.attendance_grace_minutes, f.graceMinutes)),
     lateRate: Math.max(0, finiteOr(row.attendance_late_deduction_per_minute, f.lateRate)),
     absenceConsumesLeave: row.attendance_absence_consumes_leave !== false,
@@ -159,6 +161,7 @@ export function payrollSettingsResponse(s) {
     overtime_rate_per_hour: s.overtimeRate,
     payroll_workdays_per_week: s.workdaysPerWeek,
     attendance_start_time: s.startTime,
+    attendance_end_time: s.endTime,
     attendance_grace_minutes: s.graceMinutes,
     attendance_late_deduction_per_minute: s.lateRate,
     attendance_absence_consumes_leave: s.absenceConsumesLeave,
@@ -193,6 +196,12 @@ export function buildPayrollSettingsPatch(body = {}) {
     const v = String(body.attendance_start_time || '');
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return { error: 'Jam masuk tidak valid' };
     patch.attendance_start_time = v;
+  }
+  if (has('attendance_end_time')) {
+    // Kosong/null = aturan pulang cepat dimatikan.
+    const v = body.attendance_end_time == null ? '' : String(body.attendance_end_time);
+    if (v && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return { error: 'Jam pulang tidak valid' };
+    patch.attendance_end_time = v || null;
   }
   if (has('attendance_grace_minutes')) {
     const v = Number(body.attendance_grace_minutes);
@@ -230,6 +239,17 @@ export function buildPayrollSettingsPatch(body = {}) {
   }
   if (!Object.keys(patch).length) return { error: 'Tidak ada perubahan' };
   return { patch };
+}
+
+/**
+ * Jam pulang harus setelah jam masuk — yang dikirim atau yang tersimpan (`current` = bentuk
+ * payrollSettingsResponse). String HH:MM bisa dibandingkan langsung.
+ * @returns {string|null} pesan galat
+ */
+export function clockOrderError(patch, current = {}) {
+  const start = String(patch.attendance_start_time ?? current.attendance_start_time ?? '').slice(0, 5);
+  const end = patch.attendance_end_time !== undefined ? patch.attendance_end_time : current.attendance_end_time;
+  return end && start && String(end).slice(0, 5) <= start ? 'Jam pulang harus setelah jam masuk' : null;
 }
 
 /**

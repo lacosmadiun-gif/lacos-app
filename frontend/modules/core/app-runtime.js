@@ -83,6 +83,7 @@
             // "kunci & bayar gaji". Wajib sinkron dengan worker/index.js.
             'absensi:view': 'absensi',
             'absensi:manage_all': 'absensi',
+            'absensi:import': 'absensi',
             'absensi:view_payroll': 'absensi',
             'absensi:edit_clock': 'absensi',
             'user_manager:manage': 'user_manager',

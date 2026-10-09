@@ -70,6 +70,7 @@ jobs:
           node scripts/test-payroll-compute.mjs
           node scripts/test-hr-permissions.mjs
           node scripts/test-hr-handlers.mjs
+          npm --prefix worker run test:hr
 
       - name: Tes CRM dan migrasi
         working-directory: worker

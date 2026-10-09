@@ -7,6 +7,8 @@ import {
   effectiveTaps,
   employmentRange,
   summarizeAttendance,
+  trackedSince,
+  trackedSinceMap,
   wibDay,
   workDates,
 } from '../worker/modules/attendance-policy.js';
@@ -282,6 +284,70 @@ assert.equal(syntheticResult.logs.length, 52);
   );
   // Jam satu digit dinormalkan ke WIB yang benar
   assert.ok(result.logs.some(l => l.punch_time === '2026-10-01T00:55:00.000Z'));
+}
+
+// ── Tap pertama per karyawan (audit 9 Okt 2026) ─────────────────────────
+{
+  const map = trackedSinceMap(
+    { employees: { e1: '2026-09-15' }, users: { u2: '2026-09-03', u1: '2026-09-10' } },
+    [{ id: 'e1', user_id: 'u1' }, { id: 'e2', user_id: 'u2' }, { id: 'e3', user_id: null }],
+  );
+  assert.deepEqual([...map], [['e1', '2026-09-10'], ['e2', '2026-09-03']], 'tanggal paling awal dari employee_id / app_user_id');
+  assert.equal(trackedSince(map, 'e1'), '2026-09-10');
+  assert.equal(trackedSince(map, 'e3'), null);
+  assert.equal(trackedSince(new Set(['e3']), 'e3'), '', 'Set lama = dilacak penuh');
+  assert.equal(trackedSince(null, 'x'), '');
+
+  const rows = buildAttendanceLedger({
+    employees: [{ id: 'e1', user_id: null, nama: 'Baru' }],
+    from: '2026-09-21', to: '2026-09-25', settings, today: '2026-09-30',
+    logs: [
+      { employee_id: 'e1', punch_time: '2026-09-23T00:55:00.000Z' },
+      { employee_id: 'e1', punch_time: '2026-09-23T10:00:00.000Z' },
+    ],
+    trackedEmployeeIds: new Map([['e1', '2026-09-23']]),
+  });
+  assert.deepEqual(rows.map(r => [r.date, r.status]), [
+    ['2026-09-21', 'untracked'], ['2026-09-22', 'untracked'],
+    ['2026-09-23', 'present'], ['2026-09-24', 'absent'], ['2026-09-25', 'absent'],
+  ]);
+}
+
+// ── Pulang cepat ─────────────────────────────────────────────────────────
+{
+  const s = { ...settings, endTime: '17:00' };
+  const day = (outUtc) => buildAttendanceLedger({
+    employees: [employee], from: '2026-09-21', to: '2026-09-21', settings: s, today: '2026-09-30',
+    logs: [
+      { employee_id: employee.id, punch_time: '2026-09-21T00:55:00.000Z' },
+      { employee_id: employee.id, punch_time: outUtc },
+    ],
+  })[0];
+  const early = day('2026-09-21T08:20:00.000Z'); // 15:20 WIB
+  assert.equal(early.status, 'present');
+  assert.equal(early.early_leave_minutes, 100);
+  assert.equal(day('2026-09-21T10:05:00.000Z').early_leave_minutes, 0, '17:05 WIB bukan pulang cepat');
+  const sum = summarizeAttendance([early], [employee], s).get(employee.id);
+  assert.equal(sum.early_leave_days, 1);
+  assert.equal(sum.attendance_reward, 0, 'pulang cepat menggugurkan reward');
+  // Koreksi HR atas hari itu menghapus penanda
+  const adjusted = buildAttendanceLedger({
+    employees: [employee], from: '2026-09-21', to: '2026-09-21', settings: s, today: '2026-09-30',
+    logs: [
+      { employee_id: employee.id, punch_time: '2026-09-21T00:55:00.000Z' },
+      { employee_id: employee.id, punch_time: '2026-09-21T08:20:00.000Z' },
+    ],
+    adjustments: [{ employee_id: employee.id, attendance_date: '2026-09-21', status: 'duty', note: 'Dinas sore' }],
+  })[0];
+  assert.equal(adjusted.early_leave_minutes, 0);
+  // Tanpa jam pulang: tidak ada penanda
+  assert.equal(buildAttendanceLedger({
+    employees: [employee], from: '2026-09-21', to: '2026-09-21', settings, today: '2026-09-30',
+    logs: [
+      { employee_id: employee.id, punch_time: '2026-09-21T00:55:00.000Z' },
+      { employee_id: employee.id, punch_time: '2026-09-21T08:20:00.000Z' },
+    ],
+  })[0].early_leave_minutes, 0);
 }
 
 console.log('Attendance policy and ZKTeco XLS parser tests passed.');

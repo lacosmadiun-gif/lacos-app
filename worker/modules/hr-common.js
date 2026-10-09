@@ -77,6 +77,8 @@ export function attendanceCaps(user) {
     selfId: user?.userId || null,
     manage,
     editClock,
+    // Impor XLS mesin saja — tanpa koreksi, mapping, kalender (keputusan pemilik 9 Okt 2026).
+    import: manage || hasExactPerm(user, 'absensi:import'),
     self: manage || hasExactPerm(user, 'absensi:view'),
   };
 }

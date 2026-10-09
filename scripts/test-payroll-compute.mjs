@@ -207,7 +207,57 @@ assert.throws(
   const u = item(res, 'u');
   assert.equal(u.absent_days, 0, 'tanpa mapping mesin tidak bisa dibuktikan mangkir');
   assert.equal(u.net_salary, 2600000);
-  assert.ok(res.warnings.some(w => w.includes('belum dimapping')));
+  assert.ok(res.warnings.some(w => w.includes('belum ada tap')));
+}
+
+// ── Tap pertama di tengah periode: hari sebelumnya bukan mangkir (audit 9 Okt 2026) ──
+{
+  // Mesin mulai dipakai 15 Sep. Dulu cukup "punya mapping PIN" → 1–14 Sep terhitung mangkir
+  // (12 hari kerja), potongan menghabiskan setengah gaji.
+  const res = computePayrollItems({
+    period: SEP, settings, today: TODAY,
+    employees: [staff('t'), staff('n')],
+    logs: attend('t', '2026-09-15', '2026-09-30'),
+    trackedEmployeeIds: new Map([['t', '2026-09-15']]),
+  });
+  const t = item(res, 't');
+  assert.equal(t.absent_days, 0, 'sebelum tap pertama = untracked, bukan mangkir');
+  assert.equal(t.absence_deduction, 0);
+  assert.equal(t.net_salary, 2600000);
+  assert.ok(res.warnings.some(w => w.includes('tap mesin pertama 2026-09-15')));
+  // Sesudah tap pertama, hari kosong tetap mangkir
+  const gap = computePayrollItems({
+    period: SEP, settings, today: TODAY,
+    employees: [staff('t')],
+    logs: attend('t', '2026-09-15', '2026-09-30', { skip: ['2026-09-21'] }),
+    trackedEmployeeIds: new Map([['t', '2026-09-15']]),
+  });
+  assert.equal(item(gap, 't').absent_days, 1);
+  // Karyawan dengan mapping tapi tanpa tap sama sekali (tidak ada di Map) = tidak dilacak
+  const n = item(res, 'n');
+  assert.equal(n.absent_days, 0);
+  assert.equal(n.net_salary, 2600000);
+}
+
+// ── Pulang cepat: ditandai, menggugurkan reward, TIDAK memotong gaji ─────
+{
+  const s = mapPayrollSettings({
+    payroll_workdays_per_week: 6, attendance_start_time: '08:00', attendance_end_time: '17:00',
+    attendance_late_deduction_per_minute: 1000, attendance_punctual_reward: 100000, attendance_punctual_min_days: 1,
+  });
+  const early = attend('e', '2026-09-01', '2026-09-30', { s, skip: ['2026-09-10'] })
+    .concat([{ employee_id: 'e', punch_time: wib('2026-09-10', '07:55') }, { employee_id: 'e', punch_time: wib('2026-09-10', '15:30') }]);
+  const res = run({ employees: [staff('e'), staff('f')], logs: early.concat(attend('f', '2026-09-01', '2026-09-30', { s })), tracked: ['e', 'f'], s });
+  const e = item(res, 'e');
+  assert.equal(e.present_days, 26, 'pulang cepat tetap hadir');
+  assert.equal(e.attendance_deduction, 0, 'tidak ada potongan');
+  assert.equal(e.attendance_reward, 0, 'reward gugur');
+  const day = e.attendance_details.days.find(d => d.date === '2026-09-10');
+  assert.equal(day.early_leave_minutes, 90);
+  assert.equal(item(res, 'f').attendance_reward, 100000, 'pulang tepat waktu tetap dapat reward');
+  // Jam pulang kosong = aturan mati
+  const off = run({ employees: [staff('e')], logs: early, tracked: ['e'], s: mapPayrollSettings({ attendance_punctual_reward: 100000 }) });
+  assert.equal(item(off, 'e').attendance_reward, 100000);
 }
 
 // ── Jurnal pengakuan beban selalu seimbang ───────────────────────────────

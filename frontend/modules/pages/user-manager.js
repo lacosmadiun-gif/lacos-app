@@ -285,6 +285,7 @@
               // halaman HR terbuka untuk semua akun, datanya dibatasi di Worker.
               items: [
                 { key: 'absensi:view', label: 'Lihat Absensi Diri Sendiri' },
+                { key: 'absensi:import', label: 'Impor File XLS Mesin Absensi (tanpa koreksi, mapping, kalender)' },
                 { key: 'absensi:manage_all', label: 'Kelola Absensi Semua Karyawan (import, mapping, koreksi, kalender)' },
                 { key: 'absensi:edit_clock', label: 'Isi Jam Masuk / Pulang saat Koreksi Absensi' },
                 { key: 'hr:view', label: 'Lihat Modul HR (tanpa gaji, KTP, rekening)' },

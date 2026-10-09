@@ -100,6 +100,14 @@ function hrDate(iso) {
   return `${Number(d)} ${bulan[mi]} ${y}`;
 }
 
+/** Tanggal pencairan kasbon = tanggal jurnal kas keluar; fallback tanggal input (WIB, bukan UTC) */
+function hrLoanDate(l) {
+  if (l?.journal_entries?.tanggal) return hrDate(l.journal_entries.tanggal);
+  if (!l?.created_at) return '—';
+  const d = new Date(l.created_at);
+  return Number.isNaN(d.getTime()) ? '—' : hrDate(d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }));
+}
+
 /** Timestamp → tanggal & jam WIB */
 function hrDateTime(ts) {
   if (!ts) return '—';
@@ -188,8 +196,15 @@ function hrFail(message) {
 
 /** api() mengembalikan null setelah membuka halaman login (sesi habis) */
 async function hrApi(method, path, body) {
-  const res = await api(method, path, body);
-  if (res === null) throw new Error('Sesi berakhir');
+  let res;
+  try {
+    res = await api(method, path, body);
+  } catch (e) {
+    // api() sudah menampilkan pesannya — tandai supaya hrRun tidak menampilkan dua kali.
+    if (e && typeof e === 'object') e.hrShown = true;
+    throw e;
+  }
+  if (res === null) throw Object.assign(new Error('Sesi berakhir'), { hrShown: true });
   return res;
 }
 
@@ -207,6 +222,12 @@ async function hrRun(key, btn, fn) {
     return await fn();
   } catch (e) {
     if (e && e.hrMessage) toast(e.hrMessage, 'error');
+    else if (!e?.hrShown) {
+      // Bukan error server (itu sudah ditampilkan api()) — bug di halaman ini. Dulu ditelan
+      // diam-diam: tombol tampak tidak melakukan apa-apa.
+      console.error('[hr]', key, e);
+      toast('Terjadi kesalahan di halaman HR — muat ulang halaman lalu coba lagi', 'error');
+    }
     return undefined;
   } finally {
     _hrInflight.delete(key);
@@ -218,14 +239,30 @@ function hrSubmitBtn(ev) {
   return ev?.submitter || ev?.target?.querySelector?.('button[type="submit"]') || null;
 }
 
-/** Warning dari server ditampilkan isinya, bukan sekadar jumlahnya */
+/**
+ * Warning dari server ditampilkan isinya, bukan sekadar jumlahnya. Lebih dari satu
+ * catatan → dialog yang harus ditutup: toast 2,5 detik dulu menyingkat catatan
+ * payroll (kasbon ditunda, potongan dibebaskan, kuota berubah) jadi "+N catatan lain".
+ */
 function hrToastWarnings(warnings, okMsg) {
   const list = Array.isArray(warnings) ? warnings.filter(Boolean) : [];
   if (!list.length) {
     if (okMsg) toast(okMsg, 'success');
     return;
   }
-  toast(list.length === 1 ? list[0] : `${list[0]} (+${list.length - 1} catatan lain)`, 'warn');
+  if (list.length === 1) {
+    toast(okMsg ? `${okMsg} — ${list[0]}` : list[0], 'warn');
+    return;
+  }
+  createOrShowModal('m-hr-warnings', `
+    <div class="mhd"><div class="mtitle">${esc(okMsg || 'Selesai')}</div>${hrCloseBtn('m-hr-warnings')}</div>
+    <div class="hr-form">
+      <div class="hr-warn">
+        <div class="hr-warn-title">${list.length} catatan</div>
+        <ul class="hr-warn-list">${list.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+      </div>
+      <div class="hr-foot"><button type="button" class="btn btn-acc" onclick="cModal('m-hr-warnings')">Mengerti</button></div>
+    </div>`);
 }
 
 // ── IKON (SVG currentColor, tanpa emoji/glyph) ────────────────────────────
@@ -321,6 +358,7 @@ function renderHrLayout(container) {
  */
 async function loadHrData() {
   const c = hrCaps();
+  _hrAccountUsers = null; // akun login baru ikut muncul setelah Refresh
   const jobs = {
     employees: hrApi('GET', '/hr/employees'),
     leaves: hrApi('GET', '/hr/leaves'),
@@ -1395,7 +1433,9 @@ function showFinalizeResult(res) {
 /** Pilihan akun kas/bank dari modul Keuangan (ACCOUNTS global) */
 async function hrCashAccountOptions() {
   const has = () => typeof ACCOUNTS !== 'undefined' && Array.isArray(ACCOUNTS) && ACCOUNTS.length > 0;
-  if (!has() && typeof loadAkun === 'function') await loadAkun();
+  // Selalu dimuat ulang: saldo yang ditampilkan harus saldo sekarang, bukan sebelum
+  // pembayaran / pencairan terakhir di sesi ini.
+  if (typeof loadAkun === 'function') await loadAkun();
   const accounts = has() ? ACCOUNTS : [];
   return accounts.map(a => ({
     val: a.id,
@@ -1792,7 +1832,7 @@ function renderLoansTable(list) {
                 <td class="tdn">
                   <div class="u-fw700 u-t13">${esc(hrRequestName(l))}</div>
                   ${l.notes ? `<div class="hr-cell-sub">${esc(l.notes)}</div>` : ''}
-                  <div class="hr-cell-sub">Dicairkan ${esc(hrDate(l.created_at))}</div>
+                  <div class="hr-cell-sub">Dicairkan ${esc(hrLoanDate(l))}</div>
                 </td>
                 <td class="tdr u-fw600">${idr(total)}</td>
                 <td class="tdr">${idr(l.monthly_deduction)}${weeklyNote(l)}</td>
@@ -1812,7 +1852,7 @@ function renderLoansTable(list) {
           return `
           <div class="mcard ${hrToneFor(l.status)}">
             <div class="mcard-row1">
-              <div class="mcard-cust">${esc(hrRequestName(l))}<span class="mcard-ono">Dicairkan ${esc(hrDate(l.created_at))}</span></div>
+              <div class="mcard-cust">${esc(hrRequestName(l))}<span class="mcard-ono">Dicairkan ${esc(hrLoanDate(l))}</span></div>
               ${hrStatusBadge(l.status)}
             </div>
             <div class="mcard-kv"><span class="k">Total</span><span class="v num">${idr(total)}</span></div>
@@ -1897,16 +1937,16 @@ async function openEmployeeModal(empId = null) {
   if (_hrAccountUsers === null) {
     try {
       const res = await hrApi('GET', '/hr/employees/accounts');
-      _hrAccountUsers = Array.isArray(res) ? res : [];
+      _hrAccountUsers = Array.isArray(res) ? res : null;
     } catch {
-      _hrAccountUsers = [];
+      _hrAccountUsers = null; // gagal = coba lagi saat form dibuka berikutnya, bukan "tidak ada akun"
     }
   }
 
   // Satu akun hanya boleh punya satu profil — akun yang sudah terpakai disaring.
   // Akun milik sendiri juga tidak ditawarkan (Worker menolak menautkannya).
   const terpakai = new Set(_hrEmployees.map(e => e.user_id).filter(Boolean));
-  const pilihan = _hrAccountUsers.filter(u => (!terpakai.has(u.id) || u.id === emp?.user_id) && (c.admin || u.id !== hrMe()));
+  const pilihan = (_hrAccountUsers || []).filter(u => (!terpakai.has(u.id) || u.id === emp?.user_id) && (c.admin || u.id !== hrMe()));
   const userOptionsList = [
     { val: '', label: '— Tanpa Akun User (Hanya Profil Karyawan) —' },
     ...pilihan.map(u => ({ val: u.id, label: `${u.nama || 'Tanpa nama'} (${u.role || '-'})${u.active === false ? ' — nonaktif' : ''}` })),

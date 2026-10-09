@@ -90,7 +90,11 @@ function fixtures() {
     { id: id(301), user_id: 'u-admin', nama: 'Admin Uji', nik: '3577010101900001', jabatan: 'Owner', status_karyawan: 'permanent', pay_cycle: 'monthly', basic_salary: 6500000, join_date: '2024-01-02', exit_date: null, contract_end_date: null },
     { id: id(302), user_id: 'u-staf', nama: 'Dewi Produksi', nik: '3577010101950002', jabatan: 'Operator CNC', status_karyawan: 'contract', pay_cycle: 'weekly', basic_salary: 3200000, join_date: '2025-03-01', exit_date: null, contract_end_date: '2026-10-30' },
   ];
-  return { customers, orders: orders.map(enrich), items, payments, employees };
+  // Kasbon: diinput 5 Okt 01:30 WIB (= 4 Okt UTC), tanggal jurnal pencairan 3 Okt.
+  const loans = [
+    { id: id(311), employee_id: id(302), user_id: 'u-staf', total_amount: 1000000, remaining_amount: 750000, monthly_deduction: 250000, status: 'active', notes: 'Kasbon motor', created_at: '2026-10-04T18:30:00Z', journal_entries: { tanggal: '2026-10-03' }, employee_profiles: { id: id(302), nama: 'Dewi Produksi', nik: '3577010101950002', user_id: 'u-staf' } },
+  ];
+  return { customers, orders: orders.map(enrich), items, payments, employees, loans };
 }
 
 const STATUS_TAB = {
@@ -180,6 +184,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
     }
     // ── HR ──
     if (p === '/hr/employees') return json(user.permissions.includes('all') || user.permissions.includes('hr:view') ? db.employees : db.employees.filter(e => e.user_id === user.userId));
+    if (p === '/hr/loans' && m === 'GET') return json(user.permissions.includes('all') || user.permissions.includes('hr:loan_manage') ? db.loans : db.loans.filter(l => l.user_id === user.userId));
     if (p.startsWith('/hr/')) return json([]);
     // ── keuangan & produk (fixture sintetis) ──
     if (p === '/finance/cashflow' && q.get('granularity') === 'day' && FINANCE['/finance/cashflow?granularity=day']) return json(FINANCE['/finance/cashflow?granularity=day']);

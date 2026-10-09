@@ -99,6 +99,35 @@ for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
   await ctx.close();
 }
 
+// 6a. HR: date picker tidak membawa tanggal modal sebelumnya; tanggal kasbon = tanggal jurnal
+{
+  const { ctx, page } = await open({ user: USERS.staf, label: 'hr-datepicker' });
+  await go(page, 'hr', 1500);
+  await page.evaluate(() => openAddLeaveModal()); await page.waitForTimeout(400);
+  await page.evaluate(() => dpSetVal('hr-leave-start', '2026-10-12'));
+  const picked = await page.evaluate(() => document.getElementById('hr-leave-start-label').textContent.trim());
+  await page.evaluate(() => cModal('m-hr-leave')); await page.waitForTimeout(300);
+  await page.evaluate(() => openAddLeaveModal()); await page.waitForTimeout(400);
+  const again = await page.evaluate(() => ({ label: document.getElementById('hr-leave-start-label').textContent.trim(), value: document.getElementById('hr-leave-start').value }));
+  check('date picker: modal baru tidak menampilkan tanggal modal sebelumnya', /12/.test(picked) && again.value === '' && again.label === 'Pilih tanggal mulai', `${picked} → ${JSON.stringify(again)}`);
+  await page.evaluate(() => cModal('m-hr-leave'));
+  await page.evaluate(() => switchHrTab('loans')); await page.waitForTimeout(500);
+  check('kasbon: "Dicairkan" = tanggal jurnal (3 Okt), bukan tanggal input UTC', (await text(page, '#hr-body')).includes('Dicairkan 3 Okt 2026'), await text(page, '#hr-body'));
+  await ctx.close();
+}
+
+// 6b. Absensi: izin absensi:import (CS) = tombol Import XLS saja, tanpa tab pengelolaan
+{
+  const importer = { userId: 'u-cs', email: 'cs@lacos.test', nama: 'Citra CS', role: 'Customer Service', roleCategory: 'cs', permissions: ['dashboard', 'penjualan', 'absensi:import'] };
+  const { ctx, page, log } = await open({ user: importer, label: 'absensi-import' });
+  await go(page, 'absensi', 1200);
+  check('absensi:import: halaman Absensi terbuka', await page.locator('#page-absensi').isVisible());
+  check('absensi:import: tombol Import XLS tampil, tab pengelolaan tersembunyi',
+    await page.locator('#page-absensi [data-att-import]').isVisible() && (await page.locator('#att-tabs .ord-tab:visible').count()) === 0);
+  check('absensi:import: pesan khusus impor, tanpa request /attendance/me', (await text(page, '#att-body')).includes('mengimpor file XLS') && !log.some(l => l.includes('/attendance/me')));
+  await ctx.close();
+}
+
 // 6. Gerbang izin HR
 for (const [who, expect] of [['admin', ['Karyawan', 'Payroll & Gaji']], ['staf', ['Profil Saya', 'Slip Gaji Saya']], ['gaji', ['Profil Saya', 'Payroll & Gaji']]]) {
   const { ctx, page } = await open({ user: USERS[who], label: `hr-${who}` });
