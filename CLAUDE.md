@@ -212,7 +212,13 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
   (`ZKT-LOCAL-01` ada di repo) dan namespace impor XLS — jadi siapa pun bisa mengirim tap
   palsu yang masuk payroll. `source`: `adms` (daftar sendiri → pending → disetujui),
   `agent` (jalur bersecret), `xls` (impor). NULL ditolak; menyetujui perangkat NULL di tab
-  Device menjadikannya `adms`.
+  Device menjadikannya `adms` — kecuali ID impor (`zkteco-xls-import`/`xls-import`), yang selalu
+  `xls` dan ditolak `/iclock` tanpa didaftarkan. Agent yang memakai SN berstatus pendaftaran ADMS
+  `pending` (belum pernah disetujui) mengambil alih sumbernya jadi `agent`.
+- **Jangan mem-probe `/iclock` di produksi** untuk verifikasi: endpoint itu MENULIS — SN baru
+  terdaftar `pending`, SN yang ada di-*touch* (`ip`, `last_seen_at` tertimpa IP pemanggil).
+  Pernah terjadi 2026-10-09 (IP agent kantor tertimpa, baris pending ID impor terbentuk).
+  Verifikasi lewat tes handler + SQL baca saja.
 - **Dilacak mulai tap pertama.** Hari sebelum tap mesin pertama karyawan (RPC
   `hr_attendance_first_tap`, `attendance-policy.js` `trackedSince`) = `untracked`, bukan
   mangkir. Dulu cukup "punya mapping PIN", sehingga hari sebelum mesin dipakai memotong
