@@ -2501,6 +2501,9 @@
       justify-content: flex-end;
       gap: var(--space-7);
     }
+    /* Pratinjau PDF: sampai 6 tombol (gambar, Dot Matrix, cetak, unduh) — di HP
+       dibungkus ke baris berikutnya, bukan terpotong di luar layar. */
+    .pdf-prev-ft { flex-wrap: wrap; }
 
     .rp-wrap { position: relative; display: flex; align-items: center; }
     .rp-wrap .rp-prefix { position: absolute; left: 10px; font-size: var(--fs-13); color: var(--text3); pointer-events: none; z-index: 1; }

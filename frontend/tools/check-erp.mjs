@@ -6,7 +6,8 @@
 // Memeriksa: login, 18 halaman di 390 & 1440 px dua tema (tanpa error, tanpa
 // scroll samping), order + penjaga nomor WA saat konfirmasi, laporan keuangan
 // (P&L, P&L per order, arus kas, neraca), katalog produk, gerbang izin HR, dan bell
-// notifikasi (desainer: klik membuka order, tandai semua, logout membersihkan).
+// notifikasi (desainer: klik membuka order, tandai semua, logout membersihkan), dan
+// nota retail sebagai PNG (unduh/salin di laptop, lembar bagikan di HP).
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -240,6 +241,70 @@ for (const [who, expect] of [['admin', ['Karyawan', 'Payroll & Gaji']], ['staf',
   if (adaQ) { await qbtn.dblclick(); await page.waitForTimeout(1500); }
   const putQ = log.filter(l => l === `PUT /orders/${qOid}`).length;
   check('status kartu Timeline: klik ganda = 1 PUT', adaQ === 1 && putQ === 1, `tombol=${adaQ} PUT=${putQ}`);
+  await ctx.close();
+}
+
+// 9. Nota retail → PNG untuk pelanggan. Gambarnya = halaman PDF pratinjau yang sama
+//    (faktur A4), dibuat pdf.js. Cetak fisik saat pengambilan tetap Dot Matrix.
+const pngSize = buf => ({ png: buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) });
+const bukaNota = async page => {
+  await go(page, 'penjualan', 1200);
+  await page.evaluate(i => openOrd(i), id(902)); await page.waitForTimeout(800);
+  await page.evaluate(() => printNota());
+  await page.waitForSelector('#mo-pdf-preview.on', { timeout: 15000 });
+};
+{
+  const { ctx, page } = await open({ label: 'nota-png' });
+  await bukaNota(page);
+  const ft = await text(page, '#mo-pdf-preview .mft');
+  check('nota: pratinjau punya Unduh gambar + Salin gambar (laptop) dan Cetak Dot Matrix', ft.includes('Unduh gambar') && ft.includes('Salin gambar') && ft.includes('Cetak Dot Matrix'), ft);
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pdf-img-send')]);
+  const buf = fs.readFileSync(await dl.path());
+  const sz = pngSize(buf);
+  check('nota: Unduh gambar → Nota-LCS-2609-0031.png', dl.suggestedFilename() === 'Nota-LCS-2609-0031.png', dl.suggestedFilename());
+  // Lebar = A4 pada skala 2 (±1191 px); kertas kosong di bawah isi dipangkas (A4 penuh = 1684 px)
+  check('nota: berkas PNG sah, lebar A4, kertas kosong di bawah dipangkas', sz.png && Math.abs(sz.w - 1191) <= 2 && sz.h > 700 && sz.h < 1000, JSON.stringify(sz));
+  if (OUT) fs.writeFileSync(path.join(OUT, 'nota.png'), buf);
+  check('nota: toast petunjuk lampirkan di WhatsApp', (await text(page, '#toast')).includes('Gambar diunduh'));
+  // Salin: clipboard di-stub supaya isinya bisa diperiksa
+  await page.evaluate(() => { navigator.clipboard.write = async items => { const b = await items[0].getType('image/png'); window.__clip = { types: items[0].types, size: b.size }; }; });
+  await page.click('#pdf-img-copy'); await page.waitForTimeout(800);
+  const clip = await page.evaluate(() => window.__clip || null);
+  check('nota: Salin gambar → clipboard image/png berisi gambar yang sama', clip?.types?.join() === 'image/png' && clip.size === buf.length, JSON.stringify(clip));
+  check('nota: toast petunjuk tempel Ctrl+V', (await text(page, '#toast')).includes('Gambar disalin'));
+  await shot(page, 'nota-pratinjau-1440.png');
+  await page.evaluate(() => closePdfPreview()); await page.waitForTimeout(300);
+  check('nota: tutup pratinjau melepas gambar', await page.evaluate(() => _pdfPreviewImage === null));
+  // Dokumen lain (tanpa opsi image) tidak mendapat tombol gambar
+  await page.evaluate(() => showPdfPreviewModal('about:blank', 'x.pdf')); await page.waitForTimeout(300);
+  check('pratinjau tanpa opsi gambar: tanpa tombol gambar', (await page.locator('#pdf-img-send, #pdf-img-copy').count()) === 0);
+  await ctx.close();
+}
+// HP: lembar bagikan sistem (di-stub). Gambar disiapkan di latar begitu pratinjau terbuka;
+// share() yang ditolak Safari karena jeda → petunjuk ketuk lagi, ketukan kedua terkirim.
+{
+  const init = () => {
+    window.__shared = []; window.__tolak = 1;
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: d => Array.isArray(d?.files) });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async d => {
+      if (window.__tolak-- > 0) throw new DOMException('Butuh ketukan', 'NotAllowedError');
+      window.__shared.push({ n: d.files.length, name: d.files[0].name, type: d.files[0].type, size: d.files[0].size, text: d.text });
+    } });
+  };
+  const { ctx, page } = await open({ width: 390, label: 'nota-png-hp', init });
+  await bukaNota(page);
+  check('nota HP: tombol "Kirim gambar"', (await text(page, '#pdf-img-send')).includes('Kirim gambar'));
+  await page.waitForFunction(() => _pdfPreviewImage?.blob, null, { timeout: 30000 });
+  check('nota HP: gambar sudah disiapkan sebelum diketuk', await page.evaluate(() => _pdfPreviewImage.blob.type === 'image/png' && _pdfPreviewImage.blob.size > 10000));
+  await page.click('#pdf-img-send'); await page.waitForTimeout(300);
+  check('nota HP: share() ditolak → petunjuk ketuk sekali lagi, tanpa error', (await text(page, '#toast')).includes('ketuk "Kirim gambar" sekali lagi') && (await page.locator('#toast .toast-item.error').count()) === 0);
+  await page.click('#pdf-img-send'); await page.waitForTimeout(300);
+  const shared = await page.evaluate(() => window.__shared);
+  check('nota HP: ketukan kedua → 1 berkas PNG Nota-LCS-2609-0031.png + teks', shared.length === 1 && shared[0].n === 1 && shared[0].type === 'image/png' && shared[0].name === 'Nota-LCS-2609-0031.png' && shared[0].text.includes('LCS-2609-0031'), JSON.stringify(shared));
+  const lebar = await page.locator('#mo-pdf-preview .mft').evaluate(el => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+  check('nota HP 390: semua tombol pratinjau muat (tanpa terpotong)', lebar.sw <= lebar.cw, JSON.stringify(lebar));
+  check('nota HP 390: tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'nota-pratinjau-390.png');
   await ctx.close();
 }
 
