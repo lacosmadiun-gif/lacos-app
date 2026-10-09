@@ -134,6 +134,26 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
 | `POST /subscriptions/:id/pay` | bayar tagihan (`charge_id`) atau catat pembayaran di luar jadwal |
 | `POST /subscription-charges/:id/skip` · `/reset` | lewati / batalkan bayar-lewati |
 
+### Notifikasi (bell) — siapa melihat apa (2026-10-08)
+
+`worker/modules/notifications-handler.js` + `order-notifications.js`; UI di
+`frontend/modules/core/app-runtime.js` (bell) & `app-bootstrap.js` (push).
+
+- **`role_tag` = `roles.kind`** (`design`/`production`/`cs`), dicocokkan dengan JWT
+  `roleCategory` — **bukan** `role` (= `roles.nama`, bebas diubah admin). Sebelum
+  2026-10-08 filter memakai nama peran, sehingga bell Designer/Production/CS selalu kosong.
+  Penerima push order juga dicari lewat `roles(kind)`, bukan kolom teks `app_users.role`
+  (isinya campuran: `design`, `Production`, `Admin`).
+- **Terlihat:** `user_id = saya` ∨ broadcast (`user_id NULL`) dengan `role_tag` = kind saya.
+  Admin: semua broadcast + semua `type='order'` (keputusan user) + baris pribadinya.
+- **Dibaca:** baris milik saya → kolom `notifications.read` (CRM bergantung padanya);
+  baris lain → `notification_reads(notification_id, user_id)`. Flag `read` pada baris
+  broadcast **tidak dipakai lagi** — dulu bacaan Admin menghapus "belum dibaca" peran lain.
+- `POST /notifications/read-all` (satu request), `POST /notifications/:id/read` (404 kalau
+  tidak terlihat). Baris in-app ditulis sebelum push.
+- Izin push hanya diminta dari tombol di panel bell (tidak otomatis saat boot). Langganan
+  push dikirim ulang tiap boot (mengikat endpoint ke user yang login) dan dilepas saat logout.
+
 ### RLS & Permissions
 - Finance endpoints memerlukan auth (diperlindungi)
 - Trial balance, general ledger, reconciliation = sensitive data — hanya authenticated user

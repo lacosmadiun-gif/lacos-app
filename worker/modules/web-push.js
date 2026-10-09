@@ -149,17 +149,18 @@ export async function sendWebPush(subscription, payload, env) {
   }
 }
 
-// Kirim ke banyak subscriptions, auto-cleanup yang expired
+// Kirim ke banyak subscriptions, auto-cleanup yang expired.
+// Penghapusan di-await: kalau tidak, ia bisa terpotong begitu waitUntil pemanggil selesai.
 export async function sendPushToMany(subscriptions, payload, env, sbFetch) {
-  if (!subscriptions?.length) return;
+  if (!subscriptions?.length) return { sent: 0, expired: 0, failed: 0 };
   const results = await Promise.allSettled(
     subscriptions.map(sub => sendWebPush(sub, payload, env).then(r => ({ sub, r })))
   );
-  const expiredIds = results
-    .filter(r => r.status === 'fulfilled' && r.value?.r?.expired)
-    .map(r => r.value.sub.id)
-    .filter(Boolean);
-  for (const id of expiredIds) {
-    sbFetch(env, `/push_subscriptions?id=eq.${id}`, { method: 'DELETE' }).catch(() => {});
-  }
+  const done = results.filter(r => r.status === 'fulfilled').map(r => r.value);
+  const expiredIds = done.filter(v => v.r?.expired).map(v => v.sub.id).filter(Boolean);
+  const failed = done.filter(v => !v.r?.ok && !v.r?.expired);
+  // 401/403 = kunci VAPID tidak cocok, 413 = payload kebesaran, 429 = dibatasi layanan push.
+  if (failed.length) console.warn('[push] gagal kirim:', failed.map(v => v.r?.status || v.r?.error).join(', '));
+  await Promise.allSettled(expiredIds.map(id => sbFetch(env, `/push_subscriptions?id=eq.${id}`, { method: 'DELETE' })));
+  return { sent: done.filter(v => v.r?.ok).length, expired: expiredIds.length, failed: failed.length + results.length - done.length };
 }

@@ -287,6 +287,13 @@
           function setNotifications(items) {
             _notifications = Array.isArray(items) ? items : [];
             renderNotificationBadge();
+            // Panel yang sedang terbuka ikut diperbarui — dulu hanya badge, jadi notifikasi
+            // baru baru terlihat setelah panel ditutup lalu dibuka lagi.
+            if (isNotifPanelOpen()) renderNotificationList();
+          }
+          function isNotifPanelOpen() {
+            const dd = document.getElementById('tb-dd-notif');
+            return !!dd && dd.style.display !== 'none';
           }
           function getUnreadCount() {
             return _notifications.filter(n => !n.read).length;
@@ -302,7 +309,9 @@
             return String(str || '')
               .replace(/&/g, '&amp;')
               .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;');
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
           }
 
           // Kamus Sinonim & Singkatan Percetakan/Manufaktur (QoL Search Engine)
@@ -402,13 +411,45 @@
             if (diffH < 24) return `${diffH} jam lalu`;
             const diffDay = Math.floor(diffH / 24);
             if (diffDay < 7) return `${diffDay} hari lalu`;
-            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+            const opt = { day: 'numeric', month: 'short' };
+            if (d.getFullYear() !== now.getFullYear()) opt.year = 'numeric';
+            return d.toLocaleDateString('id-ID', opt);
           }
+          // Notifikasi CRM (follow-up, ringkasan pagi, lead web) ikut tampil di bell ERP
+          // untuk user yang sama; tujuannya halaman CRM, bukan Timeline ERP.
+          const CRM_URL = 'https://crm.lacosindonesia.com/';
           function getNotifLink(n) {
-            if (!n || !n.ref_id) return '#';
-            if (n.type === 'order') return `#timeline&id=${n.ref_id}`;
+            if (!n) return '#';
+            if (n.type === 'order' && n.ref_id) return `#timeline&id=${n.ref_id}`;
             if (n.type === 'subscription_due') return '#keuangan&tab=langganan';
-            return '#timeline';
+            if (n.type === 'crm_lead') return `${CRM_URL}#contacts?filter=new`;
+            if (n.type === 'crm_followup' || n.type === 'crm_digest') return `${CRM_URL}#tasks`;
+            return '#';
+          }
+          // Buka order dari notifikasi / push. Desainer & produksi tidak punya izin
+          // `penjualan`, jadi jalur utamanya Timeline (sama dengan klik kartu di board).
+          async function openOrderFromNotif(id) {
+            if (!/^[0-9a-f-]{36}$/i.test(String(id || ''))) return;
+            if (hasPermission('timeline') && typeof openOrdFromTimeline === 'function') {
+              if (document.querySelector('.page.on')?.id !== 'page-timeline') await go('timeline');
+              return openOrdFromTimeline(id);
+            }
+            if (hasPermission('penjualan') && typeof openOrd === 'function') {
+              if (document.querySelector('.page.on')?.id !== 'page-penjualan') await go('penjualan');
+              return openOrd(id);
+            }
+          }
+          window.openOrderFromNotif = openOrderFromNotif;
+          function openNotificationTarget(n) {
+            if (!n) return;
+            if (n.type === 'order') return openOrderFromNotif(n.ref_id);
+            if (n.type === 'subscription_due') {
+              if (!hasPermission('keuangan')) return;
+              window.__keuTabAwal = 'langganan';
+              return go('keuangan');
+            }
+            const href = getNotifLink(n);
+            if (href.startsWith('http')) window.open(href, '_blank', 'noopener');
           }
           // Ikon + warna badge per-intent, diturunkan dari judul (event order).
           // Fallback aman ke lonceng bila judul tak dikenali. Path = Lucide.
@@ -430,13 +471,41 @@
             if (n && n.type === 'subscription_due') return { icon: I.jadwal, color: 'var(--warning)' };
             return { icon: I.bell, color: 'var(--accent)' };
           }
+          // Diambil di latar (boot, realtime, polling) — kegagalan tidak boleh memunculkan toast.
+          let _notifSeq = 0;
           async function refreshNotifications() {
+            const seq = ++_notifSeq;
             try {
-              const rows = await api('GET', '/notifications');
+              const rows = await api('GET', '/notifications', null, { silent: true });
+              // Respons lama yang datang belakangan tidak menimpa yang baru; null = sesi habis.
+              if (seq !== _notifSeq || rows === null) return;
               setNotifications(Array.isArray(rows) ? rows : []);
             } catch {
               // silent
             }
+          }
+          let _notifTimer = null;
+          function startNotificationPolling() {
+            stopNotificationPolling();
+            // Notifikasi dari cron (tagihan langganan, CRM) tidak memicu realtime order.
+            _notifTimer = setInterval(() => {
+              if (document.visibilityState === 'visible') refreshNotifications();
+            }, 60000);
+          }
+          function stopNotificationPolling() {
+            clearInterval(_notifTimer);
+            _notifTimer = null;
+          }
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && _notifTimer) refreshNotifications();
+          });
+          function resetNotifications() {
+            stopNotificationPolling();
+            _notifSeq++;
+            _notifications = [];
+            renderNotificationBadge();
+            const list = document.getElementById('tb-notif-list');
+            if (list) list.innerHTML = '<div class="empty-sm">Tidak ada notifikasi baru</div>';
           }
           function renderNotificationList() {
             const list = document.getElementById('tb-notif-list');
@@ -451,7 +520,7 @@
                 const { icon, color } = getNotifIcon(n);
                 const unread = !n.read;
                 return `
-              <a class="tb-notif-item ${unread ? 'unread' : 'read'}" data-id="${n.id}" href="${getNotifLink(n)}" data-notif-link>
+              <a class="tb-notif-item ${unread ? 'unread' : 'read'}" data-id="${escapeHtml(n.id)}" href="${escapeHtml(getNotifLink(n))}" data-notif-link>
                 <div class="tb-notif-ic" style="--ic:${color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div>
                 <div class="tb-notif-content">
                   <div class="tb-notif-title">${escapeHtml(n.title || 'Notifikasi')}</div>
@@ -467,31 +536,22 @@
               el.addEventListener('click', (ev) => {
                 ev.preventDefault();
                 const id = el.dataset.id;
+                const n = _notifications.find(x => x.id === id);
                 if (id) markNotificationRead(id);
                 closeTbDropdowns();
-                const href = el.getAttribute('href') || '';
-                if (href && href !== '#') {
-                  const target = href.replace(/^#/, '');
-                  if (target.startsWith('timeline')) go('timeline');
-                  else {
-                    const [page, ...params] = target.split('&');
-                    const tab = params.find(x => x.startsWith('tab='));
-                    if (page === 'keuangan' && tab) window.__keuTabAwal = tab.slice(4);
-                    go(page);
-                  }
-                }
+                Promise.resolve(openNotificationTarget(n)).catch(() => {});
               });
             });
           }
           async function markNotificationRead(id) {
             if (!id) return;
             try {
-              await api('POST', `/notifications/${id}/read`);
+              await api('POST', `/notifications/${encodeURIComponent(id)}/read`, null, { silent: true });
               const idx = _notifications.findIndex(n => n.id === id);
               if (idx >= 0) {
                 _notifications[idx] = { ..._notifications[idx], read: true };
                 renderNotificationBadge();
-                const item = document.querySelector(`.tb-notif-item[data-id="${id}"]`);
+                const item = document.querySelector(`.tb-notif-item[data-id="${CSS.escape(id)}"]`);
                 if (item) {
                   item.classList.remove('unread');
                   item.classList.add('read');
@@ -544,8 +604,10 @@
 
           // ── API ──
           // Semua request pakai credentials: 'include' supaya cookie dikirim otomatis
-          async function api(method, path, body = null) {
-            setSaveDot('saving');
+          // opts.silent: request latar (notifikasi, push) — tanpa save-dot dan tanpa toast error.
+          async function api(method, path, body = null, apiOpts = {}) {
+            const silent = !!apiOpts.silent;
+            if (!silent) setSaveDot('saving');
             try {
               const opts = { method, credentials: 'include' };
               if (body) {
@@ -569,12 +631,16 @@
                 throw new Error(d.error || `Error ${res.status}`);
               }
               const data = await res.json();
-              setSaveDot('saved');
-              setTimeout(() => setSaveDot(''), 2000);
+              if (!silent) {
+                setSaveDot('saved');
+                setTimeout(() => setSaveDot(''), 2000);
+              }
               return data;
             } catch (e) {
-              setSaveDot('err');
-              toast(e.message, 'error');
+              if (!silent) {
+                setSaveDot('err');
+                toast(e.message, 'error');
+              }
               throw e;
             }
           }
@@ -979,7 +1045,7 @@
             if (ddNotif) ddNotif.style.display = 'none';
             if (userBtn) userBtn.classList.remove('open');
             if (mobileBtn) mobileBtn.classList.remove('open');
-            if (notifBtn) notifBtn.classList.remove('on');
+            if (notifBtn) { notifBtn.classList.remove('on'); notifBtn.setAttribute('aria-expanded', 'false'); }
           }
           function toggleTbUser() {
             const dd = document.getElementById('tb-dd-user');
@@ -1007,27 +1073,31 @@
             if (!isOpen && dd) {
               dd.style.display = '';
               btn.classList.add('on');
+              btn.setAttribute('aria-expanded', 'true');
               renderNotificationList();
+              renderPushPrompt();
               refreshNotifications().catch(() => {});
             }
           }
-          async function tbNotifClear() {
-            const badge = document.getElementById('tb-notif-badge');
-            if (badge) badge.style.display = 'none';
-            const list = document.getElementById('tb-notif-list');
-            if (list) list.querySelectorAll('.tb-notif-item.unread').forEach(it => {
-              it.classList.remove('unread');
-              it.classList.add('read');
-              const d = it.querySelector('.tb-notif-dot');
-              if (d) d.remove();
-            });
-            for (const n of _notifications.filter(n => !n.read)) {
-              try { await api('POST', `/notifications/${n.id}/read`); } catch { }
+          // Satu request untuk semua (dulu satu POST per notifikasi, berurutan).
+          async function tbNotifClear(btn) {
+            if (btn?.disabled) return;
+            if (btn) btn.disabled = true;
+            try {
+              const res = await api('POST', '/notifications/read-all');
+              if (res) setNotifications(_notifications.map(n => ({ ...n, read: true })));
+            } catch {
+              // toast sudah ditampilkan api()
+            } finally {
+              if (btn) btn.disabled = false;
             }
-            setNotifications((_notifications || []).map(n => ({ ...n, read: true })));
+            refreshNotifications();
           }
           async function doLogout() {
             clearTimeout(refreshTimer);
+            // Lepas push perangkat ini SEBELUM sesi dicabut (DELETE /push/subscribe butuh login),
+            // supaya user berikutnya di browser yang sama tidak menerima push user ini.
+            if (typeof unsubscribePushForLogout === 'function') await unsubscribePushForLogout().catch(() => {});
             try {
               await fetch(WORKER_URL + '/auth/logout', {
                 method: 'POST',
@@ -1247,6 +1317,11 @@
 
           function showLogin() {
             clearTimeout(refreshTimer);
+            resetNotifications();
+            closeTbDropdowns();
+            // Realtime order tetap jalan setelah logout → toast status order muncul di layar
+            // login dan tiap broadcast memicu request 401.
+            if (typeof destroyTimelineRealtime === 'function') destroyTimelineRealtime();
             clearBearerAuth();
             currentEmail = '';
             _userRole = 'cs';

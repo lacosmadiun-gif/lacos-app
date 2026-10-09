@@ -20,9 +20,9 @@
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./assets/app.css?v=20261008-tanpa-emoji">
-  <script src="./modules/order-workflow.js?v=20261008-tanpa-emoji"></script>
-  <script src="./modules/core/app-state.js?v=20261008-tanpa-emoji"></script>
+  <link rel="stylesheet" href="./assets/app.css?v=20261009-notif-bell">
+  <script src="./modules/order-workflow.js?v=20261009-notif-bell"></script>
+  <script src="./modules/core/app-state.js?v=20261009-notif-bell"></script>
 </head>
 
 <body>
@@ -341,18 +341,19 @@
         <div class="tb-right">
           <!-- Notifikasi -->
           <div style="position:relative">
-            <button class="tb-icon-btn" id="tb-notif-btn" onclick="toggleTbNotif()" title="Notifikasi">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+            <button class="tb-icon-btn" id="tb-notif-btn" onclick="toggleTbNotif()" title="Notifikasi" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false" aria-controls="tb-dd-notif">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
               <span class="tb-notif-badge" id="tb-notif-badge" style="display:none"></span>
             </button>
             <div class="tb-dropdown tb-dd-notif" id="tb-dd-notif" style="display:none">
               <div class="tb-notif-head">
                 <span class="tb-notif-title">Notifikasi</span>
-                <button class="tb-notif-clear" onclick="tbNotifClear()">Tandai dibaca</button>
+                <button class="tb-notif-clear" onclick="tbNotifClear(this)">Tandai dibaca</button>
               </div>
               <div id="tb-notif-list">
                 <div class="empty-sm">Tidak ada notifikasi baru</div>
               </div>
+              <div class="tb-notif-push" id="tb-notif-push" hidden></div>
             </div>
           </div>
           <!-- Avatar User Mobile (Header Kanan Atas HP) -->
@@ -4205,8 +4206,8 @@
           </div>
         </div>
 
-        <script src="./modules/module-manifest.js?v=20261008-tanpa-emoji"></script>
-        <script src="./modules/module-loader.js?v=20261008-tanpa-emoji"></script>
+        <script src="./modules/module-manifest.js?v=20261009-notif-bell"></script>
+        <script src="./modules/module-loader.js?v=20261009-notif-bell"></script>
 
 </body>
 

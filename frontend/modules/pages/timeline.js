@@ -87,6 +87,9 @@
                 });
             } catch (e) {
               console.warn('[realtime] init gagal:', e.message);
+            } finally {
+              // Tanpa ini, satu kegagalan (lib CDN tidak termuat) mengunci realtime selamanya di tab ini.
+              _tlRtInitializing = false;
             }
           }
 

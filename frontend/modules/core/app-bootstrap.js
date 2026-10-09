@@ -177,6 +177,7 @@
             buildPills();
             rDevPanel();
             refreshNotifications().catch(() => {});
+            startNotificationPolling();
             // Navigasi ke halaman pertama yang diizinkan
             const firstAllowed = PAGE_PERM_MAP.find(({ perm }) => hasPermission(perm));
             const _hashPage = location.hash.slice(1);
@@ -196,7 +197,8 @@
             const id = new URLSearchParams(location.search).get('order');
             if (!id) return;
             history.replaceState(history.state, '', location.pathname + location.hash);
-            if (!/^[0-9a-f-]{36}$/i.test(id) || !hasPermission('penjualan')) return;
+            if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+            if (!hasPermission('penjualan')) return openOrderFromNotif(id); // push desainer/produksi → Timeline
             if (document.querySelector('.page.on')?.id !== 'page-penjualan') await go('penjualan');
             if (typeof openOrd === 'function') await openOrd(id);
           }
@@ -213,33 +215,76 @@
           }
 
           // ── PUSH NOTIFICATION REGISTRATION ──
+          // Izin TIDAK diminta otomatis: browser menolak prompt yang bukan hasil klik
+          // (Firefox/Safari), dan prompt di tiap boot mengganggu. Tombol ada di panel bell.
+          function pushSupported() {
+            return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+          }
           async function initPushSubscription() {
-            if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+            if (!pushSupported()) return;
             try {
               await navigator.serviceWorker.register('/sw.js');
-              const reg = await navigator.serviceWorker.ready;
-              const existing = await reg.pushManager.getSubscription();
-              if (existing) return; // sudah terdaftar di browser ini
-
-              // Minta permission — hanya tampil jika belum ditolak
-              if (Notification.permission === 'denied') return;
-              const perm = await Notification.requestPermission();
-              if (perm !== 'granted') return;
-
-              const { public_key } = await api('GET', '/push/vapid-public-key');
-              if (!public_key) return;
-
-              const sub = await reg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: _vapidB64ToUint8(public_key),
-              });
-              const keys = { p256dh: _arrayToB64url(sub.getKey('p256dh')), auth: _arrayToB64url(sub.getKey('auth')) };
-              await api('POST', '/push/subscribe', { endpoint: sub.endpoint, ...keys });
-              console.log('[push] subscribed');
+              if (Notification.permission === 'granted') await subscribePush();
             } catch (e) {
               console.warn('[push] subscription gagal:', e.message);
             }
           }
+          // `ready` tidak pernah selesai kalau registrasi SW gagal — jangan biarkan tombol menggantung.
+          const _swReady = (ms = 10000) => Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise((_, rej) => setTimeout(() => rej(new Error('service worker tidak aktif')), ms)),
+          ]);
+          async function subscribePush() {
+            const reg = await _swReady();
+            let sub = await reg.pushManager.getSubscription();
+            if (!sub) {
+              const cfg = await api('GET', '/push/vapid-public-key', null, { silent: true }).catch(() => null);
+              if (!cfg?.public_key) return false;
+              sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: _vapidB64ToUint8(cfg.public_key),
+              });
+            }
+            // Selalu dikirim ulang, juga untuk langganan yang sudah ada: server meng-upsert per
+            // endpoint, jadi ini mengikat perangkat ke user yang SEDANG login (bukan user
+            // sebelumnya di browser yang sama) dan memulihkan baris yang dihapus server (410).
+            const keys = { p256dh: _arrayToB64url(sub.getKey('p256dh')), auth: _arrayToB64url(sub.getKey('auth')) };
+            await api('POST', '/push/subscribe', { endpoint: sub.endpoint, ...keys }, { silent: true });
+            return true;
+          }
+          async function unsubscribePushForLogout() {
+            if (!pushSupported()) return;
+            const reg = await navigator.serviceWorker.getRegistration();
+            const sub = reg ? await reg.pushManager.getSubscription() : null;
+            if (!sub) return;
+            await api('DELETE', '/push/subscribe', { endpoint: sub.endpoint }, { silent: true }).catch(() => {});
+            await sub.unsubscribe().catch(() => {});
+          }
+          function renderPushPrompt() {
+            const box = document.getElementById('tb-notif-push');
+            if (!box) return;
+            if (!pushSupported() || Notification.permission === 'granted') {
+              box.hidden = true;
+              return;
+            }
+            box.hidden = false;
+            box.innerHTML = Notification.permission === 'denied'
+              ? '<span class="tb-notif-push-note">Notifikasi diblokir di pengaturan browser.</span>'
+              : '<button type="button" class="tb-notif-push-btn" onclick="enablePushFromBell(this)">Aktifkan notifikasi di perangkat ini</button>';
+          }
+          async function enablePushFromBell(btn) {
+            if (btn) btn.disabled = true;
+            try {
+              const perm = await Notification.requestPermission();
+              if (perm === 'granted') {
+                const okSub = await subscribePush().catch(() => false);
+                toast(okSub ? 'Notifikasi aktif di perangkat ini' : 'Notifikasi belum bisa diaktifkan', okSub ? 'success' : 'error');
+              }
+            } finally {
+              renderPushPrompt();
+            }
+          }
+          window.enablePushFromBell = enablePushFromBell;
 
           function _vapidB64ToUint8(b64) {
             const s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
@@ -256,7 +301,7 @@
               if (ev.data?.type === 'PUSH_CLICK' && ev.data?.url) {
                 const params = new URLSearchParams(ev.data.url.split('?')[1] || '');
                 const orderId = params.get('order');
-                if (orderId) openOrd(orderId).catch(() => {});
+                if (orderId) Promise.resolve(openOrderFromNotif(orderId)).catch(() => {});
                 const keuTab = params.get('keuangan');
                 if (keuTab) openDeepLinkedKeuangan(keuTab).catch(() => {});
               }
@@ -392,6 +437,11 @@
 
             // ESC → tutup modal yang sedang terbuka
             if (e.key === 'Escape') {
+              if (isNotifPanelOpen()) {
+                closeTbDropdowns();
+                document.getElementById('tb-notif-btn')?.focus();
+                return;
+              }
               const all = [...document.querySelectorAll('.overlay.on')];
               if (all.length) {
                 const top = all.reduce((a, b) =>

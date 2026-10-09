@@ -35,6 +35,8 @@ const ALLOWED_ERRORS = [
   /status of 401 .*\/auth\/(me|refresh)$/,
   // realtime timeline (supabase-js) sengaja diputus harness — produksi tidak disentuh
   /^WebSocket connection to 'wss:\/\/[a-z0-9]+\.supabase\.co\/realtime\//,
+  // skenario bell: /notifications sengaja dibuat gagal (harus tanpa toast)
+  /status of 500 .*\/notifications$/,
 ];
 const ALLOWED_HOSTS = /^(erp\.test|api\.lacosindonesia\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)$/;
 
@@ -105,6 +107,8 @@ export const USERS = {
   staf: { userId: 'u-staf', email: 'dewi@lacos.test', nama: 'Dewi Produksi', role: 'production', permissions: ['dashboard', 'timeline', 'self_service'] },
   // Bagian gaji: boleh lihat payroll, tidak boleh kelola data karyawan
   gaji: { userId: 'u-gaji', email: 'gaji@lacos.test', nama: 'Rina Keuangan', role: 'cs', permissions: ['dashboard', 'keuangan', 'self_service', 'hr:payroll_view'] },
+  // Bentuk produksi: role = nama peran (bebas), roleCategory = kind; tanpa izin penjualan
+  desain: { userId: 'u-desain', email: 'desi@lacos.test', nama: 'Desi Desain', role: 'Designer', roleCategory: 'design', permissions: ['timeline:view', 'timeline:design_actions', 'timeline:upload_proof'] },
 };
 
 export const launch = () => chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -116,7 +120,8 @@ function serve(route) {
   return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': TYPES[path.extname(f)] || 'text/plain' } });
 }
 
-function mockApi(ctx, { user, loggedIn = true, log, bodies }) {
+// `notifs` = { rows, fail } milik skenario (bisa diubah di tengah uji); tanpa itu bell kosong.
+function mockApi(ctx, { user, loggedIn = true, log, bodies, notifs }) {
   const db = fixtures();
   let session = loggedIn;
   return ctx.route(`${API}/**`, async route => {
@@ -151,6 +156,19 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies }) {
       return json([]);
     }
     if (p === '/customers') return json(db.customers);
+    // ── notifikasi (bell) ──
+    if (p === '/notifications' && m === 'GET') return notifs?.fail ? json({ error: 'Gagal ambil notifikasi' }, 500) : json(notifs ? notifs.rows : []);
+    if (p === '/notifications/read-all' && m === 'POST') {
+      const n = (notifs?.rows || []).filter(r => !r.read).length;
+      (notifs?.rows || []).forEach(r => { r.read = true; });
+      return json({ ok: true, marked: n });
+    }
+    const nr = p.match(/^\/notifications\/([^/]+)\/read$/);
+    if (nr && m === 'POST') {
+      const row = (notifs?.rows || []).find(r => r.id === nr[1]);
+      if (row) row.read = true;
+      return row ? json({ id: row.id, read: true }) : json({ error: 'Notifikasi tidak ditemukan' }, 404);
+    }
     // ── HR ──
     if (p === '/hr/employees') return json(user.permissions.includes('all') || user.permissions.includes('hr:view') ? db.employees : db.employees.filter(e => e.user_id === user.userId));
     if (p.startsWith('/hr/')) return json([]);
@@ -167,7 +185,7 @@ function mockApi(ctx, { user, loggedIn = true, log, bodies }) {
 // Satu pintu untuk SEMUA context: file ERP dari disk, Supabase diblok, jam dikunci,
 // service worker diblok, error console & request keluar dicatat per skenario.
 // `errors` menampung error console & request keluar dari semua context.
-export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label } = {}) {
+export async function open(browser, errors, { width = 1440, theme = 'dark', user = USERS.admin, loggedIn = true, label, notifs, path: startPath = '/' } = {}) {
   label = label || `${width}/${theme}`;
   const ctx = await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'id-ID', timezoneId: 'Asia/Jakarta' });
   await ctx.route(`${ORIGIN}/**`, serve);
@@ -175,13 +193,13 @@ export async function open(browser, errors, { width = 1440, theme = 'dark', user
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await ctx.addInitScript(t => { try { localStorage.setItem('theme', t); } catch { } }, theme);
   const log = [], bodies = [];
-  await mockApi(ctx, { user, loggedIn, log, bodies });
+  await mockApi(ctx, { user, loggedIn, log, bodies, notifs });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(NOW);
   page.on('console', msg => { if (msg.type() !== 'error') return; const line = `${msg.text()} ${msg.location().url}`; if (!ALLOWED_ERRORS.some(re => re.test(line))) errors.push(`${label}: ${line.slice(0, 300)}`); });
   page.on('pageerror', e => errors.push(`${label}: ${e.message}`));
   page.on('request', r => { const u = r.url(); if (u.startsWith('data:') || u.startsWith('blob:')) return; const h = new URL(u).host; if (!ALLOWED_HOSTS.test(h) && !/supabase\.co$/.test(h)) errors.push(`${label}: request keluar ke ${u}`); });
-  await page.goto(`${ORIGIN}/`);
+  await page.goto(`${ORIGIN}${startPath}`);
   if (loggedIn) await page.waitForSelector('#app-loader.hide', { state: 'attached', timeout: 20000 });
   await page.waitForTimeout(600);
   return { ctx, page, log, bodies };
