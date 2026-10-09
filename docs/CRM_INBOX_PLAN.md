@@ -3,8 +3,12 @@
 > Rencana yang disetujui pemilik pada 2026-10-08 (teks asli, ditujukan kepadanya). Satu PR per fase,
 > merge menunggu persetujuannya.
 >
-> **Status:** Fase 0 selesai (PR #29), Fase 1 selesai (PR #32). Fase 2 dikerjakan; migrasi
-> `20261009000018_crm_inbox_kolaborasi` sudah di produksi. Mention memakai `ref_id`
+> **Status:** Fase 0 selesai (PR #29), Fase 1 selesai (PR #32), Fase 2 selesai (PR #33). Fase 3
+> dikerjakan; migrasi `20261009001932_crm_inbox_cari` sudah di produksi. Penyimpangan Fase 3: detail
+> chat **tidak** diberi `around=<id>`. Lompat ke pesan lama memakai kursor `before` yang sudah ada,
+> diulang di browser sampai pesannya termuat (maks 10 halaman = 2.000 item); satu jalur halaman
+> saja, tanpa celah antara halaman "sekitar" dan halaman terbaru. `crm_search` menerima
+> `p_terms text[]` (token yang sudah dibersihkan Worker), bukan `p_q`. Mention memakai `ref_id`
 > `<id chat>@note:<id catatan>` (bukan id catatan saja) supaya rute notifikasi sama untuk semua tipe chat. Fase 1 sesuai teks, dengan tambahan: "Selesai" dan "Menunggu pelanggan" juga
 > menutup giliran (`handled_at`), supaya chat yang dibuka lagi oleh pesan baru tidak membawa giliran
 > lama yang sudah terlambat. Penyimpangan Fase 0 dari teks di bawah:

@@ -505,6 +505,14 @@ body.wa-fullscreen{overflow:hidden}
 .shortcut-list{display:grid;grid-template-columns:auto 1fr;gap:var(--space-8) var(--space-14);align-items:center;margin:0}
 .shortcut-list dd{margin:0;font-size:var(--fs-12-5);color:var(--text2)}
 .shortcut-list kbd{display:inline-block;min-width:28px;padding:2px 8px;border:1px solid var(--border2);border-bottom-width:2px;border-radius:6px;background:var(--card2);font-family:var(--mono);font-size:var(--fs-11-5);text-align:center;white-space:nowrap}
+/* Cari isi pesan: hasil di bawah daftar chat, sorotan pesan yang dituju */
+.wa-found{border-top:1px solid var(--border)}
+.wa-found-head{padding:var(--space-12) var(--space-14) var(--space-4);font-size:var(--fs-11-5);font-weight:700;color:var(--text3)}
+.wa-found-snippet{font-size:var(--fs-12-5);color:var(--text2);line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.wa-found-snippet mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);border-radius:3px;padding:0 1px}
+.wa-found-snippet .wa-pill{vertical-align:1px}
+.wa-msg.wa-hit .wa-bubble,.wa-note.wa-hit{animation:wa-hit 2.4s ease-out}
+@keyframes wa-hit{0%,55%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
 .wa-files{display:grid;gap:var(--space-4)}
 .wa-file{display:flex;align-items:center;gap:var(--space-8);padding:var(--space-6) var(--space-8);border-radius:var(--r-sm);text-decoration:none;color:var(--text);font-size:var(--fs-12-5)}
 .wa-file:hover{background:var(--card2)}
@@ -598,4 +606,5 @@ body.wa-fullscreen{overflow:hidden}
 
 @media(prefers-reduced-motion:reduce){
   .sidebar,body.nav-open .sidebar{transition:none}
+  .wa-msg.wa-hit .wa-bubble,.wa-note.wa-hit{animation:none;box-shadow:0 0 0 3px var(--accent)}
 }

@@ -129,6 +129,20 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
   selama WhatsApp belum terhubung), `/` cari, Esc tutup. Diabaikan saat mengetik atau dialog terbuka.
 - Deteksi "sedang dibuka orang lain" ditunda sampai ada ≥ 2 CS.
 
+### Cari isi pesan (`features.inbox_search`)
+
+- Kotak cari di daftar chat tetap mencocokkan nama/nomor seketika. Mulai 3 huruf, isi pesan dan
+  catatan internal ikut dicari (jeda 300 ms) lewat `GET /crm/search?q=` → RPC `crm_search`.
+  Hasilnya muncul sebagai bagian **"Di isi pesan"** di bawah baris chat, dari SEMUA chat (tidak ikut
+  chip filter), 30 terbaru.
+- Kata kunci dipecah jadi token huruf/angka (maks 6, huruf tunggal dibuang); tiap token = awalan
+  kata, semua wajib ada. Konfigurasi `simple` tanpa stemming karena chat campur bahasa dan singkatan.
+- Cuplikan dari `ts_headline` menandai kata yang cocok dengan karakter kontrol U+0002/U+0003, bukan
+  HTML. UI memecahnya jadi text node + `<mark>`, jadi isi pesan tidak pernah dirender sebagai markup.
+- Klik hasil = buka chat, lalu gulir dan sorot pesan/catatannya. Detail chat hanya membawa 200 item
+  terbaru; yang lebih lama dimuat lewat kursor `before` (sama dengan "Muat pesan lebih lama"),
+  paling banyak 10 halaman.
+
 ## Fitur yang bergantung pada ERP
 
 - **Penawaran** adalah draft order ERP (dibuat lewat handler order ERP) dan SPH-nya dibuat di ERP. CRM tidak menyimpan dokumen penawaran sendiri; tautan "Buka order & SPH di ERP" memakai `?order=<id>#penjualan`.
@@ -141,7 +155,7 @@ Yang tetap wajib dicek manusia setelah deploy: login di domain asli, push notifi
 
 ## Migrasi CRM
 
-`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, `20261008174245_crm_inbox_triase` (2026-10-08), dan `20261009000018_crm_inbox_kolaborasi` (2026-10-09) diterapkan ke produksi (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
+`20261008103950_crm_conversation_reads`, `20261008104009_crm_quick_replies`, `20261008104036_crm_opportunity_details`, `20261008174245_crm_inbox_triase` (2026-10-08), `20261009000018_crm_inbox_kolaborasi`, dan `20261009001932_crm_inbox_cari` (2026-10-09) diterapkan ke produksi (nama file = versi yang tercatat di `supabase_migrations`). Worker dan UI tetap mendeteksinya lewat `/crm/health` → `features`, sehingga database tanpa migrasi itu (misalnya lingkungan lokal) tetap berjalan tanpa fitur terkait.
 
 ## Rilis
 

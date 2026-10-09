@@ -253,3 +253,51 @@ test('Inbox collaboration: mentions default, set-based label RPC, idempotent re-
     await db.close();
   }
 });
+
+test('Inbox search: prefix AND match over messages + notes, marked snippets, special characters stay data',async()=>{
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+      CREATE TABLE auth.users(id uuid PRIMARY KEY);
+      CREATE TABLE public.customers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, telepon text, email text, created_at timestamptz DEFAULT now());
+      CREATE TABLE public.leads(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nama text NOT NULL, whatsapp text NOT NULL, brief text, status text DEFAULT 'new', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
+      CREATE TABLE public.orders(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nomor_order text UNIQUE NOT NULL, customer_id uuid, customer_nama text, status text, order_type text, catatan text);
+      CREATE TABLE public.app_users(id uuid PRIMARY KEY, role text, active boolean);
+      CREATE TABLE public.roles(nama text, kind text, permissions jsonb);
+    `);
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261007021037_crm_core.sql', import.meta.url), 'utf8'));
+    const search = await readFile(new URL('../../supabase/migrations/20261009001932_crm_inbox_cari.sql', import.meta.url), 'utf8');
+    await db.exec(search);
+    await db.exec(search);
+
+    const conv=(await db.query("INSERT INTO public.crm_conversations(phone_norm) VALUES ('6281800000001') RETURNING id")).rows[0].id;
+    await db.query(`INSERT INTO public.crm_messages(conversation_id,direction,body,status,created_at) VALUES
+      ($1,'inbound','Kak, harga neon box akrilik 2 sisi berapa?','received',now()-interval '2 hours'),
+      ($1,'inbound','Oke ditunggu ya','received',now()-interval '1 hour'),
+      ($1,'inbound','<img src=x onerror=alert(1)> akrilik','received',now()-interval '30 minutes')`,[conv]);
+    await db.query(`INSERT INTO public.crm_notes(conversation_id,body) VALUES ($1,'Customer minta Neon flex, cek stok akrilik bening')`,[conv]);
+    const run=async(terms,limit=30)=>(await db.query('SELECT public.crm_search($1::text[],$2) AS j',[terms,limit])).rows[0].j;
+
+    const hits=await run(['akri']);
+    assert.equal(hits.length,3,'prefix match across messages and notes');
+    assert.deepEqual(hits.map(h=>h.kind),['note','message','message'],'newest first');
+    assert.equal(hits[0].phone_norm,'6281800000001');
+    assert.ok(hits.every(h=>/\u0002akrilik\u0003/i.test(h.snippet)),'match marked with control characters, not HTML');
+    assert.ok(hits.some(h=>h.snippet.includes('onerror=alert(1)>')),'message text comes back as plain, unescaped data (rendered via textContent)');
+    assert.equal((await run(['neon','box'])).length,1,'all terms required');
+    assert.equal((await run(['NEON'])).length,2,'case-insensitive');
+    assert.equal((await run(['akrilik'],1)).length,1,'limit honoured');
+    assert.deepEqual(await run([]),[]);
+    assert.deepEqual((await db.query('SELECT public.crm_search(p_limit => 1) AS j')).rows[0].j,[],'feature probe: no terms → []');
+    assert.ok(Array.isArray(await run(["o'neil & | ! :* (x)"])),'operators inside a term never break the query');
+
+    await db.exec('SET enable_seqscan = off');
+    const plan=(await db.query(`EXPLAIN SELECT id FROM public.crm_messages WHERE to_tsvector('simple', coalesce(body,'')) @@ to_tsquery('simple','akri:*')`)).rows.map(r=>Object.values(r)[0]).join('\n');
+    assert.match(plan,/crm_messages_body_fts/,'GIN index usable');
+    const access=await db.query("SELECT has_function_privilege('anon','public.crm_search(text[],integer)','EXECUTE') AS f");
+    assert.equal(access.rows[0].f,false);
+  } finally {
+    await db.close();
+  }
+});

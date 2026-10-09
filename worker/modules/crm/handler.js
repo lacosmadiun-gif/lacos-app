@@ -109,17 +109,27 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
   // Which optional migrations are live. A probe is a 0-row read of a new object.
   const probe = async (env, path) => { try { await api(env, path); return true; } catch { return false; } };
   const features = async (env) => {
-    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table, inbox_collab] = await Promise.all([
+    const [inbox_reads, quick_replies, opportunity_details, triage_cols, triage_table, inbox_collab, inbox_search] = await Promise.all([
       probe(env,'/crm_conversation_reads?select=user_id&limit=1'),
       probe(env,'/crm_quick_replies?select=id&limit=1'),
       probe(env,'/crm_opportunities?select=expected_close_date,source,lost_reason&limit=1'),
       probe(env,'/crm_conversations?select=handled_at,waiting_customer_at,snoozed_until,snoozed_at,assigned_at&limit=1'),
       probe(env,'/crm_assignment?select=user_id&limit=1'),
       probe(env,'/crm_notes?select=mentions&limit=1'),
+      searchReady(env),
     ]);
-    return { inbox_reads, quick_replies, opportunity_details, inbox_triage:triage_cols && triage_table, inbox_collab };
+    return { inbox_reads, quick_replies, opportunity_details, inbox_triage:triage_cols && triage_table, inbox_collab, inbox_search };
   };
   const collabReady = (env) => probe(env,'/crm_notes?select=mentions&limit=1');
+  // Probe = GET RPC tanpa kata kunci (p_terms default '{}' → selalu [], fungsi STABLE).
+  // GET supaya pemeriksaan fitur tetap hanya-baca; pencarian sungguhan memakai POST.
+  const searchCall = (env, terms, limit) => api(env,'/rpc/crm_search',{ method:'POST', body:JSON.stringify({ p_terms:terms, p_limit:limit }) });
+  const searchReady = (env) => probe(env,'/rpc/crm_search?p_limit=1');
+  // Kata kunci → token huruf/angka saja (maks 6, masing-masing ≤ 40). Fungsi DB tetap
+  // mengutip tiap token, jadi ini lapis kedua, bukan satu-satunya penjaga sintaks tsquery.
+  // Huruf tunggal dibuang (sisa tag/tanda baca seperti "<b>" jadi awalan "b" yang cocok ke mana-mana).
+  const searchTerms = (q) => [...new Set((String(q || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [])
+    .filter(t => t.length > 1 || /\p{N}/u.test(t)).map(t => t.slice(0,40)))].slice(0,6);
   const canView = (perms) => Array.isArray(perms) && (perms.includes('all') || perms.includes('crm:view'));
   // Waktu tunda: masa depan, paling lama 30 hari. null = batal tunda.
   const snoozeValue = (v) => {
@@ -538,6 +548,15 @@ export function createCrmHandler({ sbFetch, ok, err, respond, provider = disconn
         await api(env, '/crm_marketing_consents?on_conflict=phone_norm', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=representation' }, body:JSON.stringify({ phone_norm:phone, status:'opted_out', source:'crm_customer_request', evidence:text(body?.reason,500), recorded_at:new Date().toISOString(), updated_at:new Date().toISOString() }) });
         await audit(env,user,'opt_out','consent',null,{ phone });
         return ok({ status:'opted_out' },origin);
+      }
+      if (path === '/crm/search' && method === 'GET') {
+        const terms = searchTerms(url.searchParams.get('q'));
+        if (terms.join('').length < 3) return ok({ available:true, terms, results:[] },origin);
+        try { return ok({ available:true, terms, results:await searchCall(env, terms, 30) },origin); }
+        catch (e) {
+          if (/crm_search/.test(String(e?.message)) && /schema cache|does not exist|Could not find/i.test(String(e?.message))) return ok({ available:false, terms, results:[] },origin);
+          throw e;
+        }
       }
       if (path === '/crm/conversations/bulk' && method === 'POST') {
         // Aksi massal berbasis himpunan: satu PATCH id=in.(…) atau satu RPC label, lalu
