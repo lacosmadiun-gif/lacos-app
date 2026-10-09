@@ -397,7 +397,7 @@ test('health reports which optional migrations are live',async()=>{
     ? {ok:true,data:[{id:USER_ID,active:true,role:'cs',roles:{kind:'cs',permissions:['crm:view']}}]}
     : path.startsWith('/crm_quick_replies') ? {ok:false,data:{message:"Could not find the table 'public.crm_quick_replies' in the schema cache"}} : {ok:true,data:[]};
   const result=await createCrmHandler({sbFetch,...helpers})(request('/crm/health'),{},'',user());
-  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true,inbox_collab:true});
+  assert.deepEqual(result.body.features,{inbox_reads:true,quick_replies:false,opportunity_details:true,inbox_triage:true,inbox_collab:true,inbox_search:true});
   assert.equal(result.body.channel,'disconnected');
 });
 
@@ -1166,4 +1166,46 @@ test('bulk: labels via one RPC; assign stamps assigned_at; validation and permis
   assert.equal((await viewer.handler(request('/crm/conversations/bulk','POST',{ids,action:'close'}),{},'',user())).status,403);
   const old=collabSetup({'/crm_assignment':fail('missing')});
   assert.equal((await old.handler(request('/crm/conversations/bulk','POST',{ids,action:'snooze',snoozed_until:new Date(Date.now()+36e5).toISOString()}),{},'',user(manager))).status,503);
+});
+
+// ── Fase 3: cari isi pesan ──────────────────────────────────────────────────
+test('search: query cleaned to word tokens, sent as one RPC, results passed through',async()=>{
+  const hit={kind:'message',id:'88888888-8888-4888-8888-888888888888',conversation_id:CONVERSATION_ID,phone_norm:'6281234567001',created_at:minsAgo(5),direction:'inbound',snippet:'harga \u0002neon\u0003 box'};
+  const rpc=[];
+  const {handler,writes}=setup((path,o={})=>{ if(path==='/rpc/crm_search'){ rpc.push(JSON.parse(o.body)); return [hit]; } return []; });
+  const r=await handler(request(`/crm/search?q=${encodeURIComponent('Neon <b>BOX!! akrilik\' OR 1=1 :* 2')}`),{},'',user());
+  assert.equal(r.status,200);
+  assert.deepEqual(r.body.terms,['neon','box','akrilik','or','1','2'],'letters/digits only, deduplicated; single letters dropped, digits kept');
+  assert.deepEqual(rpc,[{p_terms:['neon','box','akrilik','or','1','2'],p_limit:30}]);
+  assert.deepEqual(r.body.results,[hit]);
+  assert.equal(r.body.available,true);
+  assert.deepEqual(writes.map(w=>w.path),['/rpc/crm_search'],'search is the only POST');
+
+  const long=await handler(request(`/crm/search?q=${'x'.repeat(60)}+a1+b2+c3+d4+e5+f6+g7`),{},'',user());
+  assert.equal(long.body.terms.length,6,'at most 6 terms');
+  assert.equal(long.body.terms[0].length,40,'each term at most 40 characters');
+});
+
+test('search: under 3 letters skips the database; missing function reports unavailable',async()=>{
+  const {handler,writes}=setup(()=>[]);
+  for (const q of ['','ab','a b c','!!!','<b>']) {
+    const r=await handler(request(`/crm/search?q=${encodeURIComponent(q)}`),{},'',user());
+    assert.equal(r.status,200); assert.deepEqual(r.body.results,[]);
+  }
+  assert.equal(writes.length,0);
+
+  const old=setup(path=>path.startsWith('/rpc/crm_search')?fail('Could not find the function public.crm_search(p_limit, p_terms) in the schema cache'):[]);
+  const r=await old.handler(request('/crm/search?q=akrilik'),{},'',user());
+  assert.equal(r.status,200); assert.equal(r.body.available,false); assert.deepEqual(r.body.results,[]);
+  const health=await old.handler(request('/crm/health'),{},'',user());
+  assert.equal(health.body.features.inbox_search,false);
+
+  const broken=setup(path=>path.startsWith('/rpc/crm_search')?fail('canceling statement due to statement timeout'):[]);
+  assert.notEqual((await broken.handler(request('/crm/search?q=akrilik'),{},'',user())).status,200,'real errors are not hidden as "unavailable"');
+});
+
+test('search needs crm:view',async()=>{
+  const {handler,writes}=setup(()=>[], {permissions:['orders:view'],kind:'cs'});
+  assert.equal((await handler(request('/crm/search?q=akrilik'),{},'',user(['orders:view']))).status,403);
+  assert.equal(writes.length,0);
 });

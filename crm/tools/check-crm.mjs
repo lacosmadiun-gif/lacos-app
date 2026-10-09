@@ -132,7 +132,7 @@ function setPhone(customerId,phone) {
   const oldKey=c.contact_key; c.phone_norm=phone; c.contact_key=phone; c.customers[0].telepon=phone; if(valueOf[oldKey]) valueOf[phone]=valueOf[oldKey];
   return c;
 }
-export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null}) {
+export async function mockApi(page,{permissions,log,quick=quickReplies,features={inbox_reads:true,quick_replies:true,opportunity_details:true,quotes:true},bodies=[],role='cs',triage=null,search=null}) {
   await page.route(`${API}/**`, async route=>{
     const req=route.request(), u=new URL(req.url()), p=u.pathname, m=req.method();
     log.push(`${m} ${p}`);
@@ -153,6 +153,7 @@ export async function mockApi(page,{permissions,log,quick=quickReplies,features=
       if(p==='/notifications' && m==='GET') return json(triage.notifs);
       if(p==='/crm/reports') return json({...report,features,inbox:{...report.inbox,triage:triage.report}});
     }
+    if(p==='/crm/search') { const q=u.searchParams.get('q'); log.push(`SEARCH ${q}`); return json(search?search(q):{available:true,terms:[],results:[]}); }
     if(p==='/crm/catalog') return json(catalog);
     if(p.endsWith('/erp-order') && m==='GET') return p.includes(id(302))?json({order:{id:id(902),nomor_order:'INV-20261001-003',status:'negotiation',diskon:5,tax_ppn:false,total:10402500,paid:0},items:[{id:'i1',tipe:'produk',nama:'Huruf timbul akrilik',qty:12,satuan:'huruf',harga_satuan:850000},{id:'i2',tipe:'custom',nama:'Pemasangan',qty:1,satuan:'paket',harga_satuan:750000}],documents:[{doc_number:'SPH-INV-20261001-003-V1',version:1,created_at:new Date(Date.now()-16*864e5).toISOString()}]}):json({error:'Belum ada order ERP untuk peluang ini'},404);
     if(p.endsWith('/erp-order') && m==='POST') { await new Promise(r=>setTimeout(r,150)); return json({order_id:id(903),nomor_order:'INV-20261009-004',total:2612500},201); }
@@ -1320,6 +1321,92 @@ const COLLAB_FEATURES={...TRIAGE_FEATURES,inbox_collab:true};
   await page.click('#select-mode-btn'); await page.waitForTimeout(150);
   check('[collab off] bulk bar without Label', await page.locator('#bulk-bar button',{hasText:'Label'}).count()===0 && await page.locator('#bulk-bar button',{hasText:'Tugaskan'}).count()===1);
   await ctx.close();
+}
+// ── Inbox Fase 3: cari isi pesan ────────────────────────────────────────────
+const SEARCH_FEATURES={...COLLAB_FEATURES,inbox_search:true};
+// Cuplikan memuat markup sungguhan: harus tampil sebagai teks, tidak pernah jadi elemen.
+const XSS='<img src=x onerror="window.__xss=1">';
+const searchHits=()=>({available:true,terms:['akrilik'],results:[
+  {kind:'note',id:id(801),conversation_id:id(601),phone_norm:'6281234567002',created_at:ago(2.4),direction:null,snippet:'Customer sensitif harga, tawarkan opsi \u0002akrilik\u0003 3 mm.'},
+  {kind:'message',id:id(2704),conversation_id:id(602),phone_norm:'6281234567001',created_at:ago(128),direction:'inbound',snippet:`\u0002Pesan\u0003 ke-5 ${XSS} \u0002akrilik\u0003`},
+]});
+function longThread602() {
+  details[id(602)]={...details[id(602)],messages:Array.from({length:260},(_,i)=>msg(2000+i,i%3?'inbound':'outbound',`Pesan ke-${i+1}`,(260-i)*0.5)),notes:[]};
+}
+{
+  longThread602();
+  const fx=triageFixture(), log=[];
+  const {ctx,page}=await newContext({width:1280,label:'search-1280'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log,features:SEARCH_FEATURES,triage:fx,search:searchHits});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  const searches=()=>log.filter(l=>l.startsWith('SEARCH '));
+  check('[search] placeholder mentions message content', (await page.locator('#conversation-search').getAttribute('placeholder')).includes('isi pesan'));
+  await page.locator('#conversation-search').type('ak'); await page.waitForTimeout(450);
+  check('[search] under 3 letters: no content search', searches().length===0);
+  await page.locator('#conversation-search').type('rilik',{delay:30}); await page.waitForTimeout(500);
+  check('[search] debounced: one request for the whole word', JSON.stringify(searches())===JSON.stringify(['SEARCH akrilik']));
+  const found=page.locator('#conversation-list .wa-found');
+  check('[search] "Di isi pesan" lists both hits', (await found.locator('.wa-found-head').textContent())==='Di isi pesan · 2' && await found.locator('.wa-found-row').count()===2);
+  check('[search] no name match → only the content section, no empty state', await page.locator('#conversation-list > .wa-row').count()===0 && await page.locator('#conversation-list .empty-state').count()===0);
+  check('[search] matched words marked', JSON.stringify(await found.locator('mark').allTextContents())===JSON.stringify(['akrilik','Pesan','akrilik']));
+  check('[search] snippet markup stays text (no element, no script)', await page.locator('#conversation-list img').count()===0 && await page.evaluate(()=>window.__xss)===undefined && (await found.locator('.wa-found-row').nth(1).textContent()).includes('<img src=x'));
+  check('[search] note hit labelled', (await found.locator('.wa-found-row').nth(0).locator('.wa-pill').textContent())==='Catatan' && (await found.locator('.wa-found-row').nth(0).textContent()).includes('Budi Santoso'));
+  await shot(page,'search-results-1280-dark.png');
+
+  // Lompat ke pesan lama: halaman pertama hanya 200 terbaru, "Pesan ke-5" ada di halaman sebelumnya.
+  await found.locator('.wa-found-row').nth(1).click(); await page.waitForTimeout(900);
+  const target=page.locator(`[data-item-id="${id(2704)}"]`);
+  check('[search] jump loads the older page through the before cursor', log.some(l=>l.startsWith('DETAIL before')) && await target.count()===1);
+  const inView=await page.evaluate(sel=>{ const el=document.querySelector(sel), t=document.getElementById('wa-thread'); if(!el||!t) return false; const a=el.getBoundingClientRect(), b=t.getBoundingClientRect(); return a.top>=b.top && a.bottom<=b.bottom; },`[data-item-id="${id(2704)}"]`);
+  check('[search] jumped message scrolled into view and highlighted', inView && (await target.getAttribute('class')).includes('wa-hit') && (await target.textContent()).includes('Pesan ke-5'));
+  await shot(page,'search-jump-1280-dark.png');
+  check('[search] results stay after opening a chat', await found.locator('.wa-found-row').count()===2);
+  await found.locator('.wa-found-row').nth(0).click(); await page.waitForTimeout(700);
+  check('[search] note hit opens its chat and highlights the note', (await page.locator('.wa-chat-head').textContent()).includes('Budi Santoso') && (await page.locator(`[data-item-id="${id(801)}"]`).getAttribute('class')).includes('wa-hit'));
+
+  // Nama dan isi pesan sekaligus: baris chat dulu, hasil isi pesan di bawahnya.
+  await page.locator('#conversation-search').fill('senja'); await page.waitForTimeout(500);
+  const order=await page.evaluate(()=>[...document.getElementById('conversation-list').children].map(x=>x.classList.contains('wa-found')?'found':x.classList.contains('wa-row')?'row':'other'));
+  check('[search] name matches first, content section last', order[0]==='row' && order.at(-1)==='found' && searches().at(-1)==='SEARCH senja');
+  await page.locator('#conversation-search').fill(''); await page.waitForTimeout(400);
+  check('[search] clearing the box hides the content section', await page.locator('#conversation-list .wa-found').count()===0);
+  await ctx.close();
+}
+{
+  longThread602();
+  const fx=triageFixture(), log=[];
+  const {ctx,page}=await newContext({width:375,theme:'light',label:'search-375'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log,features:SEARCH_FEATURES,triage:fx,search:searchHits});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  await page.locator('#conversation-search').fill('akrilik'); await page.waitForTimeout(600);
+  await shot(page,'search-results-375-light.png',{fullPage:true});
+  const sw=await page.evaluate(()=>document.documentElement.scrollWidth);
+  check(`[search 375] results fit without sideways scroll (${sw})`, sw<=375 && await page.locator('.wa-found-row').count()===2);
+  await page.locator('.wa-found-row').nth(1).click(); await page.waitForTimeout(900);
+  const box=await page.locator(`[data-item-id="${id(2704)}"]`).boundingBox();
+  check('[search 375] chat opens full screen on the jumped message', box && box.y>=0 && box.y+box.height<=812 && await page.locator('body.wa-fullscreen').count()===1);
+  await shot(page,'search-jump-375-light.png');
+  await page.click('.wa-back'); await page.waitForTimeout(400);
+  check('[search 375] back returns to the results', await page.locator('.wa-found-row').count()===2 && (await page.locator('#conversation-search').inputValue())==='akrilik');
+  await ctx.close();
+}
+{
+  // Tanpa migrasi: tidak ada permintaan cari; Worker lama/fungsi hilang → available:false.
+  const fx=triageFixture(), log=[];
+  const {ctx,page}=await newContext({width:1280,label:'search-off'});
+  await mockApi(page,{permissions:['crm:view','crm:inbox_manage'],log,features:COLLAB_FEATURES,triage:fx,search:searchHits});
+  await page.goto(BASE); await page.waitForSelector('#app:not([hidden])'); await page.waitForTimeout(500);
+  await page.locator('#conversation-search').fill('akrilik'); await page.waitForTimeout(500);
+  check('[search off] no content search before the migration', !log.some(l=>l.startsWith('SEARCH')) && (await page.locator('#conversation-search').getAttribute('placeholder'))==='Cari nama atau nomor' && await page.locator('#conversation-list .empty-state').count()===1);
+  await ctx.close();
+  const log2=[];
+  const second=await newContext({width:1280,label:'search-unavailable'});
+  await mockApi(second.page,{permissions:['crm:view','crm:inbox_manage'],log:log2,features:SEARCH_FEATURES,triage:triageFixture(),search:()=>({available:false,terms:['akrilik'],results:[]})});
+  await second.page.goto(BASE); await second.page.waitForSelector('#app:not([hidden])'); await second.page.waitForTimeout(500);
+  await second.page.locator('#conversation-search').fill('akrilik'); await second.page.waitForTimeout(500);
+  await second.page.locator('#conversation-search').fill('neon box'); await second.page.waitForTimeout(500);
+  check('[search unavailable] stops asking and shows the plain empty state', log2.filter(l=>l.startsWith('SEARCH')).length===1 && await second.page.locator('#conversation-list .wa-found').count()===0 && await second.page.locator('#conversation-list .empty-state').count()===1);
+  await second.ctx.close();
 }
 await browser.close();
 console.log(checks.join('\n'));

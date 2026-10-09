@@ -255,6 +255,7 @@
   // dan libur sudah dihitung di sana), jadi di sini cukup dibandingkan dengan jam.
   const triageOn=()=>Boolean(state.health?.features?.inbox_triage);
   const collabOn=()=>Boolean(state.health?.features?.inbox_collab);
+  const searchOn=()=>Boolean(state.health?.features?.inbox_search);
   function triage(c,now=Date.now()) {
     const t=v=>v?Date.parse(v):NaN, lastIn=t(c.last_inbound_at);
     const snoozed=c.status==='open' && t(c.snoozed_until)>now && !(lastIn>t(c.snoozed_at));
@@ -303,11 +304,14 @@
   }
   state.inboxFilter='all'; state.inboxSort='recent'; state.chat=null; state.infoOpen=false; state.quickReplies={available:null,items:[]};
   state.selecting=false; state.selected=new Set(); state.visibleIds=[];
+  state.found={q:'',results:[],loading:false};
   let inboxPoll=null;
 
   async function loadInbox() {
     const [conversations,users,contacts,quick]=await Promise.all([api('/crm/conversations'),api(triageOn()?'/crm/users?scope=crm':'/crm/users'),api('/crm/contacts'),api('/crm/quick-replies').catch(()=>({available:false,items:[]})),loadOpenTasks()]);
-    state.conversations=conversations; state.users=users; state.contacts=contacts; state.quickReplies=quick; renderInbox(); startInboxPoll();
+    state.conversations=conversations; state.users=users; state.contacts=contacts; state.quickReplies=quick;
+    $('conversation-search').placeholder=searchOn()?'Cari nama, nomor, atau isi pesan':'Cari nama atau nomor';
+    renderInbox(); startInboxPoll();
     if(!state.chat) $('conversation-detail').replaceChildren(chatPlaceholder());
   }
   function renderInbox() {
@@ -319,9 +323,11 @@
     state.visibleIds=rows.map(c=>c.id);
     const known=new Set(state.conversations.map(c=>c.id)); [...state.selected].forEach(x=>{ if(!known.has(x)) state.selected.delete(x); });
     renderBulkBar();
+    const found=foundSection();
+    if(!rows.length && found) return list.replaceChildren(found);
     if(!rows.length) return state.inboxFilter==='needs' && state.conversations.length && !q
       ? empty(list,'Semua chat sudah dibalas','Chat yang menunggu balasan muncul di sini, paling lama menunggu di atas.')
-      : empty(list,state.conversations.length?'Tidak ada chat yang cocok':'Belum ada chat',state.conversations.length?'Coba kata kunci atau filter lain.':'Chat WhatsApp muncul di sini setelah kanal terhubung.');
+      : empty(list,state.conversations.length?'Tidak ada chat yang cocok':'Belum ada chat',state.conversations.length?(q && state.found.q?'Tidak ada di nama, nomor, maupun isi pesan.':'Coba kata kunci atau filter lain.'):'Chat WhatsApp muncul di sini setelah kanal terhubung.');
     list.replaceChildren(...rows.map(c=>{
       const name=contactName(c.phone_norm)||c.phone_norm, unread=Number(c.unread)||0;
       const picked=state.selecting && state.selected.has(c.id);
@@ -349,6 +355,76 @@
       } else row.addEventListener('click',()=>action(()=>openConversation(c.id)));
       return row;
     }));
+    if(found) list.append(found);
+  }
+  // ── Cari isi pesan (features.inbox_search) ──────────────────────────────────
+  // Kata kunci dibersihkan sama seperti Worker (token huruf/angka, huruf tunggal
+  // dibuang). Hasil mencakup SEMUA chat, tidak ikut chip filter: yang dicari
+  // biasanya obrolan lama yang sudah selesai.
+  const contentQuery=(q)=>[...new Set((String(q||'').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(t=>t.length>1||/\p{N}/u.test(t)))].slice(0,6).join(' ');
+  let foundTimer=null, foundSeq=0;
+  function searchContent() {
+    const key=searchOn()?contentQuery($('conversation-search').value):'';
+    if(key===state.found.q) return;
+    clearTimeout(foundTimer); const seq=++foundSeq;
+    const usable=key.replace(/ /g,'').length>=3;
+    state.found={q:usable?key:'',results:[],loading:usable};
+    if(!usable) return;
+    foundTimer=setTimeout(()=>api(`/crm/search?q=${encodeURIComponent(key)}`)
+      .then(r=>{ if(seq!==foundSeq) return; state.found={q:key,results:r.available===false?[]:(r.results||[]),loading:false};
+        if(r.available===false && state.health?.features) state.health.features.inbox_search=false; })
+      .catch(e=>{ if(seq===foundSeq){ state.found={q:key,results:[],loading:false}; notice(e.message,true); } })
+      .finally(()=>{ if(seq===foundSeq && state.page==='inbox') renderInbox(); }),300);
+  }
+  // Cuplikan dari ts_headline: kata yang cocok diapit U+0002/U+0003, bukan HTML.
+  // Dipecah jadi text node + <mark>, jadi isi pesan tidak pernah jadi markup.
+  function snippetNodes(text) {
+    const out=[]; let marked=false;
+    for(const part of String(text||'').split(/([\u0002\u0003])/)) {
+      if(part==='\u0002'){ marked=true; continue; }
+      if(part==='\u0003'){ marked=false; continue; }
+      if(part) out.push(marked?ce('mark','',part):document.createTextNode(part));
+    }
+    return out;
+  }
+  function foundSection() {
+    const f=state.found;
+    if(!searchOn() || state.selecting || !f.q || (!f.loading && !f.results.length)) return null;
+    const box=ce('section','wa-found'); box.setAttribute('aria-label','Hasil di isi pesan');
+    const n=f.results.length;
+    box.append(ce('h3','wa-found-head',f.loading?'Mencari di isi pesan…':`Di isi pesan · ${n>=30?'30 terbaru':n}`));
+    f.results.forEach(hit=>{
+      const name=contactName(hit.phone_norm)||hit.phone_norm;
+      const row=ce('button','wa-row wa-found-row'); row.type='button';
+      const main=ce('span','wa-row-main'), top=ce('span','wa-row-top'), snip=ce('span','wa-found-snippet');
+      top.append(ce('strong','wa-row-name',name),ce('time','wa-row-time',listTime(hit.created_at)));
+      if(hit.kind==='note') snip.append(ce('span','wa-pill','Catatan'),' ');
+      snip.append(...snippetNodes(hit.snippet));
+      main.append(top,snip); row.append(avatar(name,hit.phone_norm),main);
+      row.addEventListener('click',()=>action(()=>jumpTo(hit)));
+      box.append(row);
+    });
+    return box;
+  }
+  // Buka chat lalu gulir ke pesan/catatan yang dicari. Detail chat hanya membawa
+  // 200 item terbaru; yang lebih lama dimuat lewat kursor `before` yang sama
+  // dengan tombol "Muat pesan lebih lama", paling banyak 10 halaman.
+  async function jumpTo(hit) {
+    if(state.chat?.id!==hit.conversation_id) await openConversation(hit.conversation_id);
+    const chat=state.chat; if(!chat || chat.id!==hit.conversation_id) return;
+    const has=()=>(hit.kind==='note'?chat.notes:chat.msgs).has(hit.id);
+    let pages=0;
+    while(!has() && chat.cursor && pages<10) {
+      const data=await api(`/crm/conversations/${chat.id}?before=${encodeURIComponent(chat.cursor)}`);
+      if(state.chat!==chat) return;
+      absorb(chat,data); chat.hasMore=Boolean(data.has_more); chat.cursor=data.before||null; pages++;
+    }
+    const thread=$('wa-thread'); if(!thread) return;
+    if(pages) thread.replaceChildren(threadItems(threadView(chat)));
+    const el=[...thread.querySelectorAll('[data-item-id]')].find(x=>x.dataset.itemId===hit.id);
+    if(!el) return notice('Pesan ini terlalu jauh di riwayat. Pakai "Muat pesan lebih lama" untuk membukanya.');
+    el.scrollIntoView({block:'center'});
+    el.classList.add('wa-hit'); setTimeout(()=>el.classList.remove('wa-hit'),2400);
   }
   document.querySelectorAll('#conversation-filters .chip').forEach(chip=>chip.addEventListener('click',()=>{ state.inboxFilter=chip.dataset.filter; renderInbox(); }));
   $('conversation-sort').addEventListener('change',()=>{ state.inboxSort=$('conversation-sort').value; renderInbox(); });
@@ -438,7 +514,7 @@
   $('inbox-settings-btn').addEventListener('click',()=>action(inboxSettingsDialog));
   $('quick-replies-btn').replaceChildren(icon('bolt'));
   $('quick-replies-btn').addEventListener('click',()=>quickReplyManager());
-  $('conversation-search').addEventListener('input',renderInbox);
+  $('conversation-search').addEventListener('input',()=>{ searchContent(); renderInbox(); });
 
   const narrow=()=>window.matchMedia?.('(max-width:759.98px)').matches;
   function setChatOpen(open) {
@@ -531,12 +607,12 @@
       const day=dayKey(new Date(item.at));
       if(day!==lastDay){ frag.append(ce('div','wa-day',relativeDay(item.at))); lastDay=day; prev=null; }
       if(item.type==='note'){
-        const note=ce('div','wa-note'); note.append(ce('span','wa-note-head',`Catatan internal · ${item.n.author?.nama||'Tim'}`),noteBody(item.n),ce('time','',clock(item.at)));
+        const note=ce('div','wa-note'); note.dataset.itemId=item.n.id; note.append(ce('span','wa-note-head',`Catatan internal · ${item.n.author?.nama||'Tim'}`),noteBody(item.n),ce('time','',clock(item.at)));
         frag.append(note); prev=null; continue;
       }
       const m=item.m, out=m.direction==='outbound';
       const grouped=prev && prev.direction===m.direction; // prev resets on a new day or a note
-      const wrap=ce('div',`wa-msg ${out?'out':'in'}${grouped?'':' tail'}`);
+      const wrap=ce('div',`wa-msg ${out?'out':'in'}${grouped?'':' tail'}`); wrap.dataset.itemId=m.id;
       const bubble=ce('div','wa-bubble'); const body=ce('span','wa-text',m.body ?? (m.kind==='media'?'':'Pesan'));
       if(m.body==null && m.kind==='media') { const media=ce('span','wa-media'); media.append(icon('clip',14),ce('span','','Media')); body.append(media); }
       body.append(ce('span',`wa-spacer${out?' out':''}`));
