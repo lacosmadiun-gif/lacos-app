@@ -74,7 +74,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
   const ddMatch = path.match(/^\/data-dump(?:\/([^/]+))?$/);
   if (ddMatch) return handleDataDump(request, env, origin, ddMatch[1]);
 
-  if (path === '/settings') return handleSettings(request, env, origin);
+  if (path === '/settings') return handleSettings(request, env, origin, user);
 
   const tmplMatch = path.match(/^\/templates(?:\/([^/]+))?$/);
   if (tmplMatch) return handleTemplates(request, env, origin, tmplMatch[1]);

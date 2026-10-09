@@ -159,6 +159,22 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
 - Trial balance, general ledger, reconciliation = sensitive data — hanya authenticated user
 - No per-role restriction saat ini (semua auth user bisa akses); dapat ditambah later jika perlu
 
+**`PUT /settings` dijaga per kolom (2026-10-09)** — `worker/modules/settings-guard.js`.
+Sebelumnya cukup "sudah login": akun mana pun bisa mengubah margin harga, PPN, metode
+HPP, aturan absensi/payroll, atau `crm_policy`. Kini hanya kolom yang punya penulis di UI:
+
+| Kolom | Izin | Penulis |
+|---|---|---|
+| `margin`, `margin1–3`, `pembulatan` | `settings:manage` | Pengaturan ERP |
+| `neon_font_divisors` | `katalog` | Katalog Publik → Neon Fonts |
+| `hero_video_url`, `hero_video_mobile_url`, `hero_poster_url` | `marketing` | CMS |
+
+Kolom lain **ditolak 422, juga untuk admin** — ubah lewat endpointnya (`/finance/settings/ppn`,
+Metode HPP di Keuangan, `/hr/payroll/settings`, `/crm/settings`); endpoint itu memvalidasi
+dan mengunci (mis. saklar HPP periodik). Kolom yang nilainya sama dengan yang tersimpan
+dilewati, jadi klien yang mengirim balik objek GET utuh tetap jalan. Kolom baru yang
+ditulis lewat `PUT /settings` wajib didaftarkan di `SETTINGS_WRITABLE` beserta izinnya.
+
 **HR adalah pengecualian** — `hr-handler.js` dan `payroll-handler.js` menjaga izin
 per-rute lewat `hasPermission` yang dioper dari `index.js`. Data HR memuat gaji
 pokok, KTP, alamat, dan rekening bank; sebelumnya seluruh rute `/hr/*` hanya

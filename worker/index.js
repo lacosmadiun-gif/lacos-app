@@ -28,6 +28,7 @@ import { composeProtectedRoutes } from './modules/router-compose.js';
 import { getTrelloStatusConfig } from './modules/trello-workflow.js';
 import { createCrmHandler } from './modules/crm/handler.js';
 import { createCrmAi } from './modules/crm/ai.js';
+import { settingsPatch } from './modules/settings-guard.js';
 import { disconnectedCrmProvider } from './modules/crm/provider.js';
 import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
 import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
@@ -1222,7 +1223,7 @@ async function handleDataDump(request, env, origin, id) {
   return err('Method tidak diizinkan', 405, origin);
 }
 
-async function handleSettings(request, env, origin) {
+async function handleSettings(request, env, origin, user) {
   const method = request.method;
 
   if (method === 'GET') {
@@ -1231,14 +1232,18 @@ async function handleSettings(request, env, origin) {
     return ok(Array.isArray(data) ? data[0] : data, origin);
   }
   if (method === 'PUT') {
-    const body = await request.json();
-    // Kebijakan Inbox CRM hanya lewat PATCH /crm/settings (khusus admin). Halaman
-    // Pengaturan ERP mengirim balik objek settings utuh hasil GET; tanpa ini ia bisa
-    // menimpa perubahan kebijakan yang dibuat di CRM sejak halaman itu dibuka.
-    // CATATAN: PUT /settings sendiri belum memeriksa izin apa pun — temuan terpisah.
-    if (body && typeof body === 'object') delete body.crm_policy;
+    // Per kolom + izin halaman penulisnya (settings-guard.js). Kolom lain — PPN,
+    // metode HPP, payroll/absensi, crm_policy — hanya lewat endpoint masing-masing.
+    let body;
+    try { body = await request.json(); } catch { return err('Isi permintaan harus JSON', 400, origin); }
+    const { ok: got, data: rows } = await sbFetch(env, '/settings?id=eq.1');
+    if (!got) return err('Gagal ambil settings', 500, origin);
+    const current = Array.isArray(rows) ? rows[0] : rows;
+    const { patch, status, error } = settingsPatch(body, current, (perm) => hasPermission(user, perm));
+    if (error) return err(error, status, origin);
+    if (!Object.keys(patch).length) return ok(current, origin);
     const { ok: o, data } = await sbFetch(env, '/settings?id=eq.1', {
-      method: 'PATCH', body: JSON.stringify(body),
+      method: 'PATCH', body: JSON.stringify(patch),
     });
     if (!o) return err('Gagal simpan settings', 500, origin);
     return ok(Array.isArray(data) ? data[0] : data, origin);
@@ -3037,8 +3042,9 @@ ${portfolioUrls}
     // Portfolio, artikel, logo klien, dan generator AI artikel sebelumnya cukup
     // "sudah login" — akun operator mana pun bisa mengubah isi lacosindonesia.com.
     // Gerbangnya sama dengan CMS (cms.lacosindonesia.com) dan menu lama ERP.
-    // GET tetap login-only. /media/* dan /settings sengaja TIDAK digerbang:
-    // dipakai juga oleh Produk dan Pengaturan ERP.
+    // GET tetap login-only. /media/* dan /settings sengaja TIDAK digerbang di
+    // sini: dipakai juga oleh Produk dan Pengaturan ERP. PUT /settings dijaga per
+    // kolom di handleSettings (settings-guard.js).
     if (request.method !== 'GET' && request.method !== 'OPTIONS'
         && (/^\/(portfolio|articles|brand-logos)(\/|$)/.test(path) || path.startsWith('/ai/generate-'))) {
       const u = await requireAuth(request, env);

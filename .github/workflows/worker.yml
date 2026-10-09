@@ -90,6 +90,12 @@ jobs:
         working-directory: worker
         run: npm run test:notif
 
+      # PUT /settings: per kolom + izin halaman penulisnya; kolom ber-endpoint
+      # sendiri (PPN, metode HPP, payroll/absensi, crm_policy) ditolak di sini.
+      - name: Tes izin PUT /settings
+        working-directory: worker
+        run: npm run test:settings
+
       - name: Worker harus bisa di-bundle
         working-directory: worker
         run: npx wrangler@${{ env.WRANGLER_VERSION }} deploy --dry-run --outdir /tmp/worker-bundle

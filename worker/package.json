@@ -8,7 +8,8 @@
     "test:langganan": "node --test tests/subscriptions-handler.test.mjs tests/subscriptions-migration.test.mjs",
     "test:notif": "node --test tests/notifications.test.mjs tests/notifications-migration.test.mjs tests/riwayat-notif-kembar-migration.test.mjs",
     "predeploy": "node scripts/guard-deploy.js",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:settings": "node --test tests/settings-guard.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.128.0",
