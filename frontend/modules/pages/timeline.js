@@ -562,7 +562,7 @@
               ${showRevisionBrief ? `<div class="kcard-note kcard-revision-brief"><strong>Brief Revisi</strong>${mdLiteInline(revisionBrief)}</div>` : ''}
               ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
               <div class="kcard-footer" ondragstart="event.stopPropagation()">
-                ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}')">${esc(nxt.label)}</button>` : ''}
+                ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}',this)">${esc(nxt.label)}</button>` : ''}
                 ${flagHtml}
               </div>
               ${dlHtml}
@@ -899,7 +899,22 @@
             };
           }
 
-          async function tlQuickAction(orderId, nextStatus) {
+          // Order yang sedang diproses quick action-nya — tap ulang diabaikan (lihat advOrdStatus).
+          const _tlQuickBusy = new Set();
+          async function tlQuickAction(orderId, nextStatus, btn) {
+            if (_tlQuickBusy.has(orderId)) return;
+            _tlQuickBusy.add(orderId);
+            const label = btn?.textContent;
+            if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Memproses…'; }
+            try {
+              await _tlQuickAction(orderId, nextStatus);
+            } finally {
+              _tlQuickBusy.delete(orderId);
+              // Kartu biasanya sudah dirender ulang; kalau belum (gagal), pulihkan tombolnya.
+              if (btn?.isConnected && btn.disabled) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = label; }
+            }
+          }
+          async function _tlQuickAction(orderId, nextStatus) {
             // Untuk revisi request, gunakan reqRevisi dialog
             // Quick action dari timeline card
             _oj = setState('_oj', ORDERS.find(o => o.id === orderId) || TIMELINE_ORDERS.find(o => o.id === orderId));

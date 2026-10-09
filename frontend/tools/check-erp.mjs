@@ -177,6 +177,37 @@ for (const [who, expect] of [['admin', ['Karyawan', 'Payroll & Gaji']], ['staf',
   await ctx.close();
 }
 
+// 8. Tombol status dikunci selama request berjalan: klik ganda = satu PUT
+//    (Agu–Sep 2026: 2–3 PUT kembar → riwayat, notifikasi, mutasi stok dobel)
+{
+  const { ctx, page, log } = await open({ label: 'status-ganda' });
+  await go(page, 'penjualan', 1200);
+  await page.evaluate(i => openOrd(i), id(901)); await page.waitForTimeout(800);
+  const putCount = () => log.filter(l => l === `PUT /orders/${id(901)}`).length;
+  log.length = 0;
+  await page.locator('#mo-ord-act').dblclick(); await page.waitForTimeout(150);
+  const busy = await page.locator('#mo-ord-act').evaluate(b => ({ dis: b.disabled, txt: b.textContent.trim() }));
+  check('status modal: tombol terkunci "Memproses…" selama request', busy.dis && busy.txt === 'Memproses…', JSON.stringify(busy));
+  await page.locator('#mo-ord-act').click({ force: true }).catch(() => {}); await page.waitForTimeout(1500);
+  check('status modal: klik ganda/tiga kali = 1 PUT', putCount() === 1, `${putCount()} PUT`);
+  check('status modal: tombol pulih sesudah selesai', !(await page.locator('#mo-ord-act').isDisabled().catch(() => true)) || (await page.locator('#mo-ord-act').count()) === 0);
+  await page.evaluate(() => cModal('mo-ord')); await page.waitForTimeout(300);
+  // Tombol cepat di kartu Timeline
+  await go(page, 'timeline', 1200);
+  await page.evaluate(async () => { TIMELINE_ORDERS = setState('TIMELINE_ORDERS', (await api('GET', '/orders')).filter(o => !['done', 'cancelled'].includes(o.status))); rTimeline(); });
+  await page.waitForTimeout(400);
+  // Kartu mana pun yang langkah berikutnya tidak butuh foto produksi
+  const qOid = await page.evaluate(() => [...document.querySelectorAll('.kcard .kcard-qbtn')]
+    .find(b => !(b.getAttribute('onclick') || '').includes('production_done'))?.closest('.kcard')?.dataset.oid || null);
+  const qbtn = page.locator(`.kcard[data-oid="${qOid}"] .kcard-qbtn`);
+  const adaQ = qOid ? await qbtn.count() : 0;
+  log.length = 0;
+  if (adaQ) { await qbtn.dblclick(); await page.waitForTimeout(1500); }
+  const putQ = log.filter(l => l === `PUT /orders/${qOid}`).length;
+  check('status kartu Timeline: klik ganda = 1 PUT', adaQ === 1 && putQ === 1, `tombol=${adaQ} PUT=${putQ}`);
+  await ctx.close();
+}
+
 await browser.close();
 console.log(checks.join('\n'));
 console.log(errors.length ? `ERROR:\n${errors.join('\n')}` : 'tanpa error console, tanpa request keluar');

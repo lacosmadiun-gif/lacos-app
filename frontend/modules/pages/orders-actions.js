@@ -70,7 +70,27 @@
             }
             renderOrdModal();
           }
+          // Satu perubahan status per waktu. Tanpa kunci ini, tap ulang saat koneksi lambat
+          // mengirim 2–3 PUT yang tiba bersamaan (riwayat/notifikasi/mutasi stok dobel,
+          // Agu–Sep 2026). Worker kini juga menolak duplikatnya; ini mencegahnya dari awal.
+          let _ordStatusBusy = false;
           async function advOrdStatus(next) {
+            if (_ordStatusBusy) return;
+            _ordStatusBusy = true;
+            try {
+              await _advOrdStatus(next);
+            } finally {
+              _ordStatusBusy = false;
+            }
+          }
+          function _setOrdActBusy(next) {
+            document.querySelectorAll('#mo-ord-act, #mo-ord-act2').forEach((b) => {
+              b.disabled = true;
+              b.setAttribute('aria-busy', 'true');
+              if ((b.getAttribute('onclick') || '').includes(`advOrdStatus('${next}')`)) b.textContent = 'Memproses…';
+            });
+          }
+          async function _advOrdStatus(next) {
             const fromTimeline = _ordModalSource === 'timeline';
             // Validasi: wajib ada customer dan minimal 1 item sebelum bisa konfirmasi
             if (next === 'confirmed') {
@@ -119,6 +139,7 @@
               }
             }
 
+            _setOrdActBusy(next);
             try {
               const res = await api('PUT', `/orders/${_oj.id}`, { status: next });
               _ojTimeline = await api('GET', `/orders/${_oj.id}/timeline`) || [];
@@ -144,7 +165,10 @@
               renderOrdModal();
               if (document.querySelector('.page.on')?.id === 'page-penjualan') loadAndRenderOrders();
               toast('Status diupdate');
-            } catch { /* api() sudah tampilkan error spesifik */ }
+            } catch {
+              // api() sudah tampilkan error spesifik; kembalikan tombol yang tadi dikunci.
+              renderOrdModal();
+            }
           }
 
           // Hitung estimasi material yang akan menjadi stok negatif setelah produksi selesai.

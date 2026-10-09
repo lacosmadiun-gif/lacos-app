@@ -185,6 +185,15 @@ Valid transitions:
 
 **Why terminal:** Journals are created at 'done' status. Reversing requires complex GL reconciliation. Current design prevents that complexity by making done irreversible.
 
+**Perubahan status diklaim atomik (2026-10-09).** `PUT /orders/:id` dengan status baru
+lebih dulu menjalankan `PATCH … ?status=eq.<lama>`; hanya request yang berhasil mengklaim
+yang memotong stok, menulis riwayat, dan mengirim notifikasi. Request kembar dijawab
+`200 { …order, duplicate: true }` tanpa efek samping (409 kalau status sudah pindah ke
+tujuan lain); gagal sesudah klaim → status dikembalikan. Sebelumnya tap ganda di HP
+(tombol tidak terkunci) mengirim 2–3 PUT yang tiba bersamaan → riwayat, notifikasi, dan
+`stok_mutasi` dobel (INV-20260827-002, dibersihkan `20261009020000_hapus_mutasi_stok_dobel`).
+Tombol status di modal order & kartu Timeline kini juga terkunci selama request berjalan.
+
 **Nomor WhatsApp wajib saat konfirmasi (2026-10-09).** `draft/negotiation → confirmed`
 (dan `POST /orders` yang langsung melewati tahap penawaran) ditolak 422 tanpa nomor WA
 valid — Produksi maupun Direct. Nomor di `customers.telepon` pelanggan yang tertaut
