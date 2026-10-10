@@ -15,16 +15,46 @@
 - **Inventory reconciliation** — `/finance/inventory-reconciliation?as_of=YYYY-MM-DD` compare journal vs operational stock value
 
 ### Key Endpoints
-- `GET /finance/trial-balance?from=X&to=Y` — debit=kredit proof per period
-- `GET /finance/general-ledger?coa_id=X&from=X&to=Y` — per-COA running balance
-- `GET /finance/pl-comparative?period1=YYYY-MM&period2=YYYY-MM` — month-to-month variance
+- `GET /finance/trial-balance?from=X&to=Y` — mutasi per akun di periode (debit=kredit) + per baris
+  `normal_balance` dan `saldo_akhir` (kumulatif s/d `to`, positif = sisi normal)
+- `GET /finance/general-ledger?coa_id=X&from=X&to=Y` — per-COA running balance; saldo bertanda
+  menurut saldo normal akun (positif = sisi normal), `keterangan` kosong → memo jurnal
+- `GET /finance/general-ledger?all=1&from=X&to=Y` — semua akun non-header yang punya saldo awal
+  atau mutasi → `{period, accounts:[…], total_debit, total_kredit}` (sumber "Excel semua akun")
+- `GET /finance/pl-comparative?period1=YYYY-MM&period2=YYYY-MM` — total dua bulan + `rows` per akun
+  (`kelompok` pendapatan/hpp/beban), `label1/label2` ("September 2026"), `ada_data` per bulan
 - `GET /finance/pl-aggregate?from=X&to=Y` — laba-rugi bulanan
-- `GET /finance/neraca?as_of=YYYY-MM-DD` — balance sheet per-COA
+- `GET /finance/neraca?to=YYYY-MM-DD` — balance sheet per-COA (`from` diabaikan)
 - `GET /finance/cashflow?from=X&to=Y` — monthly inflow/outflow
 - `GET /finance/inventory-reconciliation?as_of=X` — journal vs operational reconciliation
 - `GET /finance/order/:id/journal-trail` — audit journal per order
 - `POST /finance/close-period?period_end=YYYY-MM-DD` — lock periode + auto-closing entry
 - `POST /finance/reopen-period?period_id=X` — unlock (admin)
+- `GET /pembukuan?from&to&limit=all` — Mutasi Kas lengkap; tanpa `limit` dipotong ke 500 baris
+  terbaru (klien lama)
+
+### Laporan & ekspor Excel (2026-10-10)
+
+Builder per tab di `frontend/modules/pages/finance-export-excel.js` (`_XLS_BUILDER`, ExcelJS).
+Angka ditulis sebagai angka, subtotal dijumlah dari barisnya sendiri, persen sebagai pecahan.
+
+- **Buku Besar**: "Excel akun ini" (tombol Export Excel) dan "Excel semua akun" (`?all=1` →
+  sheet Ringkasan + Buku Besar berkelompok). Sisi saldo D/K dibaca dari saldo normal akun —
+  dulu UI menganggap positif = Dr, sehingga hutang/modal/pendapatan yang normal tampil "salah sisi".
+  Pemilih akun = seluruh COA non-header, bukan hanya akun bermutasi.
+- **Mutasi Kas**: mengekspor PERSIS baris yang tampil (`_pbBarisTersaring()`, fungsi yang sama dengan
+  layar) tanpa kolom saldo — saldo berjalan dari baris tersaring/sebagian tidak bermakna.
+- **Komparasi**: bawaan vs bulan sebelumnya; "vs bulan sama tahun lalu" memberi tahu kalau bulan
+  pembandingnya belum punya jurnal (data dimulai Agt 2026).
+- `/finance/pl` tidak lagi membuang akun beban bersaldo kredit (ikut mengurangi) — sama dengan
+  `/pl-aggregate`. Tanggal "Dicetak" di Excel = WIB.
+- **Sisi normal = kolom `chart_of_accounts.normal_balance`**, bukan tebakan dari `tipe`
+  (`isDebitNormalCoa` di `engine.ts`, `glSisiNormal` di UI). Satu-satunya pengecualian per Okt 2026:
+  **3-2001 Prive** — ekuitas bersaldo normal debit; dulu buku besar/Saldo Akun menandainya "sisi salah".
+- **Saldo Akun**: "Sisi Salah" akun aset/liabilitas/ekuitas dinilai dari `saldo_akhir`, akun
+  pendapatan/beban dari mutasi periode. Dulu semuanya dari mutasi bulan itu → bank yang sebulan lebih
+  banyak keluar, atau Uang Muka yang pengakuannya melebihi DP baru, ditandai salah sisi (2 peringatan
+  palsu per bulan di Sep–Okt 2026). Catatan Uang Muka = saldo akhir, bukan total kredit periode.
 
 ### COA Kode Penting
 - `1-1101` Kas Kecil, `1-1102` Bank, `1-1300` Persediaan, `1-1400` PPh Dibayar Dimuka

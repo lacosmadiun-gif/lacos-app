@@ -53,7 +53,7 @@
 - [Taxation Module Full](project_tax_module.md) — desain full modul pajak dari FigJam; defer sampai ada orang pajak
 
 ## Webapp Desktop — Backlog
-- [Project Backlog](project_backlog.md) — fitur planned webapp & landing (K6-K8, TL4, ZKTeco, WA notif, security hardening)
+- [Project Backlog](project_backlog.md) — fitur planned webapp & landing (K7, TL4, ZKTeco, WA notif, security hardening)
 
 ## Landing Page
 - [Landing v2](landing_v2_redesign.md) — desain baru 2026-10: site.css/site.js, partials + apply-partials, atribut animasi, perilaku lead/GA/noindex/CMS yang wajib tetap
