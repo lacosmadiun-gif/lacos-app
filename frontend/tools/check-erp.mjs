@@ -9,7 +9,8 @@
 // notifikasi (desainer: klik membuka order, tandai semua, logout membersihkan), dan
 // nota retail sebagai PNG (unduh/salin di laptop, lembar bagikan di HP), refund &
 // konfirmasi hapus pembayaran, tutup buku (tanggal default, Buka Kembali = Admin), serta
-// gaji per orang di HR (akun gaji hanya untuk izin payroll, tab HR Gaji Manual).
+// gaji per orang di HR (akun gaji hanya untuk izin payroll, tab HR Gaji Manual), payroll
+// bulanan dibayar tgl 25 (rentang gaji vs absensi, payroll basi), dan panduan agent Python.
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -391,6 +392,48 @@ for (const [who, adminSaja] of [['admin', true], ['gaji', false]]) {
   check(`tutup buku (${who}): tanggal default 2026-09-30`, (await page.locator('#close-period-inp').inputValue()) === '2026-09-30');
   const reopen = await page.locator('#laporan-cont button', { hasText: 'Buka Kembali' }).count();
   check(`tutup buku (${who}): tombol Buka Kembali ${adminSaja ? 'tampil' : 'tersembunyi'}`, adminSaja ? reopen === 1 : reopen === 0);
+  await ctx.close();
+}
+
+// 12b. Payroll bulanan dibayar di muka tgl 25 (audit HR 10 Okt 2026): modal Hitung memilih BULAN
+// dan menampilkan rentang gaji vs absensi; bulan yang absensinya belum lengkap tidak bisa dihitung;
+// payroll basi menolak Bayar. Agent absensi: panduan hanya Python.
+{
+  const { ctx, page, log } = await open({ label: 'payroll-25' });
+  await go(page, 'hr', 1500);
+  await page.evaluate(() => switchHrTab('payroll')); await page.waitForTimeout(500);
+  const kartu = await text(page, '#hr-body');
+  check('payroll basi: lencana "Perlu dihitung ulang" + alasannya', kartu.includes('Perlu dihitung ulang') && kartu.includes('Cuti disetujui'), kartu.slice(0, 200));
+  check('payroll basi: rentang absensi 26 Agu – 25 Sep tampil', kartu.includes('absensi 26 Agu 2026 – 25 Sep 2026'), kartu.slice(0, 200));
+  const bayar = page.locator('.hr-pay-actions button', { hasText: 'Bayar' });
+  check('payroll basi: tombol Bayar nonaktif', await bayar.count() === 1 && await bayar.isDisabled());
+  await page.evaluate(() => openPayrollCalcModal()); await page.waitForTimeout(700);
+  check('modal Hitung: memuat tanggal tutup dari /hr/payroll/settings', log.some(l => l === 'GET /hr/payroll/settings'));
+  const awal = await text(page, '#hr-pay-window');
+  // Jam harness = 8 Okt: absensi Oktober baru lengkap 25 Okt → default September
+  check('modal Hitung: default September (absensi Oktober belum lengkap)', await page.locator('#hr-pay-month').inputValue() === '2026-09-01', await page.locator('#hr-pay-month').inputValue());
+  check('modal Hitung: "Gaji 1 Sep – 30 Sep · Absensi 26 Agu – 25 Sep"', awal.includes('1 Sep 2026 – 30 Sep 2026') && awal.includes('26 Agu 2026 – 25 Sep 2026'), awal);
+  check('modal Hitung: September bisa dihitung', !(await page.locator('#hr-pay-calc-btn').isDisabled()));
+  await shot(page, 'payroll-hitung-bulanan.png');
+  await page.locator('#hr-pay-period .csel-trigger').click();
+  await page.locator('.csel-dd.open .csel-item[data-val="2026-10-01"]').click(); await page.waitForTimeout(300);
+  const okt = await text(page, '#hr-pay-window');
+  check('modal Hitung: Oktober → absensi 26 Sep – 25 Okt, baru lengkap 25 Okt', okt.includes('26 Sep 2026 – 25 Okt 2026') && okt.includes('baru lengkap 25 Okt 2026'), okt);
+  check('modal Hitung: Oktober belum bisa dihitung (tombol nonaktif)', await page.locator('#hr-pay-calc-btn').isDisabled());
+  await page.locator('#m-hr-pay-period .csel-trigger').first().click();
+  await page.locator('.csel-dd.open .csel-item[data-val="weekly"]').click(); await page.waitForTimeout(400);
+  check('modal Hitung mingguan: pilihan tanggal + "Minggu ini"', await page.locator('#hr-pay-start').count() === 1 && (await text(page, '#hr-pay-period')).includes('Minggu ini'));
+  await page.evaluate(() => cModal('m-hr-pay-period'));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open({ label: 'agent-python' });
+  await go(page, 'absensi', 1200);
+  await page.evaluate(() => showLocalAgentInfoModal()); await page.waitForTimeout(400);
+  const panduan = await text(page, '#m-agent-info');
+  check('panduan agent: hanya Python (pip install pyzk) — agent Node tidak ditawarkan',
+    panduan.includes('pip install pyzk requests') && panduan.includes('attendance-agent.py') && !panduan.includes('node scripts/attendance-agent.js'), panduan.slice(0, 200));
+  check('panduan agent: sintaks CMD set "NAMA=nilai"', panduan.includes('set "DEVICE_IP=192.168.1.201"'));
   await ctx.close();
 }
 

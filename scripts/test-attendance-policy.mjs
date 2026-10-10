@@ -370,6 +370,24 @@ assert.equal(syntheticResult.logs.length, 52);
   assert.ok(result.logs.some(l => l.punch_time === '2026-10-01T00:55:00.000Z'));
 }
 
+// Sel jam berupa angka pecahan hari Excel dan format AM/PM (dulu dibuang / salah 12 jam)
+{
+  const rows = Array.from({ length: 6 }, () => []);
+  rows[2][2] = '2026-10-05 ~ 2026-10-07';
+  rows[3] = [5, 6, 7];
+  rows[4][0] = 'ID:';
+  rows[4][2] = '9';
+  rows[4][10] = 'Format';
+  rows[5] = [7 / 24 + 55 / 1440, '7:55 AM 5:05 PM', '12:10AM07:58:3012:30PM'];
+  const result = browserContext.parseZktecoAttendanceRows(rows);
+  assert.deepEqual([...result.logs.map(l => `${l.raw.date} ${l.raw.time}`)], [
+    '2026-10-05 07:55',
+    '2026-10-06 07:55', '2026-10-06 17:05',
+    '2026-10-07 00:10', '2026-10-07 07:58', '2026-10-07 12:30',
+  ]);
+  assert.deepEqual([...browserContext.attXlsPunches(46000)], [], 'bilangan bulat = tanggal tanpa jam');
+}
+
 // ── Tap pertama per karyawan (audit 9 Okt 2026) ─────────────────────────
 {
   const map = trackedSinceMap(

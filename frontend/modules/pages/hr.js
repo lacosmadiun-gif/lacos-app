@@ -25,6 +25,8 @@ let _hrSearch = '';
 let _hrStatusFilter = 'all';
 let _hrOpenPayroll = null;
 let _hrPendingCalc = null;
+/** GET /hr/payroll/settings — tanggal tutup absensi untuk modal Hitung Payroll */
+let _hrPayrollSettings = null;
 const _hrInflight = new Set();
 
 const HR_COMPANY = 'Lacos Advertising';
@@ -236,6 +238,20 @@ async function hrRun(key, btn, fn) {
   }
 }
 
+/**
+ * uuid client_ref untuk aksi yang menggerakkan uang (pencairan/pelunasan kasbon). Dibuat sekali
+ * saat modal dibuka dan dikirim sama di tiap percobaan ulang — respons yang hilang di HP lalu
+ * dikirim ulang dikenali server sebagai kiriman yang sama, bukan kasbon kedua.
+ */
+function hrNewRef() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  const b = window.crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 function hrSubmitBtn(ev) {
   return ev?.submitter || ev?.target?.querySelector?.('button[type="submit"]') || null;
 }
@@ -423,7 +439,9 @@ function hrManagerTiles(c) {
     tiles.push({
       label: 'Payroll Terakhir', icon: 'money', cls: 'acc',
       value: idr(latest ? Number(latest.total_amount) || 0 : 0),
-      sub: `<span>${latest ? esc(`${hrLabel(HR_STATUS, latest.status)} · ${hrDate(latest.period_end)}`) : 'Belum ada payroll'}</span>`,
+      sub: `<span>${latest
+        ? esc(`${latest.status === 'finalized' && latest.stale_since ? 'Perlu dihitung ulang' : hrLabel(HR_STATUS, latest.status)} · ${hrDate(latest.period_end)}`)
+        : 'Belum ada payroll'}</span>`,
     });
   } else {
     const last = _hrMySlips[0];
@@ -446,7 +464,7 @@ function hrManagerTiles(c) {
 
   const loans = hrSumActiveLoans();
   tiles.push({
-    label: c.view || c.loanManage ? 'Sisa Piutang Kasbon' : 'Sisa Kasbon Saya', icon: 'card',
+    label: c.loanManage ? 'Sisa Piutang Kasbon' : 'Sisa Kasbon Saya', icon: 'card',
     value: idr(loans.total),
     sub: `<span>${loans.count} kasbon aktif</span>`,
   });
@@ -961,9 +979,15 @@ function hrPayrollCard(p, c) {
       : `<span class="hr-jurnal-none">${hrIcon('alert', 12)} belum terjurnal</span>`;
   }
 
+  // Basi = ada perubahan (cuti, SPKL, koreksi, log mesin, data karyawan) sesudah finalisasi.
+  // Server menolak pembayarannya sampai difinalisasi ulang.
+  const stale = p.status === 'finalized' && Boolean(p.stale_since);
   const actions = [];
   if (c.payrollProcess) {
-    if (p.status === 'finalized') {
+    if (p.status === 'finalized' && stale) {
+      actions.push(`<button class="btn btn-sm btn-acc" onclick="event.stopPropagation();recalcPayroll('${id}', this)">Hitung Ulang</button>`);
+      actions.push(`<button class="btn btn-sm btn-ghost" disabled title="Ada perubahan sesudah finalisasi — hitung ulang dulu">Bayar</button>`);
+    } else if (p.status === 'finalized') {
       actions.push(`<button class="btn btn-sm btn-acc" onclick="event.stopPropagation();openPayPayrollModal('${id}')">Bayar</button>`);
       actions.push(`<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();recalcPayroll('${id}', this)">Hitung Ulang</button>`);
     }
@@ -990,7 +1014,9 @@ function hrPayrollCard(p, c) {
           <div class="hr-pay-title">${esc(hrPayrollLabel(p))}</div>
           <div class="hr-pay-meta">
             ${hrStatusBadge(p.status)} ${jurnal}
-            ${p.paid_at ? `<span>dibayar ${esc(hrDateTime(p.paid_at))}</span>` : ''}
+            ${stale ? `<span class="hr-jurnal-none">${hrIcon('alert', 12)} Perlu dihitung ulang${p.stale_reason ? ` — ${esc(p.stale_reason)}` : ''}</span>` : ''}
+            ${hrAttDiffers(p) ? `<span>absensi ${esc(hrRangeText(p.att_start, p.att_end))}</span>` : ''}
+            ${p.paid_at ? `<span>dibayar ${esc(hrDate(hrWibDay(p.paid_at)))}</span>` : ''}
             ${warnings.length ? `<span class="hr-jurnal-none">${hrIcon('alert', 12)} ${warnings.length} catatan</span>` : ''}
             <span class="hr-pay-caret">${hrIcon(open ? 'chevUp' : 'chevDown', 12)} ${open ? 'Tutup rincian' : 'Buka rincian slip'}</span>
           </div>
@@ -1002,6 +1028,19 @@ function hrPayrollCard(p, c) {
       </div>
       ${open ? `<div class="hr-pay-body">${notes}${renderPayrollSlips(p)}</div>` : ''}
     </div>`;
+}
+
+/** Payroll bulanan dibayar tgl 25: rentang absensinya beda dengan periode gaji */
+function hrAttDiffers(p) {
+  return Boolean(p?.att_start && p?.att_end
+    && (String(p.att_start).slice(0, 10) !== String(p.period_start).slice(0, 10)
+      || String(p.att_end).slice(0, 10) !== String(p.period_end).slice(0, 10)));
+}
+
+/** Timestamp → tanggal WIB (YYYY-MM-DD). paid_at = tanggal bayar yang dipilih, pukul 12.00 WIB. */
+function hrWibDay(ts) {
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() + 7 * 3600000).toISOString().slice(0, 10);
 }
 
 function toggleHrPayroll(id) {
@@ -1072,6 +1111,7 @@ function hrSlipBox(it, p, source) {
         <div class="u-min0">
           <div class="hr-slip-name">${esc(it.nama || it.app_users?.nama || 'Karyawan')}</div>
           ${summary ? `<div class="hr-cell-sub">${esc(summary)}</div>` : ''}
+          ${hrAttDiffers(p) ? `<div class="hr-cell-sub">Absensi ${esc(hrRangeText(p.att_start, p.att_end))}</div>` : ''}
         </div>
         <div class="hr-slip-actions">
           <div class="hr-slip-net">${idr(it.net_salary)}</div>
@@ -1106,13 +1146,14 @@ function hrSlipBox(it, p, source) {
 function hrSlipPrintHtml(it, p, emp) {
   const { earnings, deductions, gross, totalDeduction } = hrSlipParts(it);
   const row = ([label, value], neg) => `<tr><td>${esc(label)}</td><td class="n">${neg ? '-' : ''}${idr(value)}</td></tr>`;
-  const status = p.status === 'paid' ? `Dibayar ${hrDateTime(p.paid_at)}` : 'Belum dibayar';
+  const status = p.status === 'paid' ? `Dibayar ${hrDate(hrWibDay(p.paid_at))}` : 'Belum dibayar';
   const notes = it.notes ? String(it.notes).split('\n').filter(Boolean) : [];
   const meta = [['Nama', it.nama || emp?.nama || 'Karyawan']];
   if (emp?.nik) meta.push(['NIK', emp.nik]);
   if (emp?.bank_name || emp?.bank_account) meta.push(['Rekening', `${emp.bank_name || ''} ${hrMask(emp.bank_account)}`.trim()]);
   const summary = hrSlipSummary(it);
   if (summary) meta.push(['Kehadiran', summary]);
+  if (hrAttDiffers(p)) meta.push(['Periode absensi', hrRangeText(p.att_start, p.att_end)]);
 
   return `<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
@@ -1192,7 +1233,8 @@ function renderMySlips(list) {
               <div class="hr-pay-title">${esc(hrPeriodText(s.payrolls))}</div>
               <div class="hr-pay-meta">
                 ${hrStatusBadge(s.payrolls?.status)}
-                ${s.payrolls?.paid_at ? `<span>dibayar ${esc(hrDateTime(s.payrolls.paid_at))}</span>` : ''}
+                ${s.payrolls?.paid_at ? `<span>dibayar ${esc(hrDate(hrWibDay(s.payrolls.paid_at)))}</span>` : ''}
+                ${hrAttDiffers(s.payrolls) ? `<span>absensi ${esc(hrRangeText(s.payrolls.att_start, s.payrolls.att_end))}</span>` : ''}
               </div>
             </div>
           </div>
@@ -1210,80 +1252,173 @@ function hrLastWeekRange() {
   return { start: hrAddDays(sat, -6), end: sat };
 }
 
-function openPayrollCalcModal() {
+const HR_BULAN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+function hrMonthEnd(iso) {
+  const [y, m] = String(iso).slice(0, 7).split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}
+
+/**
+ * Rentang absensi gaji bulanan — cermin attendanceWindow() di worker/modules/payroll-helper.js.
+ * Hanya untuk tampilan sebelum menghitung; angka yang dipakai selalu dari server.
+ */
+function hrAttWindow(monthIso, cutoff) {
+  const start = hrMonthStart(monthIso);
+  const c = Number(cutoff);
+  if (cutoff == null || !Number.isInteger(c) || c < 1 || c > 28) return { from: start, to: hrMonthEnd(start) };
+  const prevEnd = hrAddDays(start, -1);
+  const prevCut = `${prevEnd.slice(0, 7)}-${String(Math.min(c, Number(prevEnd.slice(8)))).padStart(2, '0')}`;
+  return { from: hrAddDays(prevCut, 1), to: `${start.slice(0, 7)}-${String(c).padStart(2, '0')}` };
+}
+
+function hrRangeText(from, to) {
+  return `${hrDate(from)} – ${hrDate(to)}`;
+}
+
+function hrPayCutoff() {
+  const v = _hrPayrollSettings?.payroll_cutoff_day;
+  return v == null || v === '' ? null : Number(v);
+}
+
+/** Bulan gaji terakhir yang absensinya sudah lengkap hari ini (tgl tutup sudah lewat) */
+function hrDefaultPayMonth() {
+  const today = hrTodayWib();
+  const thisMonth = hrMonthStart(today);
+  return hrAttWindow(thisMonth, hrPayCutoff()).to <= today ? thisMonth : hrMonthStart(hrAddDays(thisMonth, -1));
+}
+
+function hrPayMonthOptions() {
+  const out = [];
+  let m = hrMonthStart(hrTodayWib());
+  for (let i = 0; i < 13; i += 1) {
+    const [y, mo] = m.split('-').map(Number);
+    out.push({ val: m, label: `${HR_BULAN_PANJANG[mo - 1]} ${y}` });
+    m = hrMonthStart(hrAddDays(m, -1));
+  }
+  return out;
+}
+
+async function openPayrollCalcModal() {
   const c = hrCaps();
   if (!c.payrollView) return;
-  const today = hrTodayWib();
-  const nMonthly = _hrEmployees.filter(e => hrIsActive(e) && (e.pay_cycle || 'monthly') === 'monthly').length;
-  const nWeekly = _hrEmployees.filter(e => hrIsActive(e) && e.pay_cycle === 'weekly').length;
-  const cycleOpts = [
-    { val: 'monthly', label: `Bulanan — ${nMonthly} karyawan aktif` },
-    { val: 'weekly',  label: `Mingguan — ${nWeekly} karyawan aktif` },
-  ];
-
-  const html = `
-    <div class="mhd">
-      <div class="mtitle">${c.payrollProcess ? 'Hitung Payroll' : 'Simulasi Payroll'}</div>
-      ${hrCloseBtn('m-hr-pay-period')}
-    </div>
-    <form class="hr-form" onsubmit="submitPayrollCalc(event)">
-      <div class="hr-form-row">
-        <label class="lbl">Siklus Bayar</label>
-        ${hrCsel('hr-pay-cycle', cycleOpts, 'monthly', '', 'onPayrollCyclePick')}
-        <div class="hr-hint">Hanya karyawan dengan siklus bayar yang sama yang ikut terhitung.</div>
+  await hrRun('pay:open', null, async () => {
+    // Tanggal tutup absensi menentukan rentang yang ditampilkan dan kapan bulan ini bisa dihitung.
+    if (!_hrPayrollSettings) _hrPayrollSettings = await hrApi('GET', '/hr/payroll/settings');
+    const nMonthly = _hrEmployees.filter(e => hrIsActive(e) && (e.pay_cycle || 'monthly') === 'monthly').length;
+    const nWeekly = _hrEmployees.filter(e => hrIsActive(e) && e.pay_cycle === 'weekly').length;
+    const cycleOpts = [
+      { val: 'monthly', label: `Bulanan — ${nMonthly} karyawan aktif` },
+      { val: 'weekly',  label: `Mingguan — ${nWeekly} karyawan aktif` },
+    ];
+    const html = `
+      <div class="mhd">
+        <div class="mtitle">${c.payrollProcess ? 'Hitung Payroll' : 'Simulasi Payroll'}</div>
+        ${hrCloseBtn('m-hr-pay-period')}
       </div>
-      <div class="hr-quick" id="hr-pay-quick"></div>
+      <form class="hr-form" onsubmit="submitPayrollCalc(event)">
+        <div class="hr-form-row">
+          <label class="lbl">Siklus Bayar</label>
+          ${hrCsel('hr-pay-cycle', cycleOpts, 'monthly', '', 'onPayrollCyclePick')}
+          <div class="hr-hint">Hanya karyawan dengan siklus bayar yang sama yang ikut terhitung.</div>
+        </div>
+        <div id="hr-pay-period"></div>
+        <div class="hr-foot">
+          <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-period')">Batal</button>
+          <button type="submit" class="btn btn-acc" id="hr-pay-calc-btn">Hitung</button>
+        </div>
+      </form>
+    `;
+    createOrShowModal('m-hr-pay-period', html);
+    renderPayrollPeriodInputs('monthly');
+  });
+}
+
+/**
+ * Bulanan = pilih bulan (gaji selalu satu bulan kalender penuh — server menolak rentang lain);
+ * mingguan = rentang tanggal. Dulu bulanan juga rentang bebas ("bulan ini s/d hari ini"), yang
+ * membayar gaji sebulan penuh untuk 10 hari.
+ */
+function renderPayrollPeriodInputs(cycle) {
+  const box = document.getElementById('hr-pay-period');
+  if (!box) return;
+  if (cycle === 'weekly') {
+    const { start, end } = hrLastWeekRange();
+    box.innerHTML = `
+      <div class="hr-quick">
+        <button type="button" class="keu-fchip" onclick="setPayrollQuickRange('this-week')">Minggu ini (Min s/d hari ini)</button>
+        <button type="button" class="keu-fchip" onclick="setPayrollQuickRange('last-week')">Minggu lalu (Min–Sab)</button>
+      </div>
       <div class="hr-form-grid">
         <div>
           <label class="lbl">Periode Mulai</label>
-          ${hrDpHtml('hr-pay-start', hrMonthStart(today), 'Pilih periode mulai')}
+          ${hrDpHtml('hr-pay-start', start, 'Pilih periode mulai')}
         </div>
         <div>
           <label class="lbl">Periode Selesai</label>
-          ${hrDpHtml('hr-pay-end', today, 'Pilih periode selesai')}
+          ${hrDpHtml('hr-pay-end', end, 'Pilih periode selesai')}
         </div>
       </div>
-      <div class="hr-hint">Periode tidak boleh melewati hari ini dan maksimal 62 hari.</div>
-      <div class="hr-foot">
-        <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-period')">Batal</button>
-        <button type="submit" class="btn btn-acc">Hitung</button>
-      </div>
-    </form>
-  `;
-  createOrShowModal('m-hr-pay-period', html);
-  dpInitFromEl('hr-pay-start', { ph: 'Pilih periode mulai' });
-  dpInitFromEl('hr-pay-end', { ph: 'Pilih periode selesai' });
-  renderPayrollQuickRanges('monthly');
+      <div class="hr-hint">Gaji mingguan dihitung proporsional per hari kerja periode ini. Periode tidak boleh melewati hari ini dan maksimal 62 hari.</div>`;
+    dpInitFromEl('hr-pay-start', { ph: 'Pilih periode mulai' });
+    dpInitFromEl('hr-pay-end', { ph: 'Pilih periode selesai' });
+    hrSetCalcReady(true);
+    return;
+  }
+  box.innerHTML = `
+    <div class="hr-form-row">
+      <label class="lbl">Bulan Gaji</label>
+      ${hrCsel('hr-pay-month', hrPayMonthOptions(), hrDefaultPayMonth(), '', 'onPayrollMonthPick')}
+    </div>
+    <div class="hr-pay-window" id="hr-pay-window"></div>`;
+  hrShowPayWindow();
 }
 
-function renderPayrollQuickRanges(cycle) {
-  const el = document.getElementById('hr-pay-quick');
-  if (!el) return;
-  const opts = cycle === 'weekly'
-    ? [['last-week', 'Minggu lalu (Min–Sab)']]
-    : [['this-month', 'Bulan ini s/d hari ini'], ['last-month', 'Bulan lalu (penuh)']];
-  el.innerHTML = opts.map(([k, label]) => `<button type="button" class="keu-fchip" onclick="setPayrollQuickRange('${k}')">${esc(label)}</button>`).join('');
+/** Ringkasan "Gaji 1–31 Okt · Absensi 26 Sep–25 Okt" untuk bulan yang dipilih */
+function hrShowPayWindow(month = document.getElementById('hr-pay-month')?.value) {
+  const el = document.getElementById('hr-pay-window');
+  if (!el || !month) return;
+  const cutoff = hrPayCutoff();
+  const att = hrAttWindow(month, cutoff);
+  const ready = att.to <= hrTodayWib();
+  el.innerHTML = `
+    <div class="hr-pay-window-row"><span>Gaji</span><strong>${esc(hrRangeText(month, hrMonthEnd(month)))}</strong></div>
+    <div class="hr-pay-window-row"><span>Absensi</span><strong>${esc(hrRangeText(att.from, att.to))}</strong></div>
+    <div class="hr-hint">${cutoff
+      ? `Gaji bulanan dibayar di muka tanggal ${cutoff}: potongan, lembur, dan reward diambil dari absensi tanggal ${cutoff + 1} bulan lalu s/d tanggal ${cutoff} bulan gaji. Ubah di Parameter.`
+      : 'Absensi = bulan gaji penuh, jadi payroll baru bisa dihitung sesudah bulannya selesai. Tanggal tutup absensi diatur di Parameter.'}</div>
+    ${ready ? '' : `<div class="hr-note">Absensi bulan ini baru lengkap ${esc(hrDate(att.to))} — hitung mulai tanggal itu.</div>`}`;
+  hrSetCalcReady(ready, ready ? '' : `Bisa dihitung mulai ${hrDate(att.to)}`);
 }
+
+function hrSetCalcReady(ready, why = '') {
+  const btn = document.getElementById('hr-pay-calc-btn');
+  if (!btn) return;
+  btn.disabled = !ready;
+  btn.title = why;
+}
+
+window.onPayrollMonthPick = function (itemEl) {
+  // Hook dipanggil sebelum csPick mengisi input tersembunyi — pakai nilai dari item.
+  hrShowPayWindow(itemEl.dataset.val);
+};
 
 function setPayrollQuickRange(kind) {
   const today = hrTodayWib();
   let start;
   let end;
-  if (kind === 'last-week') ({ start, end } = hrLastWeekRange());
-  else if (kind === 'last-month') {
-    end = hrAddDays(hrMonthStart(today), -1);
-    start = hrMonthStart(end);
-  } else {
-    start = hrMonthStart(today);
+  if (kind === 'this-week') {
+    start = hrAddDays(today, -hrDow(today));
     end = today;
+  } else {
+    ({ start, end } = hrLastWeekRange());
   }
   dpSetVal('hr-pay-start', start);
   dpSetVal('hr-pay-end', end);
 }
 
 function onPayrollCycleChange(cycle) {
-  renderPayrollQuickRanges(cycle);
-  setPayrollQuickRange(cycle === 'weekly' ? 'last-week' : 'this-month');
+  renderPayrollPeriodInputs(cycle);
 }
 
 window.onPayrollCyclePick = function (itemEl) {
@@ -1292,15 +1427,19 @@ window.onPayrollCyclePick = function (itemEl) {
 
 async function submitPayrollCalc(ev) {
   ev.preventDefault();
-  const period = {
-    pay_cycle: document.getElementById('hr-pay-cycle').value,
-    period_start: document.getElementById('hr-pay-start').value,
-    period_end: document.getElementById('hr-pay-end').value,
-  };
+  const cycle = document.getElementById('hr-pay-cycle').value === 'weekly' ? 'weekly' : 'monthly';
+  const month = document.getElementById('hr-pay-month')?.value || '';
+  const period = cycle === 'weekly'
+    ? {
+      pay_cycle: 'weekly',
+      period_start: document.getElementById('hr-pay-start')?.value || '',
+      period_end: document.getElementById('hr-pay-end')?.value || '',
+    }
+    : { pay_cycle: 'monthly', period_start: month, period_end: month ? hrMonthEnd(month) : '' };
   await hrRun('pay:calc', hrSubmitBtn(ev), async () => {
-    if (!period.period_start || !period.period_end) throw hrFail('Pilih tanggal mulai dan selesai periode');
+    if (!period.period_start || !period.period_end) throw hrFail(cycle === 'weekly' ? 'Pilih tanggal mulai dan selesai periode' : 'Pilih bulan gaji');
     if (period.period_end < period.period_start) throw hrFail('Tanggal selesai tidak boleh sebelum tanggal mulai');
-    if (period.period_end > hrTodayWib()) throw hrFail('Periode payroll tidak boleh melewati hari ini');
+    if (cycle === 'weekly' && period.period_end > hrTodayWib()) throw hrFail('Periode payroll tidak boleh melewati hari ini');
     const res = await hrApi('POST', '/hr/payroll/calculate', period);
     cModal('m-hr-pay-period');
     showPayrollCalcResult(res);
@@ -1357,15 +1496,17 @@ function showPayrollCalcResult(res) {
   if (res.existing_status === 'paid') footNote = 'Periode ini sudah dibayar. Batalkan pembayarannya dulu kalau memang perlu dihitung ulang.';
   else if (!c.payrollProcess) footNote = 'Ini simulasi. Finalisasi butuh izin "Hitung, Kunci & Bayar Gaji".';
 
+  const attDiffers = res.att_start && res.att_end && (res.att_start !== res.period_start || res.att_end !== res.period_end);
   const html = `
     <div class="mhd">
-      <div class="mtitle">Kalkulasi ${esc(hrDate(res.period_start))} – ${esc(hrDate(res.period_end))}</div>
+      <div class="mtitle">Kalkulasi Gaji ${esc(hrRangeText(res.period_start, res.period_end))}</div>
       ${hrCloseBtn('m-hr-pay-calc')}
     </div>
     <div class="hr-form">
       ${warnHtml}
       <div class="hr-calc-sum">Total gaji bersih: <strong class="u-accent">${idr(res.total_amount)}</strong> untuk ${items.length} karyawan</div>
-      <div class="hr-calc-sub">${Number(res.expected_workdays) || 0} hari kerja · lembur ${idr(res.overtime_rate)}/jam · batas potongan ${Number(res.max_deduction_pct) || 0}% per pembayaran</div>
+      ${attDiffers ? `<div class="hr-calc-sub">Absensi ${esc(hrRangeText(res.att_start, res.att_end))} · ${Number(res.att_workdays) || 0} hari kerja — dasar potongan, lembur, dan reward</div>` : ''}
+      <div class="hr-calc-sub">${Number(res.expected_workdays) || 0} hari kerja periode gaji · lembur ${idr(res.overtime_rate)}/jam · batas potongan ${Number(res.max_deduction_pct) || 0}% per pembayaran</div>
       ${items.length ? `
       <div class="tw hr-scroll">
         <table>
@@ -1562,6 +1703,11 @@ async function openPayrollSettingsModal(btn) {
           </div>
         </div>
         <div class="hr-hint">Potongan telat dan cicilan kasbon dihentikan saat mencapai batas; kelebihan telat dibebaskan dan cicilan ditunda ke periode berikutnya. 0 jam = tanpa batas lembur.</div>
+        <div class="hr-form-row">
+          <label class="lbl">Tanggal tutup absensi gaji bulanan (1–28)</label>
+          <input type="number" id="hr-set-cutoff" class="inp" min="1" max="28" step="1" inputmode="numeric" placeholder="Kosong = akhir bulan" value="${s.payroll_cutoff_day == null ? '' : Number(s.payroll_cutoff_day)}">
+          <div class="hr-hint">Gaji bulanan dibayar di muka tanggal ini. Contoh 25: gaji Oktober difinalisasi 25 Okt memakai absensi 26 Sep–25 Okt; absensi 26–31 Okt masuk gaji November. Payroll yang sudah difinalisasi tetap memakai rentang lamanya.</div>
+        </div>
         <div class="hr-note">Angka default (50% dan 4 jam) mengacu PP 36/2021 dan PP 35/2021 — cek ulang ke Disnaker sebelum diubah. Jam masuk, toleransi, potongan telat, dan reward kehadiran ada di halaman Absensi → Kebijakan.</div>
         <div class="hr-foot">
           <button type="button" class="btn btn-ghost" onclick="cModal('m-hr-pay-settings')">Batal</button>
@@ -1582,7 +1728,11 @@ async function submitPayrollSettings(ev) {
       overtime_max_hours_per_day: num('hr-set-ot-max'),
     };
     if (Object.values(payload).some(v => !Number.isFinite(v) || v < 0)) throw hrFail('Isi semua parameter dengan angka ≥ 0');
-    await hrApi('PUT', '/hr/payroll/settings', payload);
+    const cutoffRaw = (document.getElementById('hr-set-cutoff')?.value ?? '').trim();
+    const cutoff = cutoffRaw === '' ? null : Number(cutoffRaw);
+    if (cutoff !== null && (!Number.isInteger(cutoff) || cutoff < 1 || cutoff > 28)) throw hrFail('Tanggal tutup absensi harus 1–28 (kosongkan untuk akhir bulan)');
+    payload.payroll_cutoff_day = cutoff;
+    _hrPayrollSettings = await hrApi('PUT', '/hr/payroll/settings', payload);
     cModal('m-hr-pay-settings');
     toast('Parameter payroll disimpan', 'success');
   });
@@ -2051,7 +2201,7 @@ async function openEmployeeModal(empId = null) {
       <div class="mtitle">${emp ? 'Edit Data Karyawan' : 'Tambah Profil Karyawan'}</div>
       ${hrCloseBtn('m-hr-emp')}
     </div>
-    <form class="hr-form" onsubmit="submitEmployeeForm(event, ${emp ? `'${hrArg(emp.id)}'` : 'null'})">
+    <form class="hr-form" data-updated="${esc(emp?.updated_at || '')}" onsubmit="submitEmployeeForm(event, ${emp ? `'${hrArg(emp.id)}'` : 'null'})">
       ${own ? '<div class="hr-warn"><div class="hr-warn-title">Ini profil Anda sendiri</div><ul class="hr-warn-list"><li>Gaji, rekening, kuota cuti, status kerja, masa kerja, dan akun login harus diubah pengelola lain.</li></ul></div>' : ''}
       <div class="hr-emp-cols">
         <div class="hr-emp-col">
@@ -2207,10 +2357,16 @@ async function submitEmployeeForm(ev, empId) {
     if (payload.join_date && payload.exit_date && payload.exit_date < payload.join_date) throw hrFail('Tanggal keluar tidak boleh sebelum tanggal masuk');
     if (payload.join_date && payload.contract_end_date && payload.contract_end_date < payload.join_date) throw hrFail('Akhir kontrak tidak boleh sebelum tanggal masuk');
 
-    if (empId) await hrApi('PUT', `/hr/employees/${encodeURIComponent(empId)}`, payload);
-    else await hrApi('POST', '/hr/employees', payload);
-    toast(empId ? 'Data karyawan diperbarui' : 'Profil karyawan tersimpan', 'success');
+    // Versi profil saat form dibuka — server menolak (409) kalau sudah diubah orang lain.
+    const opened = ev.target?.dataset?.updated;
+    if (empId && opened) payload._updated_at = opened;
+
+    const res = empId
+      ? await hrApi('PUT', `/hr/employees/${encodeURIComponent(empId)}`, payload)
+      : await hrApi('POST', '/hr/employees', payload);
     cModal('m-hr-emp');
+    // Tanggal keluar diisi → pengingat kasbon, pengajuan pending, akun login; payroll terdampak.
+    hrToastWarnings(res?.warnings, empId ? 'Data karyawan diperbarui' : 'Profil karyawan tersimpan');
     await loadHrData();
   });
 }
@@ -2494,7 +2650,7 @@ async function openAddLoanModal() {
       <div class="mtitle">Pencairan Kasbon Karyawan</div>
       ${hrCloseBtn('m-hr-loan')}
     </div>
-    <form class="hr-form" onsubmit="submitLoanForm(event)">
+    <form class="hr-form" data-ref="${hrNewRef()}" onsubmit="submitLoanForm(event)">
       <div class="hr-form-row">
         <label class="lbl">Karyawan Penerima</label>
         ${hrCsel('hr-loan-emp', opts, '', '— Pilih karyawan —')}
@@ -2557,6 +2713,7 @@ async function submitLoanForm(ev) {
       account_id: accountId,
       tanggal,
       notes: g('hr-loan-notes'),
+      client_ref: ev.target?.dataset?.ref || undefined,
     });
     cModal('m-hr-loan');
     hrToastWarnings(res?.warnings, 'Kasbon dicairkan & terjurnal ke Piutang Kasbon (1-1500)');
@@ -2622,7 +2779,7 @@ async function openLoanRepayModal(id) {
       <div class="mtitle">Pelunasan Kasbon</div>
       ${hrCloseBtn('m-hr-loan-repay')}
     </div>
-    <form class="hr-form" onsubmit="submitLoanRepay(event,'${hrArg(id)}')">
+    <form class="hr-form" data-ref="${hrNewRef()}" onsubmit="submitLoanRepay(event,'${hrArg(id)}')">
       <div class="hr-quota">
         <span>${esc(hrRequestName(l))} · sisa</span>
         <span class="hr-quota-num">${idr(sisa)}</span>
@@ -2666,11 +2823,14 @@ async function submitLoanRepay(ev, id) {
     if (l && amount > Number(l.remaining_amount)) throw hrFail('Nominal melebihi sisa kasbon');
     if (!accountId) throw hrFail('Pilih akun penerima');
     if (tanggal > hrTodayWib()) throw hrFail('Tanggal tidak boleh di masa depan');
+    const disbursed = l?.journal_entries?.tanggal ? String(l.journal_entries.tanggal).slice(0, 10) : '';
+    if (disbursed && tanggal < disbursed) throw hrFail(`Tanggal pelunasan tidak boleh sebelum tanggal pencairan (${hrDate(disbursed)})`);
     const res = await hrApi('POST', `/hr/loans/${encodeURIComponent(id)}/repay`, {
       amount: Math.round(amount),
       account_id: accountId,
       tanggal,
       note: document.getElementById('hr-repay-note').value.trim(),
+      client_ref: ev.target?.dataset?.ref || undefined,
     });
     cModal('m-hr-loan-repay');
     toast(Number(res?.remaining_amount) > 0 ? `Pelunasan dicatat — sisa ${idr(res.remaining_amount)}` : 'Kasbon lunas', 'success');
