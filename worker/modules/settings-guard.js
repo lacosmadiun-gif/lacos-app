@@ -35,6 +35,7 @@ const ELSEWHERE = [
   [/^hpp_/, 'Keuangan → Metode HPP'],
   [/^crm_policy$/, 'Pengaturan Inbox di CRM'],
   [/^(payroll_|overtime_|attendance_)/, 'HR → Pengaturan payroll & absensi'],
+  [/^closing_/, 'Closing Harian → Pengingat (Admin)'],
 ];
 const where = (key) => ELSEWHERE.find(([re]) => re.test(key))?.[1];
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

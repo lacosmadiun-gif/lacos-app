@@ -47,6 +47,7 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     handleStockCounts,
     handleSubscriptions,
     handleSubscriptionCharges,
+    handleClosingHarian,
   } = handlers;
 
   const hrMatch = path.match(/^\/hr\/(.+)$/);
@@ -205,6 +206,9 @@ export function composeProtectedRoutes({ path, request, env, origin, user, ctx, 
     const segments = [toolMatch[1], toolMatch[2], toolMatch[3]].filter(Boolean);
     return handleTools(request, env, origin, segments, user);
   }
+
+  const closingMatch = path.match(/^\/closing-harian(?:\/([^/]+))?$/);
+  if (closingMatch && handleClosingHarian) return handleClosingHarian(request, env, origin, closingMatch[1] || null, user, ctx);
 
   const stockCountMatch = path.match(/^\/stock-counts(?:\/([^/]+))?(?:\/([^/]+))?$/);
   if (stockCountMatch && handleStockCounts) {

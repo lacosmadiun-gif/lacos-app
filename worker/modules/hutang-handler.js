@@ -1,5 +1,6 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
+import { todayWib } from './hr-common.js';
 
 async function resolveAccountCoa(sbFetch, env, accountId) {
   if (!accountId) return '1-1101';
@@ -75,7 +76,8 @@ export function createHutangHandler({ sbFetch, ok, err, respond }) {
         const remaining = (Number(h.total_amount) || 0) - (Number(h.paid_amount) || 0);
         if (amount > remaining) return err(`Nominal melebihi sisa hutang (Rp ${remaining.toLocaleString('id-ID')})`, 400, origin);
 
-        const paidDate = body.paid_date || new Date().toISOString().slice(0, 10);
+        // Tanggal WIB — toISOString() memberi tanggal UTC (00.00–06.59 WIB jatuh ke kemarin).
+        const paidDate = body.paid_date || todayWib();
         const { ok: saveOk, data: saved } = await sbFetch(env, '/hutang_payments', {
           method: 'POST',
           body: JSON.stringify({

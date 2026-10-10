@@ -434,7 +434,8 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         const { data: jLines } = await sbFetch(env, `/journal_lines?journal_entry_id=eq.${jeId}&select=coa_id,debit,kredit`);
         if (Array.isArray(jLines) && jLines.length) {
           const reversalTask = createJournalEntry(sbFetch, env, {
-            tanggal: new Date().toISOString().slice(0, 10),
+            // Tanggal WIB — toISOString() memberi tanggal UTC (00.00–06.59 WIB jatuh ke kemarin).
+            tanggal: todayWib(),
             memo: `Reversal Void PO – ${purchase.supplier_nama || purchase.supplier_id || '-'}`,
             source_type: 'purchase',
             source_id: purchaseId,
@@ -650,7 +651,7 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
 
           const { ok: grOk, data: grSaved } = await sbFetch(env, '/goods_receipts', {
             method: 'POST',
-            body: JSON.stringify({ purchase_id: purchaseId, status: 'confirmed', received_date: grBody.received_date || new Date().toISOString().slice(0, 10), catatan: grBody.catatan || null }),
+            body: JSON.stringify({ purchase_id: purchaseId, status: 'confirmed', received_date: grBody.received_date || todayWib(), catatan: grBody.catatan || null }),
           });
           if (!grOk) return err('Gagal buat receipt', 500, origin);
           const gr = Array.isArray(grSaved) ? grSaved[0] : grSaved;

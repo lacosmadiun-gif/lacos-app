@@ -19,7 +19,6 @@ import type {
   OutflowEntry,
   OrderItemRow,
   PLOrder,
-  Account,
   AkunSaldo,
   GeneralLedgerReport,
   GeneralLedgerAllReport,
@@ -29,6 +28,7 @@ import { fetchSalesExpensesReport, validScreeningPeriod } from './sales-expenses
 import { postTransferJournal, findMissingJournals, postOrderPaymentJournal, postPurchaseJournal } from '../journal-repost.js';
 import { bacaPengaturanHpp, simpanPengaturanHpp, cekOpnameTutupPeriode, rasioBahan } from './hpp-periodik.js';
 import { sbFetchAll, hasExactPerm, isAdmin, todayWib, cleanText } from '../hr-common.js';
+import { saldoKasPerAkun } from '../saldo-kas.js';
 import {
   isAkunGaji, bolehAkunGaji, pembuat, kodeAkunById, akunGajiDiJurnal, rincianDariBaris,
   simpanRincianGaji, batalkanJurnalGaji, MEMO_GAJI, PESAN_IZIN_GAJI, PESAN_KETERANGAN_GAJI,
@@ -124,44 +124,18 @@ async function fetchCashFlowLedger(
   return { inflows, outflows };
 }
 
+// Satu definisi saldo kas/bank untuk menu Akun dan Closing Harian (saldo-kas.js).
 async function computeAccountBalances(
   sbFetch: SbFetch,
   env: unknown,
 ): Promise<AkunSaldo[]> {
-  const { data: accs } = await sbFetch(env, '/accounts?order=created_at.asc');
-  const accounts = asArray<Account>(accs);
-  if (!accounts.length) return [];
-
-  const kasCoas = await fetchKasCoas(sbFetch, env);
-  if (!kasCoas.length) return accounts.map(a => ({ id: a.id, nama: a.nama, tipe: a.tipe, saldo_awal: num(a.saldo_awal), saldo: num(a.saldo_awal) }));
-
-  const coaToAccount = new Map(kasCoas.map(c => [c.id, c.linked_account_id]));
-  const coaIds = kasCoas.map(c => c.id).join(',');
-
-  // Exclude opening_balance entries — saldo_awal sudah dihitung terpisah via accounts.saldo_awal.
-  type JeLineRow = { coa_id: string; debit: number | string; kredit: number | string };
-  const jeData = await ambilSemua<{ id: string; source_type?: string; journal_lines?: JeLineRow[] }>(
-    sbFetch, env,
-    `/journal_entries?select=id,source_type,journal_lines!inner(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&order=id.asc`,
-  );
-
-  const netByAccount = new Map<string, number>();
-  for (const je of jeData) {
-    if (je.source_type === 'opening_balance') continue;
-    for (const l of (je.journal_lines || [])) {
-      const accountId = coaToAccount.get(l.coa_id);
-      if (!accountId) continue;
-      netByAccount.set(accountId, (netByAccount.get(accountId) || 0) + num(l.debit) - num(l.kredit));
-    }
+  let akun: Array<{ id: string; nama: string; tipe: string; saldo_awal_akun: number; saldo: number }>;
+  try {
+    akun = await saldoKasPerAkun(sbFetch, env);
+  } catch (e) {
+    throw new FinanceError((e as Error).message, 502);
   }
-
-  return accounts.map(a => ({
-    id:         a.id,
-    nama:       a.nama,
-    tipe:       a.tipe,
-    saldo_awal: num(a.saldo_awal),
-    saldo:      num(a.saldo_awal) + (netByAccount.get(a.id) || 0),
-  }));
+  return akun.map(a => ({ id: a.id, nama: a.nama, tipe: a.tipe, saldo_awal: a.saldo_awal_akun, saldo: a.saldo }) as AkunSaldo);
 }
 
 type JournalLineSummaryRow = {
