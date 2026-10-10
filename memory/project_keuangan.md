@@ -1,5 +1,28 @@
 # Modul Keuangan — Audit & Implementasi (2026-05-20)
 
+## Audit keuangan 9 Okt 2026
+
+Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). Ringkasnya:
+
+- **Laporan terpotong 1000 jurnal** (max_rows PostgREST) — produksi 1.072 jurnal, ledger
+  sendiri berimbang (selisih 0, tanpa jurnal timpang/tanpa baris). Semua pembacaan jurnal
+  kini dipaging; repost tidak lagi menggandakan jurnal ke-1001+.
+- **Keputusan pemilik:** tulis keuangan butuh izin keuangan (Admin & CS); buka kembali
+  periode = Admin; laporan tetap terbuka untuk semua yang login.
+- **Koreksi saldo** (migrasi `20261010004331`, diterapkan 10 Okt 2026 — 21 jurnal): (a) 13 pembayaran / 12 order Rp2.110.000
+  dibukukan repost 20 Agt ke Piutang padahal dibayar sebelum order selesai → reklas ke Uang
+  Muka, satu jurnal manual per order bertanggal 20 Agt; (b) 13 order Juli yang sudah dihapus
+  meninggalkan Uang Muka −Rp16.851.063 & Piutang −Rp751.797 (pembayaran Juli tidak pernah
+  dijurnal ke Uang Muka saat cutover akrual) → jurnal `opening_balance` 1 Agt per INV,
+  lawan Laba Ditahan (net Dr Rp16.099.266). Sesudahnya tidak ada order bersaldo minus.
+- **Refund** = baris `order_payments` tipe `refund` bernilai negatif, jurnal Dr Uang Muka /
+  Cr kas-bank, izin eksak `penjualan:refund`. CHECK DB-nya (migrasi `20261009150000`)
+  dijalankan pemilik di SQL Editor (butuh DROP CONSTRAINT).
+- Juli 2026 sudah ditutup (tanpa closing entry — tidak ada pendapatan/beban di jurnal Juli).
+  Agustus & September belum ditutup; tutup buku dulu gagal karena akun bersaldo kontra.
+- Sisa yang BUKAN kode: stok persediaan negatif di beberapa bahan → perlu stock opname
+  sebelum angka 1-1300 bisa dipercaya.
+
 ## Langganan (2026-10-08)
 
 - Tab Keuangan → Langganan (`finance-langganan.js`, worker `subscriptions-handler.js`).

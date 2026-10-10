@@ -537,6 +537,8 @@
 
               function _klasifikasiJurnal(je) {
                 const st = je.source_type;
+                // Refund order juga order_payment, tapi uangnya keluar (memo "Refund - …").
+                if (st === 'order_payment' && /^refund\b/i.test(String(je.memo || ''))) return { tag: 'REFUND', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
                 if (st === 'order_payment') return { tag: 'PEMASUKAN', bg: 'FFDCFCE7', fg: 'FF166534', border: 'FF86EFAC' };
                 if (st === 'order_done')    return { tag: 'PENDAPATAN', bg: 'FFDCFCE7', fg: 'FF166534', border: 'FF86EFAC' };
                 if (st === 'purchase')      return { tag: 'PENGELUARAN (BELI)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
@@ -1071,7 +1073,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `laporan-${_finTab}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+            a.download = `laporan-${_finTab}-${dateInputLocal(new Date())}.xlsx`;
             document.body.appendChild(a);
             a.click();
             a.remove();

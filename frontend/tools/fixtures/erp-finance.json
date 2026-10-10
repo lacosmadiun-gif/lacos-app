@@ -120,9 +120,9 @@
         "customerNama": "Bengkel Motor Jaya Abadi",
         "tanggalSelesai": "2026-10-30",
         "pendapatan": 5950000,
-        "hpp": 1354685.8,
-        "labaKotor": 4595314.2,
-        "marginPct": 77.23217142857143
+        "hpp": 1327631.240961851,
+        "labaKotor": 4622368.759038148,
+        "marginPct": 77.68686989980081
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000908",
@@ -130,9 +130,9 @@
         "customerNama": "Toko Bangunan Sinar Abadi",
         "tanggalSelesai": "2026-10-29",
         "pendapatan": 4000000,
-        "hpp": 1840153.28,
-        "labaKotor": 2159846.7199999997,
-        "marginPct": 53.99616799999999
+        "hpp": 1831715.8674703422,
+        "labaKotor": 2168284.132529658,
+        "marginPct": 54.20710331324145
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000905",
@@ -150,9 +150,9 @@
         "customerNama": "Perumahan Griya Asri",
         "tanggalSelesai": "2026-10-27",
         "pendapatan": 14050000,
-        "hpp": 3924413.74,
-        "labaKotor": 10125586.26,
-        "marginPct": 72.06822960854092
+        "hpp": 3890159.96084002,
+        "labaKotor": 10159840.03915998,
+        "marginPct": 72.3120287484696
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000907",
@@ -160,9 +160,9 @@
         "customerNama": "Apotek Waras Sejahtera",
         "tanggalSelesai": "2026-10-24",
         "pendapatan": 3150000,
-        "hpp": 677342.9,
-        "labaKotor": 2472657.1,
-        "marginPct": 78.49705079365079
+        "hpp": 663815.6204809255,
+        "labaKotor": 2486184.379519074,
+        "marginPct": 78.92648823870077
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000901",
@@ -170,9 +170,9 @@
         "customerNama": "Toko Kopi Senja",
         "tanggalSelesai": "2026-10-22",
         "pendapatan": 6450000,
-        "hpp": 1704804.58,
-        "labaKotor": 4745195.42,
-        "marginPct": 73.56892124031008
+        "hpp": 1693386.65361334,
+        "labaKotor": 4756613.34638666,
+        "marginPct": 73.74594335483194
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000910",
@@ -180,9 +180,9 @@
         "customerNama": "Kedai Teh Nusantara",
         "tanggalSelesai": "2026-10-20",
         "pendapatan": 3250000,
-        "hpp": 520772.64,
-        "labaKotor": 2729227.36,
-        "marginPct": 83.97622646153846
+        "hpp": 507853.93711367913,
+        "labaKotor": 2742146.062886321,
+        "marginPct": 84.3737250118868
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000906",
@@ -190,9 +190,9 @@
         "customerNama": "SMA Negeri 2 Madiun",
         "tanggalSelesai": "2026-10-16",
         "pendapatan": 2200000,
-        "hpp": 303819.6,
-        "labaKotor": 1896180.4,
-        "marginPct": 86.19001818181817
+        "hpp": 300292.5109737526,
+        "labaKotor": 1899707.4890262475,
+        "marginPct": 86.35034041028398
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000903",
@@ -200,9 +200,9 @@
         "customerNama": "Klinik Sehat Madiun",
         "tanggalSelesai": "2026-10-15",
         "pendapatan": 15785000,
-        "hpp": 3609600.12,
-        "labaKotor": 12175399.879999999,
-        "marginPct": 77.13272017738359
+        "hpp": 3528173.8587937187,
+        "labaKotor": 12256826.141206281,
+        "marginPct": 77.64856598800304
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000902",
@@ -210,9 +210,9 @@
         "customerNama": "CV Maju Jaya",
         "tanggalSelesai": "2026-10-09",
         "pendapatan": 3150000,
-        "hpp": 570114.96,
-        "labaKotor": 2579885.04,
-        "marginPct": 81.90111238095238
+        "hpp": 562661.9006027565,
+        "labaKotor": 2587338.0993972435,
+        "marginPct": 82.13771744118233
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000909",
@@ -220,9 +220,9 @@
         "customerNama": "Bimbel Cerdas Ceria",
         "tanggalSelesai": "2026-10-07",
         "pendapatan": 4850000,
-        "hpp": 1645609.1600000001,
-        "labaKotor": 3204390.84,
-        "marginPct": 66.06991422680412
+        "hpp": 1620898.30722668,
+        "labaKotor": 3229101.69277332,
+        "marginPct": 66.57941634584165
       },
       {
         "orderId": "00000000-0000-4000-8000-000000000904",
@@ -230,15 +230,15 @@
         "customerNama": "Warung Bakso Pak Kumis",
         "tanggalSelesai": "2026-10-03",
         "pendapatan": 1600000,
-        "hpp": 301636.32,
-        "labaKotor": 1298363.68,
-        "marginPct": 81.14773
+        "hpp": 294614.46855683957,
+        "labaKotor": 1305385.5314431605,
+        "marginPct": 81.58659571519753
       }
     ],
     "totalPendapatan": 73685000,
-    "totalHpp": 19582953.1,
-    "totalLabaKotor": 54102046.9,
-    "avgMarginPct": 73.4234198276447
+    "totalHpp": 19351204.326633908,
+    "totalLabaKotor": 54333795.67336609,
+    "avgMarginPct": 73.73793265028988
   },
   "/finance/order/:id/journal-trail": {
     "order_id": "00000000-0000-4000-8000-000000000901",
@@ -4034,7 +4034,9 @@
       "pembelianBahanBaku": "tunai",
       "hpp": "dikecualikan",
       "stok": "tidak digunakan"
-    }
+    },
+    "periodikSejak": null,
+    "bulanTanpaOpname": []
   },
   "/finance/coa": [
     {

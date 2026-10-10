@@ -726,7 +726,7 @@
             const to = document.getElementById('fin-to')?.value || '';
             const data = _buildLaporanPdfData(_finData, from, to);
             const pdfType = _FIN_PDF_TEMPLATE_BY_TAB[_finTab] || 'laporan_keuangan';
-            const fname = `laporan-${_finTab}-${new Date().toISOString().slice(0, 10)}.pdf`;
+            const fname = `laporan-${_finTab}-${dateInputLocal(new Date())}.pdf`;
             await generatePdf(pdfType, data, fname, async () => {
               await generatePdf('laporan_keuangan', data, fname, _exportLaporanPDFLegacy);
             });
@@ -833,5 +833,5 @@
               });
             }
 
-            doc.save(`laporan-${_finTab}-${new Date().toISOString().slice(0, 10)}.pdf`);
+            doc.save(`laporan-${_finTab}-${dateInputLocal(new Date())}.pdf`);
           }

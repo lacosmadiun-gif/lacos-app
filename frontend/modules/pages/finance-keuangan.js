@@ -5,8 +5,8 @@
 
           function _legacyInitFinPeriod() {
             const now = new Date();
-            const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
-            const to = now.toISOString().slice(0, 10);
+            const from = dateInputLocal(new Date(now.getFullYear(), now.getMonth(), 1));
+            const to = dateInputLocal(now);
             const elFrom = document.getElementById('fin-from');
             const elTo = document.getElementById('fin-to');
             if (elFrom && !elFrom.value) elFrom.value = from;
@@ -74,7 +74,7 @@
                 _finData = await api('GET', `/finance/pl?from=${from}&to=${to}`);
               else if (_finTab === 'pl-orders') _finData = await api('GET', `/finance/pl-orders?from=${from}&to=${to}`);
               else if (_finTab === 'cashflow') _finData = await api('GET', `/finance/cashflow?from=${from}&to=${to}`);
-              else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?to=${to}&from=${to.slice(0,4)+'-01-01'}`);
+              else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?to=${to}`);
               if (_finTab === 'rekap' && !ACCOUNTS.length) await loadAkun().catch(() => { });
               rKeuangan();
             } catch (e) {
@@ -273,49 +273,69 @@
             }
           }
 
+          // Hanya muatan terakhir yang boleh merender. Tanpa ini, ganti tab/periode cepat
+          // membuat respons lama tiba belakangan dan menimpa laporan yang sedang dibuka
+          // (data arus kas tampil di tab neraca, periode lama di periode baru).
+          let _keuReqId = 0;
+          const _KEU_BASI = Symbol('keu-basi');
           async function loadKeuangan() {
             const from = document.getElementById('fin-from')?.value;
             const to = document.getElementById('fin-to')?.value;
             if (!from || !to) return;
             const body = document.getElementById('laporan-body');
             if (!body) return;
+            const reqId = ++_keuReqId;
+            const basi = () => reqId !== _keuReqId;
+            const ambil = async (path) => {
+              const d = await api('GET', path);
+              if (basi()) throw _KEU_BASI;
+              return d;
+            };
             body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text3)">Memuat data...</div>';
             try {
               if (_finTab === 'sales-expenses') {
-                _finData = await api('GET', `/finance/sales-expenses?from=${from}&to=${to}`);
+                _finData = await ambil(`/finance/sales-expenses?from=${from}&to=${to}`);
               }
               else if (_finTab === 'pl') {
-                _finData = await api('GET', `/finance/pl?from=${from}&to=${to}`);
+                _finData = await ambil(`/finance/pl?from=${from}&to=${to}`);
                 if (_plMode === 'bulanan') await loadFinPLAggregate(from, to);
               }
-              else if (_finTab === 'pl-orders') _finData = await api('GET', `/finance/pl-orders?from=${from}&to=${to}`);
-              else if (_finTab === 'cashflow') _finData = await api('GET', `/finance/cashflow?from=${from}&to=${to}`);
-              else if (_finTab === 'neraca') _finData = await api('GET', `/finance/neraca?to=${to}&from=${to.slice(0,4)+'-01-01'}`);
+              else if (_finTab === 'pl-orders') _finData = await ambil(`/finance/pl-orders?from=${from}&to=${to}`);
+              else if (_finTab === 'cashflow') _finData = await ambil(`/finance/cashflow?from=${from}&to=${to}`);
+              // Neraca hanya butuh tanggal: laba berjalan dihitung Worker dari saldo kumulatif.
+              else if (_finTab === 'neraca') _finData = await ambil(`/finance/neraca?to=${to}`);
               else if (_finTab === 'trial-balance') {
                 await loadFinTrialBalance(from, to);
+                if (basi()) return;
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'general-ledger') {
                 if (!FIN_TRIAL_BALANCE.length) await loadFinTrialBalance(from, to);
                 if (_glSelectedCoa) await loadFinGeneralLedger(_glSelectedCoa, from, to);
+                if (basi()) return;
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'pl-comparative') {
                 await loadFinPLComparative();
+                if (basi()) return;
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'pendapatan-kategori') {
                 await loadFinPendapatanKategori(from, to);
+                if (basi()) return;
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'rekonsiliasi') {
                 await loadFinInventoryReconciliation(_invReconAsOf || to);
+                if (basi()) return;
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'close-period') {
                 await loadFinClosedPeriods();
+                if (basi()) return;
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
+              if (basi()) return;
               rKeuangan();
               rKeuSummary(from, to);
               rKeuSummaryAkun();
@@ -323,7 +343,8 @@
               if (pdfBtn) pdfBtn.style.display = _FIN_PDF_TEMPLATE_BY_TAB[_finTab] ? '' : 'none';
               _xlsToggle(_xlsBisaExport(_finTab));
             } catch (e) {
-              body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--danger)">Gagal memuat: ${e?.message || e}</div>`;
+              if (e === _KEU_BASI || basi()) return;
+              body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--danger)">Gagal memuat: ${esc(e?.message || String(e))}</div>`;
             }
           }
 

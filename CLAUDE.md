@@ -164,10 +164,76 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
   hanya ke perangkat itu; 404 belum terdaftar, 410 kedaluwarsa, 502 + sebab kalau VAPID /
   layanan push menolak).
 
+### Audit keuangan — aturan sejak 2026-10-09
+
+- **Semua pembacaan jurnal dipaging.** PostgREST memotong hasil top-level di `max_rows`
+  (Supabase 1000) berapa pun `limit` yang diminta; menyematkan `journal_lines` tidak
+  menolong. Per Okt 2026 jurnal sudah 1.072. Di `finance/handler.ts` pakai `ambilSemua()`
+  (membungkus `sbFetchAll` dari `hr-common.js`, wajib `order=` stabil, gagal/terpotong →
+  error, bukan laporan separuh); di modul lain pakai `sbFetchAll`. Jangan menulis
+  `limit=5000` lagi. `findMissingJournals` yang dulu terpotong membuat repost menggandakan
+  jurnal ke-1001 dst. Filter `source_type=neq.x` membuang baris NULL → pakai
+  `or=(source_type.is.null,source_type.neq.x)`.
+- **Neraca:** laba berjalan = saldo kumulatif semua akun pendapatan/beban sampai `to`,
+  closing entry IKUT dihitung — selalu balance, berapa pun (dan bolong pun) periode yang
+  ditutup. Param `from` diabaikan (UI dulu mengirim 1 Jan → laba periode tertutup dobel).
+- **Tutup buku:** baris closing mengikuti TANDA saldo (akun kontra ke sisi seberang — dulu
+  ditaruh negatif dan ditolak CHECK, Sep/Okt tidak bisa ditutup); periode yang belum
+  berakhir ditolak; buka kembali = Admin saja dan closing entry wajib terhapus dulu.
+- **`roundLinesToRupiah` hanya menyerap sisa pembulatan** (|selisih asal| ≤ jumlah baris);
+  jurnal yang memang timpang ditolak, bukan dibengkokkan diam-diam.
+- **Tanggal jurnal = WIB** (`todayWib()` / `tanggalWib()` di `journal-repost.js`).
+  `toISOString().slice(0,10)` memberi tanggal UTC: pukul 00.00–06.59 WIB jatuh ke kemarin.
+- **Jurnal pembayaran:** lawan 1-1200 hanya kalau order SUDAH selesai SAAT pembayaran.
+  Repost membaca waktu selesai dari `order_timeline` — repost 20 Agt memakai status
+  sekarang dan salah membukukan 13 pembayaran (dikoreksi migrasi `…004331_keuangan_koreksi_saldo`).
+- **Order → done di periode tertutup** ditolak SEBELUM klaim status (dulu sesudah klaim
+  + potong stok → order 'done' tanpa jurnal). Idempotensi pendapatan memeriksa memo
+  `Pengakuan Pendapatan*`, bukan sembarang `order_done`. PPN+PPh: piutang terbuka = DPP +
+  PPN − dibayar.
+- **Konfirmasi PO** diklaim atomik (`PATCH …&status=eq.draft`) sebelum hutang & jurnal;
+  jurnalnya di-await, gagal → PO kembali draft.
+- **Transfer & saldo awal akun:** transfer/akun di periode tertutup ditolak; edit transfer
+  tanpa `tanggal` mempertahankan tanggal lama; jurnal saldo awal hanya disentuh kalau
+  `saldo_awal` benar-benar berubah dan tanggal aslinya dipertahankan (dulu tiap simpan
+  akun memindahkannya ke hari ini).
+- **Hapus pembayaran order:** order done ditolak (pakai Refund), periode tertutup ditolak,
+  total bersih tidak boleh jadi negatif, jurnal dihapus lebih dulu dan wajib berhasil.
+  Item order PUT/DELETE disaring `order_id` dari URL.
+
+**Refund** (`order-payment-handler.js`, tombol "Refund ke pelanggan" di modal order):
+baris `order_payments` `tipe='refund'` bernilai NEGATIF — semua penjumlahan `nominal`
+(sisa tagihan, CRM, P&L per order, pengakuan pendapatan) otomatis bersih. Jurnal sinkron
+`Dr 2-1001 / Cr kas-bank`; gagal → baris refund dibatalkan. Batas: uang yang sudah
+diterima; order selesai hanya kelebihan bayar yang tersisa di Uang Muka order itu. Izin
+EKSAK `penjualan:refund` (modul `penjualan` ikut memberi) — pemegang `penjualan:payments`
+saja tidak bisa. DB: CHECK `order_payments_tipe_check` + `order_payments_nominal_tanda_check`
+(migrasi `20261009150000`, dijalankan pemilik di SQL Editor karena butuh DROP CONSTRAINT).
+Jangan lagi mencatat refund sebagai jurnal manual ke akun pendapatan yang ditautkan ke
+order — `pl-orders` akan menghitungnya dua kali.
+
+Tes: `npm --prefix worker run test:keuangan` — memakai emulator PostgREST bersama
+`scripts/postgrest-emulator.mjs` (baca + tulis + `maxRows` 1000) yang juga dipakai
+`scripts/gen-erp-fixtures.mjs`.
+
 ### RLS & Permissions
-- Finance endpoints memerlukan auth (diperlindungi)
-- Trial balance, general ledger, reconciliation = sensitive data — hanya authenticated user
-- No per-role restriction saat ini (semua auth user bisa akses); dapat ditambah later jika perlu
+- Finance endpoints memerlukan auth (diperlindungi). **Membaca** laporan: semua yang login.
+- **Menulis** (`/finance/*` selain GET) memakai izin EKSAK (`hasExactPerm`: `all`, modul
+  `keuangan`, atau kuncinya) — bukan `hasPermission` Worker, yang meloloskan pemegang
+  `keuangan:view` sebagai `keuangan:journal_manage` (2026-10-09):
+
+| Rute tulis | Izin |
+|---|---|
+| journal, coa, settings/ppn, CRUD akun kas/bank | `keuangan:journal_manage` / `journal_post` / `journal_edit` |
+| accounts/transfers | `keuangan:transactions_create` / `cash_in` / `cash_out` |
+| close-period | `keuangan:period_closing` |
+| reopen-period, POST repost-missing-journals | Admin (`all`) |
+| settings/hpp (PUT) | `settings:manage` (tetap) |
+| `/pembukuan` POST inflow / outflow, DELETE | `cash_in` / `cash_out` (atau `transactions_create`) |
+| `/orders/:id/payments` bayar / refund | `penjualan:payments` / `penjualan:refund` |
+
+  Per 9 Okt 2026: Admin (`all`) dan Customer Service (modul `keuangan` + `penjualan`) bisa
+  semuanya; Designer, Production, Digital Marketing tidak punya izin keuangan.
 
 **`PUT /settings` dijaga per kolom (2026-10-09)** — `worker/modules/settings-guard.js`.
 Sebelumnya cukup "sudah login": akun mana pun bisa mengubah margin harga, PPN, metode

@@ -525,6 +525,24 @@
             oModal('mo-prompt');
           }
 
+          // Satu request per aksi. Tap ganda di HP saat koneksi lambat dulu mengirim
+          // pembayaran, jurnal, atau transfer dua kali. Selama `fn` berjalan, panggilan lain
+          // dengan kunci yang sama diabaikan dan tombol pemicunya (elemen atau id) nonaktif.
+          const _sekaliJalanAktif = new Set();
+          async function sekaliJalan(kunci, fn, tombol) {
+            if (_sekaliJalanAktif.has(kunci)) return undefined;
+            _sekaliJalanAktif.add(kunci);
+            const btn = typeof tombol === 'string' ? document.getElementById(tombol) : tombol;
+            if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+            try {
+              return await fn();
+            } finally {
+              _sekaliJalanAktif.delete(kunci);
+              if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+            }
+          }
+          window.sekaliJalan = sekaliJalan;
+
           function showConfirm(title, msg, onOk, okLabel = 'Hapus', onCancel) {
             document.getElementById('conf-title').textContent = title;
             document.getElementById('conf-msg').textContent = msg;

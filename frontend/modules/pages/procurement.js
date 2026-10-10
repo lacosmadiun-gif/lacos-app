@@ -317,7 +317,7 @@
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, isHutang ? 'Hutang' : 'Purchase Order');
-            const today = new Date().toISOString().slice(0, 10);
+            const today = dateInputLocal(new Date());
             XLSX.writeFile(wb, `pengadaan_${isHutang ? 'hutang' : 'po'}_${today}.xlsx`);
             toast('Export Pengadaan berhasil');
           }
@@ -831,16 +831,20 @@
               oModal('mo-confirm-po');
               return;
             }
-            try {
-              await api('PUT', `/purchases/${id}`, { status: 'confirmed' });
-              const p = PURCHASES.find(x => x.id === id);
-              if (p) p.status = 'confirmed';
-              rPengadaan();
-              // Fix #3: refresh hutang setelah confirm kredit PO
-              await loadHutang();
-              rHutang();
-              toast('PO dikonfirmasi');
-            } catch { toast('Gagal konfirmasi', 'error'); }
+            // PO kredit langsung terkonfirmasi tanpa modal — kunci supaya tap ganda tidak
+            // mengirim dua konfirmasi (Worker juga mengklaim draft→confirmed secara atomik).
+            return sekaliJalan(`confirm-po-${id}`, async () => {
+              try {
+                await api('PUT', `/purchases/${id}`, { status: 'confirmed' });
+                const p = PURCHASES.find(x => x.id === id);
+                if (p) p.status = 'confirmed';
+                rPengadaan();
+                // Fix #3: refresh hutang setelah confirm kredit PO
+                await loadHutang();
+                rHutang();
+                toast('PO dikonfirmasi');
+              } catch (e) { toast(e?.message || 'Gagal konfirmasi', 'error'); }
+            });
           }
           async function doConfirmPO() {
             const accountId = csVal('confirm-po-account');
@@ -853,7 +857,7 @@
               const p = PURCHASES.find(x => x.id === _confirmPoId);
               if (p) { p.status = 'confirmed'; rPengadaan(); }
               toast('PO dikonfirmasi');
-            } catch { toast('Gagal konfirmasi PO', 'error'); }
+            } catch (e) { toast(e?.message || 'Gagal konfirmasi PO', 'error'); }
             finally { btn.disabled = false; }
           }
 
@@ -955,7 +959,7 @@
           // Fix #2 (frontend): Fetch receipts untuk hitung remaining qty per material
           async function openGR(id) {
             _poDetailId = id;
-            document.getElementById('gr-date').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('gr-date').value = dateInputLocal(new Date());
             document.getElementById('gr-catatan').value = '';
             document.getElementById('gr-items-wrap').innerHTML = '<div style="text-align:center;padding:12px;color:var(--text3)">Memuat item...</div>';
             oModal('mo-gr');

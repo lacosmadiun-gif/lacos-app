@@ -373,6 +373,7 @@ const handleOrderPayments = createOrderPaymentHandler({
   ok,
   err,
   respond,
+  hasPermission,
 });
 
 const handleOrders = createOrdersCoreHandler({
@@ -393,6 +394,7 @@ const handlePembukuan = createPembukuanHandler({
   ok,
   err,
   respond,
+  hasPermission,
 });
 
 const handlePurchases = createPurchaseHandler({
@@ -2016,14 +2018,19 @@ async function handleOrderItems(request, env, origin, orderId, itemId) {
     if (!o) return err('Gagal tambah item', 500, origin);
     return respond(Array.isArray(data) ? data[0] : data, 201, origin);
   }
+  // PUT/DELETE disaring juga dengan order_id dari URL: kunci status di atas hanya
+  // memeriksa order di URL, jadi tanpa saringan ini item milik order yang sudah
+  // selesai bisa diubah lewat URL order lain yang masih draft — dan order_id di
+  // body bisa memindahkan item ke order mana pun.
   if (method === 'PUT' && itemId) {
-    const body = await request.json();
-    const { ok: o, data } = await sbFetch(env, `/order_items?id=eq.${itemId}`, { method: 'PATCH', body: JSON.stringify(body) });
+    const { order_id: _abaikan, ...body } = await request.json();
+    const { ok: o, data } = await sbFetch(env, `/order_items?id=eq.${itemId}&order_id=eq.${orderId}`, { method: 'PATCH', body: JSON.stringify(body) });
     if (!o) return err('Gagal update item', 500, origin);
+    if (Array.isArray(data) && !data.length) return err('Item tidak ditemukan di order ini', 404, origin);
     return ok(Array.isArray(data) ? data[0] : data, origin);
   }
   if (method === 'DELETE' && itemId) {
-    const { ok: o } = await sbFetch(env, `/order_items?id=eq.${itemId}`, { method: 'DELETE' });
+    const { ok: o } = await sbFetch(env, `/order_items?id=eq.${itemId}&order_id=eq.${orderId}`, { method: 'DELETE' });
     if (!o) return err('Gagal hapus item', 500, origin);
     return ok({ ok: true }, origin);
   }

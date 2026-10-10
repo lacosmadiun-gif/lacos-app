@@ -25,8 +25,37 @@ import { createJournalEntry } from '../journal-helper.js';
 import { fetchSalesExpensesReport, validScreeningPeriod } from './sales-expenses.js';
 import { postTransferJournal, findMissingJournals, postOrderPaymentJournal, postPurchaseJournal } from '../journal-repost.js';
 import { bacaPengaturanHpp, simpanPengaturanHpp, cekOpnameTutupPeriode, rasioBahan } from './hpp-periodik.js';
+import { sbFetchAll, hasExactPerm, isAdmin, todayWib } from '../hr-common.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** Error dengan status HTTP — ditangkap pembungkus handler, dijawab lewat err() */
+class FinanceError extends Error {
+  status: number;
+  constructor(message: string, status = 500) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/**
+ * Ambil SELURUH baris, dipaging. PostgREST memotong hasil top-level di max_rows
+ * (bawaan Supabase 1000) berapa pun `limit` yang diminta, dan menyematkan
+ * journal_lines tidak menolong: yang terpotong daftar journal_entries-nya. Per
+ * Okt 2026 jurnal sudah >1000, jadi laporan yang membaca sekali jalan kehilangan
+ * transaksi terbaru tanpa tanda apa pun. Gagal atau terpotong → lempar: laporan
+ * keuangan yang separuh lebih berbahaya daripada error.
+ */
+async function ambilSemua<T>(sbFetch: SbFetch, env: unknown, path: string, label = 'jurnal'): Promise<T[]> {
+  const res = await sbFetchAll(sbFetch, env, path) as { ok: boolean; data: T[]; truncated?: boolean; error?: string };
+  if (!res.ok) throw new FinanceError(`Gagal memuat ${label}: ${res.error || 'database tidak menjawab'}`, 502);
+  if (res.truncated) throw new FinanceError(`Data ${label} melebihi batas baca — laporan tidak dihitung`, 500);
+  return res.data;
+}
+
+// source_type boleh NULL; `neq.x` saja ikut membuang baris NULL.
+const BUKAN_CLOSING = 'or=(source_type.is.null,source_type.neq.closing)';
+const BUKAN_TRANSFER = 'or=(source_type.is.null,source_type.neq.transfer)';
 
 function num(v: unknown): number {
   return Number(v) || 0;
@@ -66,18 +95,17 @@ async function fetchCashFlowLedger(
   const coaToAccount = new Map(kasCoas.map(c => [c.id, c.linked_account_id]));
   const coaIds = kasCoas.map(c => c.id).join(',');
 
-  // Query journal_entries (top-level, not journal_lines) to bypass PostgREST max_rows cap.
-  // Embedded journal_lines are not subject to max_rows — all lines are returned per JE.
-  const { data: jeData } = await sbFetch(
-    env,
-    `/journal_entries?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&source_type=neq.transfer&select=tanggal,journal_lines(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&limit=5000`,
+  // !inner: hanya jurnal yang menyentuh kas/bank — lebih sedikit halaman.
+  type JeRow = { tanggal: string; journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> };
+  const jeData = await ambilSemua<JeRow>(
+    sbFetch, env,
+    `/journal_entries?tanggal=gte.${from}&tanggal=lte.${to}T23:59:59&${BUKAN_TRANSFER}&select=id,tanggal,journal_lines!inner(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&order=id.asc`,
   );
 
   const inflows:  InflowEntry[]  = [];
   const outflows: OutflowEntry[] = [];
 
-  type JeRow = { tanggal: string; journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> };
-  for (const je of asArray<JeRow>(jeData)) {
+  for (const je of jeData) {
     for (const l of (je.journal_lines || [])) {
       const accountId = coaToAccount.get(l.coa_id);
       if (!accountId) continue;
@@ -103,16 +131,15 @@ async function computeAccountBalances(
   const coaToAccount = new Map(kasCoas.map(c => [c.id, c.linked_account_id]));
   const coaIds = kasCoas.map(c => c.id).join(',');
 
-  // Embed journal_lines via journal_entries to bypass PostgREST max_rows cap on top-level queries.
   // Exclude opening_balance entries — saldo_awal sudah dihitung terpisah via accounts.saldo_awal.
-  const { data: jeData } = await sbFetch(
-    env,
-    `/journal_entries?select=id,source_type,journal_lines(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&limit=5000`,
+  type JeLineRow = { coa_id: string; debit: number | string; kredit: number | string };
+  const jeData = await ambilSemua<{ id: string; source_type?: string; journal_lines?: JeLineRow[] }>(
+    sbFetch, env,
+    `/journal_entries?select=id,source_type,journal_lines!inner(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds})&order=id.asc`,
   );
 
-  type JeLineRow = { coa_id: string; debit: number | string; kredit: number | string };
   const netByAccount = new Map<string, number>();
-  for (const je of asArray<{ id: string; source_type?: string; journal_lines?: JeLineRow[] }>(jeData)) {
+  for (const je of jeData) {
     if (je.source_type === 'opening_balance') continue;
     for (const l of (je.journal_lines || [])) {
       const accountId = coaToAccount.get(l.coa_id);
@@ -156,14 +183,13 @@ async function fetchJournalLineSums(
   // kosong kalau closing entry tidak dikecualikan. Pemanggil non-P&L (trial
   // balance, saldo kumulatif neraca) sengaja TIDAK exclude — closing entry
   // tetap bagian sah dari buku besar untuk keperluan itu.
-  const closingQ = excludeClosing ? '&source_type=neq.closing' : '';
+  const closingQ = excludeClosing ? `&${BUKAN_CLOSING}` : '';
 
   // Embed journal_lines directly to avoid URL-length limit from large in.() lists
-  const { data: jeData } = await sbFetch(
-    env,
-    `/journal_entries?${dateQ}${closingQ}&select=id,journal_lines(coa_id,debit,kredit)&limit=5000`,
+  const jes = await ambilSemua<{ id: string; journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> }>(
+    sbFetch, env,
+    `/journal_entries?${dateQ}${closingQ}&select=id,journal_lines(coa_id,debit,kredit)&order=id.asc`,
   );
-  const jes = asArray<{ id: string; journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> }>(jeData);
   if (!jes.length) return [];
 
   const coaDebit  = new Map<string, number>();
@@ -177,10 +203,11 @@ async function fetchJournalLineSums(
   if (!coaDebit.size) return [];
 
   const coaIds = [...coaDebit.keys()];
-  const { data: coaData } = await sbFetch(
+  const { data: coaData, ok: coaOk } = await sbFetch(
     env,
     `/chart_of_accounts?id=in.(${coaIds.join(',')})&select=id,kode,tipe,nama&limit=500`,
   );
+  if (!coaOk) throw new FinanceError('Gagal memuat daftar akun (COA)', 502);
 
   return asArray<{ id: string; kode: string; tipe: string; nama: string }>(coaData).map(c => ({
     coa_id:       c.id,
@@ -199,10 +226,12 @@ async function isDateInClosedPeriod(
   env: unknown,
   tanggal: string,
 ): Promise<boolean> {
-  const { data } = await sbFetch(
+  const { data, ok } = await sbFetch(
     env,
-    `/closed_periods?period_start=lte.${tanggal}&period_end=gte.${tanggal}&select=id&limit=1`,
+    `/closed_periods?period_start=lte.${String(tanggal).slice(0, 10)}&period_end=gte.${String(tanggal).slice(0, 10)}&select=id&limit=1`,
   );
+  // Gagal-tertutup: kalau tidak bisa memastikan periodenya terbuka, jangan menulis.
+  if (!ok) throw new FinanceError('Gagal memeriksa periode tutup buku — coba lagi', 503);
   return Array.isArray(data) && data.length > 0;
 }
 
@@ -214,26 +243,22 @@ async function fetchPLOrders(
   from: string,
   to: string,
 ): Promise<PLOrder[]> {
-  const { data: rawOrders } = await sbFetch(env,
+  type OrderRow = { id: string; nomor_order: string; customer_nama: string; updated_at: string };
+  const orders = await ambilSemua<OrderRow>(sbFetch, env,
     `/orders?status=eq.done` +
     `&updated_at=gte.${from}` +
     `&updated_at=lte.${to}T23:59:59` +
     `&select=id,nomor_order,customer_nama,updated_at` +
-    `&order=updated_at.desc&limit=500`,
+    `&order=updated_at.desc,id.asc`,
+    'order',
   );
-
-  type OrderRow = { id: string; nomor_order: string; customer_nama: string; updated_at: string };
-  const orders = asArray<OrderRow>(rawOrders);
   if (!orders.length) return [];
 
   const ids = orders.map(o => o.id).join(',');
-  const [{ data: rawItems }, { data: rawPays }] = await Promise.all([
-    sbFetch(env, `/order_items?order_id=in.(${ids})&select=order_id,ref_id,material_id,qty,satuan,harga_satuan,hpp,h,tipe`),
-    sbFetch(env, `/order_payments?order_id=in.(${ids})&select=order_id,nominal`),
+  const [rawItemsList, pays] = await Promise.all([
+    ambilSemua<OrderItemRow>(sbFetch, env, `/order_items?order_id=in.(${ids})&select=id,order_id,ref_id,material_id,qty,satuan,harga_satuan,hpp,h,tipe&order=id.asc`, 'item order'),
+    ambilSemua<{ order_id: string; nominal: number | string }>(sbFetch, env, `/order_payments?order_id=in.(${ids})&select=id,order_id,nominal&order=id.asc`, 'pembayaran order'),
   ]);
-
-  const rawItemsList = asArray<OrderItemRow>(rawItems);
-  const pays  = asArray<{ order_id: string; nominal: number | string }>(rawPays);
   const materialIds = [...new Set(
     rawItemsList
       .filter(it => it.tipe === 'material')
@@ -254,11 +279,12 @@ async function fetchPLOrders(
   await Promise.all([
     (async () => {
       // Fetch semua materials — BOM produk bisa referensikan material di luar order items
-      const { data: rawMats } = await sbFetch(
-        env,
-        `/materials?select=id,nama,jenis,harga_beli,avg_cost,unit,vol_1,unit_1,vol_2,unit_2&limit=2000`,
+      const rawMats = await ambilSemua<any>(
+        sbFetch, env,
+        `/materials?select=id,nama,jenis,harga_beli,avg_cost,unit,vol_1,unit_1,vol_2,unit_2&order=id.asc`,
+        'bahan',
       );
-      materialMap = new Map(asArray<any>(rawMats).map(m => [m.id, m]));
+      materialMap = new Map(rawMats.map(m => [m.id, m]));
     })(),
     (async () => {
       if (!prodRefIds.length) return;
@@ -342,12 +368,17 @@ export function createFinanceHandler({
   sbFetch: SbFetch;
   ok:      OkFn;
   err:     ErrFn;
-  // Rute keuangan lama masih hanya menuntut login; rute HPP periodik yang baru
-  // memeriksa izinnya sendiri.
+  // Tanpa hasPermission (tes lama) izin tidak diperiksa sama sekali.
   hasPermission?: (user: unknown, perm: string) => boolean;
 }) {
   const boleh = (user: unknown, perm: string) => (hasPermission ? hasPermission(user, perm) : true);
-  return async function handleFinance(
+  const bolehTulis = (user: unknown, perlu: string[] | 'admin') => {
+    if (!hasPermission) return true;
+    if (perlu === 'admin') return isAdmin(user);
+    return perlu.some(k => hasExactPerm(user, k));
+  };
+
+  async function handleFinance(
     request: Request,
     env: unknown,
     origin: string,
@@ -360,6 +391,16 @@ export function createFinanceHandler({
     const sub0   = parts[0];
     const sub1   = parts[1] ?? null;
     const sub2   = parts[2] ?? null;
+
+    // Laporan (GET) tetap terbuka untuk semua yang login; menulis butuh izin.
+    if (method !== 'GET') {
+      const perlu = izinTulis(sub0, sub1);
+      if (perlu && !bolehTulis(user, perlu)) {
+        return err(perlu === 'admin'
+          ? 'Hanya Admin yang bisa melakukan ini'
+          : 'Butuh izin keuangan untuk mengubah data keuangan', 403, origin);
+      }
+    }
 
     // ── Report endpoints (GET only) ───────────────────────────────────────────
 
@@ -417,35 +458,23 @@ export function createFinanceHandler({
 
     if (sub0 === 'neraca') {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
-      const to = url.searchParams.get('to') || new Date().toISOString().slice(0, 10);
-      let from = url.searchParams.get('from') || '';
+      const to = url.searchParams.get('to') || todayWib();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return err('to wajib format YYYY-MM-DD', 400, origin);
 
-      // Default 'from' = sehari setelah periode terakhir yang ditutup, BUKAN awal tahun.
-      // Laba periode yang sudah ditutup sudah masuk ke Laba Ditahan lewat closing entry —
-      // kalau 'from' selalu 1 Januari, laba periode yang sudah ditutup itu ke-hitung ulang
-      // di labaPeriode (dobel hitung dengan Laba Ditahan) dan neraca jadi tidak balance.
-      if (!from) {
-        const { data: lastClosed } = await sbFetch(
-          env,
-          `/closed_periods?period_end=lte.${to}&select=period_end&order=period_end.desc&limit=1`,
-        );
-        if (Array.isArray(lastClosed) && lastClosed.length > 0) {
-          const d = new Date(`${(lastClosed[0] as { period_end: string }).period_end}T00:00:00Z`);
-          d.setUTCDate(d.getUTCDate() + 1);
-          from = d.toISOString().slice(0, 10);
-        } else {
-          from = `${to.slice(0, 4)}-01-01`;
-        }
-      }
-
-      // Cumulative balances up to 'to' (for aset/liabilitas/ekuitas)
-      // Period P&L from 'from' to 'to' (for laba_periode)
-      const [cumulative, plSummaries] = await Promise.all([
-        fetchJournalLineSums(sbFetch, env, null, to),
-        fetchJournalLineSums(sbFetch, env, from, to, true),
-      ]);
-
-      const labaPeriode = plSummaries.reduce((s, l) => {
+      // Laba yang belum ditutup = saldo kumulatif SEMUA akun pendapatan & beban
+      // sampai 'to', closing entry ikut dihitung. Closing entry menol-kan saldo
+      // pendapatan/beban periode yang ditutup ke Laba Ditahan, jadi sisanya persis
+      // laba yang belum ditutup — berapa pun periode yang ditutup, bolong atau
+      // tidak. Karena tiap jurnal berimbang, neraca dari satu himpunan saldo ini
+      // selalu balance.
+      //
+      // Dulu labanya dihitung dari rentang 'from'..'to' tanpa closing entry, dan
+      // UI mengirim from = 1 Januari: begitu satu bulan ditutup, labanya terhitung
+      // dua kali (di Laba Ditahan dan di laba periode). Menutup Agustus saja
+      // (Juni–Juli dibiarkan) juga membuat laba Juni–Juli hilang dari neraca.
+      // 'from' kini diabaikan.
+      const cumulative = await fetchJournalLineSums(sbFetch, env, null, to);
+      const labaPeriode = cumulative.reduce((s, l) => {
         if (l.coa_tipe === 'revenue') return s + (l.total_kredit - l.total_debit);
         if (l.coa_tipe === 'expense') return s - (l.total_debit - l.total_kredit);
         return s;
@@ -469,14 +498,13 @@ export function createFinanceHandler({
       // Embed dari sisi journal_entries seperti fetchJournalLineSums: daftar id
       // yang panjang di in.() bisa menembus batas panjang URL PostgREST.
       // Closing entry dikecualikan — isinya menol-kan pendapatan periode tertutup.
-      const { data: jeData } = await sbFetch(
-        env,
-        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59`
-        + `&source_type=neq.closing`
-        + `&select=id,journal_lines(coa_id,debit,kredit,kategori)&limit=5000`,
-      );
       type Baris = { coa_id: string; debit: number | string; kredit: number | string; kategori: string | null };
-      const jes = asArray<{ journal_lines?: Baris[] }>(jeData);
+      const jes = await ambilSemua<{ journal_lines?: Baris[] }>(
+        sbFetch, env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59`
+        + `&${BUKAN_CLOSING}`
+        + `&select=id,journal_lines(coa_id,debit,kredit,kategori)&order=id.asc`,
+      );
 
       // coa_id -> kategori -> nilai bersih (kredit - debit)
       const perCoa = new Map<string, Map<string, number>>();
@@ -660,6 +688,17 @@ export function createFinanceHandler({
       if (sub1 === 'transfers') {
         // ── Single transfer by ID ──
         if (sub2) {
+          type TransferRow = { id: string; tanggal: string; from_account_id: string; to_account_id: string; nominal: number; keterangan: string | null };
+          const { data: lamaData, ok: lamaOk } = await sbFetch(env,
+            `/account_transfers?id=eq.${sub2}&select=id,tanggal,from_account_id,to_account_id,nominal,keterangan&limit=1`);
+          if (!lamaOk) return err('Gagal memuat transfer', 502, origin);
+          const lama = Array.isArray(lamaData) ? lamaData[0] as TransferRow | undefined : undefined;
+          if (!lama) return err('Transfer tidak ditemukan', 404, origin);
+          // Transfer di periode yang sudah ditutup tidak boleh berubah — saldo kas
+          // yang sudah dikunci jadi tidak cocok lagi dengan jurnalnya.
+          if (await isDateInClosedPeriod(sbFetch, env, lama.tanggal))
+            return err('Transfer ini ada di periode yang sudah ditutup — buka periodenya dulu kalau memang harus diubah', 422, origin);
+
           if (method === 'PUT') {
             type TBody = { from_account_id?: string; to_account_id?: string; nominal?: number; tanggal?: string; keterangan?: string };
             const body = await request.json() as TBody;
@@ -669,12 +708,19 @@ export function createFinanceHandler({
               return err('Akun asal dan tujuan harus berbeda', 400, origin);
             if (!body.nominal || body.nominal <= 0)
               return err('Nominal wajib > 0', 400, origin);
-            const patch: Record<string, unknown> = {};
-            if (body.from_account_id !== undefined) patch.from_account_id = body.from_account_id;
-            if (body.to_account_id   !== undefined) patch.to_account_id   = body.to_account_id;
-            if (body.nominal         !== undefined) patch.nominal          = body.nominal;
-            if (body.tanggal         !== undefined) patch.tanggal          = body.tanggal;
-            if (body.keterangan      !== undefined) patch.keterangan       = body.keterangan;
+            // Tanpa tanggal di body, tanggal lama dipertahankan — dulu jatuh ke hari
+            // ini, jadi menyunting keterangan saja memindahkan transfernya.
+            const tanggal = String(body.tanggal || lama.tanggal).slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return err('tanggal wajib format YYYY-MM-DD', 400, origin);
+            if (tanggal !== String(lama.tanggal).slice(0, 10) && await isDateInClosedPeriod(sbFetch, env, tanggal))
+              return err('Tanggal baru ada di periode yang sudah ditutup', 422, origin);
+            const patch: Record<string, unknown> = {
+              from_account_id: body.from_account_id,
+              to_account_id:   body.to_account_id,
+              nominal:         body.nominal,
+              tanggal,
+            };
+            if (body.keterangan !== undefined) patch.keterangan = body.keterangan;
             const { data, ok: saved } = await sbFetch(env, `/account_transfers?id=eq.${sub2}`, {
               method: 'PATCH',
               body: JSON.stringify(patch),
@@ -685,31 +731,51 @@ export function createFinanceHandler({
             // Ganti jurnalnya — di-await dengan alasan yang sama seperti POST.
             // JE lama baru dihapus setelah jurnal penggantinya berhasil dibuat,
             // supaya kegagalan di tengah tidak meninggalkan transfer tanpa
-            // jurnal sama sekali.
+            // jurnal sama sekali. Kalau JE lama gagal dihapus, jurnal baru dan
+            // isi transfernya dikembalikan — dua jurnal untuk satu transfer
+            // menggandakan perpindahan kasnya.
+            const kembalikan = () => sbFetch(env, `/account_transfers?id=eq.${sub2}`, {
+              method: 'PATCH',
+              body: JSON.stringify({
+                from_account_id: lama.from_account_id, to_account_id: lama.to_account_id,
+                nominal: lama.nominal, tanggal: lama.tanggal, keterangan: lama.keterangan,
+              }),
+            }).catch(() => null);
+            let newJeId: string;
             try {
-              const newJeId = await postTransferJournal(sbFetch, env, {
+              newJeId = await postTransferJournal(sbFetch, env, {
                 transferId:    sub2,
                 fromAccountId: body.from_account_id,
                 toAccountId:   body.to_account_id,
                 nominal:       body.nominal,
-                tanggal:       body.tanggal || new Date().toISOString().slice(0, 10),
-                keterangan:    body.keterangan,
+                tanggal,
+                keterangan:    body.keterangan ?? lama.keterangan ?? undefined,
                 createdBy:     user?.userId || null,
               });
-              await sbFetch(
-                env,
-                `/journal_entries?source_type=eq.transfer&source_id=eq.${sub2}&id=neq.${newJeId}`,
-                { method: 'DELETE' },
-              );
             } catch (e) {
-              return err(`Transfer tersimpan, tapi jurnalnya gagal diperbarui: ${(e as Error).message}. Simpan ulang transfer ini.`, 500, origin);
+              await kembalikan();
+              return err(`Transfer tidak diubah — jurnal penggantinya gagal dibuat: ${(e as Error).message}`, 500, origin);
+            }
+            const { ok: lamaDihapus } = await sbFetch(
+              env,
+              `/journal_entries?source_type=eq.transfer&source_id=eq.${sub2}&id=neq.${newJeId}`,
+              { method: 'DELETE' },
+            );
+            if (!lamaDihapus) {
+              await sbFetch(env, `/journal_entries?id=eq.${newJeId}`, { method: 'DELETE' }).catch(() => null);
+              await kembalikan();
+              return err('Transfer tidak diubah — jurnal lamanya gagal diganti. Coba lagi.', 500, origin);
             }
             return ok(updatedTransfer, origin);
           }
           if (method === 'DELETE') {
-            sbFetch(env, `/journal_entries?source_type=eq.transfer&source_id=eq.${sub2}`, { method: 'DELETE' }).catch(() => {});
+            // Jurnal dihapus lebih dulu dan WAJIB berhasil. Kalau transfernya yang
+            // gagal dihapus sesudahnya, transfer tanpa jurnal masih bisa dibentuk
+            // ulang lewat repost; jurnal yatim tanpa transfer tidak terlihat siapa pun.
+            const { ok: jeDel } = await sbFetch(env, `/journal_entries?source_type=eq.transfer&source_id=eq.${sub2}`, { method: 'DELETE' });
+            if (!jeDel) return err('Gagal menghapus jurnal transfer — transfer tidak dihapus', 500, origin);
             const { ok: deleted } = await sbFetch(env, `/account_transfers?id=eq.${sub2}`, { method: 'DELETE' });
-            if (!deleted) return err('Gagal hapus transfer', 500, origin);
+            if (!deleted) return err('Jurnal transfer terhapus tapi transfernya gagal dihapus — hapus sekali lagi', 500, origin);
             return ok({ ok: true }, origin);
           }
           return err('Method tidak diizinkan', 405, origin);
@@ -717,10 +783,8 @@ export function createFinanceHandler({
 
         // ── Collection ──
         if (method === 'GET') {
-          const { data } = await sbFetch(env,
-            '/account_transfers?order=tanggal.desc,created_at.desc&limit=200',
-          );
-          return ok(asArray(data), origin);
+          return ok(await ambilSemua(sbFetch, env,
+            '/account_transfers?order=tanggal.desc,created_at.desc,id.asc', 'transfer'), origin);
         }
         if (method === 'POST') {
           type TBody = { from_account_id: string; to_account_id: string; nominal: number; tanggal?: string; keterangan?: string };
@@ -731,13 +795,17 @@ export function createFinanceHandler({
             return err('Akun asal dan tujuan harus berbeda', 400, origin);
           if (!body.nominal || body.nominal <= 0)
             return err('Nominal wajib > 0', 400, origin);
+          const tanggal = String(body.tanggal || todayWib()).slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return err('tanggal wajib format YYYY-MM-DD', 400, origin);
+          if (await isDateInClosedPeriod(sbFetch, env, tanggal))
+            return err('Tanggal transfer ada di periode yang sudah ditutup', 422, origin);
           const { data, ok: saved } = await sbFetch(env, '/account_transfers', {
             method: 'POST',
             body: JSON.stringify({
               from_account_id: body.from_account_id,
               to_account_id:   body.to_account_id,
               nominal:         body.nominal,
-              tanggal:         body.tanggal || new Date().toISOString().slice(0, 10),
+              tanggal:         tanggal,
               keterangan:      body.keterangan || null,
             }),
           });
@@ -759,7 +827,7 @@ export function createFinanceHandler({
               fromAccountId: body.from_account_id,
               toAccountId:   body.to_account_id,
               nominal:       body.nominal,
-              tanggal:       body.tanggal || new Date().toISOString().slice(0, 10),
+              tanggal,
               keterangan:    body.keterangan,
               createdBy:     user?.userId || null,
             });
@@ -835,7 +903,7 @@ export function createFinanceHandler({
           const salAwal = Number(body.saldo_awal) || 0;
           if (salAwal > 0 && createdCoaKode) {
             await createJournalEntry(sbFetch, env, {
-              tanggal: new Date().toISOString().slice(0, 10),
+              tanggal: todayWib(),
               memo: `Saldo Awal — ${body.nama}`,
               source_type: 'opening_balance',
               source_id: String(newAccount.id),
@@ -844,7 +912,11 @@ export function createFinanceHandler({
                 { coa_kode: createdCoaKode, debit: salAwal, kredit: 0, keterangan: 'Saldo awal akun' },
                 { coa_kode: '3-3001',        debit: 0, kredit: salAwal, keterangan: 'Ekuitas pembuka' },
               ],
-            }).catch(() => { /* non-blocking */ });
+            }).catch((e: Error) => {
+              // Saldo akun dihitung dari accounts.saldo_awal, neraca dari jurnal —
+              // tanpa jurnal ini keduanya berbeda. Jangan diam.
+              coaWarning = `Akun dibuat, tapi jurnal saldo awalnya gagal (${e.message}). Simpan ulang saldo awal dari menu edit akun.`;
+            });
           }
 
           return ok({ ...newAccount, coa_warning: coaWarning }, origin);
@@ -857,59 +929,86 @@ export function createFinanceHandler({
       if (method === 'PUT') {
         type PBody = { nama?: string; tipe?: string; saldo_awal?: number };
         const body = await request.json() as PBody;
+        const { data: lamaData, ok: lamaOk } = await sbFetch(env, `/accounts?id=eq.${accountId}&limit=1`);
+        if (!lamaOk) return err('Gagal memuat akun', 502, origin);
+        const lama = Array.isArray(lamaData) ? lamaData[0] as Record<string, unknown> | undefined : undefined;
+        if (!lama) return err('Akun tidak ditemukan', 404, origin);
+
+        // UI selalu mengirim saldo_awal bersama nama & tipe. Dulu jurnal saldo awal
+        // dihapus lalu dibuat ulang bertanggal HARI INI tiap kali akun disimpan:
+        // mengganti nama saja memindahkan saldo pembukaan ke hari itu, dan neraca
+        // per tanggal sebelumnya kehilangan saldo awalnya. Kini jurnalnya hanya
+        // disentuh kalau angkanya benar-benar berubah, dan tanggal aslinya dipakai.
+        const saldoLama = num(lama.saldo_awal);
+        const saldoBaru = body.saldo_awal !== undefined ? num(body.saldo_awal) : saldoLama;
+        const saldoBerubah = saldoBaru !== saldoLama;
+
+        let jeLama: Array<{ id: string; tanggal: string }> = [];
+        if (saldoBerubah) {
+          const r = await sbFetch(env,
+            `/journal_entries?source_type=eq.opening_balance&source_id=eq.${accountId}&select=id,tanggal&order=tanggal.asc`);
+          if (!r.ok) return err('Gagal memuat jurnal saldo awal', 502, origin);
+          jeLama = asArray<{ id: string; tanggal: string }>(r.data);
+          for (const je of jeLama) {
+            if (await isDateInClosedPeriod(sbFetch, env, je.tanggal))
+              return err(`Saldo awal akun ini dijurnal ${je.tanggal}, di periode yang sudah ditutup — buka periodenya dulu`, 422, origin);
+          }
+        }
+
         const patch: Record<string, unknown> = {};
-        if (body.nama       !== undefined) patch.nama       = body.nama;
-        if (body.tipe       !== undefined) patch.tipe       = body.tipe;
-        if (body.saldo_awal !== undefined) patch.saldo_awal = body.saldo_awal;
+        if (body.nama !== undefined) patch.nama = body.nama;
+        if (body.tipe !== undefined) patch.tipe = body.tipe;
+        if (saldoBerubah) patch.saldo_awal = saldoBaru;
+        if (!Object.keys(patch).length) return ok(lama, origin);
         const { data, ok: saved } = await sbFetch(env, `/accounts?id=eq.${accountId}`, {
           method: 'PATCH',
           body: JSON.stringify(patch),
         });
         if (!saved) return err('Gagal update akun', 500, origin);
+        const akun = (Array.isArray(data) ? data[0] : data) as Record<string, unknown>;
+        if (!saldoBerubah) return ok(akun, origin);
 
-        // Jika saldo_awal diubah: hapus JE opening_balance lama, buat baru
-        if (body.saldo_awal !== undefined) {
-          await (async () => {
+        // Jurnal pengganti dibuat dulu, baru yang lama dihapus (pola transfer).
+        // Gagal di tengah → saldo_awal dikembalikan supaya akun & jurnal tetap cocok.
+        const kembalikan = () => sbFetch(env, `/accounts?id=eq.${accountId}`, {
+          method: 'PATCH', body: JSON.stringify({ saldo_awal: saldoLama }),
+        }).catch(() => null);
+        let newJeId: string | null = null;
+        let jurnalWarning: string | null = null;
+        if (saldoBaru > 0) {
+          const { data: coaRows } = await sbFetch(env,
+            `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`);
+          const coaKode = Array.isArray(coaRows) && coaRows[0] ? (coaRows[0] as Record<string, string>).kode : null;
+          if (!coaKode) {
+            jurnalWarning = 'Akun belum tertaut ke COA — saldo awal belum dijurnal. Tautkan dari tab COA.';
+          } else {
             try {
-              // Hapus JE opening_balance lama untuk akun ini
-              const { data: oldJEs } = await sbFetch(
-                env,
-                `/journal_entries?source_type=eq.opening_balance&source_id=eq.${accountId}&select=id`,
-              );
-              if (Array.isArray(oldJEs) && oldJEs.length > 0) {
-                const ids = (oldJEs as Record<string, string>[]).map(j => j.id);
-                await sbFetch(env, `/journal_lines?journal_entry_id=in.(${ids.join(',')})`, { method: 'DELETE' });
-                await sbFetch(env, `/journal_entries?id=in.(${ids.join(',')})`, { method: 'DELETE' });
-              }
-              // Buat JE baru jika saldo_awal > 0
-              const newSal = Number(body.saldo_awal) || 0;
-              if (newSal > 0) {
-                const { data: coaRows } = await sbFetch(
-                  env,
-                  `/chart_of_accounts?linked_account_id=eq.${accountId}&select=kode&limit=1`,
-                );
-                const coaKode = Array.isArray(coaRows) && coaRows[0]
-                  ? (coaRows[0] as Record<string, string>).kode : null;
-                if (coaKode) {
-                  const akun = Array.isArray(data) ? data[0] : data as Record<string, unknown>;
-                  await createJournalEntry(sbFetch, env, {
-                    tanggal: new Date().toISOString().slice(0, 10),
-                    memo: `Saldo Awal — ${akun?.nama ?? accountId}`,
-                    source_type: 'opening_balance',
-                    source_id: accountId,
-                    created_by: user?.userId || null,
-                    lines: [
-                      { coa_kode: coaKode, debit: newSal, kredit: 0, keterangan: 'Saldo awal akun' },
-                      { coa_kode: '3-3001', debit: 0, kredit: newSal, keterangan: 'Ekuitas pembuka' },
-                    ],
-                  });
-                }
-              }
-            } catch { /* best-effort */ }
-          })();
+              newJeId = await createJournalEntry(sbFetch, env, {
+                tanggal: jeLama[0]?.tanggal || todayWib(),
+                memo: `Saldo Awal — ${akun?.nama ?? accountId}`,
+                source_type: 'opening_balance',
+                source_id: accountId,
+                created_by: user?.userId || null,
+                lines: [
+                  { coa_kode: coaKode, debit: saldoBaru, kredit: 0, keterangan: 'Saldo awal akun' },
+                  { coa_kode: '3-3001', debit: 0, kredit: saldoBaru, keterangan: 'Ekuitas pembuka' },
+                ],
+              });
+            } catch (e) {
+              await kembalikan();
+              return err(`Saldo awal tidak diubah — jurnalnya gagal dibuat: ${(e as Error).message}`, 500, origin);
+            }
+          }
         }
-
-        return ok(Array.isArray(data) ? data[0] : data, origin);
+        if (jeLama.length) {
+          const { ok: delOk } = await sbFetch(env, `/journal_entries?id=in.(${jeLama.map(j => j.id).join(',')})`, { method: 'DELETE' });
+          if (!delOk) {
+            if (newJeId) await sbFetch(env, `/journal_entries?id=eq.${newJeId}`, { method: 'DELETE' }).catch(() => null);
+            await kembalikan();
+            return err('Saldo awal tidak diubah — jurnal lamanya gagal diganti. Coba lagi.', 500, origin);
+          }
+        }
+        return ok(jurnalWarning ? { ...akun, jurnal_warning: jurnalWarning } : akun, origin);
       }
       if (method === 'DELETE') {
         const { ok: deleted } = await sbFetch(env, `/accounts?id=eq.${accountId}`, { method: 'DELETE' });
@@ -1049,7 +1148,8 @@ export function createFinanceHandler({
         if (!body.lines || body.lines.length < 2) return err('Minimal 2 baris jurnal', 400, origin);
         if (body.lines.some(l => !l.coa_id)) return err('Setiap baris jurnal wajib punya coa_id', 400, origin);
 
-        const tanggal = body.tanggal || new Date().toISOString().slice(0, 10);
+        const tanggal = String(body.tanggal || todayWib()).slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return err('tanggal wajib format YYYY-MM-DD', 400, origin);
         if (await isDateInClosedPeriod(sbFetch, env, tanggal))
           return err('Periode ini sudah ditutup — tidak bisa input jurnal backdated', 422, origin);
 
@@ -1171,7 +1271,8 @@ export function createFinanceHandler({
       // memproses 19 item sekaligus pasti tembus dan sisanya gagal dengan
       // "Too many subrequests". Karena itu tiap panggilan hanya mengerjakan
       // sebagian; pemanggil mengulang sampai `sisa` habis.
-      const batas = Math.max(1, Math.min(Number(url.searchParams.get('limit')) || 5, 8));
+      // Pembacaan daftar (dipaging) memakan ±8 subrequest; tiap pembayaran ±6.
+      const batas = Math.max(1, Math.min(Number(url.searchParams.get('limit')) || 5, 6));
       let kuota = batas;
 
       const butuhAkun = missing.order_payment.length + missing.purchase.length;
@@ -1189,10 +1290,18 @@ export function createFinanceHandler({
         try {
           const accountId = akunUntuk(p.id);
           if (!accountId) throw new Error('Akun kas/bank belum ditentukan untuk pembayaran ini');
-          const { data: ordData } = await sbFetch(env, `/orders?id=eq.${p.order_id}&select=nomor_order,status`);
+          // Lawan akun ditentukan oleh status order SAAT pembayaran, bukan sekarang:
+          // repost 20 Agt 2026 memakai status sekarang ('done'), sehingga 13
+          // pembayaran yang masuk sebelum order selesai terjurnal ke Piutang.
+          const [{ data: ordData }, { data: doneData, ok: doneOk }] = await Promise.all([
+            sbFetch(env, `/orders?id=eq.${p.order_id}&select=nomor_order,status`),
+            sbFetch(env, `/order_timeline?order_id=eq.${p.order_id}&status_to=eq.done&select=created_at&order=created_at.asc&limit=1`),
+          ]);
+          if (!doneOk) throw new Error('Gagal membaca riwayat status order');
           const order = Array.isArray(ordData) ? ordData[0] : null;
+          const doneAt = Array.isArray(doneData) && doneData[0] ? (doneData[0] as { created_at: string }).created_at : null;
           const jeId = await postOrderPaymentJournal(sbFetch, env, {
-            payment: p, order, accountId, createdBy,
+            payment: p, order: order ? { ...order, done_at: doneAt } : null, accountId, createdBy,
           });
           berhasil.push({ tipe: 'order_payment', id: p.id, je_id: jeId });
         } catch (e) {
@@ -1268,15 +1377,16 @@ export function createFinanceHandler({
       if (!period) return err('Query from & to wajib (YYYY-MM-DD)', 400, origin);
 
       const { data: coas } = await sbFetch(env, '/chart_of_accounts?is_header=eq.false&order=urutan.asc');
-      const { data: jeData } = await sbFetch(env,
-        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}&select=id,journal_lines(coa_id,debit,kredit)&limit=5000`,
+      const jeData = await ambilSemua<{ journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> }>(
+        sbFetch, env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}&select=id,journal_lines(coa_id,debit,kredit)&order=id.asc`,
       );
 
       type RekapRow = { coa_id: string; kode: string; nama: string; tipe: string; total_debit: number; total_kredit: number; saldo: number };
       const rows: RekapRow[] = [];
       const sumByCoa = new Map<string, { debit: number; kredit: number }>();
 
-      for (const je of asArray<{ journal_lines?: Array<{ coa_id: string; debit: number | string; kredit: number | string }> }>(jeData)) {
+      for (const je of jeData) {
         for (const l of (je.journal_lines || [])) {
           const s = sumByCoa.get(l.coa_id) || { debit: 0, kredit: 0 };
           s.debit  += num(l.debit);
@@ -1315,9 +1425,16 @@ export function createFinanceHandler({
       if (!periodEnd || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd))
         return err('period_end wajib, format YYYY-MM-DD', 400, origin);
 
+      // Periode yang belum berakhir tidak bisa ditutup: transaksi hari ini dan
+      // seterusnya akan jatuh di periode terkunci (UI dulu mengisi tanggal hari ini).
+      if (periodEnd >= todayWib())
+        return err(`Periode s/d ${periodEnd} belum berakhir — tutup buku paling cepat sehari sesudahnya`, 422, origin);
+
       // Default period_start = first day of same month as period_end
       const defaultStart = periodEnd.slice(0, 7) + '-01';
       const periodStart  = url.searchParams.get('period_start') || defaultStart;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || periodStart > periodEnd)
+        return err('period_start harus YYYY-MM-DD dan tidak sesudah period_end', 400, origin);
 
       // Metode periodik: biaya bahan bulan ini datang dari opname
       const opnameCek = await cekOpnameTutupPeriode(sbFetch, env, periodStart, periodEnd, url.searchParams.get('tanpa_opname') === '1');
@@ -1359,24 +1476,27 @@ export function createFinanceHandler({
       if (!labaCoaId)
         return err('COA Laba Ditahan (3-3001) tidak ditemukan — jalankan migration terlebih dahulu', 500, origin);
 
-      // Build closing journal lines:
-      // Revenue accounts: Dr each (debit to zero out credit-normal balance)
-      // Expense accounts: Cr each (kredit to zero out debit-normal balance)
-      // Net: Cr/Dr Laba Ditahan
+      // Build closing journal lines: tiap akun pendapatan/beban dibalik saldonya
+      // sampai nol, selisihnya ke Laba Ditahan.
+      //
+      // Arah baris mengikuti TANDA saldo, bukan tipe akun. Akun kontra (retur,
+      // potongan PPh yang mendebit pendapatan, koreksi audit yang mengkredit HPP)
+      // bisa bersaldo terbalik; dulu saldonya tetap ditaruh di sisi baku sebagai
+      // angka negatif, dan CHECK (debit >= 0) menolak seluruh closing entry —
+      // September & Oktober 2026 tidak bisa ditutup.
       const closingLines: Array<{ coa_id: string; debit: number; kredit: number; keterangan: string }> = [];
 
       for (const s of summaries) {
-        if (s.coa_tipe === 'revenue') {
-          const net = s.total_kredit - s.total_debit;
-          if (Math.abs(net) > 0.001) {
-            closingLines.push({ coa_id: s.coa_id, debit: net, kredit: 0, keterangan: `Closing: ${s.coa_kode} ${s.coa_nama}` });
-          }
-        } else if (s.coa_tipe === 'expense') {
-          const net = s.total_debit - s.total_kredit;
-          if (Math.abs(net) > 0.001) {
-            closingLines.push({ coa_id: s.coa_id, debit: 0, kredit: net, keterangan: `Closing: ${s.coa_kode} ${s.coa_nama}` });
-          }
-        }
+        if (s.coa_tipe !== 'revenue' && s.coa_tipe !== 'expense') continue;
+        // saldo debit bersih; pembaliknya ada di sisi seberang
+        const saldoDebit = s.total_debit - s.total_kredit;
+        if (Math.abs(saldoDebit) <= 0.001) continue;
+        closingLines.push({
+          coa_id:     s.coa_id,
+          debit:      saldoDebit < 0 ? -saldoDebit : 0,
+          kredit:     saldoDebit > 0 ? saldoDebit : 0,
+          keterangan: `Closing: ${s.coa_kode} ${s.coa_nama}`,
+        });
       }
 
       // Laba Ditahan line (net income → kredit if profit, debit if loss)
@@ -1447,9 +1567,11 @@ export function createFinanceHandler({
       const cp = Array.isArray(cpData) ? cpData[0] as { id: string; je_id: string | null } : null;
       if (!cp) return err('Closed period tidak ditemukan', 404, origin);
 
-      // Delete closing journal entry if any
+      // Closing entry dihapus lebih dulu dan WAJIB berhasil: periode yang dibuka
+      // dengan closing entry tertinggal akan ditutup dua kali saat ditutup ulang.
       if (cp.je_id) {
-        await sbFetch(env, `/journal_entries?id=eq.${cp.je_id}`, { method: 'DELETE' }).catch(() => {});
+        const { ok: jeDel } = await sbFetch(env, `/journal_entries?id=eq.${cp.je_id}`, { method: 'DELETE' });
+        if (!jeDel) return err('Gagal menghapus closing entry — periode tetap tertutup', 500, origin);
       }
 
       // Delete closed_period row
@@ -1477,13 +1599,13 @@ export function createFinanceHandler({
       if (!coa) return err('COA tidak ditemukan', 404, origin);
 
       // Embed journal_lines filtered by coa_id — avoids in.(uuid-list) URL length limit
-      const { data: jeData } = await sbFetch(
-        env,
-        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc&select=id,tanggal,nomor,source_type,source_id,journal_lines(debit,kredit,keterangan)&journal_lines.coa_id=eq.${coaId}&limit=5000`,
+      type JeWithLines = { id: string; tanggal: string; nomor: string; source_type: string | null; source_id: string | null; journal_lines?: Array<{ debit: number | string; kredit: number | string; keterangan: string | null }> };
+      const jeData = await ambilSemua<JeWithLines>(
+        sbFetch, env,
+        `/journal_entries?tanggal=gte.${period.from}&tanggal=lte.${period.to}T23:59:59&order=tanggal.asc,created_at.asc,id.asc&select=id,tanggal,nomor,source_type,source_id,journal_lines!inner(debit,kredit,keterangan)&journal_lines.coa_id=eq.${coaId}`,
       );
 
-      type JeWithLines = { id: string; tanggal: string; nomor: string; source_type: string | null; source_id: string | null; journal_lines?: Array<{ debit: number | string; kredit: number | string; keterangan: string | null }> };
-      const glLines = asArray<JeWithLines>(jeData)
+      const glLines = jeData
         .filter(je => je.journal_lines && je.journal_lines.length > 0)
         .flatMap(je => (je.journal_lines || []).map(l => ({
           tanggal:     je.tanggal,
@@ -1498,13 +1620,13 @@ export function createFinanceHandler({
         .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.nomor_je.localeCompare(b.nomor_je));
 
       // Opening balance — same embedded approach, no in.() needed
-      const { data: prevJeData } = await sbFetch(
-        env,
-        `/journal_entries?tanggal=lt.${period.from}&select=id,journal_lines(debit,kredit)&journal_lines.coa_id=eq.${coaId}&limit=5000`,
+      const prevJeData = await ambilSemua<{ journal_lines?: Array<{ debit: number | string; kredit: number | string }> }>(
+        sbFetch, env,
+        `/journal_entries?tanggal=lt.${period.from}&select=id,journal_lines!inner(debit,kredit)&journal_lines.coa_id=eq.${coaId}&order=id.asc`,
       );
       const isDebitNormal = coa.tipe === 'asset' || coa.tipe === 'expense';
       let saldo_awal = 0;
-      for (const je of asArray<{ journal_lines?: Array<{ debit: number | string; kredit: number | string }> }>(prevJeData)) {
+      for (const je of prevJeData) {
         for (const l of (je.journal_lines || [])) {
           saldo_awal += isDebitNormal ? (num(l.debit) - num(l.kredit)) : (num(l.kredit) - num(l.debit));
         }
@@ -1553,7 +1675,7 @@ export function createFinanceHandler({
     if (sub0 === 'inventory-reconciliation' && !sub1) {
       if (method !== 'GET') return err('Method tidak diizinkan', 405, origin);
 
-      const asOf = url.searchParams.get('as_of') || new Date().toISOString().slice(0, 10);
+      const asOf = url.searchParams.get('as_of') || todayWib();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf))
         return err('as_of wajib format YYYY-MM-DD', 400, origin);
 
@@ -1567,12 +1689,12 @@ export function createFinanceHandler({
       // Embed journal_lines to bypass PostgREST max_rows — avoids in.(large-id-list) URI issue too.
       let journalPersediaanBalance = 0;
       if (persediaanCoaId) {
-        const { data: jeData } = await sbFetch(
-          env,
-          `/journal_entries?tanggal=lte.${asOf}T23:59:59&select=id,journal_lines(debit,kredit)&journal_lines.coa_id=eq.${persediaanCoaId}&limit=5000`,
-        );
         type JeRow = { id: string; journal_lines?: Array<{ debit: number | string; kredit: number | string }> };
-        for (const je of asArray<JeRow>(jeData)) {
+        const jeData = await ambilSemua<JeRow>(
+          sbFetch, env,
+          `/journal_entries?tanggal=lte.${asOf}T23:59:59&select=id,journal_lines!inner(debit,kredit)&journal_lines.coa_id=eq.${persediaanCoaId}&order=id.asc`,
+        );
+        for (const je of jeData) {
           for (const l of (je.journal_lines || [])) {
             journalPersediaanBalance += num(l.debit) - num(l.kredit);
           }
@@ -1580,11 +1702,11 @@ export function createFinanceHandler({
       }
 
       // 3. Fetch all active materials with stok_qty, harga_beli (acuan), dan avg_cost (aktual)
-      const { data: matData } = await sbFetch(
-        env,
-        '/materials?select=id,nama,unit,stok_qty,harga_beli,avg_cost&order=nama.asc&limit=5000',
+      const materials = await ambilSemua<MaterialRow>(
+        sbFetch, env,
+        '/materials?select=id,nama,unit,stok_qty,harga_beli,avg_cost&order=nama.asc,id.asc',
+        'bahan',
       );
-      const materials = asArray<MaterialRow>(matData);
 
       // 4. Build per-material journal allocation from purchase + order journals
       //    to find how much of 1-1300 is attributable to each material.
@@ -1602,12 +1724,11 @@ export function createFinanceHandler({
       if (persediaanCoaId) {
         // Fetch purchase/order_done JEs with embedded 1-1300 lines — avoids separate journal_lines query
         // and bypasses max_rows cap (embedded rows are not subject to it).
-        const { data: jeAllData } = await sbFetch(
-          env,
-          `/journal_entries?tanggal=lte.${asOf}T23:59:59&source_type=in.(purchase,order_done)&select=id,source_type,source_id,journal_lines(debit,kredit)&journal_lines.coa_id=eq.${persediaanCoaId}&limit=5000`,
-        );
         type JeAllocRow = { id: string; source_type: string; source_id: string | null; journal_lines?: Array<{ debit: number | string; kredit: number | string }> };
-        const jeAll = asArray<JeAllocRow>(jeAllData);
+        const jeAll = await ambilSemua<JeAllocRow>(
+          sbFetch, env,
+          `/journal_entries?tanggal=lte.${asOf}T23:59:59&source_type=in.(purchase,order_done)&select=id,source_type,source_id,journal_lines!inner(debit,kredit)&journal_lines.coa_id=eq.${persediaanCoaId}&order=id.asc`,
+        );
 
         if (jeAll.length) {
           const jeLineMap = new Map<string, number>(); // journal_entry_id → net (debit - kredit) on 1-1300
@@ -1623,12 +1744,12 @@ export function createFinanceHandler({
           // ── Purchase allocations ────────────────────────────────────────────
           if (purchaseJes.length) {
             const purchaseIds = [...new Set(purchaseJes.map(j => j.source_id!))];
-            const { data: piData } = await sbFetch(
-              env,
-              `/purchase_items?purchase_id=in.(${purchaseIds.join(',')})&select=purchase_id,material_id,qty,harga_satuan&limit=20000`,
-            );
             type PurchaseItem = { purchase_id: string; material_id: string | null; qty: number | string; harga_satuan: number | string };
-            const piRows = asArray<PurchaseItem>(piData);
+            const piRows = await ambilSemua<PurchaseItem>(
+              sbFetch, env,
+              `/purchase_items?purchase_id=in.(${purchaseIds.join(',')})&select=id,purchase_id,material_id,qty,harga_satuan&order=id.asc`,
+              'item pembelian',
+            );
 
             // Build purchase_id → {material_id, item_total}[] map
             const purchaseTotals = new Map<string, number>();
@@ -1659,12 +1780,12 @@ export function createFinanceHandler({
           // ── Order COGS allocations (subtract from allocated balance) ────────
           if (orderDoneJes.length) {
             const orderIds = [...new Set(orderDoneJes.map(j => j.source_id!))];
-            const { data: oiData } = await sbFetch(
-              env,
-              `/order_items?order_id=in.(${orderIds.join(',')})&tipe=eq.material&select=order_id,material_id,qty,hpp&limit=20000`,
-            );
             type OrderItem = { order_id: string; material_id: string | null; qty: number | string; hpp: number | string | null };
-            const oiRows = asArray<OrderItem>(oiData);
+            const oiRows = await ambilSemua<OrderItem>(
+              sbFetch, env,
+              `/order_items?order_id=in.(${orderIds.join(',')})&tipe=eq.material&select=id,order_id,material_id,qty,hpp&order=id.asc`,
+              'item order',
+            );
 
             // Build order_id → {material_id, item_hpp_total}[] map
             const orderTotals = new Map<string, number>();
@@ -1727,5 +1848,40 @@ export function createFinanceHandler({
     }
 
     return err('Endpoint tidak ditemukan', 404, origin);
+  }
+
+  // worker/index.js tidak membungkus rute dengan try/catch: error yang lolos
+  // (database tidak menjawab saat paging, body bukan JSON) menjadi 500 tanpa
+  // header CORS, dan di browser terlihat seperti masalah CORS.
+  return async function handleFinanceAman(
+    request: Request,
+    env: unknown,
+    origin: string,
+    sub: string,
+    user?: { userId?: string } | null,
+  ): Promise<Response> {
+    try {
+      return await handleFinance(request, env, origin, sub, user);
+    } catch (e) {
+      if (e instanceof SyntaxError) return err('Body request bukan JSON yang valid', 400, origin);
+      console.error('[finance]', sub, e);
+      const status = e instanceof FinanceError ? e.status : 500;
+      return err((e as Error)?.message || 'Gagal memproses data keuangan', status, origin);
+    }
   };
+}
+
+// Kunci izin tulis per rute (dicek eksak lewat hasExactPerm: 'all', modul
+// 'keuangan', atau kunci itu sendiri). hasPermission Worker TIDAK dipakai di sini:
+// ia meloloskan pemegang induk satu tingkat, jadi 'keuangan:view' yang hanya
+// boleh membaca ikut lolos sebagai 'keuangan:journal_manage'.
+const IZIN_JURNAL = ['keuangan:journal_manage', 'keuangan:journal_post', 'keuangan:journal_edit'];
+const IZIN_KAS    = ['keuangan:transactions_create', 'keuangan:cash_in', 'keuangan:cash_out'];
+
+function izinTulis(sub0: string, sub1: string | null): string[] | 'admin' | null {
+  if (sub0 === 'settings' && sub1 === 'hpp') return null;        // dijaga di rutenya (settings:manage)
+  if (sub0 === 'reopen-period' || sub0 === 'repost-missing-journals') return 'admin';
+  if (sub0 === 'close-period') return ['keuangan:period_closing'];
+  if (sub0 === 'accounts' && sub1 === 'transfers') return IZIN_KAS;
+  return IZIN_JURNAL;   // journal, coa, accounts, settings/ppn, dan rute tulis lain
 }

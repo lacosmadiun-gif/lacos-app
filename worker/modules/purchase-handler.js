@@ -1,6 +1,7 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
 import { postPurchaseJournal } from './journal-repost.js';
+import { todayWib } from './hr-common.js';
 
 async function resolveAccountCoa(sbFetch, env, accountId) {
   if (!accountId) return '1-1101';
@@ -709,9 +710,10 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
         return err('Status purchase hanya bisa dikonfirmasi dari draft. Status penerimaan diubah lewat GR.', 400, origin);
       }
 
-      // Snapshot sebelum patch (untuk trigger outflow/hutang saat confirm)
       const oldPurchase = await getPurchase(env, purchaseId);
       if (!oldPurchase) return err('Purchase tidak ditemukan', 404, origin);
+      // Klik ganda yang tiba sesudah konfirmasi pertama selesai: tujuan sudah tercapai.
+      if (oldPurchase.status === 'confirmed') return ok({ ...oldPurchase, duplicate: true }, origin);
       if (oldPurchase.status !== 'draft') return err('Hanya purchase draft yang bisa dikonfirmasi', 400, origin);
 
       const { items, total: totalAmount } = await getPurchaseItemsTotal(env, purchaseId);
@@ -719,69 +721,87 @@ export function createPurchaseHandler({ sbFetch, ok, err, respond }) {
       if (totalAmount <= 0) return err('Total purchase harus lebih dari 0', 400, origin);
       if (oldPurchase.tipe === 'cash' && !accountId) return err('Akun sumber wajib untuk PO cash', 400, origin);
 
-      let createdHutangId = null;
+      // Klaim draft → confirmed secara atomik SEBELUM hutang & jurnal dibentuk.
+      // Dulu statusnya baru ditulis di akhir: dua PUT yang tiba bersamaan sama-sama
+      // melihat 'draft' lalu masing-masing membuat hutang + jurnal (persediaan dan
+      // hutang tercatat dua kali). PATCH bersyarat ini hanya berhasil untuk satu.
+      const claim = await sbFetch(env, `/purchases?id=eq.${purchaseId}&status=eq.draft`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'confirmed', total_amount: totalAmount, updated_at: new Date().toISOString() }),
+      });
+      if (!claim.ok) return err('Gagal update status purchase', 500, origin);
+      if (!Array.isArray(claim.data) || !claim.data.length) {
+        const cur = await getPurchase(env, purchaseId);
+        if (cur?.status === 'confirmed') return ok({ ...cur, duplicate: true }, origin);
+        return err(`Status purchase sudah berubah menjadi ${cur?.status || 'tidak diketahui'}. Muat ulang lalu coba lagi.`, 409, origin);
+      }
+      const confirmed = claim.data[0];
+      // Gagal sesudah klaim → PO kembali draft supaya bisa dikonfirmasi ulang.
+      const kembalikanDraft = () => sbFetch(env, `/purchases?id=eq.${purchaseId}&status=eq.confirmed`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ status: 'draft', updated_at: new Date().toISOString() }),
+      }).catch(() => null);
 
-      // On confirm: wire journal + hutang (hanya sekali, dari non-confirmed → confirmed)
-      if (newStatus === 'confirmed' && oldPurchase && oldPurchase.status !== 'confirmed') {
-        const supNama = await getSupplierName(env, oldPurchase.supplier_id);
-        // totalAmount sudah dihitung dari purchase_items di atas.
+      const supNama = await getSupplierName(env, oldPurchase.supplier_id);
+      const tanggal = todayWib();
 
-        if (oldPurchase.tipe === 'cash') {
-          // Idempotency check via journal
-          const { data: existJe } = await sbFetch(env, `/journal_entries?source_type=eq.purchase&source_id=eq.${purchaseId}&select=id&limit=1`);
-          if (!Array.isArray(existJe) || !existJe.length) {
-            // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Kas/Bank.
-            // Material masuk sebagai aset, bukan beban — beban diakui via HPP saat order done.
-            const tgl = new Date().toISOString().slice(0, 10);
-            const cashJournalTask = postPurchaseJournal(sbFetch, env, {
+      // Jurnal di-await: PO terkonfirmasi tanpa jurnal = persediaan & kas/hutang yang
+      // tidak tercatat di buku besar. Lebih baik PO tetap draft dan dicoba lagi.
+      if (oldPurchase.tipe === 'cash') {
+        const { data: existJe } = await sbFetch(env, `/journal_entries?source_type=eq.purchase&source_id=eq.${purchaseId}&select=id&limit=1`);
+        if (!Array.isArray(existJe) || !existJe.length) {
+          // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Kas/Bank.
+          // Material masuk sebagai aset, bukan beban — beban diakui via HPP saat order done.
+          try {
+            await postPurchaseJournal(sbFetch, env, {
               purchase: { ...oldPurchase, id: purchaseId, tipe: 'cash' },
               totalAmount,
               supplierNama: supNama,
               accountId,
-              tanggal: tgl,
-            }).catch(e => console.warn('[journal] purchase cash gagal:', e.message));
-            if (ctx?.waitUntil) ctx.waitUntil(cashJournalTask); else await cashJournalTask;
-          }
-        } else if (oldPurchase.tipe === 'credit') {
-          // Hutang: idempotency check sudah ada sebelumnya, dipertahankan
-          const { data: existing } = await sbFetch(env, `/hutang?purchase_id=eq.${purchaseId}&select=id`);
-          if (!Array.isArray(existing) || !existing.length) {
-            const { ok: hutangOk, data: hutangData } = await sbFetch(env, '/hutang', {
-              method: 'POST',
-              body: JSON.stringify({
-                purchase_id: purchaseId,
-                supplier_id: oldPurchase.supplier_id,
-                total_amount: totalAmount,
-                paid_amount: 0,
-                status: 'unpaid',
-              }),
+              tanggal,
             });
-            if (!hutangOk) return err('Gagal buat hutang dagang', 500, origin);
-            const hutang = Array.isArray(hutangData) ? hutangData[0] : hutangData;
-            createdHutangId = hutang?.id || null;
+          } catch (e) {
+            await kembalikanDraft();
+            return err(`PO tetap draft — jurnal pembeliannya gagal dibuat: ${e.message}`, 500, origin);
+          }
+        }
+      } else if (oldPurchase.tipe === 'credit') {
+        const { data: existing } = await sbFetch(env, `/hutang?purchase_id=eq.${purchaseId}&select=id`);
+        if (!Array.isArray(existing) || !existing.length) {
+          const { ok: hutangOk, data: hutangData } = await sbFetch(env, '/hutang', {
+            method: 'POST',
+            body: JSON.stringify({
+              purchase_id: purchaseId,
+              supplier_id: oldPurchase.supplier_id,
+              total_amount: totalAmount,
+              paid_amount: 0,
+              status: 'unpaid',
+            }),
+          });
+          if (!hutangOk) {
+            await kembalikanDraft();
+            return err('Gagal buat hutang dagang — PO tetap draft', 500, origin);
+          }
+          const hutang = Array.isArray(hutangData) ? hutangData[0] : hutangData;
 
-            // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Hutang Usaha.
-            const creditJournalTask = postPurchaseJournal(sbFetch, env, {
+          // Perpetual inventory: DEBIT Persediaan Bahan Baku (1-1300), KREDIT Hutang Usaha.
+          try {
+            await postPurchaseJournal(sbFetch, env, {
               purchase: { ...oldPurchase, id: purchaseId, tipe: 'credit' },
               totalAmount,
               supplierNama: supNama,
-              tanggal: new Date().toISOString().slice(0, 10),
-            }).catch(e => console.warn('[journal] purchase credit gagal:', e.message));
-            if (ctx?.waitUntil) ctx.waitUntil(creditJournalTask); else await creditJournalTask;
+              tanggal,
+            });
+          } catch (e) {
+            if (hutang?.id) await sbFetch(env, `/hutang?id=eq.${hutang.id}`, { method: 'DELETE' }).catch(() => null);
+            await kembalikanDraft();
+            return err(`PO tetap draft — jurnal pembeliannya gagal dibuat: ${e.message}`, 500, origin);
           }
         }
       }
 
-      const { ok: upOk, data } = await sbFetch(env, `/purchases?id=eq.${purchaseId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'confirmed', total_amount: totalAmount, updated_at: new Date().toISOString() }),
-      });
-      if (!upOk) {
-        if (createdHutangId) await sbFetch(env, `/hutang?id=eq.${createdHutangId}`, { method: 'DELETE' });
-        return err('Gagal update status purchase', 500, origin);
-      }
-
-      return ok(Array.isArray(data) ? data[0] : data, origin);
+      return ok(confirmed, origin);
     }
 
     if (method === 'DELETE') {

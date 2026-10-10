@@ -10,7 +10,8 @@
     "test:notif": "node --test tests/notifications.test.mjs tests/notifications-migration.test.mjs tests/riwayat-notif-kembar-migration.test.mjs tests/push-app-migration.test.mjs",
     "predeploy": "node scripts/guard-deploy.js",
     "deploy": "wrangler deploy",
-    "test:settings": "node --test tests/settings-guard.test.mjs"
+    "test:settings": "node --test tests/settings-guard.test.mjs",
+    "test:keuangan": "node --test tests/keuangan.test.mjs tests/keuangan-otomatis.test.mjs tests/order-payment-refund.test.mjs tests/keuangan-koreksi-migration.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.128.0",

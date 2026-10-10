@@ -1,5 +1,6 @@
 import { validateDeps } from './contracts.js';
 import { createJournalEntry } from './journal-helper.js';
+import { sbFetchAll, hasExactPerm, todayWib } from './hr-common.js';
 
 // Resolve COA kode for a kas/bank account (same pattern as other handlers)
 async function resolveAccountCoa(sbFetch, env, accountId) {
@@ -33,9 +34,21 @@ const SOURCE_KATEGORI = {
   subscription:   'langganan',
 };
 
-export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
+// Izin tulis eksak (hasExactPerm: 'all', modul 'keuangan', atau kuncinya) —
+// sama dengan rute tulis /finance/*.
+const IZIN_KAS_MASUK  = ['keuangan:transactions_create', 'keuangan:cash_in'];
+const IZIN_KAS_KELUAR = ['keuangan:transactions_create', 'keuangan:cash_out'];
+
+export function createPembukuanHandler({ sbFetch, ok, err, respond, hasPermission }) {
   validateDeps('createPembukuanHandler', { sbFetch, ok, err, respond }, ['sbFetch', 'ok', 'err', 'respond']);
-  return async function handlePembukuan(request, env, origin, id) {
+  // Tanpa hasPermission (tes) izin tidak diperiksa.
+  const bolehTulis = (user, keys) => (hasPermission ? keys.some(k => hasExactPerm(user, k)) : true);
+  const periodeTertutup = async (env, tanggal) => {
+    const { ok: o, data } = await sbFetch(env, `/closed_periods?period_start=lte.${tanggal}&period_end=gte.${tanggal}&select=id&limit=1`);
+    if (!o) return null;
+    return Array.isArray(data) && data.length > 0;
+  };
+  return async function handlePembukuan(request, env, origin, id, user) {
     const method = request.method;
     const url    = new URL(request.url);
     const tipe   = url.searchParams.get('tipe');
@@ -52,24 +65,24 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
       const { coaById, coaIds } = await fetchKasCoaMap(sbFetch, env);
       if (!coaIds.length) return ok([], origin);
 
-      // 2. Fetch journal entries for period (exclude transfers)
-      let jeQ = `/journal_entries?source_type=neq.transfer&order=tanggal.${sortDir},created_at.${sortDir}`;
+      // 2. Jurnal yang menyentuh kas/bank (kecuali transfer), barisnya disematkan.
+      // Dulu: header dibatasi limit=2000 (dipotong PostgREST di 1000), lalu baris
+      // diambil lewat journal_lines?journal_entry_id=in.(<sampai 1000 id>) — URL
+      // ±37 KB yang bisa ditolak server, dan kegagalannya tidak dicek sehingga
+      // daftar Mutasi Kas tampil kosong tanpa error.
+      let jeQ = `/journal_entries?or=(source_type.is.null,source_type.neq.transfer)&order=tanggal.${sortDir},created_at.${sortDir},id.asc`;
       if (from && to) jeQ += `&tanggal=gte.${from}&tanggal=lte.${to}T23:59:59`;
       if (srcFilter)  jeQ += `&source_type=eq.${srcFilter}`;
-      jeQ += `&select=id,tanggal,memo,source_type,source_id,created_at&limit=2000`;
-      const { data: jeData } = await sbFetch(env, jeQ);
-      const jes = Array.isArray(jeData) ? jeData : [];
+      jeQ += `&select=id,tanggal,memo,source_type,source_id,created_at,journal_lines!inner(coa_id,debit,kredit)&journal_lines.coa_id=in.(${coaIds.join(',')})`;
+      const jeRes = await sbFetchAll(sbFetch, env, jeQ);
+      if (!jeRes.ok) return err(jeRes.error || 'Gagal memuat mutasi kas', 502, origin);
+      const jes = jeRes.data;
       if (!jes.length) return ok([], origin);
 
       const jeMap = new Map(jes.map(j => [j.id, j]));
-      const jeIds = jes.map(j => j.id).join(',');
 
-      // 3. Fetch journal lines yang menyentuh kas/bank
-      const { data: lineData } = await sbFetch(
-        env,
-        `/journal_lines?journal_entry_id=in.(${jeIds})&coa_id=in.(${coaIds.join(',')})&select=journal_entry_id,coa_id,debit,kredit&limit=10000`,
-      );
-      const lines = Array.isArray(lineData) ? lineData : [];
+      // 3. Baris yang menyentuh kas/bank (sudah tersaring oleh sematan di atas)
+      const lines = jes.flatMap(j => (j.journal_lines || []).map(l => ({ ...l, journal_entry_id: j.id })));
 
       // 4. Batch-fetch order_id for order_payment source_ids (gotcha: source_id = payment_id, not order_id)
       const opSourceIds = jes
@@ -77,8 +90,11 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
         .map(j => j.source_id);
       const paymentToOrder = new Map();
       if (opSourceIds.length) {
-        const { data: pays } = await sbFetch(env, `/order_payments?id=in.(${opSourceIds.join(',')})&select=id,order_id`);
-        if (Array.isArray(pays)) pays.forEach(p => paymentToOrder.set(p.id, p.order_id));
+        // Dicicil supaya daftar id tidak membuat URL terlalu panjang.
+        for (let i = 0; i < opSourceIds.length; i += 150) {
+          const { data: pays } = await sbFetch(env, `/order_payments?id=in.(${opSourceIds.slice(i, i + 150).join(',')})&select=id,order_id`);
+          if (Array.isArray(pays)) pays.forEach(p => paymentToOrder.set(p.id, p.order_id));
+        }
       }
 
       // 5. Build response rows (one row per kas line)
@@ -134,13 +150,23 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
 
     // ── POST /pembukuan ────────────────────────────────────────────────────────
     if (method === 'POST') {
-      const body     = await request.json();
+      const body     = await request.json().catch(() => null);
+      if (!body || typeof body !== 'object') return err('Body request tidak valid', 400, origin);
       const tipeBody = body.tipe || tipe;
       if (!['inflow', 'outflow'].includes(tipeBody)) return err('Tipe wajib: inflow / outflow', 400, origin);
+      if (!bolehTulis(user, tipeBody === 'inflow' ? IZIN_KAS_MASUK : IZIN_KAS_KELUAR)) {
+        return err(`Butuh izin input kas ${tipeBody === 'inflow' ? 'masuk' : 'keluar'}`, 403, origin);
+      }
 
       const nominal    = Number(body.nominal) || 0;
+      if (!(nominal > 0)) return err('Nominal wajib lebih dari 0', 422, origin);
       const keterangan = body.keterangan || (tipeBody === 'inflow' ? 'Penerimaan kas manual' : 'Pengeluaran kas manual');
-      const tanggal    = (body.tanggal || new Date().toISOString()).slice(0, 10);
+      // Tanggal WIB: dengan UTC, input pukul 00.00–06.59 WIB tercatat kemarin.
+      const tanggal    = body.tanggal ? String(body.tanggal).slice(0, 10) : todayWib();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return err('tanggal wajib format YYYY-MM-DD', 400, origin);
+      const tertutup = await periodeTertutup(env, tanggal);
+      if (tertutup === null) return err('Gagal memeriksa periode tutup buku — coba lagi', 503, origin);
+      if (tertutup) return err('Tanggal ini ada di periode yang sudah ditutup', 422, origin);
 
       const kasKode   = await resolveAccountCoa(sbFetch, env, body.account_id || null);
       const contraCoa = body.coa_kode || (tipeBody === 'inflow' ? '4-9001' : '5-3004');
@@ -148,13 +174,19 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
         ? [{ coa_kode: kasKode,   debit: nominal, kredit: 0 }, { coa_kode: contraCoa, debit: 0, kredit: nominal }]
         : [{ coa_kode: contraCoa, debit: nominal, kredit: 0 }, { coa_kode: kasKode,   debit: 0, kredit: nominal }];
 
-      const jeId = await createJournalEntry(sbFetch, env, {
-        tanggal,
-        memo: keterangan,
-        source_type: 'manual',
-        source_id: null,
-        lines,
-      });
+      let jeId;
+      try {
+        jeId = await createJournalEntry(sbFetch, env, {
+          tanggal,
+          memo: keterangan,
+          source_type: 'manual',
+          source_id: null,
+          created_by: user?.userId || null,
+          lines,
+        });
+      } catch (e) {
+        return err(e.message || 'Gagal mencatat kas', 500, origin);
+      }
 
       return respond({
         id:          jeId,
@@ -171,10 +203,16 @@ export function createPembukuanHandler({ sbFetch, ok, err, respond }) {
 
     // ── DELETE /pembukuan/:id ──────────────────────────────────────────────────
     if (method === 'DELETE' && id) {
-      const { data: jeRows } = await sbFetch(env, `/journal_entries?id=eq.${id}&select=id,source_type`);
+      if (!bolehTulis(user, ['keuangan:transactions_create', 'keuangan:cash_in', 'keuangan:cash_out'])) {
+        return err('Butuh izin input kas untuk menghapus', 403, origin);
+      }
+      const { data: jeRows } = await sbFetch(env, `/journal_entries?id=eq.${id}&select=id,source_type,tanggal`);
       const je = Array.isArray(jeRows) ? jeRows[0] : null;
       if (!je) return err('Entry tidak ditemukan', 404, origin);
       if (je.source_type !== 'manual') return err('Entry linked ke sumber – hapus dari sumbernya', 400, origin);
+      const tertutup = await periodeTertutup(env, String(je.tanggal).slice(0, 10));
+      if (tertutup === null) return err('Gagal memeriksa periode tutup buku — coba lagi', 503, origin);
+      if (tertutup) return err('Entry ini ada di periode yang sudah ditutup — tidak bisa dihapus', 422, origin);
 
       const { ok: delOk } = await sbFetch(env, `/journal_entries?id=eq.${id}`, { method: 'DELETE' });
       if (!delOk) return err('Gagal hapus', 500, origin);

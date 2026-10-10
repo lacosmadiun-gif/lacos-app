@@ -20,7 +20,7 @@ on:
     branches: [main]
     paths: ['worker/**', '.github/workflows/worker.yml']
   pull_request:
-    paths: ['worker/**', '.github/workflows/worker.yml']
+    paths: ['worker/**', '.github/workflows/worker.yml', 'scripts/postgrest-emulator.mjs']
   workflow_dispatch:
 
 # Deploy tidak boleh balapan. cancel-in-progress SENGAJA false: membatalkan
@@ -96,6 +96,13 @@ jobs:
       - name: Tes izin PUT /settings
         working-directory: worker
         run: npm run test:settings
+
+      # Keuangan: laporan dipaging melewati max_rows (1000), tutup buku saldo kontra,
+      # izin tulis eksak, refund, jurnal otomatis (periode tertutup, PPN+PPh, PO ganda),
+      # dan migrasi koreksi saldo 9 Okt 2026 di PGlite.
+      - name: Tes keuangan
+        working-directory: worker
+        run: npm run test:keuangan
 
       - name: Worker harus bisa di-bundle
         working-directory: worker

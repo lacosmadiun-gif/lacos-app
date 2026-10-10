@@ -103,7 +103,10 @@
               inp.focus();
             }
           }
-          async function addOrdPay() {
+          function addOrdPay() {
+            return sekaliJalan('ord-pay', _addOrdPay, 'pay-add-btn');
+          }
+          async function _addOrdPay() {
             const nom = parseFloat((document.getElementById('pay-nom')?.value || '').replace(/\./g, '')) || 0;
             if (!nom) {
               toast('Nominal harus diisi');
@@ -127,25 +130,74 @@
               rOrd();
               rOrdSummary();
               toast('Pembayaran dicatat');
-            } catch {
-              toast('Gagal catat pembayaran');
+            } catch (e) {
+              toast(e?.message || 'Gagal catat pembayaran', 'error');
             }
           }
-          async function delOrdPay(payId) {
-            try {
-              await api('DELETE', `/orders/${_oj.id}/payments?id=${payId}`);
-              _ojPays = setState('_ojPays', _ojPays.filter((x) => x.id !== payId));
-              _updOrdTotal();
-              _updOrdPaid();
-              // Reset snapshot flags since this is edit action
-              _ordSnapshot = setState('_ordSnapshot', false);
-              _backToPembukuan = false;
-              renderOrdModal();
-              rOrd();
-              rOrdSummary();
-            } catch {
-              toast('Gagal hapus pembayaran');
-            }
+          // ── Refund: uang kembali ke pelanggan (Dr Uang Muka / Cr kas-bank) ──
+          let _ordRefundOpenFor = null;
+          function toggleRefundForm(open) {
+            _ordRefundOpenFor = open ? (_oj?.id || null) : null;
+            renderOrdModal();
+          }
+          function addOrdRefund(maks) {
+            const nom = parseFloat((document.getElementById('refund-nom')?.value || '').replace(/\./g, '')) || 0;
+            const accountId = csVal('refund-account-sel') || '';
+            const catatan = (document.getElementById('refund-note')?.value || '').trim();
+            if (!nom) { toast('Nominal refund harus diisi', 'warn'); return; }
+            if (maks && nom > maks) { toast(`Refund paling banyak ${idr(maks)}`, 'warn'); return; }
+            if (!accountId) { toast('Pilih akun asal uang refund', 'warn'); return; }
+            const akun = (ACCOUNTS || []).find(a => a.id === accountId);
+            showConfirm(
+              'Refund ke pelanggan',
+              `Kembalikan ${idr(nom)} ke pelanggan dari ${akun?.nama || 'akun terpilih'}? Dicatat sebagai pengurang uang muka order ini, bukan pendapatan.`,
+              () => sekaliJalan('ord-refund', async () => {
+                try {
+                  const saved = await api('POST', `/orders/${_oj.id}/payments`, { tipe: 'refund', nominal: nom, account_id: accountId, catatan: catatan || null });
+                  _ojPays.push(saved);
+                  _ordRefundOpenFor = null;
+                  _updOrdTotal();
+                  _updOrdPaid();
+                  _ordSnapshot = setState('_ordSnapshot', false);
+                  _backToPembukuan = false;
+                  renderOrdModal();
+                  rOrd();
+                  rOrdSummary();
+                  toast('Refund dicatat');
+                } catch (e) {
+                  toast(e?.message || 'Gagal catat refund', 'error');
+                }
+              }, 'refund-add-btn'),
+              'Refund',
+            );
+          }
+          function delOrdPay(payId) {
+            const p = _ojPays.find(x => x.id === payId);
+            const refund = !!p && (p.tipe === 'refund' || Number(p.nominal) < 0);
+            const nominal = p ? idr(Math.abs(Number(p.nominal) || 0)) : '';
+            // Dulu langsung terhapus tanpa konfirmasi — satu salah tap menghapus
+            // pembayaran beserta jurnal kasnya.
+            showConfirm(
+              refund ? 'Batalkan refund' : 'Hapus pembayaran',
+              `${refund ? 'Batalkan refund' : 'Hapus pembayaran'} ${nominal}? Jurnal kas/bank-nya ikut dihapus.`,
+              () => sekaliJalan('ord-pay-del', async () => {
+                try {
+                  await api('DELETE', `/orders/${_oj.id}/payments?id=${payId}`);
+                  _ojPays = setState('_ojPays', _ojPays.filter((x) => x.id !== payId));
+                  _updOrdTotal();
+                  _updOrdPaid();
+                  // Reset snapshot flags since this is edit action
+                  _ordSnapshot = setState('_ordSnapshot', false);
+                  _backToPembukuan = false;
+                  renderOrdModal();
+                  rOrd();
+                  rOrdSummary();
+                } catch (e) {
+                  toast(e?.message || 'Gagal hapus pembayaran', 'error');
+                }
+              }),
+              refund ? 'Batalkan' : 'Hapus',
+            );
           }
           // Helper function to update _paid for current order
           function _updOrdPaid() {

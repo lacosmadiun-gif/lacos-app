@@ -34,7 +34,7 @@
             const selected = FIN_TRIAL_BALANCE.find(c => c.coa_id === _glSelectedCoa);
             const label = selected ? `${esc(selected.coa_kode)} - ${esc(selected.coa_nama)}` : 'Pilih akun...';
             const items = FIN_TRIAL_BALANCE.filter(c => !c.is_header).map(c =>
-              `<div onclick="pickGlCoa('${esc(c.coa_id)}','${esc(c.coa_kode)} - ${esc(c.coa_nama)}')"
+              `<div onclick="pickGlCoa('${esc(c.coa_id)}')"
                     style="padding:9px 12px;cursor:pointer;font-size:13px;border-radius:4px;"
                     onmouseenter="this.style.background='var(--card2)'" onmouseleave="this.style.background=''"
                     data-gl-opt="${esc((c.coa_kode + ' ' + c.coa_nama).toLowerCase())}">
@@ -81,9 +81,13 @@
             });
           }
 
-          function pickGlCoa(coaId, label) {
+          // Hanya id yang dioper lewat onclick; labelnya dicari dari data. esc() mengubah
+          // kutip jadi &#39;, yang dikembalikan jadi ' oleh parser HTML SEBELUM JS membaca
+          // onclick — nama akun berisi kutip dulu memutus string-nya.
+          function pickGlCoa(coaId) {
+            const c = FIN_TRIAL_BALANCE.find(x => x.coa_id === coaId);
             document.getElementById('gl-picker-drop').style.display = 'none';
-            document.getElementById('gl-picker-label').textContent = label;
+            document.getElementById('gl-picker-label').textContent = c ? `${c.coa_kode} - ${c.coa_nama}` : '';
             setGlCoa(coaId);
           }
 

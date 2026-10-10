@@ -11,7 +11,7 @@
               const now = new Date();
               f.value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-01';
             }
-            if (t && !t.value) t.value = new Date().toISOString().slice(0,10);
+            if (t && !t.value) t.value = dateInputLocal(new Date());
           }
 
           function setJurnalFilter(btn, src) {
@@ -154,7 +154,7 @@
 
           async function openManualJournal() {
             if (!_coaList.length) { try { _coaList = await api('GET', '/finance/coa'); } catch {} }
-            document.getElementById('jm-tanggal').value = new Date().toISOString().slice(0,10);
+            document.getElementById('jm-tanggal').value = dateInputLocal(new Date());
             document.getElementById('jm-memo').value = '';
             document.getElementById('jm-lines').innerHTML = '';
             _jmLineIdx = 0;
@@ -183,7 +183,7 @@
               }
               const dep = Math.max(0, getDepth(c) - 1);
               const pl  = 12 + dep * 14;
-              items += `<div class="csel-item" data-val="${c.id}" style="padding-left:${pl}px" onclick="csPick(this)">${c.kode} – ${c.nama}</div>`;
+              items += `<div class="csel-item" data-val="${c.id}" style="padding-left:${pl}px" onclick="csPick(this)">${esc(c.kode)} – ${esc(c.nama)}</div>`;
             }
             return `<div class="csel u-w100"><input type="hidden" id="${id}" class="jm-coa-val" value=""><div class="csel-trigger" onclick="csToggle(this)"><span class="csel-val ph">— Pilih Akun —</span>${chev}</div><div class="csel-dd">${searchBar}${items}</div></div>`;
           }
@@ -241,7 +241,8 @@
             if (sb) sb.disabled = !ok;
           }
 
-          async function saveManualJournal() {
+          function saveManualJournal() { return sekaliJalan('saveManualJournal', _saveManualJournal); }
+          async function _saveManualJournal() {
             const tanggal = document.getElementById('jm-tanggal').value;
             const memo    = document.getElementById('jm-memo').value.trim();
             const lines = []; let valid = true;
@@ -335,7 +336,7 @@
             const sel = document.getElementById('coa-parent');
             if (!sel) return;
             const opts = (_coaList || []).filter(c => c.tipe === tipe && c.is_header)
-              .map(c => `<option value="${c.id}">${c.kode} — ${c.nama}</option>`).join('');
+              .map(c => `<option value="${esc(c.id)}">${esc(c.kode)} — ${esc(c.nama)}</option>`).join('');
             sel.innerHTML = '<option value="">(Tanpa parent — akun level atas)</option>' + opts;
           }
 
@@ -374,7 +375,8 @@
 
           function updateCoaNormalBalance() { _updateCoaBadge(_coaActiveTipe); }
 
-          async function saveAddCoa() {
+          function saveAddCoa() { return sekaliJalan('saveAddCoa', _saveAddCoa); }
+          async function _saveAddCoa() {
             const kode     = document.getElementById('coa-kode').value.trim();
             const nama     = document.getElementById('coa-nama').value.trim();
             const normal   = document.getElementById('coa-normal-balance').value;
