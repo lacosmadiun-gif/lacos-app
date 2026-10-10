@@ -529,6 +529,7 @@
             if (!n) return '#';
             if (n.type === 'order' && n.ref_id) return `#timeline&id=${n.ref_id}`;
             if (n.type === 'subscription_due') return '#keuangan&tab=langganan';
+            if (n.type === 'closing_harian' || n.type === 'closing_selisih') return '#closing';
             if (n.type === 'crm_lead') return `${CRM_URL}#contacts?filter=new`;
             if (n.type === 'crm_followup' || n.type === 'crm_digest') return `${CRM_URL}#tasks`;
             return '#';
@@ -547,6 +548,14 @@
             }
           }
           window.openOrderFromNotif = openOrderFromNotif;
+          // Closing Harian di tanggal tertentu (notifikasi / push / tautan ?closing=).
+          // Tanggal tak valid → hari ini. Tanpa izin closing: diam, seperti tab langganan.
+          function openClosingHarian(tanggal) {
+            if (!hasPermission('keuangan:closing_harian')) return;
+            window.__closingTanggal = /^\d{4}-\d{2}-\d{2}$/.test(String(tanggal || '')) ? tanggal : null;
+            return go('closing');
+          }
+          window.openClosingHarian = openClosingHarian;
           function openNotificationTarget(n) {
             if (!n) return;
             if (n.type === 'order') return openOrderFromNotif(n.ref_id);
@@ -555,6 +564,8 @@
               window.__keuTabAwal = 'langganan';
               return go('keuangan');
             }
+            // Pengingat closing & selisih kas: ref_id = tanggal closing-nya.
+            if (n.type === 'closing_harian' || n.type === 'closing_selisih') return openClosingHarian(n.ref_id);
             const href = getNotifLink(n);
             if (href.startsWith('http')) window.open(href, '_blank', 'noopener');
           }
@@ -568,6 +579,7 @@
               produksi: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
               selesai:  '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
               jadwal:   '<path d="M16 14v2.2l1.6 1"/><path d="M16 2v4"/><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M3 10h5"/><path d="M8 2v4"/><circle cx="16" cy="16" r="6"/>',
+              kas:      '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
               bell:     '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
             };
             if (t.includes('revisi')) return { icon: I.revisi, color: 'var(--st-orange)' };
@@ -576,6 +588,8 @@
             if (t.includes('produksi')) return { icon: I.produksi, color: 'var(--st-purple)' };
             if (t.includes('jadwal') || t.includes('pemasangan')) return { icon: I.jadwal, color: 'var(--st-sky)' };
             if (n && n.type === 'subscription_due') return { icon: I.jadwal, color: 'var(--warning)' };
+            if (n && n.type === 'closing_selisih') return { icon: I.kas, color: 'var(--warning)' };
+            if (n && n.type === 'closing_harian') return { icon: I.kas, color: 'var(--accent)' };
             return { icon: I.bell, color: 'var(--accent)' };
           }
           // Diambil di latar (boot, realtime, polling) — kegagalan tidak boleh memunculkan toast.

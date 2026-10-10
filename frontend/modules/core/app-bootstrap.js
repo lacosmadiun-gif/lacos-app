@@ -185,7 +185,7 @@
             const _startPage = (_hashPage && _hashPerm && hasPermission(_hashPerm.perm))
               ? _hashPage
               : (firstAllowed ? firstAllowed.page : 'dash');
-            Promise.resolve(go(_startPage)).then(openDeepLinkedOrder).then(openDeepLinkedKeuangan).catch(() => {});
+            Promise.resolve(go(_startPage)).then(openDeepLinkedOrder).then(openDeepLinkedKeuangan).then(openDeepLinkedClosing).catch(() => {});
             initTimelineRealtime(); // mulai realtime notifikasi sejak login
             initPushSubscription().catch(() => {});
           }
@@ -212,6 +212,15 @@
             if (tab !== 'langganan' || !hasPermission('keuangan')) return;
             window.__keuTabAwal = tab;
             await go('keuangan');
+          }
+
+          // Push pengingat closing / selisih kas: /?closing=YYYY-MM-DD membuka Closing Harian
+          // di tanggal itu. Query dibuang supaya refresh tidak membukanya lagi.
+          async function openDeepLinkedClosing() {
+            const params = new URLSearchParams(location.search);
+            if (!params.has('closing')) return;
+            history.replaceState(history.state, '', location.pathname + location.hash);
+            await openClosingHarian(params.get('closing'));
           }
 
           // ── PUSH NOTIFICATION REGISTRATION ──
@@ -340,6 +349,7 @@
                 if (orderId) Promise.resolve(openOrderFromNotif(orderId)).catch(() => {});
                 const keuTab = params.get('keuangan');
                 if (keuTab) openDeepLinkedKeuangan(keuTab).catch(() => {});
+                if (params.has('closing')) Promise.resolve(openClosingHarian(params.get('closing'))).catch(() => {});
               }
             });
           }

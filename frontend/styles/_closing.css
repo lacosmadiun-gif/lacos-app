@@ -1,0 +1,540 @@
+/* ══════════════════════════════════════════════════════════════
+   CLOSING HARIAN — modules/pages/closing-harian.js
+   Mobile-first: closing dilakukan di toko, sering dari HP sambil
+   menghitung uang laci. Base = satu kolom; kartu akun jadi dua
+   kolom mulai tablet.
+   ══════════════════════════════════════════════════════════════ */
+
+.clo-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+}
+
+/* Satu baris di HP: ‹ [tanggal] › [Hari ini]. Aturan HP global membuat .dp-wrap
+   selebar layar — di sini ia mengisi sisa baris saja. */
+.clo-tgl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.clo-dp {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.clo-dp .dp-trigger {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (--dari-tablet) {
+  .clo-dp {
+    flex: 0 0 auto;
+  }
+
+  .clo-dp .dp-trigger {
+    min-width: 170px;
+  }
+}
+
+.clo-hari-ini {
+  flex-shrink: 0;
+}
+
+.clo-geser {
+  flex-shrink: 0;
+  min-width: 36px;
+  font-size: var(--fs-14);
+  font-weight: 700;
+}
+
+.clo-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.clo-status:empty {
+  display: none;
+}
+
+.clo-info {
+  font-size: var(--fs-11-5);
+  line-height: 1.5;
+  color: var(--text3);
+}
+
+.clo-pengingat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--fs-11-5);
+  color: var(--text3);
+}
+
+.clo-pengingat:empty {
+  display: none;
+}
+
+.clo-jam {
+  width: 120px;
+}
+
+.clo-link {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.clo-link:hover {
+  text-decoration: underline;
+}
+
+.clo-kosong {
+  padding: var(--space-24) var(--space-12);
+  text-align: center;
+  font-size: var(--fs-12-5);
+  color: var(--text3);
+}
+
+.clo-sepi {
+  font-size: var(--fs-11-5);
+  color: var(--text3);
+}
+
+/* ── Seksi ────────────────────────────────────────────────────── */
+.clo-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-14);
+  margin-bottom: var(--space-12);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+
+.clo-sec-judul {
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.clo-sub-judul {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text3);
+}
+
+.clo-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  justify-content: flex-end;
+}
+
+/* Warna angka: kurang/keluar merah, lebih kuning, masuk & cocok hijau */
+.clo-kurang {
+  color: var(--danger-soft);
+}
+
+.clo-lebih {
+  color: var(--warning);
+}
+
+.clo-masuk,
+.clo-cocok {
+  color: var(--success-bright);
+}
+
+/* ── Closing tersimpan ────────────────────────────────────────── */
+.clo-hasil-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-10);
+}
+
+.clo-hasil-meta {
+  font-size: var(--fs-11-5);
+  color: var(--text3);
+}
+
+.clo-daftar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin: 0;
+  padding-left: var(--space-16);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text2);
+}
+
+.clo-daftar b {
+  color: var(--text);
+}
+
+.clo-catatan-baca {
+  padding: var(--space-8) var(--space-10);
+  font-size: var(--fs-12);
+  color: var(--text2);
+  background: var(--bg2);
+  border-radius: var(--r-sm);
+  overflow-wrap: anywhere;
+}
+
+.clo-berubah {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-12);
+  border: 1px solid color-mix(in srgb, var(--danger-soft) 35%, var(--border));
+  border-radius: var(--r-sm);
+}
+
+.clo-berubah-judul {
+  font-size: var(--fs-12);
+  font-weight: 700;
+  color: var(--danger-soft);
+}
+
+.clo-berubah ul {
+  margin: 0;
+  padding-left: var(--space-16);
+  font-size: var(--fs-11-5);
+  line-height: 1.5;
+  color: var(--text2);
+}
+
+.clo-berubah-saran {
+  font-size: var(--fs-11-5);
+  color: var(--text3);
+}
+
+.clo-revisi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-top: var(--space-8);
+}
+
+/* ── Kartu akun ───────────────────────────────────────────────── */
+.clo-akun-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-10);
+}
+
+@media (--dari-tablet) {
+  .clo-akun-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-12);
+  }
+}
+
+.clo-akun {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 0;
+  padding: var(--space-12);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+}
+
+.clo-akun-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.clo-akun-nama {
+  margin-right: auto;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.clo-angka {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.clo-angka > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--fs-12);
+}
+
+.clo-angka dt {
+  color: var(--text2);
+}
+
+.clo-angka dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.clo-angka > .is-total {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-13);
+}
+
+.clo-angka > .is-total dd {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.clo-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+/* Target sentuh & angka besar — diketik sambil memegang uang */
+.clo-uang {
+  width: 100%;
+  min-height: 44px;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.clo-catatan {
+  width: 100%;
+  resize: vertical;
+}
+
+.clo-selisih {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text3);
+}
+
+/* ── Rincian (details) ────────────────────────────────────────── */
+.clo-rincian > summary {
+  font-size: var(--fs-11-5);
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.clo-rincian[open] > summary {
+  margin-bottom: var(--space-6);
+}
+
+.clo-mut-list,
+.clo-baris-list,
+.clo-hari-list,
+.clo-cek-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clo-mut,
+.clo-baris {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: var(--space-6) 0;
+  font-size: var(--fs-12);
+  border-top: 1px solid var(--border);
+}
+
+.clo-mut:first-child,
+.clo-baris:first-child {
+  border-top: 0;
+}
+
+.clo-mut-jam,
+.clo-baris-jam {
+  flex-shrink: 0;
+  width: 38px;
+  font-size: var(--fs-11);
+  font-variant-numeric: tabular-nums;
+  color: var(--text3);
+}
+
+.clo-mut-isi {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.clo-mut-ket {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.clo-mut-sub,
+.clo-baris-isi small {
+  display: block;
+  font-size: var(--fs-10-5);
+  color: var(--text3);
+  overflow-wrap: anywhere;
+}
+
+.clo-baris-ref {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.clo-baris-isi {
+  flex: 1;
+  min-width: 0;
+  color: var(--text2);
+  overflow-wrap: anywhere;
+}
+
+.clo-mut-nom,
+.clo-baris-nom {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ── Rekap penjualan ──────────────────────────────────────────── */
+.clo-stat {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+@media (--dari-tablet) {
+  .clo-stat {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.clo-stat > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-10);
+  background: var(--bg2);
+  border-radius: var(--r-sm);
+}
+
+.clo-stat span {
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.clo-stat b {
+  font-size: var(--fs-14);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.clo-stat small {
+  font-size: var(--fs-10-5);
+  color: var(--text3);
+}
+
+.clo-per-akun {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-14);
+  font-size: var(--fs-12);
+  color: var(--text2);
+}
+
+.clo-per-akun b {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* ── Perlu dicek ──────────────────────────────────────────────── */
+.clo-cek {
+  border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
+}
+
+.clo-cek-list {
+  gap: var(--space-8);
+}
+
+.clo-cek-list li {
+  padding-left: var(--space-12);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text2);
+  border-left: 3px solid var(--warning);
+}
+
+/* ── Riwayat ──────────────────────────────────────────────────── */
+.clo-riwayat-ring {
+  font-size: var(--fs-11-5);
+  color: var(--text2);
+}
+
+.clo-hari {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-10);
+  width: 100%;
+  padding: var(--space-8) var(--space-6);
+  font: inherit;
+  font-size: var(--fs-12);
+  text-align: left;
+  color: var(--text2);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.clo-hari-list li:first-child .clo-hari {
+  border-top: 0;
+}
+
+.clo-hari:hover,
+.clo-hari.is-aktif {
+  background: var(--bg2);
+}
+
+.clo-hari-tgl {
+  flex-shrink: 0;
+  width: 78px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.clo-hari-isi {
+  flex: 1;
+  min-width: 0;
+}
+
+.clo-hari-isi small {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--fs-10-5);
+  color: var(--text3);
+}

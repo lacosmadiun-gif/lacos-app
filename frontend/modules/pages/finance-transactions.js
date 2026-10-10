@@ -211,7 +211,7 @@
               if (r.kategori) {
                 keteranganCell += `<span style="margin-left:6px;font-size:10px;color:var(--text3);background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(r.kategori)}</span>`;
               }
-              const _srcBadgeLabel = { order_payment:'Penjualan', refund:'Refund', purchase:'Pembelian', hutang_payment:'Bayar Hutang', subscription:'Langganan', manual:'Manual', payroll:'Payroll', employee_loan:'Kasbon' };
+              const _srcBadgeLabel = { order_payment:'Penjualan', refund:'Refund', purchase:'Pembelian', hutang_payment:'Bayar Hutang', subscription:'Langganan', manual:'Manual', payroll:'Payroll', employee_loan:'Kasbon', selisih_kas:'Selisih Kas' };
               const _srcKey = r.source_type === 'order_payment' && !isInflow ? 'refund' : r.source_type;
               const _srcBadgeColor = r.source_type === 'manual' ? 'var(--text3)' : _srcKey === 'refund' ? 'var(--danger-soft)' : 'var(--success-bright)';
               const sourceBadge = `<span style="margin-left:6px;font-size:10px;color:${_srcBadgeColor};background:var(--card2);border:1px solid var(--border);border-radius:4px;padding:1px 6px">${esc(_srcBadgeLabel[_srcKey] || r.source_type || 'Manual')}</span>`;
@@ -246,7 +246,7 @@
               const clickHandler = hasSource
                 ? (isInflow || r.source_type === 'manual' || r.source_type === 'order_payment' ? `openOrdFromPembukuan('${r.ref_id}')` : `openPbSnapshot('${r.ref_id}','${r.kategori || ''}','${r.tipe}')`)
                 : '';
-              const _srcLbl = { order_payment: 'Penjualan', refund: 'Refund', purchase: 'Pembelian', hutang_payment: 'Bayar Hutang', subscription: 'Langganan', manual: 'Manual' };
+              const _srcLbl = { order_payment: 'Penjualan', refund: 'Refund', purchase: 'Pembelian', hutang_payment: 'Bayar Hutang', subscription: 'Langganan', manual: 'Manual', selisih_kas: 'Selisih Kas' };
               const srcLabel = _srcLbl[r.source_type === 'order_payment' && !isInflow ? 'refund' : r.source_type] || r.source_type || 'Manual';
               const dateStr = r.tanggal
                 ? new Date(r.tanggal + 'T12:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })

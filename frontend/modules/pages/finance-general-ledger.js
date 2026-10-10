@@ -226,6 +226,7 @@
             purchase:             { label: 'Pembelian',          cta: 'Buka Pengadaan' },
             hutang_payment:       { label: 'Bayar Hutang',       cta: 'Buka Keuangan' },
             subscription:         { label: 'Langganan',          cta: 'Buka Keuangan' },
+            selisih_kas:          { label: 'Selisih Kas',        cta: 'Buka Closing' },
             transfer:             { label: 'Transfer Kas/Bank',  cta: 'Buka Keuangan' },
             manual:               { label: 'Jurnal Manual',      cta: 'Buka Jurnal' },
             opening_balance:      { label: 'Saldo Awal',         cta: null },
@@ -301,7 +302,7 @@
 
             const footerEl = document.getElementById('gl-je-footer');
             const ctaAttr = meta.cta
-              ? `data-je-src-type="${esc(je.source_type)}" data-je-src-id="${esc(je.source_id || '')}" data-je-memo="${esc(je.memo || '')}"`
+              ? `data-je-src-type="${esc(je.source_type)}" data-je-src-id="${esc(je.source_id || '')}" data-je-memo="${esc(je.memo || '')}" data-je-tanggal="${esc(je.tanggal || '')}"`
               : '';
             footerEl.innerHTML = `
               <button class="btn btn-sm" onclick="cModal('mo-gl-je')"
@@ -310,7 +311,7 @@
               </button>
               ${meta.cta ? `
               <button class="btn btn-sm btn-acc" ${ctaAttr}
-                      onclick="glJeOpenSource(this.dataset.jeSrcType, this.dataset.jeSrcId, this.dataset.jeMemo)"
+                      onclick="glJeOpenSource(this.dataset.jeSrcType, this.dataset.jeSrcId, this.dataset.jeMemo, this.dataset.jeTanggal)"
                       style="padding:8px 16px;border-radius:6px;font-size:13px;">
                 ${esc(meta.cta)}
               </button>` : ''}`;
@@ -326,8 +327,14 @@
             toast('Gagal memuat detail jurnal', 'error');
           }
 
-          async function glJeOpenSource(sourceType, sourceId, memo = '') {
+          async function glJeOpenSource(sourceType, sourceId, memo = '', tanggal = '') {
             cModal('mo-gl-je');
+            // Jurnal selisih kas bertanggal hari closing-nya.
+            if (sourceType === 'selisih_kas') {
+              if (!hasPermission('keuangan:closing_harian')) { toast('Butuh izin Closing harian untuk membuka closing', 'warn'); return; }
+              await openClosingHarian(tanggal);
+              return;
+            }
             const ORDER_TYPES = ['order_done', 'order_ppn', 'order_pph', 'order_material_audit'];
             if (ORDER_TYPES.includes(sourceType)) {
               await openOrd(sourceId);
