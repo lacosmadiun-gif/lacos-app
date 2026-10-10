@@ -46,7 +46,7 @@ function setup({ failOn } = {}) {
       const tolak = (m) => { throw Object.assign(new Error(m), { code: '23514' }); };
       if (table === 'journal_entries' && method === 'POST') row.nomor = `JU-${String(++nomor).padStart(5, '0')}`;
       if (table === 'payroll_manual_entries') {
-        // CHECK di migrasi 20261010100000_gaji_manual_hr.sql
+        // CHECK di migrasi 20261010041527_gaji_manual_hr.sql
         if (!['5-4001', '1-1500', '2-1004'].includes(row.coa_kode)) tolak('payroll_manual_entries_coa_kode_check');
         if (!(Number(row.nominal) !== 0)) tolak('payroll_manual_entries_nominal_check');
         if (!['kas_keluar', 'kas_masuk', 'jurnal_manual', 'migrasi'].includes(row.sumber)) tolak('payroll_manual_entries_sumber_check');

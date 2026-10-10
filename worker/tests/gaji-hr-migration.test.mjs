@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
-const M1 = await readFile(new URL('../../supabase/migrations/20261010100000_gaji_manual_hr.sql', import.meta.url), 'utf8');
+const M1 = await readFile(new URL('../../supabase/migrations/20261010041527_gaji_manual_hr.sql', import.meta.url), 'utf8');
 const M2 = await readFile(new URL('../../supabase/migrations/20261010120000_gaji_manual_ke_hr.sql', import.meta.url), 'utf8');
 
 const KODE = ['1-1101', '1-1102', '1-1500', '2-1001', '2-1004', '5-2001', '5-3004', '5-4001'];
