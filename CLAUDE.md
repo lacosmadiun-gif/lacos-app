@@ -64,7 +64,7 @@ Angka ditulis sebagai angka, subtotal dijumlah dari barisnya sendiri, persen seb
 - `2-1001` Uang Muka Customer, `2-1002` Hutang Usaha, `2-1003` PPN Keluaran
 - `3-3001` Laba Ditahan
 - `4-1001` Pendapatan Retail (direct orders), `4-1002` Pendapatan Project (design_prod/file_prod)
-- `5-1001` HPP Penjualan, `5-1002` Biaya Material, `5-3004` Beban Operasional, `5-3013` Biaya Langganan Software, `5-9001` Beban PPh
+- `5-1001` HPP Penjualan, `5-1002` Biaya Material, `5-3004` Beban Operasional, `5-3013` Biaya Langganan Software, `5-3014` Selisih Kas (closing harian), `5-9001` Beban PPh
 
 ### HPP Calculation & COGS Accuracy
 - **HPP is snapshot** — `order_items.hpp` copied from product/material master saat item ditambah
@@ -238,6 +238,55 @@ skema `supabase/migrations/20261008140852_langganan.sql`.
 | `POST /subscriptions/:id/pay` | bayar tagihan (`charge_id`) atau catat pembayaran di luar jadwal |
 | `POST /subscription-charges/:id/skip` · `/reset` | lewati / batalkan bayar-lewati |
 
+### Closing Harian — tutup kas & rekap harian (2026-10-10)
+
+Menu **Closing Harian** (sidebar Keuangan & "Lainnya" di HP): rekap hari itu (order baru/
+selesai/batal, pembayaran per akun — tunai didaftar, PO, barang diterima, bayar hutang, kas
+masuk/keluar manual, transfer, gaji/kasbon **total tanpa nama**) + cocokkan uang per akun
+kas/bank. Worker `worker/modules/closing-harian-handler.js`, UI
+`frontend/modules/pages/closing-harian.js` + `styles/_closing.css`, skema
+`supabase/migrations/20261010143052_closing_harian.sql` (Bagian B `…143100_…selisih_kas.sql`
+= CHECK `source_type`, dijalankan pemilik di SQL Editor).
+
+- **Saldo seharusnya = menu Akun**: satu helper `worker/modules/saldo-kas.js`
+  (`accounts.saldo_awal` + jurnal COA kas 1-11* tertaut, tanpa `opening_balance`);
+  `computeAccountBalances` (`/finance/accounts`) memanggilnya juga. Akun tanpa COA tertaut
+  tidak ikut closing.
+- **Hanya hari ini (WIB)** — uang yang dihitung = uang sekarang. Tanggal lalu baca-saja; hari
+  yang terlewat tercakup closing berikutnya (saldo kumulatif). Riwayat per bulan: "tidak
+  di-closing" = hari beraktivitas tanpa closing.
+- **Selisih KAS dibukukan** saat simpan, sinkron: kurang `Dr 5-3014 / Cr kas`, lebih
+  `Dr kas / Cr 5-3014`, `source_type='selisih_kas'`, `source_id` = id closing. Sesudahnya saldo
+  kas aplikasi = uang fisik. Jurnal ini tidak bisa dihapus dari Jurnal/Mutasi Kas (hanya
+  `manual` yang bisa) — koreksi lewat closing ulang. Selisih **BANK hanya dicatat**
+  (penyebabnya dicatat sebagai transaksi). Admin (selain yang closing) diberi tahu tiap selisih
+  kas yang dibukukan: bell `type='closing_selisih'`, `ref_id` = tanggal, push `/?closing=D`.
+- **Closing ulang = revisi baru** (`UNIQUE(tanggal, revisi)`, append-only). Saldo sudah memuat
+  jurnal selisih revisi sebelumnya → hanya selisih BARU yang dibukukan.
+- **POST** `{tanggal, revisi_dasar, akun:[{account_id, saldo_sistem, saldo_fisik}], catatan}`:
+  server menghitung ulang; saldo/revisi yang dilihat pengguna sudah bergeser atau tekan dobel
+  (23505) → 409 + jurnal yang sudah dibuat dihapus; 422 kalau bukan hari ini, kas kosong, atau
+  ada selisih tanpa catatan; periode tutup buku ditolak. UI memuat ulang angka tanpa
+  menghapus ketikan.
+- **"Berubah sesudah closing"**: snapshot `ringkasan.baris` ([je_id, akun, nominal] baris kas
+  hari itu, tanpa `selisih_kas`) + saldo per akun dibandingkan saat dibuka — menangkap
+  tambahan (termasuk backdate), hapus, edit, dan `saldo_awal` akun yang diubah.
+- **Pengingat**: cron 5 menit, sejak `settings.closing_reminder_time` (bawaan 16.30, ubah
+  Admin di halaman itu — `PUT /settings` menolak kolom `closing_*`) s/d 21.00 WIB, sekali per
+  hari, hanya kalau hari ini ada aktivitas dan belum di-closing. Penerima: pengguna aktif
+  ber-`all` / `keuangan` / kunci eksak. Bell `type='closing_harian'`.
+- **Izin EKSAK `keuangan:closing_harian`** (Admin lewat `all`, CS lewat modul `keuangan`).
+  Sengaja TIDAK di `CHILD_IMPLIES_PARENT`: pemegang `keuangan:view` tidak melihat menunya.
+- Tanggal "hari ini" di jurnal balik void PO, terima barang, dan bayar hutang kini `todayWib()`
+  (dulu UTC — transaksi 00.00–06.59 WIB tercatat kemarin, jatuh ke closing hari yang salah).
+
+| Rute | Fungsi |
+|---|---|
+| `GET /closing-harian?tanggal=` | rekap + saldo per akun + closing terakhir & perubahannya |
+| `POST /closing-harian` | simpan closing hari ini (revisi berikutnya) |
+| `GET /closing-harian/riwayat?from&to` | per hari: closing terakhir / tidak di-closing |
+| `GET/PUT /closing-harian/pengaturan` | jam pengingat (PUT: Admin) |
+
 ### Notifikasi (bell) — siapa melihat apa (2026-10-08)
 
 `worker/modules/notifications-handler.js` + `order-notifications.js`; UI di
@@ -336,6 +385,7 @@ Tes: `npm --prefix worker run test:keuangan` — memakai emulator PostgREST bers
 | `/pembukuan` POST inflow / outflow, DELETE | `cash_in` / `cash_out` (atau `transactions_create`) |
 | …dan jurnal yang menyentuh 5-4001 / 1-1500 / 2-1004 (pembukuan & journal) | **ditambah** `hr:payroll_process` (2026-10-10) |
 | `/orders/:id/payments` bayar / refund | `penjualan:payments` / `penjualan:refund` |
+| `/closing-harian` (semua rute, baca juga) | `keuangan:closing_harian`; ubah jam pengingat = Admin |
 
   Per 9 Okt 2026: Admin (`all`) dan Customer Service (modul `keuangan` + `penjualan`) bisa
   semuanya — kecuali akun gaji/kasbon/hutang gaji sejak 10 Okt (CS tidak punya
@@ -806,7 +856,7 @@ langsung di browser, bandingkan computed style versi lama vs baru.
 PW=$(npm root -g)/playwright node frontend/tools/check-erp.mjs [folder-screenshot]
 ```
 
-ERP utuh (login, 18 halaman × 390/1440 × dua tema, order + penjaga nomor WA,
+ERP utuh (login, 19 halaman × 390/1440 × dua tema, order + penjaga nomor WA,
 laporan keuangan, produk, gerbang izin HR) dengan SELURUH `api.lacosindonesia.com`
 dicegat fixture. `frontend/` disajikan dari disk di `https://erp.test`; Supabase
 diputus; request ke host selain CDN pustaka = error. Jam browser dikunci ke
@@ -818,7 +868,9 @@ Inilah tempat menjalankan perekam computed style untuk markup yang dirender JS
 `frontend/tools/fixtures/erp-finance.json` — sintetis, dan BUKAN tulisan tangan:
 `node --no-warnings scripts/gen-erp-fixtures.mjs` (Node ≥ 22.6) menjalankan
 `worker/modules/finance/handler.ts` yang asli di atas buku besar sintetis
-berimbang (Jun–Okt 2026) dengan emulator PostgREST di memori. Kalau bentuk
+berimbang (Jun–Okt 2026) dengan emulator PostgREST di memori — juga
+`closing-harian-handler.js`, di salinan tabel yang bisa ditulis (closing 7 Okt berselisih,
+8 Okt belum/sudah/berubah, riwayat, notifikasi selisih). Kalau bentuk
 respons Worker berubah, jalankan ulang generator itu, lalu `check-erp.mjs`.
 
 ## Ratchet utang CSS

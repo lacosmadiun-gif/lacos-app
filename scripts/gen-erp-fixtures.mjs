@@ -94,6 +94,8 @@ const COA_DEF = [
   ['5-3010', 'Biaya Komisi', 'expense', 'debit', 540, false, false, '5-3000'],
   ['5-3011', 'Biaya Pengiriman', 'expense', 'debit', 541, false, false, '5-3000'],
   ['5-3012', 'Biaya Iuran & Sumbangan', 'expense', 'debit', 542, false, false, '5-3000'],
+  // 20261010143052_closing_harian.sql — lawan jurnal selisih kas closing harian
+  ['5-3014', 'Selisih Kas', 'expense', 'debit', 544, true, false, '5-3000', '2026-10-10T08:00:00.000+00:00'],
   ['5-4000', 'Beban SDM', 'expense', 'debit', 550, false, true, '5-0000'],
   ['5-4001', 'Biaya Gaji', 'expense', 'debit', 551, false, false, '5-4000'],
   ['5-4002', 'Tunjangan Hari Raya', 'expense', 'debit', 552, false, false, '5-4000'],
@@ -671,6 +673,142 @@ out['/finance/pl-comparative?period1=2025-10&period2=2026-10'] = await get('pl-c
 out['/products'] = JSON.parse(JSON.stringify(productsResponse));
 out['/materials'] = JSON.parse(JSON.stringify(materialsResponse));
 
+// ── Closing Harian (worker/modules/closing-harian-handler.js) ────────────────
+// Handler ASLI di atas SALINAN tabel dengan emulator yang bisa menulis: jurnal selisih
+// kas dari POST tidak menggeser fixture laporan di atas. Jam dikunci seperti
+// check-erp (8 Okt 2026 10.00 WIB). Skenario: 7 Okt di-closing CS jam 16.40 dengan kas
+// kurang Rp20.000 (jurnal selisih_kas asli), 8 Okt belum; lalu POST 8 Okt (Admin, kas
+// kurang Rp15.000 — angka yang sama dengan skenario check-erp) dan satu Kas Keluar
+// sesudahnya (status "berubah"). Tambahan hari 8 Okt (order baru + bayar tunai, PO tunai)
+// hanya ada di salinan ini.
+const { createClosingHarianHandler } = await import(`${REPO}/worker/modules/closing-harian-handler.js`);
+const CS_USER = '7e700000-0000-4000-8000-000000000002';
+const wibMs = (tgl, hhmm) => Date.parse(`${tgl}T${hhmm}:00+07:00`);
+const clo = { now: wibMs('2026-10-31', '20:00') };
+const DBC = JSON.parse(JSON.stringify({
+  ...DB,
+  order_timeline: [], purchases: [], suppliers: Object.values(SUP), goods_receipts: [],
+  closing_harian: [], notifications: [], push_subscriptions: [],
+  settings: [{ ...DB.settings[0], closing_reminder_time: '16:30:00' }],
+  roles: [{ id: 'r-admin', permissions: ['all'] }, { id: 'r-cs', permissions: ['keuangan', 'penjualan'] }],
+  app_users: [
+    { id: ADMIN_USER, nama: 'Admin Lacos', active: true, role_id: 'r-admin' },
+    { id: CS_USER, nama: 'CS Toko', active: true, role_id: 'r-cs' },
+  ],
+}));
+let nomorClosing = 0;
+const cloEmu = createPostgrestEmulator({
+  tables: DBC,
+  maxRows: 1000,
+  relations: {
+    journal_entries: { journal_lines: { table: 'journal_lines', many: true, fk: 'journal_entry_id' } },
+    app_users: { roles: { table: 'roles', many: false, local: 'role_id' } },
+  },
+  cascades: { journal_entries: [['journal_lines', 'journal_entry_id']] },
+  // Default DB (nomor dari trigger, created_at/closed_at = now()) mengikuti jam simulasi,
+  // bukan jam mesin — fixture harus sama persis tiap kali dibangkitkan.
+  beforeWrite: ({ method, table, row }) => {
+    if (method !== 'POST') return;
+    row.created_at = new Date(clo.now).toISOString();
+    if (table === 'journal_entries') row.nomor = `JE-202610-9${String(++nomorClosing).padStart(2, '0')}`;
+    if (table === 'closing_harian') row.closed_at = row.created_at;
+  },
+});
+let idClosing = 0;
+const randomUUIDAsli = crypto.randomUUID;
+crypto.randomUUID = () => uid('c1c00000', ++idClosing); // id closing (closing-harian-handler.js)
+const handleClosing = createClosingHarianHandler({
+  sbFetch: cloEmu.sbFetch,
+  ok: (data) => ({ status: 200, data }),
+  err: (msg, status) => ({ status, data: { error: msg } }),
+  respond: (data, status) => ({ status, data }),
+  now: () => clo.now,
+  push: async () => ({ sent: 0 }),
+});
+const CLO_USER = {
+  admin: { userId: ADMIN_USER, nama: 'Admin Lacos', permissions: ['all'] },
+  cs: { userId: CS_USER, nama: 'CS Toko', permissions: ['keuangan', 'penjualan'] },
+};
+async function closing(method, sub, { query = '', body, user = CLO_USER.admin, status = method === 'POST' ? 201 : 200 } = {}) {
+  const url = `https://api.lacosindonesia.com/closing-harian${sub ? `/${sub}` : ''}${query ? `?${query}` : ''}`;
+  const init = body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  const res = await handleClosing(new Request(url, init), {}, 'https://app.lacosindonesia.com', sub || null, user, null);
+  if (res.status !== status) throw new Error(`closing ${method} ${sub || ''}?${query}: ${res.status} ${JSON.stringify(res.data)}`);
+  return JSON.parse(JSON.stringify(res.data));
+}
+const akunKasDari = (lap) => lap.akun.map((a) => ({ account_id: a.account_id, saldo_sistem: a.saldo_sistem, saldo_fisik: null }));
+
+// Saldo closing = menu Akun (definisi sama, saldo-kas.js) — dicek SEBELUM data tambahan.
+const closingAkhirBulan = await closing('GET', null, { query: 'tanggal=2026-10-31' });
+
+// Tambahan hari 8 Okt (hanya di salinan closing): order direct baru dibayar tunai, PO tunai.
+let jeClosingSeq = 0;
+function jeClosing(tanggal, created_at, memo, source_type, source_id, lines) {
+  const id = uid('e2e00000', ++jeClosingSeq);
+  DBC.journal_entries.push({ id, nomor: `JE-202610-8${String(jeClosingSeq).padStart(2, '0')}`, tanggal, memo, source_type, source_id, created_by: CS_USER, created_at });
+  lines.forEach((l, i) => DBC.journal_lines.push({ id: `${id}-${i}`, journal_entry_id: id, coa_id: coaByKode.get(l.kode).id, debit: l.debit, kredit: l.kredit, keterangan: l.keterangan ?? null, created_at, kategori: null }));
+  return id;
+}
+const ORD_BARU = uid('00000000', 916);
+DBC.orders.push({ id: ORD_BARU, nomor_order: 'LCS-2610-0049', customer_nama: 'Percetakan Sinar Pagi', customer_telp: '6281335490049', status: 'confirmed', order_type: 'direct', tax_ppn: false, tax_pph: false, diskon: 0, diskon_flat: 0, created_at: '2026-10-08T01:20:00.000Z', updated_at: '2026-10-08T01:20:00.000Z' });
+DBC.order_items.push(
+  { id: uid('0a100000', 901), order_id: ORD_BARU, tipe: 'produk', ref_id: PROD.banner.id, material_id: null, nama: PROD.banner.nama, qty: 8, satuan: 'm²', harga_satuan: 25000, hpp: PROD.banner.hpp, h: null },
+  { id: uid('0a100000', 902), order_id: ORD_BARU, tipe: 'produk', ref_id: PROD.nametag.id, material_id: null, nama: PROD.nametag.nama, qty: 10, satuan: 'pcs', harga_satuan: 22500, hpp: PROD.nametag.hpp, h: null },
+);
+const BAYAR_TUNAI = uid('9a900000', 901);
+DBC.order_payments.push({ id: BAYAR_TUNAI, order_id: ORD_BARU, tipe: 'lunas', nomor_seq: null, nominal: 425000, tanggal: '2026-10-08T01:25:00.000Z', account_id: ACC.kas.id, created_at: '2026-10-08T01:25:00.000Z' });
+jeClosing('2026-10-08', '2026-10-08T01:25:00.000Z', 'Lunas - LCS-2610-0049', 'order_payment', BAYAR_TUNAI,
+  [Dr('1-1101', 425000, { keterangan: 'Lunas - LCS-2610-0049' }), Cr('2-1001', 425000, { keterangan: 'Lunas - LCS-2610-0049' })]);
+// Baris PO untuk jurnal pembelian Oktober di atas (rekap Pengadaan membaca nomor/supplier/nilai)
+DBC.purchases.push(
+  { id: uid('ab400000', 1), nomor_purchase: 'PO-2610-0001', tipe: 'cash', status: 'closed', total_amount: 9570000, supplier_id: SUP.akrilik.id },
+  { id: uid('ab400000', 2), nomor_purchase: 'PO-2610-0002', tipe: 'credit', status: 'confirmed', total_amount: 3825000, supplier_id: SUP.logam.id },
+  { id: uid('ab400000', 3), nomor_purchase: 'PO-2610-0003', tipe: 'cash', status: 'closed', total_amount: 2180000, supplier_id: SUP.listrik.id },
+  { id: uid('ab400000', 4), nomor_purchase: 'PO-2610-0004', tipe: 'cash', status: 'closed', total_amount: 3475000, supplier_id: SUP.grafika.id },
+  { id: uid('ab400000', 5), nomor_purchase: 'PO-2610-0005', tipe: 'cash', status: 'closed', total_amount: 420000, supplier_id: null },
+  { id: uid('ab400000', 6), nomor_purchase: 'PO-2610-0006', tipe: 'credit', status: 'confirmed', total_amount: 4450000, supplier_id: SUP.akrilik.id },
+);
+const PO_TUNAI = uid('ab400000', 9);
+DBC.purchases.push({ id: PO_TUNAI, nomor_purchase: 'PO-2610-0009', tipe: 'cash', status: 'confirmed', total_amount: 240000, supplier_id: SUP.plastik.id });
+jeClosing('2026-10-08', '2026-10-08T02:40:00.000Z', 'Pembelian Bahan Baku – UD Plastik Makmur', 'purchase', PO_TUNAI, [Dr('1-1300', 240000), Cr('1-1101', 240000)]);
+// Order 909 selesai 7 Okt (riwayat status → rekap "Order selesai")
+DBC.order_timeline.push({ id: uid('7a700000', 1), order_id: uid('00000000', 909), status_from: 'production_done', status_to: 'done', created_at: '2026-10-07T04:48:03.377Z' });
+
+// 7 Okt 16.40 WIB: CS menghitung kas kurang Rp20.000, BCA cocok, BRI tidak dicek
+clo.now = wibMs('2026-10-07', '16:40');
+const sebelum7 = await closing('GET', null, { query: 'tanggal=2026-10-07', user: CLO_USER.cs });
+await closing('POST', null, {
+  user: CLO_USER.cs,
+  body: {
+    tanggal: '2026-10-07', revisi_dasar: 0, catatan: 'Kurang Rp20.000 — belum diketahui, dicek besok pagi',
+    akun: akunKasDari(sebelum7).map((a) => {
+      const nama = sebelum7.akun.find((x) => x.account_id === a.account_id).nama;
+      return { ...a, saldo_fisik: nama === 'Kas Kecil' ? a.saldo_sistem - 20000 : nama === 'Bank BCA' ? a.saldo_sistem : null };
+    }),
+  },
+});
+
+// 8 Okt 10.00 WIB (jam check-erp)
+clo.now = wibMs('2026-10-08', '10:00');
+out['/closing-harian?tanggal=2026-10-07'] = await closing('GET', null, { query: 'tanggal=2026-10-07' });
+out['/closing-harian?tanggal=2026-10-08'] = await closing('GET', null, { query: 'tanggal=2026-10-08' });
+out['/closing-harian/riwayat'] = await closing('GET', 'riwayat', { query: 'from=2026-10-01&to=2026-10-31' });
+out['/closing-harian/pengaturan'] = await closing('GET', 'pengaturan');
+out['/notifications#closing'] = DBC.notifications.map(({ id, user_id, title, body, type, ref_id, read, created_at }) => ({ id, user_id, title, body, type, ref_id, read, created_at }));
+const hari8 = out['/closing-harian?tanggal=2026-10-08'];
+out['POST /closing-harian'] = await closing('POST', null, {
+  body: {
+    tanggal: '2026-10-08', revisi_dasar: 0, catatan: 'Uang parkir belum dicatat',
+    akun: akunKasDari(hari8).map((a) => ({ ...a, saldo_fisik: a.account_id === ACC.kas.id ? a.saldo_sistem - 15000 : null })),
+  },
+});
+out['/closing-harian/riwayat#sesudah'] = await closing('GET', 'riwayat', { query: 'from=2026-10-01&to=2026-10-31' });
+// Kas Keluar sesudah closing → "berubah sesudah closing"
+clo.now = wibMs('2026-10-08', '10:10');
+jeClosing('2026-10-08', '2026-10-08T03:05:00.000Z', 'Beli air galon', 'manual', null, [Dr('5-3001', 18000), Cr('1-1101', 18000)]);
+out['/closing-harian?tanggal=2026-10-08#berubah'] = await closing('GET', null, { query: 'tanggal=2026-10-08' });
+crypto.randomUUID = randomUUIDAsli;
+
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(`${OUT_DIR}/erp-finance.json`, JSON.stringify(out, null, 2) + '\n');
 
@@ -733,6 +871,31 @@ const plc = out['/finance/pl-comparative?period1=2026-09&period2=2026-10'];
 chk(Math.abs(sum(plc.rows.filter(x => x.kelompok === 'pendapatan'), x => x.period2) - plc.revenue.period2) < 0.01, 'komparasi: Σ baris pendapatan = total');
 chk(Math.abs(plc.revenue.period2 - pl.pendapatan) < 0.01, 'komparasi Okt = laba rugi Okt');
 chk(out['/finance/pl-comparative?period1=2025-10&period2=2026-10'].ada_data.period1 === false, 'komparasi: Okt 2025 tanpa data');
+// Closing Harian: saldo seharusnya = menu Akun; awal + masuk − keluar = seharusnya; selisih
+// kas yang dibukukan membuat saldo aplikasi = uang fisik; hari berikutnya mulai dari situ.
+for (const a of accs) {
+  const c = closingAkhirBulan.akun.find((x) => x.account_id === a.id);
+  chk(c && c.saldo_sistem === a.saldo, `closing ${a.nama}: saldo seharusnya ${c?.saldo_sistem} = menu Akun ${a.saldo}`);
+}
+const CLO_KEYS = ['/closing-harian?tanggal=2026-10-07', '/closing-harian?tanggal=2026-10-08', 'POST /closing-harian', '/closing-harian?tanggal=2026-10-08#berubah'];
+for (const k of CLO_KEYS) {
+  for (const a of out[k].akun) chk(a.saldo_awal + a.masuk - a.keluar === a.saldo_sistem, `${k} ${a.nama}: awal + masuk − keluar = seharusnya`);
+}
+const c7 = out['/closing-harian?tanggal=2026-10-07'], c8 = out['/closing-harian?tanggal=2026-10-08'];
+const kasDi = (lap) => lap.akun.find((a) => a.account_id === ACC.kas.id);
+const kas7 = c7.closing?.akun.find((a) => a.account_id === ACC.kas.id);
+chk(c7.status === 'sudah' && !c7.bisa_closing && kas7?.selisih === -20000 && !!kas7?.je_id, '7 Okt: sudah closing, kas kurang Rp20.000 dibukukan');
+chk(kasDi(c7).saldo_sistem === kas7?.saldo_fisik, '7 Okt: saldo kas aplikasi = uang fisik sesudah selisih dibukukan');
+chk(c8.status === 'belum' && c8.bisa_closing && kasDi(c8).saldo_awal === kasDi(c7).saldo_sistem, '8 Okt: belum closing, saldo awal kas = akhir 7 Okt');
+chk(c7.pengadaan.po_dikonfirmasi.length === 1 && c7.pengadaan.po_dikonfirmasi[0].nomor === 'PO-2610-0002' && c7.pengadaan.po_dikonfirmasi[0].tipe === 'credit'
+  && c7.penjualan.order_selesai.jumlah === 1, '7 Okt: PO kredit dikonfirmasi + 1 order selesai');
+chk(c8.perlu_dicek.some((x) => x.jenis === 'pembayaran_tunai') && c8.penjualan.order_baru.jumlah === 1 && c8.pengadaan.po_dikonfirmasi.length === 1, '8 Okt: order baru, bayar tunai, PO tunai');
+chk(out['POST /closing-harian'].status === 'sudah' && kasDi(out['POST /closing-harian']).saldo_sistem === kasDi(c8).saldo_sistem - 15000, 'POST 8 Okt: kas = fisik (kurang Rp15.000)');
+chk(out['/closing-harian?tanggal=2026-10-08#berubah'].status === 'berubah', '8 Okt: Kas Keluar sesudah closing → berubah');
+chk(out['/notifications#closing'].length === 1 && out['/notifications#closing'][0].ref_id === '2026-10-07', 'notifikasi selisih 7 Okt ke Admin (bukan CS yang menghitung)');
+const rw = out['/closing-harian/riwayat'].hari, rw2 = out['/closing-harian/riwayat#sesudah'].hari;
+chk(rw.find((h) => h.tanggal === '2026-10-07')?.selisih_kas_dibukukan === -20000 && rw.find((h) => h.tanggal === '2026-10-08')?.status === 'tidak'
+  && rw2.find((h) => h.tanggal === '2026-10-08')?.status === 'sudah', 'riwayat: 7 Okt −Rp20.000, 8 Okt belum → sudah');
 
 console.log(JSON.stringify({
   pl: { pendapatan: pl.pendapatan, bebanHPP: pl.bebanHPP, bebanLain: pl.bebanLain, labaBersih: pl.labaBersih },
@@ -746,4 +909,5 @@ console.log(JSON.stringify({
   komparasi: plc.rows.map(x => `${x.kelompok}:${x.kode}=${x.period1}/${x.period2}`),
   productHpp: productsDb.map(p => `${p.kode_produk}:${p.hpp}/${p.harga_jual}`),
   journalEntries: journalEntries.length,
+  closing: CLO_KEYS.map((k) => `${k}: ${out[k].status} ${out[k].akun.map((a) => `${a.nama}=${a.saldo_sistem}`).join(' ')}`),
 }, null, 1));

@@ -4755,6 +4755,19 @@
       "created_at": "2026-06-11T06:08:25.114+00:00"
     },
     {
+      "id": "c0a00000-0000-4000-8000-000000053014",
+      "kode": "5-3014",
+      "nama": "Selisih Kas",
+      "tipe": "expense",
+      "normal_balance": "debit",
+      "parent_id": "c0a00000-0000-4000-8000-000000053000",
+      "linked_account_id": null,
+      "urutan": 544,
+      "is_system": true,
+      "is_header": false,
+      "created_at": "2026-10-10T08:00:00.000+00:00"
+    },
+    {
       "id": "c0a00000-0000-4000-8000-000000054000",
       "kode": "5-4000",
       "nama": "Beban SDM",
@@ -9996,5 +10009,1292 @@
         }
       ]
     }
-  ]
+  ],
+  "/closing-harian?tanggal=2026-10-07": {
+    "tanggal": "2026-10-07",
+    "hari_ini": "2026-10-08",
+    "bisa_closing": false,
+    "status": "sudah",
+    "akun": [
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000001",
+        "nama": "Kas Kecil",
+        "tipe": "kas",
+        "coa_kode": "1-1101",
+        "saldo_awal": 2865000,
+        "masuk": 0,
+        "keluar": 20000,
+        "saldo_sistem": 2845000,
+        "mutasi": [
+          {
+            "je_id": "e0000000-0000-4000-8000-000000000001",
+            "nomor": "JE-202610-901",
+            "jam": "16:40",
+            "sumber": "selisih_kas",
+            "sumber_label": "Selisih kas (closing)",
+            "keterangan": "Selisih kas Kas Kecil — closing 2026-10-07",
+            "akun_lawan": "5-3014 Selisih Kas",
+            "masuk": 0,
+            "keluar": 20000,
+            "oleh": "CS Toko"
+          }
+        ]
+      },
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000002",
+        "nama": "Bank BCA",
+        "tipe": "bank",
+        "coa_kode": "1-1102",
+        "saldo_awal": 67580000,
+        "masuk": 0,
+        "keluar": 0,
+        "saldo_sistem": 67580000,
+        "mutasi": []
+      },
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000003",
+        "nama": "Bank BRI",
+        "tipe": "bank",
+        "coa_kode": "1-1103",
+        "saldo_awal": 20700000,
+        "masuk": 0,
+        "keluar": 0,
+        "saldo_sistem": 20700000,
+        "mutasi": []
+      }
+    ],
+    "penjualan": {
+      "order_baru": {
+        "jumlah": 0,
+        "nilai": 0,
+        "daftar": []
+      },
+      "order_selesai": {
+        "jumlah": 1,
+        "daftar": [
+          {
+            "id": "00000000-0000-4000-8000-000000000909",
+            "nomor": "LCS-2609-0038",
+            "customer": "Bimbel Cerdas Ceria",
+            "nilai": 4850000,
+            "status": "done"
+          }
+        ]
+      },
+      "order_batal": {
+        "jumlah": 0,
+        "daftar": []
+      },
+      "pembayaran": [],
+      "per_akun": [
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "nama": "Kas Kecil",
+          "tipe": "kas",
+          "nominal": 0
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "nama": "Bank BCA",
+          "tipe": "bank",
+          "nominal": 0
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000003",
+          "nama": "Bank BRI",
+          "tipe": "bank",
+          "nominal": 0
+        }
+      ]
+    },
+    "pengadaan": {
+      "po_dikonfirmasi": [
+        {
+          "id": "ab400000-0000-4000-8000-000000000002",
+          "nomor": "PO-2610-0002",
+          "supplier": "UD Logam Jaya Madiun",
+          "tipe": "credit",
+          "nilai": 3825000,
+          "status": "confirmed"
+        }
+      ],
+      "po_dibatalkan": [],
+      "barang_diterima": [],
+      "bayar_hutang": []
+    },
+    "lainnya": {
+      "kas_manual": [],
+      "transfer": [],
+      "per_sumber": [
+        {
+          "sumber": "selisih_kas",
+          "label": "Selisih kas (closing)",
+          "masuk": 0,
+          "keluar": 20000
+        }
+      ]
+    },
+    "perlu_dicek": [],
+    "closing": {
+      "id": "c1c00000-0000-4000-8000-000000000001",
+      "revisi": 1,
+      "closed_at": "2026-10-07T09:40:00.000Z",
+      "jam": "16:40",
+      "closed_by_nama": "CS Toko",
+      "catatan": "Kurang Rp20.000 — belum diketahui, dicek besok pagi",
+      "akun": [
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "nama": "Kas Kecil",
+          "tipe": "kas",
+          "coa_kode": "1-1101",
+          "saldo_awal": 2865000,
+          "masuk": 0,
+          "keluar": 0,
+          "saldo_sistem": 2865000,
+          "saldo_fisik": 2845000,
+          "selisih": -20000,
+          "je_id": "e0000000-0000-4000-8000-000000000001"
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "nama": "Bank BCA",
+          "tipe": "bank",
+          "coa_kode": "1-1102",
+          "saldo_awal": 67580000,
+          "masuk": 0,
+          "keluar": 0,
+          "saldo_sistem": 67580000,
+          "saldo_fisik": 67580000,
+          "selisih": 0,
+          "je_id": null
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000003",
+          "nama": "Bank BRI",
+          "tipe": "bank",
+          "coa_kode": "1-1103",
+          "saldo_awal": 20700000,
+          "masuk": 0,
+          "keluar": 0,
+          "saldo_sistem": 20700000,
+          "saldo_fisik": null,
+          "selisih": null,
+          "je_id": null
+        }
+      ]
+    },
+    "revisi": [
+      {
+        "id": "c1c00000-0000-4000-8000-000000000001",
+        "revisi": 1,
+        "closed_at": "2026-10-07T09:40:00.000Z",
+        "jam": "16:40",
+        "closed_by_nama": "CS Toko",
+        "catatan": "Kurang Rp20.000 — belum diketahui, dicek besok pagi",
+        "akun": [
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000001",
+            "nama": "Kas Kecil",
+            "tipe": "kas",
+            "coa_kode": "1-1101",
+            "saldo_awal": 2865000,
+            "masuk": 0,
+            "keluar": 0,
+            "saldo_sistem": 2865000,
+            "saldo_fisik": 2845000,
+            "selisih": -20000,
+            "je_id": "e0000000-0000-4000-8000-000000000001"
+          },
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000002",
+            "nama": "Bank BCA",
+            "tipe": "bank",
+            "coa_kode": "1-1102",
+            "saldo_awal": 67580000,
+            "masuk": 0,
+            "keluar": 0,
+            "saldo_sistem": 67580000,
+            "saldo_fisik": 67580000,
+            "selisih": 0,
+            "je_id": null
+          },
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000003",
+            "nama": "Bank BRI",
+            "tipe": "bank",
+            "coa_kode": "1-1103",
+            "saldo_awal": 20700000,
+            "masuk": 0,
+            "keluar": 0,
+            "saldo_sistem": 20700000,
+            "saldo_fisik": null,
+            "selisih": null,
+            "je_id": null
+          }
+        ]
+      }
+    ],
+    "berubah": {
+      "ya": false,
+      "akun": [],
+      "baris_baru": [],
+      "baris_hilang": []
+    }
+  },
+  "/closing-harian?tanggal=2026-10-08": {
+    "tanggal": "2026-10-08",
+    "hari_ini": "2026-10-08",
+    "bisa_closing": true,
+    "status": "belum",
+    "akun": [
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000001",
+        "nama": "Kas Kecil",
+        "tipe": "kas",
+        "coa_kode": "1-1101",
+        "saldo_awal": 2845000,
+        "masuk": 425000,
+        "keluar": 620000,
+        "saldo_sistem": 2650000,
+        "mutasi": [
+          {
+            "je_id": "e2e00000-0000-4000-8000-000000000001",
+            "nomor": "JE-202610-801",
+            "jam": "08:25",
+            "sumber": "order_payment",
+            "sumber_label": "Pembayaran order",
+            "keterangan": "Lunas - LCS-2610-0049",
+            "akun_lawan": "2-1001 Uang Muka Customer",
+            "masuk": 425000,
+            "keluar": 0,
+            "oleh": "CS Toko"
+          },
+          {
+            "je_id": "e2e00000-0000-4000-8000-000000000002",
+            "nomor": "JE-202610-802",
+            "jam": "09:40",
+            "sumber": "purchase",
+            "sumber_label": "Pembelian (PO)",
+            "keterangan": "Pembelian Bahan Baku – UD Plastik Makmur",
+            "akun_lawan": "1-1300 Persediaan Bahan Baku",
+            "masuk": 0,
+            "keluar": 240000,
+            "oleh": "CS Toko"
+          },
+          {
+            "je_id": "e1e00000-0000-4000-8000-000000000092",
+            "nomor": "JE-202610-017",
+            "jam": "17:30",
+            "sumber": "manual",
+            "sumber_label": "Kas masuk/keluar",
+            "keterangan": "Konsumsi lembur produksi",
+            "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+            "masuk": 0,
+            "keluar": 380000,
+            "oleh": "Admin Lacos"
+          }
+        ]
+      },
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000002",
+        "nama": "Bank BCA",
+        "tipe": "bank",
+        "coa_kode": "1-1102",
+        "saldo_awal": 67580000,
+        "masuk": 1650000,
+        "keluar": 0,
+        "saldo_sistem": 69230000,
+        "mutasi": [
+          {
+            "je_id": "e1e00000-0000-4000-8000-000000000091",
+            "nomor": "JE-202610-016",
+            "jam": "13:30",
+            "sumber": "order_payment",
+            "sumber_label": "Pembayaran order",
+            "keterangan": "Pelunasan - LCS-2609-0031",
+            "akun_lawan": "2-1001 Uang Muka Customer",
+            "masuk": 1650000,
+            "keluar": 0,
+            "oleh": "Admin Lacos"
+          }
+        ]
+      },
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000003",
+        "nama": "Bank BRI",
+        "tipe": "bank",
+        "coa_kode": "1-1103",
+        "saldo_awal": 20700000,
+        "masuk": 0,
+        "keluar": 0,
+        "saldo_sistem": 20700000,
+        "mutasi": []
+      }
+    ],
+    "penjualan": {
+      "order_baru": {
+        "jumlah": 1,
+        "nilai": 425000,
+        "daftar": [
+          {
+            "id": "00000000-0000-4000-8000-000000000916",
+            "nomor": "LCS-2610-0049",
+            "customer": "Percetakan Sinar Pagi",
+            "nilai": 425000,
+            "status": "confirmed"
+          }
+        ]
+      },
+      "order_selesai": {
+        "jumlah": 0,
+        "daftar": []
+      },
+      "order_batal": {
+        "jumlah": 0,
+        "daftar": []
+      },
+      "pembayaran": [
+        {
+          "je_id": "e2e00000-0000-4000-8000-000000000001",
+          "payment_id": "9a900000-0000-4000-8000-000000000901",
+          "order_id": "00000000-0000-4000-8000-000000000916",
+          "nomor": "LCS-2610-0049",
+          "customer": "Percetakan Sinar Pagi",
+          "tipe": "lunas",
+          "nominal": 425000,
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "akun": "Kas Kecil",
+          "tunai": true,
+          "jam": "08:25"
+        },
+        {
+          "je_id": "e1e00000-0000-4000-8000-000000000091",
+          "payment_id": "9a900000-0000-4000-8000-000000000004",
+          "order_id": "00000000-0000-4000-8000-000000000902",
+          "nomor": "LCS-2609-0031",
+          "customer": "CV Maju Jaya",
+          "tipe": "pelunasan",
+          "nominal": 1650000,
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "akun": "Bank BCA",
+          "tunai": false,
+          "jam": "13:30"
+        }
+      ],
+      "per_akun": [
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "nama": "Kas Kecil",
+          "tipe": "kas",
+          "nominal": 425000
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "nama": "Bank BCA",
+          "tipe": "bank",
+          "nominal": 1650000
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000003",
+          "nama": "Bank BRI",
+          "tipe": "bank",
+          "nominal": 0
+        }
+      ]
+    },
+    "pengadaan": {
+      "po_dikonfirmasi": [
+        {
+          "id": "ab400000-0000-4000-8000-000000000009",
+          "nomor": "PO-2610-0009",
+          "supplier": "UD Plastik Makmur",
+          "tipe": "cash",
+          "nilai": 240000,
+          "status": "confirmed"
+        }
+      ],
+      "po_dibatalkan": [],
+      "barang_diterima": [],
+      "bayar_hutang": []
+    },
+    "lainnya": {
+      "kas_manual": [
+        {
+          "je_id": "e1e00000-0000-4000-8000-000000000092",
+          "jam": "17:30",
+          "keterangan": "Konsumsi lembur produksi",
+          "akun": "Kas Kecil",
+          "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+          "masuk": 0,
+          "keluar": 380000
+        }
+      ],
+      "transfer": [],
+      "per_sumber": [
+        {
+          "sumber": "purchase",
+          "label": "Pembelian (PO)",
+          "masuk": 0,
+          "keluar": 240000
+        }
+      ]
+    },
+    "perlu_dicek": [
+      {
+        "jenis": "pembayaran_tunai",
+        "pesan": "1 pembayaran dicatat TUNAI (Rp425.000) — pastikan uangnya memang masuk laci, bukan transfer ke rekening."
+      }
+    ],
+    "closing": null,
+    "revisi": [],
+    "berubah": null
+  },
+  "/closing-harian/riwayat": {
+    "from": "2026-10-01",
+    "to": "2026-10-31",
+    "hari": [
+      {
+        "tanggal": "2026-10-08",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-07",
+        "status": "sudah",
+        "revisi": 1,
+        "jam": "16:40",
+        "closed_by_nama": "CS Toko",
+        "catatan": "Kurang Rp20.000 — belum diketahui, dicek besok pagi",
+        "selisih_kas_dibukukan": -20000,
+        "selisih_bank": [
+          {
+            "nama": "Bank BCA",
+            "selisih": 0
+          }
+        ]
+      },
+      {
+        "tanggal": "2026-10-06",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-05",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-04",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-03",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-02",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-01",
+        "status": "tidak",
+        "revisi": 0
+      }
+    ],
+    "ringkasan": {
+      "hari_closing": 1,
+      "hari_terlewat": 6,
+      "selisih_kas_dibukukan": -20000
+    }
+  },
+  "/closing-harian/pengaturan": {
+    "jam_pengingat": "16:30",
+    "bawaan": "16:30"
+  },
+  "/notifications#closing": [
+    {
+      "id": "e0000000-0000-4000-8000-000000000005",
+      "user_id": "7e700000-0000-4000-8000-000000000001",
+      "title": "Selisih kas di closing harian",
+      "body": "2026-10-07 · Kas Kecil kurang Rp20.000 · oleh CS Toko",
+      "type": "closing_selisih",
+      "ref_id": "2026-10-07",
+      "read": false,
+      "created_at": "2026-10-07T09:40:00.000Z"
+    }
+  ],
+  "POST /closing-harian": {
+    "tanggal": "2026-10-08",
+    "hari_ini": "2026-10-08",
+    "bisa_closing": true,
+    "status": "sudah",
+    "akun": [
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000001",
+        "nama": "Kas Kecil",
+        "tipe": "kas",
+        "coa_kode": "1-1101",
+        "saldo_awal": 2845000,
+        "masuk": 425000,
+        "keluar": 635000,
+        "saldo_sistem": 2635000,
+        "mutasi": [
+          {
+            "je_id": "e2e00000-0000-4000-8000-000000000001",
+            "nomor": "JE-202610-801",
+            "jam": "08:25",
+            "sumber": "order_payment",
+            "sumber_label": "Pembayaran order",
+            "keterangan": "Lunas - LCS-2610-0049",
+            "akun_lawan": "2-1001 Uang Muka Customer",
+            "masuk": 425000,
+            "keluar": 0,
+            "oleh": "CS Toko"
+          },
+          {
+            "je_id": "e2e00000-0000-4000-8000-000000000002",
+            "nomor": "JE-202610-802",
+            "jam": "09:40",
+            "sumber": "purchase",
+            "sumber_label": "Pembelian (PO)",
+            "keterangan": "Pembelian Bahan Baku – UD Plastik Makmur",
+            "akun_lawan": "1-1300 Persediaan Bahan Baku",
+            "masuk": 0,
+            "keluar": 240000,
+            "oleh": "CS Toko"
+          },
+          {
+            "je_id": "e0000000-0000-4000-8000-000000000006",
+            "nomor": "JE-202610-902",
+            "jam": "10:00",
+            "sumber": "selisih_kas",
+            "sumber_label": "Selisih kas (closing)",
+            "keterangan": "Selisih kas Kas Kecil — closing 2026-10-08",
+            "akun_lawan": "5-3014 Selisih Kas",
+            "masuk": 0,
+            "keluar": 15000,
+            "oleh": "Admin Lacos"
+          },
+          {
+            "je_id": "e1e00000-0000-4000-8000-000000000092",
+            "nomor": "JE-202610-017",
+            "jam": "17:30",
+            "sumber": "manual",
+            "sumber_label": "Kas masuk/keluar",
+            "keterangan": "Konsumsi lembur produksi",
+            "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+            "masuk": 0,
+            "keluar": 380000,
+            "oleh": "Admin Lacos"
+          }
+        ]
+      },
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000002",
+        "nama": "Bank BCA",
+        "tipe": "bank",
+        "coa_kode": "1-1102",
+        "saldo_awal": 67580000,
+        "masuk": 1650000,
+        "keluar": 0,
+        "saldo_sistem": 69230000,
+        "mutasi": [
+          {
+            "je_id": "e1e00000-0000-4000-8000-000000000091",
+            "nomor": "JE-202610-016",
+            "jam": "13:30",
+            "sumber": "order_payment",
+            "sumber_label": "Pembayaran order",
+            "keterangan": "Pelunasan - LCS-2609-0031",
+            "akun_lawan": "2-1001 Uang Muka Customer",
+            "masuk": 1650000,
+            "keluar": 0,
+            "oleh": "Admin Lacos"
+          }
+        ]
+      },
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000003",
+        "nama": "Bank BRI",
+        "tipe": "bank",
+        "coa_kode": "1-1103",
+        "saldo_awal": 20700000,
+        "masuk": 0,
+        "keluar": 0,
+        "saldo_sistem": 20700000,
+        "mutasi": []
+      }
+    ],
+    "penjualan": {
+      "order_baru": {
+        "jumlah": 1,
+        "nilai": 425000,
+        "daftar": [
+          {
+            "id": "00000000-0000-4000-8000-000000000916",
+            "nomor": "LCS-2610-0049",
+            "customer": "Percetakan Sinar Pagi",
+            "nilai": 425000,
+            "status": "confirmed"
+          }
+        ]
+      },
+      "order_selesai": {
+        "jumlah": 0,
+        "daftar": []
+      },
+      "order_batal": {
+        "jumlah": 0,
+        "daftar": []
+      },
+      "pembayaran": [
+        {
+          "je_id": "e2e00000-0000-4000-8000-000000000001",
+          "payment_id": "9a900000-0000-4000-8000-000000000901",
+          "order_id": "00000000-0000-4000-8000-000000000916",
+          "nomor": "LCS-2610-0049",
+          "customer": "Percetakan Sinar Pagi",
+          "tipe": "lunas",
+          "nominal": 425000,
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "akun": "Kas Kecil",
+          "tunai": true,
+          "jam": "08:25"
+        },
+        {
+          "je_id": "e1e00000-0000-4000-8000-000000000091",
+          "payment_id": "9a900000-0000-4000-8000-000000000004",
+          "order_id": "00000000-0000-4000-8000-000000000902",
+          "nomor": "LCS-2609-0031",
+          "customer": "CV Maju Jaya",
+          "tipe": "pelunasan",
+          "nominal": 1650000,
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "akun": "Bank BCA",
+          "tunai": false,
+          "jam": "13:30"
+        }
+      ],
+      "per_akun": [
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "nama": "Kas Kecil",
+          "tipe": "kas",
+          "nominal": 425000
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "nama": "Bank BCA",
+          "tipe": "bank",
+          "nominal": 1650000
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000003",
+          "nama": "Bank BRI",
+          "tipe": "bank",
+          "nominal": 0
+        }
+      ]
+    },
+    "pengadaan": {
+      "po_dikonfirmasi": [
+        {
+          "id": "ab400000-0000-4000-8000-000000000009",
+          "nomor": "PO-2610-0009",
+          "supplier": "UD Plastik Makmur",
+          "tipe": "cash",
+          "nilai": 240000,
+          "status": "confirmed"
+        }
+      ],
+      "po_dibatalkan": [],
+      "barang_diterima": [],
+      "bayar_hutang": []
+    },
+    "lainnya": {
+      "kas_manual": [
+        {
+          "je_id": "e1e00000-0000-4000-8000-000000000092",
+          "jam": "17:30",
+          "keterangan": "Konsumsi lembur produksi",
+          "akun": "Kas Kecil",
+          "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+          "masuk": 0,
+          "keluar": 380000
+        }
+      ],
+      "transfer": [],
+      "per_sumber": [
+        {
+          "sumber": "purchase",
+          "label": "Pembelian (PO)",
+          "masuk": 0,
+          "keluar": 240000
+        },
+        {
+          "sumber": "selisih_kas",
+          "label": "Selisih kas (closing)",
+          "masuk": 0,
+          "keluar": 15000
+        }
+      ]
+    },
+    "perlu_dicek": [
+      {
+        "jenis": "pembayaran_tunai",
+        "pesan": "1 pembayaran dicatat TUNAI (Rp425.000) — pastikan uangnya memang masuk laci, bukan transfer ke rekening."
+      }
+    ],
+    "closing": {
+      "id": "c1c00000-0000-4000-8000-000000000002",
+      "revisi": 1,
+      "closed_at": "2026-10-08T03:00:00.000Z",
+      "jam": "10:00",
+      "closed_by_nama": "Admin Lacos",
+      "catatan": "Uang parkir belum dicatat",
+      "akun": [
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "nama": "Kas Kecil",
+          "tipe": "kas",
+          "coa_kode": "1-1101",
+          "saldo_awal": 2845000,
+          "masuk": 425000,
+          "keluar": 620000,
+          "saldo_sistem": 2650000,
+          "saldo_fisik": 2635000,
+          "selisih": -15000,
+          "je_id": "e0000000-0000-4000-8000-000000000006"
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "nama": "Bank BCA",
+          "tipe": "bank",
+          "coa_kode": "1-1102",
+          "saldo_awal": 67580000,
+          "masuk": 1650000,
+          "keluar": 0,
+          "saldo_sistem": 69230000,
+          "saldo_fisik": null,
+          "selisih": null,
+          "je_id": null
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000003",
+          "nama": "Bank BRI",
+          "tipe": "bank",
+          "coa_kode": "1-1103",
+          "saldo_awal": 20700000,
+          "masuk": 0,
+          "keluar": 0,
+          "saldo_sistem": 20700000,
+          "saldo_fisik": null,
+          "selisih": null,
+          "je_id": null
+        }
+      ]
+    },
+    "revisi": [
+      {
+        "id": "c1c00000-0000-4000-8000-000000000002",
+        "revisi": 1,
+        "closed_at": "2026-10-08T03:00:00.000Z",
+        "jam": "10:00",
+        "closed_by_nama": "Admin Lacos",
+        "catatan": "Uang parkir belum dicatat",
+        "akun": [
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000001",
+            "nama": "Kas Kecil",
+            "tipe": "kas",
+            "coa_kode": "1-1101",
+            "saldo_awal": 2845000,
+            "masuk": 425000,
+            "keluar": 620000,
+            "saldo_sistem": 2650000,
+            "saldo_fisik": 2635000,
+            "selisih": -15000,
+            "je_id": "e0000000-0000-4000-8000-000000000006"
+          },
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000002",
+            "nama": "Bank BCA",
+            "tipe": "bank",
+            "coa_kode": "1-1102",
+            "saldo_awal": 67580000,
+            "masuk": 1650000,
+            "keluar": 0,
+            "saldo_sistem": 69230000,
+            "saldo_fisik": null,
+            "selisih": null,
+            "je_id": null
+          },
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000003",
+            "nama": "Bank BRI",
+            "tipe": "bank",
+            "coa_kode": "1-1103",
+            "saldo_awal": 20700000,
+            "masuk": 0,
+            "keluar": 0,
+            "saldo_sistem": 20700000,
+            "saldo_fisik": null,
+            "selisih": null,
+            "je_id": null
+          }
+        ]
+      }
+    ],
+    "berubah": {
+      "ya": false,
+      "akun": [],
+      "baris_baru": [],
+      "baris_hilang": []
+    }
+  },
+  "/closing-harian/riwayat#sesudah": {
+    "from": "2026-10-01",
+    "to": "2026-10-31",
+    "hari": [
+      {
+        "tanggal": "2026-10-08",
+        "status": "sudah",
+        "revisi": 1,
+        "jam": "10:00",
+        "closed_by_nama": "Admin Lacos",
+        "catatan": "Uang parkir belum dicatat",
+        "selisih_kas_dibukukan": -15000,
+        "selisih_bank": []
+      },
+      {
+        "tanggal": "2026-10-07",
+        "status": "sudah",
+        "revisi": 1,
+        "jam": "16:40",
+        "closed_by_nama": "CS Toko",
+        "catatan": "Kurang Rp20.000 — belum diketahui, dicek besok pagi",
+        "selisih_kas_dibukukan": -20000,
+        "selisih_bank": [
+          {
+            "nama": "Bank BCA",
+            "selisih": 0
+          }
+        ]
+      },
+      {
+        "tanggal": "2026-10-06",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-05",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-04",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-03",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-02",
+        "status": "tidak",
+        "revisi": 0
+      },
+      {
+        "tanggal": "2026-10-01",
+        "status": "tidak",
+        "revisi": 0
+      }
+    ],
+    "ringkasan": {
+      "hari_closing": 2,
+      "hari_terlewat": 6,
+      "selisih_kas_dibukukan": -35000
+    }
+  },
+  "/closing-harian?tanggal=2026-10-08#berubah": {
+    "tanggal": "2026-10-08",
+    "hari_ini": "2026-10-08",
+    "bisa_closing": true,
+    "status": "berubah",
+    "akun": [
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000001",
+        "nama": "Kas Kecil",
+        "tipe": "kas",
+        "coa_kode": "1-1101",
+        "saldo_awal": 2845000,
+        "masuk": 425000,
+        "keluar": 653000,
+        "saldo_sistem": 2617000,
+        "mutasi": [
+          {
+            "je_id": "e2e00000-0000-4000-8000-000000000001",
+            "nomor": "JE-202610-801",
+            "jam": "08:25",
+            "sumber": "order_payment",
+            "sumber_label": "Pembayaran order",
+            "keterangan": "Lunas - LCS-2610-0049",
+            "akun_lawan": "2-1001 Uang Muka Customer",
+            "masuk": 425000,
+            "keluar": 0,
+            "oleh": "CS Toko"
+          },
+          {
+            "je_id": "e2e00000-0000-4000-8000-000000000002",
+            "nomor": "JE-202610-802",
+            "jam": "09:40",
+            "sumber": "purchase",
+            "sumber_label": "Pembelian (PO)",
+            "keterangan": "Pembelian Bahan Baku – UD Plastik Makmur",
+            "akun_lawan": "1-1300 Persediaan Bahan Baku",
+            "masuk": 0,
+            "keluar": 240000,
+            "oleh": "CS Toko"
+          },
+          {
+            "je_id": "e0000000-0000-4000-8000-000000000006",
+            "nomor": "JE-202610-902",
+            "jam": "10:00",
+            "sumber": "selisih_kas",
+            "sumber_label": "Selisih kas (closing)",
+            "keterangan": "Selisih kas Kas Kecil — closing 2026-10-08",
+            "akun_lawan": "5-3014 Selisih Kas",
+            "masuk": 0,
+            "keluar": 15000,
+            "oleh": "Admin Lacos"
+          },
+          {
+            "je_id": "e2e00000-0000-4000-8000-000000000003",
+            "nomor": "JE-202610-803",
+            "jam": "10:05",
+            "sumber": "manual",
+            "sumber_label": "Kas masuk/keluar",
+            "keterangan": "Beli air galon",
+            "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+            "masuk": 0,
+            "keluar": 18000,
+            "oleh": "CS Toko"
+          },
+          {
+            "je_id": "e1e00000-0000-4000-8000-000000000092",
+            "nomor": "JE-202610-017",
+            "jam": "17:30",
+            "sumber": "manual",
+            "sumber_label": "Kas masuk/keluar",
+            "keterangan": "Konsumsi lembur produksi",
+            "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+            "masuk": 0,
+            "keluar": 380000,
+            "oleh": "Admin Lacos"
+          }
+        ]
+      },
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000002",
+        "nama": "Bank BCA",
+        "tipe": "bank",
+        "coa_kode": "1-1102",
+        "saldo_awal": 67580000,
+        "masuk": 1650000,
+        "keluar": 0,
+        "saldo_sistem": 69230000,
+        "mutasi": [
+          {
+            "je_id": "e1e00000-0000-4000-8000-000000000091",
+            "nomor": "JE-202610-016",
+            "jam": "13:30",
+            "sumber": "order_payment",
+            "sumber_label": "Pembayaran order",
+            "keterangan": "Pelunasan - LCS-2609-0031",
+            "akun_lawan": "2-1001 Uang Muka Customer",
+            "masuk": 1650000,
+            "keluar": 0,
+            "oleh": "Admin Lacos"
+          }
+        ]
+      },
+      {
+        "account_id": "acc00000-0000-4000-8000-000000000003",
+        "nama": "Bank BRI",
+        "tipe": "bank",
+        "coa_kode": "1-1103",
+        "saldo_awal": 20700000,
+        "masuk": 0,
+        "keluar": 0,
+        "saldo_sistem": 20700000,
+        "mutasi": []
+      }
+    ],
+    "penjualan": {
+      "order_baru": {
+        "jumlah": 1,
+        "nilai": 425000,
+        "daftar": [
+          {
+            "id": "00000000-0000-4000-8000-000000000916",
+            "nomor": "LCS-2610-0049",
+            "customer": "Percetakan Sinar Pagi",
+            "nilai": 425000,
+            "status": "confirmed"
+          }
+        ]
+      },
+      "order_selesai": {
+        "jumlah": 0,
+        "daftar": []
+      },
+      "order_batal": {
+        "jumlah": 0,
+        "daftar": []
+      },
+      "pembayaran": [
+        {
+          "je_id": "e2e00000-0000-4000-8000-000000000001",
+          "payment_id": "9a900000-0000-4000-8000-000000000901",
+          "order_id": "00000000-0000-4000-8000-000000000916",
+          "nomor": "LCS-2610-0049",
+          "customer": "Percetakan Sinar Pagi",
+          "tipe": "lunas",
+          "nominal": 425000,
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "akun": "Kas Kecil",
+          "tunai": true,
+          "jam": "08:25"
+        },
+        {
+          "je_id": "e1e00000-0000-4000-8000-000000000091",
+          "payment_id": "9a900000-0000-4000-8000-000000000004",
+          "order_id": "00000000-0000-4000-8000-000000000902",
+          "nomor": "LCS-2609-0031",
+          "customer": "CV Maju Jaya",
+          "tipe": "pelunasan",
+          "nominal": 1650000,
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "akun": "Bank BCA",
+          "tunai": false,
+          "jam": "13:30"
+        }
+      ],
+      "per_akun": [
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "nama": "Kas Kecil",
+          "tipe": "kas",
+          "nominal": 425000
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "nama": "Bank BCA",
+          "tipe": "bank",
+          "nominal": 1650000
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000003",
+          "nama": "Bank BRI",
+          "tipe": "bank",
+          "nominal": 0
+        }
+      ]
+    },
+    "pengadaan": {
+      "po_dikonfirmasi": [
+        {
+          "id": "ab400000-0000-4000-8000-000000000009",
+          "nomor": "PO-2610-0009",
+          "supplier": "UD Plastik Makmur",
+          "tipe": "cash",
+          "nilai": 240000,
+          "status": "confirmed"
+        }
+      ],
+      "po_dibatalkan": [],
+      "barang_diterima": [],
+      "bayar_hutang": []
+    },
+    "lainnya": {
+      "kas_manual": [
+        {
+          "je_id": "e2e00000-0000-4000-8000-000000000003",
+          "jam": "10:05",
+          "keterangan": "Beli air galon",
+          "akun": "Kas Kecil",
+          "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+          "masuk": 0,
+          "keluar": 18000
+        },
+        {
+          "je_id": "e1e00000-0000-4000-8000-000000000092",
+          "jam": "17:30",
+          "keterangan": "Konsumsi lembur produksi",
+          "akun": "Kas Kecil",
+          "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+          "masuk": 0,
+          "keluar": 380000
+        }
+      ],
+      "transfer": [],
+      "per_sumber": [
+        {
+          "sumber": "purchase",
+          "label": "Pembelian (PO)",
+          "masuk": 0,
+          "keluar": 240000
+        },
+        {
+          "sumber": "selisih_kas",
+          "label": "Selisih kas (closing)",
+          "masuk": 0,
+          "keluar": 15000
+        }
+      ]
+    },
+    "perlu_dicek": [
+      {
+        "jenis": "pembayaran_tunai",
+        "pesan": "1 pembayaran dicatat TUNAI (Rp425.000) — pastikan uangnya memang masuk laci, bukan transfer ke rekening."
+      },
+      {
+        "jenis": "berubah_sesudah_closing",
+        "pesan": "Ada perubahan sesudah closing jam 10:00: 1 transaksi baru/berubah, 0 dihapus, saldo Kas Kecil bergeser. Closing ulang supaya tercatat."
+      }
+    ],
+    "closing": {
+      "id": "c1c00000-0000-4000-8000-000000000002",
+      "revisi": 1,
+      "closed_at": "2026-10-08T03:00:00.000Z",
+      "jam": "10:00",
+      "closed_by_nama": "Admin Lacos",
+      "catatan": "Uang parkir belum dicatat",
+      "akun": [
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "nama": "Kas Kecil",
+          "tipe": "kas",
+          "coa_kode": "1-1101",
+          "saldo_awal": 2845000,
+          "masuk": 425000,
+          "keluar": 620000,
+          "saldo_sistem": 2650000,
+          "saldo_fisik": 2635000,
+          "selisih": -15000,
+          "je_id": "e0000000-0000-4000-8000-000000000006"
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000002",
+          "nama": "Bank BCA",
+          "tipe": "bank",
+          "coa_kode": "1-1102",
+          "saldo_awal": 67580000,
+          "masuk": 1650000,
+          "keluar": 0,
+          "saldo_sistem": 69230000,
+          "saldo_fisik": null,
+          "selisih": null,
+          "je_id": null
+        },
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000003",
+          "nama": "Bank BRI",
+          "tipe": "bank",
+          "coa_kode": "1-1103",
+          "saldo_awal": 20700000,
+          "masuk": 0,
+          "keluar": 0,
+          "saldo_sistem": 20700000,
+          "saldo_fisik": null,
+          "selisih": null,
+          "je_id": null
+        }
+      ]
+    },
+    "revisi": [
+      {
+        "id": "c1c00000-0000-4000-8000-000000000002",
+        "revisi": 1,
+        "closed_at": "2026-10-08T03:00:00.000Z",
+        "jam": "10:00",
+        "closed_by_nama": "Admin Lacos",
+        "catatan": "Uang parkir belum dicatat",
+        "akun": [
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000001",
+            "nama": "Kas Kecil",
+            "tipe": "kas",
+            "coa_kode": "1-1101",
+            "saldo_awal": 2845000,
+            "masuk": 425000,
+            "keluar": 620000,
+            "saldo_sistem": 2650000,
+            "saldo_fisik": 2635000,
+            "selisih": -15000,
+            "je_id": "e0000000-0000-4000-8000-000000000006"
+          },
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000002",
+            "nama": "Bank BCA",
+            "tipe": "bank",
+            "coa_kode": "1-1102",
+            "saldo_awal": 67580000,
+            "masuk": 1650000,
+            "keluar": 0,
+            "saldo_sistem": 69230000,
+            "saldo_fisik": null,
+            "selisih": null,
+            "je_id": null
+          },
+          {
+            "account_id": "acc00000-0000-4000-8000-000000000003",
+            "nama": "Bank BRI",
+            "tipe": "bank",
+            "coa_kode": "1-1103",
+            "saldo_awal": 20700000,
+            "masuk": 0,
+            "keluar": 0,
+            "saldo_sistem": 20700000,
+            "saldo_fisik": null,
+            "selisih": null,
+            "je_id": null
+          }
+        ]
+      }
+    ],
+    "berubah": {
+      "ya": true,
+      "akun": [
+        {
+          "account_id": "acc00000-0000-4000-8000-000000000001",
+          "nama": "Kas Kecil",
+          "saldo_saat_closing": 2650000,
+          "saldo_sekarang": 2632000
+        }
+      ],
+      "baris_baru": [
+        {
+          "je_id": "e2e00000-0000-4000-8000-000000000003",
+          "nomor": "JE-202610-803",
+          "jam": "10:05",
+          "sumber": "manual",
+          "sumber_label": "Kas masuk/keluar",
+          "keterangan": "Beli air galon",
+          "akun_lawan": "5-3001 Konsumsi & Pengobatan",
+          "masuk": 0,
+          "keluar": 18000,
+          "oleh_id": "7e700000-0000-4000-8000-000000000002",
+          "oleh": "CS Toko"
+        }
+      ],
+      "baris_hilang": []
+    }
+  }
 }

@@ -543,6 +543,7 @@
                 manual:               'Jurnal Manual',
                 payroll:              'Payroll',
                 employee_loan:        'Kasbon',
+                selisih_kas:          'Selisih Kas',
               };
 
               function _klasifikasiJurnal(je) {
@@ -556,6 +557,8 @@
                 if (st === 'subscription')  return { tag: 'PENGELUARAN (LANGGANAN)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
                 if (st === 'order_vendor_jasa') return { tag: 'PENGELUARAN (JASA)', bg: 'FFFEE2E2', fg: 'FF991B1B', border: 'FFFCA5A5' };
                 if (st === 'transfer')      return { tag: 'MUTASI KAS', bg: 'FFE0E7FF', fg: 'FF1E3A8A', border: 'FFA5B4FC' };
+                // Kurang = beban, lebih = pengurang beban — keduanya bukan pengeluaran biasa.
+                if (st === 'selisih_kas')   return { tag: 'SELISIH KAS', bg: 'FFFFFBEB', fg: 'FF92400E', border: 'FFFDE68A' };
                 if (st === 'order_ppn' || st === 'order_pph') return { tag: 'PAJAK', bg: 'FFFFFBEB', fg: 'FF92400E', border: 'FFFDE68A' };
 
                 const lines = je.lines || [];
@@ -678,7 +681,8 @@
                 subscription: 'Langganan',
                 manual: 'Manual',
                 payroll: 'Payroll',
-                employee_loan: 'Kasbon'
+                employee_loan: 'Kasbon',
+                selisih_kas: 'Selisih Kas'
               };
               const kategoriLabel = typeof _PB_KATEGORI_LABEL !== 'undefined' ? _PB_KATEGORI_LABEL : {};
 

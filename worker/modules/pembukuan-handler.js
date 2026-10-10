@@ -29,6 +29,7 @@ const SOURCE_BADGE = {
   purchase:      'Pembelian',
   hutang_payment: 'Bayar Hutang',
   subscription:  'Langganan',
+  selisih_kas:   'Selisih Kas',
   manual:        'Manual',
 };
 

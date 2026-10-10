@@ -35,6 +35,7 @@ import { handleCrmDualhookWebhook } from './modules/crm/dualhook-webhook.js';
 import { handleCrmKirimiWebhook } from './modules/crm/kirimi-webhook.js';
 import { runCrmReminders } from './modules/crm/reminders.js';
 import { createSubscriptionsHandler, runSubscriptionReminders } from './modules/subscriptions-handler.js';
+import { createClosingHarianHandler, runClosingReminders } from './modules/closing-harian-handler.js';
 
 /**
  * Database App — Cloudflare Worker v2
@@ -447,6 +448,7 @@ const { handlePayroll } = createPayrollHandler({ sbFetch, ok, err, respond });
 const handleTools       = createToolsHandler({ sbFetch, ok, err, respond, hasPermission });
 const handleStockCounts = createStockCountHandler({ sbFetch, ok, err, respond, hasPermission });
 const { handleSubscriptions, handleSubscriptionCharges } = createSubscriptionsHandler({ sbFetch, ok, err, respond, hasPermission });
+const handleClosingHarian = createClosingHarianHandler({ sbFetch, ok, err, respond });
 
 async function sbSignIn(env, email, password) {
   const url = `${env.SUPABASE_URL}/auth/v1/token?grant_type=password`;
@@ -3329,6 +3331,7 @@ ATURAN:
         handleStockCounts,
         handleSubscriptions,
         handleSubscriptionCharges,
+        handleClosingHarian,
       },
     });
     if (routed) return routed;
@@ -3345,5 +3348,7 @@ ATURAN:
     ctx.waitUntil(runCrmReminders({ sbFetch, env, sync: handleCrm.syncFromErp }).catch((e) => console.warn('[crm-reminders]', e?.message || e)));
     // Tagihan langganan yang jatuh tempo + pengingat ke tim keuangan (jam kerja).
     ctx.waitUntil(runSubscriptionReminders({ sbFetch, env }).catch((e) => console.warn('[langganan]', e?.message || e)));
+    // Pengingat closing harian (sejak jam pengingat, bawaan 16.30, s/d 21.00 WIB; sekali per hari).
+    ctx.waitUntil(runClosingReminders({ sbFetch, env }).catch((e) => console.warn('[closing-harian]', e?.message || e)));
   },
 };

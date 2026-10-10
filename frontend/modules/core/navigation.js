@@ -14,6 +14,7 @@
             pengadaan: 'Pengadaan',
             tools: 'Inventaris Alat',
             opname: 'Stok Opname',
+            closing: 'Closing Harian',
             absensi: 'Absensi',
             hr: 'HR & SDM',
             katalog: 'Katalog Publik',
@@ -28,6 +29,9 @@
             { perm: 'tools',       page: 'tools' },
             { perm: 'database',    page: 'opname' },
             { perm: 'keuangan',    page: 'keuangan' },
+            // Izin eksak (tanpa CHILD_IMPLIES_PARENT): 'all', modul 'keuangan', atau kuncinya —
+            // sama dengan Worker, supaya pemegang keuangan:view tidak melihat menu lalu kena 403.
+            { perm: 'keuangan:closing_harian', page: 'closing' },
             { perm: 'pelanggan',   page: 'pelanggan' },
             { perm: 'database',    page: 'database' },
             { perm: 'supplier',    page: 'supplier' },
@@ -133,6 +137,11 @@
             }
             if (p === 'opname') {
               if (typeof initOpname === 'function') initOpname();
+            }
+            if (p === 'closing') {
+              // __closingTanggal: tanggal yang diminta dari luar halaman (notifikasi / ?closing=).
+              if (typeof initClosingHarian === 'function') initClosingHarian(window.__closingTanggal || null);
+              window.__closingTanggal = null;
             }
             if (p === 'absensi') {
               loadAttendance();

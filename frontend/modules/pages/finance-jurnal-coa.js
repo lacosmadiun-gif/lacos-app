@@ -68,6 +68,7 @@
             manual:               'Manual',
             payroll:              'Payroll',
             employee_loan:        'Kasbon',
+            selisih_kas:          'Selisih Kas',
           };
           const _jeSrcColor = {
             order_payment:        'var(--success)',
@@ -85,6 +86,7 @@
             manual:               'var(--accent)',
             payroll:              'var(--info)',
             employee_loan:        'var(--info)',
+            selisih_kas:          'var(--warning)',
           };
 
           function rJurnal(entries) {

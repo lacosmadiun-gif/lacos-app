@@ -3,7 +3,7 @@
 //
 //   PW=$(npm root -g)/playwright node frontend/tools/check-erp.mjs [folder-screenshot]
 //
-// Memeriksa: login, 18 halaman di 390 & 1440 px dua tema (tanpa error, tanpa
+// Memeriksa: login, 19 halaman di 390 & 1440 px dua tema (tanpa error, tanpa
 // scroll samping), order + penjaga nomor WA saat konfirmasi, laporan keuangan
 // (P&L, P&L per order, arus kas, neraca), katalog produk, gerbang izin HR, dan bell
 // notifikasi (desainer: klik membuka order, tandai semua, logout membersihkan), dan
@@ -12,7 +12,8 @@
 // gaji per orang di HR (akun gaji hanya untuk izin payroll, penerima dipilih per karyawan, tab
 // HR Gaji Manual + Tautkan/pecah), payroll bulanan dibayar tgl 25 (rentang gaji vs absensi,
 // payroll basi), panduan agent Python, serta ekspor Excel buku besar / Mutasi Kas, Komparasi
-// laba rugi per akun, dan sisi saldo (Prive, Saldo Akun dari saldo akhir).
+// laba rugi per akun, dan sisi saldo (Prive, Saldo Akun dari saldo akhir), serta Closing Harian
+// (selisih langsung, 409 tanpa kehilangan ketikan, tanggal lalu baca-saja, tautan & bell, izin).
 // Keluar dengan kode 1 kalau ada FAIL atau error console di luar ALLOWED_ERRORS
 // (erp-harness.mjs). Kerangka, fixture, dan aturan jaringan ada di erp-harness.mjs.
 import fs from 'node:fs';
@@ -754,6 +755,123 @@ const adaBaris = (sheet, ...isi) => sheet?.baris.some(b => isi.every(x => b.some
   });
   check('[390] Saldo Akun: tabel digeser di bingkainya, halaman tanpa scroll samping',
     bingkai?.gaya === 'auto' && (await overflowX(page)) <= 0, JSON.stringify(bingkai));
+  await ctx.close();
+}
+
+// 15. Closing Harian (fixture dari handler asli, hari ini 8 Okt): kas wajib diisi, selisih langsung
+//     terlihat, catatan wajib kalau ada selisih, konfirmasi menyebut selisih yang dibukukan, POST
+//     pertama 409 → angka dimuat ulang tanpa kehilangan ketikan, simpan kedua → tampilan sudah closing
+{
+  const lap = FINANCE['/closing-harian?tanggal=2026-10-08'];
+  const kas = lap.akun.find(a => a.tipe === 'kas');
+  const rpC = n => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+  const closing = { konflik: 1 };
+  const { ctx, page, log, bodies } = await open({ label: 'closing', closing });
+  await go(page, 'closing', 1500);
+  const isi = await text(page, '#clo-root');
+  check('Closing: belum closing, kartu tiap akun dengan saldo seharusnya',
+    isi.includes('Belum closing') && lap.akun.every(a => isi.includes(a.nama) && isi.includes(rpC(a.saldo_sistem))), isi.slice(0, 200));
+  check('Closing: rekap order baru, bayar tunai, PO, perlu dicek',
+    isi.includes('LCS-2610-0049') && isi.includes('Pembayaran tunai') && isi.includes('PO-2610-0009') && isi.includes('Perlu dicek'));
+  check('Closing: pengingat 16.30 untuk Admin bisa diubah', (await text(page, '#clo-pengingat')).includes('16.30 WIB') && await page.locator('#clo-pengingat .clo-link').isVisible());
+  const posts = () => bodies.filter(b => b.m === 'POST' && b.p === '/closing-harian');
+  await page.click('#clo-simpan'); await page.waitForTimeout(300);
+  check('Closing: kas belum dihitung → ditolak di form, tanpa POST', (await text(page, '#toast')).includes('Isi uang yang dihitung untuk Kas Kecil') && !posts().length);
+  const input = page.locator(`.clo-uang[data-akun="${kas.account_id}"]`);
+  await input.fill(String(kas.saldo_sistem - 15000));
+  check('Closing: selisih langsung terlihat + catatan jadi wajib',
+    (await text(page, `#clo-sel-${kas.account_id}`)).startsWith('Kurang Rp 15.000') && (await text(page, '#clo-catatan-label')).includes('wajib'));
+  await page.click('#clo-simpan'); await page.waitForTimeout(300);
+  check('Closing: ada selisih tanpa catatan → ditolak di form', (await text(page, '#toast')).includes('tulis catatan') && !posts().length);
+  check('Closing: angka kas dirapikan saat kolom ditinggalkan', (await input.inputValue()) === (kas.saldo_sistem - 15000).toLocaleString('id-ID'), await input.inputValue());
+  await page.fill('#clo-catatan', 'Uang parkir belum dicatat');
+  await page.click('#clo-simpan'); await page.waitForTimeout(300);
+  check('Closing: konfirmasi menyebut selisih kas yang dibukukan', (await text(page, '#conf-msg')).includes('Kas Kecil kurang Rp 15.000'), await text(page, '#conf-msg'));
+  await shot(page, 'closing-isi-1440.png');
+  log.length = 0;
+  await page.click('#conf-ok-btn'); await page.waitForTimeout(1500);
+  const b1 = posts()[0]?.body;
+  check('Closing: body POST = tanggal, revisi dasar, saldo yang dilihat, uang dihitung, catatan',
+    b1?.tanggal === '2026-10-08' && b1.revisi_dasar === 0 && b1.catatan === 'Uang parkir belum dicatat' && b1.akun.length === lap.akun.length
+    && lap.akun.every(a => { const x = b1.akun.find(y => y.account_id === a.account_id); return x && x.saldo_sistem === a.saldo_sistem && x.saldo_fisik === (a.tipe === 'kas' ? kas.saldo_sistem - 15000 : null); }),
+    JSON.stringify(b1));
+  check('Closing: 409 → angka dimuat ulang, ketikan & catatan tetap',
+    log.includes('GET /closing-harian') && (await input.inputValue()) === (kas.saldo_sistem - 15000).toLocaleString('id-ID') && (await page.inputValue('#clo-catatan')) === 'Uang parkir belum dicatat' && posts().length === 1);
+  await page.click('#clo-simpan'); await page.waitForTimeout(300);
+  await page.click('#conf-ok-btn'); await page.waitForTimeout(1500);
+  const sudah = await text(page, '#clo-root');
+  check('Closing: simpan kedua → sudah closing, kolom isian hilang, riwayat 8 Okt sudah',
+    posts().length === 2 && sudah.includes('Sudah closing') && (await page.locator('.clo-uang').count()) === 0
+    && (await text(page, '#clo-riwayat')).includes('2 hari di-closing'), sudah.slice(0, 200));
+  await shot(page, 'closing-sudah-1440.png', { fullPage: true });
+  // Pengingat (Admin): ubah jam → PUT
+  await page.click('#clo-pengingat .clo-link'); await page.waitForTimeout(200);
+  await page.fill('#clo-jam', '17:00');
+  await page.click('#clo-jam-simpan'); await page.waitForTimeout(600);
+  check('Closing: Admin ubah jam pengingat → PUT 17:00', bodies.some(b => b.m === 'PUT' && b.p === '/closing-harian/pengaturan' && b.body.jam_pengingat === '17:00') && (await text(page, '#clo-pengingat')).includes('17.00 WIB'));
+  // Tanggal lalu: hanya dilihat
+  await page.evaluate(() => cloGanti('2026-10-07')); await page.waitForTimeout(1000);
+  const lalu = await text(page, '#clo-root');
+  check('Closing tanggal lalu: baca-saja, closing CS + selisih dibukukan + PO kredit tampil',
+    (await page.locator('.clo-uang').count()) === 0 && !(await page.locator('#clo-simpan').count()) && lalu.includes('Tanggal lalu hanya bisa dilihat')
+    && lalu.includes('CS Toko') && lalu.includes('kurang Rp 20.000') && lalu.includes('PO-2610-0002'), lalu.slice(0, 300));
+  await ctx.close();
+}
+// Berubah sesudah closing → tombol Closing ulang membuka form; body membawa revisi dasar 1
+{
+  const { ctx, page, bodies } = await open({ width: 390, theme: 'light', label: 'closing-berubah', closing: { keadaan: 'berubah' } });
+  await go(page, 'closing', 1500);
+  const isi = await text(page, '#clo-root');
+  check('Closing berubah: status, rincian transaksi sesudah closing, saldo bergeser',
+    isi.includes('Berubah sesudah closing') && isi.includes('Beli air galon') && isi.includes('Saldo Kas Kecil bergeser −Rp 18.000'), isi.slice(0, 300));
+  check('[390] Closing berubah: tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'closing-berubah-390-light.png');
+  await page.click('.clo-hasil button:has-text("Closing ulang")'); await page.waitForTimeout(300);
+  const kas = FINANCE['/closing-harian?tanggal=2026-10-08#berubah'].akun.find(a => a.tipe === 'kas');
+  await page.fill(`.clo-uang[data-akun="${kas.account_id}"]`, String(kas.saldo_sistem));
+  await page.click('#clo-simpan'); await page.waitForTimeout(300);
+  check('Closing ulang: konfirmasi revisi 2, semua cocok', (await text(page, '#conf-title')).includes('revisi 2') && (await text(page, '#conf-msg')).includes('Semua cocok'));
+  await page.click('#conf-ok-btn'); await page.waitForTimeout(1500);
+  const b = bodies.find(x => x.m === 'POST' && x.p === '/closing-harian')?.body;
+  check('Closing ulang: body revisi_dasar 1', b?.revisi_dasar === 1 && b.akun.find(a => a.account_id === kas.account_id)?.saldo_fisik === kas.saldo_sistem, JSON.stringify(b));
+  await ctx.close();
+}
+// Tautan push /?closing= dan notifikasi selisih kas di bell membuka tanggal closing-nya
+{
+  const { ctx, page } = await open({ label: 'closing-tautan', path: '/?closing=2026-10-07' });
+  await page.waitForTimeout(1500);
+  const st = await page.evaluate(() => ({ on: document.getElementById('page-closing').classList.contains('on'), tgl: document.getElementById('clo-tgl')?.value, q: location.search }));
+  check('tautan ?closing= membuka Closing Harian di tanggal itu, query dibuang', st.on && st.tgl === '2026-10-07' && !st.q, JSON.stringify(st));
+  await ctx.close();
+}
+{
+  const notifs = { rows: FINANCE['/notifications#closing'].map(n => ({ ...n, role_tag: null })) };
+  const { ctx, page } = await open({ label: 'closing-bell', notifs });
+  await page.click('#tb-notif-btn'); await page.waitForTimeout(400);
+  check('bell: notifikasi selisih kas tampil', (await text(page, '.tb-notif-item >> nth=0')).includes('Kas Kecil kurang Rp20.000'));
+  await page.click(`.tb-notif-item[data-id="${notifs.rows[0].id}"]`); await page.waitForTimeout(1500);
+  const st = await page.evaluate(() => ({ on: document.getElementById('page-closing').classList.contains('on'), tgl: document.getElementById('clo-tgl')?.value }));
+  check('bell: klik selisih kas → Closing Harian 7 Okt', st.on && st.tgl === '2026-10-07', JSON.stringify(st));
+  await ctx.close();
+}
+// Tanpa izin: menu tersembunyi, halaman & API tidak diminta (desain; kasir hanya penjualan)
+for (const who of ['desain', 'kasir']) {
+  const { ctx, page, log } = await open({ user: USERS[who], label: `closing-${who}` });
+  check(`${who}: menu Closing Harian tersembunyi`, !(await page.locator('.ni[data-perm="keuangan:closing_harian"]').isVisible()));
+  await page.evaluate(() => openClosingHarian('2026-10-07')); await page.waitForTimeout(500);
+  await page.evaluate(() => go('closing')); await page.waitForTimeout(500);
+  check(`${who}: Closing Harian tidak terbuka, tanpa request /closing-harian`,
+    !(await page.locator('#page-closing').evaluate(el => el.classList.contains('on'))) && !log.some(l => l.includes('/closing-harian')));
+  await ctx.close();
+}
+// Bagian gaji (modul keuangan, seperti CS di produksi): menu tampil, Pengingat tanpa tombol ubah
+{
+  const { ctx, page } = await open({ user: USERS.gaji, width: 390, label: 'closing-keuangan' });
+  await go(page, 'closing', 1500);
+  check('modul keuangan: Closing Harian terbuka, jam pengingat tanpa tombol ubah (Admin saja)',
+    await page.locator('#page-closing').evaluate(el => el.classList.contains('on')) && (await text(page, '#clo-pengingat')).includes('16.30') && !(await page.locator('#clo-pengingat .clo-link').count()));
+  check('[390] Closing: tanpa scroll samping', (await overflowX(page)) <= 0);
+  await shot(page, 'closing-390.png');
   await ctx.close();
 }
 

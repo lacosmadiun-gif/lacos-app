@@ -42,6 +42,27 @@ Aturan lengkapnya di CLAUDE.md ("Audit keuangan — aturan sejak 2026-10-09"). R
   dijalankan pemilik 10 Okt; arsip `gaji_manual_tautan_arsip_20261010`).
 - Jangan menulis nama atau nominal gaji per orang ke repo/memory — tes memakai data sintetis.
 
+## Closing Harian (2026-10-10)
+
+- Pemicu: saran atasan pemilik — closing tiap hari supaya tahu hari itu ada order, penjualan,
+  dan pengadaan apa; pemilik juga belum yakin saldo Kas Kecil di aplikasi sama dengan uang laci
+  (kedisiplinan setor tunai belum diawasi). Sistem imprest/petty cash bulanan: **belum dulu**
+  (keputusan pemilik 10 Okt).
+- Data Sep–Okt (baca-saja): ±5 order baru, 4–5 pembayaran, ±6 mutasi Kas Kecil & ±6 BCA per
+  hari; transaksi dicatat ±08.50–16.40 WIB; akun pembayaran dipilih manual tanpa bawaan
+  (mayoritas BCA, sebagian tunai) — sumber selisih kas yang paling mungkin.
+- Keputusan pemilik: selisih KAS dibukukan otomatis ke COA baru `5-3014 Selisih Kas`
+  (bank hanya dicatat); pengingat 16.30 WIB (Admin bisa ubah); closing oleh Admin + CS
+  (izin eksak `keuangan:closing_harian`); sesudah closing transaksi boleh berubah tapi ditandai.
+- Desain & aturan: CLAUDE.md "Closing Harian". Closing hanya hari ini, closing ulang = revisi
+  baru, saldo = definisi menu Akun (`saldo-kas.js`), Admin diberi tahu tiap selisih kas.
+- Migrasi: Bagian A `20261010143052_closing_harian.sql` (tabel, COA 5-3014, jam pengingat);
+  Bagian B `20261010143100_closing_harian_selisih_kas.sql` (CHECK `source_type` + `selisih_kas`,
+  dijalankan pemilik di SQL Editor — wajib sebelum Worker baru online).
+- **Closing pertama** membukukan selisih yang terkumpul sejak Agustus ke 5-3014 di hari itu.
+  Kalau penyebabnya diketahui (mis. diambil pemilik), Admin memindahkannya lewat Jurnal Manual
+  (mis. ke 3-2001 Prive).
+
 ## Langganan (2026-10-08)
 
 - Tab Keuangan → Langganan (`finance-langganan.js`, worker `subscriptions-handler.js`).

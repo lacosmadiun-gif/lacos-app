@@ -207,6 +207,9 @@
                     { key: 'keuangan:period_closing', label: 'Tutup Periode Akuntansi' },
                   ]
                 },
+                // Sengaja bukan anak keuangan:view: izinnya EKSAK di Worker, dan tanpa
+                // CHILD_IMPLIES_PARENT supaya pemegang keuangan:view tidak melihat menunya lalu kena 403.
+                { key: 'keuangan:closing_harian', label: 'Closing Harian (hitung kas & rekap hari ini)' },
                 {
                   key: 'pengadaan:view',
                   label: 'Lihat Purchasing PO',
@@ -350,7 +353,7 @@
             cs: [
               'dashboard', 'penjualan:view', 'penjualan:create', 'penjualan:edit', 'penjualan:discount', 'penjualan:payments', 'penjualan:documents',
               'timeline:view', 'timeline:cs_actions', 'timeline:revision_request', 'timeline:checklist_edit', 'timeline:set_deadline', 'timeline:print_spk', 'timeline:upload_attachment',
-              'pelanggan:view', 'pelanggan:manage', 'produk:view', 'calc:view', 'absensi:view',
+              'pelanggan:view', 'pelanggan:manage', 'produk:view', 'calc:view', 'absensi:view', 'keuangan:closing_harian',
               // Sama dengan seed migrasi crm_core; tanpa ini preset CS mencabut akses CRM.
               'crm:view', 'crm:inbox_manage', 'crm:pipeline_manage', 'crm:campaign_manage'
             ],
@@ -364,7 +367,7 @@
             ],
             finance: [
               'dashboard', 'keuangan:view', 'keuangan:transactions_view', 'keuangan:transactions_create', 'keuangan:cash_in', 'keuangan:cash_out',
-              'keuangan:journal_manage', 'keuangan:journal_post', 'keuangan:period_closing', 'payables:view', 'payables:pay',
+              'keuangan:journal_manage', 'keuangan:journal_post', 'keuangan:period_closing', 'keuangan:closing_harian', 'payables:view', 'payables:pay',
               'pengadaan:view', 'pengadaan:create', 'pengadaan:approve', 'database:view', 'database:see_hpp', 'calc:view', 'calc:see_hpp', 'absensi:view'
             ],
             marketing: [
