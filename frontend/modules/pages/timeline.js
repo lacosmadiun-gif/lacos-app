@@ -348,12 +348,7 @@
 
               // CASE A: Cross-Column Drag (Drag ke kolom lain)
               if (targetColKey && targetColKey !== sourceColKey) {
-                const r = String(_userRole || '').toLowerCase();
-                const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || (typeof hasPermission === 'function' && hasPermission('all')));
-                const _tlEffRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(_userRoleCategory, isAdminLike, _userRole) : (isAdminLike ? 'admin' : (_userRoleCategory || _userRole));
-                const _tlRoleKey = (_tlEffRole === 'cs' && order.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
-                const roleMap = ORD_NEXT_MAP[_tlRoleKey] || ORD_NEXT_MAP[_tlEffRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
-                const nxt = roleMap[order.status];
+                const nxt = window.AppWorkflow.nextAction(order, { roleCategory: _userRoleCategory, userRole: _userRole });
 
                 const targetColDef = TL_COLS.find(c => c.key === targetColKey);
                 const isValidNextStage = nxt && targetColDef && targetColDef.statuses.includes(nxt.next);
@@ -465,7 +460,7 @@
             design_approved:        'Siap Kirim ke Produksi',
             ready_for_production:   'Menunggu Produksi',
             in_production:          'Sedang Diproduksi',
-            production_done:        'Produksi Selesai',
+            production_done:        'Siap Diserahkan',
             handover_pending:       'Menunggu Pengambilan',
             picked_up:              'Diambil Customer',
             installation_scheduled: 'Jadwal Pemasangan',
@@ -475,9 +470,37 @@
           // Tanda-tangan ringkas dari field yang benar-benar memengaruhi tampilan kartu.
           // Dipakai untuk skip re-render kartu yang datanya tidak berubah — supaya kartu
           // lain (termasuk <img> thumbnail-nya) tidak ikut di-flash tiap ada broadcast realtime.
+          // Penanda kepala Timeline: jumlah order telat & diam, sekaligus filter (tekan lagi =
+          // tampilkan semua). Aturannya di order-workflow.js — sama dengan Penjualan & Dashboard.
+          let _tlFilterPenanda = null; // null | 'telat' | 'diam'
+          function _tlRenderPenanda(now) {
+            const el = document.getElementById('tl-penanda');
+            if (!el) return;
+            const n = { telat: 0, diam: 0 };
+            TIMELINE_ORDERS.forEach(o => {
+              const p = window.AppWorkflow.penandaOrder(o, now);
+              if (p.telat) n.telat++;
+              if (p.diam) n.diam++;
+            });
+            if (_tlFilterPenanda && !n[_tlFilterPenanda]) _tlFilterPenanda = null;
+            const chip = (k, label) => n[k]
+              ? `<button type="button" class="tl-chip tl-chip--${k}" aria-pressed="${_tlFilterPenanda === k}" onclick="tlFilterPenanda('${k}')">${label} <b>${n[k]}</b></button>`
+              : '';
+            el.innerHTML = chip('telat', 'Telat') + chip('diam', `Diam ≥ ${window.AppWorkflow.STALE_DAYS} hari`);
+          }
+          function tlFilterPenanda(k) {
+            _tlFilterPenanda = _tlFilterPenanda === k ? null : k;
+            rTimeline();
+          }
+          function _tlLolosFilter(o, now) {
+            return !_tlFilterPenanda || !!window.AppWorkflow.penandaOrder(o, now)[_tlFilterPenanda];
+          }
+
           function _tlCardSig(o) {
             const thumb = o.attachment_thumb || o.thumbnail || null;
+            const p = window.AppWorkflow.penandaOrder(o);
             return [
+              p.telat, p.diam ? p.hari : '',
               o.status, o.updated_at, o.customer_nama, o.catatan, o.deadline, o.deadline_time,
               o.latest_revision_brief?.text, o.latest_revision_brief?.created_at,
               o.has_catatan, o.task_count || o.tasks_count, o.task_done_count || o.tasks_done_count,
@@ -487,13 +510,15 @@
           }
 
           function _tlCardHtml(o, col, today) {
-            const r = String(_userRole || '').toLowerCase();
-            const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || (typeof hasPermission === 'function' && hasPermission('all')));
-            const _tlEffRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(_userRoleCategory, isAdminLike, _userRole) : (isAdminLike ? 'admin' : (_userRoleCategory || _userRole));
-            const _tlRoleKey = (_tlEffRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _tlEffRole;
-            const roleMap = ORD_NEXT_MAP[_tlRoleKey] || ORD_NEXT_MAP[_tlEffRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
-            const nxt = roleMap[o.status];
+            const nxt = window.AppWorkflow.nextAction(o, { roleCategory: _userRoleCategory, userRole: _userRole });
             const sm = ORD_ST[o.status] || ORD_ST.draft;
+            const now = new Date();
+            const penanda = window.AppWorkflow.penandaOrder(o, now);
+            const sejakTxt = o.status_sejak ? new Date(o.status_sejak).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '';
+            const marksHtml = (penanda.telat || penanda.diam) ? `<span class="kcard-marks">${
+              penanda.telat ? '<span class="kcard-mark kcard-mark--telat">Telat</span>' : ''}${
+              penanda.diam ? `<span class="kcard-mark kcard-mark--diam" title="Belum berpindah status sejak ${esc(sejakTxt)}">Diam ${penanda.hari} hari</span>` : ''
+            }</span>` : '';
             const noteFlag = !!(o.has_catatan || (o.catatan && String(o.catatan).trim()));
             const taskCount = Number(o.task_count || o.tasks_count || 0);
             const taskDoneCount = Number(o.task_done_count || o.tasks_done_count || 0);
@@ -529,15 +554,16 @@
               ? `<div class="kcard-thumb" title="${esc(thumbName)}"><img src="${esc(thumbUrl)}" alt="${esc(thumbName)}" draggable="false" loading="lazy" onload="this.parentElement.classList.add('loaded')" onerror="this.parentElement.classList.add('no-img')"><div class="kcard-thumb-fb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span>Gambar</span></div></div>`
               : '';
 
-            // Progressive deadline bar
+            // Progressive deadline bar — "Telat" memakai aturan tunggal (deadline tanpa jam =
+            // sampai 23.59); dulu kartu sudah "Telat" sejak pagi di hari tenggatnya.
             let dlHtml = `<div class="kcard-dl"><div class="kcard-dl-track"></div></div>`;
             if (o.deadline) {
               const start = new Date(o.created_at); start.setHours(0,0,0,0);
-              const end   = _dlDate(o);
+              const end   = window.AppWorkflow.jatuhTempo(o);
               const total = end - start;
-              const pct   = Math.min(Math.max(total > 0 ? Math.round((today - start) / total * 100) : 100, 0), 100);
-              const fc    = pct >= 100 ? 'var(--danger-soft)' : pct >= 80 ? 'var(--warning)' : pct >= 50 ? '#f59e0b' : 'var(--success-bright)';
-              const lbl   = pct >= 100 ? 'Telat' : pct >= 80 ? 'Mepet' : pct >= 50 ? 'Perhatian' : 'On track';
+              const pct   = penanda.telat ? 100 : Math.min(Math.max(total > 0 ? Math.round((now - start) / total * 100) : 0, 0), 99);
+              const fc    = penanda.telat ? 'var(--danger-soft)' : pct >= 80 ? 'var(--warning)' : pct >= 50 ? '#f59e0b' : 'var(--success-bright)';
+              const lbl   = penanda.telat ? 'Telat' : pct >= 80 ? 'Mepet' : pct >= 50 ? 'Perhatian' : 'On track';
               const dt    = end.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}) + (o.deadline_time ? `, ${String(o.deadline_time).slice(0,5)}` : '');
               dlHtml = `<div class="kcard-dl">
                 <div class="kcard-dl-row">
@@ -552,6 +578,7 @@
               <div class="kcard-stripe" style="background:${col.color}"></div>
               <div class="kcard-top">
                 <span class="kcard-nomor">${esc(o.nomor_order)}</span>
+                ${marksHtml}
               </div>
               <div class="kcard-customer">${esc(o.customer_nama || 'Walk-in')}</div>
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 2px">
@@ -562,7 +589,7 @@
               ${showRevisionBrief ? `<div class="kcard-note kcard-revision-brief"><strong>Brief Revisi</strong>${mdLiteInline(revisionBrief)}</div>` : ''}
               ${o.catatan ? `<div class="kcard-note">${mdLiteInline(o.catatan)}</div>` : '<div style="height:2px"></div>'}
               <div class="kcard-footer" ondragstart="event.stopPropagation()">
-                ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();tlQuickAction('${o.id}','${nxt.next}',this)">${esc(nxt.label)}</button>` : ''}
+                ${nxt ? `<button class="kcard-qbtn" onclick="event.stopPropagation();${nxt.finalisasi ? `bukaFinalisasi('${o.id}')` : `tlQuickAction('${o.id}','${nxt.next}',this)`}">${esc(nxt.label)}</button>` : ''}
                 ${flagHtml}
               </div>
               ${dlHtml}
@@ -635,13 +662,18 @@
             if (document.getElementById('page-timeline')?.classList.contains('on')) {
               document.body.classList.toggle('tl-kanban-mode', _tlView === 'kanban');
             }
+            const now = new Date();
+            _tlRenderPenanda(now);
+            const sub = document.getElementById('timeline-sub');
+            if (sub) {
+              const tampil = TIMELINE_ORDERS.filter(o => _tlLolosFilter(o, now)).length;
+              sub.textContent = _tlFilterPenanda ? `${tampil} dari ${TIMELINE_ORDERS.length} order aktif` : `${TIMELINE_ORDERS.length} order aktif`;
+            }
             if (_tlView === 'calendar') { rTimelineCalendar(); return; }
             const boardEl = document.getElementById('kanban-board');
             if (!boardEl) return;
 
             const today = new Date(); today.setHours(0,0,0,0);
-            const sub = document.getElementById('timeline-sub');
-            if (sub) sub.textContent = `${TIMELINE_ORDERS.length} order aktif`;
 
             // Skeleton (sk-kcard) belum konten asli — treat sebagai belum ada render sungguhan,
             // supaya dibangun penuh (bukan di-patch, yang tidak akan membuang node skeleton-nya).
@@ -651,7 +683,7 @@
             const perCol = TL_COLS.map(col => {
               const customSeq = customOrders[col.key] || [];
               const items = TIMELINE_ORDERS
-                .filter(o => col.statuses.includes(o.status))
+                .filter(o => col.statuses.includes(o.status) && _tlLolosFilter(o, now))
                 .sort((a,b) => {
                   if (customSeq.length) {
                     const idxA = customSeq.indexOf(a.id);
@@ -804,7 +836,8 @@
             }).join('');
 
             // Orders
-            const orders = TIMELINE_ORDERS.length ? TIMELINE_ORDERS : [];
+            const nowCal = new Date();
+            const orders = TIMELINE_ORDERS.filter(o => _tlLolosFilter(o, nowCal));
             const firstDate = dates[0];
             const lastDate  = dates[dates.length - 1];
 
@@ -825,7 +858,7 @@
                   const clampE = Math.min(DAYS - 1, realE);
                   const barLeft  = clampS * DAY_W + 2;
                   const barWidth = Math.max(DAY_W - 4, (clampE - clampS + 1) * DAY_W - 4);
-                  const overdue  = end && end < today && o.status !== 'done' && o.status !== 'cancelled';
+                  const overdue  = window.AppWorkflow.isOrderOverdue(o, nowCal);
                   const barColor = overdue ? '#ef4444' : color;
                   const cutLeft  = realS < 0;
                   const cutRight = realE >= DAYS;
@@ -915,10 +948,10 @@
             }
           }
           async function _tlQuickAction(orderId, nextStatus) {
-            // Untuk revisi request, gunakan reqRevisi dialog
-            // Quick action dari timeline card
-            _oj = setState('_oj', ORDERS.find(o => o.id === orderId) || TIMELINE_ORDERS.find(o => o.id === orderId));
-            if (!_oj) { toast('Order tidak ditemukan', 'error'); return; }
+            // Quick action dari kartu timeline. JANGAN menimpa _oj — itu order yang sedang
+            // tampil di modal; kartu lain yang ditekan dulu mengganti isi modal yang terbuka.
+            const order = ORDERS.find(o => o.id === orderId) || TIMELINE_ORDERS.find(o => o.id === orderId);
+            if (!order) { toast('Order tidak ditemukan', 'error'); return; }
             try {
               if (nextStatus === 'production_done') {
                 const attachments = await api('GET', `/orders/${orderId}/attachments`).catch(() => []);

@@ -304,3 +304,204 @@
   line-height: 1.55;
   white-space: pre-wrap;
 }
+
+/* ── Sheet Selesaikan (tahap Finalisasi) — modules/pages/orders-finalisasi.js ──
+   HP: kartu menempel di bawah layar, dekat jempol (lebarnya dibatasi aturan HP
+   `.overlay .modal` = 92vw). Mulai tablet: dialog di tengah seperti modal lain. */
+.fin-overlay {
+  align-items: flex-end;
+}
+
+.fin-sheet {
+  width: 100%;
+  margin-bottom: calc(var(--space-12) + env(safe-area-inset-bottom));
+}
+
+@media (--dari-tablet) {
+  .fin-overlay {
+    align-items: center;
+  }
+
+  .fin-sheet {
+    width: 440px;
+    max-width: calc(100vw - 24px);
+    margin-bottom: 0;
+  }
+}
+
+.fin-hd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fin-sub {
+  font-size: var(--fs-11-5);
+  color: var(--text3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fin-isi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.fin-tagihan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-12);
+  font-size: var(--fs-12);
+  color: var(--text2);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.fin-tagihan p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.fin-tagihan .btn {
+  align-self: flex-start;
+}
+
+.fin-tagihan-baris {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.fin-tagihan-baris b {
+  font-size: var(--fs-14);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.fin-tagihan.is-muat {
+  color: var(--text3);
+}
+
+.fin-tagihan.is-lunas .fin-tagihan-baris b {
+  color: var(--success-bright);
+}
+
+.fin-tagihan.is-sisa {
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--border));
+}
+
+.fin-tagihan.is-sisa .fin-tagihan-baris b {
+  color: var(--warning);
+}
+
+.fin-tanya {
+  font-size: var(--fs-12);
+  font-weight: 700;
+  color: var(--text2);
+}
+
+.fin-pilihan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Target sentuh besar — dipilih sambil menyerahkan barang ke pelanggan */
+.fin-opsi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-10) var(--space-12);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--card2);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  cursor: pointer;
+}
+
+.fin-opsi:hover,
+.fin-opsi[aria-busy='true'] {
+  border-color: var(--accent);
+}
+
+.fin-opsi:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.fin-opsi-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-radius: 50%;
+}
+
+.fin-opsi-ikon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.fin-opsi-teks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fin-opsi-teks b {
+  font-size: var(--fs-13);
+}
+
+.fin-opsi-teks small {
+  font-size: var(--fs-11);
+  color: var(--text3);
+}
+
+.fin-jadwal-buka {
+  align-self: flex-start;
+  padding: var(--space-6) 0;
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.fin-jadwal-buka:hover {
+  text-decoration: underline;
+}
+
+.fin-jadwal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.fin-jadwal .inp {
+  width: 100%;
+  resize: vertical;
+}
+
+.fin-jadwal-aksi {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}

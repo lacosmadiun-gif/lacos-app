@@ -393,22 +393,12 @@
             // ── Computed values ──
             // Dibulatkan ke rupiah penuh di tiap langkah — hindari sisa desimal (mis. dari harga
             // satuan hasil hitung P×L) merembes ke form pembayaran yang tidak support desimal.
-            const sub = Math.round(_ojItems.reduce((a, it) => a + it.qty * it.harga_satuan, 0));
-            const discPct = o.diskon || 0;
-            const discFlat = Number(o.diskon_flat) || 0;
-            if (_ordDiscModeOrderId !== o.id) { _ordDiscMode = discFlat > 0 ? 'flat' : 'pct'; _ordDiscModeOrderId = o.id; }
-            const discMode = _ordDiscMode;
-            const discNom = discMode === 'flat' ? Math.round(Math.min(discFlat, sub)) : Math.round(sub * discPct / 100);
-            const dpp = sub - discNom;
-            const taxPpn = !!(o.tax_ppn);
-            const taxPph = !!(o.tax_pph);
+            // Rumusnya di order-workflow.js (hitungTagihan) — dipakai juga sheet Selesaikan.
+            if (_ordDiscModeOrderId !== o.id) { _ordDiscMode = Number(o.diskon_flat) > 0 ? 'flat' : 'pct'; _ordDiscModeOrderId = o.id; }
             const ppnRate = await (window.getGlobalPpnRate ? window.getGlobalPpnRate() : Promise.resolve(0.12));
-            const ppnAmount = taxPpn ? Math.round(dpp * ppnRate) : 0;
-            const pphAmount = taxPph ? Math.round(dpp * 0.02) : 0;
-            const total = dpp + ppnAmount - pphAmount;
-            const paid = _ojPays.reduce((a, p) => a + (Number(p.nominal) || 0), 0);
-            const sisa = Math.round(total - paid);
-            const pct = total > 0 ? Math.round(paid / total * 100) : 0;
+            const {
+              sub, discPct, discFlat, discMode, discNom, dpp, taxPpn, taxPph, ppnAmount, pphAmount, total, paid, sisa, pct,
+            } = window.AppWorkflow.hitungTagihan({ order: o, items: _ojItems, pays: _ojPays, ppnRate, discMode: _ordDiscMode });
             // ── Flags ──
             // 'negotiation' diperlakukan sama kayak 'draft' buat rail/editability — deal belum
             // final, harga/diskon/tipe order masih lumrah berubah selama proses nego jalan.
@@ -457,18 +447,15 @@
               if (toggleWrap) toggleWrap.style.display = (isDraftLikeStatus(o.status) || isTimelineSnapshot) ? 'none' : '';
             }
             // ── Action button computation (pre-render) ──
-            let actLabel = '', actNext = '', actDisabled = false, actHint = '';
+            let actLabel = '', actNext = '', actDisabled = false, actHint = '', actFinalisasi = false;
             let act2Label = '', act2Next = '', act2Kind = '';
             if (allowStatusAction) {
-              const r = String(_userRole || '').toLowerCase();
-              const isAdminLike = (r === 'admin' || r === 'owner' || r === 'owner_admin' || hasPermission('all'));
-              const _effRole = window.AppWorkflow?.getEffectiveRole ? window.AppWorkflow.getEffectiveRole(_userRoleCategory, isAdminLike, _userRole) : (isAdminLike ? 'admin' : (_userRoleCategory || _userRole));
-              const _ordRoleKey = (_effRole === 'cs' && o.order_type === 'direct') ? 'cs_direct' : _effRole;
-              const roleMap = ORD_NEXT_MAP[_ordRoleKey] || ORD_NEXT_MAP[_effRole] || (isAdminLike ? ORD_NEXT_MAP.admin : {});
-              const nxt = roleMap[o.status];
+              const nxt = window.AppWorkflow.nextAction(o, { roleCategory: _userRoleCategory, userRole: _userRole });
               if (nxt) {
                 actLabel = nxt.label;
                 actNext = nxt.next;
+                // Finalisasi: pilih cara serah (diambil/dipasang/jadwal pasang) di sheet Selesaikan
+                actFinalisasi = !!nxt.finalisasi;
                 if (nxt.next === 'confirmed' || nxt.next === 'negotiation') {
                   const hasCust = o.customer_nama && o.customer_nama.trim();
                   const hasItems = _ojItems.length > 0;
@@ -478,13 +465,10 @@
                   else if (nxt.next === 'confirmed' && typeof ordHasWhatsapp === 'function' && !ordHasWhatsapp(o)) { actDisabled = true; actHint = 'Isi nomor WhatsApp pelanggan dulu'; }
                 }
               }
+              // "Jadwalkan Pasang" kini pilihan di sheet Selesaikan
               if (hasPermission('penjualan') && o.status === 'design_review') {
                 act2Label = 'Minta Revisi';
                 act2Kind = 'revision';
-              } else if (hasPermission('penjualan') && o.status === 'handover_pending') {
-                act2Label = 'Jadwalkan Pasang';
-                act2Next = 'installation_scheduled';
-                act2Kind = 'status';
               }
             }
             // ── Danger action ──
@@ -706,8 +690,9 @@
             const hintHtml = actHint
               ? `<div id="mo-ord-hint" style="font-size:10px;color:var(--warning)">${actHint}</div>`
               : '<div id="mo-ord-hint" style="display:none"></div>';
+            const actOnclick = actFinalisasi ? `bukaFinalisasi('${o.id}')` : `advOrdStatus('${actNext}')`;
             const actBtnHtml = actLabel
-              ? `<button id="mo-ord-act" class="btn btn-acc btn-lg btn-block" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="advOrdStatus('${actNext}')"`}>${actLabel}</button>` : '';
+              ? `<button id="mo-ord-act" class="btn btn-acc btn-lg btn-block" ${actDisabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="${actOnclick}"`}>${actLabel}</button>` : '';
             const act2BtnHtml = act2Label
               ? `<button id="mo-ord-act2" class="btn btn-ghost btn-block" style="${act2Kind === 'revision' ? 'color:var(--accent2)' : ''}" onclick="${act2Kind === 'revision' ? 'reqRevisi()' : `advOrdStatus('${act2Next}')`}">${act2Label}</button>` : '';
             const lastSphDoc = Array.isArray(_ojDocs) ? _ojDocs.find(d => d.doc_type === 'sph') : null;
