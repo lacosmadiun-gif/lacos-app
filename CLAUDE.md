@@ -142,10 +142,24 @@ pemilik: Keuangan cukup tahu TOTAL; untuk siapa berapa ada di HR.
   EKSAK `hr:payroll_process` — modul `keuangan` saja TIDAK cukup. Langganan tidak boleh
   memakai akun ini. Upah harian/borongan **5-2001/5-2002 tidak termasuk** (tetap di Keuangan).
 - **Memo generik:** jurnalnya bermemo `Gaji karyawan — rincian di HR`, keterangan baris
-  dikosongkan. Teks yang diketik (wajib — 422 kalau kosong) disimpan di
-  `payroll_manual_entries` (service_role saja; `nominal` = debit − kredit di akun itu),
-  sinkron: rincian gagal → jurnalnya dibatalkan. Jurnal dihapus → rincian ikut (FK CASCADE).
-- **Dibaca** lewat `GET /hr/payroll/manual?from&to` (`hr:payroll_view`) → tab HR **Gaji Manual**.
+  dikosongkan. Rinciannya disimpan di `payroll_manual_entries` (service_role saja;
+  `nominal` = debit − kredit di akun itu), sinkron: rincian gagal → jurnalnya dibatalkan.
+  Jurnal dihapus → rincian ikut (FK CASCADE).
+- **Penerima per karyawan** (keputusan pemilik, PR sesudah 10 Okt): Kas Keluar/Masuk akun gaji
+  wajib membawa `karyawan: [{employee_id, nominal}]` (bulat > 0, tidak dobel, Σ = nominal,
+  profil ada — `validasiRincianKaryawan`) → satu jurnal, satu baris rincian per orang
+  (`payroll_manual_entries.employee_id`, FK `employee_profiles` ON DELETE SET NULL); keterangan
+  jadi catatan opsional. Kecuali `tanpa_profil: true` ("penerima belum punya profil") →
+  keterangan (nama) wajib seperti dulu. Keduanya kosong → 422. Jurnal Manual tetap teks bebas.
+- **Dibaca** lewat `GET /hr/payroll/manual?from&to&employee_id` (`hr:payroll_view`) → tab HR
+  **Gaji Manual** (kolom Karyawan) dan "Riwayat gaji" di riwayat karyawan.
+- **Tautkan / pecah baris lama** — `PUT /hr/payroll/manual/:id` (`hr:payroll_process`),
+  `{rincian: [{employee_id|null, nominal}]}`: 1 baris = tautkan/ganti/lepas, > 1 = pecah
+  (Σ = |nominal asal|, tanda ikut baris asal). Klaim bersyarat pada `nominal` + `employee_id`
+  yang dibaca (0 baris → 409); insert pecahan gagal → baris asal dipulihkan. Jurnal tidak
+  disentuh. Audit `hr_audit_log` entity `payroll_manual`, satu baris per karyawan terlibat.
+- **Bayar dobel:** hitung/finalisasi payroll memberi peringatan (tidak memblokir) kalau
+  karyawannya sudah punya gaji manual `5-4001` bertanggal di rentang gaji ∪ absensi periode itu.
 - **Memo kasbon** dari HR juga tanpa nama (`Pencairan/Pembatalan/Pelunasan kasbon karyawan`);
   orangnya ada di `employee_loans` (`source_id` jurnal).
 - **Data lama:** migrasi `…_gaji_manual_ke_hr.sql` (dijalankan pemilik di SQL Editor, SESUDAH
