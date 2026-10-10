@@ -37,7 +37,7 @@ Perubahan yang menggerakkan uang/kuota tercatat di `hr_audit_log` (tab Riwayat d
 
 - ADMS (`/iclock/*`): SN baru otomatis terdaftar `pending` dan ditolak 403 sampai disetujui di tab Device; `blocked` selalu 403. Antrean pending maks 20.
 - Agent (`/attendance/agent/*`): wajib secret Worker `ATTENDANCE_AGENT_TOKEN` (≥ 16 karakter); tanpa itu 503. Tidak ada lagi secret default di repo.
-- Agent ada di `scripts/attendance-agent.{js,py}`, interval 30 detik, env `AGENT_SECRET`, sync inkremental via `scripts/.attendance-agent-state.json` (gitignored).
+- Agent hanya `scripts/attendance-agent.py` (pyzk) sejak 10 Okt 2026 — `.js` dihentikan (exit + pesan). Interval 30 detik, env `AGENT_SECRET`, sync inkremental via `scripts/.attendance-agent-state.json` (gitignored), kirim per 5.000 log.
 - Gagal membaca mapping PIN → batch ditolak (500) supaya dikirim ulang; log tanpa `employee_id` tidak pernah diperbaiki oleh kiriman ulang.
 
 ## Payroll
@@ -68,11 +68,31 @@ ber-izin `hr:*`/`absensi:*` selain admin). Agent pernah sinkron 278× (Mei & Agu
 - UI: date picker tidak lagi membawa tanggal modal sebelumnya (`dpInitFromEl`, global), tanggal
   kasbon dari jurnal, peringatan payroll di dialog.
 
+## Audit 10 Okt 2026 (branch `claude/hr-audit-okt`, migrasi `20261010130000_hr_audit_okt`)
+
+Status produksi saat audit: 0 profil karyawan, 0 payroll, 0 log; gaji masih dicatat manual
+(Keuangan → Kas Keluar, rinciannya di HR → Gaji Manual: 31 baris dari 14 jurnal, Agt–3 Okt).
+Pemilik memutuskan: perbaiki semua temuan; gaji bulanan = bulan kalender, **dibayar di muka tgl 25**
+(absensi 26 bulan lalu – 25 bulan ini, `settings.payroll_cutoff_day`); mingguan tetap.
+- Payroll menyimpan `att_start/att_end` + `snapshot` gaji/setelan; jurnal beban bertanggal hari
+  finalisasi (≤ akhir periode). Payroll basi (`stale_since`) → bayar 409 sampai dihitung ulang.
+- Ledger: `no_data` (hari tanpa tap dari siapa pun), hari ini berjalan, dua tap sore = incomplete,
+  tap 00–04 ikut hari sebelumnya, baris koreksi libur `excluded`.
+- HR: pengelola non-admin wajib profil tertaut; scope milik sendiri per `employee_id`; hr:view
+  tidak melihat alasan/lampiran cuti orang lain; kunci optimistis edit karyawan; peringatan
+  tanggal keluar; SPKL ≤ 24 jam/hari; kasbon `client_ref`; pelunasan ≥ tanggal pencairan.
+- Absensi: ADMS urutan kolom resmi; `valid_from` mapping PIN; impor XLS lewati PIN pengimpor +
+  jumlah per PIN di audit log; bootstrap lewati nama dobel; koreksi tanpa `leave`, sakit/izin
+  butuh `hr:leave_manage`; XLS jam angka Excel & AM/PM; CSV injection `- tab CR`.
+- Lanjutan yang sudah diputuskan (PR terpisah): gaji manual ditautkan per karyawan (pilih
+  karyawan + nominal di Kas Keluar akun gaji, tombol Tautkan untuk baris lama, peringatan bayar
+  dobel di payroll).
+
 ## Belum diimplementasikan
 
 BPJS, THR, PPh21, rumus pengali lembur PP 35/2021 (1/173), KPI, shift / setengah hari Sabtu / jadwal per karyawan,
-idempotensi kasbon di server (UI sudah terkunci), race overlap cuti/lembur tanpa constraint DB,
-reset & carry-over kuota tahunan, riwayat kontrak PKWT, approval payroll dua orang.
+race overlap cuti/lembur tanpa constraint DB, reset & carry-over kuota tahunan, riwayat kontrak PKWT,
+approval payroll dua orang, penagihan kelebihan gaji dibayar di muka saat karyawan keluar sesudah tgl 25.
 
 ## Uji
 

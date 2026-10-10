@@ -44,10 +44,10 @@ Belum dikerjakan dari sesi audit:
 
 > Status terkini ada di `project_hr_attendance_payroll.md`. Bagian ini catatan desain awal; yang berbeda dari implementasi sudah dikoreksi.
 
-Arsitektur: **ZKTeco LAN/WLAN → Local Agent (Node/Python) atau ADMS push → Cloudflare Worker → Supabase → Webapp laporan**
+Arsitektur: **ZKTeco LAN/WLAN → Local Agent (Python) atau ADMS push → Cloudflare Worker → Supabase → Webapp laporan**
 
 Key decisions:
-- Agent ada di `scripts/attendance-agent.js` / `.py`, auto-sync tiap 30 detik, wajib `AGENT_SECRET`
+- Agent: `scripts/attendance-agent.py` saja (agent Node dihentikan 10 Okt 2026), auto-sync tiap 30 detik, wajib `AGENT_SECRET`
 - Worker endpoints: `POST /attendance/agent/sync`, `GET /attendance/logs`, `GET /attendance/report/daily|monthly`, `GET/PUT /attendance/mapping`
 - Auth agent pakai header `Authorization: Bearer <ATTENDANCE_AGENT_TOKEN>` (bukan cookie)
 - Tabel Supabase: `attendance_devices`, `attendance_device_users`, `attendance_logs`, `attendance_sync_runs`

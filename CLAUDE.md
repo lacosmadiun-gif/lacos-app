@@ -89,19 +89,45 @@ mengisi periode dari `period_month`/`period_year` kalau NULL (toleransi kode lam
 Karyawan bersiklus `weekly` digaji proporsional per hari kerja — `basic_salary`
 tetap disimpan sebagai angka BULANAN.
 
-**Potongan absen** dihitung dari `attendance_logs`, tapi hanya kalau ada data
-absensi di periode tersebut. Tanpa penjaga ini, satu hari mesin absensi mati akan
-memotong gaji semua orang. Cuti disetujui bertipe `annual`/`sick`/`permission`
-menahan potongan; hanya `unpaid` yang memotong.
+**Potongan absen** dihitung dari `attendance_logs` PER HARI: hari kerja yang lewat tanpa
+satu pun tap dari SIAPA PUN (termasuk PIN belum dimapping) = `no_data` (mesin/agent mati) —
+tidak mangkir, tidak menggugurkan reward, disebut di peringatan payroll. Cuti disetujui
+bertipe `annual`/`sick`/`permission` menahan potongan; hanya `unpaid` yang memotong.
 
 **Parameter di settings** (bukan hardcode): `overtime_rate_per_hour` (default
-25000), `payroll_workdays_per_week` (default 6 = Senin–Sabtu). Diubah lewat
-`GET/PUT /hr/payroll/settings`.
+25000), `payroll_workdays_per_week` (default 6 = Senin–Sabtu), `payroll_cutoff_day`
+(default 25, lihat di bawah). Diubah lewat `GET/PUT /hr/payroll/settings`.
 
 **Idempotensi:** finalisasi ulang MEMULIHKAN sisa kasbon dari
 `employee_loan_deductions` sebelum menghitung ulang — tanpa itu, kasbon terpotong
 lagi dari saldo yang sudah berkurang. Periode berstatus `paid` tidak bisa
 difinalisasi ulang.
+
+**Gaji bulanan dibayar di muka tgl 25 (keputusan pemilik, 2026-10-10).** Periode GAJI bulanan
+= satu bulan kalender penuh (`resolvePeriod` menolak rentang lain — dulu 1–10 Okt membayar gaji
+sebulan). Rentang ABSENSI (potongan, lembur, reward, cuti tak dibayar) = tgl
+`payroll_cutoff_day`+1 bulan lalu s/d tgl itu di bulan gaji (`attendanceWindow`, mis. Oktober =
+26 Sep–25 Okt; absensi 26–31 Okt masuk gaji November). NULL = absensi = bulan kalender.
+Mingguan tidak berubah (rentang absensi = periode).
+- Hitung/finalisasi baru boleh saat `att_end ≤ hari ini`; jurnal beban bertanggal
+  `min(period_end, hari ini)` dan tutup buku dicek di tanggal itu.
+- Finalisasi menyimpan `payrolls.att_start/att_end` dan `snapshot` (setelan + gaji/tunjangan/
+  siklus per karyawan). Hitung ulang periode lama memakai keduanya — mengubah tanggal tutup
+  atau gaji di profil tidak menggeser payroll yang sudah final (koreksi salah input: hapus
+  payroll, finalisasi lagi).
+- **Payroll basi** (`stale_since`/`stale_reason`, `markPayrollsStale` di `hr-common.js`): cuti/SPKL
+  diputuskan, koreksi absensi, kalender, log mesin baru, mapping PIN, dan edit masa kerja/akun/
+  kuota sesudah finalisasi menandai payroll `finalized` yang rentang absensinya (kalender & masa
+  kerja: juga periode gajinya) kena — SEBELUM perubahannya disimpan, gagal menandai = ditolak.
+  `POST /:id/pay` → 409 sampai difinalisasi ulang (finalisasi ulang membersihkannya). Payroll
+  `paid` tetap menolak perubahan absensi (409); edit tanggal keluar ke periode yang sudah dibayar
+  hanya diperingatkan (gaji dibayar di muka → selisihnya manual).
+- Bayar: total nol → lunas tanpa jurnal; `paid_at` = tanggal bayar yang dipilih (12.00 WIB).
+- Karyawan keluar di periode itu: seluruh sisa kasbon ditagih (sampai batas potongan, sisanya
+  diperingatkan "tagih langsung"); kasbon yang dicairkan sesudah periode tidak dipotong.
+- Ledger: hari ini yang sudah ada tap = sedang berjalan (telat dihitung, tanpa incomplete/pulang
+  cepat); tap pertama sesudah batas jam masuk = `incomplete`; tap 00.00–04.00 WIB ikut hari
+  sebelumnya kalau hari itu ada tap (shift malam).
 
 ### Gaji manual → HR (2026-10-10)
 
@@ -290,12 +316,21 @@ mana pun bisa membacanya.
 | `POST/PUT /hr/employees` | `hr:employee_manage` |
 | `GET /hr/employees` | `hr:view` — tanpa izin, dipersempit ke profil sendiri |
 | `POST /hr/leaves`, `/hr/overtime` | siapa saja, tapi `user_id` **dipaksa** ke pemilik sesi |
-| `PUT /hr/leaves/:id`, `/hr/overtime/:id` | `hr:leave_manage` / `hr:overtime_manage` |
-| `GET/POST /hr/loans` | `hr:loan_manage` — pencairan uang bukan self-service; tanpa izin GET = kasbon sendiri (`hr:view` saja TIDAK cukup, 2026-10-09) |
+| `GET /hr/leaves` | `hr:leave_manage` / `hr:view` — `hr:view` saja: alasan & lampiran cuti orang lain dikosongkan (2026-10-10) |
+| `PUT /hr/leaves/:id`, `/hr/overtime/:id` | `hr:leave_manage` / `hr:overtime_manage` — non-admin wajib punya profil tertaut (403) |
+| `GET/POST /hr/loans` | `hr:loan_manage` — pencairan uang bukan self-service; tanpa izin GET = kasbon sendiri (`hr:view` saja TIDAK cukup, 2026-10-09); non-admin wajib punya profil tertaut |
 | `/hr/payroll/calculate`, `/settings` (GET), `GET /hr/payroll/manual` | `hr:payroll_view` |
 | `/hr/payroll/finalize`, `/:id/pay`, `/settings` (PUT) | `hr:payroll_process` |
-| `POST /attendance/import-xls` | `absensi:import` (CS) atau `absensi:manage_all` |
+| `POST /attendance/import-xls` | `absensi:import` (CS) atau `absensi:manage_all` — PIN milik pengimpor dilewati (kecuali admin) |
+| koreksi absensi berstatus `sick`/`permission` (buat, ubah, hapus) | `absensi:manage_all` **dan** `hr:leave_manage` |
 | rute `/attendance/*` lain (device, mapping, koreksi, kalender, laporan) | `absensi:manage_all` |
+
+"Milik sendiri" (pemisahan tugas) dicocokkan lewat akun DAN id profil; daftar milik sendiri
+(cuti/SPKL/kasbon tanpa izin) disaring per `employee_id` — `user_id` hanya untuk baris lama tanpa
+`employee_id`, supaya akun yang dipindah ke karyawan lain tidak membawa data pemilik lamanya.
+Edit karyawan memakai kunci optimistis (`_updated_at` dari form → 409); kasbon & pelunasan
+idempoten lewat `client_ref` (overload RPC `hr_loan_apply_repayment` 8 argumen); SPKL total
+≤ 24 jam per hari di semua hari, batas hari kerja dicek ulang saat disetujui.
 
 **Absensi — aturan sejak audit 2026-10-09** (HR belum dipakai di produksi per tanggal
 itu: 0 karyawan, 0 payroll, 0 log absensi):
@@ -322,6 +357,24 @@ itu: 0 karyawan, 0 payroll, 0 log absensi):
 - **Agent melapor `offline`** (+ `last_error`) saat tidak bisa membaca mesin; server tidak
   menulis `last_sync_at`. Dulu agent mengirim `online` + log kosong — 278 sinkron "sukses"
   tanpa satu tap (Mei & Agu 2026). Agent Python keluar di awal kalau `pyzk` tidak terpasang.
+
+**Absensi — audit 2026-10-10:**
+
+- **Agent hanya Python** (`scripts/attendance-agent.py`, pustaka pyzk): kirim per 5.000 log, state
+  maju per batch yang diterima, tap > 10 menit di masa depan / > 400 hari lalu dilewati (tap masa
+  depan dulu bisa membekukan `lastPunchTime`). Agent Node dihentikan — pembaca protokol ZK-nya
+  menebak ukuran record. 413/500 di server ditulis ke `last_error` perangkat; ukuran batch dicek
+  sebelum perangkat ditandai online.
+- **ADMS**: urutan kolom resmi protokol PUSH `PIN, waktu, status, verify, workcode` (dulu parser
+  mengira `PIN, verify, waktu` — baris mesin asli selalu ditolak; urutan lama tetap diterima).
+  Hanya `table=ATTLOG` yang diparse, handshake diawali `GET OPTION FROM: <SN>`, balasan
+  `OK: <baris diproses>`, baris yang ditolak dicatat di `last_error`.
+- **PIN dipindah ke karyawan lain** → `attendance_device_users.valid_from` = tanggal backfill /
+  hari ini; log bertanggal sebelumnya yang datang belakangan tidak ditautkan ke pemegang baru
+  (`linkLog`). Mapping pertama berlaku untuk semua tanggal.
+- Bootstrap mapping melewati nama dobel (dua PIN satu nama di satu mesin, atau dua profil
+  bernama sama). Koreksi: status `leave` dihapus (cuti lewat menu Cuti & Izin); jam pulang
+  sebelum 06.00 yang lebih awal dari jam masuk = besok paginya.
 
 ### Order Status Lifecycle & Cancellation Safety
 
