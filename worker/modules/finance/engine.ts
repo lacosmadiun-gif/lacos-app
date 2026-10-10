@@ -392,35 +392,47 @@ type TrialBalanceSummary = {
   total_kredit:        number;
 };
 
+const sen = (x: number) => Math.round(x * 100) / 100;
+
 /**
- * `kumulatif` = jumlah debit/kredit sejak awal buku s/d akhir periode → `saldo_akhir` per baris
- * (positif = sisi normal). Tanpa itu `saldo_akhir` null. Mutasi periode saja tidak bisa menilai
- * sisi saldo: bank yang bulan ini lebih banyak keluar daripada masuk tetap bersaldo debit.
+ * `summaries` = mutasi periode; `kumulatif` = jumlah debit/kredit sejak awal buku s/d akhir periode →
+ * `saldo_akhir` per baris (positif = sisi normal) dan `saldo_awal` = saldo_akhir − mutasi periode.
+ * Dengan `kumulatif`, akun bersaldo tanpa mutasi periode ikut tampil (laporan saldo, bukan hanya
+ * mutasi); tanpa itu kedua saldo null dan hanya akun bermutasi yang tampil.
  */
 export function buildTrialBalance(
   period: Period,
   summaries: TrialBalanceSummary[],
   kumulatif?: TrialBalanceSummary[],
 ): TrialBalanceReport {
+  const periodePer = new Map(summaries.map(s => [s.coa_id, s]));
   const akhirPer = new Map((kumulatif || []).map(k => [k.coa_id, k]));
-  const rows: TrialBalanceRow[] = summaries
-    .map(s => {
-      const debitNormal = isDebitNormalCoa({ tipe: s.coa_tipe, normal_balance: s.coa_normal_balance });
-      const k = akhirPer.get(s.coa_id);
+  const akunIds = new Set([...periodePer.keys(), ...akhirPer.keys()]);
+  const rows: TrialBalanceRow[] = [...akunIds]
+    .map(id => {
+      const s = periodePer.get(id);
+      const k = akhirPer.get(id);
+      const info = (s || k)!;
+      const debitNormal = isDebitNormalCoa({ tipe: info.coa_tipe, normal_balance: info.coa_normal_balance });
+      const debit = s ? n(s.total_debit) : 0;
+      const kredit = s ? n(s.total_kredit) : 0;
       const netDebitAkhir = k ? n(k.total_debit) - n(k.total_kredit) : 0;
+      const saldoAkhir = debitNormal ? netDebitAkhir : -netDebitAkhir;
+      const mutasi = debitNormal ? debit - kredit : kredit - debit;
       return {
-        coa_id:         s.coa_id,
-        coa_kode:       s.coa_kode,
-        coa_nama:       s.coa_nama,
-        coa_tipe:       s.coa_tipe,
+        coa_id:         info.coa_id,
+        coa_kode:       info.coa_kode,
+        coa_nama:       info.coa_nama,
+        coa_tipe:       info.coa_tipe,
         normal_balance: debitNormal ? 'debit' as const : 'kredit' as const,
-        debit:          n(s.total_debit),
-        kredit:         n(s.total_kredit),
-        saldo_akhir:    kumulatif ? (debitNormal ? netDebitAkhir : -netDebitAkhir) : null,
+        saldo_awal:     kumulatif ? sen(saldoAkhir - mutasi) : null,
+        debit,
+        kredit,
+        saldo_akhir:    kumulatif ? sen(saldoAkhir) : null,
       };
     })
-    // Hanya tampilkan akun yang ada pergerakan
-    .filter(r => r.debit !== 0 || r.kredit !== 0)
+    // Akun bermutasi di periode, atau bersaldo di akhir periode
+    .filter(r => r.debit !== 0 || r.kredit !== 0 || (r.saldo_akhir !== null && Math.abs(r.saldo_akhir) >= 0.005))
     .sort((a, b) => a.coa_kode.localeCompare(b.coa_kode));
 
   const totalDebit  = rows.reduce((s, r) => s + r.debit,  0);
