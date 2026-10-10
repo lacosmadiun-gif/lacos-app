@@ -310,13 +310,21 @@
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'general-ledger') {
-                if (!FIN_TRIAL_BALANCE.length) await loadFinTrialBalance(from, to);
+                // Pemilih akun memakai seluruh COA (dulu neraca saldo — akun tanpa mutasi di periode
+                // itu tidak bisa dipilih). Gagal memuat COA → pemilih jatuh ke neraca saldo.
+                if (!_coaList.length) {
+                  const coa = await ambil('/finance/coa').catch(e => { if (e === _KEU_BASI) throw e; return []; });
+                  _coaList = Array.isArray(coa) ? coa : [];
+                  if (!_coaList.length && !FIN_TRIAL_BALANCE.length) await loadFinTrialBalance(from, to);
+                }
                 if (_glSelectedCoa) await loadFinGeneralLedger(_glSelectedCoa, from, to);
                 if (basi()) return;
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }
               else if (_finTab === 'pl-comparative') {
-                await loadFinPLComparative();
+                // Bulan utama mengikuti tanggal akhir bar periode; pembanding sesuai preset.
+                _plCompSiapkanBulan();
+                await loadFinPLComparative(_plCompPeriod1, _plCompPeriod2);
                 if (basi()) return;
                 body.innerHTML = '<div id="laporan-cont"></div>';
               }

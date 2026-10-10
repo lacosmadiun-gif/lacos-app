@@ -72,6 +72,9 @@
               to   = document.getElementById('jurnal-to')?.value || to;
             }
             if (_finTab === 'neraca') return `Per ${_xlsTgl(to)}`;
+            if (_finTab === 'pl-comparative' && FIN_PL_COMPARATIVE) {
+              return `Perbandingan ${FIN_PL_COMPARATIVE.label1 || FIN_PL_COMPARATIVE.period1} dengan ${FIN_PL_COMPARATIVE.label2 || FIN_PL_COMPARATIVE.period2}`;
+            }
             if (!from && !to) return 'Semua Periode';
             return `Untuk periode ${_xlsTgl(from)} s/d ${_xlsTgl(to)}`;
           }
@@ -305,10 +308,15 @@
             });
           }
 
+          /** Tanggal hari ini di WIB (YYYY-MM-DD). toISOString() = UTC: 00.00–06.59 WIB jatuh ke kemarin. */
+          function _xlsHariIniWib() {
+            return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+          }
+
           function _xlsTutup(ws, barisKe, lebar, opsi = {}) {
             const r = barisKe + 1;
             const sel = _xlsGabung(ws, r,
-              `Dicetak ${_xlsTgl(new Date().toISOString())}`
+              `Dicetak ${_xlsTgl(_xlsHariIniWib())}`
                 + (window.currentEmail ? ` oleh ${window.currentEmail}` : ''),
               { size: 8, italic: true, color: { argb: _XLS_WARNA.redup } }, 'left');
             sel.border = { top: { style: 'hair', color: { argb: _XLS_WARNA.garis } } };
@@ -656,8 +664,12 @@
               _xlsTutup(ws, r, [14, 32, 42, 18, 18], { beku: true });
             },
 
+            // Mutasi Kas (tab Transaksi): persis baris yang tampil — filter tipe, kategori, akun, kata
+            // kunci ikut. Tanpa kolom saldo berjalan: daftar ini tidak punya saldo awal, jadi saldo yang
+            // dimulai dari 0 menyesatkan (pakai Buku Besar akun kas untuk saldo).
             transaksi(wb, periode) {
-              const list = Array.isArray(PEMBUKUAN) ? PEMBUKUAN.slice() : [];
+              const list = typeof _pbBarisTersaring === 'function' ? _pbBarisTersaring().slice()
+                : (Array.isArray(PEMBUKUAN) ? PEMBUKUAN.slice() : []);
               const accountMap = new Map((ACCOUNTS || []).map(a => [a.id, a.nama]));
               const _srcBadgeLabel = {
                 order_payment: 'Penjualan',
@@ -668,71 +680,57 @@
                 payroll: 'Payroll',
                 employee_loan: 'Kasbon'
               };
+              const kategoriLabel = typeof _PB_KATEGORI_LABEL !== 'undefined' ? _PB_KATEGORI_LABEL : {};
 
               const sorted = list.sort((a, b) => {
                 const tA = (a.tanggal || a.created_at || '');
                 const tB = (b.tanggal || b.created_at || '');
-                return tA.localeCompare(tB) || String(a.id || '').localeCompare(String(b.id || ''));
+                return tA.localeCompare(tB) || String(a.created_at || '').localeCompare(String(b.created_at || ''))
+                  || String(a.id || '').localeCompare(String(b.id || ''));
               });
 
-              const inflowRows = sorted.filter(r => r.tipe === 'inflow');
-              const outflowRows = sorted.filter(r => r.tipe === 'outflow');
-              const totalInflow = inflowRows.reduce((a, r) => a + _xlsNum(r.nominal), 0);
-              const totalOutflow = outflowRows.reduce((a, r) => a + _xlsNum(r.nominal), 0);
-              const netBalance = totalInflow - totalOutflow;
+              const totalInflow = sorted.filter(r => r.tipe === 'inflow').reduce((a, r) => a + _xlsNum(r.nominal), 0);
+              const totalOutflow = sorted.filter(r => r.tipe === 'outflow').reduce((a, r) => a + _xlsNum(r.nominal), 0);
+              const bersih = totalInflow - totalOutflow;
+              const filter = typeof _pbUraianFilter === 'function' ? _pbUraianFilter() : '';
 
-              const ws = _xlsSheetBaru(wb, 'Buku Kas & Transaksi', 9);
-              const KA = new Set([6, 7, 8]);
-              let r = _xlsKop(ws, 'BUKU KAS & MUTASI TRANSAKSI', periode);
+              const ws = _xlsSheetBaru(wb, 'Mutasi Kas', 8);
+              const KA = new Set([6, 7]);
+              let r = _xlsKop(ws, 'MUTASI KAS & BANK', filter ? `${periode}   |   Filter: ${filter}` : periode);
               r = _xlsKpi(ws, r, [
-                { label: 'TOTAL INFLOW (MASUK)', nilai: totalInflow },
-                { label: 'TOTAL OUTFLOW (KELUAR)', nilai: totalOutflow },
-                { label: 'NET SALDO BERJALAN', nilai: netBalance, tegas: netBalance >= 0 },
-                { label: 'TOTAL TRANSAKSI', nilai: sorted.length },
+                { label: 'TOTAL MASUK', nilai: totalInflow },
+                { label: 'TOTAL KELUAR', nilai: totalOutflow },
+                { label: 'BERSIH (MASUK − KELUAR)', nilai: bersih, tegas: bersih >= 0 },
+                { label: 'JUMLAH TRANSAKSI', nilai: sorted.length },
               ]);
 
               r = _xlsKepalaTabel(ws, r, [
                 'NO', 'TANGGAL & WAKTU', 'KETERANGAN TRANSAKSI', 'KATEGORI', 'SUMBER', 'REKENING / KAS',
-                'MASUK (Rp)', 'KELUAR (Rp)', 'SALDO (Rp)'
+                'MASUK (Rp)', 'KELUAR (Rp)',
               ], KA);
 
-              let saldoRunning = 0;
-              for (let i = 0; i < sorted.length; i++) {
-                const item = sorted[i];
+              sorted.forEach((item, i) => {
                 const isInflow = item.tipe === 'inflow';
                 const nom = _xlsNum(item.nominal);
-                if (isInflow) saldoRunning += nom;
-                else saldoRunning -= nom;
-
-                const dateStr = item.tanggal ? _xlsTgl(item.tanggal) : _xlsTgl(item.created_at);
-                const timeStr = item.created_at ? new Date(item.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
-                const dateTimeDisp = timeStr ? `${dateStr} ${timeStr}` : dateStr;
-                const akunNama = accountMap.get(item.account_id) || 'Semua Kas/Bank';
-
+                const dateStr = _xlsTgl(item.tanggal || item.created_at);
+                const timeStr = item.created_at
+                  ? new Date(item.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' })
+                  : '';
                 r = _xlsBaris(ws, r, [
                   i + 1,
-                  dateTimeDisp,
+                  timeStr ? `${dateStr} ${timeStr}` : dateStr,
                   item.keterangan || '—',
-                  item.kategori || '-',
+                  kategoriLabel[item.kategori] || item.kategori || '-',
                   _srcBadgeLabel[item.source_type] || item.source_type || 'Manual',
-                  akunNama,
+                  accountMap.get(item.account_id) || 'Semua Kas/Bank',
                   isInflow ? nom : null,
                   !isInflow ? nom : null,
-                  saldoRunning,
-                ], KA, 'item', {
-                  warnaCol: {
-                    6: _XLS_WARNA.positif,
-                    7: _XLS_WARNA.negatif,
-                  }
-                });
-              }
+                ], KA, 'item', { warnaCol: { 6: _XLS_WARNA.positif, 7: _XLS_WARNA.negatif } });
+              });
 
-              r = _xlsBaris(ws, r, [
-                'TOTAL', '', '', '', '', '',
-                totalInflow, totalOutflow, netBalance
-              ], KA, 'total');
+              r = _xlsBaris(ws, r, ['TOTAL', '', '', '', '', '', totalInflow, totalOutflow], KA, 'total');
 
-              _xlsTutup(ws, r, [6, 20, 36, 18, 14, 18, 18, 18, 20], { filter: true, beku: true });
+              _xlsTutup(ws, r, [6, 22, 40, 18, 14, 18, 18, 18], { filter: true, beku: true });
             },
 
             'pendapatan-kategori'(wb, periode) {
@@ -1006,14 +1004,200 @@
             },
           };
 
+          // ── Buku besar (satu akun / semua akun) ──────────────────────────────
+          // Saldo ditulis sebagai angka positif + kolom D/K (sisi), sama dengan layar: saldo dari Worker
+          // bertanda menurut saldo normal akun, glSisiSaldo() menerjemahkannya ke Debit/Kredit.
+
+          const _XLS_GL_KOLOM = ['TANGGAL', 'NO. JURNAL', 'KETERANGAN', 'DEBIT (Rp)', 'KREDIT (Rp)', 'SALDO (Rp)', 'D/K'];
+          const _XLS_GL_KA = new Set([3, 4, 5]);
+
+          function _xlsSisi(saldo, coa) {
+            return typeof glSisiSaldo === 'function' ? glSisiSaldo(saldo, coa) : (saldo >= 0 ? '' : '-');
+          }
+
+          /** Satu blok akun: saldo awal, mutasi, total mutasi, saldo akhir. */
+          function _xlsBlokBukuBesar(ws, r, akun, opsi = {}) {
+            const coa = akun.coa || {};
+            const awal = _xlsNum(akun.saldo_awal);
+            const akhir = _xlsNum(akun.saldo_akhir);
+            if (opsi.banner) r = _xlsBarisSeksiBanner(ws, r, `${akun.coa?.kode || ''}  ${akun.coa?.nama || ''}`);
+            r = _xlsBaris(ws, r, [_xlsTgl(akun.period?.from), '', 'Saldo awal', null, null, Math.abs(awal), _xlsSisi(awal, coa)], _XLS_GL_KA, 'subtotal');
+            for (const t of (akun.transaksi || [])) {
+              const saldo = _xlsNum(t.saldo_running);
+              r = _xlsBaris(ws, r, [
+                _xlsTgl(t.tanggal), t.nomor_je || '', t.keterangan || '-',
+                _xlsNum(t.debit) || null, _xlsNum(t.kredit) || null,
+                Math.abs(saldo), _xlsSisi(saldo, coa),
+              ], _XLS_GL_KA, 'item');
+            }
+            r = _xlsBaris(ws, r, ['', '', 'Total mutasi', _xlsNum(akun.total_debit), _xlsNum(akun.total_kredit), null, ''], _XLS_GL_KA, 'subtotal');
+            r = _xlsBaris(ws, r, ['', '', 'Saldo akhir', null, null, Math.abs(akhir), _xlsSisi(akhir, coa)], _XLS_GL_KA, 'total');
+            return r;
+          }
+
+          _XLS_BUILDER['general-ledger'] = function (wb, periode, konteks = {}) {
+            const LEBAR = [16, 18, 46, 17, 17, 18, 6];
+            if (konteks.semua) {
+              const akunList = Array.isArray(konteks.semua.accounts) ? konteks.semua.accounts : [];
+              if (!akunList.length) return;
+
+              // Ringkasan: satu baris per akun (saldo awal, mutasi, saldo akhir).
+              const ringkas = _xlsSheetBaru(wb, 'Ringkasan', 8);
+              const KR = new Set([2, 4, 5, 6]);
+              // Total dari baris akunnya sendiri (aturan 2 di kepala file).
+              const totD = akunList.reduce((s, a) => s + _xlsNum(a.total_debit), 0);
+              const totK = akunList.reduce((s, a) => s + _xlsNum(a.total_kredit), 0);
+              let r = _xlsKop(ringkas, 'BUKU BESAR — RINGKASAN PER AKUN', periode);
+              r = _xlsKpi(ringkas, r, [
+                { label: 'JUMLAH AKUN', nilai: akunList.length },
+                { label: 'TOTAL DEBIT', nilai: totD },
+                { label: 'TOTAL KREDIT', nilai: totK },
+                { label: 'SELISIH', nilai: totD - totK, tegas: Math.abs(totD - totK) < 0.5 },
+              ]);
+              r = _xlsKepalaTabel(ringkas, r, ['KODE', 'NAMA AKUN', 'SALDO AWAL', 'D/K', 'DEBIT', 'KREDIT', 'SALDO AKHIR', 'D/K'], KR);
+              for (const a of akunList) {
+                r = _xlsBaris(ringkas, r, [
+                  a.coa?.kode || '', a.coa?.nama || '',
+                  Math.abs(_xlsNum(a.saldo_awal)), _xlsSisi(_xlsNum(a.saldo_awal), a.coa),
+                  _xlsNum(a.total_debit), _xlsNum(a.total_kredit),
+                  Math.abs(_xlsNum(a.saldo_akhir)), _xlsSisi(_xlsNum(a.saldo_akhir), a.coa),
+                ], KR, 'item');
+              }
+              r = _xlsBaris(ringkas, r, ['', 'TOTAL MUTASI', null, '', totD, totK, null, ''], KR, 'total');
+              _xlsTutup(ringkas, r, [12, 38, 17, 6, 17, 17, 17, 6], { filter: true, beku: true });
+
+              // Rincian: semua akun dalam satu sheet, berkelompok per akun.
+              const ws = _xlsSheetBaru(wb, 'Buku Besar', 7);
+              r = _xlsKop(ws, 'BUKU BESAR — SEMUA AKUN', periode);
+              r = _xlsKepalaTabel(ws, r, _XLS_GL_KOLOM, _XLS_GL_KA);
+              for (const a of akunList) {
+                r = _xlsBlokBukuBesar(ws, r, a, { banner: true });
+                r = _xlsBarisSpasi(ws, r, 10);
+              }
+              _xlsTutup(ws, r, LEBAR, { beku: true });
+              return;
+            }
+
+            const d = FIN_GENERAL_LEDGER_DATA;
+            if (!d?.coa) return;
+            const ws = _xlsSheetBaru(wb, `Buku Besar ${String(d.coa.kode || '').slice(0, 18)}`, 7);
+            let r = _xlsKop(ws, `BUKU BESAR — ${d.coa.kode || ''} ${d.coa.nama || ''}`, periode);
+            r = _xlsKpi(ws, r, [
+              { label: `SALDO AWAL (${_xlsSisi(_xlsNum(d.saldo_awal), d.coa) || '-'})`, nilai: Math.abs(_xlsNum(d.saldo_awal)) },
+              { label: 'TOTAL DEBIT', nilai: _xlsNum(d.total_debit) },
+              { label: 'TOTAL KREDIT', nilai: _xlsNum(d.total_kredit) },
+              { label: `SALDO AKHIR (${_xlsSisi(_xlsNum(d.saldo_akhir), d.coa) || '-'})`, nilai: Math.abs(_xlsNum(d.saldo_akhir)), tegas: _xlsNum(d.saldo_akhir) >= 0 },
+            ]);
+            r = _xlsKepalaTabel(ws, r, _XLS_GL_KOLOM, _XLS_GL_KA);
+            r = _xlsBlokBukuBesar(ws, r, d);
+            _xlsTutup(ws, r, LEBAR, { filter: true, beku: true });
+          };
+
+          // ── Komparasi laba rugi per akun ─────────────────────────────────────
+          _XLS_BUILDER['pl-comparative'] = function (wb, periode) {
+            const d = FIN_PL_COMPARATIVE;
+            if (!d) return;
+            const label1 = d.label1 || d.period1;
+            const label2 = d.label2 || d.period2;
+            const rows = Array.isArray(d.rows) ? d.rows : [];
+            const pct = (p1, p2) => (Math.abs(p1) > 0.001 ? (p2 - p1) / Math.abs(p1) : null);
+
+            const ws = _xlsSheetBaru(wb, 'Komparasi Laba Rugi', 6);
+            const KA = new Set([2, 3, 4, 5]);
+            let r = _xlsKop(ws, 'PERBANDINGAN LABA RUGI', periode);
+            const lb1 = _xlsNum(d.laba_bersih?.period1), lb2 = _xlsNum(d.laba_bersih?.period2);
+            r = _xlsKpi(ws, r, [
+              { label: `LABA BERSIH ${String(label1).toUpperCase()}`, nilai: lb1 },
+              { label: `LABA BERSIH ${String(label2).toUpperCase()}`, nilai: lb2, tegas: lb2 >= 0 },
+              { label: 'SELISIH', nilai: lb2 - lb1, tegas: lb2 >= lb1 },
+              { label: `MARGIN ${String(label2).toUpperCase()}`, nilai: _xlsNum(d.margin_pct?.period2) / 100, pct: true },
+            ]);
+            for (const [kunci, label] of [['period1', label1], ['period2', label2]]) {
+              if (d.ada_data && d.ada_data[kunci] === false) {
+                _xlsGabung(ws, r, `Belum ada jurnal di ${label} — data keuangan di aplikasi dimulai Agustus 2026.`,
+                  { size: 9, italic: true, color: { argb: _XLS_WARNA.peringatan } }, 'left');
+                r += 1;
+              }
+            }
+            r = _xlsKepalaTabel(ws, r, ['KODE', 'AKUN', String(label1).toUpperCase(), String(label2).toUpperCase(), 'SELISIH (Rp)', 'SELISIH (%)'], KA);
+
+            const bagian = (kelompok, judul, totalLabel) => {
+              const isi = rows.filter(x => x.kelompok === kelompok);
+              r = _xlsBarisSeksiBanner(ws, r, judul);
+              for (const x of isi) {
+                const p1 = _xlsNum(x.period1), p2 = _xlsNum(x.period2);
+                r = _xlsBaris(ws, r, [x.kode, x.nama, p1, p2, p2 - p1, pct(p1, p2)], KA, 'item', { pctKolom: 5 });
+              }
+              // Subtotal dari baris rinciannya sendiri (aturan 2 di kepala file).
+              const t1 = isi.reduce((s, x) => s + _xlsNum(x.period1), 0);
+              const t2 = isi.reduce((s, x) => s + _xlsNum(x.period2), 0);
+              r = _xlsBaris(ws, r, ['', totalLabel, t1, t2, t2 - t1, pct(t1, t2)], KA, 'subtotal', { pctKolom: 5 });
+              return [t1, t2];
+            };
+            const [pd1, pd2] = bagian('pendapatan', 'PENDAPATAN', 'Total pendapatan');
+            const [hp1, hp2] = bagian('hpp', 'HARGA POKOK PENJUALAN (HPP)', 'Total HPP');
+            r = _xlsBaris(ws, r, ['', 'LABA KOTOR', pd1 - hp1, pd2 - hp2, (pd2 - hp2) - (pd1 - hp1), pct(pd1 - hp1, pd2 - hp2)], KA, 'total', { pctKolom: 5 });
+            const [bb1, bb2] = bagian('beban', 'BEBAN OPERASIONAL', 'Total beban operasional');
+            const l1 = pd1 - hp1 - bb1, l2 = pd2 - hp2 - bb2;
+            r = _xlsBaris(ws, r, ['', 'LABA BERSIH', l1, l2, l2 - l1, pct(l1, l2)], KA, 'total', { pctKolom: 5 });
+            const m1 = pd1 > 0 ? l1 / pd1 : 0, m2 = pd2 > 0 ? l2 / pd2 : 0;
+            r = _xlsBaris(ws, r, ['', 'Margin bersih', m1, m2, null, null], KA, 'item', { pctKolom: 2 });
+            ws.getRow(r - 1).getCell(4).numFmt = _XLS_FMT_PCT;
+
+            _xlsTutup(ws, r, [12, 40, 18, 18, 18, 12], { beku: true });
+          };
+
           function _xlsBisaExport(tab) { return typeof _XLS_BUILDER[tab] === 'function'; }
 
-          async function exportLaporanExcel() {
+          /** Tombol "Excel semua akun" di tab Buku Besar. */
+          function exportBukuBesarSemua() {
+            _finTab = 'general-ledger';
+            return exportLaporanExcel({ semuaAkun: true });
+          }
+
+          function _xlsNamaFile(tab, { semuaAkun, from, to }) {
+            const rentang = from && to ? `${from}_${to}` : _xlsHariIniWib();
+            if (tab === 'general-ledger') {
+              const kode = semuaAkun ? 'semua-akun' : String(FIN_GENERAL_LEDGER_DATA?.coa?.kode || 'akun');
+              return `buku-besar-${kode}-${rentang}.xlsx`;
+            }
+            if (tab === 'pl-comparative' && FIN_PL_COMPARATIVE) {
+              return `laba-rugi-${FIN_PL_COMPARATIVE.period1}-vs-${FIN_PL_COMPARATIVE.period2}.xlsx`;
+            }
+            if (tab === 'transaksi') return `mutasi-kas-${rentang}.xlsx`;
+            return `laporan-${tab}-${_xlsHariIniWib()}.xlsx`;
+          }
+
+          async function exportLaporanExcel(opsi = {}) {
             const tab = _finTab;
             const builder = _XLS_BUILDER[_finTab];
             if (!builder) { toast('Tab ini belum punya export Excel'); return; }
+            const semuaAkun = tab === 'general-ledger' && opsi?.semuaAkun === true;
+            const fromAktif = document.getElementById('fin-from')?.value || '';
+            const toAktif = document.getElementById('fin-to')?.value || '';
+            const konteks = {};
+
+            if (tab === 'general-ledger' && !semuaAkun && !FIN_GENERAL_LEDGER_DATA?.coa) {
+              toast('Pilih akun dulu, atau pakai "Excel semua akun"', 'warn');
+              return;
+            }
+            if (tab === 'pl-comparative' && !FIN_PL_COMPARATIVE) {
+              toast('Pilih kedua bulan pembanding dulu', 'warn');
+              return;
+            }
 
             await AppModuleLoader.ensureLib(APP_CDN_LIBS.EXCELJS);
+
+            if (semuaAkun) {
+              try {
+                konteks.semua = await api('GET', `/finance/general-ledger?all=1&from=${fromAktif}&to=${toAktif}`);
+              } catch (error) {
+                toast('Export buku besar gagal: ' + (error?.message || 'Data tidak tersedia'), 'err');
+                return;
+              }
+              if (_finTab !== tab) return;
+              if (!konteks.semua?.accounts?.length) { toast('Tidak ada akun dengan saldo atau mutasi di periode ini'); return; }
+            }
 
             if (tab === 'sales-expenses') {
               const from = document.getElementById('fin-from')?.value;
@@ -1066,7 +1250,7 @@
             if (tab === 'sales-expenses' && (_finTab !== tab || _finData?.basis !== tab)) return;
             wb.creator = _XLS_PERUSAHAAN.nama;
             wb.created = new Date();
-            builder(wb, _xlsPeriodeAktif());
+            builder(wb, _xlsPeriodeAktif(), konteks);
 
             if (!wb.worksheets.length) { toast('Tidak ada data untuk diexport'); return; }
 
@@ -1077,7 +1261,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `laporan-${_finTab}-${dateInputLocal(new Date())}.xlsx`;
+            a.download = _xlsNamaFile(tab, { semuaAkun, from: fromAktif, to: toAktif });
             document.body.appendChild(a);
             a.click();
             a.remove();

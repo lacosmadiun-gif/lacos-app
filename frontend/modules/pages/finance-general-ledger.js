@@ -1,64 +1,84 @@
           // ── GENERAL LEDGER (Buku Besar) ──
-          // Backend returns: { coa, period, saldo_awal, transaksi: [{tanggal, nomor_je, debit, kredit,
-          //                    keterangan, saldo_running}], saldo_akhir, total_debit, total_kredit }
+          // Backend: { coa:{id,kode,nama,tipe,normal_balance}, period, saldo_awal, transaksi:[{tanggal,
+          //   nomor_je, debit, kredit, keterangan, memo, saldo_running, je_id}], saldo_akhir, total_debit,
+          //   total_kredit }. Saldo bertanda menurut SALDO NORMAL akun (engine.ts isDebitNormalCoa):
+          //   positif = di sisi normalnya, negatif = di sisi seberang. Sisi normal = kolom COA
+          //   normal_balance (Prive = debit walau ekuitas), tanpa kolom itu dari tipe. Dulu UI membaca
+          //   positif = Dr, sehingga hutang/modal/pendapatan yang normal tampil "Dr" merah dengan
+          //   peringatan "saldo di sisi yang salah".
           let FIN_GENERAL_LEDGER_DATA = null; // full response object
           let FIN_GENERAL_LEDGER = [];        // transaksi array
           let _glSelectedCoa = null;
+          let _glReqId = 0;
 
           async function loadFinGeneralLedger(coaId, from, to) {
-            if (!coaId) return;
+            if (!coaId || !from || !to) return;
+            const reqId = ++_glReqId;
             try {
-              let q = '';
-              if (coaId) q += `coa_id=${coaId}`;
-              if (from) q += (q ? '&' : '') + `from=${from}`;
-              if (to) q += (q ? '&' : '') + `to=${to}`;
-              const endpoint = q ? `/finance/general-ledger?${q}` : '/finance/general-ledger';
-              const d = await api('GET', endpoint);
+              const d = await api('GET', `/finance/general-ledger?coa_id=${encodeURIComponent(coaId)}&from=${from}&to=${to}`);
+              if (reqId !== _glReqId) return;
               FIN_GENERAL_LEDGER_DATA = (d && typeof d === 'object' && !Array.isArray(d)) ? d : null;
               FIN_GENERAL_LEDGER = FIN_GENERAL_LEDGER_DATA ? (FIN_GENERAL_LEDGER_DATA.transaksi || []) : [];
             } catch (e) {
+              if (reqId !== _glReqId) return;
               console.error('Error loading general ledger:', e);
               FIN_GENERAL_LEDGER_DATA = null;
               FIN_GENERAL_LEDGER = [];
             }
           }
 
+          /** Sisi normal akun (Dr/Kr): normal_balance COA, cadangan dari tipe — sama dengan Worker. */
+          function glSisiNormal(coa) {
+            const nb = String(coa?.normal_balance || '').toLowerCase();
+            if (nb === 'debit') return 'Dr';
+            if (nb === 'kredit') return 'Kr';
+            return ['asset', 'expense'].includes(coa?.tipe) ? 'Dr' : 'Kr';
+          }
+
+          /** Sisi saldo (Dr/Kr) dari saldo bertanda-saldo-normal; '' kalau nol. Dipakai juga ekspor Excel. */
+          function glSisiSaldo(saldo, coa) {
+            if (Math.abs(Number(saldo) || 0) < 0.005) return '';
+            const normal = glSisiNormal(coa);
+            return saldo > 0 ? normal : (normal === 'Dr' ? 'Kr' : 'Dr');
+          }
+
+          /** Akun yang bisa dipilih: seluruh COA non-header — termasuk yang bulan ini tanpa mutasi. */
+          function _glAkunList() {
+            const coa = (Array.isArray(_coaList) ? _coaList : []).filter(c => !c.is_header);
+            const list = coa.length
+              ? coa.map(c => ({ id: c.id, kode: c.kode, nama: c.nama }))
+              : (FIN_TRIAL_BALANCE || []).map(c => ({ id: c.coa_id, kode: c.coa_kode, nama: c.coa_nama }));
+            return list.sort((a, b) => String(a.kode || '').localeCompare(String(b.kode || '')));
+          }
+
           function setGlCoa(coaId) {
             _glSelectedCoa = coaId;
             const from = document.getElementById('fin-from')?.value;
             const to = document.getElementById('fin-to')?.value;
-            loadFinGeneralLedger(coaId, from, to).then(() => rFinGeneralLedger());
+            loadFinGeneralLedger(coaId, from, to).then(() => { if (_glSelectedCoa === coaId) rFinGeneralLedger(); });
           }
 
           function _glCoaPickerHtml() {
-            const selected = FIN_TRIAL_BALANCE.find(c => c.coa_id === _glSelectedCoa);
-            const label = selected ? `${esc(selected.coa_kode)} - ${esc(selected.coa_nama)}` : 'Pilih akun...';
-            const items = FIN_TRIAL_BALANCE.filter(c => !c.is_header).map(c =>
-              `<div onclick="pickGlCoa('${esc(c.coa_id)}')"
-                    style="padding:9px 12px;cursor:pointer;font-size:13px;border-radius:4px;"
-                    onmouseenter="this.style.background='var(--card2)'" onmouseleave="this.style.background=''"
-                    data-gl-opt="${esc((c.coa_kode + ' ' + c.coa_nama).toLowerCase())}">
-                 <span style="color:var(--text3);font-size:11px;font-weight:700;margin-right:8px;">${esc(c.coa_kode)}</span>${esc(c.coa_nama)}
+            const akun = _glAkunList();
+            const selected = akun.find(c => c.id === _glSelectedCoa);
+            const label = selected ? `${esc(selected.kode)} - ${esc(selected.nama)}` : 'Pilih akun...';
+            const items = akun.map(c =>
+              `<div class="gl-picker-opt" onclick="pickGlCoa('${esc(c.id)}')" data-gl-opt="${esc(`${c.kode} ${c.nama}`.toLowerCase())}">
+                 <span class="gl-picker-kode">${esc(c.kode)}</span>${esc(c.nama)}
                </div>`
             ).join('');
             return `
-              <div style="position:relative;" id="gl-picker-wrap">
-                <label style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:6px;">Pilih Akun</label>
-                <div onclick="toggleGlPicker()" id="gl-picker-trigger"
-                     style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);cursor:pointer;font-size:13px;user-select:none;">
+              <div class="gl-picker" id="gl-picker-wrap">
+                <label class="gl-label">Pilih Akun</label>
+                <div class="gl-picker-trigger" onclick="toggleGlPicker()" id="gl-picker-trigger">
                   <span id="gl-picker-label">${label}</span>
                   <span class="u-text3 u-t11">▾</span>
                 </div>
-                <div id="gl-picker-drop"
-                     style="display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:var(--z-dropdown);background:var(--card);border:1px solid var(--border2);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.15);overflow:hidden;">
-                  <div style="padding:8px;">
-                    <input id="gl-picker-search" type="text" placeholder="Cari kode atau nama akun..."
-                           oninput="filterGlCoa(this.value)"
-                           style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-size:13px;outline:none;">
+                <div class="gl-picker-drop" id="gl-picker-drop" hidden>
+                  <div class="gl-picker-cari">
+                    <input id="gl-picker-search" class="inp" type="text" placeholder="Cari kode atau nama akun..." oninput="filterGlCoa(this.value)">
                   </div>
-                  <div id="gl-picker-list" style="max-height:240px;overflow-y:auto;padding:0 4px 6px;">
-                    ${items}
-                  </div>
+                  <div id="gl-picker-list" class="gl-picker-list">${items}</div>
                 </div>
               </div>`;
           }
@@ -66,9 +86,8 @@
           function toggleGlPicker() {
             const drop = document.getElementById('gl-picker-drop');
             if (!drop) return;
-            const open = drop.style.display !== 'none';
-            drop.style.display = open ? 'none' : 'block';
-            if (!open) {
+            drop.hidden = !drop.hidden;
+            if (!drop.hidden) {
               const s = document.getElementById('gl-picker-search');
               if (s) { s.value = ''; filterGlCoa(''); setTimeout(() => s.focus(), 50); }
             }
@@ -77,7 +96,7 @@
           function filterGlCoa(q) {
             const term = (q || '').toLowerCase();
             document.querySelectorAll('#gl-picker-list [data-gl-opt]').forEach(el => {
-              el.style.display = el.dataset.glOpt.includes(term) ? '' : 'none';
+              el.hidden = !el.dataset.glOpt.includes(term);
             });
           }
 
@@ -85,9 +104,11 @@
           // kutip jadi &#39;, yang dikembalikan jadi ' oleh parser HTML SEBELUM JS membaca
           // onclick — nama akun berisi kutip dulu memutus string-nya.
           function pickGlCoa(coaId) {
-            const c = FIN_TRIAL_BALANCE.find(x => x.coa_id === coaId);
-            document.getElementById('gl-picker-drop').style.display = 'none';
-            document.getElementById('gl-picker-label').textContent = c ? `${c.coa_kode} - ${c.coa_nama}` : '';
+            const c = _glAkunList().find(x => x.id === coaId);
+            const drop = document.getElementById('gl-picker-drop');
+            if (drop) drop.hidden = true;
+            const lbl = document.getElementById('gl-picker-label');
+            if (lbl) lbl.textContent = c ? `${c.kode} - ${c.nama}` : '';
             setGlCoa(coaId);
           }
 
@@ -95,121 +116,98 @@
             const cont = document.getElementById('laporan-cont');
             if (!cont) return;
 
-            const pickerHtml = _glCoaPickerHtml();
+            const kepala = `
+              <div class="gl-kepala">
+                ${_glCoaPickerHtml()}
+                <button type="button" class="btn btn-ghost keu-export-btn gl-semua" onclick="exportBukuBesarSemua()" title="Satu file Excel: buku besar setiap akun yang punya saldo atau mutasi di periode ini">Excel semua akun</button>
+              </div>`;
 
-            if (!FIN_GENERAL_LEDGER.length) {
-              cont.innerHTML = `<div style="padding:20px;">${pickerHtml}<div class="empty-state" style="margin-top:20px;"><p>Pilih akun untuk melihat buku besar</p></div></div>`;
+            const d = FIN_GENERAL_LEDGER_DATA;
+            if (!_glSelectedCoa || !d) {
+              cont.innerHTML = `<div class="gl-wrap">${kepala}<div class="empty-state gl-kosong"><p>Pilih akun untuk melihat buku besar</p></div></div>`;
               _glBindOutsideClick();
               return;
             }
 
-            const saldoAwal   = FIN_GENERAL_LEDGER_DATA?.saldo_awal   ?? 0;
-            const saldoAkhir  = FIN_GENERAL_LEDGER_DATA?.saldo_akhir  ?? 0;
-            const totalDebit  = FIN_GENERAL_LEDGER_DATA?.total_debit  ?? 0;
-            const totalKredit = FIN_GENERAL_LEDGER_DATA?.total_kredit ?? 0;
-            const coaObj      = FIN_GENERAL_LEDGER_DATA?.coa ?? {};
-            const coaTipe     = coaObj.tipe || coaObj.coa_tipe || '';
-            const coaNama     = coaObj.nama || coaObj.coa_nama || '';
-            const coaKode     = coaObj.kode || coaObj.coa_kode || '';
-
-            // saldo merah/hijau sesuai normal balance akun
-            const DEBIT_NORMAL = ['asset', 'expense'];
-            const isDebitNormal = DEBIT_NORMAL.includes(coaTipe);
-            const saldoColor = saldo => {
-              if (saldo === 0) return 'var(--text2)';
-              return isDebitNormal
-                ? (saldo > 0 ? 'var(--success-bright)' : 'var(--danger-soft)')
-                : (saldo < 0 ? 'var(--success-bright)' : 'var(--danger-soft)');
-            };
-            // saldo_running di-sign sebagai (debit - kredit) kumulatif:
-            //   > 0 = saldo Debit, < 0 = saldo Kredit. Tampilkan sisi-nya agar
-            //   user tahu akun ini sedang bersaldo di sisi mana (bukan cuma angka abs).
-            const saldoSide = s => (s > 0 ? 'Dr' : s < 0 ? 'Kr' : '');
+            const coa = d.coa || {};
+            const saldoAwal = Number(d.saldo_awal) || 0;
+            const saldoAkhir = Number(d.saldo_akhir) || 0;
+            const normalSide = glSisiNormal(coa);
+            const kelasSaldo = s => (s < -0.004 ? 'gl-saldo-minus' : (s > 0.004 ? 'gl-saldo-normal' : ''));
             const fmtSaldo = s => {
-              const side = saldoSide(s);
-              if (!side) return idr(0);
-              return `${idr(Math.abs(s))} <span class="u-t10 u-fw700 u-text3">${side}</span>`;
+              const sisi = glSisiSaldo(s, coa);
+              return sisi ? `${idr(Math.abs(s))} <span class="gl-sisi">${sisi}</span>` : idr(0);
             };
-            const normalSide = isDebitNormal ? 'Dr' : 'Kr';
 
-            const rows = FIN_GENERAL_LEDGER.map((line, i) => {
-              const debit  = line.debit  || 0;
-              const kredit = line.kredit || 0;
-              const saldo  = line.saldo_running ?? 0;
-              const bg     = i % 2 === 1 ? 'background:var(--card);' : '';
-              const canNav = !!line.je_id;
-              const jeCell = canNav
-                ? `<span onclick="glJeNavigate('${esc(line.je_id)}')"
-                          style="color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;"
-                          title="Lihat detail jurnal">${esc(line.nomor_je || '-')}</span>`
-                : `<span>${esc(line.nomor_je || '-')}</span>`;
+            const rows = FIN_GENERAL_LEDGER.map(line => {
+              const debit  = Number(line.debit)  || 0;
+              const kredit = Number(line.kredit) || 0;
+              const saldo  = Number(line.saldo_running) || 0;
+              const jeCell = line.je_id
+                ? `<span class="gl-je-link" onclick="glJeNavigate('${esc(line.je_id)}')" title="Lihat detail jurnal">${esc(line.nomor_je || '-')}</span>`
+                : esc(line.nomor_je || '-');
               return `
-                <tr style="${bg}border-bottom:1px solid var(--border);">
-                  <td style="padding:9px 14px;white-space:nowrap">${esc(line.tanggal || '-')}</td>
-                  <td style="padding:9px 14px;color:var(--text3);font-size:11px;font-family:monospace;">${jeCell}</td>
-                  <td style="padding:9px 14px;font-size:13px;">${esc(line.keterangan || '-')}</td>
-                  <td style="padding:9px 14px;text-align:right">${debit  > 0 ? idr(debit)  : '-'}</td>
-                  <td style="padding:9px 14px;text-align:right">${kredit > 0 ? idr(kredit) : '-'}</td>
-                  <td style="padding:9px 14px;text-align:right;font-size:12px;font-weight:600;color:${saldoColor(saldo)};">${fmtSaldo(saldo)}</td>
+                <tr>
+                  <td class="u-nowrap">${esc(line.tanggal || '-')}</td>
+                  <td class="gl-je">${jeCell}</td>
+                  <td>${esc(line.keterangan || '-')}</td>
+                  <td class="u-tr">${debit > 0 ? idr(debit) : '-'}</td>
+                  <td class="u-tr">${kredit > 0 ? idr(kredit) : '-'}</td>
+                  <td class="u-tr gl-saldo ${kelasSaldo(saldo)}">${fmtSaldo(saldo)}</td>
                 </tr>`;
             });
 
-            // info bar: nama + kode akun yang sedang dilihat
-            const infoBar = coaNama ? `
-              <div style="margin-top:16px;padding:10px 14px;background:var(--card);border-radius:6px;border-left:3px solid var(--accent);display:flex;align-items:center;gap:10px;">
-                <span style="font-family:monospace;font-size:11px;font-weight:700;color:var(--accent);">${esc(coaKode)}</span>
-                <span class="u-t13 u-fw600">${esc(coaNama)}</span>
-                ${coaTipe ? `<span style="font-size:11px;color:var(--text3);margin-left:auto;">${coaTipe}</span>` : ''}
-              </div>` : '';
+            const infoBar = `
+              <div class="gl-info">
+                <span class="gl-info-kode">${esc(coa.kode || '')}</span>
+                <span class="u-t13 u-fw600">${esc(coa.nama || '')}</span>
+                <span class="gl-info-tipe">Saldo normal ${normalSide === 'Dr' ? 'Debit' : 'Kredit'}</span>
+              </div>`;
 
-            // Peringatan saldo abnormal: akun bersaldo di sisi yang berlawanan dengan
-            // normal balance-nya (mis. Persediaan/aset bersaldo Kredit). Bukan bug jurnal,
-            // tapi sinyal: ada transaksi yang belum dicatat (mis. pembelian) atau koreksi perlu.
-            const actualSide = saldoSide(saldoAkhir);
-            const isAbnormal = saldoAkhir !== 0 && actualSide && actualSide !== normalSide;
-            const abnormalNote = isAbnormal ? `
-              <div style="margin-top:10px;padding:10px 14px;background:color-mix(in srgb, var(--danger) 6%, transparent);border-left:3px solid var(--danger-soft);border-radius:4px;font-size:13px;color:var(--text2);">
-                <b style="color:var(--danger-soft);">Saldo di sisi yang salah.</b>
+            // Saldo di sisi seberang saldo normalnya (mis. aset bersaldo Kredit). Bukan bug jurnal,
+            // tapi sinyal: ada transaksi yang belum dicatat (mis. pembelian) atau perlu koreksi.
+            const abnormalNote = saldoAkhir < -0.004 ? `
+              <div class="gl-abnormal">
+                <b>Saldo di sisi yang tidak biasa.</b>
                 Akun ini normalnya bersaldo <b>${normalSide === 'Dr' ? 'Debit' : 'Kredit'}</b>,
-                tetapi saldo akhir berada di <b>${actualSide === 'Dr' ? 'Debit' : 'Kredit'} ${idr(Math.abs(saldoAkhir))}</b>.
+                tetapi saldo akhir berada di <b>${normalSide === 'Dr' ? 'Kredit' : 'Debit'} ${idr(Math.abs(saldoAkhir))}</b>.
                 ${normalSide === 'Dr'
-                  ? 'Untuk akun aset, ini biasanya berarti ada pembelian/penerimaan yang belum dicatat sehingga nilai jadi minus.'
+                  ? 'Untuk akun aset, ini biasanya berarti ada pembelian/penerimaan yang belum dicatat sehingga nilainya minus.'
                   : 'Periksa apakah ada transaksi yang salah arah atau perlu koreksi.'}
               </div>` : '';
 
             cont.innerHTML = `
-              <div style="padding:20px;">
-                ${pickerHtml}
+              <div class="gl-wrap">
+                ${kepala}
                 ${infoBar}
                 ${abnormalNote}
-                <div style="overflow-x:auto;margin-top:12px;">
-                  <table style="min-width:580px">
+                <div class="gl-tabel">
+                  <table>
                     <thead>
-                      <tr style="background:var(--card2);border-bottom:2px solid var(--border2);">
-                        <th style="padding:10px 14px;font-size:11px">Tanggal</th>
-                        <th style="padding:10px 14px;font-size:11px">No. Jurnal</th>
-                        <th style="padding:10px 14px;font-size:11px">Keterangan</th>
-                        <th style="padding:10px 14px;text-align:right;font-size:11px">Debit</th>
-                        <th style="padding:10px 14px;text-align:right;font-size:11px">Kredit</th>
-                        <th style="padding:10px 14px;text-align:right;font-size:11px">Saldo</th>
+                      <tr>
+                        <th>Tanggal</th>
+                        <th>No. Jurnal</th>
+                        <th>Keterangan</th>
+                        <th class="u-tr">Debit</th>
+                        <th class="u-tr">Kredit</th>
+                        <th class="u-tr">Saldo</th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr style="border-bottom:1px solid var(--border);background:var(--card);">
-                        <td colspan="5" style="padding:10px 14px;color:var(--text3)">Saldo Awal</td>
-                        <td style="padding:10px 14px;text-align:right;font-weight:600;color:${saldoColor(saldoAwal)};">${fmtSaldo(saldoAwal)}</td>
+                      <tr class="gl-baris-ringkas">
+                        <td colspan="5">Saldo Awal</td>
+                        <td class="u-tr gl-saldo ${kelasSaldo(saldoAwal)}">${fmtSaldo(saldoAwal)}</td>
                       </tr>
-                      ${rows.join('')}
-                      <tr style="border-top:1px solid var(--border2);background:var(--card);">
-                        <td colspan="2" style="padding:9px 14px;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;">Total Mutasi</td>
-                        <td style="padding:9px 14px;"></td>
-                        <td style="padding:9px 14px;text-align:right;font-weight:700;color:var(--success-bright)">${idr(totalDebit)}</td>
-                        <td style="padding:9px 14px;text-align:right;font-weight:700;color:var(--danger-soft)">${idr(totalKredit)}</td>
-                        <td style="padding:9px 14px;"></td>
+                      ${rows.join('') || '<tr><td colspan="6" class="gl-tanpa-mutasi">Tidak ada mutasi di periode ini</td></tr>'}
+                      <tr class="gl-baris-ringkas">
+                        <td colspan="3" class="gl-total-label">Total Mutasi</td>
+                        <td class="u-tr gl-total-debit">${idr(Number(d.total_debit) || 0)}</td>
+                        <td class="u-tr gl-total-kredit">${idr(Number(d.total_kredit) || 0)}</td>
+                        <td></td>
                       </tr>
-                      <tr style="border-top:2px solid var(--border2);background:var(--card2);font-weight:700;">
-                        <td colspan="5" style="padding:12px 14px;">Saldo Akhir</td>
-                        <td style="padding:12px 14px;text-align:right;color:${saldoColor(saldoAkhir)};">${fmtSaldo(saldoAkhir)}</td>
+                      <tr class="gl-baris-akhir">
+                        <td colspan="5">Saldo Akhir</td>
+                        <td class="u-tr gl-saldo ${kelasSaldo(saldoAkhir)}">${fmtSaldo(saldoAkhir)}</td>
                       </tr>
                     </tbody>
                   </table>
@@ -383,7 +381,7 @@
               document.addEventListener('click', function _closePicker(e) {
                 if (!document.getElementById('gl-picker-wrap')?.contains(e.target)) {
                   const d = document.getElementById('gl-picker-drop');
-                  if (d) d.style.display = 'none';
+                  if (d) d.hidden = true;
                   document.removeEventListener('click', _closePicker);
                 }
               });
